@@ -49,18 +49,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:137`
-- `app.libro_lectura.ultimo` — `app/libro_lectura.py:600`
+- `app.libro_lectura.ultimo` — `app/libro_lectura.py:647`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
-- `app.libro_lectura._escalera` — `app/libro_lectura.py:490`
-- `app.libro_lectura.mensaje` — `app/libro_lectura.py:507`
-- `app.libro_lectura.parametros` — `app/libro_lectura.py:518`
-- `app.libro_lectura.paso_de` — `app/libro_lectura.py:78`
-- `app.libro_lectura.reagrega` — `app/libro_lectura.py:90`
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:68`
+- `app.libro_lectura._escalera` — `app/libro_lectura.py:531`
+- `app.libro_lectura.mensaje` — `app/libro_lectura.py:548`
+- `app.libro_lectura.parametros` — `app/libro_lectura.py:559`
+- `app.libro_lectura.paso_de` — `app/libro_lectura.py:79`
+- `app.libro_lectura.reagrega` — `app/libro_lectura.py:91`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:69`
 - `app.orderflow.nivel_de` — `app/orderflow.py:559`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:100`
@@ -94,8 +94,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
-| **herramientas** | `tools/compara_rutas.py:121` | — |
-| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:695` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
+| **herramientas** | `tools/compara_rutas.py:122` | — |
+| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:745` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
 
 **No la llama el panel**, pero si 9 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -46,6 +46,9 @@ MAX_AGE_DAYS = {
     "stablecoin_supply_usd": 3,
 }
 EASTERN = ZoneInfo("America/New_York")
+# El .ics de BLS declara su zona con un nombre propio que no es de la base IANA; US/Eastern es un
+# nombre viejo que el tzdata del sistema puede no traer.
+TZID_ALIAS = {"US-Eastern": "America/New_York", "US/Eastern": "America/New_York"}
 MONTHS = {
     name: number
     for number, name in enumerate(
@@ -124,6 +127,26 @@ def _unfold_ics(text: str) -> list[str]:
     return lines
 
 
+class ZonaDesconocida(ValueError):
+    """Un TZID que no se sabe leer: el evento no tiene hora."""
+
+
+def _instante_ics(parametros: str, valor: str) -> datetime:
+    """DTSTART en UTC: con Z ya lo es; con TZID esta en esa zona; sin ninguna de las dos, Este de EE.UU."""
+    if valor.endswith("Z"):
+        return datetime.strptime(valor, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    zona = EASTERN
+    for parametro in parametros.split(";"):
+        nombre, _, tzid = parametro.partition("=")
+        if nombre.upper() == "TZID":
+            tzid = tzid.strip('"')
+            try:
+                zona = ZoneInfo(TZID_ALIAS.get(tzid, tzid))
+            except (KeyError, ValueError, OSError) as exc:  # ZoneInfoNotFoundError es KeyError
+                raise ZonaDesconocida(tzid) from exc
+    return datetime.strptime(valor, "%Y%m%dT%H%M%S").replace(tzinfo=zona).astimezone(UTC)
+
+
 def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
     wanted = {
         "employment situation": "NFP / Empleo EE.UU.",
@@ -142,18 +165,22 @@ def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
             raw = block.get("DTSTART")
             if label and raw:
                 try:
-                    local = datetime.strptime(raw.rstrip("Z"), "%Y%m%dT%H%M%S").replace(
-                        tzinfo=EASTERN
-                    )
-                    event_at = local.astimezone(UTC)
+                    event_at = _instante_ics(block["DTSTART_PARAMS"], raw)
                     key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
                     events.append((key, event_at, label, 3, "BLS calendar"))
+                except ZonaDesconocida as exc:
+                    LOGGER.warning(
+                        "bls_calendar_evento_descartado motivo=tzid_desconocido tzid=%r evento=%r dtstart=%s",
+                        str(exc), label, raw,
+                    )
                 except ValueError:
                     pass
             block = None
         elif block is not None and ":" in line:
             key, value = line.split(":", 1)
-            block[key.split(";", 1)[0]] = value
+            name, _, parametros = key.partition(";")
+            block[name] = value
+            block[f"{name}_PARAMS"] = parametros
     return events
 
 
@@ -199,6 +226,20 @@ def _pct_change(values: Sequence[float], periods: int) -> float | None:
     if len(values) <= periods or values[-periods - 1] == 0:
         return None
     return (values[-1] / values[-periods - 1] - 1) * 100
+
+
+def _btc_return_5d(btc_closes: Sequence[Mapping[str, Any]]) -> float | None:
+    """Retorno entre el ultimo cierre y el de cinco sesiones antes (hay una por dia natural). Si dentro
+    del tramo falta un cierre -NULL, o la fila entera de una sesion- no esta medido: saltarse el hueco
+    llamaria «cinco sesiones» a seis o mas."""
+    tramo = btc_closes[-6:]
+    closes = [float(row["price_close"]) for row in tramo if row["price_close"] is not None]
+    if len(closes) < 6:
+        return None
+    desde, hasta = tramo[0].get("session_date"), tramo[-1].get("session_date")
+    if desde is not None and hasta is not None and (hasta - desde).days != 5:
+        return None
+    return _pct_change(closes, 5)
 
 
 def _direction(value: float | None, threshold: float, *, inverse: bool = False) -> int:
@@ -277,11 +318,19 @@ def build_external_macro_context(
     etf_configured: bool = False,
 ) -> dict[str, Any]:
     now = now or datetime.now(UTC)
+    # L46: el corte es el dia UTC de `now`. observed_on es el dia UTC en DefiLlama y CoinGlass y el dia
+    # de mercado de EE.UU. en FRED, que nunca va por delante del UTC: una fecha posterior es un error
+    # de la fuente. Ni vota, ni cuenta en cobertura, ni tapa a la ultima valida; se declara abajo.
+    today = now.astimezone(UTC).date()
+    futuras: dict[str, int] = defaultdict(int)
     grouped: dict[str, list[tuple[date, float, str, datetime | None]]] = defaultdict(list)
     for row in observations:
         observed = row["observed_on"]
         if isinstance(observed, datetime):
             observed = observed.date()
+        if observed > today:
+            futuras[str(row["series"])] += 1
+            continue
         grouped[str(row["series"])].append(
             (observed, float(row["value"]), str(row["source"]), row.get("fetched_at"))
         )
@@ -300,7 +349,6 @@ def build_external_macro_context(
     vix, vix_dates = series("vix")
     stable, stable_dates = series("stablecoin_supply_usd")
 
-    today = now.date()
     # 7 dias = las 5 sesiones de antes en una semana sin festivo; stablecoins cotiza a diario.
     monetary_metrics = [
         _metric("treasury_2y", "Treasury 2Y", y2, y2_dates, today=today, change_days=7, change_kind="bps", threshold=5, inverse=True),
@@ -358,15 +406,19 @@ def build_external_macro_context(
     # de 1712 en el access.log de 140, ni un solo 200-. Un hueco se DECLARA, que para
     # eso esta btc_closes_ausentes ahi abajo; no se convierte en excepcion.
     btc_closes_ausentes = sum(1 for row in btc_closes if row["price_close"] is None)
-    btc_values = [
-        float(row["price_close"]) for row in btc_closes if row["price_close"] is not None
-    ]
-    btc_5d = _pct_change(btc_values, 5)
+    btc_5d = _btc_return_5d(btc_closes)
     if not etf_values:
         etf_interpretation = "Flujo ETF no conectado; no se usa para el régimen."
-    elif flow_5d is not None and flow_5d >= significant and (btc_5d or 0) <= 0:
+    elif btc_5d is None:
+        # Sin retorno medido no se dice nada de como respondio el precio.
+        if flow_5d is None or abs(flow_5d) < significant:
+            flujo = "Flujo ETF de cinco sesiones sin desequilibrio material"
+        else:
+            flujo = f"{'Entradas' if flow_5d > 0 else 'Salidas'} ETF materiales en cinco sesiones"
+        etf_interpretation = f"{flujo}; el precio de BTC en cinco sesiones no está medido."
+    elif flow_5d is not None and flow_5d >= significant and btc_5d <= 0:
         etf_interpretation = "Entradas ETF sin avance de BTC: la demanda está siendo absorbida por oferta; no confirma ruptura."
-    elif flow_5d is not None and flow_5d <= -significant and (btc_5d or 0) >= 0:
+    elif flow_5d is not None and flow_5d <= -significant and btc_5d >= 0:
         etf_interpretation = "Salidas ETF sin caída de BTC: fortaleza relativa y demanda no visible en ese flujo."
     elif flow_5d is not None and flow_5d >= significant:
         etf_interpretation = "Entradas ETF y precio respondiendo: demanda institucional confirmada por el precio."
@@ -423,6 +475,12 @@ def build_external_macro_context(
             + ", ".join(f"{key} ({by_key[key]['age_days']} d > {by_key[key]['max_age_days']})" for key in stale)
             + "."
         )
+    if futuras:
+        limitations.append(
+            "Observaciones con fecha posterior al corte, descartadas: "
+            + ", ".join(f"{key} ({n})" for key, n in sorted(futuras.items()))
+            + "."
+        )
 
     return {
         "available": available_core >= 4,
@@ -441,7 +499,7 @@ def build_external_macro_context(
             "flow_5d_usd": flow_5d,
             "flow_20d_usd": flow_20d,
             "btc_return_5d_pct": btc_5d,
-            "btc_closes_usados": len(btc_values),
+            "btc_closes_usados": len(btc_closes) - btc_closes_ausentes,
             "btc_closes_ausentes": btc_closes_ausentes,
             "materiality_threshold_usd": significant,
             "observed_on": etf_dates[-1].isoformat() if etf_dates else None,

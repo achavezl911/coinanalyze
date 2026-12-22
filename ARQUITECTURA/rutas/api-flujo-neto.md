@@ -67,7 +67,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | `tools/compara_rutas.py:112` | — |
+| **herramientas** | `tools/compara_rutas.py:113` | — |
 | **tests** | `tests/test_flujo_neto.py:18`, `tests/test_rutas_contexto.py:73` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.

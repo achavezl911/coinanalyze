@@ -70,7 +70,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:989`, `harness/checks/K112-banco.py:152`, `harness/checks/K112-control.bash:176`, `harness/checks/K112-control.bash:249` _(+5)_ | `harness/checks/K120-banco.py:20`, `harness/checks/K120-las-liquidaciones-en-el-precio.sh:7`, `harness/checks/K120-liq.py:4` |
-| **herramientas** | `tools/compara_rutas.py:96` | — |
+| **herramientas** | `tools/compara_rutas.py:97` | — |
 | **tests** | `tests/js/flujo_ind_refresco.test.js:16` | — |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.

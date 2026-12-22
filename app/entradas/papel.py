@@ -7,13 +7,19 @@ cantidad de Bybit de su simbolo, funding solo adverso (el que el resolutor apunt
 es informativa: nunca motivo para cambiar, retirar o elegir una version. Sin paso (v1: null, sin fuente) la
 cuenta NO dimensiona y lo dice: el paso no se inventa. No mueve fondos ni ejecuta nada.
 
-QUE ES «SI CABE». Sin apalancamiento, el nocional de las posiciones abiertas no pasa del saldo. Cada operacion
-usa lo que quede libre, con tope en comun.tamano_plan_usd (los USD con los que el registro midio el
-deslizamiento en el libro), y con la comision de entrada dentro:
+QUE ES «SI CABE». Sin apalancamiento, el nocional de las posiciones abiertas mas sus comisiones de entrada no pasa
+del saldo: lo libre es el saldo menos las dos cosas (L42, Z1-12). La comision solo se RESERVA mientras la posicion
+esta abierta; al saldo llega una vez, dentro del P&L, al salir. Cada operacion usa lo que quede libre, con tope en
+comun.tamano_plan_usd (los USD con los que el registro midio el deslizamiento en el libro), y con la suya dentro:
     cantidad = floor(min(libre, tamano_plan_usd) / (precio_entrada * (1 + comision_entrada)) / paso) * paso
 Si no llega a un paso (en Bybit el paso es tambien la cantidad minima: unidad del parametro en v2), se salta.
 Saltado es SOLO el que no cabe o no dimensiona: sin paso de cantidad para su simbolo, o con un resultado sin la
 comision de entrada (la foto sin el coste de sus patas), que no deja dimensionar el lote.
+
+CUANDO QUEDA LIBRE EL CAPITAL DE UNA SALIDA (L42, Z1-11). El resultado fecha toda salida con el INICIO de su vela de
+1 min. La que se ejecuta en una apertura (invalidacion, caducidad, y el stop o el T1 que la vela ya abre pasado)
+libera ahi. La que se infiere del rango de la vela solo se sabe ocurrida cuando la vela ACABA, y libera entonces: una
+entrada en la apertura de ese mismo minuto no la ve. El resultado las distingue por su caso a favor (_libera).
 
 LO QUE NO ES UNA OPERACION (remate 3 de la 139: cada frase, cierta del estado que la produce).
   sin_posicion   SIN ENTRADA y LIMITE NO LLENADA: no abren posicion.
@@ -53,6 +59,7 @@ from app.entradas import resolutor as RES
 
 SIN_POSICION = (RES.SIN_ENTRADA, RES.LIMITE_NO_LLENADA)  # no abren posicion
 NO_RESERVA = "la cuenta no lo apunta ni le reserva capital"
+EN_APERTURA = (RES.INVALIDADO, RES.CADUCADO)  # salen siempre a la apertura de la vela de su instante
 ABIERTA, A_LA_ESPERA, CERRADA = "abierta", "a la espera", "cerrada"
 
 
@@ -84,6 +91,15 @@ def _sin_resultado(r: dict[str, Any]) -> str | None:
     return None
 
 
+def _libera(r: dict[str, Any]) -> str:
+    """Desde cuando es libre el capital de una salida. El stop y el T1 que la vela ya abre pasados llevan de caso a
+    favor OTRO precio de la MISMA salida (convenciones «stop» y «objetivo»); los inferidos del rango no llevan ninguno,
+    y los dos en la misma vela, el de T1. Lo que no se pueda distinguir cuenta como inferido: el fin de la vela."""
+    if r["salida"] in EN_APERTURA or (r.get("a_favor") or {}).get("salida") == r["salida"]:
+        return r["instante"]
+    return RES.iso(RES._t(r["instante"]) + RES.MINUTO)
+
+
 def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
            resultados: dict[int, dict[str, Any]]) -> dict[str, Any]:
     """La cuenta de una version: `version` es su objeto del reglamento; `disparados`, sus filas DISPARADO (con
@@ -109,13 +125,13 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
             f"{version['version']} no dimensiona en {', '.join(sorted(sin_paso))}: su paso de cantidad de Bybit es "
             "null, sin fuente citada en su reglamento; el paso no se inventa, y sus DISPARADOS ahi se saltan")
     saldo = capital
-    abiertas: list[dict[str, Any]] = []   # las que ocupan su nocional en el instante que se mira
+    abiertas: list[dict[str, Any]] = []   # las que ocupan su reserva en el instante que se mira
     por_liquidar: list[dict[str, Any]] = []  # las cerradas, a liquidar en el orden de su salida
     tomados: list[dict[str, Any]] = []  # el resultado de cada DISPARADO que la cuenta toma (no saltado ni pendiente)
 
     def liquida(hasta: str | None) -> None:
         nonlocal saldo
-        for op in sorted([p for p in por_liquidar if hasta is None or p["instante_salida"] <= hasta],
+        for op in sorted([p for p in por_liquidar if hasta is None or p["_libera"] <= hasta],
                          key=lambda p: (p["instante_salida"], p["registro_id"])):
             saldo += op["_pnl"]
             por_liquidar.remove(op)
@@ -158,7 +174,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
                 "para este depende de lo que ocupe aquel y de como acabe")})
             continue
         liquida(entrada["instante"])
-        libre = saldo - sum(p["nocional_usd"] for p in abiertas)
+        libre = saldo - sum(p["_reserva"] for p in abiertas)
         precio = float(entrada["precio"])
         com_e = float(entrada["comision_bps"])
         cantidad = math.floor(round(min(libre, tamano) / (precio * (1 + com_e / RES.BPS)) / paso, 9)) * paso
@@ -176,7 +192,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
               "firmeza": RES.PROVISIONAL, "lote": cantidad, "paso": paso, "instante_entrada": entrada["instante"],
               "precio_entrada": precio, "nocional_usd": nocional, "instante_salida": None, "precio_salida": None,
               "asentado_en": None, "comision_usd": None, "funding_usd": None, "pnl_usd": None, "r_neto": None,
-              "funding_sin_medir": []}
+              "funding_sin_medir": [], "_reserva": nocional * (1 + com_e / RES.BPS)}
         abiertas.append(op)
         tomados.append(r)
         if r.get("estado") == RES.ACABADO and r.get("precio") is not None and r.get("pnl"):
@@ -188,7 +204,7 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
             pnl = s * cantidad * (precio_s - precio) - comision - funding
             op.update(estado=CERRADA, salida=r["salida"], firmeza=r["firmeza"], instante_salida=r["instante"],
                       precio_salida=precio_s, asentado_en=r.get("asentado_en"), comision_usd=comision,
-                      funding_usd=funding, pnl_usd=pnl, r_neto=r["pnl"]["r_neto"], _pnl=pnl,
+                      funding_usd=funding, pnl_usd=pnl, r_neto=r["pnl"]["r_neto"], _pnl=pnl, _libera=_libera(r),
                       funding_sin_medir=[c["cobro"] for c in r.get("funding") or [] if not c["medido"]])
             por_liquidar.append(op)
             salida["funding_usd"] += funding
@@ -217,7 +233,8 @@ def cuenta(version: dict[str, Any], disparados: list[dict[str, Any]],
     salida["saldo_usd"] = _usd(saldo)
     salida["funding_usd"] = _usd(salida["funding_usd"])
     for op in ops:
-        op.pop("_pnl", None)
+        for k in ("_pnl", "_libera", "_reserva"):
+            op.pop(k, None)
         for k in ("nocional_usd", "comision_usd", "funding_usd", "pnl_usd"):
             op[k] = _usd(op[k])
     return salida

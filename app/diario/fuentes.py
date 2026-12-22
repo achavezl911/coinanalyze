@@ -20,7 +20,8 @@
                        "plazo_h": <horas abierta como mucho; 240 si falta>, "riesgo_usd": <0 < r <= 5; 5 si falta>,
                        "porque": "<texto corto>"}]}
     Cada propuesta se sella (id `fable:<id>`) o se RECHAZA con motivo; el fichero pasa a buzon/leidos/. Un fichero que
-    no es JSON o no trae `propuestas` deja un rechazo del fichero entero.
+    no es JSON o no trae la lista `propuestas` deja un rechazo del fichero entero. Un campo con cualquier otra cosa (una
+    lista, un objeto, NaN, un numero que no cabe) es UN rechazo de esa propuesta y se sigue con las demas (Z1-09).
 `valida` RECHAZA: activo, lado u orden fuera de lista; sin stop, objetivo o caducidad; caducidad ya pasada; geometria
 al reves (largo: stop < entrada < objetivo); un LIMITE ya lleno al sellar (largo por encima del precio, corto por
 debajo); un MERCADO con el stop ya cruzado; riesgo fuera de (0, PERDIDA_MAX]; id repetido.
@@ -31,6 +32,7 @@ import json
 import math
 import os
 import statistics
+import sys
 from datetime import UTC, datetime
 
 from app.bot.calc import PERDIDA_MAX
@@ -45,6 +47,9 @@ STOP_MIN = 0.005  # el stop mas cerca que se sella: con 0.1 % un salto de apertu
 REJILLA_PCT, REJILLA_STOP, REJILLA_OBJ, REJILLA_CADUCA_D, REJILLA_PLAZO_D = (0.02, 0.04, 0.06), 0.03, 0.06, 5, 10
 FRESCO_S = 3600
 FORMATO = "diario-entradas/1"
+CAMPOS = ("id", "activo", "lado", "orden", "entrada", "stop", "objetivo", "caduca", "plazo_h", "riesgo_usd", "porque")
+ID_MAX, HONDO_MAX = 200, 20  # caracteres de un id del buzon; niveles de la propuesta cruda que se copian al libro
+FECHA_MAX = 253402300799     # 9999-12-31T23:59:59Z: mas alla no hay fecha (ni un plazo que lo sea)
 
 
 # ---------- COPIA de claude/fable-be:scripts/fable_be_tendencia.py (indicadores, estado) ----------
@@ -145,7 +150,7 @@ def valida(p: dict, px: float | None, ahora: int, vistos: set) -> str | None:
         return f"lado {p.get('lado')!r} u orden {p.get('orden')!r} fuera de lista"
     for c in ("stop", "objetivo", "caduca", "entrada"):
         v = p.get(c)
-        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0:
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 < v <= sys.float_info.max:  # ni NaN ni infinito
             return f"falta {c} (o no es un numero positivo)"
     rg = p.get("riesgo_usd")
     if not isinstance(rg, (int, float)) or isinstance(rg, bool) or not 0 < rg <= PERDIDA_MAX:
@@ -210,7 +215,7 @@ def rejilla(velas4h: dict[str, dict], ahora: int, errores: list | None = None) -
             errores.append(f"rejilla {act}: sin ningun dia con sus seis velas de 4 h; el {ayer} queda sin rejilla")
             continue
         d = max(dd)
-        if ahora - (d + DIA) > DIA or d + DIA > ahora:
+        if ahora - (d + DIA) >= DIA or d + DIA > ahora:  # a las 24 h justas ya cerro otro dia
             ult = datetime.fromtimestamp(d, UTC).strftime("%Y-%m-%d")
             errores.append(f"rejilla {act}: el ultimo dia con sus seis velas de 4 h es el {ult}; el {ayer} queda sin rejilla")
             continue
@@ -228,16 +233,24 @@ def rejilla(velas4h: dict[str, dict], ahora: int, errores: list | None = None) -
 
 def _cuando(v) -> int | None:
     if isinstance(v, (int, float)) and not isinstance(v, bool):
-        return int(v)
+        return int(v) if abs(v) <= FECHA_MAX else None
     if isinstance(v, str):
         try:
             return int(datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp())
-        except ValueError:
+        except (ValueError, OverflowError, OSError):
             return None
     return None
 
 
-def buzon(carpeta: str, ahora: int) -> list[tuple[str, dict | None, str | None]]:
+def _entero(s: str) -> int | float:
+    """Python no convierte un entero de mas de 4300 digitos: queda en infinito, y se rechaza ese campo y no el fichero."""
+    try:
+        return int(s)
+    except ValueError:
+        return float(s)
+
+
+def buzon(carpeta: str) -> list[tuple[str, dict | None, str | None]]:
     """(fichero, contenido, error) de cada JSON del buzon, en orden de nombre. No mueve nada."""
     out = []
     if not os.path.isdir(carpeta):
@@ -248,31 +261,64 @@ def buzon(carpeta: str, ahora: int) -> list[tuple[str, dict | None, str | None]]
             continue
         try:
             with open(ruta) as f:
-                d = json.load(f)
+                d = json.load(f, parse_int=_entero)
             if not isinstance(d, dict) or d.get("formato") != FORMATO or not isinstance(d.get("propuestas"), list):
                 raise ValueError(f"no es {FORMATO} con una lista `propuestas`")
             out.append((ruta, d, None))
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, RecursionError) as e:
             out.append((ruta, None, f"{type(e).__name__}: {str(e)[:160]}"))
     return out
 
 
+def _id(cruda: dict) -> str:
+    """`fable:<id>` si el id es un texto de una linea (o un entero); si no, vacio."""
+    i = cruda.get("id")
+    t = str(i) if i and isinstance(i, (str, int)) and not isinstance(i, bool) else ""
+    return f"fable:{t}" if t.strip() and t.isprintable() and len(t) <= ID_MAX else ""
+
+
+def _forma(cruda) -> str | None:
+    """El motivo de rechazo si algun campo no tiene la forma que `de_fable` y `valida` suponen; si no, None."""
+    if not isinstance(cruda, dict):
+        return "la propuesta no es un objeto JSON"
+    for c in CAMPOS:
+        if isinstance(cruda.get(c), (list, dict)):
+            return f"{c} es una lista o un objeto"
+    if cruda.get("id") and not _id(cruda):
+        return f"id no es un texto de una linea de {ID_MAX} caracteres como mucho"
+    return None if isinstance(cruda.get("porque", ""), str) else "porque no es un texto"
+
+
+def _anotable(v, hondo: int = HONDO_MAX):
+    """La propuesta cruda para el libro: igual, salvo NaN e infinito (texto: el libro no los admite como numero) y lo que
+    pase de `hondo` niveles (una linea demasiado honda se escribiria y luego no se podria volver a leer)."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return str(v)
+    if not isinstance(v, (dict, list)):
+        return v
+    if not hondo:
+        return "(recortado)"
+    return {k: _anotable(x, hondo - 1) for k, x in v.items()} if isinstance(v, dict) else [_anotable(x, hondo - 1) for x in v]
+
+
 def de_fable(cruda: dict, ahora: int) -> dict:
     """Una propuesta del buzon en la forma del libro (sin validar: eso lo hace `valida`)."""
-    plazo_h = cruda.get("plazo_h", 240)
-    return {"fuente": "fable", "id": f"fable:{cruda.get('id')}" if cruda.get("id") else "",
+    h = cruda.get("plazo_h", 240)
+    plazo = h * 3600 if isinstance(h, (int, float)) and not isinstance(h, bool) else None
+    return {"fuente": "fable", "id": _id(cruda),
             "activo": cruda.get("activo"), "lado": cruda.get("lado"), "orden": cruda.get("orden"),
             "entrada": cruda.get("entrada"), "stop": cruda.get("stop"), "objetivo": cruda.get("objetivo"),
             "caduca": _cuando(cruda.get("caduca")),
-            "plazo_s": int(plazo_h * 3600) if isinstance(plazo_h, (int, float)) and not isinstance(plazo_h, bool) else None,
+            "plazo_s": int(plazo) if plazo is not None and abs(plazo) <= FECHA_MAX else None,
             "riesgo_usd": cruda.get("riesgo_usd", PERDIDA_MAX), "sello": ahora, "porque": str(cruda.get("porque", ""))[:300]}
 
 
-def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set) -> dict:
+def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set, fichs: list | None = None) -> dict:
     """Sella o rechaza cada propuesta del buzon y mueve el fichero a leidos/. Sin precio fresco de los tres activos no
-    toca nada: los ficheros esperan a la siguiente corrida (y si caducan entretanto, se rechazan por caducadas)."""
+    toca nada: los ficheros esperan a la siguiente corrida (y si caducan entretanto, se rechazan por caducadas).
+    fichs: lo que dio `buzon` ANTES de leer `ahora`; lo que llegue despues de esa lectura espera a la siguiente."""
     n = {"selladas": 0, "rechazadas": 0, "ficheros": 0}
-    fichs = buzon(carpeta, ahora)
+    fichs = buzon(carpeta) if fichs is None else fichs
     if not fichs or any(precios.get(a) is None for a in ("BTC", "ETH", "SOL")):
         return n
     leidos = os.path.join(carpeta, "leidos")
@@ -284,11 +330,13 @@ def sella_buzon(libro, carpeta: str, precios: dict, ahora: int, vistos: set) -> 
                                     "sello": ahora}, ahora)
             n["rechazadas"] += 1
         for cruda in d["propuestas"] if d else []:
-            p = de_fable(cruda, ahora) if isinstance(cruda, dict) else None
-            motivo = valida(p, precios.get(p["activo"]), ahora, vistos) if p else "la propuesta no es un objeto JSON"
+            motivo = _forma(cruda)
+            if not motivo:
+                p = de_fable(cruda, ahora)
+                motivo = valida(p, precios.get(p["activo"]), ahora, vistos)
             if motivo:
-                libro.anade("rechazo", {"fuente": "fable", "id": (p or {}).get("id") or f"fichero:{nom}",
-                                        "motivo": motivo, "cruda": cruda, "sello": ahora}, ahora)
+                libro.anade("rechazo", {"fuente": "fable", "id": isinstance(cruda, dict) and _id(cruda) or f"fichero:{nom}",
+                                        "motivo": motivo[:300], "cruda": _anotable(cruda), "sello": ahora}, ahora)
                 n["rechazadas"] += 1
             else:
                 libro.anade("propuesta", p, ahora)

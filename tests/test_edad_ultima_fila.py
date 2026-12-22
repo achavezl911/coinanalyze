@@ -92,7 +92,8 @@ async def test_price_1h_vela_de_hace_tres_horas_no_es_la_de_hace_una():
 
 async def test_price_1h_control_vela_de_hace_una_hora_da_lo_de_main():
     async def caso(conn):
-        await _velas(conn, T - timedelta(minutes=60), T - timedelta(minutes=60), 100.0)
+        # L43: la vela que ACABA hace una hora empieza 61 minutos antes (la de 60 cierra un minuto tarde).
+        await _velas(conn, T - timedelta(minutes=61), T - timedelta(minutes=61), 100.0)
         await _velas(conn, T - timedelta(minutes=1), T - timedelta(minutes=1), 110.0)
         return await _foto(conn)
 
@@ -101,7 +102,8 @@ async def test_price_1h_control_vela_de_hace_una_hora_da_lo_de_main():
 
 async def test_price_dir_1h_none_con_la_hora_bloqueada():
     async def caso(conn):
-        await _velas(conn, T - timedelta(minutes=60), T - timedelta(minutes=1), 100.0)
+        # L43: desde 61, para que haya referencia y el None lo ponga el hueco y no su falta.
+        await _velas(conn, T - timedelta(minutes=61), T - timedelta(minutes=1), 100.0)
         await _velas(conn, T - timedelta(minutes=1), T - timedelta(minutes=1), 110.0)
         await record_data_gap(
             conn, feed="ohlcv_1min", feed_class="cadence", exchange="binance",

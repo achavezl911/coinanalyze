@@ -80,7 +80,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | `tools/compara_rutas.py:99` | — |
+| **herramientas** | `tools/compara_rutas.py:100` | — |
 | **tests** | — | `tests/test_orderflow_capa.py:2` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.

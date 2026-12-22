@@ -5,8 +5,9 @@
   MERCADO: se llena a la APERTURA de esa vela; esa misma vela ya cuenta para stop y objetivo. Su `entrada` es solo la
     referencia del sello (stop y objetivo son niveles fijos calculados sobre ella); d sale del precio LLENADO.
   LIMITE: se llena AL NIVEL cuando una vela lo toca (largo: minimo <= nivel; corto: maximo >= nivel). En la vela del
-    llenado cuenta el stop, NO el objetivo (no se sabe si el objetivo fue antes o despues del llenado). Sin llenar al
-    llegar `caduca` -> «caducada», R 0. LLEGA CRUZADA: si la PRIMERA vela que cuenta ya ABRE mas alla del nivel, la
+    llenado cuenta el stop, NO el objetivo (no se sabe si el objetivo fue antes o despues del llenado). Vistas sin
+    hueco todas las velas que empiezan antes de `caduca`, sin llenarse, y pasada esa hora -> «caducada», R 0: la vela
+    que empieza en `caduca` no hace falta (Z1-07). LLEGA CRUZADA: si la PRIMERA vela que cuenta ya ABRE mas alla del nivel, la
     orden era ejecutable al llegar: se llena a esa apertura como la de mercado (comision de tomador, la vela cuenta
     entera) y el resultado lleva `regla` = REGLA_CRUZADA (llenado-r1; antes, al nivel con comision maker).
   DESPUES: la primera vela que toca el stop o el objetivo; si toca los dos, gana el stop. Si una vela ABRE mas alla del
@@ -44,6 +45,8 @@ def resuelve(p: dict, velas: dict, ahora: int, publicas: frozenset | set = froze
     t = primera_vela(int(p["sello"]))
     t_ll, n_pub, cruzada = None, 0, False
     while True:
+        if t_ll is None and not mercado and int(p["caduca"]) <= min(t, ahora):  # vista toda su vigencia sin llenarse
+            return {"estado": "resuelta", "resultado": _sin_llenar(p)}
         if ultima is None or t > ultima:
             return {"estado": "pendiente", "hueco": None, "hasta": ultima}
         v = velas.get(t)
@@ -52,8 +55,6 @@ def resuelve(p: dict, velas: dict, ahora: int, publicas: frozenset | set = froze
         o, hi, lo, c = v
         n_pub += t in publicas
         if t_ll is None:
-            if not mercado and t >= int(p["caduca"]):
-                return {"estado": "resuelta", "resultado": _sin_llenar(p, t)}
             if mercado:
                 e, t_ll, misma = o, t, False
             elif t == primera_vela(int(p["sello"])) and s * (o - e) < 0:  # llega cruzada: tomador a la apertura
@@ -97,7 +98,7 @@ def indecidible(p: dict, hueco: int, ahora: int) -> dict | None:
             "px_salida": None, "t_salida": None, "r_neto": None, "usd_neto": None, "coste": {}, "hueco": hueco}
 
 
-def _sin_llenar(p: dict, t: int) -> dict:
+def _sin_llenar(p: dict) -> dict:
     return {"id": p["id"], "llenada": False, "px_llenado": None, "t_llenado": None, "salida": "caducada",
             "px_salida": None, "t_salida": int(p["caduca"]), "r_neto": 0.0, "usd_neto": 0.0, "coste": {}}
 

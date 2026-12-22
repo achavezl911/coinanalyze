@@ -63,11 +63,13 @@ ORDER BY ts DESC LIMIT 1
 # desde el commit 0df80b2 (2026-08-11, venue_count y el HAVING de ws_collector); antes, una
 # 'combined' pudo escribirse con una sola. Por eso un minuto cuenta si estan las filas de
 # Binance Y de Bybit (y su cobertura), en cualquier epoca; el delta es la suma de las dos.
+# LA COBERTURA SE JUZGA FILA A FILA, ANTES DE AGREGAR (L42, Z1-19): NULL (legado) vale; un valor conocido por debajo de
+# minuto_completo_s ($4) no, y el NULL de una venue no tapa el parcial de la otra.
 _FLUJO_SQL = """
 SELECT ts,
        sum(buy_vol_usd - sell_vol_usd) AS delta,
        count(DISTINCT exchange)::int AS venues,
-       min(covered_seconds) AS covered_seconds,
+       bool_and(covered_seconds IS NULL OR covered_seconds >= $4::int) AS cubierto,
        bool_or(covered_seconds IS NULL) AS cobertura_nula
 FROM {tabla}
 WHERE symbol = $1 AND exchange IN ('binance', 'bybit') AND interval = '1min'
@@ -161,14 +163,9 @@ async def barras(conn, symbol: str, intervalo: str, barra_min: int, corte: datet
     ]
 
 
-def _tramo(filas: list, desde: datetime, hasta: datetime, venues: int,
-           minuto_completo_s: int) -> dict[str, Any]:
+def _tramo(filas: list, desde: datetime, hasta: datetime, venues: int) -> dict[str, Any]:
     dentro = [f for f in filas if desde <= f["ts"] < hasta]
-    completos = [
-        f for f in dentro
-        if f["venues"] == venues
-        and (f["cobertura_nula"] or f["covered_seconds"] >= minuto_completo_s)
-    ]
+    completos = [f for f in dentro if f["venues"] == venues and f["cubierto"]]
     esperados = int((hasta - desde).total_seconds() // 60)
     return {
         "delta_usd": sum(float(f["delta"]) for f in dentro),
@@ -188,14 +185,14 @@ async def flujos(conn, *, tabla: str, simbolo: str, T: datetime, vela_min: int,
     largo = max(vela_min, hora_min)
     filas = await conn.fetch(
         _FLUJO_SQL.format(tabla=tabla), simbolo, T - timedelta(minutes=largo), T,
+        hueco["minuto_completo_s"],
     )
     venues = hueco["spot_venues"]
-    minuto = hueco["minuto_completo_s"]
     return {
         "tabla": tabla,
         "simbolo": simbolo,
-        "vela": _tramo(filas, T - timedelta(minutes=vela_min), T, venues, minuto),
-        "ultima_hora": _tramo(filas, T - timedelta(minutes=hora_min), T, venues, minuto),
+        "vela": _tramo(filas, T - timedelta(minutes=vela_min), T, venues),
+        "ultima_hora": _tramo(filas, T - timedelta(minutes=hora_min), T, venues),
     }
 
 

@@ -17,38 +17,55 @@ Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.o
 de orderflow_cobertura con segundos < 60 y definitivos; nunca uno con 60, nunca uno que el servicio aun pueda
 reescribir (cerrado hace menos de REESCRIBE_S).
 
-Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (app.orderflow.HORA_CERROJO):
+Escritura, por minuto y en UNA transaccion, con el cerrojo de la suma horaria (app.orderflow.HORA_CERROJO). Bajo el
+cerrojo se vuelve a leer todo lo que decide (la cobertura del minuto, lo oido en vivo, las filas de data_gap y sus
+conteos): dos corridas a la vez, o una repetida tras una caida, acaban igual que una sola. Un minuto que otra corrida
+cubrio entre tanto no se toca.
   - quita la marca de su hora en orderflow_hora_hecha: la suma la rehace el servicio;
   - DELETE + INSERT de las celdas de ese (minuto, venue, activo), con la definicion del servicio: interpreta() con el
     mensaje EN VIVO equivalente a cada fila historica, nivel_de() y los filtros de Almacen.anade;
   - su cobertura a 60 s con las operaciones de la fuente (definitivo);
   - las grandes (>= config/orderflow.json) con app.orderflow.GRANDES_SQL: ON CONFLICT DO NOTHING; el id es el del vivo
-    (bybit_spot no: su fichero numera por dia; las que ya estaban se reconocen por contenido);
+    (bybit_spot no: su fichero numera por dia). Las que ya estaban se casan UNA A UNA con las de la fuente, por id y, las
+    que queden, por contenido: N guardadas iguales tapan como mucho N. Si el vivo guardo una grande que la fuente no
+    trae, las celdas y las grandes no cuadrarian: ese minuto no se escribe y se dice;
   - la cinta NO (retencion de 48 h);
   - la MARCA DE ORIGEN: la fila de data_gap que cubre el minuto acumula en recovery_metadata.repone la fuente y los
-    conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos estan repuestos.
-    Un minuto sin fila (parcial suelto) deja una fila propia de 1 min, ya recovered. Un minuto en vivo nunca esta
-    dentro de una fila de data_gap de app.orderflow con 60 s: el que lo esta, salio de aqui. Sin cambio de esquema.
+    conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos tienen 60 s, los
+    cubriera quien los cubriera: al acabar se cierran tambien las filas de la ventana que ya estaban completas.
+    Solo las filas cuya perdida es la cobertura (evidence_type en COBERTURA): en ellas un minuto en vivo nunca tiene
+    60 s, y el que los tiene salio de aqui. Una fila queue_full perdio cinta, que aqui no se repone, y puede tener
+    todos sus minutos a 60 s: ni se anota ni se cierra, y la corrida lo dice («cinta sin reponer»).
+    Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
+    recovered. Sin cambio de esquema.
 
 Bybit publica el fichero de un dia al dia siguiente: los dias que aun no estan se dicen (PENDIENTE) y quedan para otra
-corrida, que completa sin duplicar (lo repuesto ya tiene 60 s y no se vuelve a elegir). Salida: 0 hecho, 1 algun
-contraste no cuadra, 2 queda algo pendiente.
+corrida, que completa sin duplicar (lo repuesto ya tiene 60 s y no se vuelve a elegir). El fichero de un dia se lee
+ENTERO antes de usar una sola fila: si esta vacio, no es el CSV esperado, trae una fila que no se entiende o de otro
+dia, vuelve a un minuto anterior de los que se piden o llega cortado, NO VALE y no certifica nada de ese dia (ni
+operaciones ni ceros): el hueco sigue abierto con el motivo en recovery_metadata.repone.rechazos, y los demas dias se
+reponen. Un fichero valido sin operaciones en un minuto si certifica ese cero. Salida: 0 hecho, 1 algun contraste no
+cuadra, la fuente trae menos que el vivo o un fichero no vale, 2 queda algo pendiente.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import gzip
+import http.client
 import io
 import json
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -69,13 +86,15 @@ URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
+MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
-IDS_PROPIOS = {"bybit_spot"}
+CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
+EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
 GAPS_SQL = """
-SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, recovery_metadata FROM data_gap
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata FROM data_gap
  WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' AND status = 'unrecoverable'
    AND exchange = ANY($1::text[]) AND start_ts < $3 AND end_ts > $2
  ORDER BY exchange, symbol, start_ts"""
@@ -90,13 +109,30 @@ CELDAS_LEE_SQL = """
 SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FROM orderflow_celda
  WHERE symbol = $1 AND ts = $2 AND venue = $3"""
 GRANDES_LEE_SQL = """
-SELECT ts, precio, base, compra FROM orderflow_grande
+SELECT ts, precio, base, usd, compra, id FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
+# Que perdio cada tipo de fila (evidence_type) que escribe app/orderflow.py. Decide el tipo y no el motivo, que es texto y
+# no cambia cuando la fila se alarga con otros minutos:
+#   disconnect        el minuto se cerro con menos de 60 s                                     -> 60 s la reparan
+#   collector_outage  nadie escucho esos minutos, o el proceso anterior no llego a cerrarlos   -> 60 s la reparan
+#   queue_full        la memoria se lleno: falta cinta o alguna grande (con sus 60 s y las celdas enteras), o el minuto
+#                     entero -> haria falta reponer tambien orderflow_cinta, y esta herramienta no lo hace
+# Cualquier otro valor no se sabe que perdio: no se cierra nunca.
+COBERTURA = ("disconnect", "collector_outage")
+ABIERTO = {"queue_full": "cinta sin reponer"}
 RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone.py), con contraste previo"
 
 
 class Pendiente(Exception):
     """La fuente aun no publica ese dia (Bybit: el fichero de un dia sale al siguiente)."""
+
+
+class Invalido(RuntimeError):
+    """El fichero de un dia no se puede leer entero o no es lo que se pidio: no certifica nada de ese dia."""
+
+    def __init__(self, dia: str, motivo: str) -> None:
+        super().__init__(f"el fichero del {dia} no vale: {motivo}")
+        self.dia, self.motivo = dia, motivo
 
 
 def lee_json(texto: str | bytes) -> Any:
@@ -285,33 +321,72 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
         t = ultimo
 
 
+def _fila_bybit(venue: str, inst: str, d: str, cab: list[str], linea: str) -> tuple[int, dict]:
+    """Una fila del fichero -> (ts en ms, la operacion como en el mensaje en vivo). ValueError si no se entiende."""
+    c = linea.strip().split(",")
+    try:
+        if len(c) != len(cab):
+            raise ValueError
+        if venue == "bybit_linear":
+            ts, x = int(Decimal(c[0]) * 1000), {"s": c[1], "S": c[2], "v": c[3], "p": c[4], "i": c[6]}
+        else:
+            ts, x = int(c[1]), {"s": inst, "S": c[4].capitalize(), "v": c[3], "p": c[2], "i": f"fichero:{d}:{c[0]}"}
+        if x["s"] != inst or x["S"] not in ("Buy", "Sell") or not (c[0] and x["i"]) \
+                or not (Decimal(x["v"]).is_finite() and Decimal(x["p"]).is_finite()):
+            raise ValueError
+    except (ValueError, ArithmeticError):
+        raise ValueError(f"no se entiende {linea.strip()[:100]!r}") from None
+    return ts, x
+
+
+def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, sitio: Any) -> list[str]:
+    """Lee el fichero de `dia` ENTERO, deja en `sitio` sus filas de [ini, fin) y devuelve la cabecera. Pendiente si no
+    esta publicado; Invalido si algo no cuadra, sin que haya salido una sola operacion."""
+    d, ini_dia = dia.isoformat(), _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
+    it = red.lineas(URL_BYBIT[venue].format(i=inst, d=d))
+    if it is None:
+        raise Pendiente(d)
+    n = ultimo = 0
+    try:
+        cab = next(it, "").strip().split(",")
+        if cab == [""]:
+            raise ValueError("esta vacio")
+        if not (cab[:7] == CAB_LINEAL if venue == "bybit_linear" else
+                cab[0] == "id" and cab[1:2] and cab[1].startswith("timestamp") and cab[2:5] == ["price", "volume", "side"]):
+            raise ValueError(f"cabecera inesperada {','.join(cab)[:100]!r}")
+        for linea in it:
+            n += 1
+            ts, _ = _fila_bybit(venue, inst, d, cab, linea)
+            if not ini_dia <= ts < ini_dia + 86_400_000:
+                raise ValueError(f"operacion de otro dia ({ts})")
+            if ini <= ts < fin:
+                if ts // 60_000 < ultimo:
+                    raise ValueError(f"vuelve a un minuto anterior ({ts})")
+                ultimo = ts // 60_000
+                sitio.write(linea.strip() + "\n")
+        if not n:
+            raise ValueError("no trae ninguna operacion")
+    except (UnicodeError, OSError, EOFError, zlib.error, http.client.HTTPException) as e:
+        raise Invalido(d, f"no se puede leer entero ({type(e).__name__} tras la fila {n})") from e
+    except ValueError as e:
+        raise Invalido(d, f"{e}" + (f", fila {n}" if n else "")) from e
+    return cab
+
+
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
-    """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente).
+    """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente), cada uno validado
+    entero antes de dar su primera operacion (si no vale: Invalido).
     trading (lineal): timestamp en s con decimales, side Buy/Sell, size en base, trdMatchID = el i del vivo.
     spot: id (correlativo DEL DIA, no el del vivo), timestamp en ms, side en minusculas: id propio 'fichero:<dia>:<id>'."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
     dia = datetime.fromtimestamp(ini / 1000, UTC).date()
     while dia <= datetime.fromtimestamp((fin - 1) / 1000, UTC).date():
-        d = dia.isoformat()
-        it = red.lineas(URL_BYBIT[venue].format(i=inst, d=d))
-        if it is None:
-            raise Pendiente(d)
-        cab = next(it).strip().split(",")
-        for linea in it:
-            c = linea.strip().split(",")
-            if venue == "bybit_linear":
-                if cab[:7] != ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]:
-                    raise RuntimeError(f"bybit {d}: cabecera inesperada {cab}")
-                ts, x = int(Decimal(c[0]) * 1000), {"s": inst, "S": c[2], "v": c[3], "p": c[4], "i": c[6]}
-            else:
-                if not (cab[0] == "id" and cab[1].startswith("timestamp") and cab[2:5] == ["price", "volume", "side"]):
-                    raise RuntimeError(f"bybit {d}: cabecera inesperada {cab}")
-                ts, x = int(c[1]), {"s": inst, "S": c[4].capitalize(), "v": c[3], "p": c[2], "i": f"fichero:{d}:{c[0]}"}
-            if ts < ini:
-                continue
-            if ts >= fin:
-                return
-            yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
+        with tempfile.SpooledTemporaryFile(max_size=EN_MEMORIA, mode="w+", encoding="utf-8") as sitio:
+            cab = _valida_bybit(red, venue, inst, dia, ini, fin, sitio)
+            sitio.seek(0)
+            for linea in sitio:
+                ts, x = _fila_bybit(venue, inst, dia.isoformat(), cab, linea)
+                yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
         dia += timedelta(days=1)
 
 
@@ -420,9 +495,22 @@ def _ms(t: datetime) -> int:
     return int(t.timestamp() * 1000)
 
 
+def _grupos(venue: str, minutos: list[datetime]) -> list[list[datetime]]:
+    """Lo que vale o no vale junto: en Bybit, los minutos de cada dia (un fichero); en las demas fuentes, todos."""
+    if venue not in URL_BYBIT:
+        return [minutos]
+    dias: dict[date, list[datetime]] = {}
+    for m in minutos:
+        dias.setdefault(m.date(), []).append(m)
+    return list(dias.values())
+
+
 def reconstruye(red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal,
                 umbral: Decimal) -> Iterator[tuple[datetime, Acum]]:
-    for a, b in _tramos(minutos):
+    """Los minutos pedidos y, en Bybit, tambien los de en medio: cada fichero se lee UNA vez por dia, no una por tramo
+    (quien llama se queda con los suyos)."""
+    por_dia = venue in URL_BYBIT
+    for a, b in [(g[0], g[-1] + MINUTO) for g in _grupos(venue, minutos)] if por_dia else _tramos(minutos):
         ops = FUENTES[venue](red, venue, activo, _ms(a), _ms(b))
         for m, acc in por_minuto(ops, int(a.timestamp()), int(b.timestamp()), paso, umbral, venue):
             yield datetime.fromtimestamp(m, UTC), acc
@@ -446,21 +534,25 @@ def _cuadra(acc: Acum, filas: list) -> str | None:
 async def contrasta(db: Any, red: Any, venue: str, primeros: dict[str, datetime], n: int, pasos: dict,
                     umbral: dict) -> dict:
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda."""
-    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": []}
+    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}}
     for activo, primero in sorted(primeros.items()):
         previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, primero, n))
         if len(previos) < n:
             inf["cuadra"] = False
             inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros en las 6 h anteriores")
             continue
-        for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo]):
-            if m not in previos:
-                continue
-            inf["minutos"] += 1
-            dif = _cuadra(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
-            if dif:
-                inf["cuadra"] = False
-                inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
+        try:
+            for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo]):
+                if m not in previos:
+                    continue
+                inf["minutos"] += 1
+                dif = _cuadra(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+                if dif:
+                    inf["cuadra"] = False
+                    inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
+        except Invalido as e:
+            inf["cuadra"], inf["invalidos"][activo] = False, e
+            inf["difieren"].append(f"{activo}: {e}")
     return inf
 
 
@@ -471,15 +563,12 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
     umbral = OF.carga_config()["grandes_usd"]
     pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(PASOS_SQL)}
     gaps = await db.fetch(GAPS_SQL, list(venues), desde, hasta)
-    # la cobertura de TODO lo que tocan las filas del hueco, no solo de la ventana: una fila se da por repuesta
-    # cuando todos sus minutos tienen 60 s, esten o no en esta corrida
-    cob_desde = min([desde, *(g["start_ts"].replace(second=0, microsecond=0) for g in gaps)])
-    cob_hasta = max([hasta, *(g["end_ts"] for g in gaps)])
-    filas_cob = await db.fetch(COB_SQL, list(venues), cob_desde, cob_hasta)
-    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"]) for f in filas_cob}
-    oidas = {(f["venue"], f["symbol"], f["ts"]): f["operaciones"] for f in filas_cob}
+    # solo para elegir: lo que decide cada escritura se vuelve a leer bajo el cerrojo (_escribe_minuto, _cuenta)
+    cob = {(f["venue"], f["symbol"], f["ts"]): (f["segundos"], f["definitivo"])
+           for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
-    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": []}
+    inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [],
+                           "cerrados": [], "abiertos": {}, "invalidos": []}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
@@ -496,18 +585,18 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                 + "".join(f"\n    {d}" for d in c["difieren"][:10]))
             if not c["cuadra"]:
                 log(f"{venue}: NO se escribe")
+                for activo, e in c["invalidos"].items():
+                    await _rechaza(db, venue, activo, mios[activo], e, escribe, inf)
                 continue
         if not escribe:
             continue
         for activo, ms in sorted(mios.items()):
             try:
-                llenos = {ts for (v, a, ts), (seg, _) in cob.items() if (v, a) == (venue, activo) and seg >= 60}
-                oidos = {ts for (v, a, ts), n in oidas.items() if (v, a) == (venue, activo) and n}
-                await _escribe(db, red, venue, activo, ms, gaps, llenos, oidos, pasos[activo], umbral[activo], inf,
-                               log)
+                await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log)
             except Pendiente as p:
                 inf["pendientes"].append(f"{venue} {activo} {p}")
                 log(f"{venue} {activo}: PENDIENTE, la fuente aun no publica el dia {p}; se completa en otra corrida")
+    await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
 
@@ -523,55 +612,166 @@ def _contiene(acc: Acum, filas: list) -> str | None:
     return None
 
 
-async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], gaps: list, llenos: set,
-                   oidos: set, paso: Decimal, umbral: Decimal, inf: dict, log: Callable[[str], None]) -> None:
-    """`llenos`: los minutos de (venue, activo) que ya tienen 60 s; se le anade cada minuto repuesto. Una fila de
-    data_gap pasa a recovered cuando todos sus minutos estan en `llenos` (un minuto puede estar en varias filas:
-    una desconexion dentro de una parada; se anotan todas). `oidos`: los minutos parciales con operaciones en vivo,
-    que la fuente tiene que contener (_contiene)."""
-    mercado = OF.MERCADOS[venue].mercado
-    filas = {g["id"]: g for g in gaps if (g["venue"], g["symbol"]) == (venue, activo)}
-    cuenta = {gid: dict(_json(g["recovery_metadata"]).get("repone") or {"repuestos": 0, "operaciones": 0})
-              for gid, g in filas.items()}
-    suyos = {gid: minutos_de(g) for gid, g in filas.items()}
-    elegidos = set(minutos)
-    for m, acc in reconstruye(red, venue, activo, minutos, paso, umbral):
-        if m not in elegidos:
+def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tuple[list[tuple], str | None]:
+    """(las grandes de la fuente que faltan en orderflow_grande, por que no cuadran si no cuadran). Se casan UNA A UNA:
+    primero por id; de las que quedan, por contenido (hora, precio, base y lado), donde cada guardada tapa UNA de la
+    fuente: dos operaciones iguales en el mismo ms son dos. Al acabar, guardadas + las que faltan = las de la fuente;
+    una guardada que la fuente no trae, o que trae con otro contenido, lo impide (una menor que `umbral`, de cuando el
+    umbral era otro, no cuenta: la fuente solo se mira desde `umbral`)."""
+    def contenido(f: Any) -> tuple:
+        return f["ts"], f["precio"], f["base"], f["compra"]
+
+    fuente = {g[7]: (g[0], g[3], g[4], g[6]) for g in grandes}
+    por_id = {f.get("id"): contenido(f) for f in guardadas if f.get("id") in fuente}
+    for i, c in por_id.items():
+        if c != fuente[i]:
+            return [], f"grande {i}: vivo {c[1]} x {c[2]} fuente {fuente[i][1]} x {fuente[i][2]}"
+    sueltas = [f for f in guardadas if f.get("id") not in por_id]
+    libres = Counter(contenido(f) for f in sueltas)
+    faltan = []
+    for g in grandes:
+        if g[7] in por_id:
             continue
-        if m in oidos:
+        if libres[fuente[g[7]]]:
+            libres[fuente[g[7]]] -= 1
+        else:
+            faltan.append(g)
+    for f in sueltas:
+        if libres[contenido(f)] and f["usd"] >= umbral:
+            return [], f"grande {f['id']} ({f['precio']} x {f['base']}) guardada en vivo y la fuente no la trae"
+    return faltan, None
+
+
+async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
+    """(recovery_metadata.repone, si la fila de data_gap esta completa), con la cobertura de AHORA: se llama bajo el
+    cerrojo, y solo con filas de COBERTURA. Los conteos salen de los minutos de la fila que tienen 60 s (uno en vivo
+    dentro de una de esas filas nunca los tiene), no de sumar uno a lo que habia: valen lo mismo los repusiera una
+    corrida o varias."""
+    minutos = set(minutos_de(g))
+    cubiertos = {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
+                 if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
+    k = {**(_json(g["recovery_metadata"]).get("repone") or {}), "fuente": DOC[g["venue"]], "minutos": len(minutos),
+         "repuestos": len(cubiertos), "operaciones": sum(cubiertos.values())}
+    if cubiertos:
+        k["ultimo"] = max(cubiertos).isoformat()
+    # el motivo de un fichero que no valio (_rechaza) dura mientras a ese dia le falte algun minuto
+    faltan = {m.date().isoformat() for m in minutos - cubiertos.keys()}
+    k["rechazos"] = {d: motivo for d, motivo in k.get("rechazos", {}).items() if d in faltan}
+    if not k["rechazos"]:
+        del k["rechazos"]
+    return k, len(cubiertos) == len(minutos)
+
+
+async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list:
+    """Las filas abiertas que esta herramienta puede anotar y cerrar: las de COBERTURA."""
+    return [g for g in await db.fetch(GAPS_SQL, [venue], desde, hasta)
+            if g["symbol"] == activo and g["evidence_type"] in COBERTURA]
+
+
+async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: datetime, escribe: bool, inf: dict,
+                  log: Callable[[str], None]) -> None:
+    """Las filas de COBERTURA de la ventana que siguen abiertas con TODOS sus minutos a 60 s (p. ej. las que dejaron asi
+    dos corridas a la vez): no les queda ningun minuto que elegir, asi que ninguna escritura las cerraria. Las demas se
+    quedan como estan, y se dice cuantas y por que."""
+    otras: Counter = Counter()
+    for g in await db.fetch(GAPS_SQL, list(venues), desde, hasta):
+        if g["evidence_type"] not in COBERTURA:
+            otras[g["venue"], g["symbol"], g["evidence_type"]] += 1
+            continue
+        if not (await _cuenta(db, g))[1]:
+            continue
+        if escribe:
+            async with db.transaction():
+                await db.execute(OF.HORA_CERROJO)
+                for ahora in await _filas(db, g["venue"], g["symbol"], g["start_ts"], g["end_ts"]):
+                    if ahora["id"] == g["id"]:
+                        k, completo = await _cuenta(db, ahora)
+                        await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+        inf["cerrados"].append(g["id"])
+        log(f"{g['venue']} {g['symbol']}: el hueco {g['id']} ({g['start_ts'].isoformat()} .. {g['end_ts'].isoformat()}) "
+            f"{'se cierra' if escribe else 'se cerraria'}, todos sus minutos tienen ya 60 s")
+    for (venue, activo, tipo), n in sorted(otras.items()):
+        motivo = ABIERTO.get(tipo, "no se sabe que perdio")
+        inf["abiertos"][f"{venue}/{activo} {tipo}: {motivo}"] = n
+        log(f"{venue} {activo}: {n} huecos {tipo} siguen abiertos, {motivo}")
+
+
+async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e: Invalido, escribe: bool,
+                   inf: dict) -> None:
+    """Un fichero que no vale: los `minutos` que dependian de el se quedan como estaban, y las filas de COBERTURA que los
+    cubren siguen abiertas con el motivo, por dia, en recovery_metadata.repone.rechazos."""
+    inf["invalidos"].append(f"{venue} {activo}: {e}")
+    if not escribe:
+        return
+    async with db.transaction():
+        await db.execute(OF.HORA_CERROJO)
+        for g in await _filas(db, venue, activo, minutos[0], minutos[-1] + MINUTO):
+            if set(minutos_de(g)) & set(minutos):
+                k, completo = await _cuenta(db, g)
+                k["rechazos"] = {**k.get("rechazos", {}), e.dia: e.motivo}
+                if not completo:
+                    await DG.repone(db, g["id"], json.dumps(k), False, FUENTE, RAZON)
+
+
+async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum,
+                          umbral: Decimal) -> tuple[int | None, str | None]:
+    """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
+    filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
+    cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si lo escribe; (None, motivo) si la fuente no
+    contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los dos ultimos no toca nada."""
+    async with db.transaction():
+        await db.execute(OF.HORA_CERROJO)
+        cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
+        if cob and cob["segundos"] >= 60:
+            return None, None
+        if cob and cob["operaciones"]:
             falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
             if falta:
-                inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
-                log(f"{venue} {activo} {m.isoformat()}: la fuente trae MENOS que el vivo ({falta}); NO se escribe")
-                continue
-        grandes = acc.grandes
-        if venue in IDS_PROPIOS and grandes:
-            ya = {(f["ts"], f["precio"], f["base"], f["compra"]) for f in await db.fetch(GRANDES_LEE_SQL, venue,
-                                                                                         activo, m)}
-            grandes = [g for g in grandes if (g[0], g[3], g[4], g[6]) not in ya]
-        gids = [i for i, ms in suyos.items() if m in ms]
-        meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat()}
-        async with db.transaction():
-            await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
-            if not gids:
-                await DG.repone_suelto(db, venue, mercado, activo, m,
-                                       f"orderflow: minuto parcial de {venue} repuesto", FUENTE,
-                                       json.dumps({**meta, "minutos": 1, "repuestos": 1, "operaciones": acc.ops}))
-            llenos.add(m)
-            for gid in gids:
-                k = cuenta[gid]
-                k.update(fuente=DOC[venue], minutos=len(suyos[gid]), repuestos=k["repuestos"] + 1,
-                         operaciones=k["operaciones"] + acc.ops, ultimo=m.isoformat())
-                completo = all(x in llenos for x in suyos[gid])
-                await DG.repone(db, gid, json.dumps(k), completo, FUENTE, RAZON)
-        inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
-                               "grandes": len(grandes), "escrito": True})
-        if len(inf["minutos"]) % 60 == 0:
-            log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+                return None, f"la fuente trae MENOS que el vivo ({falta})"
+        grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
+        if falta:
+            return None, f"las grandes no cuadran ({falta})"
+        await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
+        filas = await _filas(db, venue, activo, m, m + MINUTO)
+        for g in filas:
+            k, completo = await _cuenta(db, g)
+            await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
+        if not filas:
+            meta = {"fuente": DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1, "repuestos": 1,
+                    "operaciones": acc.ops}
+            await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
+                                   f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
+    return len(grandes), None
+
+
+async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
+                   inf: dict, log: Callable[[str], None]) -> None:
+    elegidos, ajenos = set(minutos), 0
+    for grupo in _grupos(venue, minutos):
+        try:
+            for m, acc in reconstruye(red, venue, activo, grupo, paso, umbral):
+                if m not in elegidos:
+                    continue
+                grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral)
+                if falta:
+                    inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
+                    log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
+                elif grandes is None:
+                    ajenos += 1
+                else:
+                    inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
+                                           "grandes": grandes, "escrito": True})
+                    if len(inf["minutos"]) % 60 == 0:
+                        log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+        except Invalido as e:
+            log(f"{venue} {activo}: {e}; NO se repone ninguno de sus {len(grupo)} minutos")
+            await _rechaza(db, venue, activo, grupo, e, True, inf)
+    if ajenos:
+        log(f"{venue} {activo}: {ajenos} minutos los cubrio otra corrida entre tanto; no se tocan")
 
 
 def codigo(inf: dict) -> int:
-    if any(not c["cuadra"] for c in inf["contraste"].values()) or inf["menos"]:
+    if any(not c["cuadra"] for c in inf["contraste"].values()) or inf["menos"] or inf["invalidos"]:
         return 1
     return 2 if inf["pendientes"] else 0
 
@@ -599,6 +799,7 @@ async def _main(args: argparse.Namespace) -> int:
     for m in inf["minutos"]:
         hechos[m["venue"]] = hechos.get(m["venue"], 0) + 1
     print(json.dumps({"elegidos": inf["elegidos"], "repuestos": hechos, "pendientes": inf["pendientes"],
+                      "cerrados": len(inf["cerrados"]), "abiertos": inf["abiertos"], "invalidos": inf["invalidos"],
                       "contraste": {v: {"cuadra": c["cuadra"], "minutos": c["minutos"]}
                                     for v, c in inf["contraste"].items()}}, indent=1))
     return codigo(inf)
