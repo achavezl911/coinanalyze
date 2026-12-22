@@ -3861,6 +3861,12 @@ CREATE TABLE IF NOT EXISTS libro_minuto (
 --   segundos           con el libro seguido cambio a cambio: 60 = el minuto entero. Una relectura del libro lo deja en 59
 --                      como mucho aunque libro_cobertura diga 60.
 --   banda_entera       false: en algun momento el libro no llego a los 10 pb; la profundidad es hasta donde llego.
+-- AL LEERLA:
+--   No filtrar por segundos = 60: en binance_usdm los minutos con mas movimiento suelen quedar en 59 sin que falte nada (7 de
+--   11 en BTC), y son justo los que interesan. Para «entero», segundos >= 59.
+--   No sumar ni comparar cantidades entre venues: el mismo libro da mas o menos anadido segun cada cuanto avise el canal
+--   (Bybit: 64.385 BTC a 20 ms, 31.203 a 100 ms, 23.051 a 200 ms, que es el guardado). Cada venue, contra si mismo.
+--   En okx_swap BTC banda_entera es siempre false (400 niveles no llegan a 10 pb): exigirla lo deja sin datos.
 -- SIN FILA: el minuto no tuvo un segundo de libro valido (esta en libro_cobertura y en data_gap) o la cuenta fallo (sin fila
 -- aqui y segundos > 0 en libro_cobertura). Nunca es un cero. Retencion LIBRO_REPOSICION_RETENTION_DAYS.
 CREATE TABLE IF NOT EXISTS libro_reposicion (
