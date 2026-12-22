@@ -15,7 +15,16 @@ from datetime import timedelta
 from decimal import Decimal as D
 
 import pytest
-from test_orderflow_repone import FILAS_OKX, TS, Base, RedOkx, _okx, _planta, _repone
+from test_orderflow_repone import (  # noqa: F401 -- okx_encendido es una fixture
+    FILAS_OKX,
+    TS,
+    Base,
+    RedOkx,
+    _okx,
+    _planta,
+    _repone,
+    okx_encendido,
+)
 from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     CAB,
     CONTRASTES,
@@ -256,6 +265,7 @@ def test_6_una_fuente_que_no_contesta(monkeypatch):
         R.Red(intentos=1).json("http://127.0.0.1:9", {})
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falta():
     """OKX pagina: el contraste y el primer tramo (un minuto suelto) salen; en el segundo contesta 500."""
     lejos = TS - timedelta(minutes=4)

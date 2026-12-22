@@ -10,7 +10,7 @@ suyo):
   sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y, con --contraste N >= 1, hace lo
                   mismo que con --escribe, bajadas incluidas, menos escribir: de cada hueco dice como sale su contraste y que
                   minutos se escribirian. Con la misma base y la misma fuente, --escribe escribe esos y ninguno mas.
-  --contraste N   (por defecto 5) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
+  --contraste N   (por defecto 5; 10 si solo se pide OKX) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
                   ENTEROS (60 s, definitivos; hasta 6 h antes) se reconstruyen desde la fuente y se comparan CELDA A
                   CELDA con orderflow_celda. Un venue en el que un solo minuto no cuadra NO se escribe y se dice.
                   Ese es el primer hueco de cada activo. Ademas CADA hueco se contrasta con sus propios N minutos enteros de
@@ -44,6 +44,16 @@ con que cerrar la cuenta, esos minutos quedan PENDIENTES. En data_gap, repone.fu
 tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero sin --escribe:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
+
+OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
+que ejecuciones son de la misma orden: el volumen de cada celda se puede reponer, y ni el numero de operaciones ni cuales son
+grandes. Lo que lee orderflow_minuto (app/flujo_neto.py, el neto de las grandes) no distinguiria ese minuto de uno del vivo: contaria
+un cero en grandes que nadie midio. Por eso esta en SIN_CUENTA: el contraste compara el volumen celda a celda, exacto, y dice aparte
+las operaciones y las grandes, y ahi se acaba. Sin --contraste, compara 10 minutos por activo. Para medirlo (y lo mismo con okx_swap; no
+escribe ni con --escribe):
+  coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue okx_spot
+  coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue okx_spot
+  coin-op repone-cinta --desde 2026-12-22T09 --hasta 2026-12-22T14 --venue okx_spot
 
 Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.orderflow, status=unrecoverable, y los
 de orderflow_cobertura con segundos < 60 y definitivos; nunca uno con 60, nunca uno que el servicio aun pueda
@@ -172,6 +182,9 @@ SIN_INSISTIR = ("www.okx.com", "www.deribit.com", "history.deribit.com")
 PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite: mas despacio que el normal
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
+# Los venues cuyo historico no trae la orden agresora: solo se contrastan (volumen exacto; la cuenta, aparte). Por que, para la salida.
+SIN_CUENTA = dict.fromkeys(("okx_spot", "okx_swap"), "su historico no dice que ejecuciones son de una misma orden: el numero de "
+                           "operaciones y las grandes no se pueden reponer, y quien lee orderflow_minuto las tomaria por medidas")
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
 # Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
 # 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance,
@@ -440,14 +453,14 @@ def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op
     de la ULTIMA (medido 12-05 contra tres grandes de 140). Se agregan igual las seguidas con mismo ts, lado y px.
     LIMITE (medido 12-05 contra el footprint de 140, SOL 12-04 23:00-23:02Z): el volumen cuadra nivel a nivel, el
     numero de operaciones NO (okx_spot vivo 993, crudas 1682, agregadas asi 812): history-trades no trae la orden
-    agresora, que es la clave del canal en vivo. El contraste falla por eso y OKX no se escribe."""
+    agresora, que es la clave del canal en vivo. Por eso OKX se contrasta y no se escribe (SIN_CUENTA)."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
         filas, params = [], {"instId": inst, "type": 2, "after": b + MARGEN_MS, "limit": 100}
         while True:
             r = red.json(URL_OKX, params, pausa)
             if r.get("code") != "0":
-                raise RuntimeError(f"okx {inst}: {str(r)[:200]}")
+                raise Pendiente(f"okx {inst}: contesta {str(r)[:200]}")
             data = r["data"]
             filas += [x for x in data if a <= int(x["ts"]) < b]
             if not data or min(int(x["ts"]) for x in data) < a:
@@ -957,6 +970,25 @@ def _cuadra(acc: Acum, filas: list) -> str | None:
     return "?"
 
 
+def _cuadra_volumen(acc: Acum, filas: list) -> bool:
+    """Los mismos niveles, cada uno con la misma compra y la misma venta (base y USD), exactas. La cuenta de operaciones no se mira."""
+    return {Decimal(f["nivel"]): [f["compra_base"], f["venta_base"], f["compra_usd"], f["venta_usd"]] for f in filas} == \
+        {n: x[:4] for n, x in acc.celdas.items()}
+
+
+def _cuenta_aparte(acc: Acum, filas: list, guardadas: list) -> tuple[list[int], str]:
+    """Lo que depende de como se agrupen las ejecuciones: ([operaciones en vivo, en la fuente, grandes en vivo, en la fuente], y como
+    se dice, con la mayor de cada lado). Las grandes en vivo son las guardadas: de la mayor, solo si paso de su umbral."""
+    vivas, fuente = [f["usd"] for f in guardadas], [g[5] for g in acc.grandes]
+    cuenta = [sum(f["compras"] + f["ventas"] for f in filas), acc.ops, len(vivas), len(fuente)]
+
+    def mayor(usd: list[Decimal]) -> str:
+        return f" (la mayor, {max(usd):.0f} USD)" if usd else ""
+
+    return cuenta, (f"operaciones: vivo {cuenta[0]}, fuente {cuenta[1]}; grandes: vivo {cuenta[2]}{mayor(vivas)}, "
+                    f"fuente {cuenta[3]}{mayor(fuente)}")
+
+
 # ----------------------------------------------------------------------------------- la copia de lo que se borra
 Clave = tuple[str, datetime]                 # (activo, minuto)
 
@@ -1216,9 +1248,12 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
     dar ahora los de un grupo (un dia, si sale de un fichero), ese grupo queda en `aplazados` y se prueba con los anteriores al
     siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el. En `probados`, los
-    activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada."""
+    activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada. Un venue de SIN_CUENTA no
+    cuadra nunca: `volumen` dice cuantos minutos lo tienen exacto, y `aparte`, minuto a minuto, el volumen y la cuenta."""
     inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {},
-                           "probados": set()}
+                           "probados": set(), "volumen": 0, "cuenta": [0, 0, 0, 0], "aparte": []}
+    if venue in SIN_CUENTA:
+        inf["cuadra"] = False
     for activo, suyos in sorted(elegidos.items()):
         grupos, espera = list(suyos), None
         while grupos:
@@ -1240,8 +1275,16 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                         continue
                     faltan.discard(m)
                     inf["minutos"] += 1
-                    dif = _cuadra(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
-                    if dif:
+                    filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
+                    dif = _cuadra(acc, filas)
+                    if venue in SIN_CUENTA:
+                        exacto = _cuadra_volumen(acc, filas)
+                        cuenta, dicha = _cuenta_aparte(acc, filas, await db.fetch(GRANDES_LEE_SQL, venue, activo, m))
+                        inf["volumen"] += exacto
+                        inf["cuenta"] = [a + b for a, b in zip(inf["cuenta"], cuenta, strict=True)]
+                        inf["aparte"].append(f"{activo} {m.isoformat()}: volumen " + (
+                            f"exacto en los {len(filas)} niveles" if exacto else f"NO exacto, {dif}") + f"; {dicha}")
+                    elif dif:
                         inf["cuadra"] = False
                         inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
                     prueba |= not dif and acc.ops > 0
@@ -1311,10 +1354,16 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                 if not mios:
                     continue
                 inf["contraste"][venue] = c
-                log(f"{venue}: contraste {'cuadra' if c['cuadra'] else 'NO CUADRA'} ({c['minutos']} minutos)"
-                    + "".join(f"\n    {d}" for d in c["difieren"][:10]))
+                if venue in SIN_CUENTA:
+                    vivo, fuente, grandes, suyas = c["cuenta"]
+                    log(f"{venue}: volumen exacto, celda a celda, en {c['volumen']} de {c['minutos']} minutos; aparte, operaciones: vivo "
+                        f"{vivo}, fuente {fuente}; grandes: vivo {grandes}, fuente {suyas}"
+                        + "".join(f"\n    {d}" for d in c["aparte"] + c["difieren"]))
+                else:
+                    log(f"{venue}: contraste {'cuadra' if c['cuadra'] else 'NO CUADRA'} ({c['minutos']} minutos)"
+                        + "".join(f"\n    {d}" for d in c["difieren"][:10]))
                 if not c["cuadra"]:
-                    log(f"{venue}: NO se escribe")
+                    log(f"{venue}: NO se escribe" + (f": {SIN_CUENTA[venue]}" if venue in SIN_CUENTA else ""))
                     inf["cuenta"]["fallidos"] += sum(map(len, mios.values()))
                     for activo, e in c["invalidos"].items():
                         await _rechaza(db, venue, activo, mios[activo], e, escribe, inf)
@@ -1728,8 +1777,9 @@ async def _main_deshace(args: argparse.Namespace) -> int:
 async def _main(args: argparse.Namespace) -> int:
     async with _conexion(args.dsn) as conn:
         try:
-            inf = await repone(conn, Red(), args.venue or OF.VENUES_CELDA, _momento(args.desde), _momento(args.hasta),
-                               contraste_n=args.contraste, escribe=args.escribe,
+            venues = args.venue or OF.VENUES_CELDA
+            n = args.contraste if args.contraste is not None else 10 if set(venues) <= SIN_CUENTA.keys() else 5
+            inf = await repone(conn, Red(), venues, _momento(args.desde), _momento(args.hasta), contraste_n=n, escribe=args.escribe,
                                copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None,
                                por_horas=any(map(HORA.fullmatch, (args.desde, args.hasta))))
         except SinCopia as e:
@@ -1752,7 +1802,7 @@ def main() -> int:
     ap.add_argument("--desde", help="AAAA-MM-DD, o AAAA-MM-DDTHH (UTC, hora entera); entra")
     ap.add_argument("--hasta", help="igual; no entra")
     ap.add_argument("--venue", action="append", choices=sorted(FUENTES), help="uno o varios; por defecto los nueve")
-    ap.add_argument("--contraste", type=int, default=5, metavar="N")
+    ap.add_argument("--contraste", type=int, metavar="N")
     ap.add_argument("--escribe", action="store_true")
     ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
     args = ap.parse_args()
