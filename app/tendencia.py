@@ -263,3 +263,139 @@ def lee(v: Velas) -> dict[str, Lectura]:
         firme = next((j for j, e in enumerate(estados) if e and ca[j] and cb[j]), None)
         fuera[d] = Lectura(estados, _cambios(v, estados, altos, bajos, ca, cb), falta, historia, firme)
     return fuera
+
+
+# ------------------------------------------------------------------------------------------------ el lector
+_VELAS = """
+SELECT date_bin($3::interval, ts, '2020-01-01T00:00:00Z'::timestamptz) AS abre, count(*)::int AS piezas, max(high) AS alto,
+       min(low) AS bajo, (array_agg(close ORDER BY ts DESC))[1] AS cierre,
+       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella
+FROM ohlcv
+WHERE symbol=$1 AND interval=$2 AND ts >= $4 AND ts < $5
+  AND ts = date_bin($6::interval, ts, '2020-01-01T00:00:00Z'::timestamptz)
+GROUP BY 1
+"""
+# De una sola pasada para todos los marcos de una base: las ventanas se solapan (la de 8h contiene las otras), asi que se
+# parte por sus limites y cada marco junta sus tramos.
+_HUELLAS = """
+SELECT width_bucket(ts, $5::timestamptz[]) AS tramo, count(*) AS piezas,
+       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella
+FROM ohlcv
+WHERE symbol=$1 AND interval=$2 AND ts >= $3 AND ts < $4
+  AND ts = date_bin($6::interval, ts, '2020-01-01T00:00:00Z'::timestamptz)
+GROUP BY 1
+"""
+_HAY_ANTES = "SELECT EXISTS(SELECT 1 FROM ohlcv WHERE symbol=$1 AND interval=$2 AND ts < $3)"
+_ULTIMO_APUNTADO = """
+SELECT de, a, conocido_ts, cierre, extremo, extremo_ts
+FROM (SELECT DISTINCT ON (conocido_ts) * FROM tendencia_giro
+      WHERE symbol=$1 AND marco=$2 AND definicion=$3 AND conocido_ts <= $4
+      ORDER BY conocido_ts DESC, version DESC) t
+WHERE vale ORDER BY conocido_ts DESC LIMIT 1
+"""
+
+
+async def _dias(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> list[tuple]:
+    """Los dias UTC cerrados y definitivos (la regla, en app/datos/ohlcv.py finales). Son una fila por dia: se leen todos.
+    En segundos y no «1 day»: ese suma 23 o 25 horas el dia del cambio de hora de la sesion."""
+    return [tuple(f) for f in await conn.fetch(
+        f"""
+        SELECT ts, high, low, close
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$2')}) ohlcv
+        WHERE ts >= $3 AND ts + interval '86400 seconds' <= $2 AND ts = date_bin('1 day', ts, '2020-01-01T00:00:00Z'::timestamptz)
+        ORDER BY ts
+        """,
+        symbol, ahora, ORIGEN)]
+
+
+def _junta_huellas(filas: Any) -> tuple[int, int | None]:
+    return sum(f["piezas"] for f in filas), reduce(xor, (f["huella"] for f in filas)) if filas else None
+
+
+def _junta_dias(marco: str, dias: list[tuple]) -> list[tuple]:
+    paso = timedelta(minutes=MARCOS[marco][0])
+    grupos: dict[datetime, list[tuple]] = {}
+    for f in dias:
+        grupos.setdefault(ORIGEN + (f[0] - ORIGEN) // paso * paso, []).append(f)
+    return [(abre, len(g), max(x[1] for x in g), min(x[2] for x in g), max(g)[3]) for abre, g in grupos.items()]
+
+
+@dataclass(frozen=True)
+class Marco:
+    """Lo calculado de un marco. `nueva` = esta llamada lo calculo (no salio de la memoria)."""
+
+    velas: Velas
+    lecturas: dict[str, Lectura]
+    limite: datetime
+    huella: Any
+    nueva: bool = True
+
+
+@dataclass
+class Lector:
+    """El lector de /api/tendencia y de la pasada que apunta los cambios; cada uno tiene el suyo."""
+
+    memoria: dict[tuple[str, str], Marco] = field(default_factory=dict)
+
+    async def leer(self, conn: asyncpg.Connection, symbol: str, marcos: tuple[str, ...], ahora: datetime,
+                   ventana: int = VENTANA) -> dict[str, Marco]:
+        """Los marcos pedidos con un corte unico, `ahora`. Con una ventana mayor que la normal no se usa la memoria."""
+        limites = {m: abre_la_que_corre(m, ahora) for m in marcos}
+        dias = await _dias(conn, symbol, ahora) if any(MARCOS[m][1] == "daily" for m in marcos) else []
+        vivos = {}
+        for m in marcos:
+            r = self.memoria.get((symbol, m)) if ventana == VENTANA else None
+            if r and r.limite == limites[m] and not (r.velas.en_gracia and ahora - limites[m] >= GRACIA):
+                vivos[m] = r
+        guardados = {m: r.velas.desde for m, r in vivos.items() if MARCOS[m][1] != "daily"}
+        ahora_son = await self._huellas(conn, symbol, guardados, limites)
+        fuera = {}
+        for m in marcos:
+            r = vivos.get(m)
+            if r and r.huella == (ahora_son[m] if m in ahora_son else hash(tuple(dias))):
+                fuera[m] = Marco(r.velas, r.lecturas, r.limite, r.huella, nueva=False)
+                continue
+            fuera[m] = await self._calcula(conn, symbol, m, limites[m], ahora, ventana, dias)
+            if ventana == VENTANA:
+                self.memoria[symbol, m] = fuera[m]
+        return fuera
+
+    async def _huellas(self, conn: asyncpg.Connection, symbol: str, desde: dict[str, datetime],
+                       limites: dict[str, datetime]) -> dict[str, tuple[int, int | None]]:
+        fuera = {}
+        for base in ("1min", "5min"):
+            ms = [m for m in desde if MARCOS[m][1] == base]
+            if not ms:
+                continue
+            cortes = sorted({desde[m] for m in ms} | {limites[m] for m in ms})
+            tramos = {f["tramo"]: f for f in await conn.fetch(
+                _HUELLAS, symbol, base, cortes[0], cortes[-1], cortes, timedelta(minutes=BASE_MIN[base]))}
+            for m in ms:
+                suyos = [tramos[k] for k in range(cortes.index(desde[m]) + 1, cortes.index(limites[m]) + 1) if k in tramos]
+                fuera[m] = _junta_huellas(suyos)
+        return fuera
+
+    async def _calcula(self, conn: asyncpg.Connection, symbol: str, marco: str, limite: datetime, ahora: datetime,
+                       ventana: int, dias: list[tuple]) -> Marco:
+        minutos, base = MARCOS[marco]
+        paso, leidas, leido_desde = timedelta(minutes=minutos), [], limite
+        while True:
+            desde = max(limite - ventana * paso, ORIGEN)
+            if base == "daily":
+                huella: Any = hash(tuple(dias))
+                filas = _junta_dias(marco, dias)
+            else:
+                leidas += await conn.fetch(_VELAS, symbol, base, paso, desde, leido_desde, timedelta(minutes=BASE_MIN[base]))
+                leido_desde = desde
+                filas = [tuple(f)[:5] for f in leidas]
+                huella = _junta_huellas(leidas)
+            v = rejilla(marco, filas, desde, limite, ahora)
+            lecturas = lee(v)
+            # Mas atras solo si sirve de algo: falta historia, o hay estado y no se ve su ultimo cambio con su extremo.
+            corta = any(x.falta_historia or (x.falta is None and (not x.cambios or x.cambios[-1].extremo is None))
+                        for x in lecturas.values())
+            if corta and ventana < TOPE and (dias[0][0] < desde if base == "daily" and dias else
+                                             await conn.fetchval(_HAY_ANTES, symbol, base, desde)):
+                ventana *= AMPLIA
+                continue
+            return Marco(v, lecturas, limite, huella)

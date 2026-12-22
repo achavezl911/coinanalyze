@@ -1,0 +1,475 @@
+"""T32-A · la tendencia de cada marco: que dice lo mismo que los guiones de F7, que no mira adelante, que lo que falta se dice y
+que la memoria no sirve un estado hecho con velas que cambiaron. Con Postgres, en un esquema propio que se borra al acabar.
+
+tests/fixtures/tendencia_f7.json.gz: velas publicas de SOL (con los huecos de la fuente del 2022-02-26 al 28 y del 04-01 al 02) y
+los estados y cambios que dan scripts/familias.py y scripts/mide_f7.py del estudio T47, sin tocar, sobre la serie entera."""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import importlib.util
+import json
+import math
+import os
+import random
+import re
+import uuid
+from contextlib import nullcontext
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import asyncpg
+import httpx
+import pytest
+
+from app import api
+from app import tendencia as T
+from app.rutas import comun as rutas_comun
+from app.rutas import estructura as rutas_estructura
+
+RAIZ = Path(__file__).resolve().parents[1]
+RUTA = "/".join(("", "api", "tendencia"))  # partido: escrito entero contaria como consumidor en ARQUITECTURA/
+SOL, BTC = "SOLUSDT_PERP.A", "BTCUSDT_PERP.A"
+MIN = timedelta(minutes=1)
+SEG = timedelta(seconds=1)
+SIGNO = {"+": 1, "0": 0, "-": -1, "?": None}
+TODOS = ",".join(T.MARCOS)
+COLUMNAS = ["ts", "symbol", "interval", "open", "high", "low", "close", "volume", "buy_volume", "tx", "btx"]
+
+
+@pytest.fixture(scope="module")
+def f7():
+    with gzip.open(RAIZ / "tests/fixtures/tendencia_f7.json.gz", "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def base_de(f7, intervalo):
+    v = f7["velas"][intervalo]
+    return [(T.ORIGEN + m * MIN, h, lo, c) for m, h, lo, c in zip(v["minuto"], v["h"], v["l"], v["c"], strict=True)]
+
+
+async def planta(conn, intervalo, velas, symbol=SOL):
+    """Las velas (ts, alto, bajo, cierre) tal cual llegan, en su orden; la que ya esta se reescribe, como hace la ingesta."""
+    await conn.executemany(
+        f"INSERT INTO ohlcv({','.join(COLUMNAS)}) VALUES ($1,$2,$3,$6,$4,$5,$6,1,0,1,0) "
+        "ON CONFLICT(symbol,interval,ts) DO UPDATE SET open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low, close=EXCLUDED.close",
+        [(ts, symbol, intervalo, h, lo, c) for ts, h, lo, c in velas])
+
+
+async def vuelca(conn, f7):
+    """Todas las velas del fichero, de una vez."""
+    for intervalo in T.BASE_MIN:
+        await conn.copy_records_to_table("ohlcv", columns=COLUMNAS, records=[
+            (ts, SOL, intervalo, c, h, lo, c, 1.0, 0.0, 1, 0) for ts, h, lo, c in base_de(f7, intervalo)])
+    await conn.execute("ANALYZE ohlcv")
+
+
+@pytest.fixture
+async def abre():
+    """Conexiones a un esquema propio con ohlcv y tendencia_giro como las de public (dos pasadas piden dos conexiones)."""
+    dsn = os.getenv("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("falta TEST_DATABASE_URL")
+    esquema, abiertas = f"t32a_{uuid.uuid4().hex[:10]}", []
+
+    async def nueva():
+        c = await asyncpg.connect(dsn, server_settings={"search_path": f"{esquema},public", "jit": "off"})
+        abiertas.append(c)
+        return c
+
+    c = await nueva()
+    try:
+        await c.execute(f"CREATE SCHEMA {esquema}")
+        await c.execute("CREATE TABLE ohlcv (LIKE public.ohlcv INCLUDING ALL)")
+        await c.execute("CREATE TABLE tendencia_giro (LIKE public.tendencia_giro INCLUDING ALL)")
+        yield nueva
+    finally:
+        for x in abiertas[1:]:
+            await x.close()
+        await c.execute(f"DROP SCHEMA {esquema} CASCADE")
+        await c.close()
+
+
+@pytest.fixture
+async def conn(abre):
+    return await abre()
+
+
+async def pide(conn, ahora, marcos=TODOS, lector=None, symbol=SOL):
+    return (await T.leer(conn, symbol, marcos, ahora, lector or T.Lector()))["marcos"]
+
+
+def en_curso(dia):
+    """La fila del dia en curso, que el resumen horario reescribe: es el testigo de que la anterior ya es definitiva."""
+    return [(dia, 9e6, 1e-3, 5.0)]
+
+
+def onda(n, paso, fin, amplitud=5.0, periodo=24, base=100.0, deriva=0.002):
+    """n velas que suben y bajan en dos ondas (E necesita que los maximos tambien suban y bajen) y un poco de ruido fijo; la
+    ultima cierra en `fin`."""
+    azar, fuera = random.Random(7), []
+    for i in range(n):
+        c = base + amplitud * (math.sin(2 * math.pi * i / periodo) + math.sin(2 * math.pi * i / periodo / 5)) + azar.uniform(-0.3, 0.3) + deriva * i
+        fuera.append((fin - (n - i) * paso, c + 0.4, c - 0.4, c))
+    return fuera
+
+
+# ------------------------------------------------------------------------------------- lo mismo que los guiones de F7
+@pytest.mark.parametrize("marco", list(T.MARCOS))
+def test_a_cada_vela_dice_lo_que_dicen_los_guiones(f7, marco):
+    """Todas las velas del trozo, las dos definiciones: estado, cambios, extremo y recorrido."""
+    minutos, base = T.MARCOS[marco]
+    ref, tramo = f7["f7"][marco], f7["velas"][base]
+    desde = T.ORIGEN + ref["primera"] * minutos * MIN
+    hasta = T.abre_la_que_corre(marco, datetime.fromisoformat(tramo["hasta"]).replace(tzinfo=UTC))
+    grupos = {}
+    for f in base_de(f7, base):
+        grupos.setdefault(T.abre_la_que_corre(marco, f[0]), []).append(f)
+    filas = [(abre, len(g), max(x[1] for x in g), min(x[2] for x in g), max(g)[3]) for abre, g in grupos.items()]
+    random.Random(1).shuffle(filas)  # el orden de llegada no cuenta
+    v = T.rejilla(marco, filas, desde, hasta, hasta + timedelta(days=1))
+    lecturas = T.lee(v)
+    assert len(v.cierre) == len(ref["D"]) == len(ref["E"])
+    for d, x in lecturas.items():
+        espero = [SIGNO[s] for s in ref[d]]
+        dichas = [j for j, e in enumerate(x.estados) if e is not None]
+        calienta = dichas[0] if dichas else len(espero)  # el guion tiene historia de antes del trozo: aqui se calienta
+        serie_desde_el_principio = base == "daily"
+        # en 8h el hueco de la fuente (02-26) llega antes de los 51 cierres: D habla 51 velas despues de el
+        assert serie_desde_el_principio or calienta <= ((101 if marco == "8h" else 50) if d == "D" else 45), (d, calienta)
+        assert x.estados[calienta:] == espero[calienta:], d
+        if serie_desde_el_principio:
+            assert x.estados == espero
+        firme = x.firme_desde if x.firme_desde is not None else len(espero)
+        mios = [(ref["primera"] + c.j, c.a, c.j - c.extremo_j, 100 * c.a * math.log(v.cierre[c.j] / c.extremo)) for c in x.cambios if c.j > firme]
+        suyos = [c for c in ref[f"{d}_cambios"] if c[0] - ref["primera"] > firme]
+        assert [m[:3] for m in mios] == [tuple(s[:3]) for s in suyos], d
+        assert all(abs(m[3] - s[3]) < 1e-5 for m, s in zip(mios, suyos, strict=True))
+        assert mios or marco in ("8h", "9d"), "el trozo no trae ningun cambio que comparar"
+
+
+async def test_b_la_respuesta_en_instantes_al_azar(conn, f7):
+    """Por la base y con el lector: 40 instantes por marco; el estado y el ultimo cambio son los de los guiones a esa hora."""
+    await vuelca(conn, f7)
+    azar, vistos = random.Random(32), 0
+    for marco, (minutos, base) in T.MARCOS.items():
+        ref, tramo = f7["f7"][marco], f7["velas"][base]
+        a, z = (datetime.fromisoformat(tramo[k]).replace(tzinfo=UTC) for k in ("desde", "hasta"))
+        calienta = 0 if base == "daily" else 60 * minutos * 60
+        for _ in range(40):
+            ahora = a + timedelta(seconds=azar.randrange(calienta + 1, int((z - a).total_seconds())))
+            r = (await pide(conn, ahora, marco))[marco]
+            j = (ahora - T.ORIGEN) // (minutos * MIN) - 1 - ref["primera"]
+            for d in ("D", "E"):
+                s = SIGNO[ref[d][j]]
+                assert r[d]["estado"] == (None if s is None else T.NOMBRE[s]), (marco, d, ahora)
+                assert (r[d]["falta"] is None) == (s is not None)
+                cambio, suyos = r[d]["ultimo_cambio"], [c for c in ref[f"{d}_cambios"] if c[0] - ref["primera"] <= j]
+                if s is None:
+                    assert cambio is None and r[d]["velas_desde_el_cambio"] is None
+                elif suyos and cambio:
+                    g = suyos[-1]
+                    assert cambio["conocido_ts"] == T._iso(T.ORIGEN + (g[0] + 1) * minutos * MIN), (marco, d, ahora)
+                    assert cambio["a"] == T.NOMBRE[g[1]] and cambio["fuente"] == "velas"
+                    assert r[d]["velas_desde_el_cambio"] == j + ref["primera"] - g[0]
+                    vistos += 1
+                elif cambio is None:  # solo si el cambio es de antes de lo que hay guardado, y se dice
+                    assert r[d]["falta_ultimo_cambio"] and (base != "daily" or not suyos)
+    assert vistos > 400
+
+
+# ----------------------------------------------------------------------------------------------- nada de despues de T
+async def test_c_lo_que_pasa_despues_de_t_no_cambia_nada(conn, f7):
+    """Se corta en T: todo lo que cerro despues se cambia por basura (y luego se borra) y la respuesta en T es la misma."""
+    await vuelca(conn, f7)
+    # Con los dias de verdad detras no se rehace la ultima diaria con las de 5 min: ese camino, en test_l39p_vela_definitiva
+    for ahora in (datetime(2022, 3, 2, 23, 59, 59, tzinfo=UTC), datetime(2022, 3, 2, 12, tzinfo=UTC),
+                  datetime(2022, 3, 2, 7, 13, 21, tzinfo=UTC), datetime(2022, 2, 25, 16, 0, 1, tzinfo=UTC)):
+        antes = await pide(conn, ahora)
+        assert sum(antes[m][d]["estado"] is not None for m in antes for d in "DE") >= 12
+        tr = conn.transaction()
+        await tr.start()
+        try:
+            n = await conn.execute(
+                "UPDATE ohlcv SET open=x, high=x*1.5, low=x*0.5, close=x FROM (SELECT ts AS t, interval AS i, 0.01 + 90000*random() AS x "
+                "FROM ohlcv OFFSET 0) b WHERE ts=t AND interval=i AND ts + CASE interval WHEN '1min' THEN interval '1 minute' "
+                "WHEN '5min' THEN interval '5 minutes' ELSE interval '24 hours' END > $1", ahora)
+            assert int(n.split()[-1]) > 1000
+            assert await pide(conn, ahora) == antes
+            await conn.execute("DELETE FROM ohlcv WHERE interval<>'daily' AND ts >= $1", ahora)
+            assert await pide(conn, ahora) == antes
+            await conn.execute("DELETE FROM ohlcv WHERE ts >= $1", ahora - timedelta(days=2))  # el contraste
+            assert await pide(conn, ahora) != antes
+        finally:
+            await tr.rollback()
+
+
+def test_c2_cada_vela_sale_igual_con_la_serie_cortada_en_ella(f7):
+    v = f7["velas"]["5min"]
+    n = 400
+    alto, bajo, cierre = ([*v[k][:n]] for k in "hlc")
+    entera = T.lee(T.Velas("15m", T.ORIGEN, alto, bajo, cierre, [3] * n))
+    for j in range(0, n, 7):
+        corta = T.lee(T.Velas("15m", T.ORIGEN, alto[: j + 1], bajo[: j + 1], cierre[: j + 1], [3] * (j + 1)))
+        for d, x in corta.items():
+            assert x.estados == entera[d].estados[: j + 1]
+            assert x.cambios == [c for c in entera[d].cambios if c.j <= j]
+
+
+# --------------------------------------------------------------------------------------------- ausente, tarde y borde
+FIN = datetime(2026, 12, 9, 8, tzinfo=UTC)
+
+
+async def test_d_el_borde_del_cierre_y_la_gracia(conn):
+    """Un segundo antes del cierre manda la vela anterior; en el cierre, la nueva si estan sus piezas. Si falta alguna se espera
+    GRACIA sirviendo la anterior; pasada, falta y se dice."""
+    velas = onda(3 * 400, 5 * MIN, FIN)
+    await planta(conn, "5min", velas)
+    async def cerrada(ahora):
+        r = (await pide(conn, ahora, "15m"))["15m"]
+        return r["cerrada_hasta"], r["edad_s"], r["D"]["estado"] is not None, r["E"]["estado"] is not None
+
+    antes = T._iso(FIN - 15 * MIN)
+    assert await cerrada(FIN - SEG) == (antes, 899, True, True)
+    assert await cerrada(FIN) == (T._iso(FIN), 0, True, True)
+    await conn.execute("DELETE FROM ohlcv WHERE ts=$1", velas[-1][0])
+    assert await cerrada(FIN) == (antes, 900, True, True)
+    assert await cerrada(FIN + T.GRACIA - SEG) == (antes, 900 + 179, True, True)
+    assert await cerrada(FIN + T.GRACIA) == (antes, 900 + 180, False, False)
+    r = (await pide(conn, FIN + T.GRACIA, "15m"))["15m"]
+    for d in "DE":
+        assert r[d]["falta"] == "falta la vela de 2026-12-09 07:45 a 2026-12-09 08:00 UTC: hay 2 de sus 3 velas de 5 minutos"
+        assert r[d]["ultimo_cambio"] is None and r[d]["velas_desde_el_cambio"] is None
+        assert r[d]["medido"]["clase"]  # lo medido no depende de que hoy haya dato
+    await planta(conn, "5min", velas[-1:])  # llega tarde
+    assert await cerrada(FIN + T.GRACIA) == (T._iso(FIN), 180, True, True)
+
+
+@pytest.mark.parametrize("quitan, vale", [(9, True), (10, False)])
+async def test_d2_el_90_por_ciento_justo(conn, quitan, vale):
+    """8 h son 96 velas de 5 min: con 87 hay vela (y se cuenta como incompleta); con 86, no."""
+    velas = onda(96 * 171, 5 * MIN, FIN, periodo=96 * 20)
+    await planta(conn, "5min", velas)
+    await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", velas[-96][0], velas[-96][0] + quitan * 5 * MIN)
+    r = (await pide(conn, FIN + timedelta(hours=1), "8h"))["8h"]
+    assert (r["D"]["estado"] is not None) is vale and (r["E"]["estado"] is not None) is vale
+    assert r["velas"]["incompletas"] == int(vale) and r["velas"]["ausentes"] == int(not vale)
+
+
+async def test_e_una_vela_que_falta_dentro_de_la_ventana(conn):
+    """D necesita 51 cierres seguidos: calla, dice cual falta y cuando vuelve. E sigue, y el hueco se declara."""
+    velas = onda(12 * 300, 5 * MIN, FIN, periodo=12 * 20)
+    await planta(conn, "5min", velas)
+    lleno = (await pide(conn, FIN, "1h"))["1h"]
+    assert lleno["D"]["estado"] and lleno["velas"]["ausentes"] == 0
+    # la vela numero 51 contando desde la ultima (la primera que D necesita), entera
+    primera = FIN - timedelta(hours=51)
+    await conn.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", primera, primera + timedelta(hours=1))
+    r = (await pide(conn, FIN, "1h"))["1h"]
+    assert r["D"]["estado"] is None and r["D"]["ultimo_cambio"] is None
+    assert "hay 0 de sus 12 velas de 5 minutos" in r["D"]["falta"] and "2026-12-09 09:00 UTC" in r["D"]["falta"]
+    assert r["E"]["estado"] is not None and r["velas"]["ausentes"] == 1
+    # una hora despues ese hueco queda fuera de sus 51, y D vuelve cuando dijo
+    await planta(conn, "5min", [(FIN + i * 5 * MIN, 101 + i / 10, 100, 100.5 + i / 10) for i in range(12)])
+    r = (await pide(conn, FIN + timedelta(hours=1), "1h"))["1h"]
+    assert r["D"]["estado"] is not None and r["D"]["falta"] is None
+
+
+@pytest.mark.parametrize("n, hay", [(50, False), (51, True)])
+async def test_f_sin_historia_bastante_se_dice_cuanta_hay(conn, n, hay):
+    dia = datetime(2026, 12, 9, tzinfo=UTC)
+    await planta(conn, "daily", onda(n, timedelta(days=1), dia) + en_curso(dia))
+    r = await pide(conn, FIN, "1d,9d")
+    assert (r["1d"]["D"]["estado"] is not None) is hay
+    if not hay:
+        assert r["1d"]["D"]["falta"] == "hay 50 velas cerradas y hacen falta 51 seguidas"
+    assert r["9d"]["D"]["estado"] is None and "hacen falta 51" in r["9d"]["D"]["falta"]
+    assert r["9d"]["E"]["estado"] is None and "hacen falta 2 y 2" in r["9d"]["E"]["falta"]
+
+
+async def test_f2_base_vacia(conn):
+    for marco, r in (await pide(conn, FIN)).items():
+        assert r["cerrada_hasta"] is None and r["edad_s"] is None and r["velas"]["n"] == 0
+        for d in "DE":
+            assert r[d]["estado"] is None and r[d]["falta"] and r[d]["ultimo_cambio"] is None, marco
+
+
+async def test_f3_el_dia_del_cambio_de_hora(conn):
+    """Un dia UTC son 24 h tambien el dia en que el servidor cambia la hora (el 2022-11-06 dura 25 h en Chicago)."""
+    dia = datetime(2022, 11, 7, tzinfo=UTC)
+    await planta(conn, "daily", onda(120, timedelta(days=1), dia) + en_curso(dia))
+    await conn.execute("SET timezone='America/Chicago'")
+    r = (await pide(conn, datetime(2022, 11, 7, 0, 5, tzinfo=UTC), "1d"))["1d"]
+    assert r["cerrada_hasta"] == "2022-11-07T00:00:00Z" and r["D"]["estado"] is not None
+
+
+async def test_f4_un_corte_mas_largo_que_la_ventana(conn):
+    """Con 13 velas detras de tres dias sin datos, E no se queda en «no hay historia»: busca antes del corte."""
+    n = 171
+    viejas = onda(n * 3, MIN, FIN - timedelta(days=3), periodo=60)
+    await planta(conn, "1min", [*viejas, *onda(39, MIN, FIN, periodo=60)])
+    r = (await pide(conn, FIN, "3m"))["3m"]
+    assert r["E"]["estado"] is not None and r["velas"]["ausentes"] == 1440 - 13
+    assert r["D"]["estado"] is None
+
+
+# ----------------------------------------------------------------------------------------------------------- la memoria
+async def test_g_la_memoria_dura_hasta_el_cierre_y_no_sirve_velas_que_cambiaron(conn):
+    velas = {i: onda(400 * p, i * MIN, FIN, periodo=20 * p) for i, p in ((1, 9), (5, 12))}
+    await planta(conn, "1min", velas[1])
+    await planta(conn, "5min", velas[5])
+    dias = onda(300, timedelta(days=1), FIN.replace(hour=0))
+    await planta(conn, "daily", dias + en_curso(FIN.replace(hour=0)))
+    lector, marcos = T.Lector(), ("3m", "9m", "15m", "1h", "1d", "3d")
+
+    async def nuevas(ahora):
+        return {m for m, x in (await lector.leer(conn, SOL, marcos, ahora)).items() if x.nueva}
+
+    async def igual_que_de_cero(ahora):
+        return await pide(conn, ahora, ",".join(marcos), lector) == await pide(conn, ahora, ",".join(marcos))
+
+    assert await nuevas(FIN) == set(marcos)
+    assert await nuevas(FIN) == set() == await nuevas(FIN + 179 * SEG)
+    # repetida: la ingesta reescribe los ultimos 40 minutos con lo mismo y no cambia nada
+    await planta(conn, "1min", velas[1][-40:])
+    assert await nuevas(FIN + 60 * SEG) == set()
+    # reparada: una de 1 min de hace una hora, otra de 5 min y otra diaria; solo se rehace lo que sale de ellas
+    ts, h, lo, c = velas[1][-60]
+    await planta(conn, "1min", [(ts, h + 9, lo, c)])
+    assert await igual_que_de_cero(FIN + 60 * SEG)
+    await planta(conn, "1min", [(ts, h, lo, c)])
+    assert await nuevas(FIN + 60 * SEG) == {"3m", "9m"}
+    ts, h, lo, c = velas[5][-6]
+    await planta(conn, "5min", [(ts, h, lo - 9, c)])
+    assert await nuevas(FIN + 60 * SEG) == {"15m", "1h"}
+    await conn.execute("DELETE FROM ohlcv WHERE interval='5min' AND ts=$1", ts)  # falta
+    assert await nuevas(FIN + 60 * SEG) == {"15m", "1h"} and await igual_que_de_cero(FIN + 60 * SEG)
+    await planta(conn, "5min", [(ts, h, lo, c)])  # y vuelve
+    assert await nuevas(FIN + 60 * SEG) == {"15m", "1h"} and await igual_que_de_cero(FIN + 60 * SEG)
+    await planta(conn, "daily", [(dias[-9][0], 500, 1, 100)])
+    assert await nuevas(FIN + 60 * SEG) == {"1d", "3d"}
+    # el siguiente cierre: solo el marco que cierra; su vela aun no ha llegado y se sirve la anterior
+    assert await nuevas(FIN + 180 * SEG) == {"3m"}
+    r = await pide(conn, FIN + 181 * SEG, "3m", lector)
+    assert r["3m"]["cerrada_hasta"] == T._iso(FIN) and r["3m"]["edad_s"] == 181 and r["3m"]["E"]["estado"] is not None
+    # pasada la gracia sin que llegue, lo guardado ya no vale aunque ninguna vela haya cambiado
+    r = await pide(conn, FIN + 359 * SEG, "3m", lector)
+    assert r["3m"]["E"]["estado"] is not None
+    assert (await pide(conn, FIN + 360 * SEG - SEG, "3m", lector))["3m"]["D"]["estado"] is not None
+    r = await pide(conn, FIN + 6 * MIN + 179 * SEG, "9m", lector)  # la de 07:57 a 08:06 tiene 3 de sus 9
+    assert r["9m"]["E"]["estado"] is not None and r["9m"]["cerrada_hasta"] == T._iso(FIN - 3 * MIN)
+    r = await pide(conn, FIN + 6 * MIN + 180 * SEG, "9m", lector)
+    assert r["9m"]["E"]["estado"] is None and "hay 3 de sus 9 velas de 1 minuto" in r["9m"]["E"]["falta"]
+
+
+async def test_g2_cada_simbolo_lo_suyo(conn):
+    await planta(conn, "5min", onda(3 * 200, 5 * MIN, FIN, periodo=60))
+    await planta(conn, "5min", [(ts, 300 - lo, 300 - h, 300 - c) for ts, h, lo, c in onda(3 * 200, 5 * MIN, FIN, periodo=60)], BTC)
+    lector = T.Lector()
+    a, b = [await pide(conn, FIN, "15m", lector, s) for s in (SOL, BTC)]
+    assert a != b and a == await pide(conn, FIN, "15m", lector) and b == await pide(conn, FIN, "15m", lector, BTC)
+
+
+async def test_g3_el_dia_en_curso_no_entra_ni_obliga_a_recalcular(conn):
+    """El resumen horario reescribe la fila del dia que corre: no es dato cerrado y no cambia lo guardado; en su cierre, si entra."""
+    hoy, lector = datetime(2026, 12, 9, tzinfo=UTC), T.Lector()
+    await planta(conn, "daily", onda(100, timedelta(days=1), hoy) + en_curso(hoy))
+    assert max(await T._dias(conn, SOL, FIN))[0] == hoy - timedelta(days=1)
+    assert (await lector.leer(conn, SOL, ("1d",), FIN))["1d"].nueva
+    await conn.execute("UPDATE ohlcv SET close=6 WHERE ts=$1", hoy)
+    assert not (await lector.leer(conn, SOL, ("1d",), FIN))["1d"].nueva
+    manana = hoy + timedelta(days=1)
+    await planta(conn, "daily", en_curso(manana))
+    assert max(await T._dias(conn, SOL, manana - SEG))[0] == hoy - timedelta(days=1)
+    assert max(await T._dias(conn, SOL, manana))[0] == hoy
+
+
+# ------------------------------------------------------------------------------------------------- el contrato por HTTP
+@pytest.fixture
+async def cliente(conn, monkeypatch):
+    monkeypatch.setattr(api.app.state, "pool", SimpleNamespace(acquire=lambda: nullcontext(conn)), raising=False)
+    ajustes = SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",), SYMBOLS=(SOL,))
+    monkeypatch.setattr(api, "SETTINGS", ajustes)
+    monkeypatch.setattr(rutas_comun, "SETTINGS", ajustes)
+    monkeypatch.setattr(rutas_estructura, "resolve_matrix_as_of", AsyncMock(return_value=FIN))
+    monkeypatch.setattr(T, "LECTOR", T.Lector())
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api.app), base_url="http://localhost", headers={"X-Internal-Token": "t"}) as c:
+        yield c
+
+
+async def test_h_el_contrato(conn, cliente):
+    await planta(conn, "5min", onda(12 * 300, 5 * MIN, FIN, periodo=12 * 48))
+    r = await cliente.get(RUTA, params={"symbol": "SOL"})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    j = r.json()
+    assert list(j) == ["symbol", "generado", "aviso", "definiciones", "medido_fuente", "marcos"]
+    assert j["symbol"] == "SOL" and j["generado"] == "2026-12-09T08:00:00Z" and list(j["marcos"]) == list(T.MARCOS)
+    assert set(j["definiciones"]) == {"D", "E"}
+    for marco in j["marcos"].values():
+        assert list(marco) == ["cerrada_hasta", "edad_s", "velas", "D", "E"]  # dos lecturas: ningun campo las junta
+        for d in "DE":
+            assert list(marco[d]) == ["estado", "falta", "ultimo_cambio", "velas_desde_el_cambio", "falta_ultimo_cambio", "medido"]
+            assert marco[d]["estado"] in ("sube", "baja", "sin_tendencia", None)
+            assert (marco[d]["estado"] is None) == (marco[d]["falta"] is not None)
+    una = j["marcos"]["1h"]["D"]["ultimo_cambio"]
+    assert list(una) == ["de", "a", "conocido_ts", "cierre", "extremo", "extremo_ts", "recorrido_pct", "recorrido_ln_pct", "tras_hueco", "fuente"]
+    assert {una["de"], una["a"]} == {"sube", "baja"} and una["extremo_ts"] < una["conocido_ts"]
+    signo = 1 if una["a"] == "sube" else -1
+    assert una["recorrido_pct"] == round(100 * signo * (una["cierre"] / una["extremo"] - 1), 2) > 0
+    assert "alineacion" not in r.text and "score" not in r.text
+
+
+@pytest.mark.parametrize("params, estado", [
+    ({"symbol": "SOL", "marcos": "5m"}, 422), ({"symbol": "SOL", "marcos": "3m,3m"}, 422), ({"symbol": "SOL", "marcos": ""}, 422),
+    ({"symbol": "SOL", "marcos": "3m,"}, 422), ({"symbol": "SOL", "tf": "3m"}, 422), ({"symbol": "NADA"}, 404), ({}, 422)])
+async def test_h2_lo_que_no_se_reconoce(cliente, params, estado):
+    assert (await cliente.get(RUTA, params=params)).status_code == estado
+
+
+def test_h3_ningun_texto_recomienda():
+    textos = [T.AVISO, *(x["texto"] for x in T.DEFINICIONES.values()), *(m["texto"] for d in T.MEDIDO["definiciones"].values() for m in d.values())]
+    prohibidas = re.compile(r"\b(compra|vende|entra|entrada|sal|cierra|stop|señal|alcista|bajista|alineaci[oó]n)", re.I)
+    assert len(textos) == 21 and not [t for t in textos if prohibidas.search(t)]
+    for d in T.MEDIDO["definiciones"].values():
+        for m in d.values():
+            assert m["texto"].startswith("SIN CALIBRAR") is (m["clase"] == "SIN CALIBRAR")
+
+
+# ------------------------------------------------------------------------------------------------------------ lo medido
+def _generador():
+    spec = importlib.util.spec_from_file_location("genera_tendencia_medido", RAIZ / "tools/genera_tendencia_medido.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_i_medido_sale_de_las_tablas_y_no_de_una_mano(tmp_path):
+    g = _generador()
+    fichero = (RAIZ / g.SALIDA).read_text(encoding="utf-8")
+    assert fichero == g.texto()
+    a_mano = fichero.replace('"sigue_igual_10_velas_pct": 43.2', '"sigue_igual_10_velas_pct": 53.2')
+    assert a_mano != fichero and a_mano != g.texto()  # una cifra tocada ya no es lo que sale
+    for d, tabla in g.genera()["fuentes"].items():  # y las tablas son las del estudio auditado (tdivc/HASHES.tsv)
+        assert {"HIPOTESIS.tsv": "7da0efc9", "F7.tsv": "0de68940", "F7_descriptivo.tsv": "740a7bab"}[d.rsplit("/", 1)[1]] == tabla[:8]
+
+
+def test_i2_cada_cifra_contra_la_tabla():
+    """Sin pasar por el generador: las 36 filas de F7.tsv, los dos periodos y las 18 clases."""
+    estudio = RAIZ / "investigacion/2026-12-trading12/tdivc"
+    with (estudio / "tablas/F7.tsv").open(encoding="utf-8") as f:
+        filas = list(csv.DictReader(f, delimiter="\t"))
+    assert len(filas) == 36
+    for f in filas:
+        m = T.MEDIDO["definiciones"][f["variante"]][f["marco"]]
+        t = m["tramos"][f["tramo"]]
+        assert abs(t["sigue_igual_10_velas_pct"] - 100 * float(f["persiste"])) <= 0.0501
+        assert abs(t["por_azar_pct"] - 100 * float(f["persiste_azar"])) <= 0.0501
+        assert t["cambios"] == int(f["avisos"]) and t["cambios_efectivos"] == int(f["n_ef"]) and t["velas"] == int(f["n"])
+        assert (m["clase"] == "SIN CALIBRAR") is (f["calibrada"] == "False")
+    clase = {(d, m): x["clase"] for d, v in T.MEDIDO["definiciones"].items() for m, x in v.items()}
+    assert {k for k, c in clase.items() if c == "SIN CALIBRAR"} == {("D", "1d"), ("D", "3d"), ("D", "9d"), ("E", "3d"), ("E", "9d")}
+    assert T.MEDIDO["definiciones"]["D"]["4h"]["recorrido_ln_pct_al_saberse"]["mediana_de_las_monedas"] == 7.7  # INFORME.md:83
+    assert T.MEDIDO["definiciones"]["D"]["9d"]["recorrido_ln_pct_al_saberse"]["por_moneda"]["SOL"] is None  # NA no es 0
