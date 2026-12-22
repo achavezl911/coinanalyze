@@ -25,7 +25,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/signal_outcomes.py:458` · clave completa `app.signal_outcomes.materialize_due_signal_outcomes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -118,7 +118,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:73` · clave completa `app.signal_outcomes._aware_utc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -178,7 +178,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:386` · clave completa `app.signal_outcomes._defer_missing_path`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -243,7 +243,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:410` · clave completa `app.signal_outcomes._finalize_evaluated`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -308,7 +308,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:358` · clave completa `app.signal_outcomes._finalize_not_evaluable`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -373,7 +373,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:79` · clave completa `app.signal_outcomes._finite_positive`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -433,7 +433,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:265` · clave completa `app.signal_outcomes.compute_path_metrics`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -493,7 +493,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:258` · clave completa `app.signal_outcomes.expected_bar_timestamps`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -553,7 +553,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:324` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -620,7 +620,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:210` · clave completa `app.signal_outcomes.outcome_window`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 7** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -673,7 +673,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_outcomes.py:110` · clave completa `app.signal_outcomes.outcome_rows_sql`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -696,7 +696,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/signal_outcomes.py:89` · clave completa `app.signal_outcomes.require_outcome_version`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

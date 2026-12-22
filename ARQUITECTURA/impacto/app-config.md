@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/config.py:452` · clave completa `app.config.get_settings`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 3 rutas
 
@@ -174,7 +174,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/config.py:154` · clave completa `app.config.activo_pedido`
 
-**Radio exacto: 24 rutas** de 105 · **cota superior: 24** (igual al exacto)
+**Radio exacto: 24 rutas** de 106 · **cota superior: 24** (igual al exacto)
 
 ### Por llamada — 24 rutas
 
@@ -220,7 +220,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/config.py:206` · clave completa `app.config.realtime_leg_fresh`
 
-**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 

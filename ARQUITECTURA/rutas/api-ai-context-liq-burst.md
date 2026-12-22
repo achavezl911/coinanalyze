@@ -95,7 +95,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:264`, `tests/test_bot_avliq.py:290` _(+3)_ | `tests/test_duenos_tabla_2.py:264`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
+| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:264`, `tests/test_bot_avliq.py:290` _(+3)_ | `tests/test_duenos_tabla_2.py:270`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -133,7 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.align_down` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |

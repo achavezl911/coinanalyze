@@ -54,6 +54,8 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
 | [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
+| [`volatilidad_dia`](#volatilidad-dia) | 1 | 1 | 0 |
+| [`volatilidad_pronostico`](#volatilidad-pronostico) | 1 | 1 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -69,7 +71,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 76 tablas del esquema |
+| | de 78 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -232,8 +234,8 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:267`
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:978`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:268`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:979`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -272,7 +274,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:764`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:765`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -286,7 +288,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:607`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:608`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -598,7 +600,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1117`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1118`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -975,6 +977,30 @@ La escriben:
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)
 
+### volatilidad_dia
+
+`sql/schema.sql:4240`, 5 columnas.
+
+La escriben:
+
+- `app.datos.volatilidad.guarda_dias` — **INSERT** en `app/datos/volatilidad.py:35`
+
+**Si cambia el contenido o el esquema de `volatilidad_dia`, estas 1 rutas lo notan:**
+
+- [`/api/volatilidad`](rutas/api-volatilidad.md)
+
+### volatilidad_pronostico
+
+`sql/schema.sql:4249`, 10 columnas.
+
+La escriben:
+
+- `app.datos.volatilidad.guarda_pronostico` — **INSERT** en `app/datos/volatilidad.py:45`
+
+**Si cambia el contenido o el esquema de `volatilidad_pronostico`, estas 1 rutas lo notan:**
+
+- [`/api/volatilidad`](rutas/api-volatilidad.md)
+
 ## Tablas que se escriben pero que ninguna ruta lee
 
 Existen y se llenan, pero **no se publican por ninguna ruta**. No es
@@ -989,7 +1015,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1204`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:648`, `app/daily_agg.py:982`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:649`, `app/daily_agg.py:983`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1168`, `app/libro.py:917`
 - `libro_foto` — la escriben 1: `app/libro.py:913`
@@ -999,7 +1025,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 2: `app/daily_agg.py:832`, `app/daily_agg.py:832`
+- `open_interest_daily` — la escriben 2: `app/daily_agg.py:833`, `app/daily_agg.py:833`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1032`, `app/orderflow.py:1037`, `app/orderflow.py:889`, `app/orderflow.py:892`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:140`, `app/orderflow.py:1512`
 - `orderflow_cobertura` — la escriben 7: `app/orderflow.py:1003`, `app/orderflow.py:1040`, `app/orderflow.py:1047`, `app/orderflow.py:1110`

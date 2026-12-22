@@ -97,7 +97,7 @@
     "pipeline_heartbeat": "`sql/schema.sql:1484`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
     "ratio_posiciones_grandes": "`sql/schema.sql:3506`, 7 columnas",
-    "reparacion_diaria": "`sql/schema.sql:4240`, 10 columnas",
+    "reparacion_diaria": "`sql/schema.sql:4296`, 10 columnas",
     "rutas_marcadas_uso": "`sql/schema.sql:4222`, 6 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
     "schema_migration": "`sql/schema.sql:1982`, 2 columnas",
@@ -111,7 +111,9 @@
     "signal_walk_forward_manifest": "`sql/schema.sql:1097`, 12 columnas",
     "spot_trades_agg": "`sql/schema.sql:299`, 15 columnas",
     "spot_trades_realtime": "`sql/schema.sql:329`, 11 columnas",
-    "symbols": "`sql/schema.sql:122`, 5 columnas"
+    "symbols": "`sql/schema.sql:122`, 5 columnas",
+    "volatilidad_dia": "`sql/schema.sql:4240`, 5 columnas",
+    "volatilidad_pronostico": "`sql/schema.sql:4249`, 10 columnas"
   },
   "cobertura": {
     "bot_crudo": {
@@ -742,6 +744,20 @@
       "distingue_corto_de_ausente": false,
       "es_serie": false,
       "por_alter": []
+    },
+    "volatilidad_dia": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
+      "por_alter": []
+    },
+    "volatilidad_pronostico": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
+      "por_alter": []
     }
   },
   "controles": {
@@ -1092,23 +1108,23 @@
     },
     "app.daily_agg._coverage_complete": {
       "fichero": "app/daily_agg.py",
-      "linea": 118,
-      "sitio": "`app/daily_agg.py:118`"
+      "linea": 119,
+      "sitio": "`app/daily_agg.py:119`"
     },
     "app.daily_agg._expected_session_samples": {
       "fichero": "app/daily_agg.py",
-      "linea": 109,
-      "sitio": "`app/daily_agg.py:109`"
+      "linea": 110,
+      "sitio": "`app/daily_agg.py:110`"
     },
     "app.daily_agg.sesiones_por_version": {
       "fichero": "app/daily_agg.py",
-      "linea": 104,
-      "sitio": "`app/daily_agg.py:104`"
+      "linea": 105,
+      "sitio": "`app/daily_agg.py:105`"
     },
     "app.daily_agg.versiones_de_veredicto": {
       "fichero": "app/daily_agg.py",
-      "linea": 95,
-      "sitio": "`app/daily_agg.py:95`"
+      "linea": 96,
+      "sitio": "`app/daily_agg.py:96`"
     },
     "app.data_gaps._anula_diario": {
       "fichero": "app/data_gaps.py",
@@ -1174,6 +1190,21 @@
       "fichero": "app/datos/ohlcv.py",
       "linea": 166,
       "sitio": "`app/datos/ohlcv.py:166`"
+    },
+    "app.datos.volatilidad.del_dia": {
+      "fichero": "app/datos/volatilidad.py",
+      "linea": 99,
+      "sitio": "`app/datos/volatilidad.py:99`"
+    },
+    "app.datos.volatilidad.entrada": {
+      "fichero": "app/datos/volatilidad.py",
+      "linea": 86,
+      "sitio": "`app/datos/volatilidad.py:86`"
+    },
+    "app.datos.volatilidad.puntuables": {
+      "fichero": "app/datos/volatilidad.py",
+      "linea": 103,
+      "sitio": "`app/datos/volatilidad.py:103`"
     },
     "app.db._ingest_required_max_ages": {
       "fichero": "app/db.py",
@@ -2735,6 +2766,31 @@
       "linea": 1362,
       "sitio": "`app/rutas/series.py:1362`"
     },
+    "app.rutas.volatilidad._activo": {
+      "fichero": "app/rutas/volatilidad.py",
+      "linea": 61,
+      "sitio": "`app/rutas/volatilidad.py:61`"
+    },
+    "app.rutas.volatilidad._en_vivo": {
+      "fichero": "app/rutas/volatilidad.py",
+      "linea": 54,
+      "sitio": "`app/rutas/volatilidad.py:54`"
+    },
+    "app.rutas.volatilidad._entrada": {
+      "fichero": "app/rutas/volatilidad.py",
+      "linea": 26,
+      "sitio": "`app/rutas/volatilidad.py:26`"
+    },
+    "app.rutas.volatilidad._por_que_no": {
+      "fichero": "app/rutas/volatilidad.py",
+      "linea": 38,
+      "sitio": "`app/rutas/volatilidad.py:38`"
+    },
+    "app.rutas.volatilidad.volatilidad": {
+      "fichero": "app/rutas/volatilidad.py",
+      "linea": 86,
+      "sitio": "`app/rutas/volatilidad.py:86`"
+    },
     "app.scalp_logic._acuerdo": {
       "fichero": "app/scalp_logic.py",
       "linea": 997,
@@ -3444,6 +3500,31 @@
       "fichero": "app/signal_outcomes.py",
       "linea": 89,
       "sitio": "`app/signal_outcomes.py:89`"
+    },
+    "app.volatilidad.calibracion": {
+      "fichero": "app/volatilidad.py",
+      "linea": 139,
+      "sitio": "`app/volatilidad.py:139`"
+    },
+    "app.volatilidad.coeficientes": {
+      "fichero": "app/volatilidad.py",
+      "linea": 127,
+      "sitio": "`app/volatilidad.py:127`"
+    },
+    "app.volatilidad.medianoche": {
+      "fichero": "app/volatilidad.py",
+      "linea": 52,
+      "sitio": "`app/volatilidad.py:52`"
+    },
+    "app.volatilidad.qlike": {
+      "fichero": "app/volatilidad.py",
+      "linea": 120,
+      "sitio": "`app/volatilidad.py:120`"
+    },
+    "app.volatilidad.sigma": {
+      "fichero": "app/volatilidad.py",
+      "linea": 114,
+      "sitio": "`app/volatilidad.py:114`"
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
@@ -4277,7 +4358,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:66",
+        "sitio": "app/api.py:67",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4326,7 +4407,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:45",
+        "sitio": "app/api.py:46",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4375,7 +4456,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:92",
+        "sitio": "app/api.py:93",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4422,7 +4503,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:108",
+        "sitio": "app/api.py:109",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6948,7 +7029,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:440",
+        "sitio": "app/daily_agg.py:441",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7075,7 +7156,7 @@
           "/api/zone/analysis"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:118",
+        "sitio": "app/daily_agg.py:119",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7156,7 +7237,7 @@
           "/api/zone/analysis"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:109",
+        "sitio": "app/daily_agg.py:110",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7274,7 +7355,7 @@
           "/api/scalp/execution-cost",
           "/api/scalp/summary"
         ],
-        "sitio": "app/daily_agg.py:1061",
+        "sitio": "app/daily_agg.py:1062",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7486,7 +7567,7 @@
           "/api/zone/analysis",
           "/metrics"
         ],
-        "sitio": "app/daily_agg.py:958",
+        "sitio": "app/daily_agg.py:959",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7686,7 +7767,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:462",
+        "sitio": "app/daily_agg.py:463",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -7867,7 +7948,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/daily_agg.py:201",
+        "sitio": "app/daily_agg.py:202",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8014,7 +8095,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1136",
+        "sitio": "app/daily_agg.py:1137",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8155,7 +8236,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:692",
+        "sitio": "app/daily_agg.py:693",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8302,7 +8383,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:62",
+        "sitio": "app/daily_agg.py:63",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8451,7 +8532,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:728",
+        "sitio": "app/daily_agg.py:729",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8598,7 +8679,7 @@
           "/api/ai/context/bundle",
           "/api/verdicts"
         ],
-        "sitio": "app/daily_agg.py:524",
+        "sitio": "app/daily_agg.py:525",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8745,7 +8826,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1047",
+        "sitio": "app/daily_agg.py:1048",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -8900,7 +8981,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:988",
+        "sitio": "app/daily_agg.py:989",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9078,7 +9159,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:908",
+        "sitio": "app/daily_agg.py:909",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9219,7 +9300,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:807",
+        "sitio": "app/daily_agg.py:808",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9316,7 +9397,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:104",
+        "sitio": "app/daily_agg.py:105",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -9389,7 +9470,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:122",
+        "sitio": "app/daily_agg.py:123",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9534,7 +9615,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:866",
+        "sitio": "app/daily_agg.py:867",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9629,7 +9710,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:95",
+        "sitio": "app/daily_agg.py:96",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -18019,6 +18100,247 @@
         "total": 57,
         "total_exacto": 12
       },
+      "app.datos.volatilidad.cierres": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._recupera_dias",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:72",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.datos.volatilidad.del_dia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad",
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:99",
+        "solo_por_tabla": [],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.datos.volatilidad.entrada": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:86",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.datos.volatilidad.guarda_dias": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._recupera_dias",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [
+          "/api/volatilidad"
+        ],
+        "sitio": "app/datos/volatilidad.py:76",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [
+          "volatilidad_dia"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.datos.volatilidad.guarda_pronostico": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [
+          "/api/volatilidad"
+        ],
+        "sitio": "app/datos/volatilidad.py:91",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [
+          "volatilidad_pronostico"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.datos.volatilidad.hay_vela": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada.pasada",
+          "app.volatilidad_pasada.vigila"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:64",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.datos.volatilidad.historia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:82",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.datos.volatilidad.pendientes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._recupera_dias",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:68",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.datos.volatilidad.puntuables": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/volatilidad.py:103",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.db._duenos_de_otro_reparto": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -18595,6 +18917,7 @@
           "app.scalp_collector.vigila_canal_mudo",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
+          "app.volatilidad_pasada.pasada",
           "app.ws_collector._write_minute",
           "app.ws_collector.flush_realtime"
         ],
@@ -18661,6 +18984,7 @@
           "/api/swing-score",
           "/api/trend-matrix",
           "/api/verdicts",
+          "/api/volatilidad",
           "/api/volatility",
           "/api/volume-profile",
           "/api/whale/delta",
@@ -18732,6 +19056,7 @@
           "/api/swing-score",
           "/api/trend-matrix",
           "/api/verdicts",
+          "/api/volatilidad",
           "/api/volatility",
           "/api/volume-profile",
           "/api/whale/delta",
@@ -18916,10 +19241,16 @@
           ],
           "symbols": [
             "app.db.sync_market_catalog"
+          ],
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -19201,6 +19532,8 @@
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.signal_visibility.run_certification_cycle",
+          "app.volatilidad_pasada.pasada",
+          "app.volatilidad_pasada.vigila",
           "app.ws_collector._corre",
           "app.ws_collector._write_minute",
           "app.ws_collector.drain_closed_minutes",
@@ -19271,6 +19604,7 @@
           "/api/swing-score",
           "/api/trend-matrix",
           "/api/verdicts",
+          "/api/volatilidad",
           "/api/volatility",
           "/api/volume-profile",
           "/api/whale/delta",
@@ -19342,6 +19676,7 @@
           "/api/swing-score",
           "/api/trend-matrix",
           "/api/verdicts",
+          "/api/volatilidad",
           "/api/volatility",
           "/api/volume-profile",
           "/api/whale/delta",
@@ -19526,10 +19861,16 @@
           ],
           "symbols": [
             "app.db.sync_market_catalog"
+          ],
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -36887,7 +37228,9 @@
           "app.rutas.senales.signals_ledger",
           "app.rutas.senales.signals_outcomes",
           "app.rutas.senales.signals_replay",
-          "app.rutas.senales.signals_visibility"
+          "app.rutas.senales.signals_visibility",
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
           "/api/flujo/neto",
@@ -36921,6 +37264,7 @@
           "/api/signals/outcomes",
           "/api/signals/replay",
           "/api/signals/visibility",
+          "/api/volatilidad",
           "/api/zone/analysis"
         ],
         "por_tabla": [],
@@ -36929,8 +37273,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 32,
-        "total_exacto": 32
+        "total": 33,
+        "total_exacto": 33
       },
       "app.rutas.comun.daily_data": {
         "cota_mas_ancha_que_k0": false,
@@ -37076,7 +37420,8 @@
           "app.rutas.senales.signals_ledger",
           "app.rutas.senales.signals_outcomes",
           "app.rutas.senales.signals_replay",
-          "app.rutas.senales.signals_visibility"
+          "app.rutas.senales.signals_visibility",
+          "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
           "/api/carry/matriz",
@@ -37112,7 +37457,8 @@
           "/api/signals/ledger",
           "/api/signals/outcomes",
           "/api/signals/replay",
-          "/api/signals/visibility"
+          "/api/signals/visibility",
+          "/api/volatilidad"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
@@ -37120,8 +37466,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -37300,7 +37646,8 @@
           "app.rutas.series.liquidation_series",
           "app.rutas.series.ohlcv",
           "app.rutas.series.oi",
-          "app.rutas.series.whale_delta"
+          "app.rutas.series.whale_delta",
+          "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
           "/api/ai/context",
@@ -37366,6 +37713,7 @@
           "/api/swing-score",
           "/api/trend-matrix",
           "/api/verdicts",
+          "/api/volatilidad",
           "/api/volatility",
           "/api/volume-profile",
           "/api/whale/delta",
@@ -37378,8 +37726,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 68,
-        "total_exacto": 68
+        "total": 69,
+        "total_exacto": 69
       },
       "app.rutas.comun.ventana_pedida": {
         "cota_mas_ancha_que_k0": false,
@@ -39814,6 +40162,92 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/series.py:1362",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.volatilidad._activo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/volatilidad.py:61",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.volatilidad._en_vivo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/volatilidad.py:54",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.volatilidad._entrada": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/volatilidad.py:26",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.volatilidad._por_que_no": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/volatilidad.py:38",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.volatilidad.volatilidad": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/volatilidad.py:86",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49506,6 +49940,352 @@
         "total": 26,
         "total_exacto": 0
       },
+      "app.volatilidad._media": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad.camino",
+          "app.volatilidad_pasada._pronostica"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:86",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.volatilidad.calibracion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad._en_vivo",
+          "app.volatilidad.distancia"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:139",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad.camino": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:91",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.volatilidad.coeficientes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad",
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:127",
+        "solo_por_tabla": [],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad.ewma_log": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:106",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.volatilidad.log_usable": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._pronostica",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:77",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.volatilidad.medianoche": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad._por_que_no",
+          "app.volatilidad.varianza_dia",
+          "app.volatilidad_pasada._recupera_dias",
+          "app.volatilidad_pasada.pasada",
+          "app.volatilidad_pasada.vigila"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:52",
+        "solo_por_tabla": [],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad.qlike": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad._en_vivo"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:120",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad.sigma": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.volatilidad._activo",
+          "app.rutas.volatilidad.volatilidad",
+          "app.volatilidad.distancia"
+        ],
+        "por_llamada": [
+          "/api/volatilidad"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:114",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad.varianza_dia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada._recupera_dias",
+          "app.volatilidad_pasada.pasada"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad.py:56",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.volatilidad_pasada._pronostica": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada.pasada",
+          "app.volatilidad_pasada.vigila"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [
+          "/api/volatilidad"
+        ],
+        "sitio": "app/volatilidad_pasada.py:40",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.datos.volatilidad.guarda_pronostico",
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [
+          "volatilidad_pronostico"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad_pasada._recupera_dias": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada.pasada",
+          "app.volatilidad_pasada.vigila"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [
+          "/api/volatilidad"
+        ],
+        "sitio": "app/volatilidad_pasada.py:31",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.datos.volatilidad.guarda_dias",
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [
+          "volatilidad_dia"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.volatilidad_pasada.pasada": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.volatilidad_pasada.lanza",
+          "app.volatilidad_pasada.vigila"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/volatilidad"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/volatilidad_pasada.py:64",
+        "solo_por_tabla": [
+          "/api/volatilidad"
+        ],
+        "tablas_escritas": {
+          "volatilidad_dia": [
+            "app.volatilidad_pasada._recupera_dias"
+          ],
+          "volatilidad_pronostico": [
+            "app.volatilidad_pasada._pronostica"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
       "app.ws_collector._base_contesta": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -50881,17 +51661,17 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 563,
+    "rutas": 106,
+    "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 33,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
-    "sin_llamada": 13,
-    "solo_mencion": 8,
-    "tablas_alcanzadas": 37,
-    "tablas_catalogo": 76
+    "sin_declarar": 38,
+    "sin_llamada": 14,
+    "solo_mencion": 9,
+    "tablas_alcanzadas": 39,
+    "tablas_catalogo": 78
   },
   "rutas": [
     {
@@ -52316,7 +53096,7 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:264",
+            "tests/test_duenos_tabla_2.py:270",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -53648,7 +54428,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:251",
+            "tests/test_duenos_tabla_2.py:257",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
@@ -54322,7 +55102,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:306",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55162,7 +55942,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:306",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -58083,8 +58863,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:133",
+            "tests/test_rutas_mercado.py:306"
           ],
           "menciones": []
         }
@@ -59918,8 +60698,8 @@
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:258",
+            "tests/test_rutas_mercado.py:306"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -60759,8 +61539,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:127",
+            "tests/test_rutas_mercado.py:306"
           ],
           "menciones": []
         }
@@ -62140,7 +62920,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:131"
           ],
           "menciones": []
         }
@@ -68424,6 +69204,156 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/volatilidad",
+      "campos": {
+        "activos": "literal en app/rutas/volatilidad.py:93",
+        "activos.activo": "literal en app/rutas/volatilidad.py:72",
+        "activos.dia": "literal en app/rutas/volatilidad.py:72",
+        "activos.en_vivo": "literal en app/rutas/volatilidad.py:81",
+        "activos.entrada": "literal en app/rutas/volatilidad.py:79",
+        "activos.escrito": "literal en app/rutas/volatilidad.py:76",
+        "activos.estado": "literal en app/rutas/volatilidad.py:73",
+        "activos.estudio": "literal en app/rutas/volatilidad.py:80",
+        "activos.motivo": "literal en app/rutas/volatilidad.py:74",
+        "activos.sigma_pct": "literal en app/rutas/volatilidad.py:75",
+        "activos.symbol": "literal en app/rutas/volatilidad.py:72",
+        "activos.tarde": "literal en app/rutas/volatilidad.py:77",
+        "activos.version": "literal en app/rutas/volatilidad.py:78",
+        "as_of": "literal en app/rutas/volatilidad.py:92",
+        "dia_utc": "literal en app/rutas/volatilidad.py:92",
+        "fuente": "literal en app/rutas/volatilidad.py:93",
+        "nota": "literal en app/rutas/volatilidad.py:92"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.volatilidad._activo",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "cierre_indirecto": [
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_volatilidad_postgres.py:1",
+            "tests/test_volatilidad_postgres.py:381"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 2,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-volatilidad.md",
+        "secciones": []
+      },
+      "decorador_linea": 85,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/rutas/volatilidad.py",
+      "fin": 93,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.volatilidad.volatilidad",
+      "impacto_del_handler": 1,
+      "linea": 86,
+      "llama_directo": [
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.volatilidad._activo"
+      ],
+      "llama_fuera": [
+        "ahora.date",
+        "datetime.now",
+        "list",
+        "request.app.state.pool.acquire",
+        "str"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": false,
+          "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "volatilidad_dia",
+        "volatilidad_pronostico"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/volatility",
       "campos": {
         "atr": "literal en app/scalp_logic.py:3512",
@@ -70153,13 +71083,13 @@
         {
           "funcion": "app.daily_agg.compute_session",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:267",
+          "sitio": "app/daily_agg.py:268",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:978",
+          "sitio": "app/daily_agg.py:979",
           "verbo": "DELETE"
         }
       ],
@@ -70182,42 +71112,42 @@
         {
           "funcion": "app.daily_agg._cierre_por_corregir",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:447"
+          "sitio": "app/daily_agg.py:448"
         },
         {
           "funcion": "app.daily_agg.backfill",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:475"
+          "sitio": "app/daily_agg.py:476"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "constante DAILY_ROWS_QUERY",
-          "sitio": "app/daily_agg.py:507"
+          "sitio": "app/daily_agg.py:508"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:535"
+          "sitio": "app/daily_agg.py:536"
         },
         {
           "funcion": "app.daily_agg.fotos_distintas_del_cierre",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:705"
+          "sitio": "app/daily_agg.py:706"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:738"
+          "sitio": "app/daily_agg.py:739"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:764"
+          "sitio": "app/daily_agg.py:765"
         },
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:978"
+          "sitio": "app/daily_agg.py:979"
         },
         {
           "funcion": "app.external_macro.external_macro_context",
@@ -70332,7 +71262,7 @@
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:764",
+          "sitio": "app/daily_agg.py:765",
           "verbo": "INSERT"
         }
       ],
@@ -70345,7 +71275,7 @@
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:738"
+          "sitio": "app/daily_agg.py:739"
         },
         {
           "funcion": "app.rutas.estructura.verdicts",
@@ -70365,7 +71295,7 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:607",
+          "sitio": "app/daily_agg.py:608",
           "verbo": "INSERT"
         }
       ],
@@ -70378,17 +71308,17 @@
         {
           "funcion": "app.daily_agg.fotos_distintas_del_cierre",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:705"
+          "sitio": "app/daily_agg.py:706"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:738"
+          "sitio": "app/daily_agg.py:739"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:764"
+          "sitio": "app/daily_agg.py:765"
         },
         {
           "funcion": "app.rutas.estructura.verdicts",
@@ -70942,12 +71872,12 @@
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:166"
+          "sitio": "app/daily_agg.py:167"
         },
         {
           "funcion": "app.datos.funding_rate.retencion",
@@ -71025,12 +71955,12 @@
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:155"
+          "sitio": "app/daily_agg.py:156"
         },
         {
           "funcion": "app.scalp_collector._write_combined_minute",
@@ -71180,12 +72110,12 @@
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:166"
+          "sitio": "app/daily_agg.py:167"
         },
         {
           "funcion": "app.datos.liquidations.retencion",
@@ -71507,7 +72437,7 @@
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1117",
+          "sitio": "app/daily_agg.py:1118",
           "verbo": "INSERT"
         }
       ],
@@ -71566,7 +72496,7 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:547"
+          "sitio": "app/daily_agg.py:548"
         },
         {
           "funcion": "app.datos.metrics_snapshot.retencion",
@@ -71668,37 +72598,37 @@
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:1074"
+          "sitio": "app/daily_agg.py:1075"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:1074"
+          "sitio": "app/daily_agg.py:1075"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._cierre_por_corregir",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:447"
+          "sitio": "app/daily_agg.py:448"
         },
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:587"
+          "sitio": "app/daily_agg.py:588"
         },
         {
           "funcion": "app.daily_agg.materialize_daily_verdict_outcomes",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:764"
+          "sitio": "app/daily_agg.py:765"
         },
         {
           "funcion": "app.datos.ohlcv.retencion",
@@ -71719,6 +72649,21 @@
           "funcion": "app.datos.ohlcv.tabla_finales",
           "origen": "literal",
           "sitio": "app/datos/ohlcv.py:168"
+        },
+        {
+          "funcion": "app.datos.volatilidad.hay_vela",
+          "origen": "constante ULTIMA_VELA_SQL",
+          "sitio": "app/datos/volatilidad.py:15"
+        },
+        {
+          "funcion": "app.datos.volatilidad.pendientes",
+          "origen": "constante PENDIENTES_SQL",
+          "sitio": "app/datos/volatilidad.py:19"
+        },
+        {
+          "funcion": "app.datos.volatilidad.cierres",
+          "origen": "constante CIERRES_SQL",
+          "sitio": "app/datos/volatilidad.py:27"
         },
         {
           "funcion": "app.delta_profile.delta_profile",
@@ -72120,12 +73065,12 @@
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:166"
+          "sitio": "app/daily_agg.py:167"
         },
         {
           "funcion": "app.data_gaps._guardadas",
@@ -72626,7 +73571,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:918"
+          "sitio": "app/daily_agg.py:919"
         },
         {
           "funcion": "app.rutas.comun.scalp_persistence",
@@ -73143,12 +74088,12 @@
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:132"
+          "sitio": "app/daily_agg.py:133"
         },
         {
           "funcion": "app.daily_agg._consulta_sesion",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:166"
+          "sitio": "app/daily_agg.py:167"
         },
         {
           "funcion": "app.datos.spot_trades_agg.escribe_minuto",
@@ -73263,6 +74208,68 @@
         "/api/scalp/execution-cost",
         "/api/scalp/summary",
         "/api/stream"
+      ]
+    },
+    "volatilidad_dia": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.datos.volatilidad.guarda_dias",
+          "origen": "constante DIAS_SQL",
+          "sitio": "app/datos/volatilidad.py:35",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.datos.volatilidad.pendientes",
+          "origen": "constante PENDIENTES_SQL",
+          "sitio": "app/datos/volatilidad.py:19"
+        },
+        {
+          "funcion": "app.datos.volatilidad.historia",
+          "origen": "constante HISTORIA_SQL",
+          "sitio": "app/datos/volatilidad.py:41"
+        },
+        {
+          "funcion": "app.datos.volatilidad.entrada",
+          "origen": "constante ENTRADA_SQL",
+          "sitio": "app/datos/volatilidad.py:42"
+        },
+        {
+          "funcion": "app.datos.volatilidad.puntuables",
+          "origen": "constante PUNTUABLES_SQL",
+          "sitio": "app/datos/volatilidad.py:54"
+        }
+      ],
+      "leida_por": [
+        "/api/volatilidad"
+      ]
+    },
+    "volatilidad_pronostico": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.datos.volatilidad.guarda_pronostico",
+          "origen": "constante PRONOSTICO_SQL",
+          "sitio": "app/datos/volatilidad.py:45",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.datos.volatilidad.del_dia",
+          "origen": "constante DEL_DIA_SQL",
+          "sitio": "app/datos/volatilidad.py:50"
+        },
+        {
+          "funcion": "app.datos.volatilidad.puntuables",
+          "origen": "constante PUNTUABLES_SQL",
+          "sitio": "app/datos/volatilidad.py:54"
+        }
+      ],
+      "leida_por": [
+        "/api/volatilidad"
       ]
     }
   },
@@ -73573,13 +74580,13 @@
         {
           "funcion": "app.daily_agg.persist_verdicts",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:648",
+          "sitio": "app/daily_agg.py:649",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:982",
+          "sitio": "app/daily_agg.py:983",
           "verbo": "DELETE"
         }
       ],
@@ -73587,7 +74594,7 @@
         {
           "funcion": "app.daily_agg.apply_retention",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:982"
+          "sitio": "app/daily_agg.py:983"
         }
       ]
     },
@@ -73822,13 +74829,13 @@
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/daily_agg.py:832",
+          "sitio": "app/daily_agg.py:833",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.daily_agg.rollup_open_interest_daily",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:832",
+          "sitio": "app/daily_agg.py:833",
           "verbo": "INSERT"
         }
       ],
@@ -74479,7 +75486,7 @@
         {
           "funcion": "app.daily_agg.retencion_senales",
           "origen": "literal",
-          "sitio": "app/daily_agg.py:918"
+          "sitio": "app/daily_agg.py:919"
         },
         {
           "funcion": "app.signal_walk_forward.freeze_walk_forward_manifest",

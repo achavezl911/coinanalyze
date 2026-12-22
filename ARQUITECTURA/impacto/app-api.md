@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_anota_la_senal`](#-anota-la-senal) | 66 | 0 | **0** | 14 ↑ | **0** |
-| [`_asienta_resultados`](#-asienta-resultados) | 45 | 0 | **0** | 14 ↑ | **0** |
-| [`_para`](#-para) | 92 | 0 | **0** | 14 ↑ | **0** |
-| [`lifespan`](#lifespan) | 108 | 0 | **0** | 14 ↑ | **0** |
+| [`_anota_la_senal`](#-anota-la-senal) | 67 | 0 | **0** | 14 ↑ | **0** |
+| [`_asienta_resultados`](#-asienta-resultados) | 46 | 0 | **0** | 14 ↑ | **0** |
+| [`_para`](#-para) | 93 | 0 | **0** | 14 ↑ | **0** |
+| [`lifespan`](#lifespan) | 109 | 0 | **0** | 14 ↑ | **0** |
 
 ## _anota_la_senal
 
-`app/api.py:66` · clave completa `app.api._anota_la_senal`
+`app/api.py:67` · clave completa `app.api._anota_la_senal`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -79,9 +79,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _asienta_resultados
 
-`app/api.py:45` · clave completa `app.api._asienta_resultados`
+`app/api.py:46` · clave completa `app.api._asienta_resultados`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -143,9 +143,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _para
 
-`app/api.py:92` · clave completa `app.api._para`
+`app/api.py:93` · clave completa `app.api._para`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -207,9 +207,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lifespan
 
-`app/api.py:108` · clave completa `app.api.lifespan`
+`app/api.py:109` · clave completa `app.api.lifespan`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
