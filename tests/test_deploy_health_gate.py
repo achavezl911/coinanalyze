@@ -295,6 +295,38 @@ def test_caso2_base_ok_y_despues_degraded_es_definitivo(tmp_path: Path):
     assert "ingest:ohlcv_1m reported 'degraded' after the restart (before the deploy: 'ok')" in r.stderr
 
 
+def _con_proveedor_corto(foto: dict, informativo: bool) -> dict:
+    """L5b-R2: tras el reinicio, el proveedor contesta a medias."""
+    texto = "funding_rate@binance BTC 18/288 desde 12-17 07:05Z"
+    foto["services"] += [
+        {"service": s, "status": "degraded", "updated_at": _ts(20), "lag_seconds": 10.0, "detail": d}
+        for s, d in (("proveedor", f"metrics_5m=degraded:{texto};ohlcv_1m=ok:respuesta entera"), ("proveedor:metrics_5m", texto))]
+    if informativo:
+        foto["informative_services"] = [{"service": "proveedor"}, {"service": "proveedor:metrics_5m"}]
+    return foto
+
+
+def test_el_proveedor_a_medias_no_condena_un_despliegue_con_linea_base(tmp_path: Path):
+    """Era ok (o no existia) antes y degraded despues: por informativo, no cuenta. Control: sin serlo, definitivo."""
+    r = _gate(tmp_path / "a", _con_proveedor_corto(_foto(), True), _base_hueco())
+    assert r.returncode == 0, r.stderr
+    r = _gate(tmp_path / "b", _con_proveedor_corto(_foto(), False), _base_hueco())
+    assert r.returncode == 86 and "proveedor reported 'degraded' after the restart" in r.stderr, r.stderr
+
+
+def test_el_proveedor_a_medias_no_condena_un_despliegue_sin_linea_base(tmp_path: Path):
+    """Con la ingesta arrancando se espera (75), con o sin respuesta corta. Control: sin ser informativo, definitivo."""
+    def arrancando() -> dict:
+        foto = _foto()
+        foto["services"][1]["detail"] = "collector starting; awaiting successful cycle"
+        return foto
+
+    r = _gate(tmp_path / "a", _con_proveedor_corto(arrancando(), True), None)
+    assert r.returncode == 75 and "proveedor" not in r.stderr, r.stderr
+    r = _gate(tmp_path / "b", _con_proveedor_corto(arrancando(), False), None)
+    assert r.returncode == 86 and "proveedor reported 'degraded' after the restart" in r.stderr, r.stderr
+
+
 def test_caso3_un_missing_que_crece_se_espera(tmp_path: Path):
     r = _gate(tmp_path, _foto(missing=7), _base_hueco())
     assert r.returncode == 75, r.stderr

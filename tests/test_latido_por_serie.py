@@ -18,7 +18,12 @@ from app import ingest, metrics
 from app.coinalyze import CoinalyzeClient, CoinalyzeError
 from app.config import Settings
 from app.data_gaps import CadenceCoverage
-from app.ingest import _coverage_heartbeat_detail, _liquidation_history_observation
+from app.ingest import (
+    SerieDelLatido,
+    _coverage_heartbeat_detail,
+    _latido_del_proveedor,
+    _liquidation_history_observation,
+)
 
 BTC, ETH, SOL = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"
 T = datetime(2026, 12, 18, 12, tzinfo=UTC)
@@ -273,10 +278,11 @@ def test_respuesta_con_la_mitad_de_simbolos_degrada_el_latido_de_metricas():
 
 # --- (e) borde ---
 
-def test_un_observado_de_288_no_es_silencio_pero_degrada():
-    """L5b: hasta el 12-21 esto fijaba «ok». El 12-18 volvieron de 1 a 18 de 288 durante 7 h y nadie se entero."""
+def test_un_observado_de_288_es_hueco_y_no_silencio():
     estado, detalle = _latido([(OI, _cob(288, 288)), (FUNDING, _cob(288, 1))])
-    assert estado == "degraded" and "muda=" not in detalle and "missing=287" in detalle
+    assert estado == "ok" and "muda=" not in detalle and "missing=287" in detalle
+    # L5b: el 12-18 volvieron de 1 a 18 de 288 durante 7 h y nadie se entero. Ahora lo dice `proveedor`.
+    assert _latido_del_proveedor([SerieDelLatido(FUNDING, _cob(288, 1), "BTC")])[0] == "degraded"
 
 
 def test_una_serie_sin_esperados_no_cuenta_como_muda():
