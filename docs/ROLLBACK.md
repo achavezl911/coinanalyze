@@ -28,7 +28,7 @@ current -> releases/<previous>   (y se comprueba que apunta ahí)
         ↓
 unidades systemd de <previous>
         ↓
-systemctl restart (5 servicios)
+systemctl restart (los 5 servicios y los colectores instalados y habilitados)
         ↓
 smoke test (/api/healthz, /api/symbols, /api/ai/profiles)
         ↓
@@ -52,6 +52,20 @@ reconstruir el release desde git.
 release que va a nombrar.** Si el enlace, las unidades, el reinicio, el smoke o la escritura fallan, el
 rollback no dice éxito: sale con rc 13 y vuelve al release del que salía. El motivo queda en
 `/var/lib/coinalyze/ultimo-despliegue.json`. Si `current` no se movió, no se reinicia nada.
+
+## El desenlace: `ultimo-despliegue.json`
+
+Es siempre el de la última orden que llegó a tocar algo, nunca el de otra anterior:
+
+| `resultado` | qué quiere decir |
+|---|---|
+| `en-curso` | la orden no ha acabado. Se escribe antes de parar nada. Si ya no corre, murió sin poder decir nada más (kill -9, la máquina): el `motivo` trae la orden que arranca lo que corría, y la siguiente orden lo arregla antes de nada |
+| `ok` | el release del `candidato` está puesto y pasó el smoke. También si la orden se cortó justo después de confirmarlo |
+| `revertido` | se volvió al `anterior`, pasó el smoke y todo lo que corría corre |
+| `critico` | se volvió (o no se pudo) y algo no quedó sano; el `motivo` dice qué |
+
+Con el disco lleno, o sin python, se reescribe el fichero que ya había, en su sitio. Si ni eso se puede, se borra: un `ok` de otra
+orden no se queda. `coinalyze-bot-vigia` avisa de `revertido` y `critico`; `en-curso` lo cuenta como «sin un resultado legible».
 
 ## Volver a un release anterior a L31: parar, esperar 10 s y arrancar
 
@@ -106,11 +120,30 @@ llegó a confirmarse), no se borra ni se mueve nada por suposición: el desenlac
 orden lo reintenta. También es `critico`, y no `revertido`, una vuelta en la que alguna unidad no arrancó aunque el smoke pase.
 
 **Ninguna unidad que corría se queda parada sin que conste.** Un despliegue que falla vuelve a arrancar lo que corría al empezar,
-también si la guarda no puede leer la transición o `deployment.json` (entonces el desenlace es `critico` y lo dice). Si alguna no
-arranca, el `motivo` empieza por `quedan PARADAS; arrancarlas: systemctl start coinalyze-{...}`: esa orden, tal cual y como root,
-las arranca. Con `systemd no contesta y pueden estar PARADAS`, primero hay que ver qué le pasa a systemd. La transición queda
-abierta y la siguiente orden también lo reintenta; si vuelve a fallar no por eso se niega. Un desenlace `ok` con ese texto nombra
-una unidad que corría **sin estar habilitada**: el camino completo (con cambio de esquema) la para y no la arranca con el candidato.
+también si se corta la ssh que lo lanzó, si llega una señal, con el disco lleno o si la guarda no puede leer la transición o
+`deployment.json` (entonces el desenlace es `critico` y lo dice). Al acabar, bien o mal, se mira qué corre de verdad, y lo que no,
+encabeza el `motivo`:
+
+| el `motivo` dice | qué pasa | qué hacer, como root |
+|---|---|---|
+| `quedan PARADAS; arrancarlas: systemctl start coinalyze-{...}` | no corren | esa orden, tal cual |
+| `se CAEN y systemd las vuelve a arrancar; por que: systemctl status coinalyze-{...}` | arrancan y mueren una y otra vez (están en `activating`, o systemd las ha reiniciado desde que la orden las arrancó) | mirar por qué con esa orden, y después la que da para reiniciarlas |
+| `systemd no contesta y pueden estar PARADAS: systemctl start coinalyze-{...}` | no se sabe | primero, qué le pasa a systemd |
+
+- `systemctl start` da por buena una unidad en cuanto nace su proceso, así que se mira al menos 5 s después del último arranque
+  (`ASIENTO` en el wrapper). La que muera más tarde, con el desenlace ya escrito, no es cosa de la orden: la ve
+  `coinalyze-bot-vigia`, que **no** tiene en su lista a `coinalyze-derivados`.
+- Un `ok` también puede llevar uno de esos textos: el smoke solo mira los cinco servicios. Es un colector que murió al arrancar, o
+  una unidad que corría **sin estar habilitada**, que el camino completo (con cambio de esquema) para y no arranca con el candidato.
+- **La siguiente orden lo hereda**, sea `deploy` o `rollback`: arranca al empezar lo que ese `motivo` manda arrancar, esté o no
+  habilitado, y otra vez con el release que ponga. Que siga sin arrancar no niega ni deshace la orden, pero su desenlace lo vuelve
+  a nombrar, despliegue o falle, hasta que corra. La que ya se arrancó a mano no se toca.
+- Si lo que falló fue la propia orden de arrancar, la transición queda además abierta y la siguiente orden repite la vuelta entera.
+
+**Una señal mientras se juzga la vuelta** (el smoke del release anterior, hasta 450 s) corta ese smoke y la orden acaba con su
+desenlace: `critico`, con `una senal corto el smoke: sin juzgar`. El release anterior ya está puesto y arrancado. Antes de eso, las
+señales se ignoran mientras se vuelve atrás. Si la que llega es a una orden que está cerrando la anterior, termina de cerrarla y sale
+con rc 143 sin empezar lo que se le pidió. Un intento de smoke que no contesta en 600 s se corta y cuenta como fallido.
 
 ### `transicion-en-curso.txt` vacío o cortado
 
