@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import asyncpg
 import httpx
 import pytest
-from l76a_base import AYER, esquema, nombre  # noqa: F401 -- las fixtures
+from l76a_base import ayer, esquema, nombre  # noqa: F401 -- las fixtures
 
 import scripts.archive_beyond_horizon as abh
 import scripts.recupera_huecos as rh
@@ -25,11 +25,17 @@ from app.datos import data_gap as DG
 
 BTC, ETH, SOL = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"
 MIN, HORA, DIA = timedelta(minutes=1), timedelta(hours=1), timedelta(days=1)
-VIEJO = datetime.fromtimestamp(AYER, UTC) - 20 * DIA + 4 * HORA
 CINCO = 5 * MIN
-# Tres huecos de un dia. La fuente sirve [RODEADO - 1 h, SERVIDO + 1 h) menos el primero, y nada cerca del segundo.
-RODEADO, LEJOS, SERVIDO = VIEJO + 10 * HORA, VIEJO, VIEJO + 10 * HORA + 30 * MIN
 ABIERTO, HORIZONTE, AUSENCIA = "unresolved", "provider_horizon_exhausted", "source_response_absence"
+
+
+@pytest.fixture(autouse=True)
+def _instante_de_la_prueba() -> None:
+    """Al empezar cada prueba y no al importar: entre las dos cosas pueden pasar las 00:00Z (tests/test_reloj_al_importar.py)."""
+    global VIEJO, RODEADO, LEJOS, SERVIDO
+    VIEJO = datetime.fromtimestamp(ayer(), UTC) - 20 * DIA + 4 * HORA
+    # Tres huecos de un dia. La fuente sirve [RODEADO - 1 h, SERVIDO + 1 h) menos el primero, y nada cerca del segundo.
+    RODEADO, LEJOS, SERVIDO = VIEJO + 10 * HORA, VIEJO, VIEJO + 10 * HORA + 30 * MIN
 
 
 def _s(t: datetime) -> int:
