@@ -316,6 +316,41 @@ async def sync_market_catalog(
             )
 
 
+# Z2-11 · UN SOLO REPARTO POR SERVICIO. El cerrojo de un shard lleva el conteo en la clave, asi que «0 de 1» y «1 de 2»
+# no se estorban aunque los dos escriban BTC. Antes de entrar se mira que ningun shard de OTRO conteo siga vivo.
+# El arriendo es la sesion que guarda el cerrojo: Postgres la suelta en cuanto el proceso muere, y monitor_service_lock
+# la usa cada 10 s (20 s si la consulta tarda su tope). Un dueno congelado la conserva sin usarla: pasado este plazo su
+# arriendo esta vencido. Todo se mide con el reloj de la base, nunca con el de los procesos.
+ARRIENDO_S = 60.0
+
+
+def arriendo_vigente(callado_s: float | None) -> bool:
+    """Si el dueno de un cerrojo sigue contando. None: la base no dice cuando lo uso, y eso no prueba que venciera."""
+    return callado_s is None or callado_s <= ARRIENDO_S
+
+
+async def _duenos_de_otro_reparto(conn: asyncpg.Connection, service: str, shard_count: int) -> list[str]:
+    """Los shards de otro conteo con el cerrojo tomado y el arriendo vigente. pg_locks parte la clave de 64 bits en dos."""
+    filas = await conn.fetch(
+        """
+        SELECT o.shard_index, o.shard_count,
+               extract(epoch FROM clock_timestamp()-a.state_change)::float8 AS callado_s
+        FROM service_ownership AS o
+        JOIN pg_locks AS l
+          ON l.locktype='advisory' AND l.granted AND l.objsubid=1
+         AND l.database=(SELECT oid FROM pg_database WHERE datname=current_database())
+         AND ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended(
+               'coinanalyze:' || o.service || ':' || o.shard_index || ':' || o.shard_count, 0)
+        LEFT JOIN pg_stat_activity AS a ON a.pid=l.pid
+        WHERE o.service=$1 AND o.shard_count<>$2
+        ORDER BY o.shard_count, o.shard_index
+        """,
+        service,
+        shard_count,
+    )
+    return [f"{f['shard_index']}/{f['shard_count']}" for f in filas if arriendo_vigente(f["callado_s"])]
+
+
 async def acquire_service_lock(
     settings: Settings,
     service: str,
@@ -327,7 +362,10 @@ async def acquire_service_lock(
         server_settings={"application_name": f"coinalyze-lock-{service}"},
     )
     key = f"coinanalyze:{service}:{shard_index}:{shard_count}"
+    turno = f"coinanalyze:reparto:{service}"
     try:
+        # De uno en uno por servicio: dos repartos que arrancan a la vez se ven, y entra uno y solo uno.
+        await conn.fetchval("SELECT pg_advisory_lock(hashtextextended($1, 0))", turno)
         locked = await conn.fetchval(
             "SELECT pg_try_advisory_lock(hashtextextended($1, 0))",
             key,
@@ -335,6 +373,18 @@ async def acquire_service_lock(
         if not locked:
             raise RuntimeError(f"service shard already active: {key}")
         async with conn.transaction():
+            otros = await _duenos_de_otro_reparto(conn, service, shard_count)
+            if otros:
+                raise RuntimeError(
+                    f"service layout still active: {key} waits for {service} {', '.join(otros)}"
+                )
+            # El que tenia el arriendo vencido puede despertar con una escritura a medias. Subir su generacion espera a
+            # la transaccion que tenga abierta y le cierra las siguientes (assert_service_ownership).
+            await conn.execute(
+                "UPDATE service_ownership SET generation=generation+1 WHERE service=$1 AND shard_count<>$2",
+                service,
+                shard_count,
+            )
             generation = await conn.fetchval(
                 """
                 INSERT INTO service_ownership(
@@ -349,6 +399,7 @@ async def acquire_service_lock(
                 shard_index,
                 shard_count,
             )
+        await conn.fetchval("SELECT pg_advisory_unlock(hashtextextended($1, 0))", turno)
     except BaseException:
         await conn.close()
         raise

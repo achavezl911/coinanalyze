@@ -15,6 +15,7 @@ import asyncpg
 import websockets
 from websockets.exceptions import ConnectionClosed
 
+from app import relevo
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
 from app.datos import data_gap as DG
@@ -37,7 +38,7 @@ from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
 from app.scalp_logic import compute_scalp_summary, scalp_context
-from app.sharding import assigned_symbols
+from app.sharding import assigned_symbols, symbol_shard
 from app.signal_ledger import persist_signal_observations
 from app.signal_outcomes import materialize_due_signal_outcomes
 from app.signal_visibility import CertificationCursor, run_certification_cycle
@@ -496,46 +497,61 @@ async def declare_liquidation_silence(
     A silence already declared up to the heartbeat (its row ends there and the feed is not ok) is the
     same silence: its row is extended to now, whatever the length of the rest (V-08).
     Run it in the transaction that then refreshes the heartbeat: the next one starts where this ends.
+
+    Z2-11: the heartbeat of a symbol is the latest one among the shards that ever owned it, whatever their
+    count. When that is another layout, the whole silence is declared, under the TOPE too, and all of this
+    shard's symbols at once: its single heartbeat moves to now and must not hide a symbol left out.
     """
-    row = await conn.fetchrow(
-        "SELECT updated_at, status, now() AS now FROM market_feed_health_shard "
-        "WHERE feed='liquidations' AND exchange=$1 AND shard_index=$2 AND shard_count=$3",
-        exchange,
-        SETTINGS.COLLECTOR_SHARD_INDEX,
-        SETTINGS.COLLECTOR_SHARD_COUNT,
-    )
-    # sin latido previo no hay nada que declarar: no se inventa un inicio
-    if row is None:
-        return 0
-    if row["status"] != "ok":
-        extended = await DG.alarga_silencio_liquidaciones(
-            conn,
+    propio = (SETTINGS.COLLECTOR_SHARD_INDEX, SETTINGS.COLLECTOR_SHARD_COUNT)
+    latidos = {
+        (row["shard_index"], row["shard_count"]): row
+        for row in await conn.fetch(
+            "SELECT shard_index, shard_count, updated_at, status, now() AS now FROM market_feed_health_shard "
+            "WHERE feed='liquidations' AND exchange=$1",
             exchange,
-            row["updated_at"],
-            row["now"],
-            list(ACTIVE_SYMBOLS),
         )
-        if extended:
-            return int(extended)
-    if row["now"] - row["updated_at"] <= LIQ_OUTAGE_TOPE:
-        return 0
+    }
+    grupos: dict[tuple[int, int], list[str]] = {}
     for symbol in ACTIVE_SYMBOLS:
-        await record_event_stream_loss(
-            conn,
-            feed="liquidations",
-            exchange=exchange,
-            market="perpetual",
-            symbol=symbol,
-            start=row["updated_at"],
-            end=row["now"],
-            evidence_type="collector_outage",
-            detection_reason=(
-                "no healthy liquidation heartbeat for more than "
-                f"{LIQ_OUTAGE_TOPE.total_seconds():.0f}s (collector stopped or every connection failing)"
-            ),
-            detection_source=source,
-        )
-    return len(ACTIVE_SYMBOLS)
+        suyos = [clave for clave in latidos if symbol_shard(symbol, clave[1]) == clave[0]]
+        # sin latido previo no hay nada que declarar: no se inventa un inicio
+        if suyos:
+            grupos.setdefault(max(suyos, key=lambda c: (latidos[c]["updated_at"], c == propio)), []).append(symbol)
+    relevado = any(clave != propio for clave in grupos)
+    declared = 0
+    for clave, symbols in grupos.items():
+        row = latidos[clave]
+        if row["status"] != "ok":
+            extended = await DG.alarga_silencio_liquidaciones(
+                conn,
+                exchange,
+                row["updated_at"],
+                row["now"],
+                symbols,
+            )
+            if extended:
+                declared += int(extended)
+                continue
+        if row["now"] - row["updated_at"] <= (timedelta(0) if relevado else LIQ_OUTAGE_TOPE):
+            continue
+        for symbol in symbols:
+            await record_event_stream_loss(
+                conn,
+                feed="liquidations",
+                exchange=exchange,
+                market="perpetual",
+                symbol=symbol,
+                start=row["updated_at"],
+                end=row["now"],
+                evidence_type="collector_outage",
+                detection_reason=relevo.MOTIVO if relevado else (
+                    "no healthy liquidation heartbeat for more than "
+                    f"{LIQ_OUTAGE_TOPE.total_seconds():.0f}s (collector stopped or every connection failing)"
+                ),
+                detection_source=source,
+            )
+        declared += len(symbols)
+    return declared
 
 
 async def _write_liquidation_health(
@@ -1803,6 +1819,12 @@ async def _corre(guardia: Guardian) -> None:
     if ACTIVE_SYMBOLS:
         async with pool.acquire() as conn:
             await reset_liquidation_feed_health(conn, service_lock)
+        # Z2-11: lo mismo para las operaciones, antes de abrir ningun websocket.
+        pendientes = await relevo.declara(pool, service_lock, relevo.FUTUROS, {s: s for s in ACTIVE_SYMBOLS})
+        if pendientes:
+            tasks.append(asyncio.create_task(relevo.cierra(
+                pool, service_lock, relevo.FUTUROS, pendientes,
+                lambda venue: any(t > 0 for (_, v), t in LAST_TRADE_EVENT.items() if v == venue))))
         tasks.extend(
             (
                 asyncio.create_task(binance_loop()),

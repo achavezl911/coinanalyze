@@ -9,6 +9,23 @@ Antes de cambiar el número de shards, detén **todas** las instancias del conte
 ejecutes simultáneamente unidades legacy (`coinalyze-ws.service`,
 `coinalyze-scalp.service`) y templates.
 
+## El relevo entre repartos
+
+Un servicio tiene un solo conteo a la vez (`app/db.py`, `acquire_service_lock`). Si queda vivo un
+shard de otro conteo, el proceso nuevo sale con `service layout still active: ... waits for ...`
+antes de abrir WebSockets, y systemd lo reintenta. Entra cuando el anterior suelta: al parar, al
+morir (Postgres cierra su sesión) o, si está congelado, cuando lleva más de 60 s sin usarla
+(`ARRIENDO_S`). En ese último caso su generación queda invalidada y no puede escribir al despertar.
+
+Lo que nadie escuchó entre uno y otro queda en `data_gap` por símbolo y venue, con evidencia
+`collector_outage`: `liquidations` (del último latido sano a la reconexión), `spot_trades` y
+`futures_trades` (del último dato guardado a la primera operación oída). El libro no tiene feed de
+huecos: se ve por la edad de `orderbook_snapshot`.
+
+Dos límites. La regla la cumplen los procesos que ya llevan esta versión: despliega primero y cambia
+el conteo después. Y los latidos del conteo retirado (`ws:0/1`, `ws-binance:0/1`, `scalp:0/1`…)
+siguen en `pipeline_heartbeat`, así que `/api/healthz` dice `degraded` mientras existan esas filas.
+
 ## Catálogo
 
 El default vive una sola vez en `app/config.py`. Para extenderlo sin secretos, copia
@@ -81,4 +98,5 @@ Con el catálogo actual: `@0` posee BTC, `@1` ETH y `@2` SOL.
 
 Para volver a una instancia, detén primero todas las unidades template, restaura
 `COLLECTOR_SHARD_COUNT=1` y arranca solo `@0`. Si queda una instancia duplicada, el advisory
-lock hace que la segunda falle antes de abrir WebSockets.
+lock hace que la segunda falle antes de abrir WebSockets; si queda viva una del otro conteo, falla
+la nueva y sus símbolos los sigue escribiendo la anterior.
