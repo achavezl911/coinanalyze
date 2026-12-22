@@ -130,8 +130,8 @@ async def _releva(conn, tipo: str, nivel: str, escalon: int, desde: datetime = L
     async with conn.transaction():
         await conn.execute("UPDATE orderflow_umbral SET hasta=$3 WHERE symbol='BTC' AND tipo=$1 AND nivel=$2 "
                            "AND hasta IS NULL", tipo, nivel, desde)
-        await conn.execute("""INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,origen,dias,calibrada)
-            VALUES ('BTC',$1,$2,round(power(2::float8,$3::int/2.0))::numeric,$3,$4,'semanal',7,true)""",
+        await conn.execute("""INSERT INTO orderflow_umbral(symbol,tipo,nivel,usd,escalon,desde,origen,dias,calibrada,creada)
+            VALUES ('BTC',$1,$2,round(power(2::float8,$3::int/2.0))::numeric,$3,$4,'semanal',7,true,$4)""",
                            tipo, nivel, escalon, desde)
 
 

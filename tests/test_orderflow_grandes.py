@@ -234,8 +234,8 @@ async def test_b_zona_juzga_cada_orden_con_el_u_de_su_momento(conn) -> None:
     # el semanal releva al arranque de BTC perp grande el lunes 12-14: escalon 40 = 1048576 USD, calibrado
     await conn.execute("UPDATE orderflow_umbral SET hasta = $1 WHERE symbol = 'BTC' AND tipo = 'perp' "
                        "AND nivel = 'grande'", LUNES)
-    await conn.execute("""INSERT INTO orderflow_umbral(symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada)
-                          VALUES ('BTC', 'perp', 'grande', 1048576, 40, $1, 'semanal', 7, true)""", LUNES)
+    await conn.execute("""INSERT INTO orderflow_umbral(symbol, tipo, nivel, usd, escalon, desde, origen, dias, calibrada, creada)
+                          VALUES ('BTC', 'perp', 'grande', 1048576, 40, $1, 'semanal', 7, true, $1)""", LUNES)
     primera = datetime(2026, 12, 12, tzinfo=UTC)
     hueco, perdida = datetime(2026, 12, 13, 5, tzinfo=UTC), datetime(2026, 12, 13, 6, tzinfo=UTC)
     horas = [primera + k * HORA for k in range(72) if primera + k * HORA != hueco]
