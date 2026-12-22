@@ -275,16 +275,16 @@ La escriben:
 - `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:140`
 - `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:147`
 - `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:157`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:172`
-- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:190`
-- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:209`
-- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:217`
-- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:226`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:272`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:272`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:177`
+- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:202`
+- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:221`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:229`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:238`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:284`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:284`
 - `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:30`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:305`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:305`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:317`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:317`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:42`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:49`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:67`
@@ -966,18 +966,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:770`, `app/daily_agg.py:770`
-- `orderflow_celda` — la escriben 4: `app/orderflow.py:842`, `app/orderflow.py:845`, `app/orderflow.py:945`, `app/orderflow.py:946`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1510`
-- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1058`, `app/orderflow.py:1468`, `app/orderflow.py:852`, `app/orderflow.py:922`
-- `orderflow_grande` — la escriben 2: `app/orderflow.py:1465`, `app/orderflow.py:937`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:145`, `app/orderflow.py:1473`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1533`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1477`, `app/orderflow.py:197`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1573`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1481`, `app/orderflow.py:271`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1636`, `app/orderflow.py:345`
+- `orderflow_celda` — la escriben 4: `app/orderflow.py:880`, `app/orderflow.py:883`, `app/orderflow.py:983`, `app/orderflow.py:984`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:138`, `app/orderflow.py:1548`
+- `orderflow_cobertura` — la escriben 5: `app/orderflow.py:1096`, `app/orderflow.py:1506`, `app/orderflow.py:890`, `app/orderflow.py:960`
+- `orderflow_grande` — la escriben 2: `app/orderflow.py:1503`, `app/orderflow.py:975`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:145`, `app/orderflow.py:1511`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1571`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1515`, `app/orderflow.py:197`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1611`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1519`, `app/orderflow.py:271`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1674`, `app/orderflow.py:345`
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:329`, `app/orderflow.py:349`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1795`, `app/orderflow.py:1798`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1833`, `app/orderflow.py:1836`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 1: `app/db.py:340`
