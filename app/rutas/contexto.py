@@ -15,6 +15,7 @@ from app import flujo_neto
 from app.ai_context import data_confidence_row
 from app.carry import matriz_de_carry
 from app.config import SUPPORTED_SYMBOLS
+from app.datos.ohlcv import tabla_finales
 from app.external_macro import align_with_internal, external_macro_context
 from app.interpretation import cvd_swing_read, evaluate_setups
 from app.rutas.comun import (
@@ -632,8 +633,11 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     # EL ALCANCE SE SITUA SOBRE EL ARCO REAL, no sobre la ventana pedida. Con la pedida, el
     # percentil de BTC salia 96.1 y con el arco real 95.8: son tres dias de diferencia y una
     # cifra distinta. Medido antes de dejarlo asi.
+    # L39-P: la diaria cerrada que aun no tiene su ultima hora se rehace o falta (datos/ohlcv.py finales); la de hoy, en
+    # curso, sigue entrando como antes.
     fa = await conn.fetchrow(
-        BASE_RATE_ALCANCE_SQL, symbol, dias_ventana, arco_desde.date()
+        BASE_RATE_ALCANCE_SQL.replace("FROM ohlcv", "FROM " + tabla_finales("$1", "daily", "$4"), 1),
+        symbol, dias_ventana, arco_desde.date(), hasta,
     )
     if fa is not None and fa["ventanas"] and fa["percentil"] is not None:
         alcance = {
