@@ -94,7 +94,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:129` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -129,7 +129,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |

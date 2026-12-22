@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/entradas/papel.py:94` · clave completa `app.entradas.papel._libera`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/papel.py:70` · clave completa `app.entradas.papel._pendiente`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -66,7 +66,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/papel.py:81` · clave completa `app.entradas.papel._sin_resultado`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -90,7 +90,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/papel.py:66` · clave completa `app.entradas.papel._usd`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -114,7 +114,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/entradas/papel.py:103` · clave completa `app.entradas.papel.cuenta`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 

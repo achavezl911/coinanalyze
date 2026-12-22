@@ -78,6 +78,8 @@
     "opciones_oi_foto": "`sql/schema.sql:3454`, 7 columnas",
     "open_interest": "`sql/schema.sql:184`, 7 columnas",
     "open_interest_daily": "`sql/schema.sql:229`, 10 columnas",
+    "operacion_cierre": "`sql/schema.sql:4283`, 12 columnas",
+    "operacion_contexto": "`sql/schema.sql:4272`, 7 columnas",
     "orderbook_depth": "`sql/schema.sql:430`, 6 columnas",
     "orderbook_snapshot": "`sql/schema.sql:388`, 20 columnas",
     "orderflow_celda": "`sql/schema.sql:3289`, 10 columnas",
@@ -471,6 +473,20 @@
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
       "es_serie": true,
+      "por_alter": []
+    },
+    "operacion_cierre": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
+      "por_alter": []
+    },
+    "operacion_contexto": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
       "por_alter": []
     },
     "orderbook_depth": {
@@ -1975,6 +1991,76 @@
       "linea": 331,
       "sitio": "`app/rango.py:331`"
     },
+    "app.registro.analitica._celda": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 161,
+      "sitio": "`app/registro/analitica.py:161`"
+    },
+    "app.registro.analitica._cifra": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 77,
+      "sitio": "`app/registro/analitica.py:77`"
+    },
+    "app.registro.analitica._clase": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 145,
+      "sitio": "`app/registro/analitica.py:145`"
+    },
+    "app.registro.analitica._coma": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 73,
+      "sitio": "`app/registro/analitica.py:73`"
+    },
+    "app.registro.analitica._control": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 151,
+      "sitio": "`app/registro/analitica.py:151`"
+    },
+    "app.registro.analitica._excursion": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 88,
+      "sitio": "`app/registro/analitica.py:88`"
+    },
+    "app.registro.analitica._json": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 69,
+      "sitio": "`app/registro/analitica.py:69`"
+    },
+    "app.registro.analitica._media": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 121,
+      "sitio": "`app/registro/analitica.py:121`"
+    },
+    "app.registro.analitica._operacion": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 97,
+      "sitio": "`app/registro/analitica.py:97`"
+    },
+    "app.registro.analitica.analitica": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 190,
+      "sitio": "`app/registro/analitica.py:190`"
+    },
+    "app.registro.analitica.intervalo": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 125,
+      "sitio": "`app/registro/analitica.py:125`"
+    },
+    "app.registro.analitica.por_celda": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 138,
+      "sitio": "`app/registro/analitica.py:138`"
+    },
+    "app.registro.analitica.registro": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 113,
+      "sitio": "`app/registro/analitica.py:113`"
+    },
+    "app.registro.contexto.iso": {
+      "fichero": "app/registro/contexto.py",
+      "linea": 125,
+      "sitio": "`app/registro/contexto.py:125`"
+    },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
       "linea": 167,
@@ -2499,6 +2585,16 @@
       "fichero": "app/rutas/paginas.py",
       "linea": 25,
       "sitio": "`app/rutas/paginas.py:25`"
+    },
+    "app.rutas.registro.registro_analitica": {
+      "fichero": "app/rutas/registro.py",
+      "linea": 31,
+      "sitio": "`app/rutas/registro.py:31`"
+    },
+    "app.rutas.registro.registro_de_operaciones": {
+      "fichero": "app/rutas/registro.py",
+      "linea": 18,
+      "sitio": "`app/rutas/registro.py:18`"
     },
     "app.rutas.scalp._foto_de": {
       "fichero": "app/rutas/scalp.py",
@@ -4277,7 +4373,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:66",
+        "sitio": "app/api.py:67",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4326,7 +4422,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:45",
+        "sitio": "app/api.py:46",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4375,7 +4471,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:92",
+        "sitio": "app/api.py:93",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4422,7 +4518,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:108",
+        "sitio": "app/api.py:109",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4446,6 +4542,108 @@
         },
         "tablas_k0": [],
         "total": 14,
+        "total_exacto": 0
+      },
+      "app.bot.auditor._corre": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.auditor.audita",
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/auditor.py:385",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.auditor.audita": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/auditor.py:396",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.auditor.linea": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/auditor.py:413",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.auditor.resuelve": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.auditor.audita",
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/auditor.py:124",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
         "total_exacto": 0
       },
       "app.bot.bybit.aperturas": {
@@ -4500,6 +4698,346 @@
         "total": 2,
         "total_exacto": 0
       },
+      "app.bot.calc._entero": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calc._precio",
+          "app.bot.calc.calcula",
+          "app.bot.calc.nota_liquidacion",
+          "app.bot.calc.texto",
+          "app.bot.servicio.Bot.calcula",
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calc.py:27",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calc.nota_liquidacion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calc.py:158",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calc.nota_validacion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calc.nota_liquidacion",
+          "app.bot.calc.texto",
+          "app.bot.servicio.Bot.calcula",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.texto_salud"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calc.py:137",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calc.perdida_al_stop": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.auditor.a6_perdida",
+          "app.bot.calc.calcula",
+          "app.bot.servicio.Bot.calcula",
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calc.py:54",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calc.vigente": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calc.nota_liquidacion",
+          "app.bot.servicio.Bot.calcula",
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calc.py:152",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calidad.acierta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calidad.mide",
+          "app.bot.calidad.vida",
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.correccion"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calidad.py:223",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calidad.apertura": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calidad.vida",
+          "app.bot.servicio.Bot.apertura_de",
+          "app.bot.servicio.Bot.carga",
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.cifras_semana",
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calidad.py:194",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calidad.linea_cierre": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.correccion"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calidad.py:238",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.calidad.mide": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.calidad.vida",
+          "app.bot.servicio.Bot.cierre",
+          "app.bot.servicio.Bot.cifras_semana",
+          "app.bot.servicio.Bot.correccion"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/calidad.py:228",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre",
+            "app.bot.servicio.Bot.correccion"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.Bot.cierre": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "sitio": "app/bot/servicio.py:1341",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.cierre"
+          ]
+        },
+        "tablas_k0": [
+          "bot_evaluacion"
+        ],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.bot.servicio.Bot.correccion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "sitio": "app/bot/servicio.py:1390",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.correccion"
+          ]
+        },
+        "tablas_k0": [
+          "bot_evaluacion"
+        ],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.bot.servicio.Bot.evalua": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "sitio": "app/bot/servicio.py:1259",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [
+          "bot_evaluacion"
+        ],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.bot.servicio.Bot.latido": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -4512,7 +5050,7 @@
           "/api/healthz",
           "/api/posicion"
         ],
-        "sitio": "app/bot/servicio.py:647",
+        "sitio": "app/bot/servicio.py:649",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4546,13 +5084,17 @@
         "por_llamada": [],
         "por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:161",
+        "sitio": "app/bot/servicio.py:162",
         "solo_por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -4583,6 +5125,40 @@
           ]
         },
         "tablas_k0": [],
+        "total": 4,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.ahora_iso": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.__init__",
+          "app.bot.servicio.Bot.anota",
+          "app.bot.servicio.Bot.api",
+          "app.bot.servicio.Bot.bien",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.lee_clave",
+          "app.bot.servicio.Bot.rafaga",
+          "app.bot.servicio.Bot.salud",
+          "app.bot.servicio.Bot.seguridad",
+          "app.bot.servicio.Bot.tic_bybit"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:284",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
         "total": 2,
         "total_exacto": 0
       },
@@ -4598,7 +5174,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:321",
+        "sitio": "app/bot/servicio.py:322",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4625,7 +5201,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:302",
+        "sitio": "app/bot/servicio.py:303",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4657,13 +5233,17 @@
         "por_llamada": [],
         "por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:171",
+        "sitio": "app/bot/servicio.py:172",
         "solo_por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -4691,6 +5271,31 @@
           ],
           "bot_operacion": [
             "app.bot.servicio.Bot._registra_cierres"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 4,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.lee_veredicto": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:208",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
           ]
         },
         "tablas_k0": [],
@@ -4723,13 +5328,17 @@
         "por_llamada": [],
         "por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:148",
+        "sitio": "app/bot/servicio.py:149",
         "solo_por_tabla": [
           "/api/healthz",
-          "/api/posicion"
+          "/api/posicion",
+          "/api/registro",
+          "/api/registro/analitica"
         ],
         "tablas_escritas": {
           "bot_crudo": [
@@ -4760,6 +5369,37 @@
           ]
         },
         "tablas_k0": [],
+        "total": 4,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.mensaje": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.mide.corre",
+          "app.bot.mide.graba",
+          "app.bot.mide.principal",
+          "app.bot.mide.texto_de",
+          "app.bot.servicio.Bot.escala",
+          "app.bot.servicio.Bot.evalua",
+          "app.bot.servicio.Bot.pregunta"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:261",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
+          ]
+        },
+        "tablas_k0": [],
         "total": 2,
         "total_exacto": 0
       },
@@ -4778,7 +5418,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:287",
+        "sitio": "app/bot/servicio.py:288",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -4791,6 +5431,31 @@
           "bot_evento": [
             "app.bot.vigia.pasada",
             "app.datos.bot.evento_vigia"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.servicio.veredicto_decide": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot.evalua"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/servicio.py:197",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "bot_evaluacion": [
+            "app.bot.servicio.Bot.evalua"
           ]
         },
         "tablas_k0": [],
@@ -36472,6 +37137,849 @@
         "total": 14,
         "total_exacto": 0
       },
+      "app.registro.analitica._celda": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica.analitica",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:161",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._cifra": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.analitica",
+          "app.registro.analitica.registro",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:77",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.registro.analitica._clase": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica.analitica",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:145",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._coma": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._excursion",
+          "app.registro.analitica._operacion"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:73",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._control": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica.analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:151",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._excursion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.registro"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:88",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._json": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._cifra",
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.analitica",
+          "app.registro.analitica.registro",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:69",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.registro.analitica._media": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica._control",
+          "app.registro.analitica.analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:121",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._operacion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica.registro",
+          "app.rutas.registro.registro_de_operaciones"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:97",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica.analitica": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:190",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica.intervalo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica.analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:125",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica.por_celda": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica.analitica",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:138",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica.registro": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.registro.registro_de_operaciones"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:113",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.cierre._control": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:74",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.cierre.calcula": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:84",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.cierre.como_salio": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:60",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.cierre.enteros": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:45",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.cierre.recorrido": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:53",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.avisos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:328",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.contexto": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:381",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.faltas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:417",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.finito": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.contexto.contexto",
+          "app.registro.contexto.plan",
+          "app.registro.escritor.Registro._cierre",
+          "app.registro.escritor.Registro._contexto",
+          "app.registro.escritor.Registro.pasa",
+          "app.registro.escritor._mejor"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:172",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ],
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.horas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.faltas",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:412",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.instante": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.faltas",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:129",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.iso": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.analitica",
+          "app.registro.analitica.registro",
+          "app.registro.cierre._control",
+          "app.registro.cierre.calcula",
+          "app.registro.contexto.avisos",
+          "app.registro.contexto.campo",
+          "app.registro.contexto.cinta",
+          "app.registro.contexto.contexto",
+          "app.registro.contexto.derivados",
+          "app.registro.contexto.empuje",
+          "app.registro.contexto.flujo",
+          "app.registro.contexto.libro",
+          "app.registro.contexto.plan",
+          "app.registro.contexto.sesion",
+          "app.registro.contexto.sin_dato",
+          "app.registro.contexto.velas",
+          "app.registro.contexto.volatilidad",
+          "app.registro.escritor.Registro._contexto",
+          "app.rutas.registro.registro_analitica",
+          "app.rutas.registro.registro_de_operaciones"
+        ],
+        "por_llamada": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:125",
+        "solo_por_tabla": [],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.registro.contexto.moneda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._cierre",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:146",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ],
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.partes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._cierre",
+          "app.registro.escritor.Registro._contexto",
+          "app.registro.escritor.Registro.pasa"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:137",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ],
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.plan": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:349",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.sesion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:340",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.sin_calcular": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:157",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.sin_dato": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.contexto.avisos",
+          "app.registro.contexto.cinta",
+          "app.registro.contexto.contexto",
+          "app.registro.contexto.derivados",
+          "app.registro.contexto.empuja",
+          "app.registro.contexto.empuje",
+          "app.registro.contexto.flujo",
+          "app.registro.contexto.libro",
+          "app.registro.contexto.plan",
+          "app.registro.contexto.velas",
+          "app.registro.contexto.volatilidad",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:152",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.contexto.utc": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.cierre.calcula",
+          "app.registro.contexto.contexto",
+          "app.registro.contexto.plan",
+          "app.registro.escritor.Registro._cierre",
+          "app.registro.escritor.Registro._contexto"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:121",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ],
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.registro.escritor.Registro._cierre": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "sitio": "app/registro/escritor.py:159",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [
+          "operacion_cierre"
+        ],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.registro.escritor.Registro._contexto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "sitio": "app/registro/escritor.py:148",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_contexto": [
+            "app.registro.escritor.Registro._contexto"
+          ]
+        },
+        "tablas_k0": [
+          "operacion_contexto"
+        ],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.relevo._declara": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -37072,6 +38580,8 @@
           "app.rutas.orderflow.orderflow_tamanos",
           "app.rutas.orderflow.orderflow_tpo",
           "app.rutas.orderflow.orderflow_vwap",
+          "app.rutas.registro.registro_analitica",
+          "app.rutas.registro.registro_de_operaciones",
           "app.rutas.senales.signals_execution",
           "app.rutas.senales.signals_ledger",
           "app.rutas.senales.signals_outcomes",
@@ -37108,6 +38618,8 @@
           "/api/orderflow/vwap",
           "/api/posicion",
           "/api/rango/estructura",
+          "/api/registro",
+          "/api/registro/analitica",
           "/api/signals/execution",
           "/api/signals/ledger",
           "/api/signals/outcomes",
@@ -37120,8 +38632,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 36,
+        "total_exacto": 36
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -37279,6 +38791,7 @@
           "app.rutas.operacion.mesa_decide",
           "app.rutas.operacion.mesa_entradas",
           "app.rutas.operacion.quality_feeds",
+          "app.rutas.registro.registro_de_operaciones",
           "app.rutas.scalp.liquidation_levels",
           "app.rutas.scalp.scalp_absorption",
           "app.rutas.scalp.scalp_alerts",
@@ -37344,6 +38857,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
@@ -37378,8 +38892,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 68,
-        "total_exacto": 68
+        "total": 69,
+        "total_exacto": 69
       },
       "app.rutas.comun.ventana_pedida": {
         "cota_mas_ancha_que_k0": false,
@@ -38912,6 +40426,36 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/paginas.py:25",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.registro.registro_analitica": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/registro.py:31",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.registro.registro_de_operaciones": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/registro.py:18",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50881,17 +52425,17 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 566,
+    "rutas": 107,
+    "rutas_con_campos": 97,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 33,
+    "sin_clave_temporal": 35,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
+    "sin_declarar": 39,
     "sin_llamada": 13,
     "solo_mencion": 8,
-    "tablas_alcanzadas": 37,
-    "tablas_catalogo": 76
+    "tablas_alcanzadas": 40,
+    "tablas_catalogo": 78
   },
   "rutas": [
     {
@@ -52316,7 +53860,7 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:264",
+            "tests/test_duenos_tabla_2.py:265",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -53648,7 +55192,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:251",
+            "tests/test_duenos_tabla_2.py:252",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
@@ -54322,7 +55866,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55162,7 +56706,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -58083,8 +59627,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:134",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -58373,10 +59917,10 @@
             "tests/js/terminal_escalera.test.js:248",
             "tests/test_compara_rutas.py:745",
             "tests/test_libro.py:673",
-            "tests/test_t19_convenio_simbolo.py:88"
+            "tests/test_t19_convenio_simbolo.py:89"
           ],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:70"
+            "tests/test_t19_convenio_simbolo.py:71"
           ]
         }
       },
@@ -59918,8 +61462,8 @@
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:259",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -60759,8 +62303,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:128",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -62140,7 +63684,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:132"
           ],
           "menciones": []
         }
@@ -64279,6 +65823,287 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/registro",
+      "campos": {
+        "aviso": "literal en app/registro/analitica.py:117",
+        "clase": "literal en app/registro/analitica.py:116",
+        "fuente": "literal en app/registro/analitica.py:115",
+        "hora": "literal en app/registro/analitica.py:115",
+        "n": "literal en app/registro/analitica.py:115",
+        "operaciones": "literal en app/registro/analitica.py:118",
+        "total": "literal en app/registro/analitica.py:116"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.registro.analitica._cifra",
+        "app.registro.analitica._coma",
+        "app.registro.analitica._excursion",
+        "app.registro.analitica._json",
+        "app.registro.analitica._operacion",
+        "app.registro.analitica.registro",
+        "app.registro.contexto.iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol"
+      ],
+      "cierre_indirecto": [
+        "app.registro.analitica._cifra",
+        "app.registro.analitica._coma",
+        "app.registro.analitica._excursion",
+        "app.registro.analitica._json",
+        "app.registro.analitica._operacion",
+        "app.registro.contexto.iso"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_rutas_mercado.py:57",
+            "tests/test_t51_rutas.py:21"
+          ],
+          "menciones": [
+            "tests/test_duenos_tabla_2_r1.py:143",
+            "tests/test_t51_rutas.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 2,
+        "n_menciones": 2,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-registro.md",
+        "secciones": []
+      },
+      "decorador_linea": 17,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['limite', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/registro.py",
+      "fin": 27,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.registro.registro_de_operaciones",
+      "impacto_del_handler": 1,
+      "linea": 18,
+      "llama_directo": [
+        "app.registro.analitica.registro",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol"
+      ],
+      "llama_fuera": [
+        "Query",
+        "conn.fetchval",
+        "next",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "100",
+          "lo_inyecta_el_framework": false,
+          "nombre": "limite",
+          "obligatorio": false,
+          "tipo": "Annotated[int, Query(ge=1, le=500)]"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "bot_evaluacion",
+        "operacion_cierre",
+        "operacion_contexto"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/registro/analitica",
+      "campos": {
+        "celdas": "literal en app/registro/analitica.py:221",
+        "clase": "literal en app/registro/analitica.py:218",
+        "contexto_tardio": "literal en app/registro/analitica.py:220",
+        "control": "literal en app/registro/analitica.py:222",
+        "control.fuente": "literal en app/registro/analitica.py:222",
+        "control.regla": "literal en app/registro/analitica.py:223",
+        "corte": "literal en app/registro/analitica.py:216",
+        "cortes": "literal en app/registro/analitica.py:216",
+        "faltan_para_30": "literal en app/registro/analitica.py:218",
+        "fuente": "literal en app/registro/analitica.py:217",
+        "fuera": "literal en app/registro/analitica.py:219",
+        "fuera.por_estado": "literal en app/registro/analitica.py:219",
+        "fuera.sin_cierre": "literal en app/registro/analitica.py:219",
+        "fuera.sin_cifra": "literal en app/registro/analitica.py:219",
+        "fuera.sin_dato": "literal en app/registro/analitica.py:219",
+        "hora": "literal en app/registro/analitica.py:216",
+        "n": "literal en app/registro/analitica.py:218",
+        "por_celda_para_25_pb": "literal en app/registro/analitica.py:224",
+        "texto": "literal en app/registro/analitica.py:225",
+        "total": "literal en app/registro/analitica.py:218"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.registro.analitica._celda",
+        "app.registro.analitica._cifra",
+        "app.registro.analitica._clase",
+        "app.registro.analitica._control",
+        "app.registro.analitica._json",
+        "app.registro.analitica._media",
+        "app.registro.analitica.analitica",
+        "app.registro.analitica.intervalo",
+        "app.registro.analitica.por_celda",
+        "app.registro.contexto.iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.registro.analitica._celda",
+        "app.registro.analitica._cifra",
+        "app.registro.analitica._clase",
+        "app.registro.analitica._control",
+        "app.registro.analitica._json",
+        "app.registro.analitica._media",
+        "app.registro.analitica.intervalo",
+        "app.registro.analitica.por_celda",
+        "app.registro.contexto.iso"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/registro.py:35",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [
+            "tests/test_rutas_mercado.py:57",
+            "tests/test_t51_rutas.py:21"
+          ],
+          "menciones": [
+            "tests/test_t51_rutas.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 2,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-registro-analitica.md",
+        "secciones": []
+      },
+      "decorador_linea": 30,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['corte']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/registro.py",
+      "fin": 37,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.registro.registro_analitica",
+      "impacto_del_handler": 1,
+      "linea": 31,
+      "llama_directo": [
+        "app.registro.analitica.analitica",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "conn.fetchval",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": "'tendencia'",
+          "lo_inyecta_el_framework": false,
+          "nombre": "corte",
+          "obligatorio": false,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "bot_evaluacion",
+        "operacion_cierre",
+        "operacion_contexto"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/scalp/absorption",
       "campos": {},
       "campos_pendientes": [
@@ -66035,7 +67860,7 @@
             "tests/test_k20_barrido.py:143",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_lr5_diario.py:1",
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -67220,7 +69045,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -70109,12 +71934,12 @@
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:560"
+          "sitio": "app/bot/servicio.py:562"
         },
         {
           "funcion": "app.bot.servicio.Bot.latido",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:655"
+          "sitio": "app/bot/servicio.py:657"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -70145,6 +71970,95 @@
       "leida_por": [
         "/api/healthz",
         "/api/posicion"
+      ]
+    },
+    "bot_evaluacion": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.bot.servicio.Bot.evalua",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1302",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.cierre",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1360",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.correccion",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1413",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.bot.servicio.Bot.cierre",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1357"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.apertura_de",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1379"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.apertura_de",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1385"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.correccion",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1403"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.correccion",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1406"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.cifras_semana",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1555"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:549"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:578"
+        },
+        {
+          "funcion": "app.registro.analitica.analitica",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante SIN_CONTEXTO_SQL",
+          "sitio": "app/registro/escritor.py:31"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante SIN_CIERRE_SQL",
+          "sitio": "app/registro/escritor.py:37"
+        }
+      ],
+      "leida_por": [
+        "/api/registro",
+        "/api/registro/analitica"
       ]
     },
     "daily_session_agg": {
@@ -70706,6 +72620,11 @@
           "funcion": "app.derivados_lectura.derivados_vivo",
           "origen": "constante ULTIMO_SQL",
           "sitio": "app/derivados_lectura.py:18"
+        },
+        {
+          "funcion": "app.registro.contexto.derivados",
+          "origen": "constante DERIVADOS_SQL",
+          "sitio": "app/registro/contexto.py:83"
         }
       ],
       "leida_por": [
@@ -71786,6 +73705,26 @@
           "sitio": "app/rango.py:73"
         },
         {
+          "funcion": "app.registro.cierre.calcula",
+          "origen": "constante VELAS_SQL",
+          "sitio": "app/registro/cierre.py:34"
+        },
+        {
+          "funcion": "app.registro.cierre._control",
+          "origen": "constante CONTROL_SQL",
+          "sitio": "app/registro/cierre.py:42"
+        },
+        {
+          "funcion": "app.registro.contexto.volatilidad",
+          "origen": "constante SIGMA_SQL",
+          "sitio": "app/registro/contexto.py:109"
+        },
+        {
+          "funcion": "app.registro.contexto.velas",
+          "origen": "constante PRECIO_SQL",
+          "sitio": "app/registro/contexto.py:69"
+        },
+        {
           "funcion": "app.rutas.scalp.liquidation_levels",
           "origen": "literal",
           "sitio": "app/rutas/scalp.py:422"
@@ -72189,6 +74128,85 @@
         "/api/structure",
         "/api/swing-score",
         "/api/trend-matrix"
+      ]
+    },
+    "operacion_cierre": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.registro.escritor.Registro._cierre",
+          "origen": "constante CIERRE_SQL",
+          "sitio": "app/registro/escritor.py:48",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.registro.analitica.analitica",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante SIN_CIERRE_SQL",
+          "sitio": "app/registro/escritor.py:37"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante HECHOS_SQL",
+          "sitio": "app/registro/escritor.py:42"
+        }
+      ],
+      "leida_por": [
+        "/api/registro",
+        "/api/registro/analitica"
+      ]
+    },
+    "operacion_contexto": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.registro.escritor.Registro._contexto",
+          "origen": "constante CONTEXTO_SQL",
+          "sitio": "app/registro/escritor.py:45",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.registro.analitica.analitica",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante REGISTRO_SQL",
+          "sitio": "app/registro/analitica.py:32"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante CUENTA_SQL",
+          "sitio": "app/registro/analitica.py:42"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante SIN_CONTEXTO_SQL",
+          "sitio": "app/registro/escritor.py:31"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante HECHOS_SQL",
+          "sitio": "app/registro/escritor.py:42"
+        }
+      ],
+      "leida_por": [
+        "/api/registro",
+        "/api/registro/analitica"
       ]
     },
     "orderbook_depth": {
@@ -73272,13 +75290,13 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1104",
+          "sitio": "app/bot/servicio.py:1106",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.bot.servicio.Bot.en_crudo",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1112",
+          "sitio": "app/bot/servicio.py:1114",
           "verbo": "INSERT"
         }
       ],
@@ -73286,71 +75304,12 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1104"
-        }
-      ]
-    },
-    "bot_evaluacion": {
-      "escritores": [
-        {
-          "funcion": "app.bot.servicio.Bot.evalua",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1300",
-          "verbo": "INSERT"
+          "sitio": "app/bot/servicio.py:1106"
         },
         {
-          "funcion": "app.bot.servicio.Bot.cierre",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1358",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.correccion",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1411",
-          "verbo": "INSERT"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.bot.servicio.Bot.cierre",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1355"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.apertura_de",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1377"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.apertura_de",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1383"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.correccion",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1401"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.correccion",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1404"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.cifras_semana",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1553"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:547"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:576"
+          "funcion": "app.registro.cierre.calcula",
+          "origen": "constante STOP_SQL",
+          "sitio": "app/registro/cierre.py:37"
         }
       ]
     },
@@ -73373,42 +75332,37 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1476"
+          "sitio": "app/bot/servicio.py:1478"
         },
         {
           "funcion": "app.bot.servicio.Bot.alertas_24h",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1484"
+          "sitio": "app/bot/servicio.py:1486"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1545"
+          "sitio": "app/bot/servicio.py:1547"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1564"
+          "sitio": "app/bot/servicio.py:1566"
         },
         {
           "funcion": "app.bot.servicio.Bot._reserva_rafagas",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1762"
+          "sitio": "app/bot/servicio.py:1764"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:542"
+          "sitio": "app/bot/servicio.py:544"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:557"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:612"
+          "sitio": "app/bot/servicio.py:559"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
@@ -73423,7 +75377,12 @@
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:627"
+          "sitio": "app/bot/servicio.py:618"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:629"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -73444,6 +75403,11 @@
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
           "sitio": "app/bot/vigia.py:793"
+        },
+        {
+          "funcion": "app.registro.contexto.avisos",
+          "origen": "constante AVISOS_SQL",
+          "sitio": "app/registro/contexto.py:116"
         }
       ]
     },
@@ -73452,7 +75416,7 @@
         {
           "funcion": "app.bot.servicio.Bot.opus",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:731",
+          "sitio": "app/bot/servicio.py:733",
           "verbo": "INSERT"
         }
       ],
@@ -73460,22 +75424,22 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1474"
+          "sitio": "app/bot/servicio.py:1476"
         },
         {
           "funcion": "app.bot.servicio.Bot.gasto",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1535"
+          "sitio": "app/bot/servicio.py:1537"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1562"
+          "sitio": "app/bot/servicio.py:1564"
         },
         {
           "funcion": "app.bot.servicio.Bot.gastado_hoy",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:537"
+          "sitio": "app/bot/servicio.py:539"
         }
       ]
     },
@@ -73484,7 +75448,7 @@
         {
           "funcion": "app.bot.servicio.Bot._registra_cierres",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1204",
+          "sitio": "app/bot/servicio.py:1206",
           "verbo": "INSERT"
         }
       ],
@@ -73492,12 +75456,17 @@
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1560"
+          "sitio": "app/bot/servicio.py:1562"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:569"
+          "sitio": "app/bot/servicio.py:571"
+        },
+        {
+          "funcion": "app.registro.cierre.calcula",
+          "origen": "constante ORDENES_SQL",
+          "sitio": "app/registro/cierre.py:31"
         }
       ]
     },
@@ -73649,6 +75618,11 @@
           "funcion": "app.libro_lectura.cobertura",
           "origen": "literal",
           "sitio": "app/libro_lectura.py:347"
+        },
+        {
+          "funcion": "app.registro.contexto.libro",
+          "origen": "constante COBERTURA_LIBRO_SQL",
+          "sitio": "app/registro/contexto.py:93"
         }
       ]
     },
@@ -73720,7 +75694,13 @@
           "verbo": "INSERT"
         }
       ],
-      "lectores": []
+      "lectores": [
+        {
+          "funcion": "app.registro.contexto.libro",
+          "origen": "constante LIBRO_SQL",
+          "sitio": "app/registro/contexto.py:95"
+        }
+      ]
     },
     "market_assets": {
       "escritores": [
@@ -73898,6 +75878,11 @@
           "funcion": "app.orderflow.repone_minuto",
           "origen": "constante REPONE_BORRA_SQL",
           "sitio": "app/orderflow.py:997"
+        },
+        {
+          "funcion": "app.registro.contexto.flujo",
+          "origen": "constante CELDAS_SQL",
+          "sitio": "app/registro/contexto.py:91"
         }
       ]
     },
@@ -74009,6 +75994,11 @@
           "funcion": "app.orderflow_lectura.cobertura",
           "origen": "literal",
           "sitio": "app/orderflow_lectura.py:531"
+        },
+        {
+          "funcion": "app.registro.contexto.flujo",
+          "origen": "constante COBERTURA_FLUJO_SQL",
+          "sitio": "app/registro/contexto.py:89"
         }
       ]
     },
@@ -74118,6 +76108,11 @@
           "funcion": "app.orderflow._tamano_dia",
           "origen": "constante JUICIO_TAMANO_SQL",
           "sitio": "app/orderflow.py:340"
+        },
+        {
+          "funcion": "app.registro.contexto.empuja",
+          "origen": "constante EMPUJE_SQL",
+          "sitio": "app/registro/contexto.py:100"
         }
       ]
     },
@@ -74156,6 +76151,11 @@
           "funcion": "app.orderflow._falta_para_juzgar",
           "origen": "constante FALTA_TAMANO_SQL",
           "sitio": "app/orderflow.py:327"
+        },
+        {
+          "funcion": "app.registro.contexto.empuja",
+          "origen": "constante EMPUJE_SQL",
+          "sitio": "app/registro/contexto.py:100"
         }
       ]
     },

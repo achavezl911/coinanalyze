@@ -18,6 +18,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
+| [`bot_evaluacion`](#bot-evaluacion) | 3 | 2 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -41,6 +42,8 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
+| [`operacion_cierre`](#operacion-cierre) | 1 | 2 | 0 |
+| [`operacion_contexto`](#operacion-contexto) | 1 | 2 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
@@ -69,7 +72,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 76 tablas del esquema |
+| | de 78 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -225,6 +228,21 @@ La escriben:
 
 - [`/api/healthz`](rutas/api-healthz.md)
 - [`/api/posicion`](rutas/api-posicion.md)
+
+### bot_evaluacion
+
+`sql/schema.sql:3968`, 9 columnas.
+
+La escriben:
+
+- `app.bot.servicio.Bot.evalua` — **INSERT** en `app/bot/servicio.py:1302`
+- `app.bot.servicio.Bot.cierre` — **INSERT** en `app/bot/servicio.py:1360`
+- `app.bot.servicio.Bot.correccion` — **INSERT** en `app/bot/servicio.py:1413`
+
+**Si cambia el contenido o el esquema de `bot_evaluacion`, estas 2 rutas lo notan:**
+
+- [`/api/registro`](rutas/api-registro.md)
+- [`/api/registro/analitica`](rutas/api-registro-analitica.md)
 
 ### daily_session_agg
 
@@ -742,6 +760,32 @@ La escriben:
 - [`/api/swing-score`](rutas/api-swing-score.md)
 - [`/api/trend-matrix`](rutas/api-trend-matrix.md)
 
+### operacion_cierre
+
+`sql/schema.sql:4283`, 12 columnas.
+
+La escriben:
+
+- `app.registro.escritor.Registro._cierre` — **INSERT** en `app/registro/escritor.py:48`
+
+**Si cambia el contenido o el esquema de `operacion_cierre`, estas 2 rutas lo notan:**
+
+- [`/api/registro`](rutas/api-registro.md)
+- [`/api/registro/analitica`](rutas/api-registro-analitica.md)
+
+### operacion_contexto
+
+`sql/schema.sql:4272`, 7 columnas.
+
+La escriben:
+
+- `app.registro.escritor.Registro._contexto` — **INSERT** en `app/registro/escritor.py:45`
+
+**Si cambia el contenido o el esquema de `operacion_contexto`, estas 2 rutas lo notan:**
+
+- [`/api/registro`](rutas/api-registro.md)
+- [`/api/registro/analitica`](rutas/api-registro-analitica.md)
+
 ### orderbook_depth
 
 `sql/schema.sql:430`, 6 columnas.
@@ -982,11 +1026,10 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1104`, `app/bot/servicio.py:1112`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1300`, `app/bot/servicio.py:1358`, `app/bot/servicio.py:1411`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1106`, `app/bot/servicio.py:1114`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:731`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1204`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:733`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1206`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:648`, `app/daily_agg.py:982`

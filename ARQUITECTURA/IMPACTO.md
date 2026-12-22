@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 952 funciones con radio, 428 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1008 funciones con radio, 464 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **115** de las 952 escriben alguna tabla
+Solo **120** de las 1008 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -48,6 +48,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | tabla | la escriben | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](TABLAS.md#bot-estado) | 2 | **2** | 0 |
+| [`bot_evaluacion`](TABLAS.md#bot-evaluacion) | 3 | **2** | 0 |
 | [`daily_session_agg`](TABLAS.md#daily-session-agg) | 2 | **28** | 0 |
 | [`daily_verdict_outcome`](TABLAS.md#daily-verdict-outcome) | 1 | **3** | 0 |
 | [`daily_verdict_snapshot`](TABLAS.md#daily-verdict-snapshot) | 1 | **3** | 0 |
@@ -71,6 +72,8 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | [`ohlcv`](TABLAS.md#ohlcv) | 4 | **42** | 0 |
 | [`oi_bybit`](TABLAS.md#oi-bybit) | 2 | **3** | 0 |
 | [`open_interest`](TABLAS.md#open-interest) | 2 | **20** | 0 |
+| [`operacion_cierre`](TABLAS.md#operacion-cierre) | 1 | **2** | 0 |
+| [`operacion_contexto`](TABLAS.md#operacion-contexto) | 1 | **2** | 0 |
 | [`orderbook_depth`](TABLAS.md#orderbook-depth) | 1 | **2** | 0 |
 | [`orderbook_snapshot`](TABLAS.md#orderbook-snapshot) | 2 | **15** | 0 |
 | [`orderflow_paso`](TABLAS.md#orderflow-paso) | 0 | **1** | 0 |
@@ -87,12 +90,12 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-952 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1008 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`app.rutas.comun.validate_symbol`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:26` | 68 | **0** | 0 | **68** |
+| [`app.rutas.comun.validate_symbol`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:26` | 69 | **0** | 0 | **69** |
 | [`app.daily_agg.apply_retention`](impacto/app-daily_agg.md) | `app/daily_agg.py:958` | 0 | **57** | 58 ↑ | **57** |
 | [`app.datos.ohlcv.retencion`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:198` | 0 | **42** | 57 ↑ | **42** |
 | [`app.datos.ohlcv.rollup_5m`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:176` | 0 | **42** | 50 ↑ | **42** |
@@ -100,7 +103,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ingest.rollup_ohlcv_5m`](impacto/app-ingest.md) | `app/ingest.py:211` | 0 | **42** | 50 ↑ | **42** |
 | [`app.ingest.upsert_ohlcv`](impacto/app-ingest.md) | `app/ingest.py:143` | 0 | **42** | 50 ↑ | **42** |
 | [`app.scalp_logic.as_float`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:928` | 38 | **0** | 11 ↑ | **38** |
-| [`app.rutas.comun.rechaza_parametros_desconocidos`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:150` | 34 | **0** | 0 | **34** |
+| [`app.rutas.comun.rechaza_parametros_desconocidos`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:150` | 36 | **0** | 0 | **36** |
 | [`app.rutas.comun._utc_iso`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:143` | 32 | **0** | 0 | **32** |
 | [`app.daily_agg.compute_session`](impacto/app-daily_agg.md) | `app/daily_agg.py:201` | 0 | **28** | 54 ↑ | **28** |
 | [`app.scalp_logic._explicit_as_of`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2591` | 26 | **0** | 0 | **26** |
@@ -424,7 +427,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.rough_token_estimate`](impacto/app-ai_context.md) | `app/ai_context.py:288` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.sin_perder_los_nulos`](impacto/app-ai_context.md) | `app/ai_context.py:269` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.verdict_history`](impacto/app-ai_context.md) | `app/ai_context.py:502` | 2 | **0** | 0 | **2** |
-| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:647` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.cierre`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:1341` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.correccion`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:1390` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.evalua`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:1259` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:649` | 0 | **2** | 2 | **2** |
 | [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:740` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
@@ -482,6 +488,11 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
 | [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:71` | 2 | **0** | 0 | **2** |
 | [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 2 | **0** | 0 | **2** |
+| [`app.registro.analitica._cifra`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:77` | 2 | **0** | 0 | **2** |
+| [`app.registro.analitica._json`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:69` | 2 | **0** | 0 | **2** |
+| [`app.registro.contexto.iso`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:125` | 2 | **0** | 2 ↑ | **2** |
+| [`app.registro.escritor.Registro._cierre`](impacto/app-registro-escritor.md) | `app/registro/escritor.py:159` | 0 | **2** | 2 | **2** |
+| [`app.registro.escritor.Registro._contexto`](impacto/app-registro-escritor.md) | `app/registro/escritor.py:148` | 0 | **2** | 2 | **2** |
 | [`app.rutas.comun.scalp_persistence`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:475` | 2 | **0** | 0 | **2** |
 | [`app.rutas.scalp._foto_de`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:184` | 2 | **0** | 0 | **2** |
 | [`app.rutas.scalp._slippage_para`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:205` | 2 | **0** | 0 | **2** |
@@ -612,6 +623,17 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rango._ventana`](impacto/app-rango.md) | `app/rango.py:64` | 1 | **0** | 0 | **1** |
 | [`app.rango._veredicto`](impacto/app-rango.md) | `app/rango.py:276` | 1 | **0** | 0 | **1** |
 | [`app.rango.estructura_de_rango`](impacto/app-rango.md) | `app/rango.py:331` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._celda`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:161` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._clase`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:145` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._coma`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:73` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._control`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:151` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._excursion`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:88` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._media`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:121` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica._operacion`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:97` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica.analitica`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:190` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica.intervalo`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:125` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica.por_celda`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:138` | 1 | **0** | 0 | **1** |
+| [`app.registro.analitica.registro`](impacto/app-registro-analitica.md) | `app/registro/analitica.py:113` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto._version_de_la_tasa_base`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:590` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto.carry_matriz`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:96` | 1 | **0** | 0 | **1** |
 | [`app.rutas.contexto.context_metadata_endpoint`](impacto/app-rutas-contexto.md) | `app/rutas/contexto.py:305` | 1 | **0** | 0 | **1** |
@@ -701,6 +723,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.paginas.libro`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:46` | 1 | **0** | 0 | **1** |
 | [`app.rutas.paginas.mesa`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:15` | 1 | **0** | 0 | **1** |
 | [`app.rutas.paginas.panel`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:25` | 1 | **0** | 0 | **1** |
+| [`app.rutas.registro.registro_analitica`](impacto/app-rutas-registro.md) | `app/rutas/registro.py:31` | 1 | **0** | 0 | **1** |
+| [`app.rutas.registro.registro_de_operaciones`](impacto/app-rutas-registro.md) | `app/rutas/registro.py:18` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.liquidation_levels`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:411` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.scalp_absorption`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:237` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.scalp_alerts`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:253` | 1 | **0** | 0 | **1** |
@@ -886,10 +910,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.servicio._latido_suelto`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:92` | 0 | **0** | 16 ↑ | **0** |
 | [`app.entradas.servicio._pasada_async`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:235` | 0 | **0** | 16 ↑ | **0** |
 | [`app.entradas.servicio.plan_de_marcha`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:76` | 0 | **0** | 16 ↑ | **0** |
-| [`app.api._anota_la_senal`](impacto/app-api.md) | `app/api.py:66` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api._asienta_resultados`](impacto/app-api.md) | `app/api.py:45` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api._para`](impacto/app-api.md) | `app/api.py:92` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api.lifespan`](impacto/app-api.md) | `app/api.py:108` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._anota_la_senal`](impacto/app-api.md) | `app/api.py:67` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._asienta_resultados`](impacto/app-api.md) | `app/api.py:46` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._para`](impacto/app-api.md) | `app/api.py:93` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api.lifespan`](impacto/app-api.md) | `app/api.py:109` | 0 | **0** | 14 ↑ | **0** |
 | [`app.coinalyze.validate_rate_budget`](impacto/app-coinalyze.md) | `app/coinalyze.py:122` | 0 | **0** | 14 ↑ | **0** |
 | [`app.entradas.resultados.asentar_pendientes`](impacto/app-entradas-resultados.md) | `app/entradas/resultados.py:215` | 0 | **0** | 14 ↑ | **0** |
 | [`app.entradas.servicio.pasada`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:104` | 0 | **0** | 14 ↑ | **0** |
@@ -942,6 +966,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.signal_execution.execution_snapshot_record`](impacto/app-signal_execution.md) | `app/signal_execution.py:275` | 0 | **0** | 7 ↑ | **0** |
 | [`app.signal_outcomes.outcome_window`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:210` | 0 | **0** | 7 ↑ | **0** |
 | [`app.signal_replay.canonical_json_object`](impacto/app-signal_replay.md) | `app/signal_replay.py:51` | 0 | **0** | 7 ↑ | **0** |
+| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:162` | 0 | **0** | 4 ↑ | **0** |
+| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:172` | 0 | **0** | 4 ↑ | **0** |
+| [`app.bot.servicio.limpia`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:149` | 0 | **0** | 4 ↑ | **0** |
 | [`app.external_macro._anios_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:363` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._avisa_retiradas`](impacto/app-external_macro.md) | `app/external_macro.py:301` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._instante_ics`](impacto/app-external_macro.md) | `app/external_macro.py:148` | 0 | **0** | 3 ↑ | **0** |
@@ -949,14 +976,28 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.external_macro._nombre_bls`](impacto/app-external_macro.md) | `app/external_macro.py:164` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._plain_html`](impacto/app-external_macro.md) | `app/external_macro.py:355` | 0 | **0** | 3 ↑ | **0** |
 | [`app.external_macro._unfold_ics`](impacto/app-external_macro.md) | `app/external_macro.py:134` | 0 | **0** | 3 ↑ | **0** |
+| [`app.bot.auditor._corre`](impacto/app-bot-auditor.md) | `app/bot/auditor.py:385` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.auditor.audita`](impacto/app-bot-auditor.md) | `app/bot/auditor.py:396` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.auditor.linea`](impacto/app-bot-auditor.md) | `app/bot/auditor.py:413` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.auditor.resuelve`](impacto/app-bot-auditor.md) | `app/bot/auditor.py:124` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.bybit.aperturas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:200` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.bybit.posiciones_publicas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:211` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:161` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:321` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:302` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:171` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.limpia`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:148` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:287` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calc._entero`](impacto/app-bot-calc.md) | `app/bot/calc.py:27` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calc.nota_liquidacion`](impacto/app-bot-calc.md) | `app/bot/calc.py:158` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calc.nota_validacion`](impacto/app-bot-calc.md) | `app/bot/calc.py:137` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calc.perdida_al_stop`](impacto/app-bot-calc.md) | `app/bot/calc.py:54` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calc.vigente`](impacto/app-bot-calc.md) | `app/bot/calc.py:152` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calidad.acierta`](impacto/app-bot-calidad.md) | `app/bot/calidad.py:223` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calidad.apertura`](impacto/app-bot-calidad.md) | `app/bot/calidad.py:194` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calidad.linea_cierre`](impacto/app-bot-calidad.md) | `app/bot/calidad.py:238` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.calidad.mide`](impacto/app-bot-calidad.md) | `app/bot/calidad.py:228` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.ahora_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:284` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:322` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:303` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.lee_veredicto`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:208` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.mensaje`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:261` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:288` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.veredicto_decide`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:197` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:213` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:408` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:180` | 0 | **0** | 2 ↑ | **0** |
@@ -1035,6 +1076,24 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.servicio._hasta`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:171` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.servicio._pendientes`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:157` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.servicio.evaluar_vela`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:178` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.cierre._control`](impacto/app-registro-cierre.md) | `app/registro/cierre.py:74` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.cierre.calcula`](impacto/app-registro-cierre.md) | `app/registro/cierre.py:84` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.cierre.como_salio`](impacto/app-registro-cierre.md) | `app/registro/cierre.py:60` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.cierre.enteros`](impacto/app-registro-cierre.md) | `app/registro/cierre.py:45` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.cierre.recorrido`](impacto/app-registro-cierre.md) | `app/registro/cierre.py:53` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.avisos`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:328` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.contexto`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:381` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.faltas`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:417` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.finito`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:172` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.horas`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:412` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.instante`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:129` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.moneda`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:146` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.partes`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:137` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.plan`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:349` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.sesion`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:340` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.sin_calcular`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:157` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.sin_dato`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:152` | 0 | **0** | 2 ↑ | **0** |
+| [`app.registro.contexto.utc`](impacto/app-registro-contexto.md) | `app/registro/contexto.py:121` | 0 | **0** | 2 ↑ | **0** |
 | [`app.signal_execution._aware_utc`](impacto/app-signal_execution.md) | `app/signal_execution.py:139` | 0 | **0** | 2 ↑ | **0** |
 | [`app.signal_execution._cost_curve`](impacto/app-signal_execution.md) | `app/signal_execution.py:257` | 0 | **0** | 2 ↑ | **0** |
 | [`app.signal_execution._decode_depth_levels`](impacto/app-signal_execution.md) | `app/signal_execution.py:180` | 0 | **0** | 2 ↑ | **0** |

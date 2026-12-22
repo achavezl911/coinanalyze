@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/signal_visibility.py:503` · clave completa `app.signal_visibility.run_certification_cycle`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -113,7 +113,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:484` · clave completa `app.signal_visibility.certify_final_outcomes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -173,7 +173,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:462` · clave completa `app.signal_visibility.certify_research_bundles`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 11** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -233,7 +233,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:177` · clave completa `app.signal_visibility._avanza`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -272,7 +272,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:186` · clave completa `app.signal_visibility._aware_utc`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -311,7 +311,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:329` · clave completa `app.signal_visibility._certify_final_outcomes_once`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -348,7 +348,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:197` · clave completa `app.signal_visibility._ultima_vieja`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -387,7 +387,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/signal_visibility.py:192` · clave completa `app.signal_visibility._validate_batch_size`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 1** (mas ancha)
 
 ### Por llamada — 0 rutas
 

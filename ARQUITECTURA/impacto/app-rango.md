@@ -20,7 +20,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rango.py:257` · clave completa `app.rango._hechos`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -43,7 +43,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:124` · clave completa `app.rango._prueba`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -66,7 +66,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:128` · clave completa `app.rango._pruebas`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -89,7 +89,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:52` · clave completa `app.rango._redondea`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -112,7 +112,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:64` · clave completa `app.rango._ventana`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -135,7 +135,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:276` · clave completa `app.rango._veredicto`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -158,7 +158,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rango.py:331` · clave completa `app.rango.estructura_de_rango`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

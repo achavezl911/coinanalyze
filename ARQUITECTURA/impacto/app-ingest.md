@@ -42,7 +42,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/ingest.py:593` · clave completa `app.ingest._reconcile_response_cadence`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -195,7 +195,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:66` · clave completa `app.ingest.finite`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -350,7 +350,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:131` · clave completa `app.ingest.rows_for`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -505,7 +505,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:79` · clave completa `app.ingest.valid_ts`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -660,7 +660,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:895` · clave completa `app.ingest._coverage_heartbeat_detail`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -810,7 +810,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:839` · clave completa `app.ingest._junta_el_detalle`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -959,7 +959,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:865` · clave completa `app.ingest._lo_que_hay`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1109,7 +1109,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:781` · clave completa `app.ingest._no_llega`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1258,7 +1258,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:429` · clave completa `app.ingest._reconcile_persisted_cadence`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1405,7 +1405,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:832` · clave completa `app.ingest._respuestas_cortas`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1554,7 +1554,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:340` · clave completa `app.ingest.publish_snapshot`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1704,7 +1704,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:542` · clave completa `app.ingest.barrido_cadencia_persistido`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1846,7 +1846,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:211` · clave completa `app.ingest.rollup_ohlcv_5m`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 107 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2032,7 +2032,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:143` · clave completa `app.ingest.upsert_ohlcv`
 
-**Radio exacto: 42 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 42 rutas** de 107 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2218,7 +2218,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:514` · clave completa `app.ingest.ventana_barrido_cadencia`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2359,7 +2359,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:962` · clave completa `app.ingest.ingest_ohlcv_cycle`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 49** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 49** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2495,7 +2495,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:683` · clave completa `app.ingest._cobertura_de`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2606,7 +2606,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:716` · clave completa `app.ingest._guardados_en_ventana`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2717,7 +2717,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:623` · clave completa `app.ingest._liquidation_history_observation`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2828,7 +2828,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:741` · clave completa `app.ingest._series_de_liquidaciones`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2939,7 +2939,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:1042` · clave completa `app.ingest.ingest_metrics_cycle`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3050,7 +3050,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:93` · clave completa `app.ingest.source_response_buckets`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3161,7 +3161,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:282` · clave completa `app.ingest.upsert_liquidations`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 5 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3279,7 +3279,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:307` · clave completa `app.ingest.upsert_long_short`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3395,7 +3395,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:230` · clave completa `app.ingest.upsert_ohlc_metric`
 
-**Radio exacto: 24 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 24 rutas** de 107 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3532,7 +3532,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:1317` · clave completa `app.ingest._corre`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3597,7 +3597,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:1282` · clave completa `app.ingest.marca_error`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3662,7 +3662,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:1256` · clave completa `app.ingest.run_aligned_feed`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -3727,7 +3727,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ingest.py:1247` · clave completa `app.ingest.seconds_until_aligned_run`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
