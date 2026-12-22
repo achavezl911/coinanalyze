@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/rutas/estructura.py:262` (cuerpo hasta la 289) · decorador en la linea 261.
+Handler `delta_profile_endpoint` · `app/rutas/estructura.py:334` (cuerpo hasta la 361) · decorador en la linea 333.
 
 ## Parametros de entrada
 
@@ -94,7 +94,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:280` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:352` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -141,9 +141,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

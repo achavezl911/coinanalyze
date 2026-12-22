@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`records`](#records) | 35 | 22 | **0** | 14 ↑ | **22** |
 | [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
 | [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
-| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 6 | **0** | 0 | **6** |
+| [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 4 | **0** | 0 | **4** |
 | [`ventana_pedida`](#ventana-pedida) | 355 | 4 | **0** | 0 | **4** |
 | [`daily_data`](#daily-data) | 221 | 3 | **0** | 0 | **3** |
 | [`declara_ventana`](#declara-ventana) | 398 | 3 | **0** | 0 | **3** |
@@ -383,16 +383,14 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/comun.py:39` · clave completa `app.rutas.comun.mask_gapped_series_rows`
 
-**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
-### Por llamada — 6 rutas
+### Por llamada — 4 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/daily`](../rutas/api-daily.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
 - [`/api/ohlcv`](../rutas/api-ohlcv.md)
 - [`/api/oi`](../rutas/api-oi.md)
 
@@ -405,7 +403,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ventana_pedida
 

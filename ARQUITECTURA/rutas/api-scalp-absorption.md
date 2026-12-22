@@ -53,10 +53,10 @@ Llamadas directas del handler:
 
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:191`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>
@@ -125,7 +125,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |

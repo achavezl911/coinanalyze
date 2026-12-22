@@ -66,13 +66,19 @@ la respuesta a **P0.2** —*"¿hay algun agujero en el historico que estoy miran
 bateria le pone un caso concreto: **las 38 h del 08-28/29**. Una serie que publica sus
 huecos permite preguntar; una que los omite obliga a fiarse.
 
-**PROMESA 3 · el hueco declarado ENMASCARA el valor, no lo maquilla.**
-Es lo que hace `mask_gapped_series_rows` (`app/api.py:679-689`), y el codigo lo explica:
+**PROMESA 3 · lo que falta en SU tabla se calla, no se maquilla.**
+Desde LR3 lo hace `anula_sin_barrido` (`app/rutas/series.py`), y no `mask_gapped_series_rows`:
+la tabla `liquidations` es el historico de 5 min del proveedor, y los huecos `liquidations` de
+`data_gap` son del canal en directo, que escribe otra tabla (`liquidations_realtime`). Con ellos
+la ruta callaba velas que tenian su cifra guardada.
 
-> *"Un bucket con hueco declarado no puede seguir devolviendo precios como si nada:
-> `sample_count` y `coverage_pct` son material para ADIVINAR la cobertura, y adivinar es
-> justo lo que el panel no debe tener que hacer. Aqui la vela entera se pone a null, que es
-> una afirmacion y no una pista."*
+El proveedor no publica el cubo de 5 min sin liquidaciones. Un punto sin fila es un **cero medido**
+solo si lo certifica un barrido: el ultimo (latido `ingest:liquidations_history`) o el que cerro la
+sesion (`daily_session_agg`). Si nadie lo certifica, la vela entera va a `null` y `data_gaps`
+la cuenta en `undeclared_buckets`, con `feed: liquidations_history`.
+
+**Lo que la ficha derivada no ve:** la ruta sigue leyendo `data_gap`, por `declared_gap_windows`; su consulta es
+un f-string de modulo (`GAP_ISLANDS_SQL`) y el generador no lo resuelve.
 
 *Que significa no cumplirlo:* devolver el ultimo valor conocido en un bucket con hueco. Es
 **P0.9** —*"si el proveedor esta caido, ¿me entero o veo el ultimo valor congelado?"*— y la

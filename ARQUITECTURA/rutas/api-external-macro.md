@@ -121,9 +121,9 @@ Llamadas directas del handler:
 - `app.scalp_logic._beta` — `app/scalp_logic.py:3632`
 - `app.scalp_logic._binned` — `app/scalp_logic.py:3646`
 - `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6167`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:965`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:966`
 - `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1898`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:976`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2418`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
@@ -139,13 +139,13 @@ Llamadas directas del handler:
 - `app.scalp_logic._profile` — `app/scalp_logic.py:3888`
 - `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
 - `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._returns` — `app/scalp_logic.py:3611`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
 - `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1303`
 - `app.scalp_logic.compute_swing_score` — `app/scalp_logic.py:6502`
 - `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3667`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
@@ -226,19 +226,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.swing_score` | 2 | **0** | 50 ↑ | **2** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
 | `app.external_macro._calendario_hasta` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps.align_down` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.align_down` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._gap_and_baseline` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |

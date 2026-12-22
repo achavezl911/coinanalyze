@@ -18,10 +18,10 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
-| [`daily_session_agg`](#daily-session-agg) | 2 | 22 | 0 |
+| [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 19 | 21 | 0 |
+| [`data_gap`](#data-gap) | 19 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -35,7 +35,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
-| [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
+| [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
 | [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
@@ -211,19 +211,24 @@ La escriben:
 - `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:267`
 - `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:978`
 
-**Si cambia el contenido o el esquema de `daily_session_agg`, estas 22 rutas lo notan:**
+**Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/carry/matriz`](rutas/api-carry-matriz.md)
+- [`/api/cvd`](rutas/api-cvd.md)
+- [`/api/cvd/spot`](rutas/api-cvd-spot.md)
 - [`/api/daily`](rutas/api-daily.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/divergences`](rutas/api-divergences.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
+- [`/api/liquidations`](rutas/api-liquidations.md)
 - [`/api/macro-context`](rutas/api-macro-context.md)
 - [`/api/mesa/decide`](rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](rutas/api-ohlcv.md)
+- [`/api/oi`](rutas/api-oi.md)
 - [`/api/oi-context`](rutas/api-oi-context.md)
 - [`/api/price-barriers`](rutas/api-price-barriers.md)
 - [`/api/profile`](rutas/api-profile.md)
@@ -233,6 +238,7 @@ La escriben:
 - [`/api/swing-score`](rutas/api-swing-score.md)
 - [`/api/trend-matrix`](rutas/api-trend-matrix.md)
 - [`/api/volatility`](rutas/api-volatility.md)
+- [`/api/whale/delta`](rutas/api-whale-delta.md)
 - [`/api/wyckoff`](rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](rutas/api-zone-analysis.md)
 
@@ -290,7 +296,7 @@ La escriben:
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:67`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:87`
 
-**Si cambia el contenido o el esquema de `data_gap`, estas 21 rutas lo notan:**
+**Si cambia el contenido o el esquema de `data_gap`, estas 19 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -298,12 +304,10 @@ La escriben:
 - [`/api/cvd-matrix`](rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](rutas/api-cvd-spot.md)
-- [`/api/daily`](rutas/api-daily.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/entradas`](rutas/api-entradas.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
-- [`/api/liquidations`](rutas/api-liquidations.md)
 - [`/api/mesa/entradas`](rutas/api-mesa-entradas.md)
 - [`/api/ohlcv`](rutas/api-ohlcv.md)
 - [`/api/oi`](rutas/api-oi.md)
@@ -547,10 +551,11 @@ La escriben:
 - `app.datos.market_feed_health.no_sano` — **INSERT** en `app/datos/market_feed_health.py:33`
 - `app.datos.market_feed_health.agregado` — **INSERT** en `app/datos/market_feed_health.py:75`
 
-**Si cambia el contenido o el esquema de `market_feed_health`, estas 11 rutas lo notan:**
+**Si cambia el contenido o el esquema de `market_feed_health`, estas 12 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)

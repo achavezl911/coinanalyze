@@ -127,32 +127,32 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:961`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:975`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:542`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:108`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:589`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:976`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:565`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2418`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:501`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:513`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:557`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
 - `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
 - `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:81`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1302`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:82`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1303`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:229`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:191`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:627`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1309`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:290`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:323`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:315`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2426`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
@@ -230,7 +230,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |

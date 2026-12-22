@@ -35,20 +35,33 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
+- `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
+  - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
+  - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
+  - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
+  - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 
 ## Funciones que la componen
 
-3 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1814`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1815`
 
-<details><summary>Alcanzables de forma indirecta (1)</summary>
+<details><summary>Alcanzables de forma indirecta (9)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps.align_down` — `app/data_gaps.py:236`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:81`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:23`
+- `app.liq_escucha._une` — `app/liq_escucha.py:69`
+- `app.liq_escucha.rafaga` — `app/liq_escucha.py:99`
+- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:94`
 
 </details>
 
@@ -82,9 +95,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:259`, `tests/test_bot_avliq.py:284` _(+1)_ | `tests/test_duenos_tabla_2.py:260`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
+| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:264`, `tests/test_bot_avliq.py:290` _(+2)_ | `tests/test_duenos_tabla_2.py:261`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
 
-**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -121,7 +134,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
+| `app.liq_escucha._lectura` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._silencios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha._une` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.rafaga` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
+| `app.liq_escucha.sin_oir` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.scalp_logic.liquidation_burst` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.operacion.ai_context_liq_burst` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 

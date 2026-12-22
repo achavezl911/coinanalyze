@@ -68,6 +68,9 @@ proyeccion mutable se cachearia como si fuera un cierre, y **la bateria ya midio
 dos etiquetas de version ocupando dias distintos (P5.5).
 
 
+**Lo que la ficha derivada no ve:** la ruta lee `data_gap` con `HUECOS_DIARIO_SQL` (`app/rutas/estructura.py`), una
+sola consulta para los cinco feeds. Se compone sobre `GAP_ISLANDS_SQL` y el generador no la resuelve.
+
 ## SUPERFICIE
 
 **Superficie de producto**, medido.
