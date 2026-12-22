@@ -6,9 +6,9 @@ import logging
 import math
 import signal
 import time
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, NamedTuple
 
 import asyncpg
 
@@ -18,7 +18,15 @@ from app.coinalyze import (
     PostgresSlidingWindowRateLimiter,
     validate_rate_budget,
 )
-from app.config import BYBIT_SYMBOL_MAP, Settings, get_settings
+from app.config import (
+    BYBIT_SYMBOL_MAP,
+    LATIDO_AUSENTES_DENSA,
+    LATIDO_AUSENTES_LONG_SHORT,
+    LATIDO_COBERTURA_MIN,
+    LATIDO_VACIOS_LIQUIDACIONES,
+    Settings,
+    get_settings,
+)
 from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS, ClosedCutoff
 from app.data_gaps import CadenceCoverage, reconcile_cadence_coverage, sin_pisar_captura
 from app.datos import funding_rate as datos_funding_rate
@@ -651,15 +659,87 @@ def _liquidation_history_observation(
     return status, detail[:500]
 
 
+class SerieDelLatido(NamedTuple):
+    """Una serie y un activo, como los juzga el latido. Vale tambien el par (etiqueta, cobertura) a secas."""
+
+    etiqueta: str
+    cobertura: CadenceCoverage
+    activo: str = ""
+    # De los cubos que YA teniamos en la ventana, cuantos volvieron. None: no se comparo con lo guardado.
+    guardado: CadenceCoverage | None = None
+
+
+def _cobertura_de(
+    esperados: Iterable[datetime],
+    vueltos: Collection[datetime],
+    start: datetime,
+    end: datetime,
+    cadence: timedelta,
+) -> CadenceCoverage:
+    """Cuantos de ``esperados`` estan en ``vueltos``, en cubos DISTINTOS. Pura: no apunta ningun hueco, y por eso vale
+    para las liquidaciones, donde un cubo vacio no es un dato que falte. Los tramos son rachas de esperados ausentes."""
+    orden = sorted(set(esperados))
+    tramos: list[tuple[datetime, datetime]] = []
+    seguido = False
+    for cubo in orden:
+        falta = cubo not in vueltos
+        if falta and seguido:
+            tramos[-1] = (tramos[-1][0], cubo + cadence)
+        elif falta:
+            tramos.append((cubo, cubo + cadence))
+        seguido = falta
+    ausentes = sum(1 for cubo in orden if cubo not in vueltos)
+    return CadenceCoverage(start, end, cadence, len(orden), len(orden) - ausentes, ausentes, tuple(tramos), 0)
+
+
+def _serie_parcial(serie: SerieDelLatido) -> bool:
+    """L5b: la respuesta de ESTA pasada trae poco de una serie y un activo. Nunca se juzga la suma de los tres.
+
+    - densa (OI de los dos mercados, financiacion y prevista): menos del 90 % de sus cubos, o faltan los 3 mas nuevos;
+    - long/short y liquidaciones: menos del 90 % de los cubos que YA teniamos en la ventana, o faltan los 6 (36) mas
+      nuevos. Su fuente salta cubos a diario, asi que los 288 del dia no sirven de denominador. Sin nada guardado
+      (primer arranque) no hay con que comparar y esa mitad no juzga;
+    - ohlcv: menos del 90 % de los minutos de la respuesta. Lo que falte de las ultimas 24 h guardadas (persisted24h)
+      se publica y no decide: un minuto perdido tenia el latido en degraded el 9,9 % del tiempo.
+    """
+    cobertura = serie.cobertura
+    if serie.etiqueta.endswith(":persisted24h"):
+        return False
+    contra: CadenceCoverage | None = cobertura
+    tope: int | None = LATIDO_AUSENTES_DENSA
+    if serie.etiqueta.startswith("ohlcv"):
+        tope = None
+    elif serie.etiqueta.startswith("long_short_ratio"):
+        contra, tope = serie.guardado, LATIDO_AUSENTES_LONG_SHORT
+    elif serie.etiqueta.startswith("liquidations"):
+        contra, tope = serie.guardado, LATIDO_VACIOS_LIQUIDACIONES
+    if contra is not None and contra.observed_buckets < LATIDO_COBERTURA_MIN * contra.expected_buckets:
+        return True
+    return tope is not None and _ausentes_al_final(cobertura) >= tope
+
+
+def _ausentes_al_final(cobertura: CadenceCoverage) -> int:
+    """Cuantos cubos seguidos faltan justo antes del corte; 0 si el mas nuevo esta."""
+    if not cobertura.missing_windows or cobertura.missing_windows[-1][1] < cobertura.end:
+        return 0
+    inicio, fin = cobertura.missing_windows[-1]
+    return int((fin - inicio) / cobertura.cadence)
+
+
 def _coverage_heartbeat_detail(
     *,
     feed: str,
     cutoff: datetime,
     rows: int | dict[str, int],
-    coverages: list[tuple[str, CadenceCoverage]],
+    coverages: Sequence[tuple[str, CadenceCoverage] | SerieDelLatido],
     extra: str | None = None,
     rejected: int | None = None,
+    eventos: Sequence[SerieDelLatido] = (),
 ) -> tuple[str, str]:
+    """El estado y el detalle del latido. ``eventos`` (las liquidaciones) se juzga pero no entra en las sumas de
+    coverage= y missing=: alli un cubo vacio no es un dato que falte."""
+    series = [SerieDelLatido(*item) for item in coverages]
+    coverages = [(serie.etiqueta, serie.cobertura) for serie in series]
     expected = sum(item.expected_buckets for _, item in coverages)
     observed = sum(item.observed_buckets for _, item in coverages)
     missing = sum(item.missing_buckets for _, item in coverages)
@@ -685,8 +765,6 @@ def _coverage_heartbeat_detail(
         detail += f",rejected={rejected}"
     if extra:
         detail += f",{extra}"
-    if rejected is None:
-        return ("ok" if missing == 0 else "degraded"), detail[:500]
     # Un bucket que el proveedor no publica NO es un fallo nuestro; una fila que el
     # proveedor SI mando y nosotros tiramos, si. Es la misma distincion que ya hace
     # _liquidation_history_observation con returned_rows/accepted_rows.
@@ -699,10 +777,12 @@ def _coverage_heartbeat_detail(
     # y por algo que nadie puede arreglar. Un indicador que no se puede apagar deja
     # de ser un indicador.
     #
-    # Sigue degradando lo que si importa: filas rechazadas por nosotros, y una serie
-    # que se calla del todo (muda), que es una caida de verdad.
-    nuestro = rejected > 0 or bool(mudas)
-    return ("degraded" if nuestro else "ok"), detail[:500]
+    # Sigue degradando lo que si importa: filas rechazadas por nosotros, una serie que
+    # se calla del todo (muda) y, desde L5b, una que contesta a medias (_serie_parcial):
+    # el 12-18 volvieron de 1 a 18 de 288 cubos durante siete horas y esto decia ok.
+    parciales = [serie for serie in (*series, *eventos) if _serie_parcial(serie)]
+    malo = bool(rejected) or bool(mudas) or bool(parciales)
+    return ("degraded" if malo else "ok"), detail[:500]
 
 
 async def ingest_cycle(

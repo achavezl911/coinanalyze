@@ -74,15 +74,17 @@ def test_una_fuente_que_se_calla_del_todo_degrada() -> None:
     assert estado == "degraded"
 
 
-def test_sin_el_dato_de_rechazadas_se_mantiene_el_comportamiento_viejo() -> None:
-    """ohlcv sigue llamando sin rejected: no se le cambia el criterio por la espalda."""
-    estado, _ = _coverage_heartbeat_detail(
-        feed="ohlcv_1m",
-        cutoff=datetime(2026, 8, 25, tzinfo=UTC),
-        rows=100,
-        coverages=[("ohlcv@binance:response24h", _cobertura(289, 261))],
-    )
-    assert estado == "degraded"
+def test_ohlcv_degrada_por_debajo_del_90_y_no_por_un_hueco_suelto() -> None:
+    """L5b: ohlcv llama sin rejected y hasta el 12-21 un solo hueco lo degradaba (el 9,9 % del tiempo en degraded)."""
+    for observados, esperado in ((261, "ok"), (260, "degraded")):  # 90 % de 289 = 260,1
+        estado, detalle = _coverage_heartbeat_detail(
+            feed="ohlcv_1m",
+            cutoff=datetime(2026, 8, 25, tzinfo=UTC),
+            rows=100,
+            coverages=[("ohlcv@binance:response24h", _cobertura(289, observados))],
+        )
+        assert estado == esperado, detalle
+        assert f"missing={289 - observados}" in detalle
 
 
 # --------------------------------------------------------------------------------

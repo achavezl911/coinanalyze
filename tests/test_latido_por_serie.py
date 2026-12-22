@@ -269,9 +269,10 @@ def test_respuesta_con_la_mitad_de_simbolos_degrada_el_latido_de_metricas():
 
 # --- (e) borde ---
 
-def test_un_observado_de_288_es_hueco_y_no_silencio():
+def test_un_observado_de_288_no_es_silencio_pero_degrada():
+    """L5b: hasta el 12-21 esto fijaba «ok». El 12-18 volvieron de 1 a 18 de 288 durante 7 h y nadie se entero."""
     estado, detalle = _latido([(OI, _cob(288, 288)), (FUNDING, _cob(288, 1))])
-    assert estado == "ok" and "muda=" not in detalle and "missing=287" in detalle
+    assert estado == "degraded" and "muda=" not in detalle and "missing=287" in detalle
 
 
 def test_una_serie_sin_esperados_no_cuenta_como_muda():
@@ -279,8 +280,8 @@ def test_una_serie_sin_esperados_no_cuenta_como_muda():
     assert estado == "ok" and "muda=" not in detalle
 
 
-def test_sin_rechazadas_ohlcv_no_cambia_ni_estado_ni_detalle():
-    """ohlcv (rejected=None) queda fuera de L5: sin muda= y con su criterio de siempre."""
+def test_ohlcv_callado_degrada_sin_muda():
+    """ohlcv (rejected=None) no lleva muda=. L5b: su estado sale de los minutos de la respuesta, no de «falta alguno»."""
     estado, detalle = _coverage_heartbeat_detail(feed="ohlcv_1m", cutoff=T, rows=0,
                                                  coverages=[("ohlcv_1min@binance:response40m", _cob(40, 0))])
     assert estado == "degraded" and detalle.startswith("feed=ohlcv_1m,source_cutoff=")
