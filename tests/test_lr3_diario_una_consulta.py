@@ -14,6 +14,7 @@ import pytest
 import test_l35_diario_mascara as l35
 from fastapi.encoders import jsonable_encoder
 
+from app import data_gaps
 from app.config import WS_SYMBOL_MAP
 from app.data_gaps import declared_gap_windows
 from app.metrics import session_bounds
@@ -28,18 +29,18 @@ async def feed_a_feed(conn, days: int) -> tuple[dict, list]:
         return WS_SYMBOL_MAP[l35.SIMBOLO] if en_spot else l35.SIMBOLO
 
     async def enmascara(filas):
-        for feed, bolsas, mercado, en_spot in estructura.HUECOS_DIARIO:
-            campos = [c for c, fuentes in estructura.FUENTES_DIARIO.items() if feed in fuentes]
+        for feed, bolsas, mercado, en_spot in data_gaps.HUECOS_DIARIO:
+            campos = [c for c, fuentes in data_gaps.FUENTES_DIARIO.items() if feed in fuentes]
             await comun.mask_gapped_series_rows(
                 conn, filas, bucket=timedelta(days=1), row_window=estructura._session_window, feed=feed, exchanges=bolsas,
                 market=mercado, symbol=de(en_spot),
-                value_keys=tuple(c for c in campos if c not in estructura.ACUMULADOS_DIARIO),
-                cumulative_keys=tuple(c for c in campos if c in estructura.ACUMULADOS_DIARIO))
+                value_keys=tuple(c for c in campos if c not in data_gaps.ACUMULADOS_DIARIO),
+                cumulative_keys=tuple(c for c in campos if c in data_gaps.ACUMULADOS_DIARIO))
 
     r = await comun.daily_data(conn, l35.SIMBOLO, days, None, enmascara)
     ventanas = [estructura._session_window(f) for f in r["rows"]]
     declarados = []
-    for feed, bolsas, mercado, en_spot in estructura.HUECOS_DIARIO:
+    for feed, bolsas, mercado, en_spot in data_gaps.HUECOS_DIARIO:
         declarados += await declared_gap_windows(
             conn, feed=feed, exchanges=bolsas, market=mercado, symbol=de(en_spot),
             start=min(v[0] for v in ventanas), end=max(v[1] for v in ventanas))
@@ -77,7 +78,7 @@ async def test_las_mismas_filas_y_los_mismos_huecos_byte_a_byte(semilla) -> None
             i = a + timedelta(minutes=azar.randrange(1400))
             tramo = azar.choice([(a - l35.MINUTO, a), (a - l35.MINUTO, a + US), (z, z + l35.MINUTO), (z - US, z),
                                  (i, i + timedelta(minutes=azar.choice([1, 60, 3000])))])
-            feed, _, mercado, en_spot = azar.choice(estructura.HUECOS_DIARIO)
+            feed, _, mercado, en_spot = azar.choice(data_gaps.HUECOS_DIARIO)
             estado = azar.choice(["unresolved", "unrecoverable", "recovered"])
             for bolsa in azar.sample(["binance", "bybit", "combined"], azar.choice([1, 3])):
                 de = azar.choice([feed, feed, "liquidations"])

@@ -14,11 +14,13 @@ from app.daily_agg import (
     sesiones_por_version,
     versiones_de_veredicto,
 )
+from app.data_gaps import enmascara_diario
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
 from app.interpretation import cvd_swing_read, evaluate_setups
+from app.metrics import session_bounds
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
@@ -945,6 +947,15 @@ async def build_ai_symbol_context(
         )
 
 
+async def enmascara_para_leer(conn: asyncpg.Connection, symbol: str, filas: list[dict[str, Any]]) -> None:
+    """La regla de /api/daily (enmascara_diario) para quien solo LEE las filas (evaluate_setups, cvd_swing_read).
+
+    Cambia una cosa: el acumulado calla en la sesion del hueco y no en las siguientes. Ahi solo se usa la pendiente de las
+    ultimas 5 sesiones, una resta que no depende de donde empezo la suma; callando tambien las siguientes, un hueco de
+    hace un ano la dejaba en 0, que se lee como «plano» y no como «sin dato»."""
+    await enmascara_diario(conn, symbol, WS_SYMBOL_MAP[symbol], filas, session_bounds, acumulados=())
+
+
 async def _armar_sobre(
     conn: asyncpg.Connection,
     symbol: str,
@@ -968,6 +979,7 @@ async def _armar_sobre(
     summary = compute_scalp_summary(ctx)
     confidence = await data_confidence_row(conn, symbol)
     daily_rows = await daily_data(conn, symbol, 730)
+    await enmascara_para_leer(conn, symbol, daily_rows)
     setup = None
     if snap and limits["include_setup"]:
         setup = evaluate_setups(snap, daily_rows[-60:])
