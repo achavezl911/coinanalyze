@@ -762,48 +762,61 @@ async def cvd_divergence(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
-            WITH bounds AS (
-              SELECT LEAST(
-                (SELECT MAX(ts)+interval '1 minute' FROM ohlcv
-                 WHERE symbol=$1 AND interval='1min'),
-                (SELECT MAX(ts)+interval '1 minute' FROM spot_trades_agg
-                 WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min')
-              ) AS complete_until
-            ), fut AS (
-              -- count(*) son MINUTOS: la clave primaria deja una sola fila de 1min por instante
-              SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(delta*close) AS value, count(*) AS minutos, array_agg(ts) AS instantes
-              FROM ohlcv WHERE symbol=$1 AND interval='1min'
-              GROUP BY 1
-            ), spot AS (
+            -- PRIMERO LA VENTANA, y luego se agrega solo ella: agrupar los 125 dias guardados para servir 48 h costaba 1,5 s
+            -- (array_agg sobre todo el historico, y el JIT que ese coste enciende). Las cotas comparan (interval, ts) y no ts:
+            -- asi solo sirve el indice de la clave, que no lee filas de otro simbolo ni de otra casa, y el coste estimado no
+            -- crece con lo guardado. Las dos patas van en un UNION y no en un JOIN por lo mismo: no hay plan que elegir.
+            WITH RECURSIVE ultimos AS (
+              SELECT (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                       ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1) AS fut,
+                     (SELECT ts FROM spot_trades_agg WHERE symbol=$2 AND exchange='combined' AND venue_count=2
+                         AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
+                       ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1) AS spot
+            ), comun(bucket) AS (
+              -- el primer cubo que tienen LAS DOS patas: se salta al siguiente de cada una hasta que coinciden (lo normal, a
+              -- la primera). NULL si una se acaba antes: no hay ninguno.
+              SELECT '-infinity'::timestamptz
+              UNION ALL
+              SELECT s.bucket FROM comun CROSS JOIN LATERAL (
+                SELECT CASE WHEN fut IS NOT NULL AND spot IS NOT NULL
+                            THEN date_bin($3::interval, GREATEST(fut, spot), '1970-01-01'::timestamptz) END AS bucket
+                FROM (SELECT (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', comun.bucket) AND (interval, ts) <= ('1min', 'infinity')
+                               ORDER BY symbol, interval, ts LIMIT 1) AS fut,
+                             (SELECT ts FROM spot_trades_agg WHERE symbol=$2 AND exchange='combined' AND venue_count=2
+                                 AND (interval, ts) >= ('1min', comun.bucket) AND (interval, ts) <= ('1min', 'infinity')
+                               ORDER BY symbol, exchange, interval, ts LIMIT 1) AS spot OFFSET 0) p OFFSET 0
+              ) s WHERE comun.bucket IS NOT NULL AND s.bucket IS DISTINCT FROM comun.bucket
+            ), ventana AS MATERIALIZED (
+              -- los $4 ultimos cubos CERRADOS de la rejilla, sin pasar del primero que tienen las dos patas
+              SELECT GREATEST(primero, fin-($4::int-1)*$3::interval) AS ini, fin
+              FROM (SELECT date_bin($3::interval, LEAST(fut, spot)+interval '1 minute'-$3::interval, '1970-01-01'::timestamptz) AS fin
+                      FROM ultimos) f
+              CROSS JOIN (SELECT CASE WHEN bool_and(bucket IS NOT NULL) THEN max(bucket) END AS primero FROM comun) c
+              WHERE primero <= fin
+            )
+            -- La rejilla (sus filas no suman nada) y no el cruce de las dos patas: el cubo que le falta ENTERO a una (a 1min,
+            -- cada minuto ausente) es una fila con su null; sin ella la grafica uniria con una recta dos sumas que no se
+            -- pueden comparar. `_presentes` son los minutos de un cubo incompleto; NULL, que tiene los $5. Va en esta consulta,
+            -- y no en otra, para que un minuto que llega entre dos lecturas no falte en la suma y este en la cuenta.
+            SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,SUM(fut) AS fut,SUM(spot) AS spot,
+                   -- son MINUTOS: la clave primaria deja una sola fila de 1min por instante
+                   count(fut) AS fut_minutos,count(spot) AS spot_minutos,
+                   CASE WHEN count(fut) <> $5 THEN COALESCE(array_agg(ts) FILTER (WHERE fut IS NOT NULL),'{}') END AS fut_presentes,
+                   CASE WHEN count(spot) <> $5 THEN COALESCE(array_agg(ts) FILTER (WHERE spot IS NOT NULL),'{}') END AS spot_presentes
+            FROM (
+              SELECT generate_series(ini,fin,$3::interval) AS ts,NULL::float8 AS fut,NULL::float8 AS spot FROM ventana
+              UNION ALL
+              SELECT ts,delta*close,NULL FROM ohlcv
+              WHERE symbol=$1 AND (interval, ts) >= ('1min', (SELECT ini FROM ventana)) AND (interval, ts) < ('1min', (SELECT fin+$3::interval FROM ventana))
+              UNION ALL
               -- OJO al repetir esta consulta a mano: el simbolo de la pata de contado es el de websocket
               -- ('BTC'), no el de derivados ('BTCUSDT_PERP.A'). Con el de derivados da 0 filas y la pata
               -- parece muerta cuando esta sana.
-              SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(buy_vol_usd-sell_vol_usd) AS value, count(*) AS minutos, array_agg(ts) AS instantes
-              FROM spot_trades_agg
-              WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
-              GROUP BY 1
-            ), comunes AS (
-              SELECT bucket
-              FROM fut JOIN spot USING(bucket),bounds
-              WHERE bucket+$3::interval <= bounds.complete_until
-            ), ventana AS (
-              -- los $4 ultimos cubos CERRADOS de la rejilla, sin pasar del primero que tienen las dos patas
-              SELECT GREATEST(min(bucket), fin-($4::int-1)*$3::interval) AS ini, fin
-              FROM comunes,bounds,date_bin($3::interval, complete_until-$3::interval, '1970-01-01'::timestamptz) AS fin
-              GROUP BY fin
-            )
-            -- La rejilla y no el JOIN: el cubo que le falta ENTERO a una pata (a 1min, cada minuto ausente) es una
-            -- fila con su null; sin ella la grafica uniria con una recta dos sumas que no se pueden comparar.
-            -- `_presentes` son los minutos de un cubo incompleto; NULL, que tiene los $5. Va en esta consulta, y no en
-            -- otra, para que un minuto que llega entre dos lecturas no falte en la suma y este en la cuenta.
-            SELECT malla.bucket,fut.value AS fut,spot.value AS spot,
-                   COALESCE(fut.minutos,0) AS fut_minutos,COALESCE(spot.minutos,0) AS spot_minutos,
-                   CASE WHEN fut.minutos IS DISTINCT FROM $5 THEN COALESCE(fut.instantes,'{}') END AS fut_presentes,
-                   CASE WHEN spot.minutos IS DISTINCT FROM $5 THEN COALESCE(spot.instantes,'{}') END AS spot_presentes
-            FROM ventana CROSS JOIN LATERAL generate_series(ini,fin,$3::interval) AS malla(bucket)
-            LEFT JOIN fut USING(bucket) LEFT JOIN spot USING(bucket) ORDER BY malla.bucket
+              SELECT ts,NULL,buy_vol_usd-sell_vol_usd FROM spot_trades_agg
+              WHERE symbol=$2 AND exchange='combined' AND venue_count=2
+                AND (interval, ts) >= ('1min', (SELECT ini FROM ventana)) AND (interval, ts) < ('1min', (SELECT fin+$3::interval FROM ventana))
+            ) minutos
+            GROUP BY 1 ORDER BY 1
             """,
             selected,
             ws_symbol,

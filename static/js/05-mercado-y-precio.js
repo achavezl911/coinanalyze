@@ -358,26 +358,53 @@ function setPriceMode(mode) {
   renderActivePriceChart();
   renderStructureLevels(state.structureDetail, state.dashboard.barriers || {}, state.wyckoff);
 }
-// La API corta el acumulado en cada hueco y vuelve a sumar desde 0 (`tramo` en cada fila): la altura de un
-// tramo no dice nada de la del siguiente, y el pie lo cuenta. Sin `tramo` no se afirma: la suma no se reinicia.
-function renderNotaTramosCvd(cvd, info) {
+// La API corta el acumulado en cada hueco y vuelve a sumar desde 0 (`tramo` en cada fila), cada linea por lo suyo:
+// Spot y Futuros solo tras un hueco de su pata; Diferencia tras uno de cualquiera, y entonces ya no es la resta de
+// las otras dos. El pie cuenta solo lo que pasa en lo dibujado. Sin `tramo` no se afirma: la suma no se reinicia.
+function renderNotaTramosCvd(cvd, spot, fut, diff) {
   const nodo = $('cvd-gaps');
-  const huecos = info ? info.gaps.length : 0;
+  const huecos = diff ? diff.gaps.length : 0;
   if (!nodo || !huecos || !safeArray(cvd).some(r => Number.isInteger(r.tramo))) return;
-  const cuantos = huecos === 1 ? 'Hay 1 hueco' : `Hay ${huecos} huecos`;
-  nodo.textContent += ` · ${cuantos} en la ventana y la suma vuelve a empezar en 0 después de cada hueco:`
-    + ' los valores de dos tramos no se comparan entre sí.';
+  const patas = [['Spot', spot], ['Futuros', fut]].filter(([, info]) => info);
+  // Reinicia la linea dibujada que tiene un tramo detras de otro; un hueco al principio o al final no reinicia nada.
+  const reinicia = info => !info.too_fragmented && info.segments.length > 1;
+  const cortes = info => info.gaps.map(g => `${g.first_missing}-${g.to}`).join();
+  const conHueco = patas.filter(([, info]) => info.gaps.length);
+  const queReinician = patas.filter(([, info]) => reinicia(info)).map(([nombre]) => nombre);
+  if (reinicia(diff)) queReinician.push('Diferencia');
+  let que = '';
+  if (queReinician.length && conHueco.length === 1) {
+    const sigue = patas.filter(([, info]) => !info.gaps.length).map(([nombre]) => `; ${nombre} sigue`).join('');
+    que = `${queReinician.join(' y ')} ${queReinician.length > 1 ? 'vuelven' : 'vuelve'} a empezar en 0 después de cada hueco${sigue}`;
+  } else if (queReinician.length === 3 && conHueco.every(([, info]) => cortes(info) === cortes(diff))) {
+    que = 'las tres líneas vuelven a empezar en 0 después de cada hueco';
+  } else if (queReinician.length) {
+    const deLasPatas = queReinician.filter(nombre => nombre !== 'Diferencia');
+    que = [
+      deLasPatas.length ? `${deLasPatas.join(' y ')} ${deLasPatas.length > 1 ? 'vuelven' : 'vuelve'} a empezar en 0 solo después de un hueco de su mercado` : '',
+      reinicia(diff) ? `Diferencia${deLasPatas.length ? '' : ' vuelve a empezar en 0'} después de uno de cualquiera de los dos` : '',
+    ].filter(Boolean).join(', y ');
+  }
+  // Diferencia es Spot menos Futuros solo mientras las tres sumas empezaron en el mismo cubo.
+  const empieza = (info, t) => {
+    const tramo = info.segments.find(p => p[0].time <= t && t <= p[p.length - 1].time);
+    return tramo ? tramo[0].time : null;
+  };
+  const noEsLaResta = patas.length === 2 && !diff.too_fragmented
+    && diff.segments.some(p => patas.some(([, info]) => empieza(info, p[0].time) !== p[0].time));
+  nodo.textContent += ` · Hay ${huecos === 1 ? '1 hueco' : `${huecos} huecos`} en la ventana${que ? `: ${que}` : ''}.`
+    + (noEsLaResta ? ' Después de un hueco de un solo mercado, Diferencia ya no es Spot menos Futuros.' : '');
 }
 function renderFlowCharts(cvd, oi, whale) {
   // `Number(null)` es 0 y 0 SI es finito, asi que el filtro `Number.isFinite` de antes no
   // descartaba nada: los buckets sin CVD entraban como ceros y la linea volvia al eje.
   // Y quitarlos tampoco basta: hay que PARTIR la serie o el motor une los extremos.
-  setGappedLine('cvdSpot', cvd, r => ts(r.bucket), r => r.cvd_spot);
-  setGappedLine('cvdFut', cvd, r => ts(r.bucket), r => r.cvd_fut);
+  const spot = setGappedLine('cvdSpot', cvd, r => ts(r.bucket), r => r.cvd_spot);
+  const fut = setGappedLine('cvdFut', cvd, r => ts(r.bucket), r => r.cvd_fut);
   // Se declara el de la diferencia: se corta donde se corta CUALQUIERA de las dos patas.
   const gapDiff = setGappedLine('cvdDiff', cvd, r => ts(r.bucket), r => r.cvd_diff);
   renderGapNote('cvd-gaps', gapDiff);
-  renderNotaTramosCvd(cvd, gapDiff);
+  renderNotaTramosCvd(cvd, spot, fut, gapDiff);
   if (oi !== null) renderOiChart(oi);
   const whaleBars = seriesPoints(whale, r => ts(r.bucket), r => r.whale_delta)
     .map(p => ({ ...p, color: p.value >= 0 ? COLORS.green : COLORS.red }));
