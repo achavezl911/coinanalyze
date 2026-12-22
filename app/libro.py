@@ -81,6 +81,10 @@ RELEVO_S = 0.25
 RELEVO_NIVELES = 100  # por lado, al paso BASE de OF-1
 CARGA_MAX = 7900  # bytes de un NOTIFY: el tope de postgres es 8000
 SILENCIO_S = 30.0  # la conexion que no entrega ni un mensaje en esto se da por muerta
+# LG1 · un corte empieza en el ULTIMO mensaje recibido, no cuando se detecta. Un minuto que acabo sin que la conexion de un
+# libro valido haya entregado nada despues no se sabe si esta entero: espera a que entregue o a que se de por muerta (los
+# SILENCIO_S, 1 s de lectura y hasta 5 s de cierre, con holgura) y se escribe una vez, ya con su cuenta buena.
+ESPERA_CORTE_S = SILENCIO_S + 15.0
 # LG1 · EL LIBRO ATASCADO. Un libro sin foto se vuelve a suscribir a los RESUSCRIBE_S de la vez anterior, y el doble cada
 # vez (0, 5, 15, 35 s...): Coinbase admite unos 8 mensajes de golpe y contesta «rate limit exceeded» a los demas, sin
 # numero de secuencia (medido el 2026-12-22: 18 mensajes seguidos, 10 rechazados). Si lo ultimo que acepto era la baja, el
@@ -738,12 +742,14 @@ def _refresco_toca(lib: Libro, ahora: float) -> bool:
 
 async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cliente: httpx.AsyncClient) -> None:
     """Una conexion por venue con sus tres activos. Reconecta con espera exponencial y jitter. Al caer la conexion, sus
-    tres libros dejan de ser validos hasta que se vuelvan a sincronizar."""
+    tres libros dejan de ser validos hasta que se vuelvan a sincronizar, y lo cubierto acaba en el ultimo mensaje que
+    llego, no cuando se vio que habia caido (LG1). El reloj es el de la conexion: un activo quieto no es un corte."""
     intento = 0
     paciencia = Paciencia()
+    recibido = salud.setdefault("recibido", {})  # venue -> su ultimo mensaje, sea de lo que sea
     tareas: set[asyncio.Task[None]] = set()
     while True:
-        conectado = time.time()
+        conectado = ultimo = time.time()
         conexion: dict[str, Any] = {"seq": None}
         try:
             async with connect(v.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=20,
@@ -768,7 +774,7 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                             raw = None
                         ahora = time.time()
                         if raw is not None:
-                            ultimo = ahora
+                            ultimo = recibido[v.venue] = ahora
                             try:
                                 procesa(v, libros, raw, ahora, conexion)
                             except SaltoDeConexion:
@@ -780,6 +786,8 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                                 for lib in libros.values():
                                     if lib.valido or lib.buffer:
                                         lib.invalida(ahora, f"mensaje que no se entiende: {exc}", "source_failure")
+                        elif ahora < ultimo:  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
+                            ultimo = recibido[v.venue] = ahora
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{v.venue} sin un mensaje en {SILENCIO_S:.0f} s")
                         enfermo = False
@@ -824,10 +832,11 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
         except Exception as exc:  # noqa: BLE001
             LOGGER.warning("libro_disconnected venue=%s error=%s code=%s", v.venue, type(exc).__name__,
                            getattr(exc, "code", None))
-        ahora = time.time()
+        corte = min(ultimo, time.time())
         for lib in libros.values():
             if lib.valido or lib.buffer:
-                lib.invalida(ahora, "la conexion se cerro", "disconnect")
+                _corta(lib, corte)
+                lib.invalida(corte, "la conexion se cerro", "disconnect")
         for t in tareas:
             t.cancel()
         salud["caidas"][v.venue] += 1
@@ -845,6 +854,17 @@ class Almacen:
         self.proximo = int(inicio) // 60 * 60  # el primer minuto que falta escribir: el del arranque
         self.descartados: list[int] = []  # minutos tirados porque la base no aceptaba: se declaran al volver
         self.escrito = time.time()
+
+
+def _corta(lib: Libro, t: float) -> None:
+    """Lo cubierto por este libro acaba en `t`, el ultimo mensaje de su conexion, aunque se sepa mas tarde."""
+    if lib.valido:
+        lib.cob.corta(t)
+
+
+def _hasta(lib: Libro, salud: dict[str, Any], ahora: float) -> float:
+    """Hasta cuando se sabe que la conexion de este libro entregaba: su ultimo mensaje (sin apuntar, ahora)."""
+    return min(ahora, salud.get("recibido", {}).get(lib.venue, ahora))
 
 
 def fotografia(libros: list[Libro], alm: Almacen, g: int) -> None:
@@ -920,13 +940,22 @@ def _evidencia(lib: Libro, minuto: int, inicio: float, apagando: bool) -> str:
 async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Libro], minuto: int, ahora: float,
                          inicio: float, salud: dict[str, Any], *, apagando: bool = False) -> int:
     """Las fotos, la cobertura y los huecos de UN minuto, en la transaccion del que llama. Devuelve los huecos."""
-    fotos = alm.fotos.get(minuto, [])
+    # LG1: una foto posterior al ultimo mensaje es la de un libro que ya no se actualizaba: no se guarda ni se cuenta.
+    por_clave = {(lib.venue, lib.activo): lib for lib in libros}
+    fotos, muertas = [], defaultdict(int)
+    for f in alm.fotos.get(minuto, []):
+        lib = por_clave.get((f[1], f[2]))
+        if lib is None or lib.cob.cubre(f[0].timestamp(), _hasta(lib, salud, ahora)):
+            fotos.append(f)
+        else:
+            muertas[(f[1], f[2])] += 1
     if fotos:
         await conn.executemany(FOTO_SQL, fotos)
     filas, huecos = [], []
     for lib in libros:
-        seg = lib.cob.segundos(minuto, ahora)
-        filas.append((_ts(minuto), lib.venue, lib.activo, seg, alm.n_fotos.get((lib.venue, lib.activo, minuto), 0),
+        seg = lib.cob.segundos(minuto, _hasta(lib, salud, ahora))
+        n = alm.n_fotos.get((lib.venue, lib.activo, minuto), 0) - muertas[(lib.venue, lib.activo)]
+        filas.append((_ts(minuto), lib.venue, lib.activo, seg, n,
                       lib.saltos.get(minuto, 0), lib.resyncs.get(minuto, 0),
                       salud["reconexiones"].get((lib.venue, minuto), 0)))
         if seg < 60:
@@ -943,7 +972,8 @@ def _olvida(alm: Almacen, libros: list[Libro], minuto: int, salud: dict[str, Any
     for lib in libros:
         alm.n_fotos.pop((lib.venue, lib.activo, minuto), None)
         for d in (lib.saltos, lib.resyncs, lib.causas):
-            d.pop(minuto, None)
+            for m in [m for m in d if m <= minuto]:  # un corte se apunta en el minuto de su ultimo mensaje
+                del d[m]
         lib.cob.poda(minuto - 60)
     for clave in [k for k in salud["reconexiones"] if k[1] <= minuto]:
         del salud["reconexiones"][clave]
@@ -953,10 +983,14 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                  inicio: float, salud: dict[str, Any], *, apagando: bool = False) -> bool | None:
     """Escribe los minutos cerrados (al apagar, tambien el que estaba en curso, con lo que llego a cubrir). Cada minuto
     en SU transaccion: o entra entero (fotos, cobertura y huecos) o no entra y se reintenta. Devuelve False si un
-    minuto no entro (queda retenido: el intento fallido del guardian) y None si no hubo fallo."""
+    minuto no entro (queda retenido: el intento fallido del guardian) y None si no hubo fallo. Un minuto que acabo con
+    la conexion de un libro valido callada espera hasta ESPERA_CORTE_S a que se sepa si es un corte (LG1)."""
     limite = int(ahora) // 60 * 60 if apagando else int(ahora - CIERRE_S - 60) // 60 * 60
     while alm.proximo <= limite:
         minuto = alm.proximo
+        if not apagando and ahora < minuto + 60 + ESPERA_CORTE_S and any(
+                lib.valido and _hasta(lib, salud, ahora) < minuto + 60 for lib in libros):
+            return None
         try:
             async with pool.acquire() as conn:
                 async with fenced_transaction(conn, own):
@@ -1165,7 +1199,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     todos = [lib for por_activo in libros.values() for lib in por_activo.values()]
     alm = Almacen(inicio)
     salud: dict[str, Any] = {"caidas": defaultdict(int), "mal_formados": defaultdict(int),
-                             "reconexiones": defaultdict(int), "avisos": 0, "avisos_fallidos": 0}
+                             "reconexiones": defaultdict(int), "avisos": 0, "avisos_fallidos": 0, "recibido": {}}
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -1187,8 +1221,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
         parando = time.time()
         for lib in todos:
-            if lib.valido:
-                lib.cob.cierra(parando)
+            _corta(lib, _hasta(lib, salud, parando))  # si habia un corte sin detectar, acaba en su ultimo mensaje
         for tarea in tareas:
             tarea.cancel()
         lock_monitor.cancel()
