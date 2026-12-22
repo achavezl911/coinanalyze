@@ -40,7 +40,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/db.py:409` · clave completa `app.db.assert_service_ownership`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 67** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 67** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -260,7 +260,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:441` · clave completa `app.db.fenced_transaction`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 67** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 67** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -480,7 +480,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:517` · clave completa `app.db.heartbeat`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 55** (mas ancha)
+**Radio exacto: 14 rutas** de 106 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -656,7 +656,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:541` · clave completa `app.db.heartbeat_owned`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -813,7 +813,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:553` · clave completa `app.db.heartbeat_component`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 14 rutas** de 106 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -979,7 +979,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:332` · clave completa `app.db._duenos_de_otro_reparto`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1104,7 +1104,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:354` · clave completa `app.db.acquire_service_lock`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1232,7 +1232,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:219` · clave completa `app.db.create_pool`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1359,7 +1359,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:451` · clave completa `app.db.monitor_service_lock`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1484,7 +1484,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:126` · clave completa `app.db.read_db_identity`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1611,7 +1611,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:292` · clave completa `app.db.sync_market_catalog`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1741,7 +1741,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:777` · clave completa `app.db.mark_feed_shard_degraded`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 35** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1853,7 +1853,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:482` · clave completa `app.db.wait_for_stop_or_lock_loss`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 32** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 32** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1959,7 +1959,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:635` · clave completa `app.db.heartbeat_shard`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 29** (mas ancha)
+**Radio exacto: 14 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2074,7 +2074,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:728` · clave completa `app.db._mark_feed_shard_health`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2178,7 +2178,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:753` · clave completa `app.db.mark_feed_shard_connected`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2268,7 +2268,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:48` · clave completa `app.db._ingest_required_max_ages`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 5 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2331,7 +2331,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:121` · clave completa `app.db.db_identity`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -2394,7 +2394,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:55` · clave completa `app.db.healthz_required_max_ages`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -2457,7 +2457,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:152` · clave completa `app.db.heartbeat_max_age`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -2520,7 +2520,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:167` · clave completa `app.db.required_heartbeat_failures`
 
-**Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 5 rutas** de 106 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2583,7 +2583,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:697` · clave completa `app.db._mark_feed_unhealthy`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -2653,7 +2653,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:687` · clave completa `app.db.mark_feed_connected`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -2723,7 +2723,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:708` · clave completa `app.db.mark_feed_degraded`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2783,7 +2783,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:718` · clave completa `app.db.mark_feed_error`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2843,7 +2843,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:802` · clave completa `app.db.mark_feed_shard_error`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 12** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2904,7 +2904,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/db.py:64` · clave completa `app.db.ai_context_required_max_ages`
 
-**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 106 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 

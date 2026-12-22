@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -35,6 +35,7 @@
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 13 | 96 | [ficha](rutas/api-hypothesis.md) |
+| `/api/impacto-flujo` | GET | 1 | 0 | 4 | [ficha](rutas/api-impacto-flujo.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 17 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
 | `/api/libro/fotos` | GET | 1 | 0 | 8 | [ficha](rutas/api-libro-fotos.md) |
@@ -115,7 +116,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento

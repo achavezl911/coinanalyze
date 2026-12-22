@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/funding_rate.py:33` · clave completa `app.datos.funding_rate.retencion`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 57** (mas ancha)
+**Radio exacto: 7 rutas** de 106 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -184,7 +184,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/funding_rate.py:29` · clave completa `app.datos.funding_rate.upsert`
 
-**Radio exacto: 7 rutas** de 105 · **cota superior: 33** (mas ancha)
+**Radio exacto: 7 rutas** de 106 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 

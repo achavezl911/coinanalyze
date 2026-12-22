@@ -2100,6 +2100,11 @@
       "linea": 291,
       "sitio": "`app/rutas/contexto.py:291`"
     },
+    "app.rutas.contexto.impacto_flujo_ruta": {
+      "fichero": "app/rutas/contexto.py",
+      "linea": 782,
+      "sitio": "`app/rutas/contexto.py:782`"
+    },
     "app.rutas.contexto.lectura_codigo_tasa_base": {
       "fichero": "app/rutas/contexto.py",
       "linea": 574,
@@ -6378,6 +6383,7 @@
           "app.derivados_lectura.derivados_vivo",
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -6404,6 +6410,7 @@
         "por_llamada": [
           "/api/derivados/vivo",
           "/api/flujo/neto",
+          "/api/impacto-flujo",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -6433,8 +6440,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 24,
-        "total_exacto": 24
+        "total": 25,
+        "total_exacto": 25
       },
       "app.config.get_settings": {
         "cota_mas_ancha_que_k0": true,
@@ -6448,6 +6455,9 @@
           "app.derivados.poda",
           "app.derivados.run",
           "app.flujo_neto.neto",
+          "app.impacto_flujo._lee",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -10863,6 +10873,7 @@
           "app.data_gaps.record_event_stream_loss",
           "app.data_gaps.rellena_de_captura",
           "app.delta_profile.delta_profile",
+          "app.impacto_flujo._lee",
           "app.ingest._reconcile_persisted_cadence",
           "app.ingest._reconcile_response_cadence",
           "app.liq_escucha._silencios",
@@ -11572,6 +11583,9 @@
       "app.data_gaps.declared_gap_windows": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.impacto_flujo._lee",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto",
           "app.liq_escucha._silencios",
           "app.liq_escucha.sin_oir",
           "app.rutas.series.cvd",
@@ -35580,6 +35594,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.flujo_neto.neto",
+          "app.impacto_flujo.impacto",
           "app.libro_lectura._atiende",
           "app.libro_lectura.cobertura",
           "app.libro_lectura.fotos",
@@ -36795,6 +36810,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -36819,6 +36835,7 @@
         ],
         "por_llamada": [
           "/api/flujo/neto",
+          "/api/impacto-flujo",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -36847,8 +36864,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 22,
-        "total_exacto": 22
+        "total": 23,
+        "total_exacto": 23
       },
       "app.rutas.comun._utc_iso": {
         "cota_mas_ancha_que_k0": false,
@@ -36856,6 +36873,7 @@
           "app.rutas.comun._orderflow",
           "app.rutas.comun.ventana_por_defecto",
           "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.estructura.level_breakout_endpoint",
           "app.rutas.estructura.range_validate_endpoint",
           "app.rutas.estructura.sella_respuesta",
@@ -36891,6 +36909,7 @@
         ],
         "por_llamada": [
           "/api/flujo/neto",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/libro/cobertura",
           "/api/libro/fotos",
@@ -36929,8 +36948,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 32,
-        "total_exacto": 32
+        "total": 33,
+        "total_exacto": 33
       },
       "app.rutas.comun.daily_data": {
         "cota_mas_ancha_que_k0": false,
@@ -37045,6 +37064,7 @@
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.carry_matriz",
           "app.rutas.contexto.flujo_neto_ruta",
+          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.estructura.estructura_cerrada_endpoint",
           "app.rutas.estructura.rango_estructura",
           "app.rutas.libro.libro_cobertura",
@@ -37083,6 +37103,7 @@
           "/api/entradas",
           "/api/estructura/cerrada",
           "/api/flujo/neto",
+          "/api/impacto-flujo",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -37120,8 +37141,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -37622,6 +37643,21 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/contexto.py:291",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.contexto.impacto_flujo_ruta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/contexto.py:782",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50881,15 +50917,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 551,
+    "rutas": 106,
+    "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 33,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
-    "sin_llamada": 13,
-    "solo_mencion": 8,
+    "sin_declarar": 38,
+    "sin_llamada": 14,
+    "solo_mencion": 9,
     "tablas_alcanzadas": 37,
     "tablas_catalogo": 76
   },
@@ -54322,7 +54358,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55162,7 +55198,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -57397,6 +57433,110 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/impacto-flujo",
+      "campos": {
+        "as_of": "literal en app/rutas/comun.py:178"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.config.activo_pedido",
+        "app.rutas.comun._orderflow",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.config.activo_pedido",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:177",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_rutas_mercado.py:57"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-impacto-flujo.md",
+        "secciones": []
+      },
+      "decorador_linea": 781,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/rutas/contexto.py",
+      "fin": 784,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.contexto.impacto_flujo_ruta",
+      "impacto_del_handler": 1,
+      "linea": 782,
+      "llama_directo": [
+        "app.rutas.comun._orderflow"
+      ],
+      "llama_fuera": [],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/level/breakout",
       "campos": {
         "as_of": "asignado en app/rutas/estructura.py:275"
@@ -58083,8 +58223,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:134",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -59918,8 +60058,8 @@
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:259",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -60759,8 +60899,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:128",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -62140,7 +62280,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:132"
           ],
           "menciones": []
         }
@@ -71766,6 +71906,11 @@
           "sitio": "app/estructura_cerrada.py:59"
         },
         {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:50"
+        },
+        {
           "funcion": "app.orderflow._falta_para_juzgar",
           "origen": "constante FALTA_TAMANO_SQL",
           "sitio": "app/orderflow.py:327"
@@ -73976,6 +74121,11 @@
       ],
       "lectores": [
         {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:50"
+        },
+        {
           "funcion": "app.orderflow.deshace_minutos",
           "origen": "literal",
           "sitio": "app/orderflow.py:1047"
@@ -74110,6 +74260,11 @@
           "sitio": "app/flujo_neto.py:20"
         },
         {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:50"
+        },
+        {
           "funcion": "app.orderflow.suma_minutos",
           "origen": "literal",
           "sitio": "app/orderflow.py:1535"
@@ -74146,6 +74301,16 @@
           "funcion": "app.flujo_neto.neto",
           "origen": "literal",
           "sitio": "app/flujo_neto.py:96"
+        },
+        {
+          "funcion": "app.impacto_flujo.impacto",
+          "origen": "constante FIN_SQL",
+          "sitio": "app/impacto_flujo.py:43"
+        },
+        {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:50"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",

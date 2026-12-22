@@ -127,7 +127,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.derivados_lectura._texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.derivados_vivo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.venue` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |

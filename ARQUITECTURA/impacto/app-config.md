@@ -9,14 +9,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`get_settings`](#get-settings) | 452 | 3 | **0** | 53 ↑ | **3** |
-| [`activo_pedido`](#activo-pedido) | 154 | 24 | **0** | 0 | **24** |
+| [`activo_pedido`](#activo-pedido) | 154 | 25 | **0** | 0 | **25** |
 | [`realtime_leg_fresh`](#realtime-leg-fresh) | 206 | 10 | **0** | 11 ↑ | **10** |
 
 ## get_settings
 
 `app/config.py:452` · clave completa `app.config.get_settings`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 3 rutas
 
@@ -168,20 +168,21 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 29 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 32 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## activo_pedido
 
 `app/config.py:154` · clave completa `app.config.activo_pedido`
 
-**Radio exacto: 24 rutas** de 105 · **cota superior: 24** (igual al exacto)
+**Radio exacto: 25 rutas** de 106 · **cota superior: 25** (igual al exacto)
 
-### Por llamada — 24 rutas
+### Por llamada — 25 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/derivados/vivo`](../rutas/api-derivados-vivo.md)
 - [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
+- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 - [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
 - [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
 - [`/api/libro/honda`](../rutas/api-libro-honda.md)
@@ -214,13 +215,13 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 25 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 26 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## realtime_leg_fresh
 
 `app/config.py:206` · clave completa `app.config.realtime_leg_fresh`
 
-**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 106 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
