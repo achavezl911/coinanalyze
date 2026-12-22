@@ -82,6 +82,7 @@ app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
+app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
 app/ingest.py	upsert_ohlcv	rechazadas.get(symbol, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	upsert_ohlcv	row.get('btx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
 app/ingest.py	upsert_ohlcv	row.get('tx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
