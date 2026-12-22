@@ -104,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K43-foto-unica.sh:161` | — |
 | **herramientas** | `tools/dato_sintetico.py:65`, `tools/dato_sintetico.py:66` | `tools/dato_sintetico.py:283` |
 | **panel** | `static/js/07-decision-y-ciclos.js:507` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:120`, `tests/test_compara_rutas.py:164`, `tests/test_compara_rutas.py:176` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:121`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:177` _(+1)_ | `tests/test_pr21_point_in_time.py:15`, `tests/test_rutas_estructura.py:93` |
 
 **La llama el panel: es superficie de producto.**
 
