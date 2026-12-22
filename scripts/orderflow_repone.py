@@ -33,7 +33,7 @@ falla deja el hueco PENDIENTE, no cambia de fuente. Un minuto sale entero de una
 minutos salen de cada una y, en la linea de cada hueco, de cual; en data_gap, recovery_metadata.repone.fuente es la direccion de
 la que se uso (las dos, si una fila tiene minutos de las dos) y del_fichero, los tramos [desde, hasta) que salieron del fichero.
 Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de otro y primero sin --escribe:
-  coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue binance_usdm
+  coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
 
 Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.orderflow, status=unrecoverable, y los
@@ -164,7 +164,8 @@ MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 # Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
-# reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho.
+# reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho. Vale tambien para el principio, cuando el hueco
+# empieza con el dia (LR2T-N1): en 64 dias reales la primera cae a 5,8 s como mucho.
 FIN_FICHERO_MS = 120_000
 
 # Las copias de lo que se borra. Dentro de /var/lib/coinalyze, que es de root: la carpeta la crea systemd para el usuario del
@@ -558,6 +559,8 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
             ts, _ = _fila_bybit(venue, inst, d, cab, linea)
             if not ini_dia <= ts < ini_dia + 86_400_000:
                 raise ValueError(f"operacion de otro dia ({ts})")
+            if n == 1 and ini <= ini_dia and ts - ini_dia > FIN_FICHERO_MS:  # los minutos de antes saldrian con un cero falso
+                raise ValueError(f"le falta el principio: la primera operacion es {(ts - ini_dia) // 1000} s despues de las 00:00")
             ultima_ms = max(ultima_ms, ts)
             if ini <= ts < fin:
                 if ts // 60_000 < ultimo:

@@ -77,7 +77,7 @@ repone nada de ese día y la salida es 1. Para los dos cortes de diciembre, prim
 `contraste cuadra`, otra vez con `--escribe` al final:
 
 ```bash
-coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
 coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
 ```
 
