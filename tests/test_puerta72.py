@@ -452,9 +452,10 @@ def test_f2_la_maquina_arranca_y_una_unidad_no(corre, banco):
     assert ("coinalyze-derivados", "no volvió con la máquina") in _solos(d) and len(_solos(d)) == 12  # nginx, dos veces
 
 
-@pytest.mark.parametrize("estado", [e for e in p72.ESTADOS if e not in p72.VIVAS])
+@pytest.mark.parametrize("estado", ["inactive", "failed", "activating", "deactivating", "maintenance", "unknown"])
 def test_f2_systemctl_dice_que_ahora_no_esta(corre, banco, estado):
-    """El que cayo antes de lo que guarda la lectura del journal: solo lo dice systemctl is-active."""
+    """El que cayo antes de lo que guarda la lectura del journal: solo lo dice systemctl is-active. Los estados van escritos
+    aqui y no sacados del guion: el que cae y rearranca sin parar esta «activating», y darlo por vivo no lo veia nadie."""
     banco.activas["coinalyze-derivados"] = estado
     _, d = corre()
     solo_falla(d, 4)
