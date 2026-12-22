@@ -51,11 +51,28 @@ sale. Un coste medio de dos libros distintos no es el coste de ninguna operacion
 **PROMESA · valida el tamaño en vez de recortarlo en silencio.**
 `422 · "hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD"` (`app/api.py:1401`).
 
-Consumidores: `static/app.js:1567` (**la llama el panel**), `K43-foto-unica.sh:105`.
+**PROMESA · `assessment` es el coste de la orden ENTERA, en el mercado pedido y en los dos lados (L33, 2026-12-22).**
+Spread y slippage salen de la misma foto de `orderbook_depth` del `exchange` pedido (Z4-01). La ida y
+vuelta es: spread una vez + slippage de comprar + slippage de vender el mismo nominal, cada uno en su
+lado, + las dos comisiones (Z4-03). La salida se mide sobre el libro de hoy: es un supuesto y `note` lo
+dice. `verdict` y las bandas solo salen si el libro cubre todo el nominal en la compra y en la venta; lo
+comprueba `execution_assessment` en los propios recorridos, no se fia de quien llama (Z4-02, Z3-15).
+
+Si falta algo es `SIN EVALUAR` y `missing_inputs` dice que: ademas de `entrada`, `objetivo`, `stop`,
+`comision` y `tamaño`, puede decir `mercado` (no se pidio `exchange`), `spread de una foto fresca del
+mercado` (no hay foto, es vieja, le falta un lado o esta cruzada) y `profundidad de compra` / `de venta
+para todo el tamaño` (no cabe, o `size_usd` no esta en `sizes`). El coste parcial se sigue sirviendo en
+`cost_components_bps` y `total_cost_bps`, sin banda.
+
+*Que significa no cumplirlo:* lo que habia. Bybit a 30 pb se cobraba con el spread de 1 pb de Binance, y
+una orden cubierta al 1 % salia `aceptable`. Lo clava `tests/test_l33_coste_ejecucion.py`.
+
+Consumidores: `static/js/07-decision-y-ciclos.js:356` (**la llama el panel**, sin mercado ni plan: pinta
+`venues` y no lee `assessment`), `K43-foto-unica.sh:165`.
 
 
 ## SUPERFICIE
 
 **Superficie de producto**, medido.
 
-- **panel**: `static/app.js:1567`
+- **panel**: `static/js/07-decision-y-ciclos.js:356`
