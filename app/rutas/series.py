@@ -427,10 +427,11 @@ async def ohlcv(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH RECURSIVE
             -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria. La sonda va por
             -- (symbol, interval, ts) < (...) y ORDER BY de la clave entera, que solo sirve ese indice: con symbol = $1 el plan
             -- puede bajar por el de ts, y donde ya no hay velas del simbolo lo recorre entero. El CASE: la fila es de otro.
-            WITH RECURSIVE r(n, lo) AS (
+            r(n, lo) AS (
               SELECT 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', 'infinity') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
                                  '1970-01-01'::timestamptz)
               UNION ALL SELECT n + 1, date_bin($2::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1),
@@ -504,9 +505,10 @@ async def cvd(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH
             -- la ventana es la de los $3 ultimos cubos de la rejilla, sin pasar del primero con filas; se lee solo ella. Las
             -- cotas comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
-            WITH ventana AS MATERIALIZED (
+            ventana AS MATERIALIZED (
               SELECT GREATEST(date_bin($2::interval, primera, '1970-01-01'::timestamptz), fin-($3::int-1)*$2::interval) AS ini, fin
               FROM (SELECT (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
                              ORDER BY symbol, interval, ts LIMIT 1) AS primera,
@@ -592,9 +594,10 @@ async def cvd_spot(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH
             -- la ventana es la de los $3 ultimos cubos de la rejilla, sin pasar del primero con filas; se lee solo ella. Las
             -- cotas comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
-            WITH ventana AS MATERIALIZED (
+            ventana AS MATERIALIZED (
               SELECT GREATEST(date_bin($2::interval, primera, '1970-01-01'::timestamptz), fin-($3::int-1)*$2::interval) AS ini, fin
               FROM (SELECT (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2
                                AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
@@ -847,11 +850,12 @@ async def cvd_divergence(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH RECURSIVE
             -- PRIMERO LA VENTANA, y luego se agrega solo ella: agrupar los 125 dias guardados para servir 48 h costaba 1,5 s
             -- (array_agg sobre todo el historico, y el JIT que ese coste enciende). Las cotas comparan (interval, ts) y no ts:
             -- asi solo sirve el indice de la clave, que no lee filas de otro simbolo ni de otra casa, y el coste estimado no
             -- crece con lo guardado. Las dos patas van en un UNION y no en un JOIN por lo mismo: no hay plan que elegir.
-            WITH RECURSIVE ultimos AS (
+            ultimos AS (
               SELECT (SELECT ts FROM ohlcv WHERE symbol=$1 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
                        ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1) AS fut,
                      (SELECT ts FROM spot_trades_agg WHERE symbol=$2 AND exchange='combined' AND venue_count=2
@@ -874,8 +878,8 @@ async def cvd_divergence(
             ), ventana AS MATERIALIZED (
               -- los $4 ultimos cubos CERRADOS de la rejilla, sin pasar del primero que tienen las dos patas
               SELECT GREATEST(primero, fin-($4::int-1)*$3::interval) AS ini, fin
-              FROM (SELECT date_bin($3::interval, LEAST(fut, spot)+interval '1 minute'-$3::interval, '1970-01-01'::timestamptz) AS fin
-                      FROM ultimos) f
+              FROM (SELECT date_bin($3::interval, complete_until-$3::interval, '1970-01-01'::timestamptz) AS fin
+                      FROM (SELECT LEAST(fut, spot)+interval '1 minute' AS complete_until FROM ultimos) u) f
               CROSS JOIN (SELECT CASE WHEN bool_and(bucket IS NOT NULL) THEN max(bucket) END AS primero FROM comun) c
               WHERE primero <= fin
             )
@@ -979,9 +983,10 @@ async def oi(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH RECURSIVE
             -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
             -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
-            WITH RECURSIVE r(n, lo) AS (
+            r(n, lo) AS (
               SELECT 1, date_bin($2::interval, (SELECT ts FROM open_interest WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) <= ('5min', 'infinity')
                                                  ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
               UNION ALL
@@ -1044,9 +1049,10 @@ async def liquidation_series(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH RECURSIVE
             -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
             -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
-            WITH RECURSIVE r(n, lo) AS (
+            r(n, lo) AS (
               SELECT 1, date_bin($2::interval, (SELECT ts FROM liquidations WHERE symbol=$1 AND (interval, ts) >= ('5min', '-infinity') AND (interval, ts) <= ('5min', 'infinity')
                                                  ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
               UNION ALL
@@ -1166,9 +1172,10 @@ async def whale_delta(
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
+            WITH RECURSIVE
             -- inicio de cada cubo con filas, del ultimo hacia atras, y luego se agrega solo desde el mas antiguo. Las cotas
             -- comparan (interval, ts) y no ts: asi solo sirve el indice de la clave primaria (ver /api/cvd/divergence)
-            WITH RECURSIVE r(n, lo) AS (
+            r(n, lo) AS (
               SELECT 1, date_bin($2::interval, (SELECT ts FROM spot_trades_agg WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND (interval, ts) >= ('1min', '-infinity') AND (interval, ts) <= ('1min', 'infinity')
                                                  ORDER BY symbol DESC, exchange DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
               UNION ALL

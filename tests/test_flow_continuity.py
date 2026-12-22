@@ -116,5 +116,8 @@ def test_cvd_divergence_uses_only_common_closed_buckets():
     endpoint = source[start:end]
 
     assert "complete_until" in endpoint
-    assert "FROM fut JOIN spot USING(bucket)" in endpoint
+    # L34-C: ya no hay un JOIN de las dos patas agregadas enteras; el fin comun es el menor de sus dos ultimos minutos y el
+    # principio, el primer cubo que tienen las dos (lo que sirve, en tests/test_l34_series.py y tests/test_l34c_series.py)
+    assert "LEAST(fut, spot)+interval '1 minute' AS complete_until" in endpoint
+    assert "bool_and(bucket IS NOT NULL) THEN max(bucket) END AS primero FROM comun" in endpoint
     assert "FULL OUTER JOIN" not in endpoint
