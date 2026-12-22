@@ -6524,11 +6524,12 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     comps = []
 
     def add(name, signed, weight, why, status):
+        sin_dato = status == "unavailable"  # lo que no se midio no tiene lado ni aporta un 0
         comps.append(
             {
                 "name": name,
-                "direction": "long" if signed > 0 else ("short" if signed < 0 else "neutral"),
-                "contribution": round(signed * weight, 1),
+                "direction": None if sin_dato else "long" if signed > 0 else ("short" if signed < 0 else "neutral"),
+                "contribution": None if sin_dato else round(signed * weight, 1),
                 "weight": weight,
                 "status": status,
                 "why": why,
@@ -6629,10 +6630,11 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "unavailable" if rs is None else ("signal" if rs else "neutral"),
     )
 
-    total = round(sum(c["contribution"] for c in comps), 1)
+    aportes = [c["contribution"] for c in comps if c["contribution"] is not None]
+    total = round(sum(aportes), 1)
     total_weight = sum(c["weight"] for c in comps)
-    lp = sum(c["contribution"] for c in comps if c["contribution"] > 0)
-    sp = -sum(c["contribution"] for c in comps if c["contribution"] < 0)
+    lp = sum(a for a in aportes if a > 0)
+    sp = -sum(a for a in aportes if a < 0)
     measured = sum(c["weight"] for c in comps if c["status"] != "unavailable")
     conflicts = [c["name"] for c in comps if c["status"] == "conflict"]
     # Las cuotas se calculan sobre el peso TOTAL, no sobre la evidencia que resulto no nula.
@@ -6642,7 +6644,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     short_share = round(sp / total_weight * 100, 1) if total_weight else 0.0
     coverage = round(measured / total_weight * 100, 1) if total_weight else 0.0
     if measured == 0:
-        bias, conviction = "SIN_DATOS", "sin datos"
+        bias, conviction, total, long_share, short_share = "SIN_DATOS", "sin datos", None, None, None
     else:
         bias = "LONG" if total > 15 else ("SHORT" if total < -15 else "NEUTRAL")
         conviction = "alta" if abs(total) >= 50 else ("media" if abs(total) >= 25 else "baja")
@@ -6654,12 +6656,12 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "conviction": conviction,
         "long_share_pct": long_share,
         "short_share_pct": short_share,
-        "neutral_share_pct": round(100 - long_share - short_share, 1),
+        "neutral_share_pct": None if measured == 0 else round(100 - long_share - short_share, 1),
         "evidence_coverage_pct": coverage,
         "measured_weight": measured,
         "total_weight": total_weight,
         "conflicts": conflicts,
-        "components": sorted(comps, key=lambda c: -abs(c["contribution"])),
+        "components": sorted(comps, key=lambda c: -abs(c["contribution"] or 0)),
         "horizon": "largo plazo (dias-semanas)",
         "note": "score = suma ponderada de evidencia alcista/bajista (-100..+100). NO es "
         "probabilidad de acierto; es el balance de senales. long_share/short_share/neutral_share "
