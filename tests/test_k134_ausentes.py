@@ -201,6 +201,16 @@ def test_la_lista_de_saltos_caduca_tambien_en_verify(banco, capsys, dias, rc_esp
     assert (K_LISTA.QUE_HACER in salida) == (rc == 1), salida
 
 
+@pytest.mark.parametrize(("dias", "rc_esperado"), [(-2, 1), (2, 0)])
+def test_el_guion_juzga_la_lista_de_saltos_con_su_propio_hoy(banco, dias, rc_esperado):
+    """El caso de arriba le da el `hoy`; aqui lo pone el guion, que es como corre en verify y en la CI. Dos dias a cada lado:
+    ni pasar la medianoche entre estas lineas y el guion cambia lo que tiene que decir."""
+    dia = (datetime.now(UTC).date() + timedelta(days=dias)).isoformat()
+    (banco.raiz / "tests" / "saltadas-permitidas.tsv").write_text(f"tests/test_x.py\tm\t{dia}\n")
+    rc, salida = banco({"a.py": UNA}, LINEA)
+    assert rc == rc_esperado and (f"caducada el {dia}: tests/test_x.py (m)" in salida) == (rc == 1), salida
+
+
 def test_lo_que_hay_que_hacer_con_una_caducada_es_renovarla_no_quitarla():
     texto = K_LISTA.QUE_HACER
     assert "tests/saltadas-permitidas.tsv" in texto and "renueva la fecha a proposito, con su razon" in texto
