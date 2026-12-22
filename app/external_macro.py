@@ -212,7 +212,7 @@ EventoMacro = tuple[str, datetime, str, int, str]
 
 
 class PaginaBlsNoLeida(ValueError):
-    """La pagina anual no dio ningun evento; el texto dice por que."""
+    """La pagina anual no se leyo ENTERA; el texto dice por que."""
 
 
 async def _pagina_bls(client: httpx.AsyncClient, anio: int) -> str:
@@ -225,8 +225,9 @@ async def _pagina_bls(client: httpx.AsyncClient, anio: int) -> str:
 def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | None]:
     """Los eventos de la pagina anual, con la clave del .ics, y lo que le falta para estar ENTERA (None: nada).
 
-    Entera quiere decir que lo que no lista no existe: los doce meses, todas las filas con la forma conocida y los
-    cuatro nombres, cada uno con su dia y su hora. Las horas son de Nueva York.
+    Entera quiere decir que lo que no lista no existe: su final (`</html>`), los doce meses con al menos un evento cada
+    uno (los de 2026 y 2027 tienen de 3 a 5), todas las filas con la forma conocida y los cuatro nombres, cada uno con su
+    dia y su hora. Las horas son de Nueva York.
     """
     filas = _FILA_BLS.findall(text)
     meses = {" ".join(_plain_html(h).lower().split()) for h in re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)}
@@ -249,7 +250,13 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
         events.append((key, event_at, label, 3, FUENTE_BLS_PAGINA))
     if not events:
         raise PaginaBlsNoLeida(f"ningun evento de {anio} en {len(filas)} filas")
-    faltan = [f"sin {m} {anio}" for m in MONTHS if f"{m} {anio}" not in meses]
+    con_eventos = {e[1].astimezone(EASTERN).month for e in events}
+    faltan = [
+        f"sin {m} {anio}" if f"{m} {anio}" not in meses else f"sin eventos en {m} {anio}"
+        for m, n in MONTHS.items() if f"{m} {anio}" not in meses or n not in con_eventos
+    ]
+    if "</html>" not in text.lower():
+        faltan.append("cortada antes de su final")
     faltan += [f"sin {label}" for label in BLS_NOMBRES.values() if label not in {e[2] for e in events}]
     if ilegibles:
         faltan.append(f"{ilegibles} eventos sin dia u hora legibles")
@@ -280,18 +287,19 @@ def _misma_publicacion(
 
 def une_bls(
     ics: Sequence[EventoMacro],
-    paginas: Mapping[int, tuple[list[EventoMacro], str | None]],
+    paginas: Mapping[int, list[EventoMacro]],
     guardados: Sequence[EventoMacro],
     ahora: datetime,
 ) -> tuple[list[EventoMacro], list[EventoMacro]]:
     """(lo que se escribe, lo guardado que sobra). `ics` vacio: esta vez no se leyo, y valen sus fechas guardadas.
+    `paginas`: solo las que se leyeron ENTERAS, por su año.
 
     Si el .ics y la pagina dan dos fechas para la misma publicacion, vale la del .ics. Sobra una fecha guardada y aun
-    futura que no da ninguna fuente, y solo en dos casos: la pagina de su año se leyo entera (dos publicaciones de verdad
+    futura que no da ninguna fuente, y solo en dos casos: se leyo la pagina de su año (dos publicaciones de verdad
     estan las dos en ella), o una fecha recien leida es la misma publicacion movida. En lo demas se queda.
     """
     del_ics = {e[0]: e for e in (ics or [g for g in guardados if g[4] == FUENTE_BLS])}
-    de_pagina = {e[0]: e for eventos, _ in paginas.values() for e in eventos}
+    de_pagina = {e[0]: e for eventos in paginas.values() for e in eventos}
     for uno, otro in _misma_publicacion(
         [e for e in del_ics.values() if e[0] not in de_pagina],
         [e for e in de_pagina.values() if e[0] not in del_ics],
@@ -304,9 +312,8 @@ def une_bls(
 
     claves = {g[0] for g in guardados}
     sin_fuente = [g for g in guardados if g[1] >= ahora and g[0] not in leidos and g[0] not in del_ics]
-    enteras = {anio for anio, (_, falta) in paginas.items() if falta is None}
     movidos = {g[0]: e for g, e in _misma_publicacion(sin_fuente, [e for e in leidos.values() if e[0] not in claves])}
-    sobran = [g for g in sin_fuente if g[0] in movidos or _anio_ny(g[1]) in enteras]
+    sobran = [g for g in sin_fuente if g[0] in movidos or _anio_ny(g[1]) in paginas]
     for g in sobran:
         nueva = movidos.get(g[0])
         LOGGER.warning(
@@ -831,7 +838,7 @@ async def refresh_external_macro(
     observations: list[tuple[str, date, float, str]] = []
     calendar_events: list[EventoMacro] = []
     bls_ics: list[EventoMacro] = []
-    bls_paginas: dict[int, tuple[list[EventoMacro], str | None]] = {}
+    bls_paginas: dict[int, list[EventoMacro]] = {}
     errors: list[str] = []
     for (name, _request), result in zip(requests, results, strict=True):
         if isinstance(result, BaseException):
@@ -846,9 +853,13 @@ async def refresh_external_macro(
             elif name == "bls":
                 bls_ics = parse_bls_calendar(result)
             elif name in paginas_bls:
-                bls_paginas[paginas_bls[name]] = pagina = parse_bls_pagina(result, paginas_bls[name])
-                if pagina[1]:
-                    errors.append(f"{name}: incompleta, {pagina[1]}")
+                # A medias cuenta como no leida: ni quita ni cambia lo guardado, y lo poco que trajera de un año nuevo
+                # daria por cubiertos los meses que le faltan (_calendario_hasta mira el ultimo evento).
+                eventos, falta = parse_bls_pagina(result, paginas_bls[name])
+                if falta:
+                    errors.append(f"{name}: incompleta, {falta}")
+                else:
+                    bls_paginas[paginas_bls[name]] = eventos
             elif name == "fomc":
                 calendar_events.extend(parse_fomc_calendar(result))
             elif name == "etf":
