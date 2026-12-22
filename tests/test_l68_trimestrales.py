@@ -1,7 +1,7 @@
 """L68 · los futuros trimestrales en derivados_vivo (app/derivados.py, clase Trimestrales).
 
-Las respuestas de los venues estan CONSTRUIDAS aqui a mano con los campos que se leen: no son una grabacion (desde el
-UCS no se pudo preguntar a los venues; la orden para grabarlas esta en la entrega de L68).
+Las respuestas REALES de los venues (tests/fixtures/trimestrales_20261222.json, grabadas por el operador el 2026-12-22
+01:53Z) pasan enteras por el colector en la seccion 5; las demas estan construidas aqui a mano con los campos que se leen.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from app import derivados as d
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
+REAL = json.loads((ROOT / "tests/fixtures/trimestrales_20261222.json").read_text(encoding="utf-8"))
 
 
 def ms(texto: str) -> int:
@@ -510,6 +511,70 @@ async def test_un_freno_de_los_perpetuos_para_tambien_a_los_trimestrales():
         assert "lista de bybit_inverse BTC: sin leer" in d.estado_trimestrales(tri, v.ahora)[1]
         await minutos(v, tri, v.ahora + 60, 1)
         assert len(tri.series) == 6
+
+
+# ------------------------------------------------------------------------------- 5 · las respuestas reales grabadas
+def _grabada(req: httpx.Request) -> httpx.Response:
+    fin, q = req.url.path.rsplit("/", 1)[1], req.url.params
+    if fin == "exchangeInfo":
+        return httpx.Response(200, json=REAL["binance"][fin])
+    if fin == "instruments-info":
+        return httpx.Response(200, json=REAL["bybit"]["instruments"][q["baseCoin"]])
+    r = REAL["bybit"]["tickers"] if fin == "tickers" else REAL["binance"][fin]
+    return httpx.Response(200, json=r[q["symbol"]]) if q["symbol"] in r else httpx.Response(404)  # no se grabaron todos
+
+
+async def una_vuelta_real(venue: str) -> tuple[list[str], dict[str, tuple]]:
+    """Los contratos que el colector adopta de ese venue y sus filas, a la hora de la grabacion."""
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_grabada)) as cliente:
+        ahora = REAL["hora_ms"] / 1000 + 1
+        tri = d.Trimestrales(cliente, ahora, d.Colector(cliente, ahora))
+        await tri.vuelta(lambda: ahora)
+        assert len(tri.series) == 13 and not tri.lista_mal and not any(tri.ilegibles.values())
+        filas = {f[3]: f for f in tri.filas if f[2] == venue}
+        assert all(f[8:] == (None, None) for f in filas.values())
+        return sorted(s for v, s in tri.series if v == venue), filas
+
+
+def no_trimestrales(tipo: str) -> set[str]:
+    """Los futuros de ese tipo que Bybit daba en negociacion y que el lector deja fuera."""
+    venue, todos, buenos = {"LinearFutures": BL, "InverseFutures": BV}[tipo], set(), set()
+    for lista in REAL["bybit"]["instruments"].values():
+        todos |= {x["symbol"] for x in lista["result"]["list"] if (x["contractType"], x["status"]) == (tipo, "Trading")}
+        buenos |= set(nombres(d.lista_bybit(lista, venue)))
+    return todos - buenos
+
+
+async def test_lo_que_binance_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BI)
+    assert contratos == [C1, C2, "ETHUSDT_261225", "ETHUSDT_270326"] == sorted(filas)
+    for s, f in filas.items():
+        oi, prima = REAL["binance"]["openInterest"][s], REAL["binance"]["premiumIndex"][s]
+        assert prima["lastFundingRate"] == "0.00000000"  # el venue manda un cero, no un vacio: ni se lee ni se escribe
+        assert (f[4], f[6], f[7]) == tuple(map(Decimal, (oi["openInterest"], prima["markPrice"], prima["indexPrice"])))
+        assert f[0] == datetime.fromtimestamp(prima["time"] / 1000, UTC) and oi["time"] < prima["time"]
+
+
+async def test_lo_que_bybit_lineal_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BL)
+    assert contratos == ["BTCUSDT-25DEC26", "BTCUSDT-26MAR27", "ETHUSDT-25DEC26", "ETHUSDT-26MAR27", "SOLUSDT-25DEC26"]
+    # semanales y mensuales fuera; los de junio y septiembre son trimestrales y esperan su turno
+    assert no_trimestrales("LinearFutures") == {f"{a}USDT-{f}" for a in d.ACTIVOS for f in ("01JAN27", "08JAN27", "29JAN27")} | {
+        "BTCUSDT-26FEB27", "ETHUSDT-26FEB27"}
+    assert sorted(filas) == ["BTCUSDT-25DEC26", "BTCUSDT-26MAR27", "ETHUSDT-25DEC26", "SOLUSDT-25DEC26"]
+    for s, f in filas.items():
+        x, = REAL["bybit"]["tickers"][s]["result"]["list"]
+        assert (f[4], f[5]) == (Decimal(x["openInterest"]), Decimal(x["openInterestValue"]))  # su propia cifra en USD
+
+
+async def test_lo_que_bybit_inverso_contesto_de_verdad():
+    contratos, filas = await una_vuelta_real(BV)
+    assert contratos == ["BTCUSDH27", "BTCUSDZ26", "ETHUSDH27", "ETHUSDZ26"] and no_trimestrales("InverseFutures") == set()
+    assert sorted(filas) == ["BTCUSDH27", "BTCUSDZ26", "ETHUSDZ26"]
+    for s, f in filas.items():
+        x, = REAL["bybit"]["tickers"][s]["result"]["list"]
+        assert (f[4].quantize(d.CENTIMO), f[5]) == (Decimal(x["openInterestValue"]), Decimal(x["openInterest"]))
+    assert filas["BTCUSDZ26"][4].quantize(d.CENTIMO) == Decimal("411.21")  # en monedas, la del venue
 
 
 # ------------------------------------------------------------------------------------------------ con base

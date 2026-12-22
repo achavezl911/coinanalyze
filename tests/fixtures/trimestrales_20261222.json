@@ -1,0 +1,184 @@
+{
+ "grabado": "2026-12-22T01:53Z",
+ "hora_ms": 1797904424950,
+ "fuente": "REST publico de fapi.binance.com y api.bybit.com, sin clave, grabado por el operador. Recortado a los campos que se leen y alguno que no; los valores, tal cual",
+ "nota": "Bybit dio la misma lista de instruments-info para linear que para inverse: va una vez por activo, la de linear",
+ "binance": {
+  "exchangeInfo": {
+   "timezone": "UTC",
+   "serverTime": 1797901262146,
+   "symbols": [
+    {"symbol": "BTCUSDT", "pair": "BTCUSDT", "contractType": "PERPETUAL", "deliveryDate": 4133404800000, "onboardDate": 1567965300000, "status": "TRADING", "baseAsset": "BTC", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "ETHUSDT", "pair": "ETHUSDT", "contractType": "PERPETUAL", "deliveryDate": 4133404800000, "onboardDate": 1574840700000, "status": "TRADING", "baseAsset": "ETH", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "SOLUSDT", "pair": "SOLUSDT", "contractType": "PERPETUAL", "deliveryDate": 4133404800000, "onboardDate": 1600066800000, "status": "TRADING", "baseAsset": "SOL", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "BTCUSDT_261225", "pair": "BTCUSDT", "contractType": "CURRENT_QUARTER", "deliveryDate": 1798185600000, "onboardDate": 1782460800000, "status": "TRADING", "baseAsset": "BTC", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "ETHUSDT_261225", "pair": "ETHUSDT", "contractType": "CURRENT_QUARTER", "deliveryDate": 1798185600000, "onboardDate": 1782460800000, "status": "TRADING", "baseAsset": "ETH", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "BTCUSDT_270326", "pair": "BTCUSDT", "contractType": "NEXT_QUARTER", "deliveryDate": 1806048000000, "onboardDate": 1790323200000, "status": "TRADING", "baseAsset": "BTC", "quoteAsset": "USDT", "marginAsset": "USDT"},
+    {"symbol": "ETHUSDT_270326", "pair": "ETHUSDT", "contractType": "NEXT_QUARTER", "deliveryDate": 1806048000000, "onboardDate": 1790323200000, "status": "TRADING", "baseAsset": "ETH", "quoteAsset": "USDT", "marginAsset": "USDT"}
+   ]
+  },
+  "openInterest": {
+   "BTCUSDT_261225": {"symbol": "BTCUSDT_261225", "openInterest": "646.106", "time": 1797904412388},
+   "BTCUSDT_270326": {"symbol": "BTCUSDT_270326", "openInterest": "519.837", "time": 1797904403356},
+   "ETHUSDT_261225": {"symbol": "ETHUSDT_261225", "openInterest": "9313.527", "time": 1797904410380},
+   "ETHUSDT_270326": {"symbol": "ETHUSDT_270326", "openInterest": "9661.557", "time": 1797904417445}
+  },
+  "premiumIndex": {
+   "BTCUSDT_261225": {"symbol": "BTCUSDT_261225", "markPrice": "45148.24335507", "indexPrice": "45124.88543478", "estimatedSettlePrice": "44903.24221208", "lastFundingRate": "0.00000000", "interestRate": "0.00000000", "nextFundingTime": 0, "time": 1797904421000},
+   "BTCUSDT_270326": {"symbol": "BTCUSDT_270326", "markPrice": "45497.25907971", "indexPrice": "45125.93282609", "estimatedSettlePrice": "44903.49161159", "lastFundingRate": "0.00000000", "interestRate": "0.00000000", "nextFundingTime": 0, "time": 1797904422003},
+   "ETHUSDT_261225": {"symbol": "ETHUSDT_261225", "markPrice": "1490.91765891", "indexPrice": "1490.14534884", "estimatedSettlePrice": "1481.14865452", "lastFundingRate": "0.00000000", "interestRate": "0.00000000", "nextFundingTime": 0, "time": 1797904422003},
+   "ETHUSDT_270326": {"symbol": "ETHUSDT_270326", "markPrice": "1500.37865891", "indexPrice": "1490.14534884", "estimatedSettlePrice": "1481.14865452", "lastFundingRate": "0.00000000", "interestRate": "0.00000000", "nextFundingTime": 0, "time": 1797904423000}
+  }
+ },
+ "bybit": {
+  "instruments": {
+   "BTC": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "BTCPERP", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDC", "settleCoin": "USDC", "launchTime": "1610604231000", "deliveryTime": "0"},
+      {"symbol": "BTCUSD", "contractType": "InversePerpetual", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USD", "settleCoin": "BTC", "launchTime": "1542211200000", "deliveryTime": "0"},
+      {"symbol": "BTCUSDH27", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USD", "settleCoin": "BTC", "launchTime": "1789113600000", "deliveryTime": "1806048000000"},
+      {"symbol": "BTCUSDM27", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USD", "settleCoin": "BTC", "launchTime": "1796976000000", "deliveryTime": "1813910400000"},
+      {"symbol": "BTCUSDT", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1584230400000", "deliveryTime": "0"},
+      {"symbol": "BTCUSDT-01JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796976000000", "deliveryTime": "1798790400000"},
+      {"symbol": "BTCUSDT-08JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1797580800000", "deliveryTime": "1799395200000"},
+      {"symbol": "BTCUSDT-24SEP27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1791532800000", "deliveryTime": "1821772800000"},
+      {"symbol": "BTCUSDT-25DEC26", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1767945600000", "deliveryTime": "1798185600000"},
+      {"symbol": "BTCUSDT-25JUN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1783670400000", "deliveryTime": "1813910400000"},
+      {"symbol": "BTCUSDT-26FEB27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796371200000", "deliveryTime": "1803628800000"},
+      {"symbol": "BTCUSDT-26MAR27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1775203200000", "deliveryTime": "1806048000000"},
+      {"symbol": "BTCUSDT-29JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1793952000000", "deliveryTime": "1801209600000"},
+      {"symbol": "BTCUSDZ26", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "BTC", "quoteCoin": "USD", "settleCoin": "BTC", "launchTime": "1781251200000", "deliveryTime": "1798185600000"}
+     ],
+     "nextPageCursor": ""
+    },
+    "time": 1797904390744
+   },
+   "ETH": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "ETHPERP", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDC", "settleCoin": "USDC", "launchTime": "1659657600000", "deliveryTime": "0"},
+      {"symbol": "ETHUSD", "contractType": "InversePerpetual", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USD", "settleCoin": "ETH", "launchTime": "1546300800000", "deliveryTime": "0"},
+      {"symbol": "ETHUSDH27", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USD", "settleCoin": "ETH", "launchTime": "1789113600000", "deliveryTime": "1806048000000"},
+      {"symbol": "ETHUSDM27", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USD", "settleCoin": "ETH", "launchTime": "1796976000000", "deliveryTime": "1813910400000"},
+      {"symbol": "ETHUSDT", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1615766400000", "deliveryTime": "0"},
+      {"symbol": "ETHUSDT-01JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796976000000", "deliveryTime": "1798790400000"},
+      {"symbol": "ETHUSDT-08JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1797580800000", "deliveryTime": "1799395200000"},
+      {"symbol": "ETHUSDT-24SEP27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1791532800000", "deliveryTime": "1821772800000"},
+      {"symbol": "ETHUSDT-25DEC26", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1767945600000", "deliveryTime": "1798185600000"},
+      {"symbol": "ETHUSDT-25JUN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1783670400000", "deliveryTime": "1813910400000"},
+      {"symbol": "ETHUSDT-26FEB27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796371200000", "deliveryTime": "1803628800000"},
+      {"symbol": "ETHUSDT-26MAR27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1775203200000", "deliveryTime": "1806048000000"},
+      {"symbol": "ETHUSDT-29JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1793952000000", "deliveryTime": "1801209600000"},
+      {"symbol": "ETHUSDZ26", "contractType": "InverseFutures", "status": "Trading", "baseCoin": "ETH", "quoteCoin": "USD", "settleCoin": "ETH", "launchTime": "1781251200000", "deliveryTime": "1798185600000"}
+     ],
+     "nextPageCursor": ""
+    },
+    "time": 1797904420258
+   },
+   "SOL": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "SOLPERP", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDC", "settleCoin": "USDC", "launchTime": "1659657600000", "deliveryTime": "0"},
+      {"symbol": "SOLUSD", "contractType": "InversePerpetual", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USD", "settleCoin": "SOL", "launchTime": "1712714400000", "deliveryTime": "0"},
+      {"symbol": "SOLUSDT", "contractType": "LinearPerpetual", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1634256000000", "deliveryTime": "0"},
+      {"symbol": "SOLUSDT-01JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796976000000", "deliveryTime": "1798790400000"},
+      {"symbol": "SOLUSDT-08JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1797580800000", "deliveryTime": "1799395200000"},
+      {"symbol": "SOLUSDT-25DEC26", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1793952000000", "deliveryTime": "1798185600000"},
+      {"symbol": "SOLUSDT-29JAN27", "contractType": "LinearFutures", "status": "Trading", "baseCoin": "SOL", "quoteCoin": "USDT", "settleCoin": "USDT", "launchTime": "1796371200000", "deliveryTime": "1801209600000"}
+     ],
+     "nextPageCursor": ""
+    },
+    "time": 1797904420859
+   }
+  },
+  "tickers": {
+   "BTCUSDH27": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "inverse",
+     "list": [
+      {"symbol": "BTCUSDH27", "lastPrice": "45424.50", "indexPrice": "45079.19", "markPrice": "45454.87", "openInterest": "29304716", "openInterestValue": "644.70", "singleOpenInterest": "14652358", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1806048000000"}
+     ]
+    },
+    "time": 1797904424488
+   },
+   "BTCUSDT-25DEC26": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "BTCUSDT-25DEC26", "lastPrice": "45153.30", "indexPrice": "45132.16", "markPrice": "45161.20", "openInterest": "311.534", "openInterestValue": "14069249.28", "singleOpenInterest": "155.767", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1798185600000"}
+     ]
+    },
+    "time": 1797904423334
+   },
+   "BTCUSDT-26MAR27": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "BTCUSDT-26MAR27", "lastPrice": "45066.5", "indexPrice": "45132.1", "markPrice": "45506.4", "openInterest": "181.918", "openInterestValue": "8278433.28", "singleOpenInterest": "90.959", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1806048000000"}
+     ]
+    },
+    "time": 1797904423564
+   },
+   "BTCUSDZ26": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "inverse",
+     "list": [
+      {"symbol": "BTCUSDZ26", "lastPrice": "45115.00", "indexPrice": "45079.19", "markPrice": "45110.90", "openInterest": "18550278", "openInterestValue": "411.21", "singleOpenInterest": "9275139", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1798185600000"}
+     ]
+    },
+    "time": 1797904424261
+   },
+   "ETHUSDT-25DEC26": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "ETHUSDT-25DEC26", "lastPrice": "1486.78", "indexPrice": "1490.40", "markPrice": "1491.11", "openInterest": "10200.52", "openInterestValue": "15210097.38", "singleOpenInterest": "5100.26", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1798185600000"}
+     ]
+    },
+    "time": 1797904423799
+   },
+   "ETHUSDZ26": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "inverse",
+     "list": [
+      {"symbol": "ETHUSDZ26", "lastPrice": "1488.05", "indexPrice": "1488.59", "markPrice": "1488.81", "openInterest": "8736106", "openInterestValue": "5867.84", "singleOpenInterest": "4368053", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1798185600000"}
+     ]
+    },
+    "time": 1797904424950
+   },
+   "SOLUSDT-25DEC26": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+     "category": "linear",
+     "list": [
+      {"symbol": "SOLUSDT-25DEC26", "lastPrice": "58.15", "indexPrice": "57.79", "markPrice": "57.80", "openInterest": "11391.42", "openInterestValue": "658424.08", "singleOpenInterest": "5695.71", "fundingRate": "", "nextFundingTime": "0", "deliveryTime": "1798185600000"}
+     ]
+    },
+    "time": 1797904424032
+   }
+  }
+ }
+}
