@@ -1159,7 +1159,7 @@
     "nombre": "size_usd",
     "obligatorio": false,
     "restricciones": [],
-    "tipo": "float | None"
+    "tipo": "float | str | None"
    },
    {
     "alias": "fee_bps_per_side",

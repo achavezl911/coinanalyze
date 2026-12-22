@@ -5201,12 +5201,14 @@ def hypothesis_evidence(
     ordered = list(layers)
     context_layer = layers.get(ordered[0]) if ordered else {}
     timing_layer = layers.get(ordered[-1]) if ordered else {}
-    spread = as_float(scalp.get("spread_bps"))
     plan = plan or {}
+    # El spread y los dos recorridos son los del mercado del plan; sin ellos (/api/desk/state), el spread del resumen.
+    spread = as_float((plan if "spread_bps" in plan else scalp).get("spread_bps"))
+    slippage = plan.get("slippage_bps")
     execution = execution_assessment(
         profile=str(profile.get("profile") or "intradia"),
         spread_bps=spread,
-        slippage_bps=as_float(plan.get("slippage_bps")),
+        slippage_bps=slippage if isinstance(slippage, dict) else as_float(slippage),
         fee_bps_per_side=as_float(plan.get("fee_bps_per_side")),
         order_type=plan.get("order_type"),
         size_usd=as_float(plan.get("size_usd")),
@@ -5236,10 +5238,8 @@ def hypothesis_evidence(
         "timing": (timing_layer or {}).get("bias"),
         "data_coverage_pct": scalp.get("evidence_coverage_pct"),
         "profile_coverage_pct": profile.get("coverage_pct"),
-        # Antes esto era una etiqueta binaria decidida por un umbral fijo de spread, y se
-        # publicaba con vocabulario intradia incluso sobre una tesis swing de varios dias.
-        # Ahora la ejecucion se evalua con el coste completo y, mientras no haya
-        # objetivo/stop/comision/tamano, queda explicitamente SIN EVALUAR.
+        # Se evalua con el coste completo, no con una etiqueta por umbral fijo de spread; mientras
+        # falte algo del plan o del libro, queda explicitamente SIN EVALUAR.
         "execution": execution,
         "spread_bps": spread,
         "evidence": buckets,
@@ -5456,9 +5456,9 @@ def execution_assessment(
         faltan.append("mercado")
     if spread_bps is None:
         faltan.append("spread de una foto fresca del mercado")
-    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada
-    # lado de ese mercado. Un slippage suelto (bps por lado) no lo prueba: vale solo de diagnostico.
-    patas = slippage_bps if isinstance(slippage_bps, dict) else {}
+    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado de
+    # ese mercado. Un slippage `declarado` (bps por lado) no lo prueba: vale solo de diagnostico.
+    patas = slippage_bps if isinstance(slippage_bps, dict) else {"declarado": slippage_bps}
     for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
         pata = patas.get(lado) or {}
         if (patas.get("exchange") != exchange or pata.get("size_usd") != size_usd or pata.get("slippage_bps") is None
@@ -5469,8 +5469,9 @@ def execution_assessment(
 
     # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
     # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
-    lados = ([(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
-             if isinstance(slippage_bps, dict) else [slippage_bps] * 2)
+    lados = [(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
+    if None in lados:  # el libro no da la cifra: se sirve la declarada, y sigue sin haber prueba ni veredicto
+        lados = [as_float(patas.get("declarado"))] * 2
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
@@ -5497,10 +5498,9 @@ def execution_assessment(
         peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
         status, verdict = "EVALUADO", peor
 
-    # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA. Se calcula despues de los bps a
-    # proposito: avisar sin romper significa que `status`, `verdict`, `risk_bps`,
-    # `target_bps` y las bandas salen EXACTAMENTE igual que antes de este cambio, y quien
-    # ya consume la ruta no se entera. Lo unico que pasa es que ahora hay tres campos mas.
+    # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA: se calcula despues de los bps a proposito.
+    # Avisa sin romper: `status`, `verdict`, `risk_bps`, `target_bps` y las bandas salen igual
+    # con el plan coherente o incoherente.
     plan_estado, plan_fallos, plan_aviso = coherencia_del_plan(side, entry, stop, target)
 
     aviso = None

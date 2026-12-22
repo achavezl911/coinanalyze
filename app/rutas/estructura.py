@@ -31,6 +31,7 @@ from app.rutas.comun import (
     validate_symbol,
     ventana_pedida,
 )
+from app.rutas.scalp import MERCADO_POR_OMISION, _slippage_para, _spread_para, tamano_pedido
 from app.scalp_logic import (
     HYPOTHESES,
     PROFILE_WINDOWS,
@@ -38,6 +39,7 @@ from app.scalp_logic import (
     compute_scalp_summary,
     delta_matrix,
     divergence_scan,
+    execution_cost,
     hypothesis_evidence,
     level_breakout,
     market_memory,
@@ -140,7 +142,7 @@ async def hypothesis(
     entry: float | None = None,
     target: float | None = None,
     stop: float | None = None,
-    size_usd: float | None = None,
+    size_usd: float | str | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     exchange: str | None = None,
@@ -151,8 +153,15 @@ async def hypothesis(
 
     `direction` y `setup` son independientes. `hypothesis` sigue aceptandose para los valores
     guardados de la version anterior y se traduce al par correspondiente.
+
+    El coste de `execution` es el de /api/scalp/execution-cost para el mismo plan: la misma foto del
+    mercado pedido (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) y los mismos recorridos. `slippage_bps`
+    lo escribe quien llama: es un diagnostico, entra en la cifra solo si el libro no da la suya y nunca
+    da veredicto. Si falta `entry`, aqui falta la entrada: no se toma el precio de futuros por ella.
     """
     selected = validate_symbol(symbol)
+    size_usd = tamano_pedido(size_usd)
+    exchange = exchange or MERCADO_POR_OMISION
     if hypothesis is not None and hypothesis not in HYPOTHESES:
         raise HTTPException(
             status_code=422, detail=f"hipotesis debe ser una de: {', '.join(HYPOTHESES)}"
@@ -179,6 +188,8 @@ async def hypothesis(
         barriers = await price_barriers(conn, selected)
         structure = await structure_detail(conn, selected, as_of)
         observ_bundle = await setup_confirmation_bundle(conn, selected, profile)
+        # Sin tamaño se recorre 1 USD solo para leer los mejores precios: ese recorrido no entra en la cuenta.
+        libro = await execution_cost(conn, selected, [1.0 if size_usd is None else size_usd])
     view = profile_view(trend, matrix, profile)
     scalp = compute_scalp_summary(ctx)
     return {
@@ -204,7 +215,8 @@ async def hypothesis(
                 "fee_bps_per_side": fee_bps_per_side,
                 "order_type": order_type,
                 "exchange": exchange,
-                "slippage_bps": slippage_bps,
+                "spread_bps": _spread_para(libro, exchange),
+                "slippage_bps": {**_slippage_para(libro, size_usd, exchange), "declarado": slippage_bps},
                 "funding_bps": funding_bps,
             },
         ),
