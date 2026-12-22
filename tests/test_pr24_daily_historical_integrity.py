@@ -105,11 +105,13 @@ async def test_verdict_api_defaults_to_current_logic_cohort(monkeypatch: pytest.
     conn = CaptureConnection()
     monkeypatch.setattr(api.app.state, "pool", PoolContext(conn), raising=False)
     result = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 25)
-    assert "logic_version=$2" in conn.query
+    # L26-V: sin parametro, la version en vigor y, mientras no llegue a lo pedido, la anterior.
+    assert "logic_version=ANY($2::text[])" in conn.query
+    assert "ORDER BY array_position($2::text[],logic_version),session_date DESC LIMIT $3" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
     assert "OFFSET" not in conn.query
-    assert conn.args == (SYMBOL, DAILY_VERDICT_LOGIC_VERSION, 25, 1)
+    assert conn.args == (SYMBOL, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v4"], 25, 1)
     assert result["logic_version"] == "daily-verdict-v5"
 
 
@@ -120,16 +122,16 @@ async def test_verdict_api_explicit_version_is_exactly_one_cohort(
     conn = CaptureConnection()
     monkeypatch.setattr(api.app.state, "pool", PoolContext(conn), raising=False)
     result = await rutas_estructura.verdicts(SimpleNamespace(app=api.app), SYMBOL, 25, "daily-verdict-v2")
-    assert conn.args == (SYMBOL, "daily-verdict-v2", 25, 1)
+    assert conn.args == (SYMBOL, ["daily-verdict-v2"], 25, 1)
     assert result["logic_version"] == "daily-verdict-v2"
 
 
 @pytest.mark.asyncio
-async def test_ai_verdict_history_uses_only_current_cohort_and_outcomes() -> None:
+async def test_ai_verdict_history_uses_current_then_previous_cohort_and_outcomes() -> None:
     conn = CaptureConnection()
     result = await verdict_history(conn, SYMBOL, 90)
-    assert conn.args == (SYMBOL, 90, DAILY_VERDICT_LOGIC_VERSION, 1)
-    assert "logic_version=$3" in conn.query
+    assert conn.args == (SYMBOL, 90, [DAILY_VERDICT_LOGIC_VERSION, "daily-verdict-v4"], 1)
+    assert "logic_version=ANY($3::text[])" in conn.query
     assert "daily_verdict_outcome" in conn.query
     assert "daily_session_agg" not in conn.query
     assert result["logic_version"] == "daily-verdict-v5"

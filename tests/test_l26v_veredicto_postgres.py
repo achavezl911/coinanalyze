@@ -8,6 +8,7 @@ Todo va en una transaccion sobre `public` que se deshace al salir.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import types
 import uuid
@@ -15,12 +16,15 @@ from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
 
 from app import daily_agg as d
+from app.ai_context import verdict_history
 from app.metrics import REGIME_LOGIC_VERSION
+from app.rutas import estructura as rutas_estructura
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_SQL = (ROOT / "sql/schema.sql").read_text(encoding="utf-8")
@@ -42,6 +46,8 @@ async def conn():
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
     c = await asyncpg.connect(dsn)  # la base ya trae el esquema (conftest)
+    if await c.fetchval("SELECT to_regclass('public.daily_verdict_outcome')") is None:
+        await c.execute(SCHEMA_SQL)  # las pruebas de la bajada de PR 24 la borran de `public` y no la reponen
     t = c.transaction()
     await t.start()
     try:
@@ -238,7 +244,7 @@ async def test_sin_cierre_firme_o_sin_referencia_no_hay_resultado(conn, version)
 def test_la_version_en_vigor_esta_entre_las_que_registran_resultado():
     """Subir la version sin sumarla a la lista dejaria sus resultados sin escribir para siempre."""
     assert d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS == (V4, V5)
-    assert d.DAILY_VERDICT_LOGIC_VERSION in d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS
+    assert set(d.versiones_de_veredicto()) <= set(d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS)
 
 
 # --- la base: la lista y la pareja -------------------------------------------------------
@@ -405,3 +411,112 @@ async def test_volver_al_codigo_de_main_sobre_la_base_nueva(conn, monkeypatch, f
                              " WHERE symbol=$1 AND session_date>=$2 ORDER BY session_date", BTC, a)
     assert [tuple(f) for f in filas] == [(dia, v, REGIME_LOGIC_VERSION) for dia, v in zip(
         (a, b, c_, e, f_), (V5, V5, V4, V4, V5), strict=True)]
+
+
+# --- lo que se sirve el dia despues -------------------------------------------------------
+
+BASE = date(2026, 11, 1)  # la primera sesion con v5 de estas pruebas; las v4 acaban el dia antes
+
+
+async def _siembra(c, nuevas: int, viejas: int = 40) -> None:
+    for n in range(viejas):
+        await _veredicto(c, BTC, BASE - (n + 1) * DIA, V4)
+    for n in range(nuevas):
+        await _veredicto(c, BTC, BASE + n * DIA, V5)
+
+
+async def _api(c, limite: int = 90, version: str | None = None) -> dict:
+    peticion = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(pool=_Pool(c))))
+    return await rutas_estructura.verdicts(peticion, BTC, limite, version)
+
+
+def _fechas_y_reglas(filas: list[dict]) -> list[tuple]:
+    # El sobre de la IA manda la fecha como texto; la ruta, como fecha.
+    return [(date.fromisoformat(str(f["session_date"])), f["logic_version"]) for f in filas]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limite", [90, 20, 1])
+@pytest.mark.parametrize("nuevas", [0, 1, 5, 40])
+async def test_sin_parametro_v5_y_detras_v4_hasta_completar_lo_pedido(conn, nuevas, limite):
+    await _siembra(conn, nuevas)
+    de_v5 = min(nuevas, limite)
+    de_v4 = min(40, limite - de_v5)
+    esperadas = [(BASE + n * DIA, V5) for n in range(nuevas - 1, nuevas - 1 - de_v5, -1)] + [
+        (BASE - n * DIA, V4) for n in range(1, de_v4 + 1)]
+    r = await _api(conn, limite)
+    assert _fechas_y_reglas(r["rows"]) == esperadas
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V5, {V5: de_v5, V4: de_v4})
+    assert r["coverage"]["served_window"]["observed_buckets"] == len(esperadas) == de_v5 + de_v4 > 0
+    assert V5 in r["note"] and V4 in r["note"]
+    sobre = await verdict_history(conn, BTC, limite)
+    assert _fechas_y_reglas(sobre["series"]) == esperadas[::-1]
+    assert (sobre["available"], sobre["sessions"]) == (True, len(esperadas))
+    assert (sobre["logic_version"], sobre["sessions_by_logic_version"]) == (V5, {V5: de_v5, V4: de_v4})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("nuevas", [0, 1, 5, 40])
+async def test_con_el_parametro_una_sola_version(conn, nuevas):
+    await _siembra(conn, nuevas)
+    r = await _api(conn, 90, V5)
+    assert _fechas_y_reglas(r["rows"]) == [(BASE + n * DIA, V5) for n in range(nuevas - 1, -1, -1)]
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V5, {V5: nuevas})
+    assert ("0 filas" in r["note"]) is (nuevas == 0)  # vacia, pero con su motivo
+    r = await _api(conn, 90, V4)
+    assert _fechas_y_reglas(r["rows"]) == [(BASE - n * DIA, V4) for n in range(1, 41)]
+    assert (r["logic_version"], r["sessions_by_logic_version"]) == (V4, {V4: 40})
+    assert V5 not in r["note"] and r["note"].endswith("un target no medido deja el retorno null.")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("limite", "de_v4"), [(4, 0), (5, 0), (6, 1)])
+async def test_borde_la_anterior_entra_cuando_falta_una_y_no_antes(conn, limite, de_v4):
+    await _siembra(conn, 5)
+    assert (await _api(conn, limite))["sessions_by_logic_version"] == {V5: min(limite, 5), V4: de_v4}
+    assert (await verdict_history(conn, BTC, limite))["sessions_by_logic_version"] == {V5: min(limite, 5), V4: de_v4}
+
+
+@pytest.mark.asyncio
+async def test_sin_ninguna_de_las_dos_la_respuesta_dice_por_que(conn):
+    """Ausente: ni v5 ni v4. Una v3 guardada no se cuela, y cero filas no son una ventana de cero sesiones."""
+    await _veredicto(conn, BTC, BASE, "daily-verdict-v3")
+    r = await _api(conn)
+    assert (r["rows"], r["coverage"], r["sessions_by_logic_version"]) == (
+        [], {"served_window": None}, {V5: 0, V4: 0})
+    assert f"0 filas: {BTC} no tiene ningun veredicto guardado de {V5} ni de {V4}." in r["note"]
+    sobre = await verdict_history(conn, BTC)
+    assert (sobre["available"], sobre["sessions"], sobre["series"]) == (False, 0, [])
+
+
+@pytest.mark.asyncio
+async def test_fuera_de_orden_una_v4_posterior_a_las_v5(conn):
+    """Un dia de vuelta atras deja una v4 despues de las v5: manda la version y las filas salen por fecha."""
+    await _siembra(conn, 3, viejas=0)
+    await _veredicto(conn, BTC, BASE + 3 * DIA, V4)
+    assert _fechas_y_reglas((await _api(conn, 4))["rows"]) == [
+        (BASE + 3 * DIA, V4), (BASE + 2 * DIA, V5), (BASE + DIA, V5), (BASE, V5)]
+    assert (await _api(conn, 3))["sessions_by_logic_version"] == {V5: 3, V4: 0}
+    assert (await verdict_history(conn, BTC, 3))["sessions_by_logic_version"] == {V5: 3, V4: 0}
+
+
+@pytest.mark.asyncio
+async def test_cada_retorno_va_en_la_fila_de_su_veredicto(conn):
+    """La v4 con su resultado y la v5 pendiente: null, nunca 0. Y la sesion que falta entre las dos se ve."""
+    await _veredicto(conn, BTC, BASE - 2 * DIA, V4)
+    await _veredicto(conn, BTC, BASE, V5)
+    await _sesion(conn, BTC, BASE + 5 * DIA, 107)
+    assert await d.materialize_daily_verdict_outcomes(conn) == 1
+    r = await _api(conn)
+    assert [(f["logic_version"], f["fwd_return_7s_pct"], f["fwd_return_14s_pct"]) for f in r["rows"]] == [
+        (V5, None, None), (V4, pytest.approx(7), None)]
+    ventana = r["coverage"]["served_window"]
+    assert (ventana["expected_buckets"], ventana["observed_buckets"], ventana["complete"]) == (3, 2, False)
+
+
+def test_la_unica_clave_nueva_es_el_recuento_por_version():
+    """Las claves de siempre siguen, en su orden; el operador admite una nueva."""
+    fuente = (ROOT / "app/rutas/estructura.py").read_text(encoding="utf-8")
+    cuerpo = fuente[fuente.index("async def verdicts("):fuente.index('@router.get("/api/structure")')]
+    claves = re.findall(r'^        "(\w+)": ', cuerpo[cuerpo.rindex("    return {"):], flags=re.M)
+    assert claves == ["symbol", "logic_version", "sessions_by_logic_version", "rows", "coverage", "note"]

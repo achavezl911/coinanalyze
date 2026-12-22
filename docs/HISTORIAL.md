@@ -79,8 +79,9 @@ Dashboard interno de microestructura y scalping para BTC, ETH y SOL. Incluye API
   creación y `updated_at` registra prospectivamente cada refresh, sin reinterpretar legacy.
 - `/api/daily` expone `mutable_current_projection`; `through_session_date` sólo limita por
   fecha la proyección actual y `as_of` falla explícitamente porque no existe replay PIT.
-- `/api/verdicts` devuelve un solo cohort de `logic_version` (v4 por defecto hasta el 2026-12-22; desde
-  entonces rige `daily-verdict-v5`, al final de este apartado). Los retornos +7
+- `/api/verdicts?logic_version=…` devuelve un solo cohort. Hasta el 2026-12-22 también sin el parámetro (v4);
+  desde entonces, sin él van las sesiones de la versión en vigor y, mientras sean menos que `limit`, detrás las de la
+  anterior: cada fila con su `logic_version` y `sessions_by_logic_version` con cuántas hay de cada una. Los retornos +7
   y +14 usan `daily_verdict_outcome` en la fecha calendario exacta; un target ausente queda
   `null` y la evidencia materializada no cambia con recomputes posteriores.
 - Las sumas diarias de liquidaciones sólo se publican cuando el heartbeat `ok` de ingest

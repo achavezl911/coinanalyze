@@ -4152,7 +4152,7 @@
    },
    {
     "alias": "logic_version",
-    "defecto": "daily-verdict-v4",
+    "defecto": null,
     "en": "query",
     "nombre": "logic_version",
     "obligatorio": false,
@@ -4160,7 +4160,7 @@
      "MaxLen(max_length=80)",
      "MinLen(min_length=1)"
     ],
-    "tipo": "str"
+    "tipo": "str | None"
    }
   ],
   "retorno": "dict[str, Any]"

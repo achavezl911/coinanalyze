@@ -50,16 +50,22 @@ adivinar. **Candidata a familia 1 con defecto declarado.**
 
 **PROMESA 1 · el veredicto es INMUTABLE desde su primera emision.**
 En la foto: `note = "snapshot = primera emision inmutabl…"` y `logic_version =
-"daily-verdict-v4"`. Contesta **P1.8** —*"¿el veredicto tiene fecha o es perpetuo?"*— y
+"daily-verdict-v4"` (la version en vigor entonces; desde el 2026-12-22 es `daily-verdict-v5`). Contesta **P1.8** —*"¿el veredicto tiene fecha o es perpetuo?"*— y
 **P5.4** —*"¿esto se midio antes o despues de conocer el resultado?"*—: un veredicto que se
 congela al emitirse no se puede reescribir cuando se sabe como acabo.
 
 **PROMESA 2 · la version de la logica es un PARAMETRO, no un adorno.**
-`logic_version` se puede pedir (`app/api.py:1826`, con su defecto
-`DAILY_VERDICT_LOGIC_VERSION`). O sea que se puede preguntar por lo que decia la version
+`logic_version` se puede pedir (`verdicts` en `app/rutas/estructura.py`) y entonces va esa
+sola. O sea que se puede preguntar por lo que decia la version
 anterior **sin** que la nueva reescriba la historia. Es exactamente lo que faltaba en el
 defecto de **P5.5** que la bateria ya midio: *"dos etiquetas de version ocupaban DIAS
 DISTINTOS"*.
+
+**PROMESA 2b · sin el parametro no hay pagina vacia ni reglas mezcladas sin decirlo.** Van las sesiones de la
+version en vigor (`DAILY_VERDICT_LOGIC_VERSION`) y, mientras sean menos que `limit`, detras las de la anterior
+(`DAILY_VERDICT_LOGIC_VERSION_ANTERIOR`). Cada fila lleva su `logic_version` y
+`sessions_by_logic_version` dice cuantas hay de cada una. La ruta no calcula ninguna tasa; `coverage` cuenta
+fechas de sesion con veredicto, sea de la regla que sea. Con 0 filas, `note` dice por que.
 
 **PROMESA 3 · declara su cobertura.** `coverage = {served_window}` al lado de
 `rows = [20]`: la ventana servida no se deduce del numero de filas.
