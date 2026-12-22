@@ -46475,9 +46475,9 @@
           "menciones": [
             "harness/checks/K02-cobertura-hueco.sh:80",
             "harness/checks/K31-cubos.py:40",
-            "harness/checks/K88-control.bash:362",
-            "harness/checks/K88-control.bash:454",
-            "harness/checks/K88-control.bash:496"
+            "harness/checks/K88-control.bash:378",
+            "harness/checks/K88-control.bash:470",
+            "harness/checks/K88-control.bash:512"
           ]
         },
         "tests": {
@@ -47003,8 +47003,8 @@
           "menciones": [
             "harness/checks/K02-cobertura-hueco.sh:56",
             "harness/checks/K31-cubos.py:40",
-            "harness/checks/K88-control.bash:454",
-            "harness/checks/K88-control.bash:496"
+            "harness/checks/K88-control.bash:470",
+            "harness/checks/K88-control.bash:512"
           ]
         },
         "tests": {
@@ -59056,9 +59056,9 @@
           "llamadas": [],
           "menciones": [
             "harness/checks/K44-control.bash:863",
-            "harness/checks/K88-control.bash:173",
-            "harness/checks/K88-control.bash:174",
-            "harness/checks/K88-control.bash:495"
+            "harness/checks/K88-control.bash:175",
+            "harness/checks/K88-control.bash:176",
+            "harness/checks/K88-control.bash:511"
           ]
         },
         "tests": {
@@ -59431,7 +59431,7 @@
           "menciones": [
             "harness/checks/K24-replay-del-contexto.sh:19",
             "harness/checks/K31-cubos.py:150",
-            "harness/checks/K88-control.bash:496"
+            "harness/checks/K88-control.bash:512"
           ]
         },
         "herramientas": {
@@ -61440,9 +61440,9 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K88-control.bash:175",
-            "harness/checks/K88-control.bash:473",
-            "harness/checks/K88-control.bash:494"
+            "harness/checks/K88-control.bash:177",
+            "harness/checks/K88-control.bash:489",
+            "harness/checks/K88-control.bash:510"
           ]
         }
       },
