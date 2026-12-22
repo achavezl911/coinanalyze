@@ -386,8 +386,8 @@ Rutas que ESCRIBEN en `entrada_resultado`: `/api/entradas`, `/api/mesa/entradas`
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:659`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:680`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:730`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:751`
 
 **Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
 
@@ -527,8 +527,8 @@ La escriben:
 
 La escriben:
 
-- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:670`
-- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:683`
+- `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:741`
+- `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:754`
 
 **Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
 

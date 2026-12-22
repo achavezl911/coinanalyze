@@ -140,12 +140,12 @@ Llamadas directas del handler:
 - `app.entradas.reglamento.version` — `app/entradas/reglamento.py:405`
 - `app.entradas.reglamento.version_activa` — `app/entradas/reglamento.py:400`
 - `app.entradas.reglamento.versiones_en_curso` — `app/entradas/reglamento.py:395`
-- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:504`
-- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:489`
+- `app.entradas.resolutor._cero` — `app/entradas/resolutor.py:505`
+- `app.entradas.resolutor._cobros` — `app/entradas/resolutor.py:490`
 - `app.entradas.resolutor._minuto` — `app/entradas/resolutor.py:187`
 - `app.entradas.resolutor._pata` — `app/entradas/resolutor.py:217`
 - `app.entradas.resolutor._t` — `app/entradas/resolutor.py:175`
-- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:482`
+- `app.entradas.resolutor._t23` — `app/entradas/resolutor.py:483`
 - `app.entradas.resolutor.cobros_funding` — `app/entradas/resolutor.py:207`
 - `app.entradas.resolutor.entrada_t` — `app/entradas/resolutor.py:196`
 - `app.entradas.resolutor.foto_de` — `app/entradas/resolutor.py:191`
