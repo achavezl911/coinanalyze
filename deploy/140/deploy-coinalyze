@@ -157,9 +157,10 @@ corre(){
 }
 
 # CORRIAN: las que corren antes de que esta orden pare o reinicie nada. La que systemd no supo decir entra tambien, y rc 1.
+# La heredada que ya corre deja de ser PENDIENTE: es una mas.
 CORRIAN=()
 mide_vivas(){
-  local u q rc=0 units=() opt=()
+  local u q rc=0 units=() opt=() sanas=" " antes=("${PENDIENTES[@]}")
   CORRIAN=()
   lee_lista units deploy_units || return 1
   lee_lista opt installed_units "${OPTIONAL_START[@]}" || return 1
@@ -167,8 +168,46 @@ mide_vivas(){
     q=0; corre "$u" || q=$?
     [ "$q" != 2 ] || { log "systemd no dice si $u corre"; rc=1; }
     [ "$q" = 1 ] || CORRIAN+=("$u")
+    [ "$q" != 0 ] || [[ "$SYSTEMD_DICE" == activating* ]] || sanas+="$u "
   done
+  PENDIENTES=()
+  for u in "${antes[@]}"; do case "$sanas" in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac; done
   return "$rc"
+}
+
+# PENDIENTES (L24-R3): lo que la orden anterior dejo sin correr. No hay otra lista que su desenlace: lo que ahi se manda arrancar a
+# mano es lo que la siguiente orden arranca al empezar y otra vez con cada release que pone. Van aparte de las suyas: que sigan sin
+# arrancar no niega ni deshace una orden, pero su desenlace las vuelve a nombrar, y asi hasta que corran.
+PENDIENTES=()
+lee_pendientes(){
+  local dice u nombres re='systemctl (start|restart|status) coinalyze-(\{[a-z0-9.,-]+\}|[a-z0-9.-]+)'
+  PENDIENTES=()
+  lee_desenlace
+  dice="$DESENLACE"
+  while [[ "$dice" =~ $re ]]; do
+    dice="${dice#*"${BASH_REMATCH[0]}"}"
+    IFS=, read -r -a nombres <<< "${BASH_REMATCH[2]//[\{\}]/}"
+    for u in "${nombres[@]}"; do
+      u="coinalyze-${u%.service}"
+      case " ${PENDIENTES[*]} " in *" $u "*) ;; *) ! instalada "$u" || PENDIENTES+=("$u") ;; esac
+    done
+  done
+}
+
+# arranca_pendientes [release]: la que ya corre se deja; con <release>, el candidato del que se vuelve, salvo que corra de ese.
+arranca_pendientes(){
+  local u q
+  for u in "${PENDIENTES[@]}"; do
+    instalada "$u" || continue
+    q=0; unidad_esta is-active "$u" || q=$?
+    if [ "$q" = 0 ] && { [ -z "${1:-}" ] || [ "$(running_release "$u")" != "$1" ]; }; then continue; fi
+    if systemctl restart "$u"; then
+      arrancadas "$u"
+      log "$u arrancada: una orden anterior la dejo parada"
+    else
+      log "WARNING: $u sigue sin arrancar: una orden anterior la dejo parada"
+    fi
+  done
 }
 
 instalada(){ [ -f "$UNIT_DIR/$1" ] || [ -f "$UNIT_DIR/$1.service" ]; }
@@ -203,7 +242,7 @@ arrancadas(){
 }
 
 # quedan_paradas [enteras]: PARADAS dice cuales no corren al acabar, de las que corrian (en el camino parcial, de las que se
-# reinician) y de las que esta orden arranco,
+# reinician), de las que esta orden arranco y de las PENDIENTES,
 # y la orden que las arranca; vacio si ninguna. Una que cae y systemd vuelve a arrancar una y otra vez no corre. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «enteras», las unidades instaladas
 # son las del release que se queda: la que no esta es que el no la tiene.
 PARADAS=""
@@ -211,7 +250,7 @@ quedan_paradas(){
   local u q n i vistas=" " no=() nose=() bucle=() lista=("${CORRIAN[@]}") mudo=0
   local -A ahora=()
   [ "$DEPLOY_PARTIAL" != 1 ] || lista=("${DEPLOY_RESTARTED[@]}")
-  lista+=("${REINICIADAS[@]}")
+  lista+=("${REINICIADAS[@]}" "${PENDIENTES[@]}")
   PARADAS=""
   for ((i = 0; i < ASIENTO && EPOCHSECONDS - ULTIMO_ARRANQUE < ASIENTO; i++)); do sleep 1 || true; done
   [ "${#lista[@]}" = 0 ] || cuenta_reinicios ahora "${lista[@]}" || mudo=1
@@ -327,7 +366,7 @@ result_en_sitio(){ printf '%s\n' "$LLANO" 1<> "$RESULT" && { truncate -s 4096 "$
 RESULT_MIO=0
 open_result(){
   local dice="la orden no ha acabado; si ya no corre, murio a mitad" u vivas=()
-  for u in "${CORRIAN[@]}" "${DEPLOY_RESTARTED[@]}" "${REINICIADAS[@]}"; do
+  for u in "${CORRIAN[@]}" "${DEPLOY_RESTARTED[@]}" "${REINICIADAS[@]}" "${PENDIENTES[@]}"; do
     case " ${vivas[*]} " in *" $u "*) ;; *) vivas+=("$u") ;; esac
   done
   if [ "${#vivas[@]}" -gt 0 ]; then a_mano "${vivas[@]}"; dice+=" y lo que corria puede estar PARADO: $A_MANO"; fi
@@ -542,6 +581,7 @@ deploy_units(){
   for u in "${PARTOF_API[@]}"; do
     [ -f "$UNIT_DIR/$u.service" ] || continue
     if [ "${1:-}" = start ]; then
+      case " ${PENDIENTES[*]} " in *" $u "*) continue ;; esac  # arranca_pendientes
       est=0
       case " ${DEPLOY_VUELVE[*]} " in *" $u "*) ;; *) unidad_esta is-enabled --quiet "$u" || est=$? ;; esac
       [ "$est" != 2 ] || { log "no se sabe si $u esta habilitada: no se arranca"; rc=1; }
@@ -876,7 +916,7 @@ units_undo(){
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
   # Con todos los ficheros en su sitio y antes de vaciar la lista: un corte aqui lo repite.
   if [ "${#arranca[@]}" -gt 0 ]; then
-    { systemctl daemon-reload && systemctl start "${arranca[@]}" && arrancadas "${arranca[@]%.service}"; } || units_avisa "no se pudieron arrancar, y corrian; a mano: systemctl start ${arranca[*]}"
+    { systemctl daemon-reload && systemctl start "${arranca[@]}" && arrancadas "${arranca[@]%.service}"; } || { a_mano "${arranca[@]%.service}"; units_avisa "no se pudieron arrancar, y corrian; a mano: $A_MANO"; }
   fi
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
   : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
@@ -989,6 +1029,7 @@ restore_units(){
            [ "$q" != 0 ] || hab=-habilitada
            q=0; units_corre "$dst" || q=$?
            [ "$q" != 2 ] || { units_fail "systemd no dice si $dst corre: no se retira"; return 1; }
+           case " ${PENDIENTES[*]} " in *" ${dst%.service} "*) q=0 ;; esac  # corria, y una orden la dejo parada
            [ "$q" != 0 ] || hab+=-activa ;;
       esac
       units_save "$dst" "retirada$hab" || return 1
@@ -1221,6 +1262,7 @@ undo_transition(){
   elif [ "$DEPLOY_SERVICES_QUIESCED" = 1 ]; then
     start_services || rc=1
   fi
+  arranca_pendientes "$DEPLOY_CANDIDATE"
   [ "$rc" = 0 ] || UNDO_AVISO="${START_DUDA:-systemctl fallo al arrancar: puede haber unidades paradas o en $DEPLOY_CANDIDATE}"
   [ -z "$UNDO_AVISO" ] || log "WARNING: $UNDO_AVISO"
   [ -z "$UNITS_AVISO" ] || UNDO_AVISO="${UNDO_AVISO:+$UNDO_AVISO; }$UNITS_AVISO"
@@ -1323,7 +1365,7 @@ recover_interrupted(){
   sordo_a_senales
   if [ ! -f "$TRANS" ]; then units_undo; return; fi
   # Todo lo que hay que saber de ella, antes de tocar nada: a medias de leer se volveria a medias.
-  local origen camino corrian conmuta conf=0 rc=0
+  local origen camino corrian conmuta="" conf=0 rc=0
   DEPLOY_CANDIDATE="$(trans candidato)" && DEPLOY_PREV="$(trans anterior)" && origen="$(trans origen)" && camino="$(trans camino)" \
     && trans estado > /dev/null || { transicion_rota; return 4; }
   corrian="$(trans corrian)" || rc=$?
@@ -1331,6 +1373,11 @@ recover_interrupted(){
   [ "$rc" -le 1 ] || { no_se_sigue "no se pudo leer $TRANS"; return 4; }
   read -r -a CORRIAN <<< "$corrian"
   [ "${#CORRIAN[@]}" -gt 0 ] || CORRIAN=("${SERVICES[@]}")
+  read -r -a DEPLOY_RESTARTED <<< "$conmuta"
+  # El «en curso» de esa orden nombra tambien las que corrian al empezarla: esas no son heredadas.
+  local u heredadas=("${PENDIENTES[@]}")
+  PENDIENTES=()
+  for u in "${heredadas[@]}"; do case " ${CORRIAN[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac; done
   case "$camino" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 DEPLOY_FULL=1 ;; esac
   transition_confirmed || conf=$?
   # Con current fuera del candidato no llego a confirmarse, se haya podido leer lo demas o no.
@@ -1351,7 +1398,6 @@ recover_interrupted(){
   log "la orden anterior ($origen, a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
   if [ "$rc" = 0 ]; then
     DEPLOY_SWITCHED=1
-    read -r -a DEPLOY_RESTARTED <<< "$conmuta"
   elif [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ]; then
     DEPLOY_SWITCHED=1 DEPLOY_PARTIAL=0  # la linea se perdio en el corte: no se sabe cuales reinicio, y van todas
   fi
@@ -1368,20 +1414,34 @@ recover_interrupted(){
   judge_recovery "$motivo" || return 3
 }
 
-# Antes de decidir nada en deploy y rollback. RECOVERED: vacio si no habia nada que cerrar; si no, el rc de arriba.
+# Antes de decidir nada en deploy y rollback: lo que la orden anterior dejo a medias, y lo que dejo parado. RECOVERED: vacio si no
+# habia nada que cerrar; si no, el rc de arriba.
 RECOVERED=""
 close_interrupted(){
-  [ -e "$TRANS" ] || [ -e "$UNITS_WIP" ] || return 0
-  RECOVERED=0
-  ( recover_interrupted ) || RECOVERED=$?
-  case "$RECOVERED" in
-    0|3) return 0 ;;
-    *) if [ "$RECOVERED" != 4 ]; then  # lo que se lee es de otra orden
-         sordo_a_senales
-         no_se_sigue "la orden anterior quedo a medias y no se pudo deshacer (rc=$RECOVERED)" || true
-       fi
-       die "la orden anterior quedo a medias y no se pudo deshacer; nada nuevo se toca (ver $LOG)" 11 ;;
-  esac
+  local cand="" prev=""
+  lee_pendientes
+  if [ -e "$TRANS" ] || [ -e "$UNITS_WIP" ]; then
+    RECOVERED=0
+    ( recover_interrupted ) || RECOVERED=$?
+    lee_pendientes
+    case "$RECOVERED" in
+      0|3) ;;
+      *) if [ "$RECOVERED" != 4 ]; then  # lo que se lee es de otra orden
+           sordo_a_senales
+           no_se_sigue "la orden anterior quedo a medias y no se pudo deshacer (rc=$RECOVERED)" || true
+         fi
+         die "la orden anterior quedo a medias y no se pudo deshacer; nada nuevo se toca (ver $LOG)" 11 ;;
+    esac
+  fi
+  arranca_pendientes
+  # En curso y sin transicion: murio ya de vuelta en el release anterior, mientras se juzgaba.
+  if [[ "$DESENLACE" == *'"resultado": "en-curso"'* ]]; then
+    [[ ! "$DESENLACE" =~ \"candidato\":\ \"([^\"]+)\" ]] || cand="${BASH_REMATCH[1]}"
+    [[ ! "$DESENLACE" =~ \"anterior\":\ \"([^\"]+)\" ]] || prev="${BASH_REMATCH[1]}"
+    quedan_paradas enteras || true
+    write_result "${cand:-desconocido}" "${prev:-none}" critico \
+      "${PARADAS:+$PARADAS; }interrumpido: la orden murio de vuelta en el release anterior y sin juzgarlo"
+  fi
 }
 
 # Roll back to a known release. Return non-zero when the rollback target does
@@ -1406,6 +1466,7 @@ do_rollback_to(){
   ROLLBACK_FAIL="rollback: systemctl no pudo reiniciar los servicios sobre $target"
   restart_services || return 1
   units_start || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
+  arranca_pendientes
 
   ROLLBACK_FAIL="rollback target $target failed smoke"
   if smoke; then
@@ -1608,13 +1669,14 @@ cmd_deploy(){
     DEPLOY_RESTARTED=("${PLAN[@]}")
     install_units "$rel" plan
     DEPLOY_RESTARTED=("${PLAN[@]}")
-    mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}" "${UNITS_VUELTAS[@]}"))
+    mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}" "${UNITS_VUELTAS[@]}" "${PENDIENTES[@]}"))
     { mark_switch "${PLAN[@]}" && open_result "$commit" "$prev"; } || die "no se pudo escribir $TRANS o $RESULT" 12
     switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
     restart_units "${PLAN[@]}"
     units_start || die "unidades: $UNITS_FAIL" 18
+    arranca_pendientes
     log "restarted: ${PLAN[*]}; kept running: ${kept[*]:-none} (no schema change; reasons above)"
   else
     # Quiesce application DB clients BEFORE DDL. Arm the service-recovery
@@ -1641,6 +1703,7 @@ cmd_deploy(){
     # Si no arrancan, puede ser la que vuelve, que va con ellas: units_start la nombra (rc 18). Si no es esa, rc 1.
     start_services || { units_start || die "unidades: $UNITS_FAIL" 18; exit 1; }
     units_start || die "unidades: $UNITS_FAIL" 18
+    arranca_pendientes
     DEPLOY_SERVICES_QUIESCED=0
     log "restarted: ${REINICIADAS[*]} (full path: stop all, schema, start)"
   fi
