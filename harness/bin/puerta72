@@ -206,10 +206,12 @@ class Canal:
         return filas, fines[0].get("desde")
 
     def diario(self, nombre: str, *args: str) -> list[tuple[float, str]]:
-        """(epoca, linea) del journal de 140. Las lineas sin hora (el resto de un mensaje de varias) no cuentan. Sin una
-        sola linea, journalctl escribe NADA (y por eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
+        """(epoca, linea) del journal de 140. Lo que sigue de un mensaje de varias lineas va con sangria y no cuenta; una
+        linea sin hora y sin sangria no es del journal sino una queja (prod une el stderr: «Journal file ... is truncated,
+        ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
+        eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
-        out, raras = [], []
+        out = []
         for ln in texto.splitlines():
             m = LINEA.match(ln)
             if m:
@@ -217,9 +219,7 @@ class Canal:
             elif ln.startswith("-- Boot "):
                 out.append((out[-1][0] if out else 0.0, ARRANQUE))
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
-                raras.append(ln)
-        if raras and not out:
-            raise SinRespuesta(f"{nombre}: {raras[0][:120]}")
+                raise SinRespuesta(f"{nombre}: {ln[:120]}")
         if not out and NADA not in texto.splitlines():
             raise SinRespuesta(f"{nombre}: respuesta vacia (ni siquiera «{NADA}»)")
         return out
@@ -1135,7 +1135,6 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     colectores = ("coinalyze-orderflow", "coinalyze-libro")
     rango = ("-u", colectores[0], "-u", colectores[1], f"--since=@{a - REINTENTO_S}", f"--until=@{b + SILENCIO_S}")
-
 
     def del_diario(nombre: str, *args: str) -> list[tuple[float, str]] | None:
         return r(nombre, lambda: canal.diario(nombre, *args))

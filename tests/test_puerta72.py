@@ -1126,6 +1126,24 @@ def test_6_vacia_cortada_o_tarde_nunca_es_un_si(corre, texto, banco, monkeypatch
         assert out[0].startswith("PUERTA 72 h: NO SE PUEDE CONTESTAR") and any(fuente in ln for ln in out[3:])
 
 
+@pytest.mark.parametrize("queja", ["Journal file /var/log/journal/0a1b/system@0006.journal is truncated, ignoring file.",
+                                   "Hint: You are currently not seeing messages from other users and the system."])
+@pytest.mark.parametrize("fuente", [f for f in p72.FUENTES if f.startswith(("alcance_", "diario_"))])
+def test_6_el_journal_que_se_queja_no_esta_entero(corre, banco, fuente, queja):
+    """prod une el stderr de la orden: la queja llega entre las lineas buenas, delante, en medio o detras."""
+    doble, suyas = CASOS[fuente]
+    dos = linea(A + 60, "x[1]", "un mensaje") + linea(A + 61, "x[1]", "y otro")
+    sigue = " " * 26 + "Journal file dentro de un mensaje de varias lineas is truncated\n"
+    for i in range(3):
+        partes = dos.splitlines(True)
+        banco.cambia[doble] = lambda t, p=partes, i=i: t.replace(NADA, "") + "".join([*p[:i], queja + "\n", *p[i:]])
+        rc, d = corre()
+        assert rc == 2 and {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas
+        assert d["sin_leer"] == [f"{fuente}: {queja}"]
+    banco.cambia[doble] = lambda t: t.replace(NADA, "") + dos + sigue  # con sangria, es del mensaje de arriba
+    solo_falla(corre()[1], 0)
+
+
 def test_6_por_el_prod_de_verdad(prod, monkeypatch):  # noqa: F811
     """harness/bin/prod con un ssh de mentira: la respuesta entera acaba en su salto de linea y vale; la cortada, no."""
     for n, dice in (("journalctl", "-- No entries --"), ("systemctl", "\n".join(["active"] * 10 + ["failed"]))):
