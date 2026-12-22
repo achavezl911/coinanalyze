@@ -194,13 +194,7 @@ def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
 
 # L43-B · el .ics de BLS acaba en diciembre del año en curso; el año siguiente solo esta en su pagina anual.
 FUENTE_BLS, FUENTE_BLS_PAGINA = "BLS calendar", "BLS schedule"
-# Los cuatro de parse_bls_calendar, por su nombre EXACTO en la pagina: «Employment Situation of Veterans» es otra cosa.
-BLS_NOMBRES = {
-    "employment situation": "NFP / Empleo EE.UU.",
-    "consumer price index": "CPI EE.UU.",
-    "producer price index": "PPI EE.UU.",
-    "job openings and labor turnover survey": "JOLTS EE.UU.",
-}
+BLS_NOMBRES = EVENTOS_BLS  # una sola lista: los nombres enteros que busca parse_bls_calendar
 # Dos fechas del mismo nombre a esta distancia o menos son la misma publicacion movida. Entre dos de verdad, lo minimo
 # en las paginas de 2026 y 2027 son 16 dias (PPI, 14 y 30 de enero de 2026).
 MISMA_PUBLICACION = timedelta(days=15)

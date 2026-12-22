@@ -409,4 +409,8 @@ async def test_el_contexto_que_se_sirve_solo_gana_eventos(banco, monkeypatch):
     assert con.keys() == sin.keys() and con["event_risk"].keys() == sin["event_risk"].keys()
     assert con["event_risk"]["next_event"] == {
         "title": JOLTS, "event_at": "2027-01-05T15:00:00+00:00", "hours": 339.0, "importance": 3, "source": "BLS schedule"}
-    assert {k: v for k, v in con.items() if k != "event_risk"} == {k: v for k, v in sin.items() if k != "event_risk"}
+    # `limitations` dice hasta donde llega el calendario de BLS: con la pagina deja de decirlo, y es lo unico que cambia ahi
+    assert set(sin["limitations"]) - set(con["limitations"]) == {"Calendario de BLS: su último evento publicado es del 2026-12-15."}
+    assert set(con["limitations"]) <= set(sin["limitations"])
+    otras = con.keys() - {"event_risk", "limitations"}
+    assert {k: con[k] for k in otras} == {k: sin[k] for k in otras}

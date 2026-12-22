@@ -149,10 +149,9 @@ app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuent
 app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
 app/scalp_logic.py	cvd_matrix.get	c.get('n') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	cvd_matrix.get	c.get('source_rows') or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	execution_assessment	d or 0	1	por revisar	guarda de la division: sin distancia acaba en None
 app/scalp_logic.py	execution_assessment	pata.get('levels_available') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	execution_assessment	pata.get('levels_discarded') or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	execution_assessment	risk_bps or 0	1	por revisar	guarda de la division: sin distancia acaba en None
-app/scalp_logic.py	execution_assessment	target_bps or 0	1	por revisar	guarda de la division: sin distancia acaba en None
 app/scalp_logic.py	feed_quality	fila['muestras'] or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	funding_context	cur or 0	2	por revisar	funding ausente se rotula neutro
 app/scalp_logic.py	liquidation_burst	as_float(base) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
