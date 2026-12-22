@@ -1001,12 +1001,15 @@ def _acuerdo(sesgos: list[str | None]) -> str | None:
 
 
 def _structure_layer(
-    name: str, horizon: str, components: dict, price_structure: str | None
+    name: str, horizon: str, components: dict, price_structure: str | None, medidas: tuple = ()
 ) -> dict[str, Any]:
+    """`medidas`: las lecturas de donde salen los votos. Un cero medido no vota y SI esta medido; sin ninguna, bias null."""
     votes = [v for v in components.values() if v is not None]
     up = sum(1 for v in votes if v)
     down = len(votes) - up
     bias = "alcista" if up > down else ("bajista" if down > up else "neutral")
+    if not votes and price_structure is None and all(m is None for m in medidas):
+        bias = None
     return {
         "layer": name,
         "horizon": horizon,
@@ -1065,7 +1068,8 @@ async def market_structure(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     m1_rows = await conn.fetch(
         "SELECT high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2::timestamptz-interval '1 minute' "
+        "AND ts <= $2::timestamptz-interval '1 minute' AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 "  # sin una vela
+        "AND v.interval='1min' AND v.ts > $2::timestamptz-interval '15 minutes' AND v.ts <= $2) "  # en el tramo, no vota
         "ORDER BY ts DESC LIMIT 120",
         symbol,
         cutoff,
@@ -1086,6 +1090,8 @@ async def market_structure(
         cutoff,
     )
     m15 = [dict(r) for r in m15_rows]
+    if m15 and m15[-1]["bucket"] + timedelta(hours=4, minutes=15) <= cutoff:  # ni una vela en las 4 h de la capa
+        m15 = []
     daily_rows = await conn.fetch(
         "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
         "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 30",
@@ -1117,16 +1123,17 @@ async def market_structure(
     micro_ps = (
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
+    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff), px_change(m1, 15)
     micro = _structure_layer(
         "micro",
         _MS_LAYER_HORIZONS["micro"],
         {
-            "cvd15m": _sign_vote(await _cvd_fut_window(conn, symbol, 900, cutoff)),
-            "px15m": _sign_vote(px_change(m1, 15)),
+            "cvd15m": _sign_vote(cvd15m),
+            "px15m": _sign_vote(px15m),
             "liq15m": micro_liq,
             "piv": _PIV_VOTE.get(micro_ps),
         },
-        micro_ps,
+        micro_ps, (cvd15m, px15m, *(liq_rt or {}).values()),
     )
 
     # ---- mid (30m-4h)
@@ -1160,17 +1167,18 @@ async def market_structure(
         if len(m15) > 10
         else None
     )
+    cvd1h, cvd4h = await _cvd_fut_window(conn, symbol, 3600, cutoff), await _cvd_fut_window(conn, symbol, 14400, cutoff)
     mid = _structure_layer(
         "mid",
         _MS_LAYER_HORIZONS["mid"],
         {
-            "cvd1h": _sign_vote(await _cvd_fut_window(conn, symbol, 3600, cutoff)),
-            "cvd4h": _sign_vote(await _cvd_fut_window(conn, symbol, 14400, cutoff)),
+            "cvd1h": _sign_vote(cvd1h),
+            "cvd4h": _sign_vote(cvd4h),
             "oi": oi_conf,
             "liq4h": mid_liq,
             "piv": _PIV_VOTE.get(mid_ps),
         },
-        mid_ps,
+        mid_ps, (cvd1h, cvd4h, px4h, *oi_vals[1:], *(liq_hist or {}).values()),
     )
 
     # ---- macro (sesiones diarias)
@@ -1196,14 +1204,12 @@ async def market_structure(
             "racha": racha,
             "piv": _PIV_VOTE.get(macro_ps),
         },
-        macro_ps,
+        macro_ps, (px7, cvd7),
     )
 
     layers = [micro, mid, macro]
-    biases = {item["bias"] for item in layers}
-    alignment = (
-        f"alineado_{layers[0]['bias']}" if len(biases) == 1 and "neutral" not in biases else "mixto"
-    )
+    alignment = _acuerdo([item["bias"] for item in layers])
+    alignment = f"alineado_{alignment}" if alignment in ("alcista", "bajista") else alignment
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
