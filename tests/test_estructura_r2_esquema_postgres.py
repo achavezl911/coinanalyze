@@ -33,6 +33,8 @@ MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL
 MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_minuto',\n", "")
 # Y sin la escalera por minuto (T35).
 MAIN_SQL = re.sub(r"-- T35 >>>\n.*?-- <<< T35\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_minuto',\n", "")
+# Y sin la reposicion del libro (L67): igual que T35.
+MAIN_SQL = re.sub(r"-- L67 >>>\n.*?-- <<< L67\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_reposicion',\n", "")
 # Y sin el OI de opciones (T34): igual que N1.
 MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).replace("        'opciones_oi',\n", "")
 # Y sin las ordenes grandes (T41 PR-1): igual que N1.
