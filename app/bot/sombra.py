@@ -30,6 +30,7 @@ import os
 import pathlib
 import re
 from datetime import UTC, datetime
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from app import anatomia as A
 
@@ -59,8 +60,6 @@ class Candidata:
         self.w = int(v.group(3))
         self.simbolo, self.cola, self.umbral = d["simbolo"], d["cola"], float(d["umbral"])
         self.estricto = bool(d.get("estricto"))
-        if self.simbolo not in A.UNIDAD:
-            raise ValueError(f"candidata {indice}: {self.simbolo} sin unidad minima de precio")
         self.lado = A.LADOS[d["lado"]]
         self.esquema = A.esquema_de(d["objetivo"], d["stop"])
         if abs(A.empate(self.esquema) - d["empate"]) > 1e-12:
@@ -109,7 +108,7 @@ def ultimo_cerrado(ahora: float) -> int:
 # ---------------------------------------------------------------- la logica pura (la usa tambien K119)
 def avanza(fila: dict, barra, ultimo: int) -> None:
     """Mira el camino de una fila abierta o tocada con lo cerrado hasta `ultimo`. barra(m) -> (o, h, l, c) o None."""
-    t, H, unidad = fila["minuto"], A.HORIZONTE, A.UNIDAD[fila["simbolo"]]
+    t, H = fila["minuto"], A.HORIZONTE
     fin = min(t + H * MIN, ultimo)
     barras = []
     for m in range(t + MIN, fin + MIN, MIN):
@@ -125,11 +124,11 @@ def avanza(fila: dict, barra, ultimo: int) -> None:
     if fin == t + H * MIN:   # el camino entero: la etiqueta del estudio, tal cual
         o = [None] + [b[0] for b in barras]
         r = A.etiqueta_entera(o, [None] + [b[1] for b in barras], [None] + [b[2] for b in barras],
-                              [None] + [b[3] for b in barras], 0, fila["lado_n"], fila["esquema"], unidad)
+                              [None] + [b[3] for b in barras], 0, fila["lado_n"], fila["esquema"])
         fila.update(estado="exito" if r[0] else "fracaso", exito=r[0], neto=r[1], salida=t + r[2] * MIN,
                     motivo="objetivo" if r[0] else ("vence" if r[2] == H else "stop"))
         return
-    r = A.recorre(fila["entrada"], fila["lado_n"], fila["esquema"], [(b[1], b[2]) for b in barras], unidad)
+    r = A.recorre(fila["entrada"], fila["lado_n"], fila["esquema"], [(b[1], b[2]) for b in barras])
     if r is not None and fila["estado"] == "abierta":
         fila.update(estado="tocada", exito=r[0], neto=r[1], salida=t + (1 + r[2]) * MIN,
                     motivo="objetivo" if r[0] else "stop")
@@ -367,14 +366,25 @@ def texto_cuenta(c: Candidata, k: dict, corto: bool = False) -> str:
 NO_MEDIDA = ("No es una ventaja medida: es la cuenta en sombra de una hipotesis del estudio (regla del 10-20: entradas"
              " apagadas mientras no haya ventaja MEDIDA con n >= 30).")
 APALANCAMIENTO = 10
+# La unidad minima de precio (tickSize) del perpetuo, por simbolo. Solo para ESCRIBIR la orden: lo que se cuenta se juzga
+# con los niveles exactos (A.niveles).
+UNIDAD = {"BTC": Decimal("0.1"), "ETH": Decimal("0.01"), "SOL": Decimal("0.01")}
+
+
+def _escribe(x: Decimal) -> str:
+    """Todas las cifras de x, sin exponente ni ceros de cola: con 6 cifras, un nivel de BTC de 100000 o mas perdia el decimal."""
+    return f"{x.normalize():f}"
 
 
 def orden_calc(c: Candidata, f: dict) -> str:
     """El /calc del disparo: el precio de referencia (apertura del minuto siguiente), el stop y el objetivo de la
-    candidata (los mismos que se cuentan, en la unidad minima), y 1 USD de riesgo al stop con la comision de los dos lados
-    (B5: /calc saca el tamano de ese riesgo)."""
-    obj, stop = map(float, A.niveles(f["entrada"], c.lado, c.esquema, A.UNIDAD[c.simbolo]))
-    return (f"/calc {c.simbolo.lower()} {f['entrada']:.6g} {stop:.6g} {obj:.6g} 1$ {APALANCAMIENTO}x"
+    candidata, y 1 USD de riesgo al stop con la comision de los dos lados (B5: /calc saca el tamano de ese riesgo, desde
+    el stop aqui escrito). Se cuenta con los niveles exactos; los escritos van en la unidad minima, los dos ALEJANDOSE de
+    la entrada: el stop no se toca antes que el exacto y el objetivo no se llena con menos recorrido que el exacto."""
+    e, unidad = A._d(f["entrada"]), UNIDAD[c.simbolo]
+    obj, stop = ((x / unidad).to_integral_value(ROUND_CEILING if x > e else ROUND_FLOOR) * unidad
+                 for x in A.niveles(e, c.lado, c.esquema))
+    return (f"/calc {c.simbolo.lower()} {_escribe(e)} {_escribe(stop)} {_escribe(obj)} 1$ {APALANCAMIENTO}x"
             f" {'largo' if c.lado > 0 else 'corto'}")
 
 
