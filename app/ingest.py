@@ -12,7 +12,7 @@ from typing import Any, NamedTuple
 
 import asyncpg
 
-from app import libro_minuto, opciones_oi, ratio_posiciones
+from app import libro_minuto, opciones_oi, ratio_posiciones, tendencia_registro
 from app.coinalyze import (
     CoinalyzeClient,
     PostgresSlidingWindowRateLimiter,
@@ -1454,6 +1454,20 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                         )
                     ),
                 )
+            # T32-A · los cambios de tendencia, a tendencia_giro, detras del ciclo de las velas. Igual que T34 y T41: fuera de
+            # critical_tasks y de pipeline_heartbeat, y un fallo suyo no toca la ingesta.
+            tendencias = tendencia_registro.Registro()
+            extras += (
+                asyncio.create_task(
+                    run_aligned_feed(
+                        stop,
+                        lambda: tendencias.vuelta_segura(pool, settings, ownership=service_lock),
+                        cadence_seconds=tendencia_registro.CADENCIA_S,
+                        offset_seconds=tendencia_registro.DESFASE_S,
+                        name="tendencia",
+                    )
+                ),
+            )
             await wait_for_stop_or_lock_loss(
                 stop,
                 lock_monitor,

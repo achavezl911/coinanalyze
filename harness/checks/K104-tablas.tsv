@@ -95,5 +95,6 @@ orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de 
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
 ratio_posiciones_grandes	ts	sin_poda	T41 PR-4: ON CONFLICT DO NOTHING y cero DELETE en app/ratio_posiciones.py (~864 filas/dia, sin particiones)
+tendencia_giro	escrito_at	sin_poda	T32-A: solo-anadir (disparadores de sql/schema.sql, bloque T32A) y cero DELETE en app/tendencia_registro.py (~120 filas/dia, sin particiones)
 rutas_marcadas_uso	dia	sin_poda	T20: UPSERT que solo suma y cero DELETE en app/rutas_marcadas.py (<=24 filas/dia, sin particiones)
 orderflow_paso	-	no_juzgada:sin_columna_de_tiempo	3 filas de configuracion (symbol, paso) sin tiempo: sql/schema.sql:2986-2991

@@ -4252,6 +4252,39 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 );
 -- <<< LREP
 
+-- T32A >>>
+-- T32-A · los cambios de tendencia de cada marco (app/tendencia_registro.py, dentro de coinalyze-ingest): el cambio se puede
+-- recalcular de las velas; la hora a la que este sistema lo SUPO (escrito_at, reloj de la base), no. Solo se anade: una vela
+-- reparada despues no reescribe una fila, anade otra version con su motivo, y vale=false si ese cambio ya no existe. Lo
+-- vigente de un cierre es su version mas alta. conocido_ts = cierre de la vela en que se supo; extremo_ts = apertura de la
+-- vela del maximo o el minimo de partida. ~120 filas al dia con las dos definiciones: sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS tendencia_giro (
+    symbol text NOT NULL REFERENCES symbols(symbol),
+    marco text NOT NULL CHECK (marco IN ('3m','9m','15m','1h','4h','8h','1d','3d','9d')),
+    definicion text NOT NULL CHECK (definicion IN ('D','E')),
+    conocido_ts timestamptz NOT NULL,
+    version smallint NOT NULL CHECK (version >= 1),
+    vale boolean NOT NULL,
+    de text NOT NULL CHECK (de IN ('sube','baja')),
+    a text NOT NULL CHECK (a IN ('sube','baja') AND a <> de),
+    cierre double precision NOT NULL CHECK (finite_float8(cierre) AND cierre > 0),
+    extremo double precision NOT NULL CHECK (finite_float8(extremo) AND extremo > 0),
+    extremo_ts timestamptz NOT NULL CHECK (extremo_ts < conocido_ts),
+    motivo text NOT NULL CHECK (motivo IN ('a_su_hora','tarde','reparada')),
+    logica text NOT NULL CHECK (logica <> ''),
+    escrito_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (symbol, marco, definicion, conocido_ts, version),
+    CHECK (escrito_at >= conocido_ts),
+    CHECK (vale OR motivo = 'reparada')
+);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER tendencia_giro_no_update_delete
+BEFORE UPDATE OR DELETE ON tendencia_giro
+FOR EACH ROW EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER tendencia_giro_no_truncate
+BEFORE TRUNCATE ON tendencia_giro
+FOR EACH STATEMENT EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
+-- <<< T32A
+
 COMMIT;
 
 

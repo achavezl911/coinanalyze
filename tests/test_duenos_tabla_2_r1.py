@@ -124,12 +124,16 @@ def test_a_cota_igual_que_en_main(rama):
     donde, faltan = _donde_viven(RAIZ)
     assert faltan == []  # ninguna funcion de main desaparece
     distintas = {}
+    # T32-A: la tabla nueva, con su ruta, solo sube a estas dos, que envuelven toda escritura con dueno; a ninguna otra
+    ruta = "/".join(("", "api", "tendencia"))
+    t32a = {c for c in MAIN["funciones"] if "tendencia_giro" in imp.get(donde.get(c), {}).get("tablas_escritas", {})}
+    assert t32a == {"app.db.assert_service_ownership", "app.db.fenced_transaction"}
     for clave, (k0, cota) in MAIN["funciones"].items():
         if clave in RETIRADAS:
             continue
         i = imp.get(donde[clave], {})
-        ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
-                 i.get("por_tabla", []))
+        ahora = (i.get("tablas_k0", []), sorted(set(i.get("tablas_escritas", {})) - {"tendencia_giro"}), i.get("por_tabla_k0", []),
+                 [r for r in i.get("por_tabla", []) if not (r == ruta and clave in t32a)])
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
