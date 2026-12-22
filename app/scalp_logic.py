@@ -3692,7 +3692,7 @@ async def cross_asset(
         if symbol != base and rets[symbol] and rets[base]:
             rs_now = w[symbol][-1] / w[base][-1]
             rs_then = w[symbol][0] / w[base][0]
-            rs[lab] = round((rs_now / rs_then - 1) * 100, 3)
+            rs[lab] = round(pct := (rs_now / rs_then - 1) * 100, 3) or round(pct, 12) or 0.0  # su SIGNO vota: si 3 decimales lo borran va exacto; el 12.º quita el ruido de coma flotante
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
