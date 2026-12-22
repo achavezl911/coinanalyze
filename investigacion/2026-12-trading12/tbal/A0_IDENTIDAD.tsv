@@ -1,0 +1,13 @@
+activo	tipo	tramo	puntos	absorciones	pct_puntos_que_son_absorcion	pct_puntos_que_cumplen_su_regla_de_precio	pct_absorciones_que_son_punto	pct_puntos_delta_y_precio_mismo_signo	pct_ventanas_delta_y_precio_mismo_signo
+BTC	perpetuo	ajuste	924	908	42.9654	100	43.7225	0	81.1315
+BTC	perpetuo	seleccion	396	294	37.3737	100	50.3401	0	80.609
+BTC	spot	ajuste	1321	3895	85.6927	99.7729	29.0629	0	71.397
+BTC	spot	seleccion	456	936	84.8684	100	41.3462	0	75.2139
+ETH	perpetuo	ajuste	1266	1213	43.5229	99.842	45.4246	0	79.4284
+ETH	perpetuo	seleccion	426	277	31.9249	100	49.0975	0	79.5597
+ETH	spot	ajuste	1457	4756	91.8325	99.9314	28.1329	0	68.5747
+ETH	spot	seleccion	568	1091	79.5775	100	41.4299	0	73.135
+SOL	perpetuo	ajuste	2072	1727	40.0579	99.4208	48.0602	0	72.9897
+SOL	perpetuo	seleccion	501	473	48.7026	100	51.5856	0	77.5081
+SOL	spot	ajuste	1274	4052	86.0283	98.7441	27.0484	0	66.0208
+SOL	spot	seleccion	502	1256	87.251	100	34.8726	0	71.988

@@ -1,0 +1,27 @@
+tramo	tipo	que	n	n_ef	bloques	efecto	lo	hi	p	nota
+libro propio 12-06..12-21	perpetuo	reposicion: ln(golpe / profundidad previa a 10 pb), absorbidas - las que movieron el precio	30	30	11	-0.00010215	-0.107401	0.0897663	0.9983	mediana 2.50 en absorbidas (n 30) y 3.28 en las otras (n 1052); 16 dias: SIN CALIBRAR
+libro propio 12-06..12-21	perpetuo	reposicion: ln(profundidad despues / antes), absorbidas - las que movieron el precio	30	30	11	0.0717663	-0.0394421	0.154074	0.126887	mediana 0.94 en absorbidas (n 30) y 0.96 en las otras (n 1052); 16 dias: SIN CALIBRAR
+ajuste	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	4236	1885.88	54	0.139754	0.0955826	0.184309	9.999e-05	tamano redondo (0,5 o 1 BTC): 59 %
+ajuste	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	4236	2135.89	54	0.110482	0.0698918	0.15352	9.999e-05	tamano redondo (0,5 o 1 BTC): 59 %
+ajuste	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	4236	1687.02	54	0.135977	0.0886747	0.182493	9.999e-05	tamano redondo (0,5 o 1 BTC): 59 %
+ajuste	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	4236	2477.38	54	0.131492	0.0933537	0.170335	9.999e-05	tamano redondo (0,5 o 1 BTC): 59 %
+ajuste	perpetuo	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	4236	3254.58	54	0.0292729	0.00496585	0.0528341	0.0163984	
+ajuste	perpetuo	huella: ventas despues - compras despues	4236	3000.72	54	0.00377715	-0.0172105	0.0225185	0.715928	
+ajuste	spot	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	776	191.737	36	0.284794	0.156249	0.409573	9.999e-05	tamano redondo (0,5 o 1 BTC): 28 %
+ajuste	spot	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	776	158.578	36	0.233247	0.0793301	0.366312	0.00189981	tamano redondo (0,5 o 1 BTC): 28 %
+ajuste	spot	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	776	192.951	36	0.305412	0.179255	0.431104	0.00019998	tamano redondo (0,5 o 1 BTC): 28 %
+ajuste	spot	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	776	208.007	36	0.273196	0.136487	0.38354	9.999e-05	tamano redondo (0,5 o 1 BTC): 28 %
+ajuste	spot	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	776	445.269	36	0.0515464	-0.00258004	0.150099	0.162384	
+ajuste	spot	huella: ventas despues - compras despues	776	776	36	-0.0206186	-0.0601217	0.0139638	0.238876	
+seleccion	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	2142	1226.03	27	0.136321	0.0794183	0.188981	9.999e-05	tamano redondo (0,5 o 1 BTC): 51 %
+seleccion	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	2142	1548.56	27	0.12605	0.0758469	0.174989	9.999e-05	tamano redondo (0,5 o 1 BTC): 51 %
+seleccion	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	2142	1325.93	27	0.141457	0.0856731	0.191647	9.999e-05	tamano redondo (0,5 o 1 BTC): 51 %
+seleccion	perpetuo	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	2142	1279.25	27	0.127451	0.072966	0.181856	9.999e-05	tamano redondo (0,5 o 1 BTC): 51 %
+seleccion	perpetuo	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	2142	2142	27	0.0102708	-0.0105082	0.0258382	0.254475	
+seleccion	perpetuo	huella: ventas despues - compras despues	2142	2142	27	-0.00513539	-0.0252103	0.0151221	0.619438	
+seleccion	spot	huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	1160	516.167	27	0.143103	0.0660369	0.225056	0.00059994	tamano redondo (0,5 o 1 BTC): 39 %
+seleccion	spot	huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	1160	612.569	27	0.1	0.0245591	0.172535	0.00849915	tamano redondo (0,5 o 1 BTC): 39 %
+seleccion	spot	huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	1160	771.884	27	0.166379	0.103751	0.233934	9.999e-05	tamano redondo (0,5 o 1 BTC): 39 %
+seleccion	spot	huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	1160	817.915	27	0.15	0.0884053	0.214116	9.999e-05	tamano redondo (0,5 o 1 BTC): 39 %
+seleccion	spot	huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	1160	1160	27	0.0431034	0.0124222	0.078535	0.0127987	
+seleccion	spot	huella: ventas despues - compras despues	1160	979.317	27	-0.0232759	-0.0583097	0.0123256	0.20278	

@@ -123,7 +123,7 @@ def remuestrea(valores: np.ndarray, bloque: np.ndarray, control: np.ndarray | No
     else:
         c, bc = np.zeros(0), np.zeros(0, bl.dtype)
     if len(v) == 0 or (control is not None and len(c) == 0):
-        return {"n": len(v), "nc": len(c), "bloques": 0, "media": np.nan, "control": np.nan, "efecto": np.nan,
+        return {"n": len(v), "nc": len(c), "n_ef": 0.0, "bloques": 0, "media": np.nan, "control": np.nan, "efecto": np.nan,
                 "lo": np.nan, "hi": np.nan, "p": np.nan}
     u = np.unique(np.concatenate([bl, bc]))
     i, j = np.searchsorted(u, bl), np.searchsorted(u, bc)
@@ -140,7 +140,13 @@ def remuestrea(valores: np.ndarray, bloque: np.ndarray, control: np.ndarray | No
     reps = reps[np.isfinite(reps)]
     lo, hi = np.percentile(reps, (2.5, 97.5))
     p = (1 + np.sum(np.abs(reps - est) >= abs(est))) / (1 + len(reps))
-    return {"n": len(v), "nc": len(c), "bloques": int((nv > 0).sum()), "media": sv.sum() / nv.sum(),
+    # n efectivo: cuantas observaciones independientes darian la misma incertidumbre
+    ee = reps.std()
+    var = v.var(ddof=1) / len(v) if len(v) > 1 else np.nan
+    if len(c) > 1:
+        var += c.var(ddof=1) / len(c)
+    n_ef = min(float(len(v)), len(v) * var / ee ** 2) if ee > 0 else float(len(v))
+    return {"n": len(v), "nc": len(c), "n_ef": n_ef, "bloques": int((nv > 0).sum()), "media": sv.sum() / nv.sum(),
             "control": sc.sum() / nc.sum() if len(c) else np.nan, "efecto": est, "lo": lo, "hi": hi, "p": p}
 
 
