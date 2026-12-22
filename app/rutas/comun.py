@@ -6,7 +6,7 @@ ventana pedida y la persistencia de la senal. Y (PR 27) STATIC_DIR, de las pagin
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -223,7 +223,14 @@ async def daily_data(
     symbol: str,
     days: int,
     through_session_date: date | None = None,
+    enmascara: Callable[[list[dict[str, Any]]], Awaitable[None]] | None = None,
 ) -> dict[str, Any]:
+    """Las sesiones servidas y lo que se concluye de ellas.
+
+    `enmascara` anula en las filas lo que un hueco declarado invalida, y corre ANTES de concluir: la racha, la lectura
+    rapida y las dos clasificaciones de la fila salen de la fila ya enmascarada, nunca de una cifra que la misma
+    respuesta calla.
+    """
     rows = await conn.fetch(
         """
         WITH spot_hist AS (
@@ -297,6 +304,12 @@ async def daily_data(
         symbol, days, through_session_date,
     )
     values = records(rows)
+    if enmascara is not None:
+        await enmascara(values)
+        for row in values:
+            for clasificacion in ("flow_direction", "price_response"):
+                if row[clasificacion] is None:  # el CASE de arriba nunca da NULL: la anulo la mascara
+                    row[clasificacion] = "sin_dato"
     streak = 0
     for row in reversed(values):
         spot = as_float(row.get("cvd_spot_usd"))
