@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import gzip
 import random
+import re
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -296,3 +297,26 @@ def test_un_importe_medido_sin_certificado_no_se_propone() -> None:
 
     assert columnas(medida) == list(rd.SPOT)
     assert columnas(vacia | {"cvd_fut_usd": 1.0}) == [*rd.LIQUIDACIONES, *rd.SPOT]
+
+
+async def test_los_planes_viejos_se_tiran_despues_de_la_ultima_temporal_y_antes_de_leer(c, tmp_path) -> None:
+    """Lo mismo que la prueba de arriba sin depender de la suerte (otra sesion con DDL puede renovar el plan por su cuenta):
+    el orden de las sentencias que de verdad salen por la conexion."""
+    clave, oi = await _buenos(c, SESION)
+    tablas = await _csv(c, tmp_path)
+    dichas: list[str] = []
+
+    def apunta(r) -> None:
+        dichas.append(" ".join(r.query.split()))
+
+    c.add_query_logger(apunta)
+    try:
+        await _rehace(c, tablas, {"daily_session_agg": {clave}, "open_interest_daily": {oi}})
+    finally:
+        c.remove_query_logger(apunta)
+    nombres = "|".join((*rd.VACIAS, *rd.SERIES))
+    tira = [i for i, x in enumerate(dichas) if x == "DISCARD PLANS"]
+    crea = [i for i, x in enumerate(dichas) if x.startswith("CREATE TEMP TABLE")]
+    usa = [i for i, x in enumerate(dichas) if i > crea[0] and re.search(rf"\b(FROM|INTO|UPDATE) ({nombres})\b", x)]
+    assert len(tira) == 1 and len(crea) == len(rd.SERIES) + len(rd.VACIAS) and len(usa) > 4
+    assert max(crea) < tira[0] < min(usa)
