@@ -6,16 +6,20 @@ caducan). La fuente es un doble que sirve los ficheros diarios de Bybit linea a 
 Z5-12: las grandes se casan UNA A UNA; celdas y grandes cuadran al centimo tambien con operaciones repetidas.
 Z5-13: dos corridas a la vez (dos conexiones de verdad), o una repetida tras una caida en cualquier sentencia, dejan la
 base igual que una sola; una fila del hueco se cierra cuando todos sus minutos tienen 60 s, los cubriera quien fuera.
+R1: eso vale para las filas que perdieron cobertura (disconnect, collector_outage). Una queue_full perdio cinta, que esta
+herramienta no repone, y una de un tipo desconocido no se sabe que perdio: ni se anotan ni se cierran nunca.
 Z5-30: un fichero diario que no vale (vacio, otra cosa, cortado, de otro dia...) no certifica nada de su dia, el hueco
 sigue abierto con el motivo y los demas dias se reponen; uno valido si certifica el cero de un minuto sin nada."""
 from __future__ import annotations
 
+import ast
 import asyncio
 import gzip
 import io
 import json
 import os
 import random
+import re
 import sys
 import uuid
 from collections import Counter
@@ -258,13 +262,14 @@ async def test_grandes_500_dias_al_azar_con_repetidas(bd, v):
 V = "bybit_spot"
 
 
-async def hueco(bd, venue: str, desde: datetime, hasta: datetime, repone: dict | None = None) -> int:
+async def hueco(bd, venue: str, desde: datetime, hasta: datetime, repone: dict | None = None,
+                tipo: str = "disconnect") -> int:
     return await bd.fetchval("""
         INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
                              detection_reason,detection_source,status,resolved_at,recovery_metadata)
-        VALUES ('orderflow','event_stream',$1,'spot','BTC','event',$2,$3,'disconnect','corte','app.orderflow',
+        VALUES ('orderflow','event_stream',$1,'spot','BTC','event',$2,$3,$5,'corte','app.orderflow',
                 'unrecoverable',now(),$4::jsonb) RETURNING id""", venue, desde, hasta,
-                             json.dumps({"repone": repone} if repone else {}))
+                             json.dumps({"repone": repone} if repone else {}), tipo)
 
 
 async def parada(bd, minutos: int = 4) -> Ficheros:
@@ -434,6 +439,116 @@ async def test_un_hueco_se_cierra_solo_con_todos_sus_minutos(bd, cubiertos, cier
     await bd.execute("UPDATE orderflow_cobertura SET segundos = 59 WHERE ts = $1", M + MIN)
     inf, _ = await corre(bd, Ficheros({}), V, M, M + 3 * MIN, n=0, escribe=False)
     assert inf["cerrados"] == []
+
+
+# ------------------------------------------------------------------- R1 · solo se cierra lo que se perdio de cobertura
+CIERRAN = ("disconnect", "collector_outage")
+NO_CIERRAN = {"queue_full": "cinta sin reponer", "sequence_discontinuity": "no se sabe que perdio",
+              "source_failure": "no se sabe que perdio"}
+
+
+async def entera(bd, gid: int) -> str:
+    """La fila de data_gap tal cual, relojes incluidos."""
+    return await bd.fetchval("SELECT g::text FROM data_gap g WHERE id = $1", gid)
+
+
+def test_los_tipos_que_escribe_el_servicio_son_los_conocidos():
+    """Uno nuevo en app/orderflow.py hay que decidir aqui que lo repara; mientras, no se cierra."""
+    esquema = (RAIZ / "sql" / "schema.sql").read_text(encoding="utf-8").split("CREATE TABLE IF NOT EXISTS data_gap (")[1]
+    todos = set(re.findall(r"'(\w+)'", re.search(r"evidence_type IN \((.*?)\)", esquema, re.S)[1]))
+    escritos = {n.value for n in ast.walk(ast.parse((RAIZ / "app" / "orderflow.py").read_text(encoding="utf-8")))
+                if isinstance(n, ast.Constant) and n.value in todos}
+    assert todos == {*CIERRAN, *NO_CIERRAN, "missing_interval"}      # este ultimo, solo de las series con cadencia
+    assert escritos == {*CIERRAN, "queue_full"} == {*R.COBERTURA, *R.ABIERTO}
+
+
+@pytest.mark.parametrize("escribe", [False, True])
+@pytest.mark.parametrize("tipo", [*CIERRAN, *NO_CIERRAN])
+async def test_un_hueco_de_cada_tipo_sobre_minutos_enteros(bd, tipo, escribe):
+    gid = await hueco(bd, V, M, M + 2 * MIN, tipo=tipo)
+    await cubre(bd, V, M, 60, 3)
+    await cubre(bd, V, M + MIN, 60, 4)
+    antes = await foto(bd), await entera(bd, gid)
+    inf, log = await corre(bd, Ficheros({}), V, M, M + 2 * MIN, escribe=escribe)
+    assert R.codigo(inf) == 0 and inf["elegidos"] == {}
+    if tipo in CIERRAN:
+        assert inf["cerrados"] == [gid] and inf["abiertos"] == {} and ("se cierra" if escribe else "se cerraria") in log
+        assert (await foto(bd))["huecos"][0][2] == ("recovered" if escribe else "unrecoverable")
+    else:
+        assert inf["cerrados"] == [] and inf["abiertos"] == {f"{V}/BTC {tipo}: {NO_CIERRAN[tipo]}": 1}
+        assert f"1 huecos {tipo} siguen abiertos, {NO_CIERRAN[tipo]}" in log and "se cierra" not in log
+    if tipo in NO_CIERRAN or not escribe:
+        assert (await foto(bd), await entera(bd, gid)) == antes
+
+
+@pytest.mark.parametrize("tipo", NO_CIERRAN)
+@pytest.mark.parametrize("cobertura", CIERRAN)
+async def test_un_minuto_en_dos_huecos_de_tipos_distintos(bd, cobertura, tipo):
+    """El de cobertura se repone y se cierra; el otro, mas ancho, igual o mas corto, queda identico byte a byte."""
+    await cubre(bd, V, M - MIN, 60)
+    otros = [await hueco(bd, V, M + a * MIN, M + b * MIN, tipo=tipo) for a, b in ((-1, 3), (0, 2), (1, 2))]
+    suyo = await hueco(bd, V, M, M + 2 * MIN, tipo=cobertura)
+    antes = [await entera(bd, g) for g in otros]
+    red = un_dia(V, fila(V, 1, ms(M, 5), 100000, 11), fila(V, 2, ms(M + MIN, 5), 100000, 1))
+    inf, log = await corre(bd, red, V, M, M + 2 * MIN)
+    assert len(inf["minutos"]) == 2 and f"3 huecos {tipo} siguen abiertos, {NO_CIERRAN[tipo]}" in log
+    assert [await entera(bd, g) for g in otros] == antes
+    assert await bd.fetchval("SELECT status FROM data_gap WHERE id = $1", suyo) == "recovered"
+    assert await bd.fetchval("SELECT count(*) FROM data_gap") == 4   # la marca de origen esta en la suya, no en otra mas
+
+
+@pytest.mark.parametrize("tipo", NO_CIERRAN)
+async def test_un_minuto_solo_en_un_hueco_de_otro_tipo(bd, tipo):
+    """El minuto que se tiro entero (MINUTOS_TOPE: 0 s y queue_full): sus celdas y sus 60 s se reponen y la marca de origen
+    va en una fila propia; la suya no se toca, porque su cinta sigue perdida. Repetirla no anade nada."""
+    await cubre(bd, V, M - MIN, 60)
+    await cubre(bd, V, M, 0)
+    gid = await hueco(bd, V, M, M + MIN, tipo=tipo)
+    antes = await entera(bd, gid)
+    red = un_dia(V, fila(V, 1, ms(M, 5), 100000, 11))
+    inf, _ = await corre(bd, red, V, M, M + MIN)
+    assert len(inf["minutos"]) == 1 and await suma(bd, M) == (1100000, 1100000) and await entera(bd, gid) == antes
+    marca = await bd.fetchrow("SELECT * FROM data_gap WHERE id <> $1", gid)
+    assert (marca["start_ts"], marca["status"], marca["detection_source"]) == (M, "recovered", R.FUENTE)
+    assert json.loads(marca["recovery_metadata"])["repone"]["operaciones"] == 1
+    despues = await foto(bd)
+    inf, _ = await corre(bd, red, V, M, M + MIN)
+    assert inf["minutos"] == [] and await foto(bd) == despues and await entera(bd, gid) == antes
+
+
+@pytest.mark.parametrize("tipo", NO_CIERRAN)
+async def test_un_fichero_que_no_vale_tampoco_toca_un_hueco_de_otro_tipo(bd, tipo):
+    await cubre(bd, V, DIA - MIN, 60)
+    gid = await hueco(bd, V, DIA, DIA + MIN, tipo=tipo)
+    suyo = await hueco(bd, V, DIA, DIA + 2 * MIN)
+    antes = await entera(bd, gid)
+    red = Ficheros({"2026-10-09": [CAB[V], fila(V, 1, ms(DIA, -3_600_000), 100000, 1)], "2026-10-10": ["no esta"]})
+    inf, _ = await corre(bd, red, V, DIA, DIA + 2 * MIN)
+    assert len(inf["invalidos"]) == 1 and R.codigo(inf) == 1 and await entera(bd, gid) == antes
+    meta = json.loads(await bd.fetchval("SELECT recovery_metadata FROM data_gap WHERE id = $1", suyo))
+    assert list(meta["repone"]["rechazos"]) == ["2026-10-10"]
+
+
+@pytest.mark.parametrize("tope", ["CINTA_TOPE", "GRANDES_TOPE"])
+async def test_la_cinta_que_no_cupo_declarada_por_el_servicio_sigue_abierta(bd, monkeypatch, tope):
+    """Con lo que escribe el servicio de verdad: memoria llena, el minuto a 60 s con las celdas enteras y un queue_full."""
+    monkeypatch.setattr(R.OF, tope, 1)
+    t = int(M.timestamp())
+    pasos = {f["symbol"]: D(f["paso"]) for f in await bd.fetch(R.PASOS_SQL)}
+    alm = R.OF.Almacen(pasos, {a: UMBRAL for a in R.OF.ACTIVOS}, t - 120)
+    alm.coberturas[V].abre(t - 120)
+    for seg in range(-60, 61, 10):
+        alm.anade(V, [R.OF.Op(a, (t + seg) * 1000, D(100000), D(11), D(1100000), True, f"{a}{seg}")
+                      for a in R.OF.ACTIVOS], t + seg)
+    await R.OF.escribe_minutos(bd, alm, [t], t + 60 + R.OF.REESCRIBE_S, True, t - 120)
+    de_v = await bd.fetch("SELECT id, symbol, evidence_type FROM data_gap WHERE exchange = $1 ORDER BY symbol", V)
+    assert [(f["symbol"], f["evidence_type"]) for f in de_v] == [(a, "queue_full") for a in sorted(R.OF.ACTIVOS)]
+    assert {f[0] for f in await bd.fetch("SELECT segundos FROM orderflow_cobertura WHERE venue = $1", V)} == {60}
+    antes = [await entera(bd, f["id"]) for f in de_v]
+    for escribe in (False, True):
+        inf, log = await corre(bd, Ficheros({}), V, M, M + MIN, escribe=escribe)
+        assert inf["elegidos"] == {} and inf["cerrados"] == [] and log.count("cinta sin reponer") == 3
+        assert [await entera(bd, f["id"]) for f in de_v] == antes
 
 
 # ----------------------------------------------------------------------------- Z5-30 · un fichero que no vale, nada

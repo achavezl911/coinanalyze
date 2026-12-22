@@ -33,8 +33,11 @@ cubrio entre tanto no se toca.
   - la MARCA DE ORIGEN: la fila de data_gap que cubre el minuto acumula en recovery_metadata.repone la fuente y los
     conteos, y pasa a status=recovered (recovered_by=scripts.orderflow_repone) cuando TODOS sus minutos tienen 60 s, los
     cubriera quien los cubriera: al acabar se cierran tambien las filas de la ventana que ya estaban completas.
-    Un minuto sin fila (parcial suelto) deja una fila propia de 1 min, ya recovered. Un minuto en vivo nunca esta
-    dentro de una fila de data_gap de app.orderflow con 60 s: el que lo esta, salio de aqui. Sin cambio de esquema.
+    Solo las filas cuya perdida es la cobertura (evidence_type en COBERTURA): en ellas un minuto en vivo nunca tiene
+    60 s, y el que los tiene salio de aqui. Una fila queue_full perdio cinta, que aqui no se repone, y puede tener
+    todos sus minutos a 60 s: ni se anota ni se cierra, y la corrida lo dice («cinta sin reponer»).
+    Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
+    recovered. Sin cambio de esquema.
 
 Bybit publica el fichero de un dia al dia siguiente: los dias que aun no estan se dicen (PENDIENTE) y quedan para otra
 corrida, que completa sin duplicar (lo repuesto ya tiene 60 s y no se vuelve a elegir). El fichero de un dia se lee
@@ -91,7 +94,7 @@ VENTANA_PREVIOS = timedelta(hours=6)
 
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
 GAPS_SQL = """
-SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, recovery_metadata FROM data_gap
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata FROM data_gap
  WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' AND status = 'unrecoverable'
    AND exchange = ANY($1::text[]) AND start_ts < $3 AND end_ts > $2
  ORDER BY exchange, symbol, start_ts"""
@@ -108,6 +111,15 @@ SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FR
 GRANDES_LEE_SQL = """
 SELECT ts, precio, base, usd, compra, id FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
+# Que perdio cada tipo de fila (evidence_type) que escribe app/orderflow.py. Decide el tipo y no el motivo, que es texto y
+# no cambia cuando la fila se alarga con otros minutos:
+#   disconnect        el minuto se cerro con menos de 60 s                                     -> 60 s la reparan
+#   collector_outage  nadie escucho esos minutos, o el proceso anterior no llego a cerrarlos   -> 60 s la reparan
+#   queue_full        la memoria se lleno: falta cinta o alguna grande (con sus 60 s y las celdas enteras), o el minuto
+#                     entero -> haria falta reponer tambien orderflow_cinta, y esta herramienta no lo hace
+# Cualquier otro valor no se sabe que perdio: no se cierra nunca.
+COBERTURA = ("disconnect", "collector_outage")
+ABIERTO = {"queue_full": "cinta sin reponer"}
 RAZON = "repuesto desde el historico publico del venue (scripts/orderflow_repone.py), con contraste previo"
 
 
@@ -556,7 +568,7 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
            for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
     inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [],
-                           "cerrados": [], "invalidos": []}
+                           "cerrados": [], "abiertos": {}, "invalidos": []}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
@@ -632,8 +644,9 @@ def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tup
 
 async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
     """(recovery_metadata.repone, si la fila de data_gap esta completa), con la cobertura de AHORA: se llama bajo el
-    cerrojo. Los conteos salen de los minutos de la fila que tienen 60 s (un minuto en vivo dentro de una fila del
-    hueco nunca los tiene), no de sumar uno a lo que habia: valen lo mismo los repusiera una corrida o varias."""
+    cerrojo, y solo con filas de COBERTURA. Los conteos salen de los minutos de la fila que tienen 60 s (uno en vivo
+    dentro de una de esas filas nunca los tiene), no de sumar uno a lo que habia: valen lo mismo los repusiera una
+    corrida o varias."""
     minutos = set(minutos_de(g))
     cubiertos = {f["ts"]: f["operaciones"] for f in await db.fetch(COB_SQL, [g["venue"]], min(minutos), g["end_ts"])
                  if f["symbol"] == g["symbol"] and f["segundos"] >= 60 and f["ts"] in minutos}
@@ -650,14 +663,21 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
 
 
 async def _filas(db: Any, venue: str, activo: str, desde: datetime, hasta: datetime) -> list:
-    return [g for g in await db.fetch(GAPS_SQL, [venue], desde, hasta) if g["symbol"] == activo]
+    """Las filas abiertas que esta herramienta puede anotar y cerrar: las de COBERTURA."""
+    return [g for g in await db.fetch(GAPS_SQL, [venue], desde, hasta)
+            if g["symbol"] == activo and g["evidence_type"] in COBERTURA]
 
 
 async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: datetime, escribe: bool, inf: dict,
                   log: Callable[[str], None]) -> None:
-    """Las filas de la ventana que siguen abiertas con TODOS sus minutos a 60 s (p. ej. las que dejaron asi dos corridas
-    a la vez): no les queda ningun minuto que elegir, asi que ninguna escritura las cerraria."""
+    """Las filas de COBERTURA de la ventana que siguen abiertas con TODOS sus minutos a 60 s (p. ej. las que dejaron asi
+    dos corridas a la vez): no les queda ningun minuto que elegir, asi que ninguna escritura las cerraria. Las demas se
+    quedan como estan, y se dice cuantas y por que."""
+    otras: Counter = Counter()
     for g in await db.fetch(GAPS_SQL, list(venues), desde, hasta):
+        if g["evidence_type"] not in COBERTURA:
+            otras[g["venue"], g["symbol"], g["evidence_type"]] += 1
+            continue
         if not (await _cuenta(db, g))[1]:
             continue
         if escribe:
@@ -670,11 +690,15 @@ async def _cierra(db: Any, venues: tuple[str, ...], desde: datetime, hasta: date
         inf["cerrados"].append(g["id"])
         log(f"{g['venue']} {g['symbol']}: el hueco {g['id']} ({g['start_ts'].isoformat()} .. {g['end_ts'].isoformat()}) "
             f"{'se cierra' if escribe else 'se cerraria'}, todos sus minutos tienen ya 60 s")
+    for (venue, activo, tipo), n in sorted(otras.items()):
+        motivo = ABIERTO.get(tipo, "no se sabe que perdio")
+        inf["abiertos"][f"{venue}/{activo} {tipo}: {motivo}"] = n
+        log(f"{venue} {activo}: {n} huecos {tipo} siguen abiertos, {motivo}")
 
 
 async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e: Invalido, escribe: bool,
                    inf: dict) -> None:
-    """Un fichero que no vale: los `minutos` que dependian de el se quedan como estaban, y las filas de data_gap que los
+    """Un fichero que no vale: los `minutos` que dependian de el se quedan como estaban, y las filas de COBERTURA que los
     cubren siguen abiertas con el motivo, por dia, en recovery_metadata.repone.rechazos."""
     inf["invalidos"].append(f"{venue} {activo}: {e}")
     if not escribe:
@@ -692,8 +716,8 @@ async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e:
 async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum,
                           umbral: Decimal) -> tuple[int | None, str | None]:
     """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
-    filas de data_gap. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
-    cierran las que queden completas. Devuelve (grandes nuevas, None) si lo escribe; (None, motivo) si la fuente no
+    filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
+    cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si lo escribe; (None, motivo) si la fuente no
     contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los dos ultimos no toca nada."""
     async with db.transaction():
         await db.execute(OF.HORA_CERROJO)
@@ -775,7 +799,7 @@ async def _main(args: argparse.Namespace) -> int:
     for m in inf["minutos"]:
         hechos[m["venue"]] = hechos.get(m["venue"], 0) + 1
     print(json.dumps({"elegidos": inf["elegidos"], "repuestos": hechos, "pendientes": inf["pendientes"],
-                      "cerrados": len(inf["cerrados"]), "invalidos": inf["invalidos"],
+                      "cerrados": len(inf["cerrados"]), "abiertos": inf["abiertos"], "invalidos": inf["invalidos"],
                       "contraste": {v: {"cuadra": c["cuadra"], "minutos": c["minutos"]}
                                     for v, c in inf["contraste"].items()}}, indent=1))
     return codigo(inf)
