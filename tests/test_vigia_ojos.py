@@ -83,6 +83,39 @@ def test_a_healthz():
     assert "healthz" not in p and "healthz" in s
 
 
+CORTA = "funding_rate@binance BTC 18/288 desde 12-17 07:05Z"
+
+
+def con_proveedor(estado: str | None, detalle: str = f"metrics_5m=degraded:{CORTA};ohlcv_1m=ok:respuesta entera") -> dict:
+    """healthz en ok, como lo deja un informativo; ``estado`` None: sin la fila (release anterior o primer arranque)."""
+    fila = [] if estado is None else [{"service": "proveedor", "status": estado, "detail": detalle}]
+    return con(sano(), healthz={"status": "ok", "services": [{"service": "ingest", "status": "ok", "detail": "x"}, *fila],
+                                "informative_services": [{"service": "proveedor"}] if fila else []})
+
+
+def test_a_proveedor():
+    """L5b-R2: una respuesta corta sostenida se avisa con su texto, y healthz no: el dato esta."""
+    mal, bien = con_proveedor("degraded"), con_proveedor("ok", "metrics_5m=ok:respuesta entera;ohlcv_1m=ok:respuesta entera")
+    p, _ = juzga([(AHORA, mal), (AHORA + timedelta(minutes=16), mal)])
+    assert list(p) == ["proveedor"] and p["proveedor"].endswith(CORTA) and "desde hace 16 min (06:02Z)" in p["proveedor"]
+    assert juzga([(AHORA, mal), (AHORA + timedelta(minutes=15), mal)])[0] == {}  # «mas de» 15 min
+    # Un ok en medio corta la racha; no poder leer healthz ni la corta ni resuelve.
+    m16, m8 = AHORA + timedelta(minutes=16), AHORA + timedelta(minutes=8)
+    assert juzga([(AHORA, mal), (m8, bien), (m16, mal)])[0] == {}
+    ciego = con(sano(), api=False, healthz=None, causa_api="HTTP 502")
+    assert "proveedor" in juzga([(AHORA, mal), (m8, ciego), (m16, mal)])[0]
+    p, s = juzga([(AHORA, mal), (m16, ciego)])
+    assert "proveedor" not in p and "proveedor" in s
+
+
+@pytest.mark.parametrize("h", [
+    con_proveedor(None),
+    con_proveedor("degraded", "metrics_5m=ok:respuesta entera;ohlcv_1m=missing:"),  # primer arranque: aun falta un ciclo
+    con_proveedor("degraded", ""), con(sano(), healthz={"status": "ok", "services": None}), sano()])
+def test_a_proveedor_sin_fila_o_sin_respuesta_corta_no_dice_nada(h):
+    assert juzga([(AHORA, h), (AHORA + timedelta(hours=2), h)])[0] == {}
+
+
 def test_a_api():
     caida = con(sano(), api=False, healthz=None, causa_api="sin respuesta HTTP de la API (ConnectError)")
     p, _ = juzga([(AHORA, caida), (AHORA + timedelta(minutes=5), caida)])
@@ -255,6 +288,25 @@ async def test_b1_healthz_degradado_16_min(tmp_path, monkeypatch):
     p = await b.pasada(26)
     assert len(b.alertas()) == 1 and "scalp" in b.alertas()[0] and "healthz" in p["notificados"]
     assert b.cabeceras[-1]["x-internal-token"] == "tok-de-prueba"
+
+
+async def test_b1_proveedor_corto_avisa_una_vez_y_se_cierra(tmp_path, monkeypatch):
+    b = Banco(tmp_path, monkeypatch)
+    await b.pasada(0)
+    b.healthz = con_proveedor("degraded")["healthz"]
+    for t in (5, 10, 15, 20):
+        await b.pasada(t)
+    assert not b.alertas()
+    for t in (21, 26, 31):
+        p = await b.pasada(t)
+    assert len(b.alertas()) == 1 and CORTA in b.alertas()[0] and list(p["notificados"]) == ["proveedor"]
+    b.healthz = None  # la API no contesta: ni se repite ni se da por resuelto
+    p = await b.pasada(33)
+    assert "proveedor" in p["notificados"]
+    enviados = len(b.enviados)
+    b.healthz = con_proveedor("ok", "metrics_5m=ok:respuesta entera;ohlcv_1m=ok:respuesta entera")["healthz"]
+    p = await b.pasada(36)
+    assert "proveedor" not in p["notificados"] and len(b.enviados) == enviados + 1
 
 
 async def test_b2_api_parada_dos_pasadas(tmp_path, monkeypatch):
