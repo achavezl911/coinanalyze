@@ -138,9 +138,23 @@ SETUPS: tuple[dict[str, Any], ...] = (
 )
 
 
+def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> str:
+    """Por que la racha o la pendiente van a null; vacio si se midieron. Un 0 se leeria como «plano» (LR5-N3)."""
+    if not daily_rows:
+        return " · racha y pendiente sin dato: no hay sesiones"
+    session = str(daily_rows[-1].get("session_date") or "")[:10]
+    if not math.isfinite(number(daily_rows[-1].get("cvd_spot_usd"))):
+        return f" · racha y pendiente sin dato: la última sesión{f' ({session})' if session else ''} no tiene CVD spot"
+    if slope is None:
+        return " · pendiente sin dato: hacen falta 2 sesiones seguidas con CVD spot y solo lo tiene la última"
+    return ""
+
+
 def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
-    streak = 0
-    for row in reversed(daily_rows):
+    # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana.
+    measured = bool(daily_rows) and math.isfinite(number(daily_rows[-1].get("cvd_spot_usd")))
+    streak: int | None = 0 if measured else None
+    for row in reversed(daily_rows if measured else []):
         spot = number(row.get("cvd_spot_usd"))
         sign = 1 if spot > 0 else -1 if spot < 0 else 0
         if sign == 0:
@@ -161,8 +175,8 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
             break
         cumulative.append(value)
     cumulative.reverse()
-    slope = 0.0
-    if len(cumulative) >= 2:
+    slope: float | None = None  # con una sola sesion no hay pendiente: tampoco es 0
+    if measured and len(cumulative) >= 2:
         sample = cumulative[-min(5, len(cumulative)) :]
         slope = (sample[-1] - sample[0]) / max(len(sample) - 1, 1)
 
@@ -200,7 +214,7 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     return {
         "daily_streak": streak,
         "daily_slope": slope,
-        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)",
+        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope),
         "primary": evaluations[0] if evaluations else None,
         "setups": evaluations,
         "warning": "Sesgo probabilístico. No constituye señal mecánica ni recomendación financiera.",

@@ -1718,7 +1718,7 @@
      },
      "setup": {
       "daily_flow_source,warning": "texto",
-      "daily_slope,daily_streak": "num",
+      "daily_slope,daily_streak": "null|num",
       "primary": {
        "bias,horizon,id,invalidation,name,reading,state": "texto",
        "confidence": "num",
