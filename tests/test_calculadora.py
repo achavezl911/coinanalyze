@@ -42,30 +42,30 @@ def cuenta(moneda="BTC", lado="largo", entrada="100000", stop="98000", riesgo="5
 # y entrada x (1 + 1 / apalancamiento) / (1 + MMR) en un corto, con MMR 0,33 % en BTC y ETH y 0,5 % en SOL. El proximo pago es a las 16:00 (4 h) y luego cada 8 h.
 A_MANO = [
     # 2000 + 108,9 + 15 + 10 = 2133,9 -> 0,002343 -> 0,002. El pago de las 16:00 cae JUSTO dentro de las 4 h
-    ("BTC", "largo", 100000, 98000, 10, "4", "0.0001", 0.002, 4.2478, 1, 0.02, 90297.983345, "despues_del_stop", 20.11),
+    ("BTC", "largo", 100000, 98000, 10, "4", "0.0001", 0.002, 4.2478, 1, 0.02, 90297.983345, "despues_del_stop", 20.209),
     # lo mismo y 3,6 s menos: el pago queda fuera
-    ("BTC", "largo", 100000, 98000, 10, "3.999", "0.0001", 0.002, 4.2478, 0, 0, 90297.983345, "despues_del_stop", 20.11),
+    ("BTC", "largo", 100000, 98000, 10, "3.999", "0.0001", 0.002, 4.2478, 0, 0, 90297.983345, "despues_del_stop", 20.209),
     # 2000 + 111,1 + 15 = 2126,1 (el corto cobra 10 y no agranda el tamano) -> 0,00235 -> 0,002
-    ("BTC", "corto", 100000, 102000, 10, "4", "0.0001", 0.002, 4.2522, 1, -0.02, 109638.19396, "despues_del_stop", 20.11),
+    ("BTC", "corto", 100000, 102000, 10, "4", "0.0001", 0.002, 4.2522, 1, -0.02, 109638.19396, "despues_del_stop", 20.231),
     # 40 + 2,178 + 0,3 = 42,478 -> 0,1177 -> 0,11; sin tasa: el funding no se sabe
-    ("ETH", "largo", 2000, 1960, 15, "10", None, 0.11, 4.67258, None, None, 1872.847062, "despues_del_stop", 14.787667),
+    ("ETH", "largo", 2000, 1960, 15, "10", None, 0.11, 4.67258, None, None, 1872.847062, "despues_del_stop", 14.9006),
     # 100 + 2,255 + 0,3 = 102,555 -> 0,04875 -> 0,04
-    ("ETH", "corto", 2000, 2100, 5, "0", None, 0.04, 4.1022, 0, 0, 2392.10605, "despues_del_stop", 16.044),
+    ("ETH", "corto", 2000, 2100, 5, "0", None, 0.04, 4.1022, 0, 0, 2392.10605, "despues_del_stop", 16.0968),
     # 1,5 + 0,109175 + 0,015 + 2 pagos de 0,01 (16:00 y 00:00, este justo a las 12 h) = 1,644175 -> 3,04 -> 3
-    ("SOL", "largo", 100, 98.5, 20, "12", "0.0001", 3, 4.872525, 2, 0.06, 95.477387, "despues_del_stop", 15.165),
+    ("SOL", "largo", 100, 98.5, 20, "12", "0.0001", 3, 4.872525, 2, 0.06, 95.477387, "despues_del_stop", 15.32175),
     # 3 + 0,11165 + 0,015 = 3,12665 -> 1,599 -> 1,5; liquida en 104,48, a 1,48 puntos del stop (el margen es 1,13)
-    ("SOL", "corto", 100, 103, 20, "0", None, 1.5, 4.689975, 0, 0, 104.477612, "despues_del_stop", 7.5825),
-    # 0,18 + 0,010901 + 0,0015 = 0,192401 -> 25,98 -> 25,9; liquida en 9,85, antes de 9,82. Margen 5,18 + comision 0,14245
-    ("SOL", "largo", 10, 9.82, 50, "0", None, 25.9, 4.9831859, 0, 0, 9.849246, "antes_del_stop", 5.32245),
+    ("SOL", "corto", 100, 103, 20, "0", None, 1.5, 4.689975, 0, 0, 104.477612, "despues_del_stop", 7.669125),
+    # 0,18 + 0,010901 + 0,0015 = 0,192401 -> 25,98 -> 25,9; liquida en 9,85, antes de 9,82. Margen 5,18 + comisiones 0,14245 y 0,1396
+    ("SOL", "largo", 10, 9.82, 50, "0", None, 25.9, 4.9831859, 0, 0, 9.849246, "antes_del_stop", 5.462051),
     # 0,18 + 0,011099 + 0,0015 = 0,192599 -> 25,96 -> 25,9
-    ("SOL", "corto", 10, 10.18, 50, "0", None, 25.9, 4.9883141, 0, 0, 10.149254, "antes_del_stop", 5.32245),
-    # 0,47 + 0,0107415 + 0,0015 = 0,4822415 -> 10,36 -> 10,3; liquida en 9,55, antes de 9,53. 5,15 + 0,05665
-    ("SOL", "largo", 10, 9.53, 20, "0", None, 10.3, 4.96708745, 0, 0, 9.547739, "antes_del_stop", 5.20665),
+    ("SOL", "corto", 10, 10.18, 50, "0", None, 25.9, 4.9883141, 0, 0, 10.149254, "antes_del_stop", 5.467749),
+    # 0,47 + 0,0107415 + 0,0015 = 0,4822415 -> 10,36 -> 10,3; liquida en 9,55, antes de 9,53. 5,15 + 0,05665 + 0,053818
+    ("SOL", "largo", 10, 9.53, 20, "0", None, 10.3, 4.96708745, 0, 0, 9.547739, "antes_del_stop", 5.260468),
     # 120 + 3,234 + 0,45 + 3 pagos de 0,3 (16:00, 00:00 y 08:00, a las 20 h justas) = 124,584 -> 0,0401 -> 0,04.
     # liquida a 4,69 %: a 0,69 puntos del stop, menos que el margen de ETH (0,8571)
-    ("ETH", "largo", 3000, 2880, 20, "20", "0.0001", 0.04, 4.94736, 3, 0.036, 2859.436139, "junto_al_stop", 6.066),
+    ("ETH", "largo", 3000, 2880, 20, "20", "0.0001", 0.04, 4.94736, 3, 0.036, 2859.436139, "junto_al_stop", 6.1287),
     # tasa negativa: paga el corto. 2500 + 56,375 + 7,5 + 10 = 2573,875 -> 0,00194 -> 0,001
-    ("BTC", "corto", 50000, 52500, 15, "8", "-0.0002", 0.001, 2.563875, 1, 0.01, 53157.912223, "despues_del_stop", 3.360833),
+    ("BTC", "corto", 50000, 52500, 15, "8", "-0.0002", 0.001, 2.563875, 1, 0.01, 53157.912223, "despues_del_stop", 3.390167),
 ]
 
 
@@ -88,16 +88,21 @@ def test_a_a_mano(caso):
     assert [a["tipo"] for a in r["avisos"]] == ([] if llega == "despues_del_stop" else [f"liquidacion_{llega}"])
 
 
-@pytest.mark.parametrize(("x", "stop", "real", "a"), [("50", "98.2", 5.34, 1.507538), ("20", "95.3", 5.24, 4.522613)])
+@pytest.mark.parametrize(("x", "stop", "real", "a"), [("50", "98.2", 5.48, 1.507538), ("20", "95.3", 5.30, 4.522613)])
 def test_a_el_ejemplo_del_encargo(x, stop, real, a):
-    """50x con el stop a 1,8 % y 20x con el stop a 4,7 %, riesgo 5: sin el redondeo del paso, 5,34 y 5,24 USD."""
+    """50x con el stop a 1,8 % y 20x con el stop a 4,7 %, riesgo 5: sin el redondeo del paso, 5,48 y 5,30 USD (con la
+    comision de salida al precio de bancarrota; sin ella, 5,34 y 5,24)."""
     fino = replace(c.MERCADOS["SOL"], paso=D("0.000001"), minimo=D("0.000001"))
     r = cuenta("SOL", "largo", "100", stop, "5", x, mercado=fino)
     assert next(iter(r)) == "avisos" and r["avisos"][0]["tipo"] == "liquidacion_antes_del_stop"  # es lo PRIMERO que se dice
     assert round(float(r["avisos"][0]["perdida_real_usd"]), 2) == real and r["stop_llega_primero"] is False
     assert float(r["liquidacion"]["distancia_entrada_pct"]) == pytest.approx(a, abs=1e-6)
     assert (r["avisos"][0]["clase"], r["avisos"][0]["n"]) == ("SIN CALIBRAR", 0)  # la formula, sin comparar con Bybit
-    assert f"{real:.2f}".replace(".", ",") + " USD, el margen y la comisión" in r["avisos"][0]["texto"]
+    assert f"{real:.2f}".replace(".", ",") + " USD, el margen y las comisiones de entrada y de salida, y no" in r["avisos"][0]["texto"]
+    q, liq = r["cantidad"], r["liquidacion"]
+    quiebra = 100 * (1 - 1 / D(x))  # el precio de bancarrota: el que gasta el margen entero
+    assert liq["comision_salida_usd"] == q * quiebra * D("0.00055")
+    assert liq["perdida_real_usd"] == liq["margen_usd"] + liq["comision_entrada_usd"] + liq["comision_salida_usd"]
 
 
 # ------------------------------------------------------------------------------------------------------------- (b)

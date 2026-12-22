@@ -9,7 +9,7 @@ POR UNIDAD, lo que se pierde en el stop: |entrada - stop| + (entrada + stop) x t
 deslizamiento) + el funding que se PAGA. Un funding que se cobra no agranda el tamano.
 
 LIQUIDACION en margen aislado: precio_liquidacion, la formula que publica Bybit y la unica del arbol (app/bot/calc.py la llama).
-Si llega antes que el stop se pierde el margen y la comision de entrada, no lo del stop.
+Si llega antes que el stop se pierde el margen y las comisiones de entrada y de salida, no lo del stop.
 
 UN DATO QUE FALTA es None con su motivo: ni 0 ni relleno. Lo supuesto lo dice."""
 
@@ -240,12 +240,12 @@ class _Cuenta:
     def liquidacion(self, q: Decimal) -> dict[str, Any]:
         e, m, nominal = self.entrada, self.mercado, q * self.entrada
         margen, com = nominal / self.apalancamiento, nominal * self.costes.taker
+        # Bybit aparta con el margen la comision de cerrar al precio de bancarrota: al liquidar tambien se pierde
+        salida = q * e * (1 - self.signo / self.apalancamiento) * self.costes.taker
         t = tramo_de(m, nominal)
         base = {
             "cantidad": q, "margen_seguridad_pct": 100 * m.margen_seguridad,
-            "perdida_real_usd": margen + com, "margen_usd": margen, "comision_entrada_usd": com,
-            # Al liquidar, la posicion sale al precio de bancarrota: esa comision puede ir encima. Sin contrastar con Bybit.
-            "comision_salida_aparte_usd": q * e * (1 - self.signo / self.apalancamiento) * self.costes.taker,
+            "perdida_real_usd": margen + com + salida, "margen_usd": margen, "comision_entrada_usd": com, "comision_salida_usd": salida,
             "clase": "SIN CALIBRAR", "n": 0,
         }
         if t is None:
@@ -291,6 +291,9 @@ class _Cuenta:
                 "perdida_al_stop": self.perdida(q), "liquidacion": liq}
 
 
+PARTES = "el margen y las comisiones de entrada y de salida"
+
+
 def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], de_que: str = "") -> dict[str, Any] | None:
     """El aviso que va EL PRIMERO. de_que: con que tamano se ha hecho la cuenta, si no es el que da el riesgo."""
     llega = liq["llega"]
@@ -299,7 +302,7 @@ def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], de_que: str
     real = _es(liq["perdida_real_usd"])
     if llega is None:
         return {"tipo": "liquidacion_sin_dato", "texto": f"No se sabe si la liquidación llega antes que el stop: {liq['motivo']}."
-                f" Si llega antes, se pierden {real} USD: el margen y la comisión.{de_que}", "perdida_real_usd": liq["perdida_real_usd"],
+                f" Si llega antes, se pierden {real} USD: {PARTES}.{de_que}", "perdida_real_usd": liq["perdida_real_usd"],
                 "apalancamiento_max": None, "clase": liq["clase"], "n": liq["n"]}
     tope = liq["apalancamiento_max_con_margen"]
     fin = ("Ni con 1x llega antes el stop con ese margen." if tope is None else
@@ -309,11 +312,11 @@ def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], de_que: str
     margen = _es(liq["margen_seguridad_pct"])
     if llega == "antes_del_stop":
         texto = (f"La liquidación llega antes que el stop: a un {_es(liq['distancia_entrada_pct'])} % de la entrada. Se pierden"
-                 f" {real} USD, el margen y la comisión, y no los {del_stop} USD del stop{sin}. {fin[:-1]} (margen: {margen} %).")
+                 f" {real} USD, {PARTES}, y no los {del_stop} USD del stop{sin}. {fin[:-1]} (margen: {margen} %).")
     else:
         texto = (f"La liquidación queda a solo un {_es(liq['distancia_stop_pct'])} % del stop. En el minuto en que toca un stop, el precio"
                  f" lo pasa hasta un {margen} % en 95 de cada 100 casos: la liquidación puede llegar antes. Entonces se pierden"
-                 f" {real} USD, el margen y la comisión, y no los {del_stop} USD del stop{sin}. {fin}")
+                 f" {real} USD, {PARTES}, y no los {del_stop} USD del stop{sin}. {fin}")
     return {"tipo": f"liquidacion_{llega}", "texto": texto + de_que, "perdida_real_usd": liq["perdida_real_usd"], "apalancamiento_max": tope,
             "clase": liq["clase"], "n": liq["n"]}
 
