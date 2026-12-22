@@ -1547,7 +1547,8 @@ DEPLOY_CONFIRMING=0  # write_state llego a escribir deployment.json; hasta ahi, 
 DEPLOY_RESTARTED=()
 
 deploy_exit_guard(){
-  local rc=$? conf=0 duda=""
+  # Con una senal a mitad de un «IFS= read» (asi se espera al smoke), la guarda correria sin separadores: ni una lista se partiria.
+  local rc=$? conf=0 duda="" IFS=$' \t\n'
 
   # Otra senal mientras se vuelve atras dejaria parado lo que falte por arrancar, y ya confirmada, sin decir como acabo.
   [ "$DEPLOY_GUARD_ARMED$DEPLOY_CONFIRMING" = 00 ] || sordo_a_senales
