@@ -50,6 +50,7 @@ def test_el_cubo_abierto_en_el_corte_no_cuenta(t):
             # lo que se abre en t: velas de 1 min y cubos de 5 min con otras cifras
             for s in WS_SYMBOL_MAP:
                 await vela(c, t, 5000 if s == S else 10, 1e6, simbolo=s, compra=0)
+                await vela(c, t + 4 * MIN, 5000 if s == S else 10, 1e6, simbolo=s, compra=0)  # la que cierra la de 5 min
             await c.execute("INSERT INTO open_interest (ts, symbol, interval, oi_open, oi_high, oi_low, oi_close)"
                             " VALUES ($1,$2,'5min',1,1,1,1)", t, S)
             await c.execute("INSERT INTO liquidations (ts, symbol, interval, long_liq, short_liq) VALUES ($1,$2,'5min',1e12,0)", t, S)
@@ -58,7 +59,12 @@ def test_el_cubo_abierto_en_el_corte_no_cuenta(t):
     antes, en_t, un_min, cinco_menos, cinco = asyncio.run(caso())
     for n in LECTORAS:
         assert en_t[n] == antes[n], n  # en el corte sigue abierto
-        assert un_min[n] != antes[n], n  # al cerrar la vela de 1 min, cuenta
+        if n != "cross_asset":
+            assert un_min[n] != antes[n], n  # al cerrar la vela de 1 min, cuenta
+    # cross_asset lee cierres de 5 min (Z3-10): ni al minuto ni 1 s antes; cuenta al cerrar la de 5 min, y con cifras
+    ca = [r["cross_asset"] for r in (antes, un_min, cinco_menos, cinco)]
+    assert ca[0] == ca[1] == ca[2] != ca[3]
+    assert all(None not in x.values() for x in ca[3]["correlation"].values())
     medio = [{x["layer"]: x for x in r["market_structure"]["layers"]}["mid"]["components"] for r in (antes, cinco_menos, cinco)]
     oi, liq = next(k for k in medio[0] if k.startswith("oi")), next(k for k in medio[0] if k.startswith("liq"))
     assert medio[0][oi] == medio[1][oi] != medio[2][oi]  # el de 5 min, ni 1 s antes de cerrar

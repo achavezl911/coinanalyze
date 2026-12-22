@@ -80,7 +80,6 @@ CORTES = {
 TODOS = frozenset(CORTES)
 SUELTOS = frozenset(c for c in CORTES if c.endswith("1s"))  # 1 s antes o despues de un borde
 A_MINUTO = TODOS - SUELTOS
-CON_CUBO_5S = A_MINUTO | {c for c in CORTES if c.endswith("mas_1s")}  # con un cubo de 5 s abierto en el corte
 
 
 # --------------------------------------------------------------------------------------------------- las peticiones
@@ -147,10 +146,6 @@ def F(cortes: frozenset[str] | set[str], campos: str, causa: str) -> tuple[froze
 
 UMBRAL_HASTA = ("orderflow_umbral.hasta se escribe al llegar el U siguiente (app/orderflow_lectura.py _umbral_json): el "
                 "pasado se sirve con un fin que en T no existia")
-CUBO_5S = ("Z3-27: los cubos de 5 s de *_trades_realtime entran con ts <= corte aunque su ultimo suceso (last_event_ms) "
-           "sea posterior")
-MINUTO_AGG = ("los minutos de *_trades_agg entran con ts <= corte aunque cierren despues (mismo arreglo que Z3-27, en las "
-              "mismas consultas: _flow_windows y _cvd_src)")
 CONOCIDOS_RUTAS: Fallos = {
     "entradas": [F(TODOS, "cuentas generador papel por_lado reglamento resultados",
                    "app/entradas/ruta.py: el rango solo acota la lista de la ventana; vivos, cuentas, latidos, papel y el "
@@ -169,35 +164,16 @@ CONOCIDOS_RUTAS: Fallos = {
                                                    "certifica AHORA, no lo que certificaba en T")],
 }
 CONOCIDOS_LECTORAS: Fallos = {
-    "cvd_matrix": [F(TODOS, "windows", f"{CUBO_5S}; y {MINUTO_AGG}")],
-    "delta_matrix": [F(CON_CUBO_5S, " ".join(f"[].{m}_{x}" for m in ("fut", "spot") for x in (
-        "delta", "imbalance", "net_rate_usd_per_min", "trades", "volume")) + " [].fut_delta_ratio [].fut_delta_context.band"
-        " [].fut_delta_context.robust_z [].futures_end_gap_seconds [].spot_end_gap_seconds", CUBO_5S)],
-    "feed_quality_view": [F(CON_CUBO_5S, "metrics[].latency_seconds metrics[].value", f"por delta_matrix. {CUBO_5S}")],
-    "futures_flow_windows": [F(TODOS, "1m 15m 1h", f"{MINUTO_AGG}; y {CUBO_5S}")],
-    "market_structure": [F(CON_CUBO_5S, "layers[].components.cvd15m layers[].components.cvd1h layers[].bias layers[].votes_up",
-                           f"por _cvd_fut_window. {CUBO_5S}")],
-    "passive_flow": [F(CON_CUBO_5S, " ".join(f"horizons.{h}.{x}" for h in ("15m", "1h", "4h", "8h") for x in (
-        "absorbed_usd_per_pct", "directional_ratio", "fut_delta_usd", "spot_delta_usd"))
-        + " horizons.15m.absorption horizons.15m.flow_state horizons.1h.flow_state", CUBO_5S)],
-    "scalp_absorption": [F(CON_CUBO_5S, "[].absorption [].context.band [].context.robust_z [].coverage [].delta_ratio"
-                           " [].fut_delta [].fut_volume [].price_move_pct [].score", CUBO_5S)],
     "scalp_context": [F(TODOS, " ".join(f"liq_{v}_{x}" for v in ("binance", "bybit") for x in (
         "healthy_since", "status", "updated_at")),
         "market_feed_health guarda una sola fila por feed, que se pisa: el estado del socket en T no se conserva")],
-    "spot_con_guarda": [F(TODOS, "1m 15m 1h", f"por _flow_windows. {MINUTO_AGG}; y {CUBO_5S}")],
-    "spot_flow_windows": [F(TODOS, "1m 15m 1h", f"{MINUTO_AGG}; y {CUBO_5S}")],
-    "trend_matrix": [F(CON_CUBO_5S, " ".join(f"timeframes.{h}.{m}_delta_usd" for h in ("15m", "1h", "4h", "8h")
-                                             for m in ("fut", "spot")) + " " + " ".join(
-        f"timeframes.{h}.{x}" for h in ("15m", "1h") for x in ("bias", "flow_state", "votes_down", "votes_up")), CUBO_5S)],
 }
 # (corte, campo) conocidos por nombre. SOLO BAJA: al arreglar uno se quita de arriba y se baja aqui; subirla es anadir
 # una mirada al futuro.
 TOPE = {
     "entradas": 48, "orderflow/grandes-capa": 10, "orderflow/grandes-zona": 2,
-    "orderflow/indicadores": 4, "cvd_matrix": 8, "delta_matrix": 90, "feed_quality_view": 12,
-    "futures_flow_windows": 24, "market_structure": 24, "passive_flow": 114, "scalp_absorption": 54,
-    "scalp_context": 48, "spot_con_guarda": 24, "spot_flow_windows": 24, "trend_matrix": 96,
+    "orderflow/indicadores": 4,
+    "scalp_context": 48,
 }
 
 # --------------------------------------------------------------------------------------------------- el banco
