@@ -175,7 +175,8 @@ async def test_diez_paginas_con_cursor_no_son_el_fin(base, monkeypatch):  # noqa
 
 
 @pytest.mark.parametrize("fallo", [{"retCode": 0, "result": {}}, _pagina([], "sig"), {"retCode": 10001}])
-async def test_pagina_incompleta_o_cursor_inutil_no_resuelven(base, fallo):  # noqa: F811
+async def test_pagina_incompleta_o_cursor_inutil_no_resuelven(base, fallo, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("app.bot.servicio.ESPERA_PAGINA_S", 0)  # (L10-R) la pagina sin lista se pide otra vez a los 15 s
     bot = Bot({}, base, None)
     bot.bybit = AsyncMock()
     primera = _pagina(_filas(_t0(), 0, 1), "sig")

@@ -54,6 +54,8 @@ UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegr
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
 RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
+INTENTOS_PAGINA = 3  # veces seguidas que se pide una pagina de closed-pnl que vuelve sin lista; luego, desde la primera (L10-R)
+ESPERA_PAGINA_S = 15  # s entre dos de esas veces: las dos esperas de un tic (30 s) caben en su minuto
 MARGEN_CADA = 600  # s que vale la lectura buena de account/info (el modo de margen, MARGEN R1): cambia a mano, rara vez
 RUTAS = {"escala": "low", "pregunta": "medium", "evalua": "high"}  # de partida (Alejandro, 2026-10-24); se cambia por entorno
 
@@ -443,6 +445,7 @@ class Bot:
         self.turno = None  # la tarea de la ultima respuesta: la siguiente sale despues (en orden)
         self.clave_proxima = self.ops_leidas = 0.0
         self.cursor_cierres: str | None = None  # pagina aun por registrar, incluso tras un reinicio
+        self.paginas_malas = 0  # veces seguidas que la pagina de ese cursor vino sin lista (L10-R)
         self.clave_espera, self.clave_juzgada, self.tg_espera = 30.0, False, 0.0
         self.bybit_aviso: dict | None = None  # (R1 H1) el ACTIVO/APAGADO que Telegram aun no entrego
         self.sin_registrar: dict = {}  # dia -> USD pagados que la base no apunto: cuentan igual para el tope
@@ -1130,14 +1133,17 @@ class Bot:
     async def operaciones(self) -> set:
         """Una pasada de closed-pnl, sin startTime (7 dias). Solo la pagina sin cursor la termina.
         El cursor avanza DESPUES de registrar la pagina entera: si se interrumpe, repetirla es seguro.
+        Una pagina que vuelve sin lista tras un cursor se pide INTENTOS_PAGINA veces; luego la pasada vuelve a la primera.
         El tope de diez paginas es por tic. Devuelve los simbolos con operaciones nuevas."""
-        nuevas, vistos = set(), set()
+        nuevas, vistos, esperas = set(), set(), 0
         reanuda = self.libro.sin_cierres
         self.libro.sin_cierres = True  # conserva la ventana de tardias mientras falten paginas
         for pagina in range(10):
             if pagina:
                 await self.latido()  # cursor y libro juntos antes de pedir la siguiente
-            cursor = self.cursor_cierres
+            cursor, filas = self.cursor_cierres, None
+            if not cursor:
+                self.paginas_malas = 0
             try:
                 d = bb.objeto(await self.bybit.get("/v5/position/closed-pnl", category="linear", limit=100,
                                                    **({"cursor": cursor} if cursor else {})))
@@ -1152,9 +1158,20 @@ class Bot:
                 siguiente = res.get("nextPageCursor")
                 if siguiente is not None and not isinstance(siguiente, str):
                     raise ValueError("cursor ilegible")
-                await self._registra_cierres(res["list"], nuevas)
+                filas, self.paginas_malas = res["list"], 0
+                await self._registra_cierres(filas, nuevas)
             except (ValueError, TypeError, OverflowError):
-                self.anota("BYBIT", "closed-pnl: pagina ilegible", "closed-pnl")
+                self.anota("BYBIT", "closed-pnl: pagina ilegible", "closed-pnl", al_journal=not self.paginas_malas)
+                if cursor and filas is None:  # (L10-R) ese cursor puede no volver a dar lista nunca
+                    self.paginas_malas += 1
+                    if self.paginas_malas >= INTENTOS_PAGINA:
+                        self.cursor_cierres = None
+                        log.warning("CAUSA=BYBIT closed-pnl: pagina sin lista %d veces seguidas, la pasada vuelve a la primera",
+                                    INTENTOS_PAGINA)
+                    elif esperas < INTENTOS_PAGINA - 1:  # por tic: esta espera retrasa la siguiente lectura de position/list
+                        esperas += 1
+                        await asyncio.sleep(ESPERA_PAGINA_S)
+                        continue
                 break
             except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError, httpx.HTTPError) as e:
                 self.anota(causa(e), f"closed-pnl: {type(e).__name__}", "closed-pnl")
