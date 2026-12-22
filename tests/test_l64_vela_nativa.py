@@ -3,6 +3,9 @@
 Un minuto ausente en la fuente dejaba nula para siempre la vela de 4 h de /api/ohlcv, con la vela entera del proveedor
 guardada en ohlcv '4hour' (daily_agg). Aqui la nativa lleva OTRO precio que los minutos (en la muestra de produccion son
 iguales, 123 de 123) para que se vea de cual sale cada cifra.
+
+L64-R: la nativa solo entra si demuestra que trae mas que nuestros minutos (11 de 26 en produccion eran la misma vela
+a medias), o si los tenemos todos y es igual a ellos.
 """
 from __future__ import annotations
 
@@ -78,10 +81,11 @@ class Banco:
             symbol, self.vela(CERRADAS), self.t0 + MIN, list(sin), *MINUTO,
         )
 
-    async def nativa(self, symbol: str, *cuales: int, precio=NATIVA, intervalo: str = "4hour", paso=H4) -> None:
+    async def nativa(self, symbol: str, *cuales: int, precio=NATIVA, intervalo: str = "4hour", paso=H4,
+                     volumen: float = 2400) -> None:
         """Por el escritor de verdad (el de daily_agg): repetirla reescribe la fila."""
         o, h, lo, c = precio
-        velas = [{"t": int((self.t0 - k * paso).timestamp()), "o": o, "h": h, "l": lo, "c": c, "v": 2400, "bv": 1400,
+        velas = [{"t": int((self.t0 - k * paso).timestamp()), "o": o, "h": h, "l": lo, "c": c, "v": volumen, "bv": 1400,
                   "tx": 700, "btx": 300} for k in cuales]
         dia = int(self.t0.timestamp())
         assert await upsert_ohlcv(self.conn, {symbol: velas}, {symbol: symbol}, dia - 9 * 86400, dia + 86400,
@@ -98,12 +102,15 @@ class Banco:
             symbol, ini, fin, status, cerrado, None if cerrado is None else "la fuente no lo publica",
         )
 
+    async def quita(self, symbol: str, t: datetime) -> None:
+        assert await self.conn.execute("DELETE FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts=$2",
+                                       symbol, t) == "DELETE 1"
+
     async def rompe(self, symbol: str, *cuales: int) -> None:
         """Quita un minuto de en medio de cada vela y lo declara, como hace la ingesta."""
         for k in cuales:
             t = self.vela(k) + 141 * MIN
-            assert await self.conn.execute("DELETE FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts=$2",
-                                           symbol, t) == "DELETE 1"
+            await self.quita(symbol, t)
             await self.hueco(symbol, t, t + MIN)
 
     async def pide(self, symbol: str = BTC, interval: str = "4hour", limit: int = 10) -> dict:
@@ -183,6 +190,7 @@ async def test_la_vela_enmascarada_se_sirve_con_la_nativa(banco, k) -> None:
 async def test_varias_enmascaradas_y_un_hueco_archivado(banco) -> None:
     await banco.minutos(BTC)
     await banco.rompe(BTC, 4)
+    await banco.quita(BTC, banco.vela(2))
     await banco.hueco(BTC, banco.vela(2), banco.vela(2) + MIN, status="unrecoverable")
     await banco.nativa(BTC, 1, 3, 0, 4, 2, 5)  # en desorden
     r = await banco.pide()
@@ -234,7 +242,7 @@ async def test_la_vela_en_curso_no_se_sirve_nativa(banco) -> None:
 @pytest.mark.asyncio
 async def test_el_borde_del_hueco_decide_que_vela_se_cambia(banco) -> None:
     """Semiabierto: el hueco que acaba en el inicio de la 2 es de la 3; con un minuto mas toca las dos."""
-    await banco.minutos(BTC)
+    await banco.minutos(BTC, sin=(banco.vela(2) - MIN, banco.vela(2)))
     await banco.nativa(BTC, *range(CERRADAS + 1))
     await banco.hueco(BTC, banco.vela(2) - MIN, banco.vela(2))
     r = await banco.pide()
@@ -295,3 +303,73 @@ async def test_el_diario_recibe_las_mismas_velas_que_antes(banco) -> None:
     r = await banco.pide()
     assert r.get("nativas") and filas_a_velas(r["rows"], "4hour") == antes
     assert len(antes) == CERRADAS - 1
+
+
+# L64-R, 1 · la nativa tiene que traer mas que lo nuestro. Con un minuto menos, los nuestros suman 239 x 10 = 2390.
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("volumen", "entra"), [
+    (2389.999, False), (2390, False), (2390.001, True),  # una milesima a cada lado
+    (2390.0000000004, False), (2389.9999999996, False),  # el resto de sumar flotantes no es volumen
+])
+async def test_a_medias_la_nativa_solo_entra_con_mas_volumen_que_nuestros_minutos(banco, volumen, entra) -> None:
+    await banco.minutos(BTC)
+    await banco.rompe(BTC, 3)
+    antes = await banco.pide()
+    await banco.nativa(BTC, *range(CERRADAS + 1), volumen=volumen)
+    r = await banco.pide()
+    if entra:
+        assert _precio(banco.fila(r, 3)) == NATIVA and r.get("nativas") == [banco.fila(r, 3)["bucket"]]
+    else:
+        assert r == antes and _es_nula(banco.fila(r, 3))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("precio", "volumen", "entra"), [
+    (MINUTO, 2400, True), (MINUTO, 2400.0000000004, True),
+    (MINUTO, 2399.999, False), (MINUTO, 2400.001, False),
+    ((100.1, 101.0, 99.0, 100.5), 2400, False), ((100.0, 101.1, 99.0, 100.5), 2400, False),
+    ((100.0, 101.0, 98.9, 100.5), 2400, False), ((100.0, 101.0, 99.0, 100.4), 2400, False),
+])
+async def test_con_los_240_minutos_y_un_hueco_viejo_la_nativa_tiene_que_ser_igual(banco, precio, volumen, entra) -> None:
+    await banco.minutos(BTC)
+    await banco.hueco(BTC, banco.vela(3) + 9 * MIN, banco.vela(3) + 10 * MIN)
+    antes = await banco.pide()
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=precio, volumen=volumen)
+    r = await banco.pide()
+    if entra:
+        assert _precio(banco.fila(r, 3)) == MINUTO and r.get("nativas") == [banco.fila(r, 3)["bucket"]]
+        assert banco.fila(r, 3)["fuente"] == "nativa" and r["data_gaps"] == antes["data_gaps"]
+    else:
+        assert r == antes and _es_nula(banco.fila(r, 3))
+
+
+@pytest.mark.asyncio
+async def test_los_240_se_comparan_en_su_orden_no_en_el_de_llegada(banco) -> None:
+    """Abre el primer minuto y cierra el ultimo, aunque el primero se guarde despues que los demas."""
+    await banco.minutos(BTC, sin=(banco.vela(3),))
+    t = banco.vela(3)
+    await banco.hueco(BTC, t, t + MIN)
+    precio = (98.0, 101.0, 97.0, 100.5)
+    await banco.nativa(BTC, *range(CERRADAS + 1), precio=precio)
+    assert _precio(banco.fila(await banco.pide(), 3)) == precio  # 239 minutos: trae 10 mas
+    for apertura, esperado in ((98.0, precio), (98.5, (None,) * 4)):
+        await banco.conn.execute("DELETE FROM ohlcv WHERE interval='1min' AND ts=$1", t)
+        await banco.conn.execute(
+            """INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)
+               VALUES($1,$2,'1min',$3,99,97,98.7,10,6,3,1)""", t, BTC, apertura)
+        assert _precio(banco.fila(await banco.pide(), 3)) == esperado
+
+
+@pytest.mark.asyncio
+async def test_un_minuto_de_volumen_cero_es_un_minuto_y_sin_volumen_no_se_guarda(banco) -> None:
+    await banco.minutos(BTC)
+    await banco.rompe(BTC, 3)
+    t = banco.vela(3) + 5 * MIN
+    await banco.conn.execute("UPDATE ohlcv SET volume=0, buy_volume=0 WHERE interval='1min' AND ts=$1", t)
+    await banco.nativa(BTC, *range(CERRADAS + 1), volumen=2380)
+    assert _es_nula(banco.fila(await banco.pide(), 3))
+    await banco.nativa(BTC, 3, volumen=2380.001)
+    assert _precio(banco.fila(await banco.pide(), 3)) == NATIVA
+    with pytest.raises(asyncpg.NotNullViolationError):
+        async with banco.conn.transaction():
+            await banco.conn.execute("UPDATE ohlcv SET volume=NULL WHERE interval='1min' AND ts=$1", t)

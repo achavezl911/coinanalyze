@@ -91,8 +91,15 @@ async def sirve_velas_nativas(
 ) -> list[datetime]:
     """Pone el OHLC del proveedor en las velas que el hueco declarado dejo sin precio. Devuelve sus inicios.
 
-    Falta un minuto NUESTRO, no la vela: la de 4 h del proveedor sale de sus operaciones. Medido en la muestra de
-    12-07 a 12-14 (BTC, ETH, SOL): 123 de 123 velas enteras tienen el mismo OHLC y el mismo volumen base que la nativa.
+    Que nos falte un minuto NO prueba que el proveedor lo tenga: medido en 140 (2026-08-18 a 12-21), 11 de las 26 velas
+    enmascaradas con nativa son nuestra vela a medias, con el mismo OHLC, volumen y operaciones. Por eso la nativa solo
+    entra si demuestra que trae MAS que lo guardado: su volumen base es mayor que la suma de nuestros minutos. Con los
+    minutos completos el hueco es viejo y no hay mas que traer: entra si es igual a ellos (OHLC y volumen), y si no, no.
+    Un minuto guardado siempre tiene volumen (`ohlcv.volume` es NOT NULL): el que falta es una fila que falta.
+    La comparacion es exacta en milesimas, sin margen: el volumen guardado es una suma de flotantes del proveedor
+    (38475.956999998954 por 38475.957) y en crudo 121 de 123 velas enteras de la muestra salen distintas de sus minutos,
+    71 de ellas «mayores»; en milesimas, el paso mas fino de los tres contratos, son iguales las 123.
+
     La vela lleva `fuente` = nativa; lo que se cuenta con minutos no cambia: `volume_usd` (suma por minuto de volumen
     por cierre; con la nativa solo saldria aproximado, hasta 177 pb) sigue nulo, y la cobertura sigue a cero.
 
@@ -113,15 +120,27 @@ async def sirve_velas_nativas(
         """
         SELECT n.ts, n.open, n.high, n.low, n.close
         FROM ohlcv n
+        CROSS JOIN LATERAL (
+          SELECT count(*) AS minutos, sum(round(m.volume::numeric, 3)) AS volumen,
+                 (array_agg(m.open ORDER BY m.ts))[1] AS open, max(m.high) AS high, min(m.low) AS low,
+                 (array_agg(m.close ORDER BY m.ts DESC))[1] AS close
+          FROM ohlcv m
+          WHERE m.symbol = $1 AND m.interval = '1min' AND m.ts >= n.ts AND m.ts < n.ts + $4::interval
+        ) p
         WHERE n.symbol = $1 AND n.interval = $2 AND n.ts = ANY($3::timestamptz[])
           AND EXISTS (SELECT 1 FROM ohlcv s
                       WHERE s.symbol = $1 AND s.interval = $2 AND s.ts = n.ts + $4::interval)
+          AND CASE WHEN p.minutos < $5
+                   THEN round(n.volume::numeric, 3) > p.volumen
+                   ELSE (n.open, n.high, n.low, n.close, round(n.volume::numeric, 3))
+                        = (p.open, p.high, p.low, p.close, p.volumen) END
         ORDER BY n.ts
         """,
         symbol,
         interval,
         list(sin_precio),
         bucket,
+        bucket // timedelta(minutes=1),
     )
     for vela in velas:
         sin_precio[vela["ts"]].update({key: vela[key] for key in OHLC_KEYS}, fuente=FUENTE_NATIVA)
