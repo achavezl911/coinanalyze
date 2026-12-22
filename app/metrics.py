@@ -4,13 +4,21 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import asyncpg
 
 from app.config import WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP
 from app.cutoffs import ClosedCutoff, tramo_certificado
-from app.data_gaps import GapRequirement, align_down, blocking_requirement_keys
+from app.data_gaps import (
+    FUENTES_DIARIO,
+    HUECOS_DIARIO,
+    GapRequirement,
+    align_down,
+    blocking_requirement_keys,
+    enmascara_diario,
+)
 from app.datos import metrics_snapshot
 from app.db import INGEST_COMPONENT_MAX_AGES
 
@@ -795,3 +803,14 @@ async def compute_and_store_all(
             metrics_cutoff=metrics_cutoff,
         )
         await insert_snapshot(conn, snap)
+
+
+async def sesiones_con_hueco(
+    conn: asyncpg.Connection, symbol: str, fechas: list[date]
+) -> dict[str, list[date]]:
+    """Que sesiones calla enmascara_diario, por feed y en el orden de HUECOS_DIARIO: para quien tiene que callarlas dentro
+    de su consulta, antes de acumular. Las marcas son las filas: la regla es la misma, no otra."""
+    campo = {feed: next(c for c, fuentes in FUENTES_DIARIO.items() if fuentes == (feed,)) for feed, *_ in HUECOS_DIARIO}
+    marcas: list[dict[str, Any]] = [{"session_date": f, **dict.fromkeys(campo.values(), True)} for f in sorted(fechas)]
+    await enmascara_diario(conn, symbol, WS_SYMBOL_MAP[symbol], marcas, session_bounds, acumulados=())
+    return {feed: [m["session_date"] for m in marcas if m[c] is None] for feed, c in campo.items()}
