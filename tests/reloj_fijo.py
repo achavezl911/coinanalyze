@@ -7,6 +7,7 @@ app, y salia en rojo de vez en cuando. Aqui el instante es el de verdad al empez
     reloj = RelojFijo(monkeypatch)      # datetime.now() y time.time() de app/ y de las pruebas
     await reloj.en(conn)                # now(), clock_timestamp()... de lo que esa conexion ejecute
     reloj.date_de(carpeta)              # un `date` para el PATH de un guion de shell
+    reloj.avanza(1)                     # el de Python, 1 s mas tarde (o antes): si la prueba compara un orden
 
 Si ya hay una cifra calculada (una constante del modulo, el now() de la transaccion), el instante es ESE: RelojFijo(mp, t).
 Para una prueba sin base basta el fixture `reloj` de conftest.
@@ -21,7 +22,7 @@ import os
 import sys
 import time as _time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import asyncpg
@@ -53,7 +54,8 @@ class _Tipo(type):
 
 class RelojFijo:
     def __init__(self, monkeypatch: pytest.MonkeyPatch, instante: datetime | None = None) -> None:
-        self.instante = fijo = (instante or datetime.now(UTC)).astimezone(UTC)
+        self.instante = (instante or datetime.now(UTC)).astimezone(UTC)
+        reloj = self
 
         class Parado(datetime, metaclass=_Tipo):
             def __new__(cls, *a, **k):  # lo que se construye con el es un datetime corriente
@@ -61,13 +63,19 @@ class RelojFijo:
 
             @classmethod
             def now(cls, tz=None):
-                return fijo.astimezone(tz) if tz else fijo.astimezone().replace(tzinfo=None)
+                t = reloj.instante
+                return t.astimezone(tz) if tz else t.astimezone().replace(tzinfo=None)
 
         for nombre, modulo in list(sys.modules.items()):
             nuestro = nombre.split(".")[0] == "app" or (getattr(modulo, "__file__", None) or "").startswith(_TESTS)
             if nuestro and modulo is not sys.modules[__name__] and getattr(modulo, "datetime", None) is datetime:
                 monkeypatch.setattr(modulo, "datetime", Parado)
-        monkeypatch.setattr(_time, "time", fijo.timestamp)
+        monkeypatch.setattr(_time, "time", lambda: self.instante.timestamp())
+
+    def avanza(self, segundos: float) -> None:
+        """Para la prueba que mira que instante es el primero o el ultimo: con todos iguales, cualquiera vale. Lo que ya se
+        haya puesto con `en` o `date_de` se queda donde estaba."""
+        self.instante += timedelta(seconds=segundos)
 
     async def en(self, conn: asyncpg.Connection) -> None:
         """Las funciones de hora de Postgres, tapadas en esta sesion por otras que van delante de pg_catalog: en el esquema
