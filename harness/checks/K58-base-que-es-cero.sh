@@ -59,6 +59,9 @@ DESCUB_INI='2026-08-10T17:22:00.805335Z'
 CORTE='2026-08-17T23:05:00Z'
 PRUEBA_FIN='2026-08-24T23:05:00Z'
 
+# LA VERSION DEL RESULTADO ES LA 1 Y SE QUEDA EN LA 1 (L56-R): los umbrales de abajo se midieron sobre estas dos semanas
+# de agosto, que se guardaron con ella, y las filas guardadas no se reescriben. No sigue a la version vigente.
+VERSION=1
 filas=$(TODO=1 "$B/bin/prodsql" "
 SELECT obs.symbol,
        floor(extract(epoch FROM obs.observed_at)/60.0)::bigint AS minuto,
@@ -71,7 +74,7 @@ JOIN signal_outcome out ON out.observation_id = obs.observation_id
 WHERE obs.signal_family='scalp' AND obs.is_periodic
   AND obs.logic_version='scalp-summary-v1' AND obs.sampling_version=1
   AND frame.context_version=1
-  AND out.outcome_version=1 AND out.status='evaluated'
+  AND out.outcome_version=$VERSION AND out.status='evaluated'
   AND obs.actionable AND obs.direction IN ('long','short')
   AND out.horizon_minutes IN (1,15)
   AND obs.observed_at >= '$DESCUB_INI' AND obs.observed_at < '$PRUEBA_FIN'
@@ -212,8 +215,9 @@ for clave in sorted(CONCLUYENTES):
                       "cero, y aun asi el porton se la traga" % (clave[0], clave[1],
                       "no declarada" if t is None else round(t, 2)))
 
+con_que = "resultado version '"$VERSION"', %d filas" % (len(grids["D"]) + len(grids["P"]))
 if fallos:
-    print("ROJO: " + fallos[0])
+    print("ROJO (" + con_que + "): " + fallos[0])
     for f in fallos[1:]:
         print("      " + f)
     sys.exit(1)
@@ -226,6 +230,6 @@ for clave in sorted(CONCLUYENTES | NO_CONCLUYENTES):
     resumen.append("%s/h%d |t|=%.2f %s" % (clave[0][:3], clave[1], t,
                    "NO CONCLUYENTE" if r is None else "ratio=%.3f" % r))
 n_d = sum(1 for c in vistas[DENSE_PERIODIC]["overall"])
-print("VERDE: %d celdas juzgadas con umbral |t|>=%s; %s" % (n_d, umbral, " · ".join(resumen)))
+print("VERDE (%s): %d celdas juzgadas con umbral |t|>=%s; %s" % (con_que, n_d, umbral, " · ".join(resumen)))
 '
 exit $?

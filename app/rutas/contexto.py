@@ -63,6 +63,7 @@ from app.scalp_logic import (
     volatility_context,
 )
 from app.setups import DIRECTIONS, SETUP_LABELS, build_setup_context
+from app.signal_outcomes import outcome_rows_sql
 
 router = APIRouter()
 LOGGER = logging.getLogger(__name__)
@@ -398,17 +399,28 @@ BASE_RATE_HORIZONTE_MIN = 60
 # vez de resolverse con now() dentro: asi lo que se publica en `desde`/`hasta` es exactamente
 # lo que se midio, y un check puede REPRODUCIRLO. Con `now()` dentro, cada reejecucion mide
 # otra ventana y ninguna comparacion seria exacta.
+#
+# UNA SOLA VERSION DEL RESULTADO (L56-R), y es la 2: parte del punto medio de Binance congelado con la observacion.
+# `{resultados}` es outcome_rows_sql(BASE_RATE_OUTCOME_VERSION): las filas guardadas con la 2 y, CALCULADAS al leer, las
+# guardadas con la 1, asi que el dia del cambio no se vacia la tarjeta. `reference_price` es aqui el precio de PARTIDA
+# del resultado (el punto medio), no signal_observation.reference_price, que es el ultimo cruce de cualquiera de los
+# dos mercados. Las tres ultimas columnas dicen con cuantas filas se midio y de donde salen.
+BASE_RATE_OUTCOME_VERSION = 2
 BASE_RATE_SQL = """
-WITH p AS (
-  SELECT s.direction, s.actionable, s.reference_price,
+WITH r AS (
+  SELECT s.direction, s.actionable, o.entry_reference_price AS reference_price,
          o.end_price, o.directional_return_pct, o.market_return_pct,
+         o.status, o.computed, o.final_reason,
          (EXTRACT(EPOCH FROM o.window_start)/60/$4)::bigint AS blk
-  FROM signal_outcome o
+  FROM {resultados} o
   JOIN signal_observation s ON s.observation_id = o.observation_id
   WHERE s.symbol = $1 AND s.is_periodic IS TRUE
-    AND o.status = 'evaluated' AND o.horizon_minutes = $4
-    AND o.end_price IS NOT NULL AND s.reference_price IS NOT NULL
+    AND o.status <> 'pending' AND o.horizon_minutes = $4
     AND s.observed_at >= $2 AND s.observed_at < $3
+),
+p AS (
+  SELECT * FROM r
+  WHERE r.status = 'evaluated' AND r.end_price IS NOT NULL AND r.reference_price IS NOT NULL
 ),
 pm AS (SELECT blk, AVG(reference_price) AS pm FROM p GROUP BY blk),
 senal AS (
@@ -483,7 +495,11 @@ SELECT COUNT(*)                                        AS bloques,
                                                        AS arco_desde,
        (SELECT MAX(observed_at) FROM signal_observation
         WHERE symbol=$1 AND is_periodic IS TRUE AND observed_at >= $2 AND observed_at < $3)
-                                                       AS arco_hasta
+                                                       AS arco_hasta,
+       (SELECT COUNT(*) FROM p)                        AS filas_resultado,
+       (SELECT COUNT(*) FROM p WHERE p.computed)       AS filas_calculadas,
+       (SELECT COUNT(*) FROM r WHERE r.final_reason LIKE 'own_market_book%')
+                                                       AS filas_sin_libro
 FROM porbloque
 """
 
@@ -567,6 +583,16 @@ def lectura_tasa_base(t_neta: float | None, entrada: float) -> str:
     return LECTURAS_TASA_BASE[lectura_codigo_tasa_base(t_neta, entrada)]
 
 
+def _version_de_la_tasa_base(fila: asyncpg.Record) -> str:
+    """Con que version del resultado se midio y con cuantas filas. Va dentro de textos que la ruta ya servia."""
+    calculadas = int(fila["filas_calculadas"])
+    return (
+        f"resultado version {BASE_RATE_OUTCOME_VERSION}, desde el punto medio de Binance: {fila['filas_resultado']} filas, "
+        f"{int(fila['filas_resultado']) - calculadas} guardadas y {calculadas} calculadas sobre filas de la version 1; "
+        f"{fila['filas_sin_libro']} sin libro valido de Binance, no evaluables"
+    )
+
+
 async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     """La tasa base de la señal, con su alcance pegado. Es la tarjeta de evidencia.
 
@@ -574,7 +600,8 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
       ventaja_bruta   lo que el minuto accionable rinde de mas -o de menos- que el minuto en
                       que el producto dice que no hay setup, por el lado que el mismo nombra.
       coste_entrada   donde entra respecto al precio medio de su propia ventana. Positivo =
-                      el largo compra por encima y el corto vende por debajo.
+                      el largo compra por encima y el corto vende por debajo. «Donde entra» es
+                      el punto medio de Binance de la observacion (resultado version 2).
       ventaja_neta    la misma comparacion midiendo desde el precio medio del bloque. Es la
                       ventaja DIRECCIONAL, sin el punto de partida.
     Si `neta` es indistinguible de cero y `bruta` es negativa, lo que se mide no es que la
@@ -595,7 +622,8 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     hasta = datetime.now(UTC)
     desde = hasta - timedelta(days=BASE_RATE_DIAS)
     fila = await conn.fetchrow(
-        BASE_RATE_SQL, symbol, desde, hasta, BASE_RATE_HORIZONTE_MIN
+        BASE_RATE_SQL.replace("{resultados}", outcome_rows_sql(BASE_RATE_OUTCOME_VERSION)),
+        symbol, desde, hasta, BASE_RATE_HORIZONTE_MIN,
     )
     base: dict[str, Any] = {
         "dias_pedidos": BASE_RATE_DIAS,
@@ -609,7 +637,8 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
     if fila is None or not fila["bloques"]:
         base.update({
             "available": False,
-            "motivo": "sin bloques con señal y base a la vez en la ventana",
+            "motivo": "sin bloques con señal y base a la vez en la ventana"
+                      + (f" ({_version_de_la_tasa_base(fila)})" if fila is not None else ""),
         })
         _BASE_RATE_CACHE[symbol] = (ahora, base)
         return base
@@ -685,7 +714,7 @@ async def signal_base_rate(conn: asyncpg.Connection, symbol: str) -> dict[str, A
         **supervivencia,
         # LA FRASE DE LA TARJETA SE COMPONE AQUI y no en el panel, para que el texto y la
         # cifra no puedan separarse: si alguien cambia el umbral, cambia la frase con el.
-        "lectura": LECTURAS_TASA_BASE[lectura_codigo],
+        "lectura": f"{LECTURAS_TASA_BASE[lectura_codigo]} · {_version_de_la_tasa_base(fila)}",
         "lectura_codigo": lectura_codigo,
         "alcance": alcance,
     })

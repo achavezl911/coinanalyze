@@ -191,16 +191,19 @@ app/signal_attribution.py	_decorate_rows	row.get('opposes_decision_n') or 0	1	0 
 app/signal_attribution.py	_decorate_rows	row.get('standalone_directional_n') or 0	1	0 es verdad	cuenta
 app/signal_attribution.py	_decorate_rows	row.get('supports_decision_n') or 0	1	0 es verdad	cuenta
 app/signal_attribution.py	build_signal_attribution_report	corpus.get('compatible_periodic_observations') or 0	1	0 es verdad	cuenta
+app/signal_attribution.py	build_signal_attribution_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_attribution.py	build_signal_attribution_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_backtest.py	<modulo>	coalesce(sum(directional_return_pct) filter(where outcome_status = 'evaluated' and actionable and directional_return_pct < 0), 0.0)	1	0 es verdad	suma de las filas que hay
 app/signal_backtest.py	<modulo>	coalesce(sum(directional_return_pct) filter(where outcome_status = 'evaluated' and actionable and directional_return_pct > 0), 0.0)	1	0 es verdad	suma de las filas que hay
 app/signal_backtest.py	_decorate_rows	row.get('actionable_evaluated_n') or 0	1	0 es verdad	cuenta
 app/signal_backtest.py	_decorate_rows	row.get('neutral_evaluated_n') or 0	1	0 es verdad	cuenta
 app/signal_backtest.py	build_signal_backtest_report	corpus.get('compatible_periodic_observations') or 0	1	0 es verdad	cuenta
+app/signal_backtest.py	build_signal_backtest_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_backtest.py	build_signal_backtest_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	_fetch_execution_outcomes	row.get('cost_evaluable_n') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	_fetch_execution_outcomes	row.get('modeled_net_after_fees_n') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	build_execution_cost_report	corpus.get('execution_covered_periodic_observations') or 0	1	0 es verdad	cuenta
+app/signal_execution.py	build_execution_cost_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_execution.py	build_execution_cost_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_execution.py	execution_snapshot_record	row.get('levels') or 0	1	0 es verdad	cuenta
 app/signal_outcomes.py	outside_cutoff_excess	counters.get('knowledge_eligible_outcome_rows') or 0	1	por revisar	cuenta ausente = 0: cualquier fila fuera pasa del limite
@@ -213,10 +216,10 @@ app/signal_regime.py	_decorate_signal_rows	row.get('actionable_evaluated_n') or 
 app/signal_regime.py	_decorate_signal_rows	row.get('baseline_actionable_evaluated_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	_fetch_alignment_strength_rows	row.get('regime_alignment_strength_n') or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	corpus.get('compatible_periodic_observations') or 0	1	0 es verdad	cuenta
+app/signal_regime.py	build_signal_regime_report	outcome_summary.pop('computed_outcome_rows', 0) or 0	1	0 es verdad	cuenta
 app/signal_regime.py	build_signal_regime_report	outcome_summary.get('requested_outcome_rows') or 0	1	0 es verdad	cuenta
 app/signal_walk_forward.py	_execution_integrity_blocked	summary.get(field) or 0	1	por revisar	cuenta ausente = 0 anomalias: no bloquea
-app/signal_walk_forward.py	_fold_state_summary	discovery_integrity.get('pending_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 pendientes: no espera
-app/signal_walk_forward.py	_fold_state_summary	test_integrity.get('pending_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 pendientes: no espera
+app/signal_walk_forward.py	_fold_state_summary	summary.get('pending_outcome_rows') or 0	1	por revisar	cuenta ausente = 0 pendientes: no espera
 app/signal_walk_forward.py	_fold_state_summary	test_integrity.get('periodic_observations') or 0	1	0 es verdad	cuenta
 app/signal_walk_forward.py	_nonoverlap_slot	row.get('horizon_minutes') or 0	1	por revisar	horizonte ausente = 0; acaba en None
 app/signal_walk_forward.py	_options_from_spec	spec.get('spec_version', 0)	1	por revisar	sin version = 0; cae en el rechazo

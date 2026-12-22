@@ -392,6 +392,7 @@ async def test_attribution_separates_standalone_prediction_from_decision_agreeme
         )
 
         options = AttributionOptions(
+            outcome_version=1,  # L56-R: las filas sembradas son de la version 1 y sin libro; la 2, en test_l56r_*
             lookback_days=30,
             horizons=(15,),
             components=("book",),
@@ -498,6 +499,7 @@ async def test_missing_semantics_mismatch_is_reported_not_hidden() -> None:
         )
 
         options = AttributionOptions(
+            outcome_version=1,  # L56-R: las filas sembradas son de la version 1 y sin libro; la 2, en test_l56r_*
             lookback_days=30,
             horizons=(15,),
             components=("book",),

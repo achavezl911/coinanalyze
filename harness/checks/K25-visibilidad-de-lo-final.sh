@@ -18,8 +18,7 @@
 #     Un certificado es una copia congelada de algo que se mueve; si el original cambiara
 #     despues de certificarlo, el certificado quedaria mintiendo y nadie se enteraria.
 #   CERRADA · la regla de elegibilidad, que el productor aplica y nadie comprobaba desde
-#     fuera: solo outcome_version=1 y solo las observaciones cuya evidence_version tenga
-#     CONTRATO. Ningun certificado puede apuntar a un outcome no final, ni a una version
+#     fuera: solo los pares (evidence_version, outcome_version) que tengan CONTRATO. Ningun certificado puede apuntar a un outcome no final, ni a una version
 #     fuera de contrato. El conjunto certificable ya no se teclea aqui: sale de EJECUTAR
 #     app.signal_visibility.visibility_version_for_evidence sobre las versiones VIVAS.
 #   CERRADA · el orden de relojes QUE NO IMPONE EL ESQUEMA: verified_visible_at <=
@@ -105,6 +104,12 @@
 # ensena a ignorar el que si. No desaparecen: se informan como PARADA en cada pasada.
 # El veredicto de HOY es el mismo con las dos lecturas -- ROJO --; la diferencia solo
 # aparece el dia que la 7 tenga contrato.
+#
+# v3 (L56-R): EL CONTRATO VA POR PARES (evidencia, version del resultado). La version 2 del resultado se certifica con la
+# visibilidad 3 y la 1 sigue con la suya, y en las horas que siguen al cambio se terminan filas de las dos: dos
+# visibility_version a la vez es lo normal ahi, no algo que no se sepa juzgar. Cada fila se exige contra la visibilidad
+# que el contrato da a SU par. Los pares salen de lo que se escribe (los que cuentan como vivos) y de lo que se termino
+# en las 5 h de la ventana: las filas de la 1 que quedaron pendientes ya no se escriben y aun se terminan.
 set -uo pipefail
 B=/srv/coinanalyze/harness; REPO=/srv/coinanalyze/repo; . "$B/env"
 RUTA=/api/signals/visibility
@@ -116,38 +121,43 @@ PY="$REPO/.venv/bin/python"
 # Las versiones salen de 140 -lo que produccion escribe- y el contrato del REPO -lo que
 # signal_visibility declara certificable-. Ninguna de las dos es una lista escrita aqui.
 _crudo=$("$B/bin/prodsql" "
-  SELECT DISTINCT evidence_version FROM signal_observation
-   WHERE created_at >= date_trunc('hour', now()) - interval '1 hour'
-   ORDER BY 1" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: prodsql no contesto (rc=$rc). Esto NO es una ventana vacia: es que no se pudo preguntar."; exit 2; }
-vivas=$(printf '%s\n' "$_crudo" | grep -E '^[0-9]+$' | tr '\n' ' ' | sed 's/ $//')
-[ -n "$vivas" ] || { echo "NO MEDIDO: 140 no dice que evidence_version esta escribiendo"; exit 2; }
+  SELECT o.evidence_version||':'||so.outcome_version||':'||
+         CASE WHEN bool_or(o.created_at >= date_trunc('hour', now()) - interval '1 hour') THEN 'viva' ELSE 'termina' END
+    FROM signal_observation o JOIN signal_outcome so USING (observation_id)
+   WHERE o.created_at >= date_trunc('hour', now()) - interval '1 hour'
+      OR so.finalized_at >= now() - interval '6 hours'
+   GROUP BY o.evidence_version, so.outcome_version
+   ORDER BY o.evidence_version, so.outcome_version" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: prodsql no contesto (rc=$rc). Esto NO es una ventana vacia: es que no se pudo preguntar."; exit 2; }
+vivas=$(printf '%s\n' "$_crudo" | grep -E '^[0-9]+:[0-9]+:(viva|termina)$' | tr '\n' ' ' | sed 's/ $//')
+case "$vivas" in
+  *:viva*) ;;
+  *) echo "NO MEDIDO: 140 no dice que evidence_version esta escribiendo"; exit 2 ;;
+esac
 
 reparto=$(cd "$REPO" && "$PY" - $vivas <<'PY' 2>/dev/null
 import sys
 from app.signal_visibility import visibility_version_for_evidence
 
-con, sin, visib = [], [], set()
+con, sin = [], []
 for arg in sys.argv[1:]:
-    v = int(arg)
+    evidencia, resultado, estado = arg.split(":")
     # SE EJECUTA la funcion, no se lee un diccionario: comprobar que existe un mapa no
     # distingue este check del que daba por bueno cualquier contrato. Leccion de K71.
-    contrato = visibility_version_for_evidence(v)
-    (con if contrato is not None else sin).append(v)
+    contrato = visibility_version_for_evidence(int(evidencia), int(resultado))
     if contrato is not None:
-        visib.add(contrato)
-# Dos visibility_version distintas a la vez NO se sabe juzgar, y eso si es NO MEDIDO.
-# Que no haya NINGUNA es otra cosa muy distinta -- todo lo que produccion escribe hoy
-# esta fuera de contrato -- y tiene que salir ROJO, no NOMED.
-if len(visib) > 1:
-    raise SystemExit(0)
-print(f"{','.join(map(str, con))}|{','.join(map(str, sin))}|{visib.pop() if visib else 0}")
+        con.append(f"({evidencia},{resultado},{contrato})")
+    elif estado == "viva":
+        sin.append(f"({evidencia},{resultado})")
+# Que no haya NINGUN par con contrato -- todo lo que produccion escribe hoy esta fuera de
+# el -- tiene que salir ROJO, no NOMED.
+print(f"{','.join(con)}|{','.join(sin)}")
 PY
 )
 [ -n "$reparto" ] || { echo "NO MEDIDO: no se pudo ejecutar el contrato de visibilidad sobre las versiones vivas ($vivas)"; exit 2; }
-CON_CONTRATO=${reparto%%|*}; _r=${reparto#*|}
-SIN_CONTRATO=${_r%%|*}; VISIB=${_r##*|}
-arr() { if [ -n "${1:-}" ]; then printf 'ARRAY[%s]::int[]' "$1"; else printf 'ARRAY[]::int[]'; fi; }
-CON_ARR=$(arr "$CON_CONTRATO"); SIN_ARR=$(arr "$SIN_CONTRATO")
+CON_CONTRATO=${reparto%%|*}; SIN_CONTRATO=${reparto#*|}
+# (evidencia, version del resultado, visibilidad) con contrato, y los pares vivos sin el. Un 0 no es ninguna version.
+CON_TABLA="(VALUES ${CON_CONTRATO:-(0,0,0)}) AS c(evidencia,resultado,visibilidad)"
+SIN_PARES=${SIN_CONTRATO:-(0,0)}
 
 # (b) LA DEUDA SIN CONTRATO, POR VERSION Y CON SU VELOCIDAD. El corte es min(
 # verified_visible_at): lo finalizado ANTES de que existiera el certificador no es deuda
@@ -161,18 +171,20 @@ CON_ARR=$(arr "$CON_CONTRATO"); SIN_ARR=$(arr "$SIN_CONTRATO")
 # check acaba de arreglar.
 deuda=$("$B/bin/prodsql" "
   WITH corte AS (SELECT min(verified_visible_at) c FROM signal_outcome_final_visibility)
-  SELECT o.evidence_version, count(*),
+  SELECT o.evidence_version||' con resultado '||so.outcome_version, count(*),
          count(*) FILTER (
            WHERE so.finalized_at >= date_trunc('hour', now()) - interval '1 hour'
              AND so.finalized_at <  date_trunc('hour', now())),
-         (o.evidence_version = ANY($SIN_ARR))
+         ((o.evidence_version,so.outcome_version) IN ($SIN_PARES))
   FROM signal_outcome so JOIN signal_observation o USING (observation_id), corte
-  WHERE so.outcome_version=1 AND so.status IN ('evaluated','not_evaluable')
+  WHERE so.status IN ('evaluated','not_evaluable')
     AND so.finalized_at >= corte.c
-    AND NOT (o.evidence_version = ANY($CON_ARR))
+    AND NOT EXISTS (
+      SELECT 1 FROM $CON_TABLA WHERE c.evidencia=o.evidence_version AND c.resultado=so.outcome_version)
     AND NOT EXISTS (
       SELECT 1 FROM signal_outcome_final_visibility v WHERE v.outcome_id=so.outcome_id)
-  GROUP BY 1 ORDER BY 1" 2>/dev/null | grep -E '^[0-9]+\|')
+  GROUP BY o.evidence_version,so.outcome_version
+  ORDER BY o.evidence_version,so.outcome_version" 2>/dev/null | grep -E '^[0-9]+ con resultado [0-9]+\|')
 
 deuda_viva=0; deuda_parada=0; detalle=""
 while IFS='|' read -r v n tasa viva; do
@@ -233,13 +245,13 @@ huecos=$("$B/bin/prodsql" "
   SELECT count(*), coalesce(min(so.outcome_id)::text,'-')
   FROM signal_outcome so
   JOIN signal_observation o USING (observation_id)
-  WHERE o.symbol='$simbolo' AND so.outcome_version=1
+  JOIN $CON_TABLA ON c.evidencia=o.evidence_version AND c.resultado=so.outcome_version
+  WHERE o.symbol='$simbolo'
     AND so.status IN ('evaluated','not_evaluable')
-    AND o.evidence_version = ANY($CON_ARR)
     AND so.finalized_at >= timestamptz '$desde' AND so.finalized_at < timestamptz '$hasta'
     AND NOT EXISTS (
       SELECT 1 FROM signal_outcome_final_visibility v
-      WHERE v.outcome_id=so.outcome_id AND v.visibility_version=$VISIB)" 2>/dev/null \
+      WHERE v.outcome_id=so.outcome_id AND v.visibility_version=c.visibilidad)" 2>/dev/null \
   | grep -E '^[0-9]+\|' | head -1)
 [ -n "$huecos" ] || { echo "NO MEDIDO: no se pudo contar el conjunto elegible sin certificado"; exit 2; }
 
@@ -272,9 +284,10 @@ simbolo, desde, esperadas, ruta = sys.argv[2], sys.argv[3], int(sys.argv[4]), sy
 camino_cuerpo, camino_origen, huecos = sys.argv[6], sys.argv[7], sys.argv[8]
 # El contrato viaja EJECUTADO desde el repo, no tecleado aqui: son las versiones para las
 # que signal_visibility.visibility_version_for_evidence devolvio algo.
-certificables = {int(x) for x in sys.argv[9].split(",") if x}
-visibilidad = int(sys.argv[10])
-deuda_viva, deuda_parada, detalle_deuda = int(sys.argv[11]), int(sys.argv[12]), sys.argv[13]
+# (evidencia, version del resultado) -> visibilidad que le toca.
+certificables = {(e, r): v for e, r, v in
+                 (map(int, par.split(",")) for par in sys.argv[9].strip("()").split("),(") if par)}
+deuda_viva, deuda_parada, detalle_deuda = int(sys.argv[10]), int(sys.argv[11]), sys.argv[12]
 
 crudo = open(camino_cuerpo).read()
 try:
@@ -322,8 +335,11 @@ for f in filas:
         if int(f["outcome_version"]) != int(o[2]):
             fallos.append(f"outcome {oid}: outcome_version {f["outcome_version"]} y la fila viva {o[2]}")
         # --- CAPA CERRADA 2: la regla de elegibilidad ---------------------------------
-        if int(o[3]) not in certificables:
-            fallos.append(f"outcome {oid}: certificado sobre una observacion con evidence_version={o[3]}, y el contrato solo cubre {sorted(certificables)}")
+        par = (int(o[3]), int(o[2]))
+        if par not in certificables:
+            fallos.append(f"outcome {oid}: certificado sobre una observacion con evidence_version={o[3]} y resultado version {o[2]}, y el contrato solo cubre {sorted(certificables)}")
+        elif int(f["visibility_version"]) != certificables[par]:
+            fallos.append(f"outcome {oid}: visibility_version {f["visibility_version"]}, y el contrato declara la {certificables[par]} para evidencia {par[0]} con resultado {par[1]}")
         if o[0] not in ("evaluated", "not_evaluable"):
             fallos.append(f"outcome {oid}: certificado sobre un outcome que HOY esta en {o[0]}, que no es final")
         if int(f["horizon_minutes"]) != int(o[4]):
@@ -338,8 +354,6 @@ for f in filas:
         fallos.append(f"outcome {oid}: verified_visible_at {visto} es POSTERIOR a created_at {creado}: el reloj se pidio antes de insertar")
     if fin > visto:
         fallos.append(f"outcome {oid}: source_finalized_at {fin} es posterior a verified_visible_at {visto}")
-    if int(f["visibility_version"]) != visibilidad:
-        fallos.append(f"outcome {oid}: visibility_version {f["visibility_version"]}, y el contrato declara la {visibilidad}")
 
 # --- CAPA CERRADA 4: la cobertura, medida sobre el conjunto elegible completo ----------
 try:
@@ -382,7 +396,12 @@ if descuadres:
 if len(filas) != esperadas:
     print(f"la ruta sirve {len(filas)} certificados y la hora tiene {esperadas}"); sys.exit(1)
 
+por_version = {}
+for f in filas:
+    clave = (int(f["outcome_version"]), int(f["visibility_version"]))
+    por_version[clave] = por_version.get(clave, 0) + 1
+versiones = " · ".join(f"resultado version {r} con visibilidad {v}: {n}" for (r, v), n in sorted(por_version.items()))
 retrasos = sorted((hora(f["verified_visible_at"]) - hora(f["source_finalized_at"])).total_seconds() for f in filas)
-print(f"(a) 0 elegibles dentro del contrato sin certificar y (b) 0 sin contrato vivos -deuda parada {deuda_parada}: {detalle_deuda}-. {concordados} certificados contra la fila VIVA de signal_outcome -estado, finalizacion, version y horizonte-, {len(filas)} con relojes en orden y elegibilidad comprobada, y CERO elegibles sin certificar en la ventana + {len(NOMBRES)} conteos: {simbolo} {desde}, {len(filas)} certificados enteros. Retraso de certificacion declarado, no gateado: {retrasos[0]:.1f} s a {retrasos[-1]:.1f} s. ABIERTO a proposito: que la lectura ocurriera en ese instante, que no se puede volver a observar")
-' "$ref" "$simbolo" "$desde" "$esperadas" "$RUTA" "$CUERPO" "$ORIGEN" "$huecos" "$CON_CONTRATO" "$VISIB" "$deuda_viva" "$deuda_parada" "$detalle"
+print(f"(a) 0 elegibles dentro del contrato sin certificar y (b) 0 sin contrato vivos -deuda parada {deuda_parada}: {detalle_deuda}-. {concordados} certificados contra la fila VIVA de signal_outcome -estado, finalizacion, version y horizonte-, {len(filas)} con relojes en orden y elegibilidad comprobada, y CERO elegibles sin certificar en la ventana + {len(NOMBRES)} conteos: {simbolo} {desde}, {len(filas)} certificados enteros ({versiones}). Retraso de certificacion declarado, no gateado: {retrasos[0]:.1f} s a {retrasos[-1]:.1f} s. ABIERTO a proposito: que la lectura ocurriera en ese instante, que no se puede volver a observar")
+' "$ref" "$simbolo" "$desde" "$esperadas" "$RUTA" "$CUERPO" "$ORIGEN" "$huecos" "$CON_CONTRATO" "$deuda_viva" "$deuda_parada" "$detalle"
 exit $?

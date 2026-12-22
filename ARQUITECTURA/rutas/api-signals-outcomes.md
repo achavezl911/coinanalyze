@@ -43,10 +43,10 @@ LEE:
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
 - `signal_outcome` — `sql/schema.sql:750`, 27 columnas
-  - la llena `app.signal_outcomes.schedule_signal_outcomes` (INSERT) — `app/signal_outcomes.py:184`
-  - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:214`
-  - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:241`
-  - la llena `app.signal_outcomes._finalize_evaluated` (UPDATE) — `app/signal_outcomes.py:267`
+  - la llena `app.signal_outcomes.schedule_signal_outcomes` (INSERT) — `app/signal_outcomes.py:338`
+  - la llena `app.signal_outcomes._finalize_not_evaluable` (UPDATE) — `app/signal_outcomes.py:368`
+  - la llena `app.signal_outcomes._defer_missing_path` (UPDATE) — `app/signal_outcomes.py:395`
+  - la llena `app.signal_outcomes._finalize_evaluated` (UPDATE) — `app/signal_outcomes.py:421`
 
 ## Funciones que la componen
 
@@ -98,7 +98,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K22-resultado-por-horizonte.sh:29` | `harness/checks/K31-cubos.py:150` |
+| **checks** | `harness/checks/K22-resultado-por-horizonte.sh:36` | `harness/checks/K31-cubos.py:150` |
 | **herramientas** | `tools/dato_sintetico.py:44`, `tools/dato_sintetico.py:58` | — |
 | **tests** | `tests/test_compara_rutas.py:53`, `tests/test_compara_rutas.py:104`, `tests/test_compara_rutas.py:153`, `tests/test_compara_rutas.py:160` | `tests/test_dashboard_layout.py:241`, `tests/test_familia_demanda.py:129`, `tests/test_signals_outcomes.py:1` |
 

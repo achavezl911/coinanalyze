@@ -49,6 +49,8 @@ def _contrato_de_la_spec_congelada(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(_vis, "_CERTIFIED_EVIDENCE_VERSION", 6)
     monkeypatch.setattr(_vis, "RESEARCH_VISIBILITY_VERSION", 1)
+    # L56-R: que visibilidad lleva cada fila lo decide la version de su resultado; las sembradas son de la 1.
+    monkeypatch.setattr(_vis, "_VISIBILITY_BY_OUTCOME_VERSION", {1: 1})
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1288,7 +1290,9 @@ async def test_wrong_outcome_version_blocks_mature_fold(
 
     fold_report = report["folds"][0]
     assert fold_report["clock_state"] == "ready_by_clock"
-    assert fold_report["state"] == "integrity_blocked"
+    # L56-R: una fila de otra version CONOCIDA no es un fallo de integridad: el periodo cruza el cambio de regla.
+    assert fold_report["state"] == "outcome_rule_changed"
+    assert "guardados con la version 2" in fold_report["not_evaluable_reason"]
     assert fold_report["evaluation_ready"] is False
     assert (
         fold_report["integrity"]["discovery"][
@@ -1644,6 +1648,8 @@ async def test_spec_v2_evaluate_walk_forward_gates_by_certificate_end_to_end(
     assert report["report_version"] == WALK_FORWARD_REPORT_VERSION_V2
     assert report["walk_forward_spec_version"] == WALK_FORWARD_SPEC_VERSION_V2
     assert report["knowledge_visibility_contract"]["research_visibility_version"] == 1
+    # L56-R: el informe NOMBRA el modelo de mercado de la ida y vuelta (L56), no el de antes (symmetric_entry_book_v1).
+    assert report["execution_contract"]["round_trip_market_model"] == "symmetric_entry_book_same_market_v2"
     assert report["knowledge_visibility_contract"]["uncertified_observation_excluded_from_grid"]
 
     fold = report["folds"][0]

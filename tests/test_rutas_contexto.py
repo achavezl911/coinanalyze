@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -216,16 +217,38 @@ CREATE SCHEMA {ESQUEMA_K95};
 CREATE TABLE {ESQUEMA_K95}.signal_observation (observation_id bigint PRIMARY KEY, symbol text, is_periodic boolean,
   direction text, actionable boolean, reference_price float8, observed_at timestamptz);
 CREATE TABLE {ESQUEMA_K95}.signal_outcome (observation_id bigint, status text, horizon_minutes int, end_price float8,
-  directional_return_pct float8, market_return_pct float8, window_start timestamptz, finalized_at timestamptz);
+  directional_return_pct float8, market_return_pct float8, window_start timestamptz, finalized_at timestamptz,
+  outcome_version smallint, entry_reference_price float8, final_reason text,
+  outcome_id bigint GENERATED ALWAYS AS IDENTITY, window_end timestamptz, due_at timestamptz, max_high float8,
+  min_low float8, up_excursion_pct float8, down_excursion_pct float8, mfe_pct float8, mae_pct float8);
+CREATE TABLE {ESQUEMA_K95}.signal_execution_snapshot (observation_id bigint, exchange text, status text, reason text,
+  mid_px float8);
 INSERT INTO {ESQUEMA_K95}.signal_observation
 SELECT h * 4 + k, 'BTCUSDT_PERP.A', true, (ARRAY['long','short','neutral','neutral'])[k + 1], k < 2,
        50000 + 40 * sin(h) + 7 * k * cos(h * 3), date_trunc('hour', now()) - make_interval(hours => h) + interval '10 min'
 FROM generate_series(2, 151) h, generate_series(0, 3) k;
-INSERT INTO {ESQUEMA_K95}.signal_outcome
-SELECT o.observation_id, 'evaluated', 60, o.reference_price * (1 + 0.001 * sin(o.observation_id)),
-       0.05 * cos(o.observation_id), 0.03 * sin(o.observation_id * 2), o.observed_at,
-       o.observed_at + interval '61 min'
-FROM {ESQUEMA_K95}.signal_observation o;
+-- L56-R: el punto medio de Binance queda a unos bp del ultimo cruce. Las 40 horas mas nuevas estan guardadas con la
+-- version 2 (parten del punto medio) y el resto con la 1 (parten del ultimo cruce). A una neutral de cada cinco horas
+-- le falta el libro: las dos versiones la dejan no evaluable.
+INSERT INTO {ESQUEMA_K95}.signal_execution_snapshot
+SELECT o.observation_id, v.exchange, CASE WHEN v.exchange = 'binance' AND o.observation_id % 20 = 3 THEN 'unavailable'
+       ELSE 'valid' END, CASE WHEN v.exchange = 'binance' AND o.observation_id % 20 = 3 THEN 'book_missing' END,
+       CASE WHEN v.exchange = 'bybit' THEN o.reference_price * 1.01
+            WHEN o.observation_id % 20 <> 3 THEN o.reference_price
+              * (1 + CASE o.direction WHEN 'long' THEN 0.0003 WHEN 'short' THEN -0.0002 ELSE 0 END) END
+FROM {ESQUEMA_K95}.signal_observation o, (VALUES ('binance'), ('bybit')) v(exchange);
+INSERT INTO {ESQUEMA_K95}.signal_outcome (observation_id, status, horizon_minutes, end_price, directional_return_pct,
+  market_return_pct, window_start, finalized_at, outcome_version, entry_reference_price, final_reason)
+SELECT o.observation_id, CASE WHEN x.parte IS NULL THEN 'not_evaluable' ELSE 'evaluated' END, 60,
+       CASE WHEN x.parte IS NOT NULL THEN x.fin END,
+       CASE o.direction WHEN 'long' THEN 1 WHEN 'short' THEN -1 END * 100 * (x.fin - x.parte) / x.parte,
+       100 * (x.fin - x.parte) / x.parte, o.observed_at, o.observed_at + interval '61 min', x.version, x.parte,
+       CASE WHEN x.parte IS NULL THEN 'own_market_book_unavailable:book_missing' END
+FROM {ESQUEMA_K95}.signal_observation o
+JOIN {ESQUEMA_K95}.signal_execution_snapshot b ON b.observation_id = o.observation_id AND b.exchange = 'binance',
+     LATERAL (SELECT CASE WHEN o.observation_id / 4 <= 41 THEN 2 ELSE 1 END AS version,
+                     CASE WHEN o.observation_id / 4 <= 41 THEN b.mid_px ELSE o.reference_price END AS parte,
+                     o.reference_price * (1 + 0.001 * sin(o.observation_id)) AS fin) x;
 """
 
 
@@ -253,7 +276,7 @@ def _psql(dsn: str, sql: str) -> None:
 
 def _corre(check: Path, arbol: Path) -> subprocess.CompletedProcess:
     return subprocess.run(["bash", str(check)], capture_output=True, text=True, timeout=300,
-                          env={**os.environ, "K95_REPO": str(arbol)})
+                          env={**os.environ, "K95_REPO": str(arbol), "VENV_PY": sys.executable})
 
 
 ENTRADA = ("(CASE WHEN p.direction='long' THEN 1 ELSE -1 END)\n"
@@ -274,12 +297,45 @@ def test_k95_lee_la_tasa_base_en_app_rutas_contexto(tmp_path):
         arbol = _arbol(tmp_path / "plantado")
         _planta(arbol / "app" / "rutas" / "contexto.py", ENTRADA, ENTRADA.replace("ELSE -1 END", "ELSE 1 END"))
         roto = _corre(check, arbol)
+        # L56-R: el payload vivo. Si no dice la version del arbol, 140 corre el codigo anterior y no se compara; si la
+        # dice, sus cifras tienen que ser las de la consulta.
+        cifras = dict(re.findall(r"(bruta|neta|entrada) (-?[\d.]+)", sano.stdout))
+
+        def con_payload(lectura: str, bruta: str) -> subprocess.CompletedProcess:
+            hoy = datetime.now(UTC)
+            bloque = {"available": True, "ventana_pedida_desde": (hoy - timedelta(days=30)).isoformat(),
+                      "ventana_pedida_hasta": hoy.isoformat(), "as_of": hoy.isoformat(), "horizonte_min": 60,
+                      "ventaja_bruta_pct": bruta, "ventaja_neta_pct": cifras["neta"], "coste_entrada_pct": cifras["entrada"],
+                      "n_efectiva": 150, "observaciones": 300, "lectura": lectura}
+            (tmp_path / "arnes" / "bin" / "api").write_text(
+                f"#!/bin/sh\ncat <<'FIN'\n{json.dumps({'signal_base_rate': bloque})}\nFIN\n", encoding="utf-8")
+            return _corre(check, RAIZ)
+
+        anterior = con_payload("frase", "9.9999")
+        vivo = con_payload("frase · resultado version 2, desde", cifras["bruta"])
+        falso = con_payload("frase · resultado version 2, desde", "9.9999")
+        # L56-R: el arbol parte otra vez del precio de la version 1 pero sigue diciendo «version 2»
+        (tmp_path / "parte").mkdir()
+        otro = _arbol(tmp_path / "parte")
+        partida = "WHEN sto.status='evaluated' AND falta.motivo IS NULL THEN "
+        _planta(otro / "app" / "signal_outcomes.py", partida + "libro.mid_px", partida + "sto.entry_reference_price")
+        parte = _corre(check, otro)
+        _planta(otro / "app" / "rutas" / "contexto.py", "BASE_RATE_OUTCOME_VERSION = 2", "BASE_RATE_OUTCOME_VERSION = 9")
+        rara = _corre(check, otro)
         base = os.environ.get("RUTAS_BASE")
         viejo = _corre(_k95_falso(tmp_path / "base", dsn, Path(base) / K95.relative_to(RAIZ)), RAIZ) if base else None
     finally:
         _psql(dsn, f"DROP SCHEMA IF EXISTS {ESQUEMA_K95} CASCADE")
     assert sano.returncode == 0 and "coinciden sobre 150 bloques y 300 observaciones" in sano.stdout, sano.stdout
+    # 600 filas de las que 30 no tienen libro; de las 570 que quedan, 152 guardadas con la 2 (8 de las 160 van sin libro)
+    assert "resultado version 2: 570 filas, 152 guardadas con ella y 418 calculadas sobre filas de la 1; 30 sin libro" \
+        in sano.stdout, sano.stdout
     assert roto.returncode == 1 and "NO coincide" in roto.stdout and "coste_entrada" in roto.stdout, roto.stdout
+    assert anterior.returncode == 0 and "declara version 'ninguna' y no la 2: falta DESPLEGAR" in anterior.stdout, anterior.stdout
+    assert vivo.returncode == 0 and "por los DOS caminos" in vivo.stdout, vivo.stdout
+    assert falso.returncode == 1 and "payload_bruta(9.9999!=" in falso.stdout, falso.stdout
+    assert parte.returncode == 1 and "ventaja_bruta" in parte.stdout, parte.stdout
+    assert rara.returncode == 2 and "no existe la version 9 del resultado" in rara.stdout, rara.stdout
     if viejo is not None:  # el K95 de la base, sobre este arbol: ciego
         assert viejo.returncode == 2 and "no define BASE_RATE_SQL" in viejo.stdout, viejo.stdout
 

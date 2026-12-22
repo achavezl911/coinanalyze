@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `macro_context_endpoint` · `app/rutas/contexto.py:343` (cuerpo hasta la 346) · decorador en la linea 342.
+Handler `macro_context_endpoint` · `app/rutas/contexto.py:344` (cuerpo hasta la 347) · decorador en la linea 343.
 
 ## Parametros de entrada
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 
@@ -86,7 +86,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:152`, `harness/checks/K43-foto-unica.sh:211` | — |
 | **herramientas** | `tools/dato_sintetico.py:63` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:442`, `static/js/07-decision-y-ciclos.js:521` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:452`, `static/js/07-decision-y-ciclos.js:531` | — |
 | **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:125`, `tests/test_compara_rutas.py:163` | — |
 
 **La llama el panel: es superficie de producto.**

@@ -2,26 +2,28 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-10 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+12 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`materialize_due_signal_outcomes`](#materialize-due-signal-outcomes) | 304 | 0 | **0** | 26 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 64 | 0 | **0** | 11 ↑ | **0** |
-| [`_defer_missing_path`](#-defer-missing-path) | 232 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_evaluated`](#-finalize-evaluated) | 256 | 0 | **3** | 11 ↑ | **3** |
-| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 204 | 0 | **3** | 11 ↑ | **3** |
-| [`_finite_positive`](#-finite-positive) | 70 | 0 | **0** | 11 ↑ | **0** |
-| [`compute_path_metrics`](#compute-path-metrics) | 111 | 0 | **0** | 11 ↑ | **0** |
-| [`expected_bar_timestamps`](#expected-bar-timestamps) | 104 | 0 | **0** | 11 ↑ | **0** |
-| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 170 | 0 | **3** | 11 ↑ | **3** |
-| [`outcome_window`](#outcome-window) | 80 | 0 | **0** | 7 ↑ | **0** |
+| [`materialize_due_signal_outcomes`](#materialize-due-signal-outcomes) | 458 | 0 | **0** | 26 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 73 | 0 | **0** | 11 ↑ | **0** |
+| [`_defer_missing_path`](#-defer-missing-path) | 386 | 0 | **3** | 11 ↑ | **3** |
+| [`_finalize_evaluated`](#-finalize-evaluated) | 410 | 0 | **3** | 11 ↑ | **3** |
+| [`_finalize_not_evaluable`](#-finalize-not-evaluable) | 358 | 0 | **3** | 11 ↑ | **3** |
+| [`_finite_positive`](#-finite-positive) | 79 | 0 | **0** | 11 ↑ | **0** |
+| [`compute_path_metrics`](#compute-path-metrics) | 265 | 0 | **0** | 11 ↑ | **0** |
+| [`expected_bar_timestamps`](#expected-bar-timestamps) | 258 | 0 | **0** | 11 ↑ | **0** |
+| [`schedule_signal_outcomes`](#schedule-signal-outcomes) | 324 | 0 | **3** | 11 ↑ | **3** |
+| [`outcome_window`](#outcome-window) | 210 | 0 | **0** | 7 ↑ | **0** |
+| [`outcome_rows_sql`](#outcome-rows-sql) | 110 | 1 | **0** | 0 | **1** |
+| [`require_outcome_version`](#require-outcome-version) | 89 | 1 | **0** | 0 | **1** |
 
 ## materialize_due_signal_outcomes
 
-`app/signal_outcomes.py:304` · clave completa `app.signal_outcomes.materialize_due_signal_outcomes`
+`app/signal_outcomes.py:458` · clave completa `app.signal_outcomes.materialize_due_signal_outcomes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -114,7 +116,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_outcomes.py:64` · clave completa `app.signal_outcomes._aware_utc`
+`app/signal_outcomes.py:73` · clave completa `app.signal_outcomes._aware_utc`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -174,7 +176,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _defer_missing_path
 
-`app/signal_outcomes.py:232` · clave completa `app.signal_outcomes._defer_missing_path`
+`app/signal_outcomes.py:386` · clave completa `app.signal_outcomes._defer_missing_path`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -239,7 +241,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finalize_evaluated
 
-`app/signal_outcomes.py:256` · clave completa `app.signal_outcomes._finalize_evaluated`
+`app/signal_outcomes.py:410` · clave completa `app.signal_outcomes._finalize_evaluated`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -304,7 +306,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finalize_not_evaluable
 
-`app/signal_outcomes.py:204` · clave completa `app.signal_outcomes._finalize_not_evaluable`
+`app/signal_outcomes.py:358` · clave completa `app.signal_outcomes._finalize_not_evaluable`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -369,7 +371,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _finite_positive
 
-`app/signal_outcomes.py:70` · clave completa `app.signal_outcomes._finite_positive`
+`app/signal_outcomes.py:79` · clave completa `app.signal_outcomes._finite_positive`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -429,7 +431,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_path_metrics
 
-`app/signal_outcomes.py:111` · clave completa `app.signal_outcomes.compute_path_metrics`
+`app/signal_outcomes.py:265` · clave completa `app.signal_outcomes.compute_path_metrics`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -489,7 +491,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## expected_bar_timestamps
 
-`app/signal_outcomes.py:104` · clave completa `app.signal_outcomes.expected_bar_timestamps`
+`app/signal_outcomes.py:258` · clave completa `app.signal_outcomes.expected_bar_timestamps`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -549,7 +551,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## schedule_signal_outcomes
 
-`app/signal_outcomes.py:170` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
+`app/signal_outcomes.py:324` · clave completa `app.signal_outcomes.schedule_signal_outcomes`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -616,7 +618,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## outcome_window
 
-`app/signal_outcomes.py:80` · clave completa `app.signal_outcomes.outcome_window`
+`app/signal_outcomes.py:210` · clave completa `app.signal_outcomes.outcome_window`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 7** (mas ancha)
 
@@ -666,4 +668,56 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## outcome_rows_sql
+
+`app/signal_outcomes.py:110` · clave completa `app.signal_outcomes.outcome_rows_sql`
+
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 21 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## require_outcome_version
+
+`app/signal_outcomes.py:89` · clave completa `app.signal_outcomes.require_outcome_version`
+
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 1 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `signal_walk_forward_manifest` — la escribe `app.signal_walk_forward.freeze_walk_forward_manifest`
+
+Y esas tablas las leen:
+
+
+
+<sub>k=0 es exacto. La cota k<=2 sube por 21 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

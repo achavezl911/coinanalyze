@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `snapshot` · `app/rutas/contexto.py:72` (cuerpo hasta la 89) · decorador en la linea 71.
+Handler `snapshot` · `app/rutas/contexto.py:73` (cuerpo hasta la 90) · decorador en la linea 72.
 
 ## Parametros de entrada
 
@@ -70,7 +70,7 @@ Tipo declarado en la firma: `Any`.
 
 LEE:
 
-- `metrics_snapshot` — `sql/schema.sql:1145`, 35 columnas
+- `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 
@@ -101,7 +101,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/contexto.py:78` | el propio handler |
+| 404 | No data | `app/rutas/contexto.py:79` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

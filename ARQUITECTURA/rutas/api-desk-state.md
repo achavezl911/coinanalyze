@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/rutas/contexto.py:128` (cuerpo hasta la 236) · decorador en la linea 127.
+Handler `desk_state` · `app/rutas/contexto.py:129` (cuerpo hasta la 237) · decorador en la linea 128.
 
 ## Parametros de entrada
 
@@ -22,32 +22,32 @@ Handler `desk_state` · `app/rutas/contexto.py:128` (cuerpo hasta la 236) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/contexto.py:210 |
-| `components` | literal en app/rutas/contexto.py:214 |
-| `components.data_quality` | literal en app/rutas/contexto.py:195 |
-| `components.delta_matrix` | literal en app/rutas/contexto.py:191 |
-| `components.hypothesis` | literal en app/rutas/contexto.py:193 |
-| `components.profile` | literal en app/rutas/contexto.py:192 |
-| `components.reference_levels` | literal en app/rutas/contexto.py:200 |
-| `components.scalp` | literal en app/rutas/contexto.py:194 |
-| `components.trend_matrix` | literal en app/rutas/contexto.py:190 |
-| `direction` | literal en app/rutas/contexto.py:212 |
-| `note` | literal en app/rutas/contexto.py:231 |
-| `partial` | literal en app/rutas/contexto.py:225 |
-| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:229 |
-| `partial.profile_missing_data` | literal en app/rutas/contexto.py:227 |
-| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:228 |
-| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:226 |
-| `profile` | literal en app/rutas/contexto.py:211 |
-| `setup` | literal en app/rutas/contexto.py:213 |
-| `source_timestamps` | literal en app/rutas/contexto.py:215 |
-| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:218 |
-| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:216 |
-| `source_timestamps.book_status` | literal en app/rutas/contexto.py:217 |
-| `source_timestamps.collectors` | literal en app/rutas/contexto.py:220 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:221 |
-| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:219 |
-| `symbol` | literal en app/rutas/contexto.py:209 |
+| `as_of` | literal en app/rutas/contexto.py:211 |
+| `components` | literal en app/rutas/contexto.py:215 |
+| `components.data_quality` | literal en app/rutas/contexto.py:196 |
+| `components.delta_matrix` | literal en app/rutas/contexto.py:192 |
+| `components.hypothesis` | literal en app/rutas/contexto.py:194 |
+| `components.profile` | literal en app/rutas/contexto.py:193 |
+| `components.reference_levels` | literal en app/rutas/contexto.py:201 |
+| `components.scalp` | literal en app/rutas/contexto.py:195 |
+| `components.trend_matrix` | literal en app/rutas/contexto.py:191 |
+| `direction` | literal en app/rutas/contexto.py:213 |
+| `note` | literal en app/rutas/contexto.py:232 |
+| `partial` | literal en app/rutas/contexto.py:226 |
+| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:230 |
+| `partial.profile_missing_data` | literal en app/rutas/contexto.py:228 |
+| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:229 |
+| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:227 |
+| `profile` | literal en app/rutas/contexto.py:212 |
+| `setup` | literal en app/rutas/contexto.py:214 |
+| `source_timestamps` | literal en app/rutas/contexto.py:216 |
+| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:219 |
+| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:217 |
+| `source_timestamps.book_status` | literal en app/rutas/contexto.py:218 |
+| `source_timestamps.collectors` | literal en app/rutas/contexto.py:221 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:222 |
+| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:220 |
+| `symbol` | literal en app/rutas/contexto.py:210 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,10 +57,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
-- `data_gap` — `sql/schema.sql:1618`, 22 columnas
+- `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -90,12 +90,12 @@ LEE:
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
-- `market_feed_health` — `sql/schema.sql:1516`, 7 columnas
+- `market_feed_health` — `sql/schema.sql:1521`, 7 columnas
   - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
   - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
-- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
@@ -108,7 +108,7 @@ LEE:
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
-- `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
+- `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
@@ -260,9 +260,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/contexto.py:149` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:153` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:157` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:150` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:154` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:158` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -273,7 +273,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:320` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:330` | — |
 | **tests** | `tests/test_rutas_mercado.py:304`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_l33r_hipotesis_coste.py:184`, `tests/test_l33r_hipotesis_coste.py:278`, `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**

@@ -19,6 +19,9 @@ from app.signal_outcomes import (
     OUTCOME_HORIZONS_MINUTES,
     OUTCOME_PRICE_EXCHANGE,
     OUTCOME_VERSION,
+    mature_outcome_rule_text,
+    outcome_rows_sql,
+    require_outcome_version,
 )
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
@@ -82,6 +85,7 @@ def validate_execution_cost_options(options: ExecutionCostOptions) -> None:
     ):
         if value <= 0:
             raise ValueError(f"{name} must be positive")
+    require_outcome_version(options.outcome_version)
 
     if not options.horizons:
         raise ValueError("at least one horizon is required")
@@ -694,9 +698,10 @@ async def _fetch_outcome_summary(
 ) -> dict[str, Any]:
     row = await conn.fetchrow(
         _compatible_observations_cte()
-        + """
+        + f"""
         SELECT
           COUNT(out.outcome_id)::bigint AS requested_outcome_rows,
+          COUNT(out.outcome_id) FILTER (WHERE out.computed)::bigint AS computed_outcome_rows,
           COUNT(out.outcome_id) FILTER (
             WHERE out.due_at <= $2
           )::bigint AS mature_outcome_rows,
@@ -710,7 +715,7 @@ async def _fetch_outcome_summary(
             WHERE out.due_at <= $2 AND out.status='not_evaluable'
           )::bigint AS mature_not_evaluable_rows
         FROM execution_cohort AS c
-        LEFT JOIN signal_outcome AS out
+        LEFT JOIN {outcome_rows_sql(options.outcome_version)} AS out
           ON out.observation_id=c.observation_id
          AND out.outcome_version=$9
          AND out.horizon_minutes=ANY($10::integer[])
@@ -888,7 +893,7 @@ async def _fetch_snapshot_cost_distribution(
     return [dict(row) for row in rows]
 
 
-def _execution_outcome_query(mode: str) -> str:
+def _execution_outcome_query(mode: str, outcome_version: int = OUTCOME_VERSION) -> str:
     predicate = _sampling_predicate(mode)
     return (
         _compatible_observations_cte()
@@ -915,7 +920,7 @@ def _execution_outcome_query(mode: str) -> str:
             s.cost_curve,
             close_market.cost_curve AS close_market_curve
           FROM execution_cohort AS c
-          JOIN signal_outcome AS out
+          JOIN {outcome_rows_sql(outcome_version)} AS out
             ON out.observation_id=c.observation_id
            AND out.outcome_version=$9
            AND out.horizon_minutes=ANY($10::integer[])
@@ -1302,7 +1307,7 @@ async def _fetch_execution_outcomes(
 ) -> list[dict[str, Any]]:
     fees = {exchange: fee for exchange, fee in options.fee_bps_per_side}
     rows = await conn.fetch(
-        _execution_outcome_query(mode),
+        _execution_outcome_query(mode, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -1362,6 +1367,11 @@ async def build_execution_cost_report(
     covered = int(corpus.get("execution_covered_periodic_observations") or 0)
     expected_outcomes = covered * len(opts.horizons)
     actual_outcomes = int(outcome_summary.get("requested_outcome_rows") or 0)
+    outcome_rule = mature_outcome_rule_text(
+        opts.outcome_version,
+        rows=actual_outcomes,
+        computed=int(outcome_summary.pop("computed_outcome_rows", 0) or 0),
+    )
     outcome_summary["expected_outcome_rows"] = expected_outcomes
     outcome_summary["missing_or_wrong_version_outcome_rows"] = max(
         0,
@@ -1452,9 +1462,15 @@ async def build_execution_cost_report(
             ),
             "return_overlay": (
                 "el neto va del precio de entrada al cierre del mismo mercado, no del retorno bruto. gross_* es el "
-                "retorno bruto de la senal (signal_outcome): su referencia es el ultimo cruce de cualquiera de los "
-                "dos mercados y su cierre el de Binance, asi que puede llevar la diferencia entre mercados; no es "
-                "un resultado de ejecucion. cross_market_difference_* es esa diferencia, aparte y fuera de todo neto"
+                "retorno bruto de la senal (signal_outcome): "
+                + (
+                    "su referencia es el ultimo cruce de cualquiera de los "
+                    "dos mercados y su cierre el de Binance, asi que puede llevar la diferencia entre mercados; "
+                    if opts.outcome_version == 1
+                    else "va del punto medio de Binance congelado con la observacion al cierre de Binance; "
+                )
+                + "no es un resultado de ejecucion. cross_market_difference_* es esa diferencia, aparte y fuera de "
+                "todo neto"
             ),
             "old_observation_backfill": False,
         },
@@ -1463,7 +1479,7 @@ async def build_execution_cost_report(
             "primary_grid": "is_periodic=true only",
             "replay_frame_required": True,
             "two_execution_snapshot_rows_required": True,
-            "mature_outcome_rule": "signal_outcome.due_at <= generated_at",
+            "mature_outcome_rule": outcome_rule,
             "dense_periodic_warning": (
                 "forward windows can overlap; observations are not independent trades"
             ),

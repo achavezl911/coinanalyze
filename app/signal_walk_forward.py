@@ -41,9 +41,11 @@ from app.signal_outcomes import (
     OUTCOME_HORIZONS_MINUTES,
     OUTCOME_PRICE_EXCHANGE,
     OUTCOME_SETTLEMENT_LAG,
-    OUTCOME_VERSION,
+    other_outcome_rule_rows,
+    outcome_rule_change_text,
     outcome_window,
     outside_cutoff_excess,
+    require_outcome_version,
 )
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
@@ -83,11 +85,12 @@ WALK_FORWARD_REPORT_VERSION_V2 = 2
 WALK_FORWARD_SPEC_VERSION_V3 = 3
 WALK_FORWARD_REPORT_VERSION_V3 = 3
 
-SUPPORTED_WALK_FORWARD_SPEC_VERSIONS = (
-    WALK_FORWARD_SPEC_VERSION,
-    WALK_FORWARD_SPEC_VERSION_V2,
-    WALK_FORWARD_SPEC_VERSION_V3,
-)
+# L56-R: spec 4 = el estudio exploratorio del spec 2 con la tupla de hoy: senal v2, evidencia 7, resultado de la
+# version 2 (parte del punto medio de Binance) y su visibilidad 3. Sin contrato confirmatorio: el del spec 3 no cierra
+# si queda UN resultado no evaluable, y con la version 2 los hay siempre (los minutos sin libro valido de Binance).
+WALK_FORWARD_SPEC_VERSION_V4 = 4
+SUPPORTED_WALK_FORWARD_SPEC_VERSIONS = (WALK_FORWARD_SPEC_VERSION, WALK_FORWARD_SPEC_VERSION_V2,
+                                        WALK_FORWARD_SPEC_VERSION_V3, WALK_FORWARD_SPEC_VERSION_V4)
 
 # The only supported prospective spec-v2 scientific version tuple for PR25.
 # validate_manifest_options() fails closed unless every one of these values
@@ -109,6 +112,11 @@ SPEC_V2_SUPPORTED_CONTEXT_VERSION = 1
 SPEC_V2_SUPPORTED_OUTCOME_VERSION = 1
 SPEC_V2_SUPPORTED_EXECUTION_SNAPSHOT_VERSION = 1
 SPEC_V2_SUPPORTED_RESEARCH_VISIBILITY_VERSION = 1
+# La del spec 4, literal por lo mismo. Las constantes SPEC_V2_* de arriba no se editan.
+SPEC_V4_SUPPORTED_TUPLE = {
+    "logic_version": "scalp-summary-v2", "evidence_version": 7, "sampling_version": 1, "context_version": 1,
+    "outcome_version": 2, "execution_snapshot_version": 1, "research_visibility_version": 3,
+}
 
 SELECTION_POLICY = "fixed_kernel_no_selection_v1"
 
@@ -163,7 +171,7 @@ class WalkForwardManifestOptions:
     evidence_version: int = DEFAULT_EVIDENCE_VERSION
     sampling_version: int = DEFAULT_SAMPLING_VERSION
     context_version: int = REPLAY_CONTEXT_VERSION
-    outcome_version: int = OUTCOME_VERSION
+    outcome_version: int = 1  # el historico del spec 1: no sigue a OUTCOME_VERSION
     execution_snapshot_version: int = EXECUTION_SNAPSHOT_VERSION
     spec_version: int = WALK_FORWARD_SPEC_VERSION
     research_visibility_version: int | None = None
@@ -228,34 +236,29 @@ def validate_manifest_options(
     ):
         if value <= 0:
             raise ValueError(f"{label} must be positive")
+    require_outcome_version(options.outcome_version)
 
     if options.spec_version == WALK_FORWARD_SPEC_VERSION:
         if options.research_visibility_version is not None:
-            raise ValueError(
-                "walk-forward spec v1 must not set research_visibility_version"
-            )
+            raise ValueError("walk-forward spec v1 must not set research_visibility_version")
     else:
-        required_tuple = (
+        required_tuple = tuple(
+            (label, getattr(options, label), expected) for label, expected in SPEC_V4_SUPPORTED_TUPLE.items()
+        ) if options.spec_version == WALK_FORWARD_SPEC_VERSION_V4 else (
             ("logic_version", options.logic_version, SPEC_V2_SUPPORTED_LOGIC_VERSION),
             ("evidence_version", options.evidence_version, SPEC_V2_SUPPORTED_EVIDENCE_VERSION),
             ("sampling_version", options.sampling_version, SPEC_V2_SUPPORTED_SAMPLING_VERSION),
             ("context_version", options.context_version, SPEC_V2_SUPPORTED_CONTEXT_VERSION),
             ("outcome_version", options.outcome_version, SPEC_V2_SUPPORTED_OUTCOME_VERSION),
-            (
-                "execution_snapshot_version",
-                options.execution_snapshot_version,
-                SPEC_V2_SUPPORTED_EXECUTION_SNAPSHOT_VERSION,
-            ),
-            (
-                "research_visibility_version",
-                options.research_visibility_version,
-                SPEC_V2_SUPPORTED_RESEARCH_VISIBILITY_VERSION,
-            ),
+            ("execution_snapshot_version", options.execution_snapshot_version,
+             SPEC_V2_SUPPORTED_EXECUTION_SNAPSHOT_VERSION),
+            ("research_visibility_version", options.research_visibility_version,
+             SPEC_V2_SUPPORTED_RESEARCH_VISIBILITY_VERSION),
         )
         for label, actual, expected in required_tuple:
             if actual != expected:
                 raise ValueError(
-                    "walk-forward spec v2 requires the exact supported prospective "
+                    f"walk-forward spec v{4 if options.spec_version == 4 else 2} requires the exact supported prospective "
                     f"scientific version tuple; {label}={actual!r} is not {expected!r}"
                 )
 
@@ -327,14 +330,10 @@ def validate_manifest_options(
 
     if options.spec_version != WALK_FORWARD_SPEC_VERSION_V3:
         if options.confirmatory_contract is not None:
-            raise ValueError(
-                "confirmatory_contract may only be set for walk-forward spec v3"
-            )
+            raise ValueError("confirmatory_contract may only be set for walk-forward spec v3")
     else:
         if options.confirmatory_contract is None:
-            raise ValueError(
-                "walk-forward spec v3 requires an explicit confirmatory_contract"
-            )
+            raise ValueError("walk-forward spec v3 requires an explicit confirmatory_contract")
         validate_confirmatory_contract(
             options.confirmatory_contract,
             symbols=options.symbols,
@@ -539,16 +538,19 @@ async def _fetch_discovery_start(
             cardinality($5::text[]) = 0
             OR obs.symbol = ANY($5::text[])
           )
+          AND ($6::int IS NULL OR EXISTS (
+            SELECT 1 FROM signal_research_bundle_visibility AS bv
+            WHERE bv.observation_id = obs.observation_id AND bv.visibility_version = $6))
         """,
         options.logic_version,
         options.evidence_version,
         options.sampling_version,
         options.context_version,
         list(options.symbols),
+        # L56-R: spec 4 empieza en lo certificado con SU visibilidad; lo anterior es de otra regla del resultado.
+        options.research_visibility_version if options.spec_version == WALK_FORWARD_SPEC_VERSION_V4 else None,
     )
-    if value is None:
-        return None
-    return _aware_utc(value)
+    return None if value is None else _aware_utc(value)
 
 
 async def freeze_walk_forward_manifest(
@@ -650,23 +652,17 @@ def _options_from_spec(
     if spec_version != WALK_FORWARD_SPEC_VERSION:
         raw_research_visibility_version = versions.get("research_visibility_version")
         if raw_research_visibility_version is None:
-            raise ValueError(
-                "walk-forward manifest spec v2 is missing research_visibility_version"
-            )
+            raise ValueError("walk-forward manifest spec v2 is missing research_visibility_version")
         research_visibility_version = int(raw_research_visibility_version)
 
     confirmatory_contract: ConfirmatoryContract | None = None
     if spec_version == WALK_FORWARD_SPEC_VERSION_V3:
         raw_confirmatory_contract = spec.get("confirmatory_contract")
         if not isinstance(raw_confirmatory_contract, dict):
-            raise ValueError(
-                "walk-forward manifest spec v3 is missing confirmatory_contract"
-            )
+            raise ValueError("walk-forward manifest spec v3 is missing confirmatory_contract")
         confirmatory_contract = confirmatory_contract_from_dict(raw_confirmatory_contract)
     elif "confirmatory_contract" in spec:
-        raise ValueError(
-            "confirmatory_contract must not be present outside walk-forward spec v3"
-        )
+        raise ValueError("confirmatory_contract must not be present outside walk-forward spec v3")
 
     options = WalkForwardManifestOptions(
         name=manifest_name,
@@ -837,6 +833,7 @@ FOLD_STATES = (
     "ready_by_clock",
     "ready_with_outside_cutoff_excess",
     "outcome_recovery_pending",
+    "outcome_rule_changed",
     "integrity_blocked",
 )
 # Z3-01: los dos estados que emiten veredicto. El segundo es el de un periodo con mas FUERA del corte que
@@ -851,6 +848,7 @@ GENERALIZATION_LABELS = (
     "non_positive_both",
     "not_ready",
     "insufficient_sample",
+    "outcome_rule_changed",
     "integrity_blocked",
 )
 
@@ -862,6 +860,7 @@ EXECUTION_GENERALIZATION_LABELS = (
     "not_ready",
     "insufficient_execution_sample",
     "no_same_market_close",
+    "outcome_rule_changed",
     "integrity_blocked",
 )
 
@@ -1660,11 +1659,9 @@ def _execution_integrity_blocked(summary: dict[str, Any]) -> bool:
     return any(int(summary.get(field) or 0) > 0 for field in blocking_fields)
 
 
-def _period_integrity_blocked(summary: dict[str, Any]) -> bool:
-    return (
-        int(summary.get("missing_or_wrong_version_outcome_rows") or 0) > 0
-        or int(summary.get("directional_metric_anomalies") or 0) > 0
-    )
+def _period_integrity_blocked(summary: dict[str, Any], other_rule_rows: int = 0) -> bool:
+    return (int(summary.get("missing_or_wrong_version_outcome_rows") or 0) > other_rule_rows
+            or int(summary.get("directional_metric_anomalies") or 0) > 0)
 
 
 def _fold_state_summary(
@@ -1674,23 +1671,26 @@ def _fold_state_summary(
     discovery_integrity: dict[str, Any],
     test_integrity: dict[str, Any],
     execution_integrity: dict[str, Any],
+    other_rule_rows: tuple[int, int] = (0, 0),
+    rule_change_reason: str | None = None,
 ) -> dict[str, Any]:
+    """``other_rule_rows``: resultados guardados con OTRA version de la regla, en descubrimiento y en prueba. No son
+    un fallo de integridad: el periodo cruza el cambio de regla, no da veredicto y ``rule_change_reason`` lo dice."""
     clock_state = _clock_fold_state(fold, generated_at=generated_at)
     integrity_blocked = (
-        _period_integrity_blocked(discovery_integrity)
-        or _period_integrity_blocked(test_integrity)
+        _period_integrity_blocked(discovery_integrity, other_rule_rows[0])
+        or _period_integrity_blocked(test_integrity, other_rule_rows[1])
         or _execution_integrity_blocked(execution_integrity)
     )
-
-    outcome_recovery_pending = bool(
-        int(discovery_integrity.get("pending_outcome_rows") or 0) > 0
-        or int(test_integrity.get("pending_outcome_rows") or 0) > 0
-    )
+    outcome_recovery_pending = any(
+        int(summary.get("pending_outcome_rows") or 0) > 0 for summary in (discovery_integrity, test_integrity))
 
     final_state = clock_state
     if clock_state == "ready_by_clock":
         if integrity_blocked:
             final_state = "integrity_blocked"
+        elif rule_change_reason is not None:
+            final_state = "outcome_rule_changed"
         elif outcome_recovery_pending:
             final_state = "outcome_recovery_pending"
         elif outside_cutoff_excess(discovery_integrity) or outside_cutoff_excess(test_integrity):
@@ -1703,7 +1703,9 @@ def _fold_state_summary(
     # como "evaluado, sin ventaja" cuando lo que hubo fue nada que evaluar.
     test_periodic_observations = int(test_integrity.get("periodic_observations") or 0)
     not_evaluable_reason: str | None = None
-    if final_state not in READY_FOLD_STATES:
+    if rule_change_reason is not None and final_state != "integrity_blocked":
+        not_evaluable_reason = rule_change_reason
+    elif final_state not in READY_FOLD_STATES:
         not_evaluable_reason = final_state
     elif test_periodic_observations == 0:
         not_evaluable_reason = "test_window_has_no_periodic_observations"
@@ -1907,8 +1909,8 @@ def _classify_generalization(
     fold_state: str,
 ) -> tuple[str, bool | None]:
     del min_group_n
-    if fold_state == "integrity_blocked":
-        return "integrity_blocked", None
+    if fold_state in ("integrity_blocked", "outcome_rule_changed"):
+        return fold_state, None
     if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
@@ -2467,8 +2469,8 @@ def _classify_execution_generalization(
     test: dict[str, Any],
     fold_state: str,
 ) -> tuple[str, bool | None]:
-    if fold_state == "integrity_blocked":
-        return "integrity_blocked", None
+    if fold_state in ("integrity_blocked", "outcome_rule_changed"):
+        return fold_state, None
     if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
@@ -2688,6 +2690,8 @@ async def _evaluate_fold(
         discovery_integrity=discovery_integrity,
         test_integrity=test_integrity,
         execution_integrity=execution_integrity,
+        other_rule_rows=tuple(other_outcome_rule_rows(g, options.outcome_version) for g in (discovery_grid, test_grid)),
+        rule_change_reason=outcome_rule_change_text([*discovery_grid, *test_grid], options.outcome_version),
     )
 
     all_discovery_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(discovery_grid)})
@@ -3278,10 +3282,7 @@ async def evaluate_walk_forward(
     ) = _count_execution_oos_gates(folds)
 
     is_spec_v1 = options.spec_version == WALK_FORWARD_SPEC_VERSION
-    global_execution_end = min(
-        generated_at,
-        fold_specs[-1]["test_end"],
-    )
+    global_execution_end = min(generated_at, fold_specs[-1]["test_end"])
     if is_spec_v1:
         execution_integrity = await _fetch_execution_integrity(
             conn,
@@ -3300,12 +3301,11 @@ async def evaluate_walk_forward(
 
     first_oos_cutoff_in_future = _aware_utc(manifest["cutoff_at"]) > generated_at
 
-    if is_spec_v1:
-        report_version = WALK_FORWARD_REPORT_VERSION
-    elif options.spec_version == WALK_FORWARD_SPEC_VERSION_V3:
-        report_version = WALK_FORWARD_REPORT_VERSION_V3
-    else:
-        report_version = WALK_FORWARD_REPORT_VERSION_V2
+    report_version = {
+        WALK_FORWARD_SPEC_VERSION: WALK_FORWARD_REPORT_VERSION,
+        WALK_FORWARD_SPEC_VERSION_V2: WALK_FORWARD_REPORT_VERSION_V2,
+        WALK_FORWARD_SPEC_VERSION_V3: WALK_FORWARD_REPORT_VERSION_V3,
+    }.get(options.spec_version, options.spec_version)
 
     report: dict[str, Any] = {
         "report_version": report_version,

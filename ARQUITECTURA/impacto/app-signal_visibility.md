@@ -8,18 +8,18 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`run_certification_cycle`](#run-certification-cycle) | 481 | 0 | **0** | 26 ↑ | **0** |
-| [`certify_final_outcomes`](#certify-final-outcomes) | 462 | 0 | **0** | 11 ↑ | **0** |
-| [`certify_research_bundles`](#certify-research-bundles) | 440 | 0 | **0** | 11 ↑ | **0** |
-| [`_avanza`](#-avanza) | 165 | 0 | **0** | 1 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 174 | 0 | **0** | 1 ↑ | **0** |
-| [`_certify_final_outcomes_once`](#-certify-final-outcomes-once) | 310 | 0 | **1** | 1 | **1** |
-| [`_ultima_vieja`](#-ultima-vieja) | 185 | 0 | **0** | 1 ↑ | **0** |
-| [`_validate_batch_size`](#-validate-batch-size) | 180 | 0 | **0** | 1 ↑ | **0** |
+| [`run_certification_cycle`](#run-certification-cycle) | 503 | 0 | **0** | 26 ↑ | **0** |
+| [`certify_final_outcomes`](#certify-final-outcomes) | 484 | 0 | **0** | 11 ↑ | **0** |
+| [`certify_research_bundles`](#certify-research-bundles) | 462 | 0 | **0** | 11 ↑ | **0** |
+| [`_avanza`](#-avanza) | 177 | 0 | **0** | 1 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 186 | 0 | **0** | 1 ↑ | **0** |
+| [`_certify_final_outcomes_once`](#-certify-final-outcomes-once) | 329 | 0 | **1** | 1 | **1** |
+| [`_ultima_vieja`](#-ultima-vieja) | 197 | 0 | **0** | 1 ↑ | **0** |
+| [`_validate_batch_size`](#-validate-batch-size) | 192 | 0 | **0** | 1 ↑ | **0** |
 
 ## run_certification_cycle
 
-`app/signal_visibility.py:481` · clave completa `app.signal_visibility.run_certification_cycle`
+`app/signal_visibility.py:503` · clave completa `app.signal_visibility.run_certification_cycle`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -111,7 +111,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## certify_final_outcomes
 
-`app/signal_visibility.py:462` · clave completa `app.signal_visibility.certify_final_outcomes`
+`app/signal_visibility.py:484` · clave completa `app.signal_visibility.certify_final_outcomes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -171,7 +171,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## certify_research_bundles
 
-`app/signal_visibility.py:440` · clave completa `app.signal_visibility.certify_research_bundles`
+`app/signal_visibility.py:462` · clave completa `app.signal_visibility.certify_research_bundles`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -231,7 +231,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _avanza
 
-`app/signal_visibility.py:165` · clave completa `app.signal_visibility._avanza`
+`app/signal_visibility.py:177` · clave completa `app.signal_visibility._avanza`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -270,7 +270,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_visibility.py:174` · clave completa `app.signal_visibility._aware_utc`
+`app/signal_visibility.py:186` · clave completa `app.signal_visibility._aware_utc`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -309,7 +309,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _certify_final_outcomes_once
 
-`app/signal_visibility.py:310` · clave completa `app.signal_visibility._certify_final_outcomes_once`
+`app/signal_visibility.py:329` · clave completa `app.signal_visibility._certify_final_outcomes_once`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -346,7 +346,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ultima_vieja
 
-`app/signal_visibility.py:185` · clave completa `app.signal_visibility._ultima_vieja`
+`app/signal_visibility.py:197` · clave completa `app.signal_visibility._ultima_vieja`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -385,7 +385,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _validate_batch_size
 
-`app/signal_visibility.py:180` · clave completa `app.signal_visibility._validate_batch_size`
+`app/signal_visibility.py:192` · clave completa `app.signal_visibility._validate_batch_size`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 

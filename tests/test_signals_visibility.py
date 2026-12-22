@@ -220,5 +220,9 @@ def test_el_contrato_no_se_puede_ampliar_sin_declarar_una_visibilidad_nueva() ->
     que es justo lo que la cabecera de signal_visibility prohibe por escrito."""
     import app.signal_visibility as v
 
-    assert set(v._CERTIFICATION_CONTRACT) == {v._CERTIFIED_EVIDENCE_VERSION}
-    assert set(v._CERTIFICATION_CONTRACT.values()) == {v.RESEARCH_VISIBILITY_VERSION}
+    # L56-R: el contrato va por pares (evidencia, version del resultado). La version 2 del resultado trae SU visibilidad
+    # (la 3) y la 1 conserva la suya (la 2): ninguna de las dos etiquetas cubre dos formas.
+    assert v._CERTIFICATION_CONTRACT == {(7, 1): 2, (7, 2): 3}
+    assert (v._CERTIFIED_EVIDENCE_VERSION, v.RESEARCH_VISIBILITY_VERSION) == (7, 3)
+    assert v.visibility_version_for_evidence(7, 1) == 2
+    assert v.visibility_version_for_evidence(7, 3) is None
