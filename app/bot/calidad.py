@@ -78,7 +78,12 @@ def resumen(alertas: list[dict], velas: dict[str, dict], evaluaciones: list[dict
                            "por_veredicto": {v: f"{sum(1 for e in puntuadas if e['veredicto'] == v and e['acierto'])} de "
                                                 f"{sum(1 for e in puntuadas if e['veredicto'] == v)}" for v in ("A FAVOR", "EN CONTRA")}}
     pnl = [float(o["pnl_usd"]) for o in operaciones if o.get("pnl_usd") is not None]
-    out["operaciones"] = {"cerradas": len(operaciones), "ganadoras": sum(1 for x in pnl if x > 0), "pnl_usd": round(sum(pnl), 2)}
+    # (L9-C) un resultado que Bybit no dio no es 0: la suma y las ganadoras son de las conocidas, con «sin_pnl» las que faltan
+    # (solo si falta alguna); sin ninguna conocida, None. Cero operaciones suman 0 de verdad
+    sin_pnl = len(operaciones) - len(pnl)
+    nada = sin_pnl > 0 and not pnl
+    out["operaciones"] = {"cerradas": len(operaciones), "ganadoras": None if nada else sum(1 for x in pnl if x > 0),
+                          "pnl_usd": None if nada else round(sum(pnl), 2)} | ({"sin_pnl": sin_pnl} if sin_pnl else {})
     dias: dict = {}
     for ll in llamadas:
         g = dias.setdefault(str(ll["dia"]), [0.0, float(ll["tope_usd"])])
@@ -94,8 +99,21 @@ def resumen(alertas: list[dict], velas: dict[str, dict], evaluaciones: list[dict
     return out
 
 
+def _parcial(faltan: int, total: int) -> str:
+    """Lo que acompana a una suma de dinero a la que le faltan sumandos; completa, nada."""
+    return f" (de {total - faltan} de {total}; faltan {faltan})" if faltan else ""
+
+
+def _texto_operaciones(o: dict) -> str:
+    n, faltan = o["cerradas"], o.get("sin_pnl", 0)
+    if o["pnl_usd"] is None:
+        return f"operaciones cerradas en Bybit {n}, ganadoras sin dato, pnl sin dato ({n} operaciones)"
+    ganadoras = f"{o['ganadoras']} de {n - faltan} con pnl" if faltan else o["ganadoras"]
+    return f"operaciones cerradas en Bybit {n}, ganadoras {ganadoras}, pnl {o['pnl_usd']:+.2f} USD{_parcial(faltan, n)}"
+
+
 def texto(r: dict) -> str:
-    e, o = r["evaluaciones"], r["operaciones"]
+    e = r["evaluaciones"]
     return "\n".join([
         f"SEMANA {r['desde']} .. {r['hasta']}",
         f"alertas {r['alertas']}: {', '.join(f'{k} {n}' for k, n in sorted(r['por_clase'].items())) or 'ninguna'}",
@@ -105,7 +123,7 @@ def texto(r: dict) -> str:
         f"la clase del bot acerto: CASCADA {r['clase_acertada']['CASCADA']}, BARRIDO {r['clase_acertada']['BARRIDO']}",
         f"evaluaciones cerradas {e['cerradas']}, puntuadas {e['puntuadas']}, aciertos {e['aciertos']}"
         f" (A FAVOR {e['por_veredicto']['A FAVOR']}, EN CONTRA {e['por_veredicto']['EN CONTRA']})",
-        f"operaciones cerradas en Bybit {o['cerradas']}, ganadoras {o['ganadoras']}, pnl {o['pnl_usd']:+.2f} USD",
+        _texto_operaciones(r["operaciones"]),
         f"gasto de la API por dia: {', '.join(f'{d} {g}' for d, g in r['gasto'].items()) or 'sin llamadas'}",
         f"partes diarios: {r['partes']} · avisos del interruptor: {r.get('avisos_del_interruptor', 'sin dato')}",
     ] + (texto_medicion(r["medicion"]) if "medicion" in r else []))
@@ -333,16 +351,36 @@ def _auditor(vidas: list[dict]) -> dict:
     return out
 
 
+def _coste(vidas: list[dict], evaluadas: list[dict]) -> dict:
+    """Lo que costo Opus en estas vidas. (L9-C) La que tuvo llamada y no trae su coste (la base no la apunto) no costo 0: la
+    suma es de las conocidas, con «con_coste» y «sin_coste» (solo si falta alguna), y la media, entre las evaluadas con coste."""
+    costes = [v["coste_usd"] for v in vidas if v.get("coste_usd") is not None]
+    sin = sum(1 for v in vidas if v.get("coste_usd") is None and (v.get("llamada") or v.get("opus") in CON_LADO))
+    con = sum(1 for v in evaluadas if v.get("coste_usd") is not None)
+    return {"usd": None if sin and not costes else round(sum(costes), 4), "vidas_evaluadas": len(evaluadas),
+            "por_vida_evaluada": round(sum(costes) / con, 4) if con else None} \
+        | ({"con_coste": len(costes), "sin_coste": sin} if sin else {})
+
+
+def _texto_coste(c: dict) -> str:
+    faltan, n = c.get("sin_coste", 0), c.get("con_coste", 0) + c.get("sin_coste", 0)
+    if c["usd"] is None:
+        return f"  coste de Opus: sin dato ({n} vidas con llamada), {c['vidas_evaluadas']} vidas evaluadas"
+    if c["por_vida_evaluada"] is not None:
+        media = f"{c['por_vida_evaluada']:.2f} USD por vida evaluada{' con coste' if faltan else ''}"
+    else:
+        media = "sin coste por vida evaluada" if c["vidas_evaluadas"] else "sin vidas evaluadas"
+    return f"  coste de Opus: {c['usd']:.2f} USD{_parcial(faltan, n)}, {c['vidas_evaluadas']} vidas evaluadas -> {media}"
+
+
 def medicion(vidas: list[dict], a_mano: dict | None = None) -> dict:
     """vidas: las de `vida()`, en orden de cierre (la primera cerrada, primero), ACUMULADAS desde el principio (una lectura
     en n fija no puede ser de una semana). a_mano: {veredicto: n} de las evaluaciones no automaticas (/evalua...) de la
     semana, que no se califican."""
     evaluadas = [v for v in vidas if v.get("acierto_opus") is not None]
-    coste = sum(v["coste_usd"] for v in vidas if v.get("coste_usd") is not None)
     return {"vidas": len(vidas), "recalificadas": sum(1 for v in vidas if v.get("recalificada")),
             "fuentes": {f: _fuente(vidas, f) for f in FUENTES}, "pareada": _pareada(vidas),
-            "coste_opus": {"usd": round(coste, 4), "vidas_evaluadas": len(evaluadas),
-                           "por_vida_evaluada": round(coste / len(evaluadas), 4) if evaluadas else None},
+            "coste_opus": _coste(vidas, evaluadas),
             "auditor": _auditor(vidas), "a_mano": dict(a_mano or {})}
 
 
@@ -375,9 +413,7 @@ def texto_medicion(m: dict) -> list[str]:
                   f" acierta Opus {p['acierta_opus']}, acierta DECIDE {p['acierta_decide']}, prueba de signos"
                   f" p={p['p_signos']:.3f}, diferencia {p['diferencia']:+.3f} [{p['intervalo'][0]:+.3f} .. {p['intervalo'][1]:+.3f}]")
     lineas.append(f"  {p['regla']}")
-    c = m["coste_opus"]
-    lineas.append(f"  coste de Opus: {c['usd']:.2f} USD, {c['vidas_evaluadas']} vidas evaluadas -> "
-                  + (f"{c['por_vida_evaluada']:.2f} USD por vida evaluada" if c["por_vida_evaluada"] is not None else "sin vidas evaluadas"))
+    lineas.append(_texto_coste(m["coste_opus"]))
     a, partes = m["auditor"], []
     for e in ESTADOS_AUDITOR:
         d = a[e]
