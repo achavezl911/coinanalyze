@@ -428,11 +428,14 @@ def es_proceso_tarde(c: Corte, x: Contexto) -> str | None:
     return "proceso tarde" if c.feed == "libro" and c.t in x.tarde else None
 
 
+def _sin_dns(c: Corte, x: Contexto) -> bool:
+    return any(tipo == "dns" for _, tipo in x.suyos(c))
+
+
 def _red(c: Corte, x: Contexto) -> str | None:
-    ev = x.suyos(c)
-    if any(tipo == "dns" for _, tipo in ev):
+    if _sin_dns(c, x):
         return "sin DNS"
-    if any((c.feed, c.venue, t) in x.de_linea for t, _ in ev):
+    if any((c.feed, c.venue, t) in x.de_linea for t, _ in x.suyos(c)):
         return f"{VENUES_LINEA} o mas venues en {LINEA_S} s"
     return None
 
@@ -457,9 +460,11 @@ def es_rafaga(c: Corte, x: Contexto) -> str | None:
     """12-20 y otras 13 rafagas: el venue corta el order flow, que no lee a tiempo, y el libro lo conserva. Vale para
     todos: en 14 dias, 206 minutos de rafaga, cortes 1006 vistos y esperados por azar, binance_usdm 15 y 0.3, bitget_usdt
     11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o el de la
-    caida que lo explica, con su REZAGO_S. Con cara de linea, solo si el libro, que sale por la misma, no perdio nada."""
-    if ("libro" not in x.feeds or c.feed != "orderflow" or (c.venue, c.activo) in x.cortes.get(("libro", c.t), {})
-            or (_red(c, x) and any(x.cortes.get(("libro", c.t + d)) for d in (-60, 0, 60)))):
+    caida que lo explica, con su REZAGO_S. Sin DNS es la linea; cuatro venues a la vez, solo si el libro, que sale por la
+    misma, tambien perdio algo."""
+    if "libro" not in x.feeds or c.feed != "orderflow" or (c.venue, c.activo) in x.cortes.get(("libro", c.t), {}):
+        return None
+    if _red(c, x) and (_sin_dns(c, x) or any(x.cortes.get(("libro", c.t + d)) for d in (-60, 0, 60))):
         return None
     minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, REZAGO_S))}
     if any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos):

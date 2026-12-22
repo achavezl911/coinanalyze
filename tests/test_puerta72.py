@@ -814,6 +814,14 @@ def test_f3_cuatro_venues_en_una_rafaga_son_la_linea_solo_si_el_libro_tambien_pe
     assert {k[0]: s for k, s in causas(corre()[1]).items()} == {dueno: 160 + 3 * libro_pierde}
 
 
+def test_f3_sin_dns_en_una_rafaga_sigue_siendo_la_linea(corre, banco):
+    t = A + 7200
+    banco.ops[t] = 400_000
+    banco.falta("orderflow", "binance_usdm", "BTC", t, 40)
+    banco.cae("orderflow", "binance_usdm", t + 10, "gaierror", "None")
+    assert causas(corre()[1]) == {("linea", "sin DNS"): 40}
+
+
 def test_f3_deribit_callado_en_una_rafaga_sigue_sin_ser_de_nadie(corre, banco):
     """Sin ninguna caida, un activo de Deribit sin operaciones no es un lector lento; con ella, si."""
     t = A + 7200
