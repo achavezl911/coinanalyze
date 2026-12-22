@@ -604,6 +604,20 @@ class Cobertura:
             desde = self.tramos[-1][0]
             self.tramos[-1][1] = max(t, desde)  # type: ignore[type-var]
 
+    def corta(self, t: float) -> None:
+        """La conexion dejo de entregar en `t` y se sabe ahora: lo cubierto acaba ahi, tambien lo de los tramos que se
+        cerraron o abrieron entre medias (LG1)."""
+        for tramo in reversed(self.tramos):
+            desde, hasta = tramo
+            tramo[1] = max(desde, t if hasta is None else min(hasta, t))  # type: ignore[type-var]
+            if desde <= t:  # type: ignore[operator]
+                break
+
+    def cubre(self, t: float, ahora: float) -> bool:
+        """¿El segundo en punto `t` cae en un tramo? El que se abre dentro de ese mismo segundo vale."""
+        return any(desde - 1 < t <= (ahora if hasta is None else hasta)  # type: ignore[operator]
+                   for desde, hasta in self.tramos)
+
     def abierta(self) -> bool:
         return bool(self.tramos) and self.tramos[-1][1] is None
 
@@ -678,6 +692,13 @@ class Almacen:
         self.visto = 0.0  # cuando llego lo ultimo, de cualquier venue: si lo siguiente llega antes, el reloj retrocedio
         self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
         self.mudos: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
+        # LG1: venue -> cuando llego el ultimo mensaje de su conexion, sea de lo que sea. Un corte empieza ahi, no cuando se
+        # detecta: un socket muerto tarda hasta 45 s en verse y esos segundos salian como oidos.
+        self.recibido: dict[str, float] = {}
+
+    def hasta(self, venue: str, ahora: float) -> float:
+        """Hasta cuando se sabe que la conexion de `venue` entregaba: su ultimo mensaje (sin apuntar, `ahora`)."""
+        return min(ahora, self.recibido.get(venue, ahora))
 
     def _desde(self, venue: str, activo: str) -> float | None:
         """Desde cuando no se oye `activo` en la conexion abierta de `venue` (None si esta cerrada)."""
@@ -735,7 +756,9 @@ class Almacen:
         return mudos
 
     def segundos(self, venue: str, activo: str, minuto: int, ahora: float) -> int:
-        return self.coberturas[venue].segundos(minuto, ahora, self.mudos_de(venue, activo, ahora))
+        # LG1: la conexion abierta cuenta hasta su ultimo mensaje. Con un corte sin detectar, la primera escritura del minuto
+        # ya sale corta, y si la conexion solo estaba quieta la definitiva, un minuto despues, lo da entero.
+        return self.coberturas[venue].segundos(minuto, self.hasta(venue, ahora), self.mudos_de(venue, activo, ahora))
 
     def poda_mudos(self, antes_de: float) -> None:
         for clave in list(self.mudos):
@@ -1131,8 +1154,8 @@ async def _pinga(ws: Any, texto: str, cada: float) -> None:
 
 async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
     """Una conexion por venue con sus tres activos. Reconecta con espera exponencial y jitter. La cobertura
-    empieza con el primer mensaje tras suscribirse y termina al cerrarse la conexion, o -si se queda muda
-    SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada."""
+    empieza con el primer mensaje tras suscribirse y termina en el ultimo que llego antes de cerrarse la conexion, o -si
+    se queda muda SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada."""
     m = MERCADOS[venue]
     cob = alm.coberturas[venue]
     intento = 0
@@ -1153,7 +1176,11 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                         except TimeoutError:
                             raw = None
                         ahora = time.time()
-                        if raw is not None:
+                        ultimo = min(ultimo, ahora)  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
+                        if raw is None:
+                            alm.recibido[venue] = alm.hasta(venue, ahora)
+                        else:
+                            alm.recibido[venue] = ahora
                             cob.abre(ahora)
                             try:
                                 ops = interpreta(venue, raw)
@@ -1170,13 +1197,13 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                     if pinger is not None:
                         pinger.cancel()
         except asyncio.CancelledError:
-            alm.cierra(venue, time.time())
+            alm.cierra(venue, alm.hasta(venue, time.time()))
             raise
         except Silencio as exc:
             alm.cierra(venue, ultimo)
             LOGGER.warning("orderflow_silencio venue=%s %s", venue, exc)
         except Exception as exc:  # noqa: BLE001
-            alm.cierra(venue, time.time())
+            alm.cierra(venue, alm.hasta(venue, time.time()))
             LOGGER.warning("orderflow_disconnected venue=%s error=%s code=%s", venue, type(exc).__name__,
                            getattr(exc, "code", None))
         salud["caidas"][venue] += 1
@@ -1904,7 +1931,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         guardia.para(APAGA_TAREAS_S + APAGA_VUELCA_S + APAGA_POOL_S + APAGA_CERROJO_S + 2 * VIGILA_CADA_S)
         try:
             for venue in alm.coberturas:
-                alm.cierra(venue, parando)
+                alm.cierra(venue, alm.hasta(venue, parando))  # un corte sin detectar acaba en su ultimo mensaje
             for tarea in tareas:
                 tarea.cancel()
             lock_monitor.cancel()
