@@ -847,8 +847,8 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         f"{absorption_label}, liq S-L {liq_txt}, evidencia {coverage_pct:.0f}%"
     )
     return {
-        "long_score": round(long_score, 1),
-        "short_score": round(short_score, 1),
+        "long_score": round(long_score, 1) if measured_weight else None,  # sin peso medido no hay balance: ni 0 ni empate
+        "short_score": round(short_score, 1) if measured_weight else None,
         "state": state,
         "confidence": confidence,
         "reason": reason,

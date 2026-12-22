@@ -781,21 +781,24 @@ async def liquidation_levels(
 
 
 def build_operator_read(summary: dict[str, Any], confidence: dict[str, Any]) -> dict[str, Any]:
-    long_score = as_float(summary.get("long_score")) or 0.0
-    short_score = as_float(summary.get("short_score")) or 0.0
+    long_score = as_float(summary.get("long_score"))
+    short_score = as_float(summary.get("short_score"))
+    medido = long_score is not None and short_score is not None  # sin puntuacion no hay balance: ni lado ni ventaja 0
     state = str(summary.get("state") or "No Trade")
     confidence_label = str(summary.get("confidence") or "baja")
-    bias = (
+    bias = None if not medido else (
         "Long" if long_score > short_score else "Short" if short_score > long_score else "No Trade"
     )
-    edge = abs(long_score - short_score)
+    edge = abs(long_score - short_score) if medido else None
     quality = int(confidence.get("quality_score") or 0)
     no_trade_reasons: list[str] = []
     if confidence.get("status") != "ok":
         no_trade_reasons.append("data_confidence_degraded")
     if summary.get("book_status") != "ok":
         no_trade_reasons.append("book_not_ok")
-    if state == "No Trade" or edge < 12:
+    if edge is None:
+        no_trade_reasons.append("score_sin_dato")
+    elif state == "No Trade" or edge < 12:
         no_trade_reasons.append("score_edge_low")
     # El spread ANCHO deja de ser motivo de no-trade: es un aviso dependiente del perfil.
     # Vetar con un umbral universal declaraba "caro" un spread irrelevante para un swing.
@@ -809,7 +812,7 @@ def build_operator_read(summary: dict[str, Any], confidence: dict[str, Any]) -> 
         "state": state,
         "bias": bias,
         "confidence": confidence_label,
-        "edge": round(edge, 2),
+        "edge": None if edge is None else round(edge, 2),
         "quality_score": quality,
         "no_trade_reasons": no_trade_reasons,
         "warnings": warnings,
