@@ -45,6 +45,9 @@ Acepta `entry`, `target`, `stop`, `size_usd`, `fee_bps_per_side`, `order_type`, 
 `slippage_bps` y `funding_bps`, y publica `execution`. Es la respuesta a **P3.2** —*"¿cual
 es el R:R real, ya con coste?"*—: el R:R y el coste salen de la MISMA llamada, asi que no
 puede haber dos definiciones de coste como avisa **P4.1**.
+Desde L33 (2026-12-22) esta ruta da la CIFRA del coste y no el veredicto: `slippage_bps` es un numero que
+escribe el operador y no prueba que la orden quepa en el libro, asi que `execution.status` es `SIN EVALUAR`
+y `missing_inputs` pide la profundidad de compra y de venta. El veredicto lo da `/api/scalp/execution-cost`.
 
 **PROMESA 4 · dice si el plan que le das es POSIBLE en el lado que declaras.**
 Declarada el 2026-09-06, **antes** de que el codigo la cumpla, porque cambia la forma de la

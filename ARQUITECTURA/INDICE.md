@@ -80,7 +80,7 @@
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
 | `/api/scalp/basis` | GET | 1 | 2 | 4 | [ficha](rutas/api-scalp-basis.md) |
 | `/api/scalp/delta-matrix` | GET | **0 · PENDIENTE** | 3 | 22 | [ficha](rutas/api-scalp-delta-matrix.md) |
-| `/api/scalp/execution-cost` | GET | 10 | 9 | 32 | [ficha](rutas/api-scalp-execution-cost.md) |
+| `/api/scalp/execution-cost` | GET | 10 | 9 | 34 | [ficha](rutas/api-scalp-execution-cost.md) |
 | `/api/scalp/liquidation-levels` | GET | 7 | 3 | 2 | [ficha](rutas/api-scalp-liquidation-levels.md) |
 | `/api/scalp/liquidations` | GET | 3 | 1 | 2 | [ficha](rutas/api-scalp-liquidations.md) |
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |

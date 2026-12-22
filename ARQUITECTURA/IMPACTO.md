@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 849 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 851 funciones con radio, 374 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **111** de las 849 escriben alguna tabla
+Solo **111** de las 851 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-849 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+851 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -646,18 +646,20 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.paginas.libro`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:46` | 1 | **0** | 0 | **1** |
 | [`app.rutas.paginas.mesa`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:15` | 1 | **0** | 0 | **1** |
 | [`app.rutas.paginas.panel`](impacto/app-rutas-paginas.md) | `app/rutas/paginas.py:25` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp._slippage_para`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:137` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.liquidation_levels`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:344` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_absorption`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:172` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_alerts`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:188` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_basis`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:337` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp._foto_de`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:142` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp._slippage_para`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:166` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp._spread_para`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:154` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.liquidation_levels`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:370` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_absorption`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:198` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_alerts`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:214` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_basis`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:363` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.scalp_delta_matrix`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:51` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.scalp_execution_cost`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:80` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_liquidations`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:181` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_orderbook`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:156` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.scalp_signals`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:294` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_liquidations`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:207` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_orderbook`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:182` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.scalp_signals`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:320` | 1 | **0** | 0 | **1** |
 | [`app.rutas.scalp.scalp_summary`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:43` | 1 | **0** | 0 | **1** |
-| [`app.rutas.scalp.statistical_alerts`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:252` | 1 | **0** | 0 | **1** |
+| [`app.rutas.scalp.statistical_alerts`](impacto/app-rutas-scalp.md) | `app/rutas/scalp.py:278` | 1 | **0** | 0 | **1** |
 | [`app.rutas.senales.signals_execution`](impacto/app-rutas-senales.md) | `app/rutas/senales.py:349` | 1 | **0** | 0 | **1** |
 | [`app.rutas.senales.signals_ledger`](impacto/app-rutas-senales.md) | `app/rutas/senales.py:132` | 1 | **0** | 0 | **1** |
 | [`app.rutas.senales.signals_outcomes`](impacto/app-rutas-senales.md) | `app/rutas/senales.py:263` | 1 | **0** | 0 | **1** |

@@ -45,29 +45,29 @@ Handler `hypothesis` · `app/rutas/estructura.py:87` (cuerpo hasta la 165) · de
 | `evidence.no_evaluable` | literal en app/scalp_logic.py:5128 |
 | `evidence.pendiente` | literal en app/scalp_logic.py:5127 |
 | `execution` | literal en app/scalp_logic.py:5248 |
-| `execution.bands_note` | literal en app/scalp_logic.py:5559 |
-| `execution.cost_components_bps` | literal en app/scalp_logic.py:5528 |
-| `execution.cost_components_missing` | literal en app/scalp_logic.py:5529 |
-| `execution.cost_to_risk` | literal en app/scalp_logic.py:5533 |
-| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5535 |
-| `execution.cost_to_target` | literal en app/scalp_logic.py:5532 |
-| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5534 |
-| `execution.horizon` | literal en app/scalp_logic.py:5524 |
-| `execution.inputs` | literal en app/scalp_logic.py:5537 |
-| `execution.missing_inputs` | literal en app/scalp_logic.py:5536 |
-| `execution.note` | literal en app/scalp_logic.py:5565 |
-| `execution.plan_coherence` | literal en app/scalp_logic.py:5556 |
-| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5557 |
-| `execution.plan_warning` | literal en app/scalp_logic.py:5558 |
-| `execution.profile` | literal en app/scalp_logic.py:5522 |
-| `execution.profile_label` | literal en app/scalp_logic.py:5523 |
-| `execution.risk_bps` | literal en app/scalp_logic.py:5531 |
-| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5549 |
-| `execution.spread_warning` | literal en app/scalp_logic.py:5548 |
-| `execution.status` | literal en app/scalp_logic.py:5525 |
-| `execution.target_bps` | literal en app/scalp_logic.py:5530 |
-| `execution.total_cost_bps` | literal en app/scalp_logic.py:5527 |
-| `execution.verdict` | literal en app/scalp_logic.py:5526 |
+| `execution.bands_note` | literal en app/scalp_logic.py:5557 |
+| `execution.cost_components_bps` | literal en app/scalp_logic.py:5526 |
+| `execution.cost_components_missing` | literal en app/scalp_logic.py:5527 |
+| `execution.cost_to_risk` | literal en app/scalp_logic.py:5531 |
+| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5533 |
+| `execution.cost_to_target` | literal en app/scalp_logic.py:5530 |
+| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5532 |
+| `execution.horizon` | literal en app/scalp_logic.py:5522 |
+| `execution.inputs` | literal en app/scalp_logic.py:5535 |
+| `execution.missing_inputs` | literal en app/scalp_logic.py:5534 |
+| `execution.note` | literal en app/scalp_logic.py:5563 |
+| `execution.plan_coherence` | literal en app/scalp_logic.py:5554 |
+| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5555 |
+| `execution.plan_warning` | literal en app/scalp_logic.py:5556 |
+| `execution.profile` | literal en app/scalp_logic.py:5520 |
+| `execution.profile_label` | literal en app/scalp_logic.py:5521 |
+| `execution.risk_bps` | literal en app/scalp_logic.py:5529 |
+| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5547 |
+| `execution.spread_warning` | literal en app/scalp_logic.py:5546 |
+| `execution.status` | literal en app/scalp_logic.py:5523 |
+| `execution.target_bps` | literal en app/scalp_logic.py:5528 |
+| `execution.total_cost_bps` | literal en app/scalp_logic.py:5525 |
+| `execution.verdict` | literal en app/scalp_logic.py:5524 |
 | `hypothesis` | literal en app/scalp_logic.py:5227 |
 | `invalidations` | literal en app/scalp_logic.py:5253 |
 | `label` | literal en app/scalp_logic.py:5234 |
@@ -326,7 +326,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:113`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:124`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:144` | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:5` |
-| **tests** | `tests/test_v150_desk_snapshot.py:140` | `tests/test_pr22_cvd_semantics.py:745` |
+| **tests** | `tests/test_v150_desk_snapshot.py:140` | `tests/test_l33_coste_ejecucion.py:369`, `tests/test_pr22_cvd_semantics.py:745` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
