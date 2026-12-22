@@ -34,13 +34,15 @@ def _dsn() -> str:
 
 
 @pytest.fixture
-async def base():
+async def base(reloj):
     schema = f"cinta_r1_{uuid.uuid4().hex}"
     conn = await asyncpg.connect(_dsn())
     await conn.execute(f'CREATE SCHEMA "{schema}"')
     await conn.execute(f'SET search_path TO "{schema}", public')
     await conn.execute("SET TIME ZONE 'UTC'")
     await conn.execute(SCHEMA_SQL)
+    # el corte de la prueba y el de la purga, el mismo aunque el dia cambie entre medias
+    await reloj.en(conn)
     try:
         yield conn
     finally:

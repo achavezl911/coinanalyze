@@ -59,7 +59,9 @@ async def esquema(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-async def conn(esquema):
+async def conn(esquema, reloj):
+    """La hora que siembra la prueba y la que mira el vigia, la misma aunque cambie entre medias."""
+    await reloj.en(esquema[0])
     return esquema[0]
 
 
