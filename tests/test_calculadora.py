@@ -53,7 +53,7 @@ A_MANO = [
     ("ETH", "corto", 2000, 2100, 5, "0", None, 0.04, 4.1022, 0, 0, 2392.10605, "despues_del_stop", 16.0968),
     # 1,5 + 0,109175 + 0,015 + 2 pagos de 0,01 (16:00 y 00:00, este justo a las 12 h) = 1,644175 -> 3,04 -> 3
     ("SOL", "largo", 100, 98.5, 20, "12", "0.0001", 3, 4.872525, 2, 0.06, 95.477387, "despues_del_stop", 15.32175),
-    # 3 + 0,11165 + 0,015 = 3,12665 -> 1,599 -> 1,5; liquida en 104,48, a 1,48 puntos del stop (el margen es 1,13)
+    # 3 + 0,11165 + 0,015 = 3,12665 -> 1,599 -> 1,5; liquida en 104,48, a 1,48 puntos del stop (el margen es 1,131)
     ("SOL", "corto", 100, 103, 20, "0", None, 1.5, 4.689975, 0, 0, 104.477612, "despues_del_stop", 7.669125),
     # 0,18 + 0,010901 + 0,0015 = 0,192401 -> 25,98 -> 25,9; liquida en 9,85, antes de 9,82. Margen 5,18 + comisiones 0,14245 y 0,1396
     ("SOL", "largo", 10, 9.82, 50, "0", None, 25.9, 4.9831859, 0, 0, 9.849246, "antes_del_stop", 5.462051),
@@ -62,7 +62,7 @@ A_MANO = [
     # 0,47 + 0,0107415 + 0,0015 = 0,4822415 -> 10,36 -> 10,3; liquida en 9,55, antes de 9,53. 5,15 + 0,05665 + 0,053818
     ("SOL", "largo", 10, 9.53, 20, "0", None, 10.3, 4.96708745, 0, 0, 9.547739, "antes_del_stop", 5.260468),
     # 120 + 3,234 + 0,45 + 3 pagos de 0,3 (16:00, 00:00 y 08:00, a las 20 h justas) = 124,584 -> 0,0401 -> 0,04.
-    # liquida a 4,69 %: a 0,69 puntos del stop, menos que el margen de ETH (0,8571)
+    # liquida a 4,69 %: a 0,69 puntos del stop, menos que el margen de los largos de ETH (0,941)
     ("ETH", "largo", 3000, 2880, 20, "20", "0.0001", 0.04, 4.94736, 3, 0.036, 2859.436139, "junto_al_stop", 6.1287),
     # tasa negativa: paga el corto. 2500 + 56,375 + 7,5 + 10 = 2573,875 -> 0,00194 -> 0,001
     ("BTC", "corto", 50000, 52500, 15, "8", "-0.0002", 0.001, 2.563875, 1, 0.01, 53157.912223, "despues_del_stop", 3.390167),
@@ -214,14 +214,47 @@ def test_d_el_borde_entre_la_liquidacion_y_el_stop():
     llega = lambda s: cuenta("SOL", "largo", "99.5", s, "50", "20")["liquidacion"]["llega"]  # noqa: E731
     assert llega("94.99") == "antes_del_stop" and llega("95") == "antes_del_stop"  # en el mismo precio, no llega antes el stop
     assert llega("95.01") == "junto_al_stop"
-    # el margen de SOL es 1,13 %, 1,12435 de 99,5: el stop en 96,12435 esta justo a esa distancia
-    assert llega("96.12435") == "junto_al_stop" and llega("96.124351") == "despues_del_stop"
+    # el margen de los largos de SOL es 1,107 %, 1,101465 de 99,5: el stop en 96,101465 esta justo a esa distancia
+    assert llega("96.101465") == "junto_al_stop" and llega("96.101466") == "despues_del_stop"
+
+
+def test_d_el_margen_va_por_lado_y_la_frase_dice_en_que_se_midio():
+    # T53_Q2.tsv, tramo ajuste, tecleado: percentil 95 en puntos basicos y stops tocados
+    assert {(k, s): (float(10_000 * p.p95), p.n) for k, m in c.MERCADOS.items() for s, p in m.pasada.items()} == {
+        ("BTC", 1): (79.93, 2596), ("BTC", -1): (72.74, 2620), ("ETH", 1): (94.1, 2694), ("ETH", -1): (76.2, 2585),
+        ("SOL", 1): (110.7, 2441), ("SOL", -1): (113.1, 2325)}
+    r = cuenta("ETH", "largo", "3000", "2880", x="20")
+    texto = r["avisos"][0]["texto"]
+    assert ("95 de cada 100 largos de ETH que tocan el stop lo pasan en ese minuto como mucho un 0,94 % (n 2.694); en los cortos, un 0,76 % (n 2.585)."
+            " Está medido en Binance, no en Bybit, con entradas simuladas, de 2021-12 a 2023-12 y con el stop a media sigma del día.") in texto
+    o = r["origenes"]["margen_seguridad"]
+    assert (o["n"], o["pct"], o["largo"], o["corto"]) == (2694, D("0.941"), {"pct": D("0.941"), "n": 2694}, {"pct": D("0.762"), "n": 2585})
+    corto = cuenta("ETH", "corto", "3000", "3117", x="20")
+    assert "95 de cada 100 cortos de ETH" in corto["avisos"][0]["texto"] and "como mucho un 0,76 %" in corto["avisos"][0]["texto"]
+    assert corto["liquidacion"]["margen_seguridad_pct"] == D("0.762") and corto["origenes"]["margen_seguridad"]["n"] == 2585
+
+
+def test_d_un_lado_sin_medir_lo_dice_y_no_toma_el_del_otro():
+    m = c.MERCADOS["ETH"]
+    cojo = replace(m, pasada={1: None, -1: m.pasada[-1]})
+    r = cuenta("ETH", "largo", "3000", "2880", x="10", mercado=cojo)  # con margen medido, el stop llega primero
+    liq, aviso = r["liquidacion"], r["avisos"][0]
+    assert liq["llega"] is None and r["stop_llega_primero"] is None and liq["margen_seguridad_pct"] is None
+    assert liq["precio"] is not None and liq["apalancamiento_max_stop_primero"] is not None and liq["apalancamiento_max_con_margen"] is None
+    assert aviso["tipo"] == "liquidacion_sin_dato" and "sin medir en los largos" in aviso["texto"] and aviso["apalancamiento_max"] is None
+    o = r["origenes"]["margen_seguridad"]
+    assert (o["origen"], o["n"], o["pct"], o["largo"]) == (None, 0, None, None) and "sin medir en los largos" in o["fuente"]
+    # antes del stop si se sabe, sin margen que valga
+    texto = cuenta("ETH", "largo", "3000", "2880", x="50", mercado=cojo)["avisos"][0]["texto"]
+    assert "llega antes que el stop" in texto and "sin dato: cuánto pasa el precio de un stop está sin medir en los largos." in texto
+    # y desde el otro lado, el que falta se dice
+    assert "en los largos, sin medir." in cuenta("ETH", "corto", "3000", "3117", x="20", mercado=cojo)["avisos"][0]["texto"]
 
 
 def test_d_el_apalancamiento_maximo_a_mano():
-    # 0,5 % + 1,8 % x 0,995 = 2,291 % -> 43,649; con el margen de 1,13 %, 0,5 % + 2,93 % x 0,995 = 3,41535 % -> 29,279
+    # 0,5 % + 1,8 % x 0,995 = 2,291 % -> 43,649; con el margen de 1,107 %, 0,5 % + 2,907 % x 0,995 = 3,392465 % -> 29,477
     liq = cuenta("SOL", "largo", "10", "9.82", x="50")["liquidacion"]
-    assert (liq["apalancamiento_max_stop_primero"], liq["apalancamiento_max_con_margen"]) == (D("43.64"), D("29.27"))
+    assert (liq["apalancamiento_max_stop_primero"], liq["apalancamiento_max_con_margen"]) == (D("43.64"), D("29.47"))
     # borde exacto: con 20x liquida en el mismo stop
     assert cuenta("SOL", "largo", "99.5", "95", x="50")["liquidacion"]["apalancamiento_max_stop_primero"] == D("19.99")
     # no pasa del maximo de la moneda, y con un stop casi a cero no hay ninguno

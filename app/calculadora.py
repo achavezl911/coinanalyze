@@ -25,6 +25,7 @@ from typing import Any
 
 VENUE = "bybit_linear"
 LADOS = {"largo": 1, "corto": -1}
+PLURAL = {1: "largos", -1: "cortos"}
 HORAS_SIGMA = (1, 4, 24)
 HORAS_MAX = 8760
 PASO_APALANCAMIENTO = Decimal("0.01")  # leverageStep de los tres
@@ -47,6 +48,14 @@ class Tramo:
 
 
 @dataclass(frozen=True)
+class Pasada:
+    """Lo que el precio pasa del stop en el minuto en que lo toca: ver MARGEN_FUENTE."""
+
+    p95: Decimal  # fraccion de la entrada
+    n: int
+
+
+@dataclass(frozen=True)
 class Mercado:
     paso: Decimal  # qtyStep
     minimo: Decimal  # minOrderQty
@@ -56,8 +65,7 @@ class Mercado:
     tramos: tuple[Tramo, ...]  # los grabados, por limite creciente; por encima del ultimo, sin dato
     tramos_fuente: str
     tramos_hora: str
-    margen_seguridad: Decimal  # fraccion de la entrada: ver MARGEN_FUENTE
-    margen_n: int
+    pasada: dict[int, Pasada | None]  # por lado, como LADOS; None, sin medir
     hora: str = "2026-12-22T01:53:10Z"
 
 
@@ -69,24 +77,25 @@ _RIESGO = "Bybit, GET /v5/market/risk-limit?category=linear (grabado; los dos pr
 _RIESGO_SOL = _RIESGO + "; el apalancamiento máximo del segundo, sin grabar"
 _RIESGO_HORA = "2026-12-22T21:01:00Z"
 # EL MARGEN: lo que el precio pasa del stop en el minuto en que lo toca, percentil 95 de la peor de las dos muestras
-# (T53_Q2.tsv: tramo ajuste, los dos lados). Es la unica medida de deslizamiento que hay y exagera: es el extremo del
-# minuto, no el precio de la ejecucion. Con la liquidacion mas cerca del stop que eso, no se sabe cual llega primero.
-MARGEN_FUENTE = ("estudio T53, tabla T53_Q2: lo que el precio pasó del stop en el minuto del toque, percentil 95, entradas"
-                 " simuladas")
+# (T53_Q2.tsv: tramo ajuste, cada lado por separado). Es la unica medida de deslizamiento que hay y exagera: es el extremo
+# del minuto, no el precio de la ejecucion. Con la liquidacion mas cerca del stop que eso, no se sabe cual llega primero.
+MARGEN_MEDIDO = "en Binance, no en Bybit, con entradas simuladas, de 2021-12 a 2023-12 y con el stop a media sigma del día"
+MARGEN_FUENTE = ("estudio T53, tabla T53_Q2: lo que el precio pasó del stop en el minuto del toque, percentil 95, cada lado por"
+                 f" separado; medido {MARGEN_MEDIDO}")
 MARGEN_HORA = "2026-12-22T19:11:52Z"  # la del estudio ya auditado
 MERCADOS = {
     "BTC": Mercado(Decimal("0.001"), Decimal("0.001"), Decimal(5), Decimal(150), Decimal(8),
                    (Tramo(Decimal(300_000), Decimal("0.0033"), Decimal(0), Decimal(150)),
                     Tramo(Decimal(2_000_000), Decimal("0.005"), Decimal(510), Decimal(100))),
-                   _RIESGO, _RIESGO_HORA, Decimal("0.007689"), 5216),
+                   _RIESGO, _RIESGO_HORA, {1: Pasada(Decimal("0.007993"), 2596), -1: Pasada(Decimal("0.007274"), 2620)}),
     "ETH": Mercado(Decimal("0.01"), Decimal("0.01"), Decimal(5), Decimal(150), Decimal(8),
                    (Tramo(Decimal(300_000), Decimal("0.0033"), Decimal(0), Decimal(150)),
                     Tramo(Decimal(900_000), Decimal("0.005"), Decimal(510), Decimal(100))),
-                   _RIESGO, _RIESGO_HORA, Decimal("0.008571"), 5279, "2026-12-22T01:53:40Z"),
+                   _RIESGO, _RIESGO_HORA, {1: Pasada(Decimal("0.00941"), 2694), -1: Pasada(Decimal("0.00762"), 2585)}, "2026-12-22T01:53:40Z"),
     "SOL": Mercado(Decimal("0.1"), Decimal("0.1"), Decimal(5), Decimal(100), Decimal(8),
                    (Tramo(Decimal(50_000), Decimal("0.005"), Decimal(0), Decimal(100)),
                     Tramo(Decimal(100_000), Decimal("0.0056"), Decimal(30), None)),
-                   _RIESGO_SOL, _RIESGO_HORA, Decimal("0.0113"), 4766, "2026-12-22T01:53:40Z"),
+                   _RIESGO_SOL, _RIESGO_HORA, {1: Pasada(Decimal("0.01107"), 2441), -1: Pasada(Decimal("0.01131"), 2325)}, "2026-12-22T01:53:40Z"),
 }
 
 
@@ -242,9 +251,9 @@ class _Cuenta:
         margen, com = nominal / self.apalancamiento, nominal * self.costes.taker
         # Bybit aparta con el margen la comision de cerrar al precio de bancarrota: al liquidar tambien se pierde
         salida = q * e * (1 - self.signo / self.apalancamiento) * self.costes.taker
-        t = tramo_de(m, nominal)
+        t, pasada = tramo_de(m, nominal), m.pasada[self.signo]
         base = {
-            "cantidad": q, "margen_seguridad_pct": 100 * m.margen_seguridad,
+            "cantidad": q, "margen_seguridad_pct": None if pasada is None else 100 * pasada.p95,
             "perdida_real_usd": margen + com + salida, "margen_usd": margen, "comision_entrada_usd": com, "comision_salida_usd": salida,
             "clase": "SIN CALIBRAR", "n": 0,
         }
@@ -258,9 +267,13 @@ class _Cuenta:
         precio = precio_liquidacion(self.signo, e, q, self.apalancamiento, t.mmr, t.deduccion)
         hasta_liq = self.signo * (1 - precio / Fraction(e))
         hasta_stop = Fraction(self.distancia) / Fraction(e)
-        margen_seguridad = Fraction(m.margen_seguridad)
-        llega = "antes_del_stop" if hasta_liq <= hasta_stop else (
-            "junto_al_stop" if hasta_liq - hasta_stop <= margen_seguridad else "despues_del_stop")
+        motivo = None if precio else "el margen de este largo cubre todo el nominal: ningún precio lo liquida"
+        if hasta_liq <= hasta_stop:
+            llega = "antes_del_stop"
+        elif pasada is None:
+            llega, motivo = None, SIN_MEDIR[self.signo]
+        else:
+            llega = "junto_al_stop" if hasta_liq - hasta_stop <= Fraction(pasada.p95) else "despues_del_stop"
 
         def tope(lejos: Fraction) -> Decimal | None:
             """precio_liquidacion despejada: con mas apalancamiento que este, la liquidacion no queda mas alla de `lejos`."""
@@ -271,9 +284,8 @@ class _Cuenta:
             **base, "llega": llega, "precio": _decimal(precio),
             "distancia_entrada_pct": _decimal(100 * hasta_liq), "distancia_stop_pct": _decimal(100 * (hasta_liq - hasta_stop)),
             "apalancamiento_max_stop_primero": tope(hasta_stop),
-            "apalancamiento_max_con_margen": tope(hasta_stop + margen_seguridad),
-            "mmr_pct": 100 * t.mmr,
-            "motivo": None if precio else "el margen de este largo cubre todo el nominal: ningún precio lo liquida",
+            "apalancamiento_max_con_margen": None if pasada is None else tope(hasta_stop + Fraction(pasada.p95)),
+            "mmr_pct": 100 * t.mmr, "motivo": motivo,
         }
 
     def apalancamiento_max(self, gasto: Fraction, t: Tramo) -> Decimal | None:
@@ -291,11 +303,21 @@ class _Cuenta:
                 "perdida_al_stop": self.perdida(q), "liquidacion": liq}
 
 
+SIN_MEDIR = {s: f"cuánto pasa el precio de un stop está sin medir en los {lado}" for s, lado in PLURAL.items()}
 PARTES = "el margen y las comisiones de entrada y de salida"
 
 
-def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], de_que: str = "") -> dict[str, Any] | None:
-    """El aviso que va EL PRIMERO. de_que: con que tamano se ha hecho la cuenta, si no es el que da el riesgo."""
+def _dice_pasada(moneda: str, m: Mercado, signo: int) -> str:
+    """Lo medido de su lado y del otro, con su n, y en que se midio. Solo se llama con el lado pedido medido."""
+    a, b = m.pasada[signo], m.pasada[-signo]
+    otro = f"en los {PLURAL[-signo]}, sin medir" if b is None else f"en los {PLURAL[-signo]}, un {_es(100 * b.p95)} % (n {_es(Decimal(b.n), 0)})"
+    return (f"95 de cada 100 {PLURAL[signo]} de {moneda} que tocan el stop lo pasan en ese minuto como mucho un {_es(100 * a.p95)} %"
+            f" (n {_es(Decimal(a.n), 0)}); {otro}. Está medido {MARGEN_MEDIDO}.")
+
+
+def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], pasada: str, signo: int, de_que: str = "") -> dict[str, Any] | None:
+    """El aviso que va EL PRIMERO. pasada: la frase de _dice_pasada; de_que: con que tamano se ha hecho la cuenta, si no es el que
+    da el riesgo."""
     llega = liq["llega"]
     if llega == "despues_del_stop":
         return None
@@ -304,18 +326,18 @@ def _aviso_liquidacion(liq: dict[str, Any], perdida: dict[str, Any], de_que: str
         return {"tipo": "liquidacion_sin_dato", "texto": f"No se sabe si la liquidación llega antes que el stop: {liq['motivo']}."
                 f" Si llega antes, se pierden {real} USD: {PARTES}.{de_que}", "perdida_real_usd": liq["perdida_real_usd"],
                 "apalancamiento_max": None, "clase": liq["clase"], "n": liq["n"]}
-    tope = liq["apalancamiento_max_con_margen"]
-    fin = ("Ni con 1x llega antes el stop con ese margen." if tope is None else
+    tope, margen = liq["apalancamiento_max_con_margen"], liq["margen_seguridad_pct"]
+    fin = (f"El apalancamiento más alto con margen, sin dato: {SIN_MEDIR[signo]}." if margen is None else
+           "Ni con 1x llega antes el stop con ese margen." if tope is None else
            f"El apalancamiento más alto con el que el stop llega antes, con ese margen, es {_es(tope, -1)}x.")
     sin = "" if perdida["total_usd"] is not None else ", sin contar el funding"
     del_stop = _es(perdida["total_usd"] if perdida["total_usd"] is not None else perdida["total_sin_funding_usd"])
-    margen = _es(liq["margen_seguridad_pct"])
+    con = "" if margen is None else f" (margen: {_es(margen)} %)"
     if llega == "antes_del_stop":
         texto = (f"La liquidación llega antes que el stop: a un {_es(liq['distancia_entrada_pct'])} % de la entrada. Se pierden"
-                 f" {real} USD, {PARTES}, y no los {del_stop} USD del stop{sin}. {fin[:-1]} (margen: {margen} %).")
+                 f" {real} USD, {PARTES}, y no los {del_stop} USD del stop{sin}. {fin[:-1]}{con}.")
     else:
-        texto = (f"La liquidación queda a solo un {_es(liq['distancia_stop_pct'])} % del stop. En el minuto en que toca un stop, el precio"
-                 f" lo pasa hasta un {margen} % en 95 de cada 100 casos: la liquidación puede llegar antes. Entonces se pierden"
+        texto = (f"La liquidación queda a solo un {_es(liq['distancia_stop_pct'])} % del stop y puede llegar antes: {pasada} Si llega antes, se pierden"
                  f" {real} USD, {PARTES}, y no los {del_stop} USD del stop{sin}. {fin}")
     return {"tipo": f"liquidacion_{llega}", "texto": texto + de_que, "perdida_real_usd": liq["perdida_real_usd"], "apalancamiento_max": tope,
             "clase": liq["clase"], "n": liq["n"]}
@@ -383,7 +405,8 @@ def calcula(
     cabe = q >= minimo
     plan = c.plan(q if cabe else minimo)
     de_que = "" if cabe else f" Cuenta hecha con el mínimo de Bybit, {_es(minimo, -1)} {moneda}."
-    aviso = _aviso_liquidacion(plan["liquidacion"], plan["perdida_al_stop"], de_que)
+    pasada = _dice_pasada(moneda, m, signo) if m.pasada[signo] is not None else ""
+    aviso = _aviso_liquidacion(plan["liquidacion"], plan["perdida_al_stop"], pasada, signo, de_que)
     avisos = [aviso] if aviso else []
     t = tramo_de(m, plan["nominal_usd"])
     if t is not None and t.apalancamiento_max is not None and x > t.apalancamiento_max:
@@ -398,7 +421,7 @@ def calcula(
     propio = c.plan(ya) if ya is not None else None
     if propio is not None:
         propio |= {"veces_el_riesgo": ya * por_unidad / r,
-                   "aviso": _aviso_liquidacion(propio["liquidacion"], propio["perdida_al_stop"],
+                   "aviso": _aviso_liquidacion(propio["liquidacion"], propio["perdida_al_stop"], pasada, signo,
                                               f" Cuenta hecha con el tamaño que ya hay, {_es(ya, -1)} {moneda}.")}
     llega = plan["liquidacion"]["llega"]
     return {
@@ -420,15 +443,17 @@ def calcula(
         "tamano_actual": propio,
         "funding": bloque_funding,
         "sigmas": _sigmas(c.distancia / e, sigma_d, sigma_motivo),
-        "origenes": origenes(m, costes, bloque_funding, ahora),
+        "origenes": origenes(m, signo, costes, bloque_funding, ahora),
     }
 
 
-def origenes(m: Mercado, costes: Costes, fund: dict[str, Any], ahora: datetime) -> dict[str, dict[str, Any]]:
+def origenes(m: Mercado, signo: int, costes: Costes, fund: dict[str, Any], ahora: datetime) -> dict[str, dict[str, Any]]:
     """De donde sale cada cifra: origen, fuente, hora y n (lecturas o casos que hay detras; 0 en lo supuesto)."""
     def o(origen: str | None, fuente: str, hora: Any, n: int, **mas: Any) -> dict[str, Any]:
         return {"origen": origen, "fuente": fuente, "hora": hora, "n": n, **mas}
 
+    pasada = {lado: m.pasada[s] for lado, s in LADOS.items()}
+    suya = m.pasada[signo]
     roce = {"origen": SUPUESTO, "fuente": ROCE_FUENTE, "hora": None, "n": 0}
     return {
         "precio": o(DADO, "la entrada y el stop de la petición", ahora, 1),
@@ -439,7 +464,9 @@ def origenes(m: Mercado, costes: Costes, fund: dict[str, Any], ahora: datetime) 
         "paso_minimo_y_maximo": o(DEL_EXCHANGE, MERCADO_FUENTE, m.hora, 1, version=TABLA_VERSION),
         "margen_mantenimiento": o(DEL_EXCHANGE, m.tramos_fuente, m.tramos_hora, 1, version=TABLA_VERSION),
         "formula_liquidacion": o(DEL_EXCHANGE, LIQUIDACION_FUENTE, LIQUIDACION_LEIDA, 0, clase="SIN CALIBRAR"),
-        "margen_seguridad": o(MEDIDO, MARGEN_FUENTE, MARGEN_HORA, m.margen_n, pct=100 * m.margen_seguridad),
+        "margen_seguridad": o(MEDIDO if suya else None, MARGEN_FUENTE if suya else SIN_MEDIR[signo], MARGEN_HORA if suya else None,
+                              suya.n if suya else 0, pct=100 * suya.p95 if suya else None,
+                              **{lado: p and {"pct": 100 * p.p95, "n": p.n} for lado, p in pasada.items()}),
     }
 
 
