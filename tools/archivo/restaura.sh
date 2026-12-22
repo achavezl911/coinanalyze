@@ -18,6 +18,10 @@
 # crece justo en las filas cargadas, o sea que la fecha de cada fila es del tramo; si algo no cuadra, sale con error y el
 # destino queda como estaba. Va en REPEATABLE READ: lo que otro escriba a la vez no entra en ese recuento. El COMMIT es la
 # ultima linea que recibe psql: si algo muere antes (zcat, psql o este guion), no se confirma.
+# SECUENCIAS (Z5-02): los ids vienen del fichero y no gastan la secuencia de su columna. Antes del COMMIT, la de cada columna
+# de identidad de la tabla (las que diga el catalogo) sigue por encima del mayor id; nunca retrocede. Es ALTER SEQUENCE y
+# no setval porque se deshace con la transaccion. En esas tablas, y solo en ellas, los demas escritores esperan a que acabe
+# la carga (LOCK ... SHARE ROW EXCLUSIVE); leer se puede.
 set -euo pipefail
 mes=; [ "${1:-}" = --mes ] && { mes=1; shift; }
 [ $# -ge 2 ] || { echo "uso: restaura.sh [--mes] <fichero.tsv.gz> <dsn> [MANIFIESTO.tsv]" >&2; exit 2; }
@@ -55,10 +59,15 @@ for ((v = versiones; v >= hasta; v--)); do  # el control de todas las versiones 
   [ "$filas" = 0 ] || [ "$(zcat "$f" | head -1 | awk -F'\t' '{print NF}')" = "$cols" ] \
     || { echo "el fichero no trae las $cols columnas de $tabla en la base destino" >&2; exit 1; }
 done
+con_secuencia="attrelid = '$tabla'::regclass AND attnum > 0 AND NOT attisdropped
+               AND pg_get_serial_sequence(attrelid::regclass::text, attname) IS NOT NULL"
+identidades=$(sql "SELECT count(*) FROM pg_attribute WHERE $con_secuencia")
 carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dentro; solo acaba en COMMIT si todo se pudo leer
   local v
   echo "SET TIME ZONE 'UTC'; BEGIN ISOLATION LEVEL REPEATABLE READ;"
   echo '\o /dev/null'
+  # antes de la primera consulta: la foto de REPEATABLE READ se toma con los escritores ya fuera
+  [ "$identidades" = 0 ] || echo "LOCK TABLE $tabla IN SHARE ROW EXCLUSIVE MODE;"
   [ -n "$mes" ] || echo "SELECT ensure_temporal_partitions('$hora', 0, 0) FROM pg_class WHERE oid = '$tabla'::regclass AND relkind = 'p';"
   for ((v = versiones; v >= hasta; v--)); do
     echo "SELECT set_config('restaura.antes', count(*)::text, true), set_config('restaura.nuevas', '${filas_de[v]}', true)
@@ -91,6 +100,14 @@ carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dent
     echo "SELECT $v, current_setting('restaura.nuevas'), current_setting('restaura.antes'), count(*) FROM $fuente WHERE $filtro;"
     echo '\o /dev/null'
   done
+  [ "$identidades" = 0 ] || echo "DO \$x\$ DECLARE c record; mayor bigint; sigue bigint; BEGIN
+          FOR c IN SELECT a.attname, s.seqrelid::regclass AS sec, s.seqincrement AS paso FROM pg_attribute a JOIN pg_sequence s
+                   ON s.seqrelid = pg_get_serial_sequence(a.attrelid::regclass::text, a.attname)::regclass WHERE $con_secuencia LOOP
+            EXECUTE format('SELECT max(%I) FROM %s', c.attname, '$tabla'::regclass) INTO mayor;
+            EXECUTE format('SELECT CASE WHEN is_called THEN last_value + %s ELSE last_value END FROM %s', c.paso, c.sec) INTO sigue;
+            IF mayor >= sigue THEN EXECUTE format('ALTER SEQUENCE %s RESTART WITH %s', c.sec, mayor + 1); END IF;
+          END LOOP;
+        END \$x\$;"
   echo "COMMIT;"
 }
 hechas=$(carga "$1" | psql "$dsn" -X -A -t -q -v ON_ERROR_STOP=1 -f -) \
