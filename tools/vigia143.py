@@ -38,11 +38,16 @@ CONTRATO (P1)
                    sin_juzgar; si NUNCA corrio (sin InactiveExitTimestamp desde el arranque y nada en la memoria),
                    cuando su timer lleva activo (ActiveEnterTimestamp del .timer) mas de periodo + margen; un .timer
                    inactivo o una unidad no cargada (LoadState) es unidad_vieja al momento
-                   Lectura: lee_unidades(), `systemctl show --timestamp=unix -p <PROPS>` de solo lectura (sin root ni
-                   biblioteca de D-Bus), repetida cada 2 s mientras una unidad que arranco hace <= 60 s siga corriendo
-                   (libretas sale a la vez que este vigia), 30 s entre todas. Sin systemctl, con rc != 0, tope o salida
-                   ilegible (marca que no es @<segundos UTC>, bloque o propiedad que falta): esas claves a sin_juzgar,
-                   nunca resueltas
+                   Lectura (L17-R1): el vigia NO llama a systemctl (en 143 el bus del sistema rechaza el uid dinamico,
+                   medido). La FOTO la saca el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service: root, sin bus
+                   (socket privado de PID 1), `systemctl show --no-pager --timestamp=unix -p <PROPS> <NOMBRES>` con las
+                   14 unidades escritas a mano, tras esperar (hasta 24 s) a que acabe una corrida de libretas en curso
+                   (su timer sale a la vez que este vigia: en curso, systemd ya dice Result=success), a FOTO
+                   (RuntimeDirectory 0700 del usuario dinamico: solo la lee este vigia). foto() la juzga: ausente,
+                   ilegible, vacia, de mas de 1 MiB, no UTF-8, cortada (sin el \n final, o un bloque o propiedad de
+                   las 14 que falta) o VIEJA (su mtime, que pone root al escribirla, mas de 2 min antes del reloj del
+                   vigia, o mas de 1 min despues): las 14 claves a sin_juzgar, nunca resueltas. Dentro de una foto
+                   entera, una marca que no es @<segundos UTC> o un estado desconocido: las dos claves de esa unidad
   Estado: <STATE_DIRECTORY>/estado.json {"notificados": {clave: texto}, "unidades": {u: {"exito": iso, "fallo_desde":
     iso}}}, solo lo escribe este programa y solo tras entregar el aviso (un envio fallido se reintenta en la pasada
     siguiente). Uno ilegible: se empieza de cero. "unidades" es lo que el vigia vio de cada unidad (systemd solo guarda
@@ -51,11 +56,12 @@ CONTRATO (P1)
   Entorno (de /etc/coinalyze-143/aviso.env, 600 root, lo pone el dueno): TELEGRAM_BOT_TOKEN y TELEGRAM_OUTPUT_CHAT_ID o,
     si no hay, TELEGRAM_CHAT_ID (como app/bot/vigia.py:559). El token no se escribe nunca: ni log, ni argv, ni estado (P21).
 
-Nucleo puro con el reloj de quien llama (P7): problemas(), fuera_nodo(), verify_noche(), unidades(). Deduplicacion: el
-patron transicion() del vigia de 140 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y httpx y esto corre
-con el python del sistema (P8).
+Nucleo puro con el reloj de quien llama (P7): problemas(), fuera_nodo(), verify_noche(), foto(), unidades().
+Deduplicacion: el patron transicion() del vigia de 140 (app/bot/vigia.py:346-358), sin importarlo: aquel trae asyncpg y
+httpx y esto corre con el python del sistema (P8).
 Uso: python3 -I tools/vigia143.py [--seco] [--serie F] [--estado F] [--copia-fuera F] [--noche D] [--noche-root D] [--repo D]
-  [--systemctl ORDEN]   (--seco: juzga y dice, no envia ni guarda estado)
+  [--unidades F]   (--seco: juzga y dice, no envia ni guarda estado; --unidades: otra foto de systemctl show, p. ej. una
+  que el operador saca a mano como root con la misma orden de la unidad, o la de las pruebas)
 """
 
 from __future__ import annotations
@@ -109,12 +115,14 @@ UNIDADES = {
     "coinalyze-verify-noche": (timedelta(days=1), timedelta(hours=2, minutes=45) + _M,
                                "deploy/143/coinalyze-verify-noche.timer:10"),
 }
-SYSTEMCTL = "systemctl"  # se busca con _SYSTEMCTL_ENV["PATH"]; --systemctl lo cambia (solo las pruebas)
+# L17-R1: la foto de systemctl show que escribe el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service (root). Las
+# PROPS y los NOMBRES (en este orden) estan escritos a mano tambien en esa linea: tests/test_vigia143_foto.py los coteja.
+FOTO = pathlib.Path("/run/coinalyze-vigia143/unidades.show")
 PROPS = ("Id", "LoadState", "ActiveState", "Result", "InactiveEnterTimestamp", "InactiveExitTimestamp",
          "ActiveEnterTimestamp")
-_SYSTEMCTL_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC", "SYSTEMD_PAGER": "", "SYSTEMD_COLORS": "0"}
-_TOPE_SYSTEMCTL, _TOPE_SALIDA = 20, 1 << 20  # segundos y bytes de UNA systemctl show
-_TOPE_LECTURA, _PAUSA = 30, 2.0  # lee_unidades: segundos entre todas las lecturas, y entre una y otra
+NOMBRES = tuple(f"{u}.{s}" for u in UNIDADES for s in ("service", "timer"))
+_TOPE_SALIDA = 1 << 20  # bytes de la foto
+_FRESCA, _ADELANTO = timedelta(minutes=2), timedelta(minutes=1)  # foto: edad maxima y adelanto maximo de su mtime
 _EN_CURSO = ("activating", "deactivating", "reloading", "refreshing")
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
 TELEGRAM = "https://api.telegram.org"
@@ -303,6 +311,37 @@ def parsea_show(texto: str) -> dict[str, dict[str, str]]:
     return out
 
 
+def foto(ahora: datetime, leida: tuple[bytes, datetime] | str) -> dict[str, dict[str, str]] | str:
+    """Nucleo puro (L17-R1, D3). leida = lee_foto(): (contenido, mtime) o el motivo. -> parsea_show() de una foto ENTERA
+    y de esta pasada, o el motivo (las 14 claves a sin_juzgar). Vieja = mtime de mas de _FRESCA antes de ahora (la de la
+    pasada anterior tiene 5 min; esta, segundos) o de mas de _ADELANTO despues. Entera = UTF-8, acaba en \\n y trae los
+    14 bloques con las 7 PROPS (systemctl las da todas, vacias si no hay marca, incluso de una unidad not-found): un corte
+    en cualquier byte deja sin \\n final, sin una propiedad o sin un bloque."""
+    if isinstance(leida, str):
+        return leida
+    datos, mtime = leida
+    cuando = f"{mtime:%Y-%m-%dT%H:%M:%SZ}"
+    if ahora - mtime > _FRESCA:
+        return f"la foto de unidades es de {cuando}, hace {_dura(ahora - mtime)}: no es de esta pasada (tope 2 min)"
+    if mtime - ahora > _ADELANTO:
+        return f"la foto de unidades es de {cuando}, del futuro (reloj del vigia {ahora:%Y-%m-%dT%H:%M:%SZ})"
+    if not datos:
+        return "la foto de unidades esta vacia (el paso de root no la escribio: journalctl -u coinalyze-vigia143)"
+    if len(datos) > _TOPE_SALIDA:
+        return "la foto de unidades pasa de 1 MiB"
+    try:
+        texto = datos.decode("utf-8")
+    except UnicodeDecodeError:
+        return "la foto de unidades no es UTF-8"
+    if not texto.endswith("\n"):
+        return "la foto de unidades esta cortada (no acaba en salto de linea)"
+    vista = parsea_show(texto)
+    falta = [n for n in NOMBRES if n not in vista or any(k not in vista[n] for k in PROPS)]
+    if falta:
+        return f"la foto de unidades esta incompleta: sin {falta[0]} o sin alguna de sus propiedades ({len(falta)} de 14)"
+    return vista
+
+
 def _memoria(m) -> dict:
     """La memoria de UNA unidad en estado.json: {"exito": iso, "fallo_desde": iso}; lo ilegible se olvida."""
     out = {}
@@ -375,7 +414,7 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
 
 
 def unidades(ahora: datetime, vista: dict | str, memoria: dict) -> tuple[dict, dict, dict]:
-    """Nucleo puro (L17, D2). vista = parsea_show() de lee_unidades(), o el motivo si systemctl no se pudo leer;
+    """Nucleo puro (L17, D2). vista = foto(): parsea_show() de la foto de esta pasada, o el motivo si no la hay;
     memoria = estado.json["unidades"]: {unidad: {"exito": iso, "fallo_desde": iso}}, lo que el vigia vio en pasadas
     anteriores (systemd solo guarda la ULTIMA corrida: un timer que falla cada 5 min no dice desde cuando).
     -> (problemas, sin_juzgar, memoria nueva) con unidad_fallo:<u> y unidad_vieja:<u> por unidad de UNIDADES."""
@@ -546,62 +585,27 @@ def _lee_punta(repo: pathlib.Path, no: str) -> tuple[str, datetime] | str:
     return (sha, datetime.fromtimestamp(int(c.group(1)), UTC)) if c else no
 
 
-def _recien(vista: dict, ahora: float) -> bool:
-    """Alguna unidad arranco hace <= 60 s y sigue corriendo: coinalyze-libretas.timer y el del vigia son *:0/5 con
-    AccuracySec=30s, y systemd pone a TODOS los timers en el mismo punto de esa ventana: salen a la vez. Mientras corre,
-    systemd ya dice Result=success y el de la corrida anterior se pierde."""
-    for u in UNIDADES:
-        p = vista.get(f"{u}.service") or {}
-        try:
-            t = _ts(p.get("InactiveExitTimestamp", ""))
-        except ValueError:
-            continue
-        if p.get("ActiveState") in _EN_CURSO and t is not None and ahora - t.timestamp() <= 60:
-            return True
-    return False
-
-
-def lee_unidades(systemctl: str = SYSTEMCTL) -> dict | str:
-    """systemctl show de las UNIDADES (.service y .timer) de solo lectura (sin root: pregunta a PID 1 por el bus del
-    sistema), --timestamp=unix para no depender de la zona; entorno minimo (sin el token, P21), salida a fichero (un
-    nieto colgado no deja colgado el tope). Si una unidad acaba de arrancar (_recien), se repite cada 2 s hasta que
-    acabe; entre todas, _TOPE_LECTURA s (con lee_punta 30 s y dos envios de 20 s, por debajo del TimeoutStartSec=2min
-    de la unidad). -> parsea_show() de la ultima lectura buena, o el motivo (sin_juzgar)."""
-    fin = time.monotonic() + _TOPE_LECTURA
-    vista = _show(systemctl, _TOPE_SYSTEMCTL)
-    while isinstance(vista, dict) and _recien(vista, time.time()) and time.monotonic() + _PAUSA < fin:
-        time.sleep(_PAUSA)
-        otra = _show(systemctl, min(_TOPE_SYSTEMCTL, max(fin - time.monotonic(), 0.1)))
-        if not isinstance(otra, dict):
-            break
-        vista = otra
-    return vista
-
-
-def _show(systemctl: str, tope: float) -> dict | str:
-    nombres = [f"{u}.{s}" for u in UNIDADES for s in ("service", "timer")]
-    orden = [systemctl, "show", "--no-pager", "--timestamp=unix", "-p", ",".join(PROPS), *nombres]
+def lee_foto(f: pathlib.Path) -> tuple[bytes, datetime] | str:
+    """La foto que dejo el ExecStartPre de root (L17-R1): (contenido, mtime) o el motivo. Sin seguir un enlace y sin
+    bloquearse en una FIFO; solo un fichero normal, hasta 1 MiB + 1 (foto() dice si pasa). El vigia no llama a systemctl."""
     try:
-        with tempfile.TemporaryFile() as f, tempfile.TemporaryFile() as e:
-            r = subprocess.run(orden, stdin=subprocess.DEVNULL, stdout=f, stderr=e, env=_SYSTEMCTL_ENV, cwd="/",
-                               timeout=tope, check=False)
-            f.seek(0)
-            e.seek(0)
-            salida, error = f.read(_TOPE_SALIDA + 1), e.read(400)
-    except subprocess.TimeoutExpired:
-        return f"systemctl show no contesto en {tope:.0f} s"
-    except OSError as x:
-        return f"no puedo correr {systemctl} ({type(x).__name__})"
-    if r.returncode != 0:
-        dice = re.sub(r"[^ -~]+", " ", error.decode("ascii", "replace")).strip()[:200]
-        return f"systemctl show salio con rc={r.returncode}" + (f" ({dice})" if dice else "")
-    if len(salida) > _TOPE_SALIDA:
-        return "la salida de systemctl show pasa de 1 MiB"
+        fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return f"no hay foto de unidades en {f} (el paso de root no corrio o fallo: journalctl -u coinalyze-vigia143)"
+    except OSError as e:
+        return f"no puedo abrir la foto de unidades {f} ({type(e).__name__})"
     try:
-        vista = parsea_show(salida.decode("utf-8"))
-    except UnicodeDecodeError:
-        return "la salida de systemctl show no es UTF-8"
-    return vista or "la salida de systemctl show no trae ninguna unidad legible"
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return f"la foto de unidades {f} no es un fichero normal"
+        with os.fdopen(fd, "rb", closefd=False) as r:
+            datos = r.read(_TOPE_SALIDA + 1)
+    except OSError as e:
+        return f"no puedo leer la foto de unidades {f} ({type(e).__name__})"
+    finally:
+        os.close(fd)
+    return datos, datetime.fromtimestamp(st.st_mtime, UTC)
+
 
 
 def lee_estado(f: pathlib.Path) -> dict:
@@ -644,7 +648,8 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
     a.add_argument("--noche", type=pathlib.Path, default=NOCHE)
     a.add_argument("--noche-root", type=pathlib.Path, default=NOCHE_ROOT)
     a.add_argument("--repo", type=pathlib.Path, default=REPO)
-    a.add_argument("--systemctl", default=SYSTEMCTL, help="la orden systemctl (las pruebas ponen una falsa)")
+    a.add_argument("--unidades", type=pathlib.Path, default=FOTO,
+                   help="la foto de systemctl show (por omision la del ExecStartPre de root; --seco y pruebas)")
     a.add_argument("--estado", type=pathlib.Path,
                    default=pathlib.Path(os.environ.get("STATE_DIRECTORY", "/var/lib/coinalyze-vigia143")) / "estado.json")
     o = a.parse_args(argv)
@@ -661,7 +666,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, entorno: 
         motivo = f"no puedo leer {o.noche} con tools/verify_noche.py ({type(e).__name__})"
         vo, vsj = {}, {"verify_noche": motivo, "copia_vieja": motivo}  # Z5-25: tampoco se da por resuelta
     estado = lee_estado(o.estado)
-    uo, usj, memoria = unidades(ahora, lee_unidades(o.systemctl), estado.get("unidades"))
+    uo, usj, memoria = unidades(ahora, foto(ahora, lee_foto(o.unidades)), estado.get("unidades"))
     actuales, sj = {**actuales, **fo, **vo, **uo}, {**sj, **fsj, **vsj, **usj}
     notificados = estado["notificados"]
     nuevos, resueltos = transicion(notificados, actuales, frozenset(sj))

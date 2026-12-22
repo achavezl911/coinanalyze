@@ -11,7 +11,6 @@ import json
 import os
 import re
 import subprocess
-import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -55,7 +54,7 @@ def test_a_z5_25_las_tres_salidas_sin_tabla_dejan_copia_vieja_sin_juzgar(tmp_pat
     (tmp_path / "serie.jsonl").write_bytes(b"")
     assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(estado),
                    "--copia-fuera", str(tmp_path / "no.tsv"), "--repo", str(tmp_path / "no-repo"),
-                   "--systemctl", str(tmp_path / "no-hay-systemctl")], ahora, {}) == 0
+                   "--unidades", str(tmp_path / "no-hay-foto")], ahora, {}) == 0
     out = capsys.readouterr().out
     assert "SIN_JUZGAR copia_vieja: no puedo leer" in out and "0 resuelto(s)" in out and "resuelto\n" not in out
 
@@ -208,7 +207,7 @@ def test_d_sin_ninguna_buena_conocida_y_solo_fallos():
     assert vk in juzga(AHORA, respuesta(coinalyze_libretas=_srv("activating", "success", None, c)))[0]
 
 
-# ---- (e) systemctl ausente, colgado o ilegible: sin_juzgar, y lo avisado no se resuelve ----
+# ---- (e) foto ausente, cortada o ilegible: sin_juzgar, y lo avisado no se resuelve ----
 def _avisado() -> dict:
     return {f"unidad_fallo:{LIB}": "unidad_fallo:coinalyze-libretas: plantado",
             f"unidad_vieja:{LIB}": "unidad_vieja:coinalyze-libretas: plantado"}
@@ -238,47 +237,49 @@ def test_e_respuesta_ilegible_sin_juzgar_y_no_resuelve(caso):
     assert v.transicion(_avisado(), p, frozenset(sj)) == ({}, [])
 
 
-def _falso(tmp_path: Path, cuerpo: str) -> Path:
-    f = tmp_path / "systemctl"
-    f.write_text("#!/bin/sh\n" + cuerpo + "\n", encoding="utf-8")
-    os.chmod(f, 0o755)
+def _foto(tmp_path: Path, datos: bytes | str, ahora: datetime, nombre: str = "unidades.show") -> Path:
+    """La foto del ExecStartPre de root (L17-R1), con su mtime = ahora - 5 s (de esta pasada)."""
+    f = tmp_path / nombre
+    f.write_bytes(datos.encode() if isinstance(datos, str) else datos)
+    os.utime(f, ((ahora - timedelta(seconds=5)).timestamp(),) * 2)
     return f
 
 
-@pytest.mark.parametrize("caso,cuerpo,dice", [
-    ("rc 1 sin bus", "echo 'Failed to connect to bus: No such file or directory' >&2; exit 1",
-     "systemctl show salio con rc=1 (Failed to connect to bus: No such file or directory)"),
-    ("colgado", "sleep 30; echo nada", "systemctl show no contesto en 1 s"),
-    ("basura", "echo hola", "la salida de systemctl show no trae ninguna unidad legible"),
-    ("no utf-8", r"printf 'Id=coinalyze-libretas.service\n\377\376\n'", "la salida de systemctl show no es UTF-8"),
+# L17-R1: el vigia ya no corre systemctl; lo que antes salia de un systemctl roto (rc 1 sin bus, colgado, basura, no
+# UTF-8) ahora llega como la foto que el paso de root deja: vacia, cortada por el tope, sin bloques o no UTF-8
+@pytest.mark.parametrize("caso,datos,dice", [
+    ("rc 1 sin bus", b"", "la foto de unidades esta vacia (el paso de root no la escribio: journalctl -u "
+                          "coinalyze-vigia143)"),
+    ("colgado", respuesta().encode()[:900], "la foto de unidades esta cortada (no acaba en salto de linea)"),
+    ("basura", b"hola\n", "la foto de unidades esta incompleta: sin coinalyze-libretas.service o sin alguna de sus "
+                           "propiedades (14 de 14)"),
+    ("no utf-8", b"Id=coinalyze-libretas.service\n\377\376\n", "la foto de unidades no es UTF-8"),
 ])
-def test_e_borde_systemctl_roto(tmp_path, monkeypatch, caso, cuerpo, dice):
-    monkeypatch.setattr(v, "_TOPE_SYSTEMCTL", 1)
-    t0 = time.monotonic()
-    vista = v.lee_unidades(str(_falso(tmp_path, cuerpo)))
-    assert vista == dice and time.monotonic() - t0 < 10, caso
+def test_e_borde_foto_rota(tmp_path, caso, datos, dice):
+    vista = v.foto(AHORA, v.lee_foto(_foto(tmp_path, datos, AHORA)))
+    assert vista == dice, caso
     p, sj, _ = v.unidades(AHORA, vista, {})
     assert p == {} and len(sj) == 2 * len(v.UNIDADES) and set(sj.values()) == {dice}
     assert v.transicion(_avisado(), p, frozenset(sj)) == ({}, [])
 
 
-def test_e_systemctl_que_no_existe_y_main_no_resuelve(tmp_path, capsys):
-    assert v.lee_unidades(str(tmp_path / "no-hay")) == f"no puedo correr {tmp_path / 'no-hay'} (FileNotFoundError)"
+def test_e_foto_que_no_existe_y_main_no_resuelve(tmp_path, capsys):
+    assert v.lee_foto(tmp_path / "no-hay").startswith(f"no hay foto de unidades en {tmp_path / 'no-hay'}")
     estado = tmp_path / "estado.json"
     estado.write_text(json.dumps({"notificados": _avisado(), "unidades": {LIB: {"fallo_desde": "2026-12-17T23:00:00Z"}}}))
     (tmp_path / "serie.jsonl").write_bytes(b"")
     assert v.main(["--seco", "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(estado), "--copia-fuera",
-                   str(tmp_path / "no.tsv"), "--repo", str(tmp_path / "no-repo"), "--systemctl", str(tmp_path / "no-hay"),
+                   str(tmp_path / "no.tsv"), "--repo", str(tmp_path / "no-repo"), "--unidades", str(tmp_path / "no-hay"),
                    "--noche", str(tmp_path / "nn"), "--noche-root", str(tmp_path / "ni")],
                   AHORA, {}) == 0
     out = capsys.readouterr().out
-    assert f"SIN_JUZGAR unidad_fallo:{LIB}: no puedo correr" in out and "0 resuelto(s)" in out
+    assert f"SIN_JUZGAR unidad_fallo:{LIB}: no hay foto de unidades" in out and "0 resuelto(s)" in out
 
 
 # ---- (f) K49 del 12-18: libretas en failed desde las 00:00Z, pasadas cada 5 min ----
 def _libretas_a_las(t: datetime, desfase: int) -> tuple[dict, datetime]:
     """libretas corre en cada :0/5 + desfase s y tarda 3 s; hasta las 00:00Z acaba bien, desde ahi falla. La vista es la
-    que lee_unidades devuelve: si la corrida acaba de arrancar, espera a que acabe (test_f_el_borde_espera...).
+    foto del paso de root: si la corrida acaba de arrancar, espera a que acabe (test_vigia143_foto.py).
     -> (bloque de libretas.service, fin de la corrida que se ve)."""
     d = timedelta(seconds=desfase)
     s = (t - d).replace(second=0, microsecond=0) - timedelta(minutes=(t - d).minute % 5) + d
@@ -309,29 +310,20 @@ def test_f_k49_el_aviso_sale_en_la_primera_pasada_tras_las_0010_y_nunca_despues_
     assert len(vieja) == 1 and vieja[0] <= AHORA + timedelta(minutes=15, seconds=29)
 
 
-def test_f_el_borde_espera_a_la_corrida_que_acaba_de_arrancar(tmp_path, monkeypatch):
-    """libretas y el vigia salen a la vez: la primera lectura la ve en curso (Result=success); el borde repite y ve el
-    failed. Una que lleva corriendo mas de 60 s (verify) no hace esperar."""
-    monkeypatch.setattr(v, "_PAUSA", 0.05)
+def test_f_la_foto_tras_la_espera_y_la_que_se_rindio(tmp_path):
+    """L17-R1: la espera a la corrida de libretas que acaba de arrancar la hace el paso de root
+    (tests/test_vigia143_foto.py, test_paso_root_espera...): su foto ya trae el failed. Si se rindio (libretas sigue en
+    curso tras 24 s), la foto la trae activating con Result=success: manda la memoria, ni aviso nuevo ni resuelto."""
     ahora = datetime.now(UTC).replace(microsecond=0)
-    curso = respuesta(ahora, coinalyze_libretas=_srv("activating", "success", ahora - timedelta(minutes=5), ahora))
     fallo = respuesta(ahora, coinalyze_libretas=_srv("failed", "exit-code", ahora, ahora))
-    (tmp_path / "a.txt").write_text(curso)
-    (tmp_path / "b.txt").write_text(fallo)
-    n = tmp_path / "n"
-    cuerpo = (f"if [ -e {n} ]; then cat {tmp_path / 'b.txt'}; else : > {n}; cat {tmp_path / 'a.txt'}; fi")
-    vista = v.lee_unidades(str(_falso(tmp_path, cuerpo)))
+    vista = v.foto(ahora, v.lee_foto(_foto(tmp_path, fallo, ahora)))
     assert vista[f"{LIB}.service"]["ActiveState"] == "failed"
-    largo = respuesta(ahora, coinalyze_verify_noche=_srv("activating", "success", None, ahora - timedelta(minutes=5)))
-    (tmp_path / "c.txt").write_text(largo)
-    t0 = time.monotonic()
-    vista = v.lee_unidades(str(_falso(tmp_path, f"cat {tmp_path / 'c.txt'}")))
-    assert vista["coinalyze-verify-noche.service"]["ActiveState"] == "activating" and time.monotonic() - t0 < 5
-    # y si no acaba, se rinde a los _TOPE_LECTURA s con la ultima lectura (en curso: manda la memoria)
-    monkeypatch.setattr(v, "_TOPE_LECTURA", 0.5)
-    t0 = time.monotonic()
-    vista = v.lee_unidades(str(_falso(tmp_path, f"cat {tmp_path / 'a.txt'}")))
-    assert vista[f"{LIB}.service"]["ActiveState"] == "activating" and time.monotonic() - t0 < 3
+    curso = respuesta(ahora, coinalyze_libretas=_srv("activating", "success", ahora - timedelta(minutes=5), ahora))
+    vista = v.foto(ahora, v.lee_foto(_foto(tmp_path, curso, ahora)))
+    mem = {LIB: {"fallo_desde": f"{ahora - timedelta(minutes=20):%Y-%m-%dT%H:%M:%SZ}"}}
+    p, sj, nueva = v.unidades(ahora, vista, mem)
+    assert f"unidad_fallo:{LIB}" in p and nueva[LIB]["fallo_desde"] == ahora - timedelta(minutes=20)
+    assert v.transicion(_avisado(), p, frozenset(sj)) == ({}, [])  # (la vieja tambien sale: 20 min sin una buena)
 
 
 # ---- D1: una sola lista, cotejada con instala.sh y con los timers y servicios del repo ----
@@ -377,28 +369,25 @@ def test_d1_la_lista_es_la_de_instala_sh_y_sus_periodos_y_margenes_salen_de_los_
         assert margen == (_segundos(tope[0]) if tope else periodo) + precision, u
 
 
-# ---- (g) el borde entero: el python del sistema, sin venv, con un systemctl falso; P21 ----
+# ---- (g) el borde entero: el python del sistema, sin venv, con una foto; P21 ----
 def test_g_seco_con_el_python_del_sistema_y_sin_token_en_nada(tmp_path):
     ahora = datetime.now(UTC).replace(microsecond=0)
     texto = respuesta(ahora, coinalyze_libretas=_srv("failed", "exit-code", ahora - timedelta(minutes=12),
                                                       ahora - timedelta(minutes=12)))
-    (tmp_path / "r.txt").write_text(texto)
-    sc = _falso(tmp_path, f"env > {tmp_path / 'entorno.txt'}; echo \"$@\" > {tmp_path / 'argv.txt'}; "
-                          f"cat {tmp_path / 'r.txt'}")
+    sc = _foto(tmp_path, texto, ahora)
     (tmp_path / "serie.jsonl").write_bytes(b"")
     r = subprocess.run(["/usr/bin/python3", "-I", str(ROOT / "tools/vigia143.py"), "--seco",
                         "--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"),
                         "--copia-fuera", str(tmp_path / "no.tsv"), "--noche", str(tmp_path / "no-noche"),
-                        "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "no-repo"), "--systemctl", str(sc)],
+                        "--noche-root", str(tmp_path / "ni"), "--repo", str(tmp_path / "no-repo"), "--unidades", str(sc)],
                        capture_output=True, text=True, timeout=120, check=False, cwd=tmp_path,
                        env={"PATH": "/usr/bin:/bin", "TELEGRAM_BOT_TOKEN": TOKEN, "TELEGRAM_CHAT_ID": "1"})
     assert r.returncode == 0, r.stderr[-2000:]
     assert f"MAL unidad_fallo:{LIB}: {LIB}.service falla desde" in r.stdout
     assert re.search(r"\(12 min( \d+ s)?; tope 10 min\)", r.stdout), r.stdout
     assert "SIN_JUZGAR copia_vieja: sin tabla de verify" in r.stdout
-    argv = (tmp_path / "argv.txt").read_text()
-    assert argv.startswith("show --no-pager --timestamp=unix -p Id,LoadState,ActiveState,Result,") and argv.count(".") == 14
-    escrito = [r.stdout, r.stderr, (tmp_path / "entorno.txt").read_text(), argv]
+    # L17-R1: el argv y el entorno de systemctl son los de la linea de root (tests/test_vigia143_foto.py)
+    escrito = [r.stdout, r.stderr]
     assert sum(x.count(TOKEN) + x.count(TOKEN.split(":")[1]) for x in escrito) == 0
     assert not (tmp_path / "estado.json").exists()
 
@@ -427,14 +416,13 @@ def test_g_main_guarda_la_memoria_y_la_siguiente_pasada_la_usa(tmp_path, capsys)
         (tmp_path / "serie.jsonl").write_bytes(b"")
         base = ["--serie", str(tmp_path / "serie.jsonl"), "--estado", str(tmp_path / "estado.json"), "--copia-fuera",
                 str(tmp_path / "no.tsv"), "--noche", str(tmp_path / "nn"), "--noche-root", str(tmp_path / "ni"),
-                "--repo", str(tmp_path / "no-repo"), "--systemctl", str(tmp_path / "systemctl")]
+                "--repo", str(tmp_path / "no-repo"), "--unidades", str(tmp_path / "unidades.show")]
         for minuto, srv_lib in ((0, _srv("failed", "exit-code", AHORA, AHORA)),
                                 (11, _srv("failed", "exit-code", AHORA + timedelta(minutes=10),
                                           AHORA + timedelta(minutes=10))),
                                 (16, _srv(fin=AHORA + timedelta(minutes=15, seconds=3), inicio=AHORA + timedelta(minutes=15)))):
             t = AHORA + timedelta(minutes=minuto)
-            (tmp_path / "r.txt").write_text(respuesta(t, coinalyze_libretas=srv_lib))
-            _falso(tmp_path, f"cat {tmp_path / 'r.txt'}")
+            _foto(tmp_path, respuesta(t, coinalyze_libretas=srv_lib), t)
             assert v.main(base, t, entorno) == 0
         textos = [x["text"] for x in T.recibidos]
         fk = f"unidad_fallo:{LIB}"
