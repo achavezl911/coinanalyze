@@ -97,7 +97,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1617`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:472`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:475`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (59)</summary>

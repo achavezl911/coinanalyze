@@ -97,6 +97,7 @@
     "pipeline_heartbeat": "`sql/schema.sql:1484`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
     "ratio_posiciones_grandes": "`sql/schema.sql:3506`, 7 columnas",
+    "reparacion_diaria": "`sql/schema.sql:4232`, 10 columnas",
     "rutas_marcadas_uso": "`sql/schema.sql:4214`, 6 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
     "schema_migration": "`sql/schema.sql:1982`, 2 columnas",
@@ -548,6 +549,13 @@
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
       "es_serie": true,
+      "por_alter": []
+    },
+    "reparacion_diaria": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
       "por_alter": []
     },
     "rutas_marcadas_uso": {
@@ -1880,13 +1888,13 @@
     },
     "app.rutas.comun.declara_ventana": {
       "fichero": "app/rutas/comun.py",
-      "linea": 398,
-      "sitio": "`app/rutas/comun.py:398`"
+      "linea": 401,
+      "sitio": "`app/rutas/comun.py:401`"
     },
     "app.rutas.comun.fin_servido": {
       "fichero": "app/rutas/comun.py",
-      "linea": 388,
-      "sitio": "`app/rutas/comun.py:388`"
+      "linea": 391,
+      "sitio": "`app/rutas/comun.py:391`"
     },
     "app.rutas.comun.latest_snapshot": {
       "fichero": "app/rutas/comun.py",
@@ -1910,8 +1918,8 @@
     },
     "app.rutas.comun.scalp_persistence": {
       "fichero": "app/rutas/comun.py",
-      "linea": 472,
-      "sitio": "`app/rutas/comun.py:472`"
+      "linea": 475,
+      "sitio": "`app/rutas/comun.py:475`"
     },
     "app.rutas.comun.validate_symbol": {
       "fichero": "app/rutas/comun.py",
@@ -1920,8 +1928,8 @@
     },
     "app.rutas.comun.ventana_pedida": {
       "fichero": "app/rutas/comun.py",
-      "linea": 355,
-      "sitio": "`app/rutas/comun.py:355`"
+      "linea": 358,
+      "sitio": "`app/rutas/comun.py:358`"
     },
     "app.rutas.comun.ventana_por_defecto": {
       "fichero": "app/rutas/comun.py",
@@ -35610,7 +35618,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:398",
+        "sitio": "app/rutas/comun.py:401",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35631,7 +35639,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:388",
+        "sitio": "app/rutas/comun.py:391",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35866,7 +35874,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:472",
+        "sitio": "app/rutas/comun.py:475",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36040,7 +36048,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/comun.py:355",
+        "sitio": "app/rutas/comun.py:358",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49483,7 +49491,7 @@
     "sin_llamada": 13,
     "solo_mencion": 8,
     "tablas_alcanzadas": 37,
-    "tablas_catalogo": 75
+    "tablas_catalogo": 76
   },
   "rutas": [
     {
@@ -50877,7 +50885,7 @@
             "tests/test_duenos_tabla_2_r1.py:50"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:261",
+            "tests/test_duenos_tabla_2.py:262",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -52201,7 +52209,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:248",
+            "tests/test_duenos_tabla_2.py:249",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
@@ -52622,16 +52630,16 @@
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:885",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:884",
         "scalp_persistence": "literal en app/rutas/contexto.py:759",
-        "scalp_persistence.as_of": "literal en app/rutas/comun.py:507",
-        "scalp_persistence.available": "literal en app/rutas/comun.py:498",
-        "scalp_persistence.dias": "literal en app/rutas/comun.py:506",
-        "scalp_persistence.episodios": "literal en app/rutas/comun.py:502",
-        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:508",
-        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:501",
-        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:499",
-        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:503",
-        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:500",
-        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:504",
+        "scalp_persistence.as_of": "literal en app/rutas/comun.py:510",
+        "scalp_persistence.available": "literal en app/rutas/comun.py:501",
+        "scalp_persistence.dias": "literal en app/rutas/comun.py:509",
+        "scalp_persistence.episodios": "literal en app/rutas/comun.py:505",
+        "scalp_persistence.etiqueta": "literal en app/rutas/comun.py:511",
+        "scalp_persistence.maximo_min": "literal en app/rutas/comun.py:504",
+        "scalp_persistence.mediana_min": "literal en app/rutas/comun.py:502",
+        "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:506",
+        "scalp_persistence.p90_min": "literal en app/rutas/comun.py:503",
+        "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:507",
         "setup": "literal en app/rutas/contexto.py:762",
         "setup.daily_flow_source": "literal en app/interpretation.py:203",
         "setup.daily_slope": "literal en app/interpretation.py:202",
@@ -53157,31 +53165,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:372",
-          "propio": false
-        },
-        {
-          "codigo": 422,
-          "detalle": "«hasta» sin «desde» no acota nada",
           "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
+          "detalle": "«hasta» sin «desde» no acota nada",
+          "donde": "app/rutas/comun.py:378",
+          "propio": false
+        },
+        {
+          "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:380",
+          "donde": "app/rutas/comun.py:383",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:382",
+          "donde": "app/rutas/comun.py:385",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:384",
+          "donde": "app/rutas/comun.py:387",
           "propio": false
         },
         {
@@ -54763,31 +54771,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:372",
-          "propio": false
-        },
-        {
-          "codigo": 422,
-          "detalle": "«hasta» sin «desde» no acota nada",
           "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
+          "detalle": "«hasta» sin «desde» no acota nada",
+          "donde": "app/rutas/comun.py:378",
+          "propio": false
+        },
+        {
+          "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:380",
+          "donde": "app/rutas/comun.py:383",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:382",
+          "donde": "app/rutas/comun.py:385",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:384",
+          "donde": "app/rutas/comun.py:387",
           "propio": false
         },
         {
@@ -62502,31 +62510,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:372",
-          "propio": false
-        },
-        {
-          "codigo": 422,
-          "detalle": "«hasta» sin «desde» no acota nada",
           "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
+          "detalle": "«hasta» sin «desde» no acota nada",
+          "donde": "app/rutas/comun.py:378",
+          "propio": false
+        },
+        {
+          "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:380",
+          "donde": "app/rutas/comun.py:383",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:382",
+          "donde": "app/rutas/comun.py:385",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:384",
+          "donde": "app/rutas/comun.py:387",
           "propio": false
         }
       ],
@@ -67533,31 +67541,31 @@
         {
           "codigo": 422,
           "detalle": "hace falta «desde»",
-          "donde": "app/rutas/comun.py:372",
-          "propio": false
-        },
-        {
-          "codigo": 422,
-          "detalle": "«hasta» sin «desde» no acota nada",
           "donde": "app/rutas/comun.py:375",
           "propio": false
         },
         {
           "codigo": 422,
+          "detalle": "«hasta» sin «desde» no acota nada",
+          "donde": "app/rutas/comun.py:378",
+          "propio": false
+        },
+        {
+          "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:380",
+          "donde": "app/rutas/comun.py:383",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "desde/hasta necesitan zona horaria explicita",
-          "donde": "app/rutas/comun.py:382",
+          "donde": "app/rutas/comun.py:385",
           "propio": false
         },
         {
           "codigo": 422,
           "detalle": "hasta tiene que ser posterior a desde",
-          "donde": "app/rutas/comun.py:384",
+          "donde": "app/rutas/comun.py:387",
           "propio": false
         },
         {
@@ -71051,7 +71059,7 @@
         {
           "funcion": "app.rutas.comun.scalp_persistence",
           "origen": "constante PERSISTENCIA_SQL",
-          "sitio": "app/rutas/comun.py:448"
+          "sitio": "app/rutas/comun.py:451"
         },
         {
           "funcion": "app.rutas.contexto.signal_base_rate",

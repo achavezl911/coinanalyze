@@ -126,16 +126,16 @@ Handler `dashboard_state` · `app/rutas/contexto.py:730` (cuerpo hasta la 766) �
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:885 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:884 |
 | `scalp_persistence` | literal en app/rutas/contexto.py:759 |
-| `scalp_persistence.as_of` | literal en app/rutas/comun.py:507 |
-| `scalp_persistence.available` | literal en app/rutas/comun.py:498 |
-| `scalp_persistence.dias` | literal en app/rutas/comun.py:506 |
-| `scalp_persistence.episodios` | literal en app/rutas/comun.py:502 |
-| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:508 |
-| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:501 |
-| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:499 |
-| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:503 |
-| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:500 |
-| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:504 |
+| `scalp_persistence.as_of` | literal en app/rutas/comun.py:510 |
+| `scalp_persistence.available` | literal en app/rutas/comun.py:501 |
+| `scalp_persistence.dias` | literal en app/rutas/comun.py:509 |
+| `scalp_persistence.episodios` | literal en app/rutas/comun.py:505 |
+| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:511 |
+| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:504 |
+| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:502 |
+| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:506 |
+| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:503 |
+| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:507 |
 | `setup` | literal en app/rutas/contexto.py:762 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:203 |
 | `setup.daily_slope` | literal en app/interpretation.py:202 |
@@ -263,7 +263,7 @@ Llamadas directas del handler:
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:472`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:475`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:597`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:629`
