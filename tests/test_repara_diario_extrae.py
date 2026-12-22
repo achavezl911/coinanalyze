@@ -280,3 +280,19 @@ async def test_un_csv_malo_se_dice_y_no_sale_nada(c, tmp_path) -> None:
     with pytest.raises(rd.Para, match="faltan columnas: built_at"):
         ruta.write_text("day,symbol,source,oi_open,oi_high,oi_low,oi_close,samples\n")
         rd.lee_actuales("open_interest_daily", ruta)
+
+
+def test_un_importe_medido_sin_certificado_no_se_propone() -> None:
+    """Las tres filas del 08-10: importes medidos y version NULL (session_coverage_version 1). Lo que falta es el importe, no
+    el certificado: con la version como marca salian 15 cifras, tres de ellas la misma suma con otro ultimo bit."""
+    clave = f"{BTC}/2026-08-10"
+    vacia = dict.fromkeys(rd.COLUMNAS["daily_session_agg"])
+    medida = vacia | {"long_liq_usd": 2358126.1543999994, "short_liq_usd": 4383734.649499999, "cvd_fut_usd": 1.0}
+    rehecha = {c: 7 if c in rd.ENTERAS else 7.5 for c in vacia} | {"long_liq_usd": 2358126.154399999}
+
+    def columnas(hoy: dict) -> list[str]:
+        lineas, _ = rd.diferencias({"daily_session_agg": {clave: hoy}}, {"daily_session_agg": {clave: rehecha}}, "x")
+        return [x.split("\t")[2] for x in lineas]
+
+    assert columnas(medida) == list(rd.SPOT)
+    assert columnas(vacia | {"cvd_fut_usd": 1.0}) == [*rd.LIQUIDACIONES, *rd.SPOT]
