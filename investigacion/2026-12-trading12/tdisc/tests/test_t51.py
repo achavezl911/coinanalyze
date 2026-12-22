@@ -40,6 +40,9 @@ def test_toques_y_contexto_no_miran_adelante():
             corto = C.Precio(s, int(t))
             b = t51.toques(corto.b, t51.soportes(corto.b, corto.sig))
             pd.testing.assert_frame_equal(a[a["e"] <= t].reset_index(drop=True), b)
+            u = int(a.loc[a["e"] <= t, "e"].max())  # y en el minuto del ultimo toque ya se sabia
+            borde = C.Precio(s, u)
+            pd.testing.assert_frame_equal(a[a["e"] <= u].reset_index(drop=True), t51.toques(borde.b, t51.soportes(borde.b, borde.sig)))
             tb = K.todos(s, int(t), ["tendencia_4h"])["tendencia_4h"]
             e = np.arange(t - 5000, t + 1, 60)
             assert np.array_equal(K.estado_en(ten, e), K.estado_en(tb, e))

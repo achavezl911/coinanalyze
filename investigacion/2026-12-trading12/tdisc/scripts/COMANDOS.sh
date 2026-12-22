@@ -16,6 +16,8 @@ corre explora.py               # comprobaciones exploratorias -> X_T5*.tsv, X_co
 corre tiempo.py                # coste en directo       -> X_tiempo.tsv
 corre confirma.py ensayo       # la maquina de confirmar sobre lo ya publicado -> CONFIRMA_ensayo*.tsv
 [ -f ../tablas/CONFIRMA_usado.tsv ] || corre confirma.py usado   # UNA mirada; ya hecha el 2026-12-22 -> CONFIRMA_usado*.tsv
-corre registro.py              # HIPOTESIS.tsv y HASHES.tsv
+corre segunda_colas.py         # segunda cuenta con otro codigo: tiene que dar lo de T53_contrastes.tsv
+corre segunda_carry.py         # idem, T57_carry.tsv a 7 dias
+corre registro.py            # HIPOTESIS.tsv y HASHES.tsv
 echo "== pruebas (la del SQL pide TEST_DATABASE_URL)"
 bash ./py.sh -m pytest -q -p no:cacheprovider ../tests

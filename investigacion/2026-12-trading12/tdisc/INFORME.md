@@ -1,7 +1,7 @@
 # TDIS · size and tails (T53), funding by venue (T57), «what changed» feed (T52), trade log (T51)
 
 What was found, most useful first. Fit = 2020-01..2023-12, selection = 2024-01..2025-06, «used» = 2025-07..2026-12-15 (one look, frozen items only).
-1. **No entry came out of this: 0 CANDIDATA in 105 hypotheses.** No alert, context, funding rule or level touch pays its costs in both samples.
+1. **No entry came out of this: 0 CANDIDATA in 105 hypotheses** (9 of them void, see 9). No alert, context or level touch pays its costs in both samples. The only positive net in both is the carry of point 5, with too few cases.
 2. **The tail panel works if it is built on forecast volatility, not on a frequency table.** P(move > 1 % in 1 h, > 2 % in 4 h, > 5 % in 1 d) beats the past frequency in fit, selection and used (Brier -0.025, -0.027, -0.018 in selection). The table «frequency by volatility tercile» says 49 % where 34 % is seen: do not show it.
 3. **Two sigmas against you in 24 h is more common in a calm market than in a fast one**: 12.8 % against 6.7 % of simulated entries in selection. A reading in sigmas needs the tercile next to it.
 4. **A stop behind a high-volume zone is touched as often as one at the same distance without a zone** (-0.0 points [-1.9, 2.8] in selection; +2.3 in fit). When it is touched, price goes on 0.09 daily sigmas less in the next hour. This held in the three samples.
@@ -68,13 +68,14 @@ fees, spread and slippage, and funding. Example with a made-up plan (68,000, sto
 
 Facts (`T57_hechos.tsv`): every payment put in % per 8 h with its real interval. The interval was not 8 h only in SOL in 2022 (9 % of Binance payments, 33 % of Bybit).
 
-| yearly average, % per year | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 to 12-15 |
+| yearly average, % per year | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 (Binance to 11-30, Bybit to 12-15) |
 |---|---|---|---|---|---|---|
 | BTC Binance / Bybit | 30.6 / 38.3 | 4.2 / 2.9 | 7.9 / 8.9 | 11.9 / 12.0 | 5.1 / 5.1 | 3.4 / 2.8 |
 | ETH Binance / Bybit | 37.5 / 43.0 | 0.8 / 1.9 | 8.3 / 8.6 | 13.0 / 12.5 | 4.9 / 4.8 | 2.2 / 2.4 |
 | SOL Binance / Bybit | 28.6 / 36.6 | -106 / -93 | 1.3 / 4.5 | 13.6 / 14.0 | 0.4 / 1.9 | -0.3 / 0.2 |
 
 Since 2023 the two venues pay almost the same on average (SOL apart by up to 3 points a year); payment by payment they differ by 0.003 to 0.006 % per 8 h and have the opposite sign 10 to 25 % of the time (`T57_diferencia.tsv`).
+The years 2025 and 2026 include the used sample: these are descriptive averages, with no hypothesis on them.
 
 | rule | n (n_ef) fit / selection | net bp of one leg, fit / selection | CI selection | against other payments | class |
 |---|---|---|---|---|---|
@@ -193,7 +194,8 @@ Capture holes, order flow, all venues, beyond the ones in the brief: 11-23T14:01
 
 ## Method notes
 
-- **No look-ahead.** `tests/test_r1.py` and `tests/test_t51.py` cut the data at 20 random T and recompute: all alerts, forecasts, touches and context up to T are identical. A notice known at the close of minute i-1 enters at the open of i.
+- **No look-ahead.** `tests/test_r1.py` and `tests/test_t51.py` cut the data at 20 random T and recompute: all alerts, forecasts, touches and context up to T are identical. A random T rarely falls next to a notice, so there is a harder cut too:
+  T = the minute of the notice itself, 6 notices of each kind, which must already be there. A notice known at the close of minute i-1 enters at the open of i.
 - **Pre-registration.** `PREREGISTROS.tsv` (sha256 and UTC), committed before each first result. Three deviations: T51b (above); T52-Q1 repeated because entries without a volatility forecast counted as «did not fail»; data gaps
   measured from 11-19 and not 10-17, because before that date the coverage table keeps only odd rows. T51-Q3 also changed twice: once before measuring (its source) and once after, because `libro_cobertura` deletes complete minutes after
   3 days and a first reading gave a false 57 %.
@@ -201,4 +203,10 @@ Capture holes, order flow, all venues, beyond the ones in the brief: 11-23T14:01
 - **The used sample** was looked at once: six of eight hold, SOL's cascades do not, the carry had no cases. Other studies had already spent it: a warning, not a proof.
 - Not measured again: direction at 15 to 60 min from flow, open interest or funding (excluded, already found not to pay in consultation #32), and the automatic size by volatility (T46, in
   `investigacion/2026-12-revision/NEGATIVOS.md`).
+- **Repeated from the raw files.** `scripts/COMANDOS.sh` was run again whole, in another folder: the 53 data files and 50 of the 51 tables came out identical byte for byte; the other table is `X_tiempo.tsv`, which holds run times. The used look
+  was not repeated.
+- **Second count.** Three figures were counted again with other code, straight from the raw files and without the shared modules (`scripts/segunda_colas.py`, `scripts/segunda_carry.py`): Brier of the 1 h tail in selection (-0.0180,
+  n 39,384) and Q4a at 24 h in selection (-0.080, n 8,172) are identical; the 7-day carry is identical in selection (+28.5, n 479) and +67.2 with n 2,247 instead of 2,237 in fit, because the short code does not reject old prices.
+- Data oddities seen and left in: the spot market shows zero volume while the venue was stopped (12 stops of 90 to 354 min in 2020-21, one of 152 min on 2023-03-24); open interest repeats the same value for 12 h once in BTC. Zero open
+  interest is treated as missing.
 - Limits: three coins that move together, so `n_ef` is what counts; Binance price only; slippage is assumed, not seen; the Holm rule asks for both samples, so an effect of one regime only is called RUIDO.

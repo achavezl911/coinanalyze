@@ -32,6 +32,19 @@ def test_avisos_de_t52_iguales_al_cortar(enteros, k):
         pd.testing.assert_frame_equal(a, corto[clase])
 
 
+@pytest.mark.parametrize("clase", K.CLASES)
+def test_el_aviso_ya_se_podia_dar_en_su_minuto(enteros, clase):
+    """El corte mas exigente: T = la hora del propio aviso. Un T al azar casi nunca cae junto a un aviso y no veria uno fechado antes de tiempo."""
+    rng = np.random.default_rng(C.SEMILLA + 2)
+    for s in C.ACTIVOS:
+        d = enteros[s][clase]
+        w = d[(d["e"] > C.a_minuto("2022-01-01")) & (d["e"] < C.a_minuto("2025-06-30"))]
+        for t in rng.choice(w["e"].to_numpy(), 2, replace=False):
+            corto = K.todos(s, int(t), [clase])[clase]
+            pd.testing.assert_frame_equal(d[d["e"] <= t].reset_index(drop=True), corto)
+            assert corto["e"].iloc[-1] == t
+
+
 def test_marcas_de_t53_iguales_al_cortar():
     """Minimos de 24 h, quien empuja, sigma, tercil, perfil horario, zona del perfil y cascada: lo que decide en T no cambia al cortar en T."""
     for k, t in enumerate(TES):
