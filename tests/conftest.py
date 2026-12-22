@@ -80,6 +80,16 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ["TEST_DATABASE_URL"] = _con_base(dsn, destino)
 
 
+@pytest.fixture
+def reloj(monkeypatch: pytest.MonkeyPatch):
+    """El reloj parado de tests/reloj_fijo.py, para una prueba que compara dos respuestas o una cifra de antes (LR4)."""
+    from reloj_fijo import (
+        RelojFijo,  # aqui dentro: test_l18_saltadas copia este fichero sin lo demas
+    )
+
+    return RelojFijo(monkeypatch)
+
+
 @pytest.fixture(scope="session")
 def plantilla_sql_ascii():
     """La plantilla de las bases SQL_ASCII de tests/test_bot.py (`base_ascii`): ENCODING 'SQL_ASCII'
