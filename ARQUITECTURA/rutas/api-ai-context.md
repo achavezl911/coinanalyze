@@ -232,7 +232,7 @@ Llamadas directas del handler:
 - `app.ai_context.rough_token_estimate` — `app/ai_context.py:286`
 - `app.ai_context.sin_perder_los_nulos` — `app/ai_context.py:267`
 - `app.ai_context.verdict_history` — `app/ai_context.py:500`
-- `app.config.get_settings` — `app/config.py:440`
+- `app.config.get_settings` — `app/config.py:452`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:104`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:95`

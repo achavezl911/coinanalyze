@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 440 | 3 | **0** | 53 ↑ | **3** |
+| [`get_settings`](#get-settings) | 452 | 3 | **0** | 53 ↑ | **3** |
 | [`activo_pedido`](#activo-pedido) | 154 | 24 | **0** | 0 | **24** |
 | [`realtime_leg_fresh`](#realtime-leg-fresh) | 206 | 10 | **0** | 11 ↑ | **10** |
 
 ## get_settings
 
-`app/config.py:440` · clave completa `app.config.get_settings`
+`app/config.py:452` · clave completa `app.config.get_settings`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 53** (mas ancha)
 
