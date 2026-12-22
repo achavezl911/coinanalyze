@@ -62,7 +62,7 @@ def lee(venue: str, red, ini: int = INI, fin: int = FIN) -> list[int]:
     return [op.ts_ms for op in R.FUENTES[venue](red, venue, "BTC", ini, fin)]
 
 
-CON_VENTANA = ["bitget_usdt"]
+CON_VENTANA = ["bitget_usdt", "binance_spot", "binance_usdm", "okx_spot", "okx_swap", "deribit_perp"]
 CADA_SEGUNDO = [t for t in range(INI - 120_000, FIN + 300_000, 1000)]
 SUYAS = [t for t in CADA_SEGUNDO if INI <= t < FIN]
 
@@ -70,10 +70,11 @@ SUYAS = [t for t in CADA_SEGUNDO if INI <= t < FIN]
 @pytest.mark.parametrize("v", CON_VENTANA)
 @pytest.mark.parametrize("n", [0, 1, 5, 59, 60, 61])
 def test_1_las_ultimas_de_la_ventana_no_se_pierden(v, n):
-    """Una operacion por segundo: en los 60 s de mas caben 60. Se puede callar hasta esas 60; con 61 ya falta la ultima."""
+    """Una operacion por segundo: en los 60 s de mas caben 60. Se puede callar hasta esas 60; con 61 ya falta la ultima.
+    Binance no: la ventana solo le da la primera pagina, y las demas las pide por numero desde la ultima que llego."""
     dadas = lee(v, Calla(v, filas_de(v, CADA_SEGUNDO), n))
     assert dadas == sorted(dadas) and len(dadas) == len(set(dadas))                  # en orden y ninguna repetida
-    if n <= 60:
+    if n <= 60 or v.startswith("binance"):
         assert dadas == SUYAS
     else:
         assert set(dadas) < set(SUYAS) and FIN - 1000 not in dadas

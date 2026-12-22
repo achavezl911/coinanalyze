@@ -257,7 +257,7 @@ async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falt
 
     class Cae(RedOkx):
         def json(self, url, params, pausa=0.0):
-            if params["type"] == 2 and params["after"] == ms(TS + 2 * MIN):
+            if params["type"] == 2 and params["after"] == ms(TS + 2 * MIN) + R.MARGEN_MS:
                 raise R.Pendiente("HTTP 500")
             return super().json(url, params, pausa)
 

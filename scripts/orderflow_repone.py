@@ -129,7 +129,8 @@ MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
 # Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
-# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado.
+# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance,
+# OKX y Deribit no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
 MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
@@ -338,8 +339,8 @@ def binance(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
     inst, url, pausa = OF.MERCADOS[venue].instrumentos[activo], URL_BINANCE[venue], PAUSA_S[venue]
     t = ini
     while t < fin:
-        lote = red.json(url, {"symbol": inst, "startTime": t, "endTime": min(t + 3_600_000, fin) - 1, "limit": 1000},
-                        pausa)
+        lote = red.json(url, {"symbol": inst, "startTime": t, "endTime": min(t + 3_600_000, fin + MARGEN_MS) - 1,
+                              "limit": 1000}, pausa)
         if not lote:
             t += 3_600_000
             continue
@@ -366,7 +367,7 @@ def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op
     agresora, que es la clave del canal en vivo. El contraste falla por eso y OKX no se escribe."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
-        filas, params = [], {"instId": inst, "type": 2, "after": b, "limit": 100}
+        filas, params = [], {"instId": inst, "type": 2, "after": b + MARGEN_MS, "limit": 100}
         while True:
             r = red.json(URL_OKX, params, pausa)
             if r.get("code") != "0":
@@ -448,11 +449,13 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     t, vistos = ini, set()
     while True:
-        r = red.json(URL_DERIBIT, {"instrument_name": inst, "start_timestamp": t, "end_timestamp": fin - 1,
+        r = red.json(URL_DERIBIT, {"instrument_name": inst, "start_timestamp": t, "end_timestamp": fin - 1 + MARGEN_MS,
                                    "count": 1000, "sorting": "asc"}, pausa)["result"]
         trades = r["trades"]
         nuevos = [x for x in trades if x["trade_id"] not in vistos]
         for x in nuevos:
+            if int(x["timestamp"]) >= fin:
+                return
             yield from _vivo(venue, {"jsonrpc": "2.0", "method": "subscription",
                                      "params": {"channel": f"trades.{inst}.100ms", "data": [x]}})
         if not r.get("has_more") or not trades:
