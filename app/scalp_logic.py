@@ -1056,7 +1056,7 @@ async def market_structure(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     m1_rows = await conn.fetch(
         "SELECT high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2 "
+        "AND ts <= $2::timestamptz-interval '1 minute' "
         "ORDER BY ts DESC LIMIT 120",
         symbol,
         cutoff,
@@ -1065,11 +1065,11 @@ async def market_structure(
     m15_rows = await conn.fetch(
         """
         WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra con filas, de la ultima hacia atras: un salto por la clave primaria
-          SELECT 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', $2) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
+          SELECT 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) <= ($1, '1min', $2::timestamptz-interval '1 minute') ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz)
           UNION ALL SELECT n + 1, date_bin('15 minutes'::interval, (SELECT CASE WHEN symbol=$1 AND interval='1min' THEN ts END FROM ohlcv WHERE (symbol, interval, ts) < ($1, '1min', r.lo) ORDER BY symbol DESC, interval DESC, ts DESC LIMIT 1), '1970-01-01'::timestamptz) FROM r WHERE n < 192 AND lo IS NOT NULL
         ), b AS (  -- cota de tiempo: el inicio de la barra 192
           SELECT date_bin('15 minutes'::interval, ts, '1970-01-01'::timestamptz) AS bucket, MAX(high) AS high, MIN(low) AS low, (array_agg(close ORDER BY ts DESC))[1] AS close
-          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2 AND ts >= (SELECT min(lo) FROM r)
+          FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts <= $2::timestamptz-interval '1 minute' AND ts >= (SELECT min(lo) FROM r)
           GROUP BY 1 ORDER BY 1 DESC LIMIT 192
         ) SELECT * FROM b ORDER BY bucket
         """,
@@ -1123,7 +1123,7 @@ async def market_structure(
     # ---- mid (30m-4h)
     oi_rows = await conn.fetch(
         "SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2::timestamptz-interval '250 minutes' AND ts <= $2 ORDER BY ts",
+        "AND ts >= $2::timestamptz-interval '250 minutes' AND ts <= $2::timestamptz-interval '5 minutes' ORDER BY ts",
         symbol,
         cutoff,
     )
@@ -1137,7 +1137,7 @@ async def market_structure(
     liq_hist = await conn.fetchrow(
         "SELECT SUM(long_liq) AS long_liq, SUM(short_liq) AS short_liq FROM liquidations "
         "WHERE symbol=$1 AND interval='5min' "
-        "AND ts >= $2::timestamptz-interval '4 hours' AND ts <= $2",
+        "AND ts >= $2::timestamptz-interval '4 hours' AND ts <= $2::timestamptz-interval '5 minutes'",
         symbol,
         cutoff,
     )
@@ -3661,7 +3661,7 @@ async def _binned(
         "SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS b, "
         "(array_agg(close ORDER BY ts DESC))[1] AS c FROM ohlcv "
         "WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4 "
+        "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4::timestamptz-interval '1 minute' "
         "GROUP BY 1 ORDER BY 1",
         symbol,
         bucket_s,
@@ -5922,7 +5922,7 @@ async def market_impact(
             FROM ohlcv
             WHERE symbol=$1 AND interval='1min'
               AND ts >= $3::timestamptz-($2::int*interval '1 second')
-              AND ts <= $3
+              AND ts <= $3::timestamptz-interval '1 minute'
             """,
             symbol,
             seconds,
@@ -6216,7 +6216,7 @@ async def passive_flow(
     px_now = as_float(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2 ORDER BY ts DESC LIMIT 1",
+            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
             symbol,
             cutoff,
         )
@@ -6342,7 +6342,7 @@ async def trend_matrix(
     px_now = as_float(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-            "AND ts <= $2 ORDER BY ts DESC LIMIT 1",
+            "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
             symbol,
             cutoff,
         )
