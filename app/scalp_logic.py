@@ -3659,7 +3659,7 @@ async def _binned(
 ) -> list:
     rows = await conn.fetch(
         "SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS b, "
-        "(array_agg(close ORDER BY ts DESC))[1] AS c FROM ohlcv "
+        "(array_agg(close) FILTER (WHERE mod(extract(epoch FROM ts)::bigint, $2::int) >= $2::int - 60))[1] AS c FROM ohlcv "  # el cierre es el de su ULTIMO minuto; sin el, NULL
         "WHERE symbol=$1 AND interval='1min' "
         "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4 "
         "GROUP BY 1 ORDER BY 1",
@@ -3680,27 +3680,26 @@ async def cross_asset(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     assets = list(WS_SYMBOL_MAP.keys())
     base = next((s for s in assets if s.startswith("BTC")), assets[0])
-    data = {s: dict(await _binned(conn, s, 86400, 300, cutoff)) for s in assets}
+    data = {s: dict(await _binned(conn, s, 86400 + 600, 300, cutoff)) for s in assets}  # +600: cabe entero el cierre inicial de 24h
     if not all(data.values()):
         return {"symbol": symbol, "as_of": cutoff.isoformat(), "available": False}
-    common = sorted(set.intersection(*[set(d.keys()) for d in data.values()]))
-    closes = {s: [data[s][b] for b in common] for s in assets}
+    fin = align_down(cutoff, timedelta(minutes=5)) - timedelta(minutes=5)  # la ultima vela de 5 min CERRADA al corte; la abierta acortaria el horizonte
 
     def short(s):
         return s.split("USDT")[0].lower()
 
     corr, beta, rs = {}, {}, {}
     for lab, k in (("1h", 12), ("4h", 48), ("24h", 288)):
-        w = {s: closes[s][-k:] for s in assets}
-        rets = {s: _returns(w[s]) for s in assets}
+        # k retornos piden k+1 cierres, uno en CADA fecha de la rejilla; si falta uno, ese horizonte va null.
+        w = {s: [data[s].get(fin - timedelta(minutes=5 * i)) for i in range(k, -1, -1)] for s in assets}
+        rets = {s: _returns(w[s]) if all(c and c > 0 for c in w[s]) else [] for s in assets}
         corr[lab] = {short(o): _pearson(rets[symbol], rets[o]) for o in assets if o != symbol}
-        beta[lab] = 1.0 if symbol == base else _beta(rets[symbol], rets[base])
-        if symbol != base and w[symbol] and w[base] and w[symbol][0] and w[base][0]:
+        beta[lab] = (1.0 if rets[base] else None) if symbol == base else _beta(rets[symbol], rets[base])
+        rs[lab] = None
+        if symbol != base and rets[symbol] and rets[base]:
             rs_now = w[symbol][-1] / w[base][-1]
             rs_then = w[symbol][0] / w[base][0]
-            rs[lab] = round((rs_now / rs_then - 1) * 100, 3) if rs_then else None
-        else:
-            rs[lab] = None
+            rs[lab] = round((rs_now / rs_then - 1) * 100, 3)
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -3709,7 +3708,8 @@ async def cross_asset(
         "correlation": corr,
         "beta_vs_base": beta,
         "relative_strength_vs_base_pct": rs,
-        "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana",
+        "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana. "
+        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null",
     }
 
 
