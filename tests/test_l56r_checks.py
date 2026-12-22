@@ -16,13 +16,15 @@ E = "l56r_checks"
 TABLAS = f"""
 DROP SCHEMA IF EXISTS {E} CASCADE; CREATE SCHEMA {E}; SET search_path TO {E};
 CREATE TABLE signal_observation (observation_id bigint PRIMARY KEY, symbol text, direction text, reference_price float8,
-  evidence_version int, observed_at timestamptz, created_at timestamptz);
+  evidence_version int, observed_at timestamptz, created_at timestamptz, is_periodic boolean DEFAULT false,
+  is_transition boolean DEFAULT false, actionable boolean DEFAULT false);
 CREATE TABLE signal_execution_snapshot (observation_id bigint, exchange text, status text, mid_px float8);
 CREATE TABLE signal_outcome (outcome_id bigint GENERATED ALWAYS AS IDENTITY, observation_id bigint, horizon_minutes int,
   window_start timestamptz, window_end timestamptz, finalized_at timestamptz, outcome_version smallint, status text,
   bars_expected int, bars_found int, entry_reference_price float8, end_price float8, max_high float8, min_low float8,
   market_return_pct float8, up_excursion_pct float8, down_excursion_pct float8, directional_return_pct float8,
-  mfe_pct float8, mae_pct float8);
+  mfe_pct float8, mae_pct float8, due_at timestamptz DEFAULT now(), next_attempt_at timestamptz DEFAULT now(),
+  attempts int DEFAULT 0, last_attempt_at timestamptz);
 CREATE TABLE ohlcv (ts timestamptz, symbol text, interval text, high float8, low float8, close float8);
 CREATE TABLE signal_outcome_final_visibility (final_visibility_id bigint GENERATED ALWAYS AS IDENTITY, outcome_id bigint,
   visibility_version smallint, outcome_version smallint, source_status text, source_finalized_at timestamptz,
@@ -124,6 +126,52 @@ def test_k22_mide_una_version_dice_cual_y_caza_una_fila_de_la_2_terminada_con_la
     base("UPDATE signal_outcome SET entry_reference_price=100.05 WHERE outcome_version=2 AND observation_id=11;" + DERIVA)
     rc, dice = k22()
     assert rc == 1 and "entry_reference_price: sirve 100.05 y el origen de la version 2 da 100.0" in dice, dice
+
+
+def test_k22_ve_lo_que_falta_y_lo_que_no_termina(tmp_path, base):
+    """L56-E: el despliegue ya no siembra huecos y la guarda deja pendientes; ninguna hora medible los trae."""
+    base(SIEMBRA_K22 + DERIVA)
+    de_la_hora = API_K22.replace(") t", " WHERE o.status <> 'pending') t")  # la ruta sirve la hora pedida, no lo plantado aqui
+
+    def k22():
+        return _corre(tmp_path, "K22", _psql(base.dsn), _psql(base.dsn, f'"{de_la_hora}"'))
+
+    def cojas(rc_y_texto):
+        rc, dice = rc_y_texto
+        assert rc == 1 and "sin sus ocho resultados" in dice, dice
+        return tuple(int(x.split()[0]) for x in dice.split(" · "))
+
+    # Con derecho y con siete de ocho: por periodica y por transicion accionable. Sin derecho, o de hace 5 min, no cuenta.
+    base("""INSERT INTO signal_observation SELECT i, 'BTCUSDT_PERP.A', 'long', 100, 7, now() - e, now() - e, p, NOT p, a FROM
+            (VALUES (101, interval '3 hours', true, false), (102, interval '47 hours', false, true),
+                    (103, interval '3 hours', false, false), (104, interval '5 minutes', true, false),
+                    (105, interval '49 hours', true, false)) v(i, e, p, a);
+            INSERT INTO signal_outcome (observation_id, horizon_minutes, status, outcome_version, window_start)
+            SELECT i, h, 'pending', 2, now() FROM generate_series(101, 102) i, unnest(ARRAY[1,3,5,15,30,60,120]) h""")
+    assert cojas(k22()) == (2, 0, 0)
+    base("INSERT INTO signal_outcome (observation_id, horizon_minutes, status, outcome_version, window_start)"
+         " SELECT i, 240, 'pending', 2, now() FROM generate_series(101, 102) i")
+    rc, dice = k22()
+    assert rc == 0, dice
+    # Una pendiente que pasa de su vencimiento + 7 dias + 1 h, por los dos lados del borde.
+    una = " WHERE observation_id=101 AND horizon_minutes=240"
+    base("UPDATE signal_outcome SET due_at=now() - interval '7 days 59 minutes'" + una)
+    assert k22()[0] == 0
+    base("UPDATE signal_outcome SET due_at=now() - interval '7 days 61 minutes'" + una)
+    assert cojas(k22()) == (0, 1, 0)
+    # Aplazada por el codigo (vuelve 15 min despues de su intento): normal. Rechazada por la guarda, sin intento previo o
+    # tras un aplazamiento: la vuelta se movio sola.
+    base("UPDATE signal_outcome SET due_at=now(), attempts=3, last_attempt_at=now() - interval '40 minutes',"
+         " next_attempt_at=now() - interval '25 minutes'" + una)
+    assert k22()[0] == 0
+    base("UPDATE signal_outcome SET next_attempt_at=now() + interval '15 minutes'" + una)
+    assert cojas(k22()) == (0, 0, 1)
+    base("UPDATE signal_outcome SET attempts=1, last_attempt_at=NULL" + una)
+    assert cojas(k22()) == (0, 0, 1)
+    # Si no se puede contar, NO MEDIDO: ni verde ni rojo.
+    base("ALTER TABLE signal_outcome DROP COLUMN next_attempt_at")
+    rc, dice = k22()
+    assert rc == 2 and "no se pudieron contar" in dice, dice
 
 
 def test_k25_exige_a_cada_fila_la_visibilidad_de_su_version(tmp_path, base):

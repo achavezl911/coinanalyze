@@ -44,6 +44,28 @@ _hay=$("$B/bin/prodsql" "
   GROUP BY so.outcome_version ORDER BY so.outcome_version" 2>/dev/null) || { rc=$?; echo "NO MEDIDO: prodsql no contesto (rc=$rc). Esto NO es una ventana vacia: es que no se pudo preguntar."; exit 2; }
 VERSIONES=$(printf '%s\n' "$_hay" | sed -n 's/^v\([0-9][0-9]*\)$/\1/p' | tr '\n' ' ' | sed 's/ $//')
 [ -n "$VERSIONES" ] || { echo "NO MEDIDO: signal_outcome no tiene ni una fila en las ultimas 48 h con margen de $MARGEN_HORAS h"; exit 2; }
+# LO QUE FALTA Y LO QUE NO TERMINA (L56-E). Todo lo de abajo mide filas terminadas: una observacion sin sus ocho
+# resultados o una fila que nadie consigue terminar no estan en ninguna hora medible, y el check salia VERDE sin verlas.
+#   faltan     observaciones con derecho de las ultimas 48 h con menos de 8 resultados. El despliegue ya no los siembra.
+#   vencidas   pendientes que pasaron de su vencimiento + 7 dias de gracia (MISSING_DATA_FINAL_GRACE): el codigo de hoy
+#              termina toda fila antes. La hora de mas es el turno de la cola.
+#   rechazadas pendientes con intentos cuya vuelta a la cola no sale de su last_attempt_at (vacio, o mas de 15 min
+#              anterior): el codigo escribe las dos a la vez; mover solo la vuelta lo hace el disparador
+#              signal_outcome_regla_de_su_version, cuando un codigo anterior quiso cerrarlas con la regla de otra version.
+_cojas=$("$B/bin/prodsql" "
+  SELECT (SELECT count(*) FROM signal_observation o
+          WHERE o.observed_at >= now() - interval '48 hours' AND o.observed_at < now() - interval '10 minutes'
+            AND (o.is_periodic OR (o.is_transition AND o.actionable))
+            AND (SELECT count(*) FROM signal_outcome so WHERE so.observation_id=o.observation_id) < 8),
+         count(*) FILTER (WHERE so.due_at < now() - interval '7 days 1 hour'),
+         count(*) FILTER (WHERE so.attempts > 0
+                            AND (so.last_attempt_at IS NULL OR so.next_attempt_at > so.last_attempt_at + interval '15 minutes'))
+  FROM signal_outcome so WHERE so.status='pending'" 2>/dev/null | grep -E '^[0-9]+\|[0-9]+\|[0-9]+$' | head -1)
+[ -n "$_cojas" ] || { echo "NO MEDIDO: no se pudieron contar las observaciones sin sus ocho resultados ni las filas atascadas"; exit 2; }
+IFS='|' read -r _faltan _vencidas _rechazadas <<< "$_cojas"
+[ "$_faltan" -eq 0 ] && [ "$_vencidas" -eq 0 ] && [ "$_rechazadas" -eq 0 ] || {
+  echo "$_faltan observaciones de las ultimas 48 h sin sus ocho resultados · $_vencidas resultados pendientes mas de 7 dias despues de vencer · $_rechazadas pendientes que un codigo anterior quiso cerrar con la regla de otra version"; exit 1; }
+
 VERSION=${K22_VERSION:-${VERSIONES##* }}
 case " $VERSIONES " in
   *" $VERSION "*) ;;
