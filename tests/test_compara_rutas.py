@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import hashlib
+import io
 import itertools
 import json
 import os
@@ -33,7 +34,7 @@ import re
 import sys
 import urllib.parse
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -291,10 +292,42 @@ def _bloques(salida: str, arbol: Path) -> dict[str, list[str]]:
     return por_url
 
 
+def _dia_del_motor(dsn: str) -> tuple:
+    """La fecha del servidor (`current_date`) y la de las dos zonas que usa la app."""
+    async def lee():
+        c = await asyncpg.connect(dsn)
+        try:
+            return tuple(await c.fetchrow("SELECT current_date, (now() AT TIME ZONE 'UTC')::date,"
+                                          " (now() AT TIME ZONE 'America/New_York')::date"))
+        finally:
+            await c.close()
+    return asyncio.run(lee())
+
+
+def _corre(args: list[str]) -> int:
+    """`cr.main` con UN solo dia de principio a fin. La herramienta planta el reloj de Python y el now() de la base,
+    pero `current_date` es una palabra de la gramatica de SQL y no se puede tapar: /api/carry/matriz (app/carry.py) la
+    lee, y si el dia cambia entre sus dos lecturas sale «no estable» y se queda sin comparar. No se quita la ruta ni
+    su campo: si el dia cambio mientras corria, se corre otra vez, entera, y solo cuenta esa. La segunda va sobre una copia
+    de la base de antes de la primera, que ya planto en la suya el sintetico. Una vez y no mas: lo que siga
+    moviendose con el dia quieto es un defecto y tiene que verse."""
+    i = args.index("--dsn") + 1
+    dsn = args[i]
+    with _copia_de((dsn, urllib.parse.urlsplit(dsn).path.lstrip("/"))) as reserva:
+        for base in (dsn, reserva):
+            antes, salida = _dia_del_motor(dsn), io.StringIO()
+            with redirect_stdout(salida):
+                rc = cr.main([*args[:i], base, *args[i + 1:]])
+            if base == reserva or _dia_del_motor(dsn) == antes:
+                break
+    print(salida.getvalue(), end="")
+    return rc
+
+
 def test_el_arbol_contra_si_mismo_con_dato(dsn, capsys, solo_cubiertas):
     """(b) main contra main: rc 0, con el reloj y la ventana sacados del dato y las rutas cubiertas CON dato.
     R2 (a): con el sintetico, las 15 CON dato, 0 sin juicio."""
-    assert cr.main([str(RAIZ), str(RAIZ), "--dsn", dsn]) == 0, capsys.readouterr().out
+    assert _corre([str(RAIZ), str(RAIZ), "--dsn", dsn]) == 0, capsys.readouterr().out
     salida = capsys.readouterr().out
     sys.stderr.write(salida)
     n = len(cr.urls_del_contrato(json.loads(cr.CONTRATO.read_text(encoding="utf-8")))[0])
@@ -319,7 +352,7 @@ def test_el_arbol_contra_si_mismo_con_dato(dsn, capsys, solo_cubiertas):
 def test_siete_mutantes_de_dato_dan_rc_1(dsn, tmp_path, capsys):
     """(b) cada mutante de DATO, uno por clase, se caza con su ruta y su campo; ninguno se veia en la base vacia."""
     arboles = {clase: _arbol_plantado(tmp_path / clase, cambio) for clase, cambio in MUTANTES.items()}
-    rc = cr.main([str(RAIZ), *map(str, arboles.values()), "--dsn", dsn, "--solo", r"^/api/(ohlcv|orderflow/footprint)\?"])
+    rc = _corre([str(RAIZ), *map(str, arboles.values()), "--dsn", dsn, "--solo", r"^/api/(ohlcv|orderflow/footprint)\?"])
     salida = capsys.readouterr().out
     assert rc == 1, salida
     assert "SIN DATO" not in salida and ", 0 no estables," in _resumen(salida), salida
@@ -336,7 +369,7 @@ def test_mover_una_ruta_a_un_apirouter_no_cambia_lo_que_responde(dsn, tmp_path, 
     """(a) lo que haran PR 25-27, con dato: la ruta movida se sigue pidiendo y responde lo mismo (PR 25 ya movio
     /api/ohlcv: se planta /api/ai/context, que el dato plantado cubre)."""
     movido = _arbol_plantado(tmp_path, *MUEVE_UNA)
-    assert cr.main([str(RAIZ), str(movido), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 0, capsys.readouterr().out
+    assert _corre([str(RAIZ), str(movido), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 0, capsys.readouterr().out
     assert "1 URL pedidas, 1 comparadas, 1 con dato, 0 sin dato" in _resumen(capsys.readouterr().out)
 
 
@@ -349,7 +382,7 @@ def test_con_la_base_vacia_no_hay_verde(tmp_path, capsys):
     origen, nombre = _base("compara_vacia", nada)
     try:
         mutante = _arbol_plantado(tmp_path / "m", MUTANTES["compra_venta"])
-        rc = cr.main([str(RAIZ), str(mutante), "--dsn", _con_base(origen, nombre), "--solo", r"^/api/orderflow/footprint\?"])
+        rc = _corre([str(RAIZ), str(mutante), "--dsn", _con_base(origen, nombre), "--solo", r"^/api/orderflow/footprint\?"])
         salida = capsys.readouterr().out
     finally:
         asyncio.run(_borra(origen, nombre))
@@ -360,11 +393,34 @@ def test_con_la_base_vacia_no_hay_verde(tmp_path, capsys):
     assert f"ARBOL {mutante}: 0 URL con diferencias" in salida, salida
 
 
+def test_el_dia_que_cambia_a_mitad_se_repite_una_vez_y_lo_inestable_se_ve(monkeypatch, capsys):
+    """LR4 punto 1. Con el dia quieto, una vuelta; si cambia durante la vuelta, otra y solo sale esa; y nunca una
+    tercera: lo que sigue inestable en la segunda llega a la prueba. La segunda, sobre la copia sin tocar."""
+    @contextmanager
+    def copia(_plantilla):
+        yield "copia"
+
+    monkeypatch.setattr(sys.modules[__name__], "_copia_de", copia)
+    for dias, vueltas in ((["a", "a"], 1), (["a", "b", "b"], 2)):
+        dias, corridas = iter(dias), []
+        monkeypatch.setattr(sys.modules[__name__], "_dia_del_motor", lambda dsn, dias=dias: next(dias))
+
+        def main(args, corridas=corridas):
+            corridas.append(args)
+            print(f"vuelta {len(corridas)}")
+            return len(corridas)
+
+        monkeypatch.setattr(cr, "main", main)
+        assert _corre(["x", "--dsn", "d"]) == vueltas
+        assert capsys.readouterr().out == f"vuelta {vueltas}\n"
+        assert corridas == [["x", "--dsn", "d"], ["x", "--dsn", "copia"]][:vueltas] and next(dias, None) is None
+
+
 def test_un_mutante_de_campo_en_cada_una_de_las_15(dsn, tmp_path, capsys):
     """R2 (b): con el dato sintetico, el mutante de cada una de las 15 sale con SU ruta y SU campo, uno a uno."""
     arboles = {camino: _arbol_plantado(tmp_path / f"m{i}", cambio)
                for i, (camino, (cambio, _)) in enumerate(sorted(MUTANTES_15.items()))}
-    rc = cr.main([str(RAIZ), *map(str, arboles.values()), "--dsn", dsn, "--solo", SOLO_QUINCE])
+    rc = _corre([str(RAIZ), *map(str, arboles.values()), "--dsn", dsn, "--solo", SOLO_QUINCE])
     salida = capsys.readouterr().out
     sys.stderr.write(salida)
     assert rc == 1, salida
@@ -380,7 +436,7 @@ def test_sin_el_sintetico_de_una_tabla_no_hay_verde(tmp_path, capsys):
     """R2 (c): sin las filas de metric_baseline, /api/baselines compara vacio contra vacio: rc 3 con su nombre."""
     origen, nombre = _base("compara_sin", _planta)
     try:
-        rc = cr.main([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre), "--solo", SOLO_QUINCE,
+        rc = _corre([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre), "--solo", SOLO_QUINCE,
                       "--sin-sintetico", "metric_baseline"])
         salida = capsys.readouterr().out
     finally:
@@ -409,7 +465,7 @@ def test_el_sintetico_es_determinista(capsys):
     huellas, bases = [], [_base("compara_det", _planta) for _ in range(2)]
     try:
         for origen, nombre in [*bases, bases[0]]:
-            assert cr.main([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre), "--solo", "^/api/symbols$"]) == 0
+            assert _corre([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre), "--solo", "^/api/symbols$"]) == 0
             huellas.append(asyncio.run(_huellas(_con_base(origen, nombre))))
         salida = capsys.readouterr().out
     finally:
@@ -428,13 +484,13 @@ def test_ai_context_se_enmascara_por_campo(dsn, tmp_path, capsys):
     campo_real = _arbol_plantado(tmp_path / "c", AI_CON_RELOJES, ("rutas/operacion.py", AI_CON_RELOJES[2],
                                                                    AI_CON_RELOJES[2].replace(*AI_CAMPO_REAL)))
     solo = ["--dsn", dsn, "--solo", r"^/api/ai/context\?"]
-    assert cr.main([str(con_relojes), str(igual), *solo]) == 0, capsys.readouterr().out
+    assert _corre([str(con_relojes), str(igual), *solo]) == 0, capsys.readouterr().out
     salida = capsys.readouterr().out
     assert ("ENMASCARADO /api/ai/context?symbol=BTCUSDT_PERP.A: cuerpo.construccion.edad_s,"
             " cuerpo.construccion.peticion, cuerpo.construccion.reloj_ns\n") in salida, salida
     assert "SIN DATO" not in salida and "1 URL pedidas, 1 comparadas, 1 con dato," in _resumen(salida), salida
 
-    assert cr.main([str(con_relojes), str(campo_real), *solo]) == 1
+    assert _corre([str(con_relojes), str(campo_real), *solo]) == 1
     salida = capsys.readouterr().out
     assert ("DIFERENCIA /api/ai/context?symbol=BTCUSDT_PERP.A\n"
             '    cuerpo.asset: "BTC" -> "btc"\n') in salida, salida
@@ -446,7 +502,7 @@ def test_ai_context_un_campo_enmascarado_que_desaparece_es_diferencia(dsn, tmp_p
     con_relojes = _arbol_plantado(tmp_path / "a", AI_CON_RELOJES)
     sin_edad = _arbol_plantado(tmp_path / "b", (*AI_CON_RELOJES[:2], AI_CON_RELOJES[2].replace(
         ' "edad_s": __import__("time").monotonic(),', "")))
-    assert cr.main([str(con_relojes), str(sin_edad), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 1
+    assert _corre([str(con_relojes), str(sin_edad), "--dsn", dsn, "--solo", r"^/api/ai/context\?"]) == 1
     salida = capsys.readouterr().out
     assert ("DIFERENCIA /api/ai/context?symbol=BTCUSDT_PERP.A\n"
             "    cuerpo.construccion.edad_s: forma: falta en B\n") in salida, salida
@@ -588,7 +644,7 @@ def test_cada_tabla_del_mapa_a_cero_da_sin_juicio(tabla, modo, plantilla, monkey
 
         monkeypatch.setattr(cr, "sintetico", planta_y_vacia)
     with _copia_de(plantilla) as d:
-        rc = cr.main([str(RAIZ), str(RAIZ), "--dsn", d, *args])
+        rc = _corre([str(RAIZ), str(RAIZ), "--dsn", d, *args])
     salida = capsys.readouterr().out
     assert rc == 3, salida
     if tabla == "ohlcv" and modo == "sin_sintetico":  # la plantilla trae velas de 1 min: solo faltan las de 4 h
@@ -611,7 +667,7 @@ def test_un_mutante_en_la_parte_que_lee_una_tabla(tabla, plantilla, tmp_path, ca
     salidas = []
     for fuera in ([], ["--sin-sintetico", tabla]):
         with _copia_de(plantilla) as d:
-            rc = cr.main([str(RAIZ), str(mutante), "--dsn", d, "--solo", _solo({ruta}), *fuera])
+            rc = _corre([str(RAIZ), str(mutante), "--dsn", d, "--solo", _solo({ruta}), *fuera])
             salidas.append((rc, capsys.readouterr().out))
     (rc, con), (rc_sin, sin) = salidas
     assert rc == 1 and f"ARBOL {mutante}: 1 URL con diferencias" in con, con
@@ -733,7 +789,7 @@ def test_con_la_muestra_de_mercado(capsys):
         pytest.skip("MUESTRA_MERCADO no apunta a la muestra de mercado")
     origen, nombre = _base("compara_muestra", lambda c: _carga_muestra(c, Path(muestra)))
     try:
-        rc = cr.main([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre)])
+        rc = _corre([str(RAIZ), str(RAIZ), "--dsn", _con_base(origen, nombre)])
         salida = capsys.readouterr().out
         sys.stderr.write(salida)
         assert rc == 0, salida
