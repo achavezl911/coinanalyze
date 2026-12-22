@@ -72,6 +72,15 @@ def segundos_cubiertos(
 REALTIME_MAX_EVENT_AGE_SECONDS = 15.0
 
 
+def admite_desde_ms() -> int:
+    """El primer event_ms que el tiempo real admite ahora mismo.
+
+    Es la UNICA frontera del plazo de llegada: `add` la usa para admitir y `_retira_cerradas_locked` para soltar el
+    acumulador. Con dos cifras distintas volveria Z2-07: una operacion admitida sobre una ventana ya olvidada.
+    """
+    return int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000)
+
+
 @dataclass
 class Bucket:
     buy_vol_usd: float = 0.0
@@ -111,6 +120,7 @@ class RtBucket:
     last_px: float = 0.0
     last_event_ms: int = 0
     revision: int = 0
+    confirmada: int = -1  # la ultima revision que la base confirmo; -1: ninguna
 
     def add(
         self, usd_value: float, is_buy: bool, price: float, event_ms: int, whale_threshold: float
@@ -151,11 +161,28 @@ class BucketStore:
             self.minute.setdefault((symbol, exchange, minute_ts), Bucket()).add(
                 usd_value, is_buy, WHALE_TRADE_THRESHOLD[symbol]
             )
-            if event_ms >= int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000):
+            if event_ms >= admite_desde_ms():
+                if (symbol, exchange, rt_ts) not in self.realtime:
+                    self._retira_cerradas_locked()
                 self.realtime.setdefault((symbol, exchange, rt_ts), RtBucket()).add(
                     usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol]
                 )
             self._prune_locked()
+
+    def _retira_cerradas_locked(self) -> None:
+        """Suelta las ventanas de 5 s a las que ya no puede llegarles nada y cuya ultima revision esta confirmada.
+
+        Mientras una operacion suya siga siendo admisible, el acumulador se queda aunque ya este escrito: la siguiente
+        se suma al total y no a un acumulador vacio (Z2-07). Por (simbolo, venue) hay a lo sumo 4 ventanas dentro del
+        plazo, las que empiezan en (ahora-20 s, ahora], y las cerradas que esperan su ultimo volcado; si la base no
+        contesta, estas llegan al tope de siempre (TRADESTORE_MAX_BUCKET_MINUTES y TRADESTORE_MAX_BUCKETS_PER_KEY).
+        Se llama al abrir una ventana, que es cuando la memoria crece, y en cada volcado; no en cada operacion.
+        """
+        admite = admite_desde_ms()
+        for key in [
+            k for k, b in self.realtime.items() if (k[2] + 5) * 1000 <= admite and b.revision == b.confirmada
+        ]:
+            del self.realtime[key]
 
     def _prune_locked(self) -> None:
         cutoff = int(time.time()) - (self.max_bucket_minutes * 60)
@@ -193,12 +220,14 @@ class BucketStore:
             ]
 
     async def realtime_snapshot(self) -> list[tuple[tuple[str, str, int], RtBucket]]:
+        """Las ventanas de 5 s cerradas que cambiaron desde la ultima revision confirmada, cada una con su total."""
         cutoff = time.time() - 3.0
         async with self.lock:
+            self._retira_cerradas_locked()
             return [
                 (key, replace(bucket))
                 for key, bucket in self.realtime.items()
-                if key[2] + 5 <= cutoff
+                if key[2] + 5 <= cutoff and bucket.revision != bucket.confirmada
             ]
 
     async def ack_minute(self, snapshots: list[tuple[tuple[str, str, int], Bucket]]) -> None:
@@ -209,11 +238,14 @@ class BucketStore:
                     self.minute.pop(key, None)
 
     async def ack_realtime(self, snapshots: list[tuple[tuple[str, str, int], RtBucket]]) -> None:
+        """Confirma la revision ENVIADA, no la que haya en memoria al volver: lo que entro mientras la base escribia
+        deja la ventana pendiente y sale entera en el volcado siguiente."""
         async with self.lock:
             for key, snapshot in snapshots:
                 current = self.realtime.get(key)
-                if current and current.revision == snapshot.revision:
-                    self.realtime.pop(key, None)
+                if current:
+                    current.confirmada = max(current.confirmada, snapshot.revision)
+            self._retira_cerradas_locked()
 
 
 STORE = BucketStore()
@@ -355,6 +387,8 @@ async def flush_realtime(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
+    # El WHERE del conflicto: una fila guardada no encoge. Una revision nueva del mismo proceso siempre trae mas
+    # operaciones y entra; el trozo que ve un proceso arrancado a mitad de la ventana es menor y no la pisa.
     while True:
         await asyncio.sleep(2)
         snapshots = await STORE.realtime_snapshot()
@@ -389,6 +423,9 @@ async def flush_realtime(
                           trade_count=EXCLUDED.trade_count,
                           last_px=EXCLUDED.last_px,
                           last_event_ms=EXCLUDED.last_event_ms
+                        WHERE spot_trades_realtime.trade_count < EXCLUDED.trade_count
+                          AND spot_trades_realtime.buy_vol_usd <= EXCLUDED.buy_vol_usd
+                          AND spot_trades_realtime.sell_vol_usd <= EXCLUDED.sell_vol_usd
                         """,
                         records,
                     )

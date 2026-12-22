@@ -52,9 +52,20 @@ VIEJO = {colapsa(getattr(F, n)): n for n in NOMBRES}
 # de app/datos/ohlcv.py; (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
 # L54 (Z2-19): los dos textos de rollup_5m leen solo marcas en punto de minuto; con marcas en punto, (b) da lo mismo.
 CAMBIADOS = {"OHLCV_ROLLUP_SOLO_FALTAN_SQL": True, "OHLCV_ROLLUP_ACTUALIZA_SQL": False}  # nombre -> only_missing
+# L30: el texto de spot_trades_agg cambia A PROPOSITO, y solo en esto: un minuto guardado no encoge (Z2-07). (c) lo fija;
+# (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
+CAMBIADOS_L30 = {
+    "SPOT_TRADES_AGG_MINUTO_SQL": lambda viejo: viejo + (
+        " WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count"
+        " AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd"
+        " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd"
+        " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
+}
 
 
 def texto_de(nombre: str) -> str:
+    if nombre in CAMBIADOS_L30:
+        return CAMBIADOS_L30[nombre](getattr(F, nombre))
     if nombre not in CAMBIADOS:
         return getattr(F, nombre)
     g = Graba()
@@ -64,7 +75,7 @@ def texto_de(nombre: str) -> str:
 
 
 def lanzados() -> dict[str, str]:
-    return {**VIEJO, **{colapsa(texto_de(n)): n for n in CAMBIADOS}}
+    return {**VIEJO, **{colapsa(texto_de(n)): n for n in (*CAMBIADOS, *CAMBIADOS_L30)}}
 
 
 def tabla_de(nombre: str) -> str:

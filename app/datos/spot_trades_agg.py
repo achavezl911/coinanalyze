@@ -13,6 +13,8 @@ from typing import Any
 import asyncpg
 
 # ------------------------------------------------------------------------------------ app/ws_collector.py
+# Un minuto guardado no encoge: el proceso que arranco despues solo tiene las operaciones rezagadas de ese minuto
+# (covered_seconds 0) y su trozo no pisa el total del que lo escucho.
 MINUTO_SQL = """
                         INSERT INTO spot_trades_agg(
                           ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
@@ -30,6 +32,10 @@ MINUTO_SQL = """
                           retail_sell_usd=EXCLUDED.retail_sell_usd,
                           trade_count=EXCLUDED.trade_count,
                           covered_seconds=EXCLUDED.covered_seconds
+                        WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count
+                          AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd
+                          AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd
+                          AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
                         """
 
 # La fila combinada exige los dos venues: con uno solo no se escribe.
