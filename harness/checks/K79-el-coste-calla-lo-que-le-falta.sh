@@ -7,14 +7,17 @@
 # MEDIDO: ya no habia veredicto que mirar. L33-R hace que la ruta recorra ella misma el libro del mercado pedido, y
 # el brazo B pasa a ser: el mismo plan con 25.000 USD y con 5.000.000.
 #
-# LOS BRAZOS, todos con el plan derivado del mid vivo y `exchange=bybit` (donde opera el operador, 50 niveles):
+# LOS BRAZOS. B1, B2 y D, con el plan derivado del mid vivo y `exchange=bybit` (donde opera el operador, 50 niveles);
+# M, con ese plan y otro mercado o ninguno; C, sin plan. El plan lleva el stop al otro lado del objetivo: desde L33-N,
+# con el stop en la entrada o del mismo lado que el objetivo no hay veredicto, y esta sonda no lo mide (lo hacen los tests):
 #   B1 · 25.000 USD: el libro los cubre, asi que tiene que haber EVALUADO. Si no lo hay, la ruta no lee el libro.
 #   B2 · 5.000.000 USD: no caben en los niveles guardados, asi que SIN EVALUAR y las dos bandas a null. Un veredicto
 #        aqui es el fallo de L33: calificar la orden entera con el coste de la parte que cabe.
 #   M  · EL MERCADO: sin nombrarlo, la respuesta dice que uso bybit; con uno que no se guarda, no hay veredicto. Un
 #        veredicto cuyo mercado no consta es el otro fallo de L33 (el spread de uno y el slippage de otro).
 #   C  · sin plan no hay veredicto.
-#   D  · CONTROL POSITIVO: con el funding declarado no falta ninguna pata (missing=[]) y hay veredicto.
+#   D  · CONTROL POSITIVO: con el funding declarado no falta ninguna pata (missing=[]) y hay veredicto. El funding es la
+#        unica que puede faltar con EVALUADO; si falta el spread, la comision o el slippage, no hay veredicto.
 #   A  · PANTALLA: renderExecutionRows del panel consulta cost_components_missing. Es de TEXTO FUENTE por necesidad:
 #        lo que la pantalla pinta no deja huella en la API. Con el funding sin declarar sigue habiendo EVALUADO y
 #        missing=[funding_bps] -es legitimo: una operacion sin carry no lo paga-, y la pantalla tiene que decirlo.

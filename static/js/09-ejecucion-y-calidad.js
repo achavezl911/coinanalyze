@@ -181,11 +181,11 @@ function executionClass(execution) {
   if (bandas.includes('prohibitivo')) return 'negative';
   if (bandas.includes('ajustado')) return 'neutral';
   // UN 'aceptable' SOBRE UN COSTE INCOMPLETO NO SE PINTA EN VERDE, y es la MISMA regla de
-  // arriba aplicada un paso mas alla: el backend calcula cost_to_target y cost_to_risk
-  // sumando SOLO las patas medidas (scalp_logic.py:4796-4812), asi que una pata que falta
-  // baja el coste y sube la banda. Medido contra 140 el 2026-08-31 con el mismo plan y el
-  // mismo mercado: sin slippage sale 8.013 bps y 'aceptable'; con slippage 10, 28.013 bps y
-  // 'prohibitivo'. Verde es la unica clase que afirma algo bueno, y aqui no se sabe.
+  // arriba aplicada un paso mas alla: el backend (execution_assessment, en scalp_logic.py)
+  // suma SOLO las patas medidas. Desde L33 no hay veredicto sin spread, comision ni slippage
+  // de los dos lados del libro: con EVALUADO, la unica pata que puede faltar es el funding,
+  // que solo cuenta si se declara. Sin el, el coste es un suelo y la banda puede ser mejor de
+  // la que toca. Verde es la unica clase que afirma algo bueno, y aqui no se sabe.
   if (bandas.includes('aceptable')) {
     return safeArray(execution.cost_components_missing).length ? 'neutral' : 'positive';
   }

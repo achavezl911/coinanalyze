@@ -105,6 +105,8 @@ async def scalp_execution_cost(
     si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si el
     mercado (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) no tiene foto fresca, si `size_usd` no
     esta en `sizes` o si los niveles guardados no cubren TODO ese tamano en la compra y en la venta.
+    Una entrada, un objetivo, un stop, una comision o un funding que no son numeros finitos valen como no dados
+    (una entrada `nan` no se cambia por el precio de futuros: ese es el de quien no la escribe).
     """
     exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)
