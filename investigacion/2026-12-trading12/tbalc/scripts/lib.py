@@ -1,4 +1,4 @@
-"""Piezas comunes del estudio tbal: rejilla de minutos, sigma M1, remuestreo por bloques, Holm y registros.
+"""Piezas comunes del estudio tbal (continuado en tbalc): rejilla de minutos, sigma M1, remuestreo por bloques, Holm y registros.
 
 Todo instante es UTC. La rejilla cuenta minutos desde T0; la fila i es el minuto [T0+i, T0+i+1) y se CONOCE en i+1.
 Un dato ausente es NaN, nunca 0.
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-AQUI = Path(__file__).resolve().parent.parent  # investigacion/2026-12-trading12/tbal
-DATOS = Path(os.environ.get("TBAL_DATOS", "/datos/investigacion/trading12/tbal"))
+AQUI = Path(__file__).resolve().parent.parent  # investigacion/2026-12-trading12/tbalc
+DATOS = Path(os.environ.get("TBAL_DATOS", "/datos/investigacion/trading12/tbalc"))
 V2 = "/datos/derivados/v2"
 SEMILLA = 32052
 REPLICAS = 10_000

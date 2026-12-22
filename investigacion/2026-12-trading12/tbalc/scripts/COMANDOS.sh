@@ -4,7 +4,7 @@
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 export TZ=UTC OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-export TBAL_DATOS="${TBAL_DATOS:-/datos/investigacion/trading12/tbal}"
+export TBAL_DATOS="${TBAL_DATOS:-/datos/investigacion/trading12/tbalc}"
 PY="nice -n 10 ${PY:-/opt/investigacion/venv/bin/python}"
 mkdir -p "$TBAL_DATOS/tmp" "$TBAL_DATOS/min"
 

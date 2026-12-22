@@ -12,7 +12,7 @@ from pathlib import Path
 import cairo
 
 AQUI = Path(__file__).resolve().parent.parent
-DATOS = Path(os.environ.get("TBAL_DATOS", "/datos/investigacion/trading12/tbal"))
+DATOS = Path(os.environ.get("TBAL_DATOS", "/datos/investigacion/trading12/tbalc"))
 ANCHO, ALTO = 1200, 1060
 X0, X1 = 100, 1170
 TINTA, GRIS, REJA, FONDO = "#191919", "#666666", "#e4e4e4", "#ffffff"
