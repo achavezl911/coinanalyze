@@ -45,6 +45,19 @@ MAX_AGE_DAYS = {
     "vix": 7,
     "stablecoin_supply_usd": 3,
 }
+# L43-R: las fuentes del calendario, con el `source` que cada lector escribe en macro_event y como se nombran al decirlo.
+# Cada una publica hasta donde publica: mas alla de su ultimo evento no hay «sin eventos», hay «sin dato de calendario»,
+# y lo que publique una no cubre a la otra.
+FUENTES_CALENDARIO = {"BLS calendar": "BLS", "Federal Reserve": "FOMC"}
+VENTANA_EVENTO = timedelta(hours=72)
+CALENDARIO_POR_ACABAR = timedelta(days=14)
+# Los nombres de BLS que se guardan, ENTEROS. Buscando el nombre dentro del titulo, «Employment Situation of Veterans» entraba como NFP.
+EVENTOS_BLS = {
+    "employment situation": "NFP / Empleo EE.UU.",
+    "consumer price index": "CPI EE.UU.",
+    "producer price index": "PPI EE.UU.",
+    "job openings and labor turnover survey": "JOLTS EE.UU.",
+}
 EASTERN = ZoneInfo("America/New_York")
 # El .ics de BLS declara su zona con un nombre propio que no es de la base IANA; US/Eastern es un
 # nombre viejo que el tzdata del sistema puede no traer.
@@ -148,12 +161,6 @@ def _instante_ics(parametros: str, valor: str) -> datetime:
 
 
 def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    wanted = {
-        "employment situation": "NFP / Empleo EE.UU.",
-        "consumer price index": "CPI EE.UU.",
-        "producer price index": "PPI EE.UU.",
-        "job openings and labor turnover survey": "JOLTS EE.UU.",
-    }
     events: list[tuple[str, datetime, str, int, str]] = []
     block: dict[str, str] | None = None
     for line in _unfold_ics(text):
@@ -161,7 +168,7 @@ def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
             block = {}
         elif line == "END:VEVENT" and block is not None:
             summary = unescape(block.get("SUMMARY", "")).replace("\\,", ",")
-            label = next((value for key, value in wanted.items() if key in summary.lower()), None)
+            label = EVENTOS_BLS.get(" ".join(summary.split()).lower())
             raw = block.get("DTSTART")
             if label and raw:
                 try:
@@ -220,6 +227,43 @@ def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
             event_at = local.astimezone(UTC)
             events.append((f"fomc-{event_at:%Y%m%d}", event_at, "Decisión FOMC", 3, "Federal Reserve"))
     return events
+
+
+def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
+    """El ultimo evento publicado de cada fuente, pasado o futuro. None: de esa fuente no hay ninguno guardado."""
+    hasta: dict[str, datetime | None] = dict.fromkeys(FUENTES_CALENDARIO)
+    for item in events:
+        fuente, event_at = item["source"], item["event_at"]
+        if fuente in hasta:
+            event_at = event_at if event_at.tzinfo else event_at.replace(tzinfo=UTC)
+            hasta[fuente] = max(hasta[fuente] or event_at, event_at)
+    return hasta
+
+
+def _acaban_antes(hasta: Mapping[str, datetime | None], limite: datetime) -> list[tuple[str, date | None]]:
+    """(nombre, dia de su ultimo evento) de las fuentes sin ningun evento publicado en `limite` o despues."""
+    return [(FUENTES_CALENDARIO[fuente], ultimo and ultimo.astimezone(UTC).date())
+            for fuente, ultimo in hasta.items() if ultimo is None or ultimo < limite]
+
+
+async def con_fin_del_calendario(conn: asyncpg.Connection, detalle: str, now: datetime) -> str:
+    """El detalle de ingest:metrics_5m -el ciclo que refresca el calendario, sin latido propio- con las fuentes a las
+    que les quedan menos de 14 dias publicados. Solo el texto: el estado no cambia. Va delante de coverage=, porque el
+    detalle roza el corte de 500, y detras de lo que alarma (muda=). Que no se pueda leer no tumba el latido."""
+    try:
+        filas = await conn.fetch(
+            "SELECT source, max(event_at) AS event_at FROM macro_event WHERE source = ANY($1::text[]) GROUP BY source",
+            list(FUENTES_CALENDARIO),
+        )
+        acaban = [f"{nombre} {f'acaba {dia}' if dia else 'sin eventos'}"
+                  for nombre, dia in _acaban_antes(_calendario_hasta(filas), now + CALENDARIO_POR_ACABAR)]
+    except Exception:  # noqa: BLE001 - un calendario que no se lee no es una ingesta caida
+        LOGGER.exception("calendario_no_leido")
+        acaban = ["no se pudo leer"]
+    if not acaban:
+        return detalle
+    antes, coverage, resto = detalle.partition("coverage=")
+    return f"{antes}calendario={'|'.join(acaban)},{coverage}{resto}"[:500]
 
 
 def _pct_change(values: Sequence[float], periods: int) -> float | None:
@@ -445,12 +489,33 @@ def build_external_macro_context(
             )
     upcoming.sort(key=lambda item: item["hours"])
     next_event = upcoming[0] if upcoming else None
-    event_level = "alto" if next_event and next_event["hours"] <= 24 else "elevado" if next_event and next_event["hours"] <= 72 else "normal"
-    event_narrative = (
-        f'{next_event["title"]} en {next_event["hours"]:.1f} h: evita abrir una tesis de varias sesiones sin margen para volatilidad.'
-        if event_level in {"alto", "elevado"}
-        else "Sin evento macro de alto impacto dentro de las próximas 72 horas."
+    # L43-R: «no hay eventos» solo lo puede decir un calendario que llega hasta el final de la ventana. El 2026-12-16 el
+    # de BLS ya habia acabado y, con el FOMC de enero en la tabla, esto decia «Sin evento macro de alto impacto».
+    hasta = _calendario_hasta(events)
+    sin_dato = _acaban_antes(hasta, now + VENTANA_EVENTO)
+    event_level = (
+        "alto" if next_event and next_event["hours"] <= 24
+        else "elevado" if next_event and next_event["hours"] <= 72
+        else "sin dato" if sin_dato
+        else "normal"
     )
+    sin_dato_texto = "Sin dato de calendario: " + "; ".join(
+        f"{nombre} no tiene eventos publicados después del {dia}" if dia else f"{nombre} no tiene ningún evento guardado"
+        for nombre, dia in sin_dato
+    ) + "."
+    if event_level in {"alto", "elevado"}:
+        event_narrative = f'{next_event["title"]} en {next_event["hours"]:.1f} h: evita abrir una tesis de varias sesiones sin margen para volatilidad.'
+        if sin_dato:
+            event_narrative += f" {sin_dato_texto}"
+    elif sin_dato:
+        event_narrative = f"{sin_dato_texto} No se sabe si hay un evento macro de alto impacto en las próximas 72 horas."
+    else:
+        event_narrative = "Sin evento macro de alto impacto dentro de las próximas 72 horas."
+    # Los seis primeros, con al menos el proximo de cada fuente: quien lee la lista tiene que poder ver hasta donde llega
+    # cada una (A9 del auditor), y cuatro indicadores de BLS al mes dejaban fuera al FOMC.
+    de_cada_fuente = [e for f in FUENTES_CALENDARIO if (e := next((e for e in upcoming if e["source"] == f), None))]
+    resto = [e for e in upcoming if e not in de_cada_fuente]
+    proximos = sorted(de_cada_fuente + resto[: 6 - len(de_cada_fuente)], key=lambda item: item["hours"])
 
     # M-04: una serie vieja no cuenta en cobertura ni en confianza, y as_of es la fecha de la
     # serie nucleo MAS VIEJA de las que votan: la frescura de la lectura es la de su peor pata.
@@ -474,6 +539,10 @@ def build_external_macro_context(
             "Series núcleo viejas, sin voto ni cobertura: "
             + ", ".join(f"{key} ({by_key[key]['age_days']} d > {by_key[key]['max_age_days']})" for key in stale)
             + "."
+        )
+    for nombre, dia in _acaban_antes(hasta, now + CALENDARIO_POR_ACABAR):
+        limitations.append(
+            f"Calendario de {nombre}: " + (f"su último evento publicado es del {dia}." if dia else "ningún evento guardado.")
         )
     if futuras:
         limitations.append(
@@ -509,7 +578,7 @@ def build_external_macro_context(
             "level": event_level,
             "next_event": next_event,
             "narrative": event_narrative,
-            "upcoming": upcoming[:6],
+            "upcoming": proximos,
         },
         "alignment": {"state": "pendiente", "reading": "Se requiere el sesgo interno del activo para evaluar alineación."},
         "limitations": limitations,
@@ -536,6 +605,8 @@ def align_with_internal(context: dict[str, Any], swing: Mapping[str, Any]) -> di
         state, reading = "conflicto", "Impulso interno SHORT contra régimen favorable: exige confirmación fuerte; aumenta el riesgo de rebote o trampa."
     else:
         state, reading = "mixto", "El filtro externo no confirma el sesgo interno; esperar estructura y flujo antes de ampliar horizonte."
+    if event_level == "sin dato":  # el regimen se alinea o no, pero sin calendario no se da por libre de eventos
+        reading += f" {context['event_risk']['narrative']}"
     result["alignment"] = {"state": state, "reading": reading, "internal_bias": bias}
     return result
 
@@ -555,7 +626,7 @@ async def external_macro_context(
         """
         SELECT event_at, title, importance, source
         FROM macro_event
-        WHERE event_at >= now() AND event_at < now() + interval '180 days'
+        WHERE event_at < now() + interval '180 days'
         ORDER BY event_at
         """
     )
