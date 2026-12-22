@@ -96,6 +96,49 @@ def test_a_mercado_el_horizonte_no_cambia():
     assert int(tr["ts"][-1]) == HASTA - 246 * 60       # 1554; la de 1559 se solapa con ella
 
 
+# L55-R1: la muestra a mercado, y contra que se desplazan las dos clases de orden
+MECANISMO = dict(simbolo="BTC", lado="largo", objetivo=0.01, stop=0.01, capa="A", tipo="mecanismo", nombre="m1")
+
+
+def a_mercado(d, x, decisiones, hasta=HASTA):
+    d["M"] = {("m1", "A"): np.where(np.isin(d["G"], decisiones), 1.0, 0.0)}
+    return G.mide_celda({"BTC": d}, {"BTC": x}, MECANISMO, 0, hasta, con_p=True)
+
+
+def test_a_mercado_no_entra_lo_que_cruza_el_corte_ni_lo_de_otra_capa():
+    d, x = mercado([])
+    assert a_mercado(d, x, [4, 604, 1204])[0]["n"] == 3
+    # 1564 abre antes del corte y cierra despues; 1804 es entera de despues. Ninguna se solapa con otra
+    c, tr = a_mercado(d, x, [4, 604, 1204, 1564, 1809])
+    assert c["n"] == 3 and int(tr["ts"][-1]) == HASTA - (1800 - 1204) * 60
+    d["capa"]["A"][d["G"] == 604] = False
+    c, tr = a_mercado(d, x, [4, 604, 1204])
+    assert c["n"] == 2 and tr["ts"].tolist() == [HASTA - 1796 * 60, HASTA - 596 * 60]
+
+
+@pytest.mark.parametrize("limite, horizonte", [(True, HORIZONTE_LIMITE), (False, H + 1)], ids=["limite", "a mercado"])
+def test_los_desplazamientos_solo_ven_decisiones_enteras_de_su_capa(monkeypatch, limite, horizonte):
+    d, x = mercado([4, 604])
+    d["capa"]["A"][:20] = d["G"][:20] == 4             # de las 20 primeras, solo la primera es de la capa
+    vistos = []
+    real = G.p_circular
+    monkeypatch.setattr(G, "p_circular", lambda m, y, v, S, *a, **k: (vistos.append((m, y, v, k)), real(m, y, v, S, *a, **k))[1])
+    mide(d, x) if limite else a_mercado(d, x, [4, 604])
+    (m, y, v, k), = vistos
+    dentro = d["G"][d["capa"]["A"] & (d["ts"] + horizonte * 60 <= HASTA)]
+    assert len(m) == len(y) == len(v) == len(dentro) and dentro[-1] + horizonte == 1800
+    assert dentro[m].tolist() == [4, 604]              # y cada mascara, en su sitio
+    assert k["minimo"] == C.P_MIN_DEFINIDOS
+
+
+@pytest.mark.parametrize("definidos, via", [(C.P_MIN_DEFINIDOS - 1, "sin muestra"), (C.P_MIN_DEFINIDOS, "conteo")])
+def test_a_mercado_con_el_minimo_justo_de_desplazamientos(monkeypatch, definidos, via):
+    d, x = mercado([])
+    monkeypatch.setattr(G, "desplazamientos", lambda n, semilla: np.arange(1, definidos + 1))
+    c = a_mercado(d, x, [4])[0]
+    assert c["p_via"] == via and (c["p"] is None) == (via == "sin muestra")
+
+
 # ---------------------------------------------------------------- Z5-16: rangos
 CORTE = C._ts(C.RANGO_CORTE)
 VENTANA_H = 24 * C.RANGO_DIAS + 1                      # horas desde que abre la barra k hasta que cierra la ultima
