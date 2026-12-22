@@ -535,9 +535,9 @@ async def test_liquidaciones_el_cero_certificado_cuenta_en_las_dos_ventanas(conn
 
 
 @pytest.mark.parametrize("desde,hasta,estado,falta", [
-    (5, 6, "ok", 0),  # el barrido cubre justo la hora vacia
+    (5, 6 + 1 / 12, "ok", 0),  # el barrido cubre justo la hora vacia: sus ultimos 5 min no los certifica (LR5)
     (5 + 1 / 3600, 10, "ok", 1),  # empieza un segundo tarde
-    (0, 6 - 1 / 3600, "ok", 1),  # acaba un segundo antes
+    (0, 6 + 1 / 12 - 1 / 3600, "ok", 1),  # acaba un segundo antes
     (0, 3, "ok", 1),  # cubre solo una parte, sin la hora vacia
     (0, 10, "error", 1),  # el barrido fallo: no certifica nada
 ])
