@@ -5,6 +5,7 @@ escribir a la vez o matar el proceso antes del COMMIT."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import gzip
 import hashlib
 import os
@@ -30,8 +31,10 @@ n=$(( $(cat "$BARRERA/n" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$BARRERA/n"
 [ "$n" = "$CUAL" ] || exec /usr/bin/zcat "$@"
 /usr/bin/zcat "$1" | head -c "$BYTES"
 echo $$ > "$BARRERA/pid"; mv "$BARRERA/pid" "$BARRERA/llego"
-while [ ! -e "$BARRERA/sigue" ]; do sleep 0.02; done
-/usr/bin/zcat "$1" | tail -c "+$((BYTES + 1))"
+while [ -z "$GOTEO" ] && [ ! -e "$BARRERA/sigue" ]; do sleep 0.02; done
+[ -n "$GOTEO" ] || { /usr/bin/zcat "$1" | tail -c "+$((BYTES + 1))"; exit; }
+# con GOTEO no se para: 20 filas por segundo, escritas por este mismo proceso (matarlo corta la entrada)
+while IFS= read -r l; do printf '%s\n' "$l"; sleep 0.05 > /dev/null; done < <(/usr/bin/zcat "$1" | tail -c "+$((BYTES + 1))")
 """
 
 
@@ -66,17 +69,22 @@ class Banco:
     def corre(self, f: Path, *, mes: bool = False) -> subprocess.CompletedProcess:
         return subprocess.run(self._orden(f, mes), env=self.env, capture_output=True, text=True, timeout=120)
 
-    async def lanza(self, f: Path, *, mes: bool = False, bytes_: int | None = None, cual: int = CARGA) -> subprocess.Popen:
-        """El guion en su grupo de procesos; con bytes_, parado en la barrera tras soltar esos bytes de la carga."""
-        env = dict(self.env)
+    async def lanza(self, f: Path, *, mes: bool = False, bytes_: int | None = None, cual: int = CARGA,
+                    goteo: bool = False, antes=None, pass_fds=(), start_new_session: bool = True,
+                    process_group: int | None = None, **entorno: str) -> subprocess.Popen:
+        """El guion en su grupo de procesos; con bytes_, parado en la barrera tras soltar esos bytes de la carga
+        (goteo: sin pararse, poco a poco). antes: preexec_fn; entorno: variables de mas para el guion."""
+        env = {**self.env, **entorno}
         self.barrera = self.tmp / f"barrera-{uuid.uuid4().hex[:6]}"
         self.barrera.mkdir()
         if bytes_ is not None:
             (self.barrera / "zcat").write_text(ZCAT)
             (self.barrera / "zcat").chmod(0o755)
-            env.update(PATH=f"{self.barrera}:{env['PATH']}", BARRERA=str(self.barrera), CUAL=str(cual), BYTES=str(bytes_))
+            env.update(PATH=f"{self.barrera}:{env['PATH']}", BARRERA=str(self.barrera), CUAL=str(cual), BYTES=str(bytes_),
+                       GOTEO="1" if goteo else "")
         with open(self.barrera / "out", "wb") as out, open(self.barrera / "err", "wb") as err:
-            p = subprocess.Popen(self._orden(f, mes), env=env, stdout=out, stderr=err, start_new_session=True)
+            p = subprocess.Popen(self._orden(f, mes), env=env, stdout=out, stderr=err, preexec_fn=antes, pass_fds=pass_fds,
+                                 start_new_session=start_new_session, process_group=process_group)
         self.lanzados.append(p)
         if bytes_ is not None:
             await hasta(lambda: (self.barrera / "llego").exists() or p.poll() is not None)
@@ -165,10 +173,13 @@ async def abre(tmp: Path, tablas: tuple[str, ...]):
     banco = Banco(conn, esquema, tmp)
 
     async def cierra() -> None:
-        for p in banco.lanzados:  # una prueba caida no deja un guion parado con su candado puesto
-            if p.poll() is None:
+        for p in banco.lanzados:  # una prueba caida no deja un guion parado, ni un psql suyo sin guion, con su candado puesto
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(p.pid, signal.SIGKILL)
-        await conn.execute(f"DROP SCHEMA {esquema} CASCADE")
-        await conn.close()
+        try:
+            await conn.execute("SELECT pg_advisory_unlock_all()")  # el candado con el que una prueba frena la carga
+            await conn.execute(f"DROP SCHEMA {esquema} CASCADE")
+        finally:
+            await conn.close()
 
     return banco, cierra
