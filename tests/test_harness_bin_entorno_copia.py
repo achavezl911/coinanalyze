@@ -39,10 +39,13 @@ while [ $# -gt 0 ]; do
 done
 if [ -n "$o" ]; then printf '{"url":"%s"}' "$u" > "$o"; printf 200; else printf '{"url":"%s"}' "$u"; fi
 """,
-    # el ssh de prod/prodsql: deja sus argumentos (sin el remoto, que es base64) y contesta una fila
+    # el ssh de prod/prodsql: deja sus argumentos (sin el remoto, que es base64) y contesta una fila; y, como 140, la
+    # marca de fin que prod le pide detras de la orden (L25, Z5-23): sin ella prod dice, con razon, INCOMPLETA
     "ssh": """#!/bin/sh
 printf '%s\\n' "$@" > "$HOME/ssh.args"
 printf '42|x\\n'
+for r; do :; done
+case "$r" in *fin-prod:*) eval "${r##*; }" ;; esac
 """,
     "psql": "#!/bin/sh\nprintf '1\\n'\n",
 }
