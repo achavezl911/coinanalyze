@@ -391,36 +391,47 @@ def main(argv: list[str]) -> int:
     return 0
 
 
+def sin_azar(n_ajuste: int, n_prueba: int) -> str | None:
+    """Por que una celda no tiene veredicto: sin zonas barajadas no hay tasa del azar que superar (Z5-20)."""
+    falta = [t for t, k in (("ajuste", n_ajuste), ("prueba", n_prueba)) if k <= 0]
+    return f"sin azar en {' ni en '.join(falta)}" if falta else None
+
+
 def informe(acc: np.ndarray, meta: dict, fmeta: dict) -> dict:
     eq = [zc.EQUILIBRIO[e] for e in ESQ]
     n, k, sl, net = acc
     with np.errstate(invalid="ignore", divide="ignore"):
         tasa = k / n
     # [esq, azar, tramo, ...]
-    cand = (n[:, 0, 0] >= zc.N_MIN) & (tasa[:, 0, 0] > np.maximum(np.nan_to_num(tasa[:, 1, 0]),
-                                                                   np.array(eq)[:, None, None, None, None, None]))
+    # sin azar en el ajuste no hay con que compararla: ni candidata ni cuenta en m
+    cand = (n[:, 0, 0] >= zc.N_MIN) & (n[:, 1, 0] > 0) & (
+        tasa[:, 0, 0] > np.maximum(np.nan_to_num(tasa[:, 1, 0]), np.array(eq)[:, None, None, None, None, None]))
     m = int(cand.sum())
     z = zc.z_bonferroni(m)
     filas, cuenta = [], {"celdas": int(np.prod(n.shape[3:]) * 4), "candidatas": m, "z_bonferroni": round(z, 4),
-                         "con_n_prueba_100": 0, "pasan": 0, "pasarian_sin_corregir": 0}
+                         "con_n_prueba_100": 0, "pasan": 0, "pasarian_sin_corregir": 0, "sin_azar": 0}
     for ix in zip(*np.nonzero(n[:, 0, 1] >= zc.N_MIN), strict=True):
         e, mo, cl, ac, la, cx = (int(v) for v in ix)
         nn, kk = int(n[e, 0, 1, mo, cl, ac, la, cx]), int(k[e, 0, 1, mo, cl, ac, la, cx])
-        az = float(np.nan_to_num(tasa[e, 1, 1, mo, cl, ac, la, cx]))
+        naz_aj, naz = (int(n[e, 1, t, mo, cl, ac, la, cx]) for t in (0, 1))
+        falta = sin_azar(naz_aj, naz)
+        az_aj = float(tasa[e, 1, 0, mo, cl, ac, la, cx]) if naz_aj else None      # sin controles no es un 0 %
+        az = float(tasa[e, 1, 1, mo, cl, ac, la, cx]) if naz else None
         lo95 = zc.wilson(kk, nn)[0]
         lob = zc.wilson(kk, nn, z)[0]
         c_ = bool(cand[e, mo, cl, ac, la, cx])
-        pasa = c_ and lob > max(eq[e], az)
+        pasa = falta is None and c_ and lob > max(eq[e], az)
         cuenta["con_n_prueba_100"] += 1
         cuenta["pasan"] += pasa
-        cuenta["pasarian_sin_corregir"] += lo95 > max(eq[e], az)
+        cuenta["pasarian_sin_corregir"] += falta is None and lo95 > max(eq[e], az)
+        cuenta["sin_azar"] += falta is not None
         naj = int(n[e, 0, 0, mo, cl, ac, la, cx])
         filas.append([ESQ[e], zc.MODOS[mo], zc.CLASES[cl], ACTIVOS[ac], ("largo", "corto")[la], zc.CONTEXTOS[cx],
                       naj, round(float(k[e, 0, 0, mo, cl, ac, la, cx]) / naj, 4) if naj else None,
-                      round(float(np.nan_to_num(tasa[e, 1, 0, mo, cl, ac, la, cx])), 4), int(c_),
+                      None if az_aj is None else round(az_aj, 4), int(c_),
                       nn, kk, int(sl[e, 0, 1, mo, cl, ac, la, cx]), round(kk / nn, 4), round(lo95, 4), round(lob, 4),
-                      round(100 * float(net[e, 0, 1, mo, cl, ac, la, cx]) / nn, 4), round(az, 4),
-                      int(n[e, 1, 1, mo, cl, ac, la, cx]), "PASA" if pasa else "no"])
+                      round(100 * float(net[e, 0, 1, mo, cl, ac, la, cx]) / nn, 4),
+                      None if az is None else round(az, 4), naz, falta or ("PASA" if pasa else "no")])
     return {"campana": "BOT-3a", "huella_historia": meta["huella"],
             "historia": {s: {k_: v for k_, v in d.items() if k_ != "zips"} for s, d in meta["simbolos"].items()},
             "funding_meses": {s: len(d["zips"]) for s, d in fmeta["simbolos"].items()},
