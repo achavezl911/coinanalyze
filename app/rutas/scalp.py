@@ -242,7 +242,9 @@ async def scalp_alerts(request: Request, symbol: str) -> dict[str, Any]:
         alerts.append(
             {
                 "priority": "P1",
-                "side": "LONG" if summary["long_score"] > summary["short_score"] else "SHORT",
+                # con datos insuficientes no hay lado: sin nada medido el empate a 0 salia SHORT
+                "side": None if summary["state"] == "Sin datos suficientes"
+                else "LONG" if summary["long_score"] > summary["short_score"] else "SHORT",
                 "message": summary["state"],
                 "detail": summary["reason"],
             }
