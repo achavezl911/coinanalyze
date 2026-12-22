@@ -17,9 +17,24 @@ from __future__ import annotations
 
 from decimal import ROUND_DOWN, Decimal
 
+from app.bot.sombra import UNIDAD, _escribe
+
 TAKER = 0.00055
 PERDIDA_MAX, APALANCAMIENTO = 5.0, 10.0
 LIQ_VECES = 2.0  # la liquidacion a menos de esto veces la distancia al stop se avisa
+
+
+def _entero(x: float) -> str:
+    """Un precio que se da (tecleado o de Bybit), con todas sus cifras: el que se dice es el que se usa. Con «:g» y
+    «:.6g», 100000.1 salia 100000."""
+    return _escribe(Decimal(str(x)))
+
+
+def _precio(x: float, simbolo: str) -> str:
+    """Un precio CALCULADO, en la unidad minima del mercado, como la orden de la sombra (sombra.orden_calc); en un mercado
+    sin unidad conocida, con todas sus cifras."""
+    unidad = UNIDAD.get(simbolo.removesuffix("USDT"))
+    return _entero(x) if unidad is None else _escribe((Decimal(str(x)) / unidad).to_integral_value() * unidad)
 
 
 def tramo(tramos: list[dict], valor: float) -> dict:
@@ -68,10 +83,10 @@ def calcula(
     lado = (-1 if stop > entrada else 1) if corto is None else (-1 if corto else 1)
     nombre = "CORTO" if lado < 0 else "LARGO"
     if (entrada - stop) * lado <= 0:
-        raise ValueError(f"pediste {nombre} pero el stop {stop:g} esta {'por debajo' if stop < entrada else 'por encima'} de la"
-                         f" entrada {entrada:g}: en un {nombre} va {'por encima' if lado < 0 else 'por debajo'}")
+        raise ValueError(f"pediste {nombre} pero el stop {_entero(stop)} esta {'por debajo' if stop < entrada else 'por encima'} de la"
+                         f" entrada {_entero(entrada)}: en un {nombre} va {'por encima' if lado < 0 else 'por debajo'}")
     if objetivo is not None and (objetivo - entrada) * lado <= 0:
-        raise ValueError(f"el objetivo {objetivo:g} esta del lado del stop para un {nombre}")
+        raise ValueError(f"el objetivo {_entero(objetivo)} esta del lado del stop para un {nombre}")
     # lo que pierde UNA unidad al stop: la distancia y la comision de los dos lados (entrada y stop)
     por_unidad = abs(entrada - stop) + (entrada + stop) * TAKER
     # el tamano se redondea HACIA ABAJO al paso de Bybit, en decimal (en float 0.3/0.1 no da 3)
@@ -89,10 +104,11 @@ def calcula(
     com_in = valor * TAKER
     perdida = perdida_al_stop(cantidad, entrada, stop, lado)
     dist_stop, dist_liq = abs(entrada - stop), (entrada - liq) * lado
+    # aqui no se sabe el mercado: van todas las cifras, y texto() las pasa a su unidad minima
     if (stop - liq) * lado <= 0:
-        avisos.append(f"la liquidacion ({liq:.6g}) queda ANTES del stop: te liquidan antes; baja el apalancamiento")
+        avisos.append(f"la liquidacion ({_entero(liq)}) queda ANTES del stop: te liquidan antes; baja el apalancamiento")
     elif dist_liq < LIQ_VECES * dist_stop:
-        avisos.append(f"la liquidacion ({liq:.6g}) queda a {dist_liq / dist_stop:.2f} veces la distancia al stop (menos de"
+        avisos.append(f"la liquidacion ({_entero(liq)}) queda a {dist_liq / dist_stop:.2f} veces la distancia al stop (menos de"
                       f" {LIQ_VECES:g}): poco colchon; baja el apalancamiento")
     r = {
         "lado": nombre,
@@ -146,22 +162,22 @@ def nota_liquidacion(p: dict, v: dict | None) -> str:
     liq, entrada, modo = p["liquidacion"], p.get("entrada"), p.get("modo_margen")
     pct = f" ({(liq / entrada - 1) * 100:+.2f} % de la entrada)" if entrada else ""
     if modo == "aislado":
-        return f"liquidacion Bybit {liq:g} · formula: {nota_validacion(vigente(v, modo), p['symbol'])}"
+        return f"liquidacion Bybit {_entero(liq)} · formula: {nota_validacion(vigente(v, modo), p['symbol'])}"
     if modo == "cruzado":
-        return f"margen cruzado: la liquidacion depende de todo el saldo; Bybit la pone en {liq:g}{pct}"
+        return f"margen cruzado: la liquidacion depende de todo el saldo; Bybit la pone en {_entero(liq)}{pct}"
     return (f"modo de margen desconocido ({p.get('modo_margen_motivo') or 'sin leer'}): la liquidacion no se compara con la"
-            f" formula aislada; Bybit la pone en {liq:g}{pct}")
+            f" formula aislada; Bybit la pone en {_entero(liq)}{pct}")
 
 
 def texto(r: dict, simbolo: str, validacion: dict | None = None) -> str:
-    f = r["funding_usd"]
-    obj = "objetivo: sin dar" if r["objetivo"] is None else f"objetivo {r['objetivo']:.6g}"
+    f, liq = r["funding_usd"], _precio(r["liquidacion"], simbolo)
+    obj = "objetivo: sin dar" if r["objetivo"] is None else f"objetivo {_entero(r['objetivo'])}"
     lineas = [
-        f"{simbolo} {r['lado']} · entrada {r['entrada']:.6g} · stop {r['stop']:.6g} · {obj}",
+        f"{simbolo} {r['lado']} · entrada {_entero(r['entrada'])} · stop {_entero(r['stop'])} · {obj}",
         f"tamano {r['cantidad']:g} · riesgo real {r['perdida_stop_usd']:.2f} USD al stop con comision (pedido"
         f" {r['riesgo_pedido_usd']:.2f})",
         f"nominal {r['valor_usd']:.2f} USD · margen {r['margen_usd']:.2f} USD a {r['apalancamiento']:g}x",
-        f"liquidacion {r['liquidacion']:.6g} ({r['liq_pct']:+.2f} %, {r['liq_veces_stop']:.1f} veces la distancia al stop,"
+        f"liquidacion {liq} ({r['liq_pct']:+.2f} %, {r['liq_veces_stop']:.1f} veces la distancia al stop,"
         f" MMR {r['mmr'] * 100:g} %; {nota_validacion(validacion, simbolo)})",
     ]
     if r["objetivo"] is not None:
@@ -170,5 +186,5 @@ def texto(r: dict, simbolo: str, validacion: dict | None = None) -> str:
                    f" {r['comision_come_pct']:.1f} % del objetivo"]
     lineas.append("funding: sin dato" if f is None else f"funding: {'cobras' if f >= 0 else 'pagas'} {abs(f):.3f} USD cada"
                   f" {r['funding_h']:g} h")
-    lineas += [f"AVISO: {a}" for a in r["avisos"]]
+    lineas += ["AVISO: " + a.replace(f"({_entero(r['liquidacion'])})", f"({liq})") for a in r["avisos"]]
     return "\n".join(lineas)
