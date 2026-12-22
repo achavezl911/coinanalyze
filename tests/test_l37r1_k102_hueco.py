@@ -8,7 +8,12 @@ import ast
 import copy
 import json
 import random
+import socket
+import subprocess
+import sys
+import time
 import types
+import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -246,6 +251,63 @@ def test_con_la_ventana_sola_tambien_se_ve_el_hueco():
     # la racha empieza antes que la ventana y no hay hueco
     seguida = _tramo(T0, L, 90)
     assert juzga(ventana(nueva(seguida)), cadena=False) == []
+
+
+# --- los dos casos de K102-control (P23 y G19), con su banco de verdad y sin navegador ---------------
+
+
+def _prepara(tmp_path):
+    control = (CHECKS / "K102-control.bash").read_text(encoding="utf-8")
+    trozo = control.split("cat > \"$TMP/hueco/prepara.py\" <<'PY'\n")
+    assert len(trozo) == 2
+    f = tmp_path / "prepara.py"
+    f.write_text(trozo[1].split("\nPY\n")[0] + "\n", encoding="utf-8")
+    return f
+
+
+@pytest.mark.parametrize("cual,roja", [("vieja", True), ("nueva", False)])
+def test_los_dos_casos_del_control(tmp_path, cual, roja):
+    banco = tmp_path / "K102-sobre-plantado.py"
+    subprocess.run([sys.executable, _prepara(tmp_path), CHECKS / "K102-sobre-plantado.py", RAIZ, cual, banco],
+                   check=True, timeout=60)
+    with socket.socket() as x:
+        x.bind(("127.0.0.1", 0))
+        puerto = x.getsockname()[1]
+    registro = tmp_path / "banco.log"
+    with registro.open("w") as log:
+        p = subprocess.Popen([sys.executable, banco, "--puerto", str(puerto), "--lag", "3", "--tope", "600",
+                              "--memoria", "sostenido-LONG", "--bias", "LONG", "--state", "Long Pullback"],
+                             stdout=log, stderr=log)
+    try:
+        for _ in range(240):
+            assert p.poll() is None, registro.read_text()
+            if "plantado en" in registro.read_text():
+                break
+            time.sleep(0.25)
+        for _ in range(40):  # el banco anuncia el puerto antes de atender
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{puerto}/api/mesa/decide?frame=scalp", timeout=10) as r:
+                    d = json.load(r)
+                break
+            except OSError:
+                time.sleep(0.25)
+    finally:
+        p.kill()
+        p.wait()
+    dec, corte = d["decide"], d["envelope_cut"]["as_of"]
+    palabra, malas = SONDA.juzga_memoria(dec["memoria"], dec["instante"]["value"], corte)
+    assert palabra == dec["bias"]["value"] == L
+    ts = [datetime.fromisoformat(t) for t, _ in dec["memoria"]["serie"]]
+    assert (ts[-6] - ts[-7]).total_seconds() == pytest.approx(90)
+    if roja:
+        assert len(malas) == 1 and "hueco(s) de mas de" in malas[0], malas
+    else:
+        assert malas == []
+
+
+def test_el_control_llama_a_los_dos_casos():
+    control = (CHECKS / "K102-control.bash").read_text(encoding="utf-8").splitlines()
+    assert [x.split()[1:3] for x in control if x.startswith("p23 ")] == [["CONDENA", "vieja"], ["PASA", "nueva"]]
 
 
 # --- el texto servido de la regla -----------------------------------------------------------------
