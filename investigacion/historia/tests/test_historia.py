@@ -316,7 +316,7 @@ def _okx_sin_lado(tmp_path):
     _zip(raiz / 'okx-swap/BTCUSDT/BTC-USDT-SWAP-trades-2021-10-02.zip', 'x.csv', '\n'.join(filas) + '\n')
     t = T21 + 1440 * MIN + 5000  # el fichero siguiente si trae lado: una compra de 60.000 USD
     _zip(raiz / 'okx-swap/BTCUSDT/BTC-USDT-SWAP-trades-2021-10-03.zip', 'x.csv',
-         f'instrument_name,trade_id,side,price,size,created_time\nBTC-USDT-SWAP,9,buy,60000,100,{t}\n')
+         f'instrument_name,trade_id,side,price,size,created_time\nBTC-USDT-SWAP,3,buy,60000,100,{t}\n')
     _manifiesto(raiz)
     _deriva(raiz, salida, 'okx', 'perpetuo', mes='2021-10')
     return salida

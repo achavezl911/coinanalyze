@@ -4,6 +4,11 @@ Cada fichero se convierte en lotes con columnas normalizadas (ESQUEMA_OPERACIONE
 microsegundos UTC, precio, tamano en moneda base, valor en USD(T), lado AGRESOR (True = compra,
 False = venta, nulo = la fuente no lo dice), numero de partes y orden dentro del fichero.
 Las unidades y los cambios de formato por epoca estan en ESQUEMA.md.
+
+Defectos de la fuente que se arreglan aqui, por causa (ESQUEMA.md, «Defectos de la fuente»): ids repetidos (cuenta
+la primera aparicion), dias que el mensual de Binance no trae (manda el diario), unidad del tamano de OKX (se prueba
+con la vela, fichero a fichero) y tamanos con un factor de mas (TAMANOS_CON_FACTOR). Lo que falta en la cadena de
+ids (Binance y OKX los dan seguidos) queda en Estadistica.tramos para que derivar.py lo marque como hueco.
 """
 
 from __future__ import annotations
@@ -13,7 +18,7 @@ import gzip
 import io
 import re
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -41,6 +46,15 @@ OKX_VALOR_CONTRATO = {'BTC': 0.01, 'ETH': 0.1, 'SOL': 1.0}
 # Los ficheros diarios de OKX van de 16:00Z del dia anterior a 16:00Z del dia del nombre (UTC+8).
 OKX_DESFASE = dt.timedelta(hours=8)
 
+# Tramos en los que el fichero publicado trae el tamano multiplicado: {nombre: [(primer id, ultimo id, factor)]}.
+# El diario trae lo mismo que el mensual. derivar.py solo da por buenos esos minutos si la vela lo confirma.
+_SOL_20250716 = [(926014053, 926014272, 100.0), (926023494, 926026963, 100.0)]  # 16:42:38-16:43:03Z y 17:00:26-17:05:49Z
+TAMANOS_CON_FACTOR: dict[str, list[tuple[int, int, float]]] = {
+    'SOLUSDT-aggTrades-2025-07.zip': _SOL_20250716,
+    'SOLUSDT-aggTrades-2025-07-16.zip': _SOL_20250716,
+}
+TOLERANCIA_UNIDAD = 0.02  # la mediana horaria de vela / tamano tiene que caer a menos del 2 % de un factor posible
+
 ESQUEMA_OPERACIONES = pa.schema([
     ('t_us', pa.int64()), ('precio', pa.float64()), ('base', pa.float64()), ('usd', pa.float64()),
     ('compra', pa.bool_()), ('partes', pa.int64()), ('orden', pa.int64()),
@@ -55,17 +69,32 @@ class Fichero:
     rel: str  # ruta relativa a HISTORIA, la misma del manifiesto
     desde: dt.datetime
     hasta: dt.datetime  # ventana [desde, hasta) que cubre el fichero
+    sin: tuple = ()  # tramos (desde, hasta) de esa ventana que trae otro fichero mas fino (el diario)
+    raiz: Path | None = None  # carpeta de la que cuelga rel; None = la que diga quien lee
+
+    def ventanas(self) -> list[tuple[dt.datetime, dt.datetime]]:
+        """La ventana del fichero menos lo que trae otro."""
+        sal, a = [], self.desde
+        for d, h in sorted(self.sin):
+            if d > a:
+                sal.append((a, d))
+            a = max(a, h)
+        return sal + ([(a, self.hasta)] if a < self.hasta else [])
 
 
 @dataclass
 class Estadistica:
     filas: int = 0
-    duplicados: int = 0  # mismo id de operacion dentro del fichero
+    duplicados: int = 0  # filas con un id ya visto en el fichero: no se cuentan
+    repetidos_dia: dict = field(default_factory=dict)  # dia UTC -> filas repetidas que se quitaron
     dobles_lado: int = 0  # OKX antiguo: cada operacion aparece una vez como BUY y otra como SELL
     fuera_de_ventana: int = 0
     resolucion: str = ''  # 'us', 'ms', '100us' o '1s' (Bybit 2021-12..2022-12)
     unidad_tiempo: set = field(default_factory=set)
-    huecos_id: int = 0  # Binance: ids de aggTrade que faltan dentro del fichero
+    huecos_id: int = 0  # ids que faltan dentro del fichero (Binance y OKX)
+    tramos: list = field(default_factory=list)  # [primer id, ultimo id, t_us del primero, t_us del ultimo] seguidos
+    dudosos: set = field(default_factory=set)  # minutos con algun tamano corregido (TAMANOS_CON_FACTOR)
+    unidad: str = ''  # OKX perpetuo: 'contratos' o 'base', y con que prueba
     t_min: int | None = None
     t_max: int | None = None
 
@@ -89,11 +118,73 @@ def ventana(bolsa: str, rel: str) -> tuple[dt.datetime, dt.datetime]:
     return desde, hasta
 
 
-def ficheros(rels, bolsa: str, mercado: str, simbolo: str) -> list[Fichero]:
-    """Los ficheros de rels (rutas del manifiesto) que son de esa serie, con su ventana, en orden."""
+def ficheros(rels, bolsa: str, mercado: str, simbolo: str, complemento: Path | None = None,
+             rels_complemento=()) -> list[Fichero]:
+    """Los ficheros de rels (rutas del manifiesto) que son de esa serie, con su ventana, en orden.
+
+    complemento: otra carpeta con la misma forma; un fichero suyo sustituye al del mismo nombre. Un diario manda
+    en su dia sobre el mensual que lo contiene: el mensual de Binance pierde o repite dias enteros."""
     pre = f'{CARPETAS[(bolsa, mercado)]}/{simbolo}USDT/'
-    sal = [Fichero(bolsa, mercado, simbolo, r, *ventana(bolsa, r)) for r in rels if r.startswith(pre)]
+    de = {r: None for r in rels if r.startswith(pre)}
+    de.update((r, complemento) for r in rels_complemento if r.startswith(pre))
+    sal = [Fichero(bolsa, mercado, simbolo, r, *ventana(bolsa, r), raiz=c) for r, c in de.items()]
+    dias = [f for f in sal if f.hasta - f.desde <= dt.timedelta(days=1)]
+    for i, f in enumerate(sal):
+        if f.hasta - f.desde > dt.timedelta(days=1):
+            sal[i] = replace(f, sin=tuple((d.desde, d.hasta) for d in dias if f.desde <= d.desde < f.hasta))
     return sorted(sal, key=lambda f: f.desde)
+
+
+class Vistos:
+    """Ids ya leidos, como tramos seguidos [primero, ultimo] con el instante de sus dos extremos."""
+
+    def __init__(self):
+        self.t = np.zeros((0, 4), np.int64)
+
+    def nuevos(self, ids: np.ndarray, t_us: np.ndarray) -> np.ndarray:
+        """Mascara de las filas cuyo id aparece por primera vez; las apunta."""
+        n = len(ids)
+        if n and (n == 1 or (np.diff(ids) > 0).all()):  # camino rapido: lote en orden
+            u, pos = ids, np.arange(n)
+        else:
+            u, pos = np.unique(ids, return_index=True)
+        k = np.searchsorted(self.t[:, 0], u, side='right') - 1
+        ya = (k >= 0) & (u <= self.t[k, 1]) if len(self.t) else np.zeros(len(u), bool)
+        m = np.zeros(n, bool)
+        m[pos[~ya]] = True
+        u, pos = u[~ya], pos[~ya]
+        if len(u):
+            corte = np.flatnonzero(np.diff(u) != 1)
+            a, b = np.r_[0, corte + 1], np.r_[corte, len(u) - 1]
+            self.t = une_tramos(np.concatenate([self.t, np.stack([u[a], u[b], t_us[pos[a]], t_us[pos[b]]], 1)]))
+        return m
+
+
+def une_tramos(t: np.ndarray) -> np.ndarray:
+    """Tramos de ids en orden, juntando los que se tocan (o se pisan: ficheros con ids que vuelven a empezar)."""
+    if len(t) < 2:
+        return t
+    t = t[np.argsort(t[:, 0], kind='stable')]
+    tope = np.maximum.accumulate(t[:, 1])
+    corte = np.flatnonzero(t[1:, 0] > tope[:-1] + 1)
+    a, b = np.r_[0, corte + 1], np.r_[corte, len(t) - 1]
+    ultimo = np.array([i + int(np.argmax(t[i:j + 1, 1])) for i, j in zip(a, b, strict=True)])
+    return np.stack([t[a, 0], t[ultimo, 1], t[a, 2], t[ultimo, 3]], 1)
+
+
+def faltan(tramos: np.ndarray) -> list[tuple[int, int, int]]:
+    """(instante del ultimo id antes, instante del primero despues, cuantos ids faltan), por cada salto."""
+    return [(int(min(a[3], b[2])), int(max(a[3], b[2])), int(b[0] - a[1] - 1))
+            for a, b in zip(tramos[:-1], tramos[1:], strict=True)]
+
+
+def _anota(est: Estadistica, t_us: np.ndarray, unicos: np.ndarray):
+    """Cuenta por dia las filas repetidas que se quitan."""
+    if unicos.all():
+        return
+    for d, k in zip(*np.unique(t_us[~unicos] // 86_400_000_000, return_counts=True), strict=True):
+        dia = str(np.datetime64(int(d), 'D'))
+        est.repetidos_dia[dia] = est.repetidos_dia.get(dia, 0) + int(k)
 
 
 def _abre(ruta: Path):
@@ -148,27 +239,36 @@ def _binance(f: Fichero, ruta: Path, est: Estadistica, bloque: int):
             'agg_trade_id': pa.int64(), 'price': pa.float64(), 'quantity': pa.float64(),
             'first_trade_id': pa.int64(), 'last_trade_id': pa.int64(), 'transact_time': pa.int64(),
             'is_buyer_maker': pa.bool_()}))
-    ultimo_id = None
+    vistos = Vistos()
+    factores = TAMANOS_CON_FACTOR.get(Path(f.rel).name, [])
     orden0 = 0
     for b in lector:
         ids = b.column('agg_trade_id').to_numpy()
         if len(ids) == 0:
             continue
-        previo = np.concatenate([[ultimo_id], ids[:-1]]) if ultimo_id is not None else ids[:-1]
-        actual = ids if ultimo_id is not None else ids[1:]
-        est.duplicados += int((actual <= previo).sum())
-        salto = actual - previo
-        est.huecos_id += int((salto[salto > 1] - 1).sum())
-        ultimo_id = int(ids[-1])
         t_us, uni = _a_us(b.column('transact_time').to_numpy())
         est.unidad_tiempo |= uni
+        # repetido = id YA VISTO, no «id que baja»: SOL 2023-11 y 2023-12 traen dos tramos intercalados sin repetir nada
+        unicos = vistos.nuevos(ids, t_us)
+        if not unicos.all():
+            est.duplicados += int((~unicos).sum())
+            _anota(est, t_us, unicos)
+            b, ids, t_us = b.filter(pa.array(unicos)), ids[unicos], t_us[unicos]
+            if len(ids) == 0:
+                continue
         # is_buyer_maker = true: el comprador ponia la orden en el libro -> la agresora es la VENTA
         compra = pc.invert(b.column('is_buyer_maker'))
         partes = (b.column('last_trade_id').to_numpy() - b.column('first_trade_id').to_numpy() + 1)
         n = len(ids)
-        yield _lote(t_us, b.column('price').to_numpy(), b.column('quantity').to_numpy(),
-                    compra, partes, np.arange(orden0, orden0 + n))
+        base = b.column('quantity').to_numpy()
+        for id0, id1, factor in factores:
+            con_factor = (ids >= id0) & (ids <= id1)
+            base = np.where(con_factor, base / factor, base)
+            est.dudosos |= set((t_us[con_factor] // 60_000_000).tolist())
+        yield _lote(t_us, b.column('price').to_numpy(), base, compra, partes, np.arange(orden0, orden0 + n))
         orden0 += n
+    est.tramos = vistos.t.tolist()
+    est.huecos_id = sum(x[2] for x in faltan(vistos.t))
     est.resolucion = 'us' if 'us' in est.unidad_tiempo else 'ms'
 
 
@@ -196,7 +296,32 @@ def _dedup(ids: pa.ChunkedArray) -> np.ndarray:
     return m
 
 
-def _diario(f: Fichero, ruta: Path, est: Estadistica, bloque: int):
+def _unidad_okx(simbolo: str, t_us: np.ndarray, tam: np.ndarray, vela) -> tuple[float | None, str]:
+    """Factor de tamano a moneda base de UN fichero del perpetuo, y su prueba.
+
+    La vela horaria publicada trae el volumen en moneda base: la mediana de vela / tamano de las horas del fichero
+    dice si venia en contratos o ya en base (el fichero de 2022-07-22 venia en base). Sin vela, vale el valor del
+    contrato y se dice; con vela que no casa con ninguna de las dos unidades, no hay factor (el fichero no entra)."""
+    valor = OKX_VALOR_CONTRATO[simbolo]
+    if vela is None:
+        return valor, 'contratos (sin vela que lo pruebe)'
+    t_v, seg, base_v = vela
+    hora = seg == 3600
+    t_v, base_v = t_v[hora], base_v[hora]
+    h, i = np.unique(t_us // 3_600_000_000, return_inverse=True)
+    suma = np.bincount(i, weights=tam)
+    _, a, b = np.intersect1d(h, t_v // 3_600_000_000, return_indices=True)
+    a, b = a[(base_v[b] > 0) & (suma[a] > 0)], b[(base_v[b] > 0) & (suma[a] > 0)]
+    if not len(a):
+        return valor, 'contratos (sin vela que lo pruebe)'
+    razon = float(np.median(base_v[b] / suma[a]))
+    for factor, nombre in ((valor, 'contratos'), (1.0, 'base')):
+        if abs(razon / factor - 1) < TOLERANCIA_UNIDAD:
+            return factor, f'{nombre} (vela / tamano = {razon:.6g} en {len(a)} h)'
+    return None, f'desconocida (vela / tamano = {razon:.6g} en {len(a)} h)'
+
+
+def _diario(f: Fichero, ruta: Path, est: Estadistica, bloque: int, vela=None):
     t = _tabla(ruta)
     cols = t.column_names
     if f.bolsa == 'bybit' and f.mercado == 'perpetuo':
@@ -219,8 +344,6 @@ def _diario(f: Fichero, ruta: Path, est: Estadistica, bloque: int):
         lado = pc.utf8_lower(t.column('side'))
         precio = t.column('price')
         base = t.column('size')
-        if f.mercado == 'perpetuo':  # tamano en CONTRATOS
-            base = pc.multiply(pc.cast(base, pa.float64()), OKX_VALOR_CONTRATO[f.simbolo])
     else:
         raise ValueError(f'formato desconocido: {f.rel} {cols}')
     est.unidad_tiempo |= uni
@@ -231,12 +354,23 @@ def _diario(f: Fichero, ruta: Path, est: Estadistica, bloque: int):
     n = len(t_us)
     unicos = _dedup(ids)
     repetidos = n - int(unicos.sum())
+    if f.bolsa == 'okx' and n and pa.types.is_integer(ids.type):
+        vistos = Vistos()
+        vistos.nuevos(ids.to_numpy(), t_us)
+        est.tramos = vistos.t.tolist()
+        est.huecos_id = sum(x[2] for x in faltan(vistos.t))
+    if f.bolsa == 'okx' and f.mercado == 'perpetuo' and n:
+        factor, est.unidad = _unidad_okx(f.simbolo, t_us[unicos], base[unicos], vela)
+        if factor is None:
+            return
+        base = base * factor
     if f.bolsa == 'okx' and n and repetidos * 2 >= n * 0.9:
         # epoca antigua: cada id dos veces, BUY y SELL con el mismo tamano: el agresor no se sabe
         est.dobles_lado = repetidos
         compra_arr = pa.nulls(int(unicos.sum()), pa.bool_())
     else:
         est.duplicados = repetidos
+        _anota(est, t_us, unicos)
         compra_arr = pa.array(compra_np[unicos])
     t_us, precio, base = t_us[unicos], precio[unicos], base[unicos]
     idx = _ordena(t_us)
@@ -245,13 +379,16 @@ def _diario(f: Fichero, ruta: Path, est: Estadistica, bloque: int):
                 np.arange(len(idx)))
 
 
-def lee(f: Fichero, raiz: Path = HISTORIA, bloque: int = 64 << 20, est: Estadistica | None = None):
-    """Lotes normalizados del fichero, SOLO los de su ventana [desde, hasta). Rellena est."""
+def lee(f: Fichero, raiz: Path = HISTORIA, bloque: int = 64 << 20, est: Estadistica | None = None, vela=None):
+    """Lotes normalizados del fichero, SOLO los de su ventana [desde, hasta) menos lo que trae otro. Rellena est.
+    vela: (t_us, seg, base) de las velas publicadas; solo la usa el perpetuo de OKX, para probar su unidad."""
     est = est if est is not None else Estadistica()
-    lector = _binance if f.bolsa == 'binance' else _diario
+    ruta = (f.raiz or raiz) / f.rel
+    lotes = _binance(f, ruta, est, bloque) if f.bolsa == 'binance' else _diario(f, ruta, est, bloque, vela)
     d0 = int(f.desde.timestamp() * 1e6)
     d1 = int(f.hasta.timestamp() * 1e6)
-    for b in lector(f, raiz / f.rel, est, bloque):
+    sin = [(int(a.timestamp() * 1e6), int(b.timestamp() * 1e6)) for a, b in f.sin]
+    for b in lotes:
         t = b.column('t_us')
         if len(t) == 0:
             continue
@@ -264,14 +401,19 @@ def lee(f: Fichero, raiz: Path = HISTORIA, bloque: int = 64 << 20, est: Estadist
         if fuera:
             est.fuera_de_ventana += fuera
             b = b.filter(dentro)
-        yield b
+        for a, h in sin:
+            t = b.column('t_us')
+            b = b.filter(pc.or_(pc.less(t, a), pc.greater_equal(t, h)))
+        if b.num_rows:  # un lote entero puede caer en el dia que trae otro fichero
+            yield b
 
 
 def leer_operaciones(bolsa: str, mercado: str, simbolo: str, desde: dt.datetime, hasta: dt.datetime,
-                     raiz: Path = HISTORIA, rels=None):
+                     raiz: Path = HISTORIA, rels=None, vela=None):
     """Operaciones originales (una fila por ejecucion o aggTrade) de [desde, hasta), ordenadas por
     tiempo. Abre SOLO los ficheros cuya ventana toca el tramo. Devuelve un DataFrame con ts (UTC),
-    t_us, precio, base, usd, compra (nulo si la fuente no da el lado), partes y fichero."""
+    t_us, precio, base, usd, compra (nulo si la fuente no da el lado), partes y fichero.
+    vela: como en lee; sin ella, el tamano del perpetuo de OKX se toma siempre como contratos."""
     import pandas as pd
 
     if rels is None:
@@ -281,7 +423,7 @@ def leer_operaciones(bolsa: str, mercado: str, simbolo: str, desde: dt.datetime,
     for f in ficheros(rels, bolsa, mercado, simbolo):
         if f.hasta <= desde or f.desde >= hasta:
             continue
-        for lote in lee(f, raiz):
+        for lote in lee(f, raiz, vela=vela):
             t = lote.column('t_us')
             lote = lote.filter(pc.and_(pc.greater_equal(t, a), pc.less(t, b)))
             if lote.num_rows:

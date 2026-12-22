@@ -4,8 +4,10 @@ simbolo y mes, en Parquet. Una tarea = (bolsa, mercado, simbolo, mes); reanudabl
 Reglas (detalle en ESQUEMA.md):
 - ts = inicio del intervalo (UTC); conocido_ts = ts + duracion: todo valor de la fila se conocia ya
   entonces (el OI de 5 min va en la fila del minuto en que cierra su cubo; el funding, en la del pago).
-- cobertura = 1 si el minuto cae en la ventana de un fichero VERIFICADO; si no, 0 y todo nulo (hueco).
-  Un minuto cubierto sin operaciones es volumen 0 y n 0, con precios nulos (no hubo precio).
+- cobertura = 1 si el minuto cae en la ventana de un fichero VERIFICADO y ese fichero lo trae; si no, 0 y todo
+  nulo (hueco). Un minuto cubierto sin operaciones es volumen 0 y n 0, con precios nulos (no hubo precio).
+- Un fichero verificado puede venir incompleto: lo dicen los saltos de sus ids y las velas publicadas (_nulos).
+- Antes de la primera operacion de la serie no hay filas. Un OI <= 0 es un fallo de la fuente: nulo (limpia_oi).
 - Lado agresor desconocido (OKX con cada operacion como BUY y SELL): compra y venta nulas.
 """
 
@@ -24,15 +26,20 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import duckdb
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from investigacion.historia import fuentes as F
-from investigacion.historia.verificar import validos
+from investigacion.historia.velas import lee_velas
+from investigacion.historia.verificar import validos, verifica
 
 UMBRAL_GRANDE_USD = 50_000
 CUBOS_POR_DECADA = 20  # histograma: cubo = floor(log10(usd) * 20), ~12 % de ancho
 US_MIN = 60_000_000
+TOLERANCIA = 0.005  # lo que puede faltarle a un minuto dudoso frente a su vela para seguir siendo bueno
+OI_VENTANA_US = 30 * US_MIN  # tras un OI <= 0, cuanto dura la sospecha
+OI_SALTO = 0.10  # y cuanto puede separarse una lectura del ultimo OI valido en ese rato
 
 
 def _mes(mes: str) -> tuple[dt.datetime, dt.datetime]:
@@ -125,6 +132,28 @@ def _lee_csv_zip(ruta: Path, vacias: list | None = None) -> pa.Table | None:
     return pcsv.read_csv(io.BytesIO(datos))
 
 
+def limpia_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]]:
+    """Quita las lecturas de OI <= 0 y, en los 30 minutos siguientes (incluidos), las que se separan mas de un 10 %
+    del ultimo OI valido (la fuente vuelve a medias). Devuelve la tabla y los instantes de unas y otras."""
+    if t is None or not t.num_rows:
+        return t, [], []
+    t = t.sort_by('t_us')
+    ts, oi = t.column('t_us').to_pylist(), t.column('oi_base').to_pylist()
+    ceros, parciales, queda = [], [], []
+    ultimo, hasta = None, None
+    for x, v in zip(ts, oi, strict=True):
+        bueno = False
+        if v is None or v <= 0:
+            ceros.append(x)
+            hasta = x + OI_VENTANA_US
+        elif hasta is not None and x <= hasta and ultimo is not None and abs(v / ultimo - 1) > OI_SALTO:
+            parciales.append(x)
+        else:
+            bueno, ultimo = True, v
+        queda.append(bueno)
+    return t.filter(pa.array(queda)), ceros, parciales
+
+
 def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
              vacias: list | None = None):
     """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas.
@@ -136,7 +165,7 @@ def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidacione
     par = f'{simbolo}USDT'
     if bolsa == 'binance':
         trozos = []
-        d = m0
+        d = m0 - dt.timedelta(days=1)  # la vispera, para saber el ultimo OI valido al empezar el mes
         while d < m1:
             p = externo / 'binance-vision' / 'metrics' / f'{par}-metrics-{d:%Y-%m-%d}.zip'
             if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
@@ -147,7 +176,7 @@ def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidacione
             t = pa.concat_tables(trozos, promote_options='permissive')  # noqa: F841 (duckdb lo lee por nombre)
             # el fichero repite filas con la misma create_time: una por instante
             oi = duckdb.sql("""SELECT epoch_us(create_time::TIMESTAMP) t_us, any_value(sum_open_interest::DOUBLE)
-                oi_base, any_value(sum_open_interest_value::DOUBLE) oi_usd FROM t GROUP BY 1""").to_arrow_table()
+                oi_base, nullif(greatest(any_value(sum_open_interest_value::DOUBLE), 0), 0) oi_usd FROM t GROUP BY 1""").to_arrow_table()
         # el pago de las 00:00 del dia 1 cierra el ultimo minuto del mes anterior: se lee tambien el siguiente
         ps = [externo / 'binance-vision' / 'funding' / f'{par}-fundingRate-{x:%Y-%m}.zip' for x in (m0, m1)]
         trozos = [t for p in ps if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None]
@@ -177,8 +206,9 @@ SQL_1M = """
 WITH g AS (
   SELECT range AS t_us FROM range({g0}, {g1}, {us_min})
 ), cub AS (
-  SELECT g.t_us, max(CASE WHEN v.d IS NULL THEN 0 ELSE 1 END)::TINYINT cobertura
-  FROM g LEFT JOIN ventanas v ON g.t_us >= v.d AND g.t_us < v.h GROUP BY g.t_us
+  SELECT g.t_us, max(CASE WHEN v.d IS NULL OR nu.m IS NOT NULL THEN 0 ELSE 1 END)::TINYINT cobertura
+  FROM g LEFT JOIN ventanas v ON g.t_us >= v.d AND g.t_us < v.h
+  LEFT JOIN nulos nu ON nu.m * {us_min} = g.t_us GROUP BY g.t_us
 ), p AS (
   SELECT m, arg_min(ap, k0) ap, arg_max(ci, k1) ci, max(hi) hi, min(lo) lo, sum(vb) vb, sum(vu) vu,
     sum(cb) cb, sum(cu) cu, sum(sb) sb, sum(su) su, sum(n)::BIGINT n, sum(np)::BIGINT np, sum(nx)::BIGINT nx
@@ -260,11 +290,64 @@ def _vacia(nombre: str, columnas: dict) -> pa.Table:
     return pa.table({k: pa.array([], v) for k, v in columnas.items()})
 
 
+def _nulos(minutos: np.ndarray, base: np.ndarray, saltos: list, dudosos: set[int], vela, cubierto) -> set[int]:
+    """Minutos (n.º desde 1970) que los ficheros cubren de nombre pero no traen enteros.
+
+    minutos, base: lo que hay en la cinta. saltos: (t_us antes, t_us despues, ids que faltan). Los minutos de dentro
+    del salto no los trae nadie; los de sus bordes, y los dudosos, valen solo si la vela publicada dice que no les
+    falta mas de TOLERANCIA (sin vela, no se sabe: fuera). vela = (t_us, seg, base) o None. Donde la vela tiene
+    volumen y la cinta ni una operacion en todo su tramo, tampoco la trae nadie (fuentes sin ids seguidos).
+    Y en un dia al que aun asi le falta mas de TOLERANCIA, fuera los minutos que no casan con su vela de 1 min:
+    al fichero le faltan operaciones sueltas (Bybit 2021-10..12 y spot 2023) y los demas minutos casan exactos.
+    Un dia con MAS volumen que la vela no se toca: es la vela la que viene corta."""
+    sal, dudosos = set(), set(dudosos)
+    for a, b, _ in saltos:
+        a, b = a // US_MIN, b // US_MIN
+        dudosos |= {a, b}
+        sal.update(range(a + 1, b))
+    if vela is None:
+        return sal | dudosos
+    orden = np.argsort(minutos)
+    minutos, base = minutos[orden], base[orden]
+    acum = np.r_[0.0, np.cumsum(base)]
+
+    def cinta(m0, m1):
+        i, j = np.searchsorted(minutos, m0), np.searchsorted(minutos, m1)
+        return j - i, acum[j] - acum[i]
+    de = {}
+    for t, seg, v in zip(*(x.tolist() for x in vela), strict=True):
+        m0, m1 = t // US_MIN, t // US_MIN + seg // 60
+        if m1 - m0 == 1 or m0 not in de:
+            de[m0, m1 - m0] = v
+        if v > 0 and cinta(m0, m1)[0] == 0 and cubierto(m0) and cubierto(m1 - 1):
+            sal.update(range(m0, m1))
+    por_minuto = dict(zip(minutos.tolist(), base.tolist(), strict=True))
+    for m in dudosos - sal:
+        tramo = next(((m0, n) for m0, n in ((m, 1), (m // 60 * 60, 60)) if (m0, n) in de), None)
+        if tramo is None:
+            sal.add(m)
+            continue
+        m0, n = tramo
+        if abs(de[tramo] - cinta(m0, m0 + n)[1]) > TOLERANCIA * por_minuto.get(m, 0.0) + 1e-9 * de[tramo]:
+            sal.add(m)
+    dias = {}
+    for (m, n), v in de.items():
+        if n == 1 and m not in sal and cubierto(m):
+            dias.setdefault(m // 1440, []).append((m, v, por_minuto.get(m, 0.0)))
+    for x in dias.values():
+        if sum(c for _, _, c in x) < (1 - TOLERANCIA) * sum(v for _, v, _ in x):
+            sal.update(m for m, v, c in x if abs(c - v) > TOLERANCIA * v)
+    return sal
+
+
 def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[str],
-          externo: Path | None = None, liquidaciones: Path | None = None) -> dict | None:
+          externo: Path | None = None, liquidaciones: Path | None = None, velas: Path | None = None,
+          complemento: Path | None = None, rels_complemento=()) -> dict | None:
+    """velas: carpeta de velas.py; sin ella no se puede probar la unidad de OKX ni salvar los minutos de borde.
+    complemento: carpeta con ficheros que faltan en raiz (los diarios de Binance), ya verificados."""
     t0 = time.time()
     m0, m1 = _mes(mes)
-    todos = F.ficheros(rels, bolsa, mercado, simbolo)
+    todos = F.ficheros(rels, bolsa, mercado, simbolo, complemento, rels_complemento)
     if not todos:
         return None
     g0 = max(m0, todos[0].desde)
@@ -272,24 +355,51 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     if g0 >= g1:
         return None
     a, b = _us(m0), _us(m1)
+    vela = _vela(velas, bolsa, mercado, simbolo, m0) if velas is not None else None
     acc = Acumulador()
-    stats, ventanas = {}, []
+    stats, ventanas, tramos, dudosos = {}, [], [], set()
     for i, f in enumerate(todos):
         if f.hasta <= m0 or f.desde >= m1:
             continue
         if f.rel not in ok:
             stats[f.rel] = {'excluido': 'sin verificar o verificacion fallida'}
             continue
-        ventanas.append((_us(f.desde), _us(f.hasta)))
         est = F.Estadistica()
-        for lote in F.lee(f, raiz, est=est):
+        for lote in F.lee(f, raiz, est=est, vela=vela):
             t = lote.column('t_us').to_numpy()
             if t[0] < a or t[-1] >= b:
                 lote = lote.filter(pa.array((t >= a) & (t < b)))
             if lote.num_rows:
                 acc.lote(lote, i, grupos=est.resolucion != '1s')
         acc.cierra_fichero()
-        stats[f.rel] = {k: (sorted(v) if isinstance(v, set) else v) for k, v in vars(est).items()}
+        stats[f.rel] = {k: (sorted(v) if isinstance(v, set) else v) for k, v in vars(est).items()
+                        if k not in ('tramos', 'dudosos')}
+        if est.unidad.startswith('desconocida'):
+            stats[f.rel]['excluido'] = 'unidad del tamano sin probar'
+            continue
+        ventanas += [(_us(d), _us(h)) for d, h in f.ventanas()]
+        tramos += est.tramos
+        dudosos |= est.dudosos
+
+    p = _concat(acc.minutos)
+    con_op = p.group_by('m').aggregate([('vb', 'sum')]) if p is not None else None
+    minutos = con_op.column('m').to_numpy() if p is not None else np.zeros(0, np.int64)
+    if len(minutos) and g0 == todos[0].desde and 'excluido' not in stats[todos[0].rel]:
+        # la serie empieza en su primera operacion (o en la primera vela con volumen, si el fichero llega tarde)
+        ini = int(minutos.min()) * US_MIN
+        if vela is not None:
+            antes = (vela[2] > 0) & (vela[0] + vela[1] * 1_000_000 <= ini) & (vela[0] >= _us(g0))
+            ini = int(min(ini, vela[0][antes].min())) if antes.any() else ini
+        g0 = dt.datetime.fromtimestamp(ini // 1_000_000, F.UTC)
+    saltos = F.faltan(F.une_tramos(np.array(tramos, np.int64).reshape(-1, 4)))
+    saltos = [x for x in saltos if x[1] >= a and x[0] < b]
+    d = [v[0] // US_MIN for v in ventanas], [v[1] // US_MIN for v in ventanas]
+
+    def cubierto(m):
+        return any(i <= m < j for i, j in zip(*d, strict=True))
+    nulos = _nulos(minutos, con_op.column('vb_sum').to_numpy() if p is not None else np.zeros(0),
+                   saltos, dudosos, vela, cubierto)
+    nulos = sorted(m for m in nulos if _us(g0) <= m * US_MIN < _us(g1) and cubierto(m))
 
     con = duckdb.connect(config={'threads': 2, 'memory_limit': '3GB'})
     con.sql("SET timezone = 'UTC'")
@@ -297,11 +407,13 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
            'hi': pa.float64(), 'lo': pa.float64(), 'vb': pa.float64(), 'vu': pa.float64(),
            'cb': pa.float64(), 'cu': pa.float64(), 'sb': pa.float64(), 'su': pa.float64(),
            'n': pa.int64(), 'np': pa.int64(), 'nx': pa.int64()}
-    con.register('parciales', _concat(acc.minutos) or _vacia('p', vac))
+    con.register('parciales', p or _vacia('p', vac))
+    con.register('nulos', pa.table({'m': pa.array(nulos, pa.int64())}))
     con.register('ventanas', pa.table({'d': pa.array([v[0] for v in ventanas], pa.int64()),
                                        'h': pa.array([v[1] for v in ventanas], pa.int64())}))
     vacias = []
     oi, fu, liq, dias = externos(bolsa, mercado, simbolo, m0, m1, externo, liquidaciones, vacias)
+    oi, oi_cero, oi_parcial = limpia_oi(oi)
     con.register('oi_t', oi if oi is not None else _vacia('oi', {'t_us': pa.int64(), 'oi_base': pa.float64(),
                                                                 'oi_usd': pa.float64()}))
     con.register('fu_t', fu if fu is not None else _vacia('fu', {'t_us': pa.int64(), 'tasa': pa.float64()}))
@@ -318,7 +430,7 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
         'tipo': pa.string(), 'ts_ms': pa.int64(), 'compra': pa.bool_(), 'base': pa.float64(),
         'usd': pa.float64(), 'partes': pa.int64()}))
     grandes = con.sql(f"""SELECT tipo, ts_ms, {_LADO} lado,
-        base, usd, partes FROM gr ORDER BY ts_ms, tipo, lado""").to_arrow_table()
+        base, usd, partes FROM gr WHERE ts_ms // 60000 NOT IN (SELECT m FROM nulos) ORDER BY ts_ms, tipo, lado""").to_arrow_table()
     con.register('hi', hist if hist is not None else _vacia('h', {
         'h': pa.int64(), 'compra': pa.bool_(), 'tipo': pa.string(), 'cubo': pa.int32(), 'n': pa.int64(),
         'usd': pa.float64()}))
@@ -326,7 +438,8 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
         make_timestamptz((h + 1) * 3600000000) conocido_ts, tipo,
         {_LADO} lado, cubo,
         pow(10, cubo / {CUBOS_POR_DECADA}) usd_desde, pow(10, (cubo + 1) / {CUBOS_POR_DECADA}) usd_hasta,
-        sum(n)::BIGINT n, sum(usd) usd FROM hi GROUP BY ALL ORDER BY 1, 3, 4, 5""").to_arrow_table()
+        sum(n)::BIGINT n, sum(usd) usd FROM hi
+        WHERE h NOT IN (SELECT m // 60 FROM nulos) GROUP BY ALL ORDER BY 1, 3, 4, 5""").to_arrow_table()
 
     part = f'bolsa={bolsa}/mercado={mercado}/simbolo={simbolo}/mes={mes}'
     _escribe(v1m, salida, 'velas_1m', part)
@@ -335,11 +448,39 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
     _escribe(hist, salida, 'histograma', part)
     res = {'bolsa': bolsa, 'mercado': mercado, 'simbolo': simbolo, 'mes': mes, 'filas_1m': v1m.num_rows,
            'filas_1h': v1h.num_rows, 'grandes': grandes.num_rows, 'segundos': round(time.time() - t0, 1),
-           'ficheros': stats, 'fuentes_vacias': vacias}
+           'ficheros': stats, 'fuentes_vacias': vacias,
+           'desde': f'{g0:%Y-%m-%dT%H:%MZ}', 'saltos_de_id': [[_iso(x), _iso(y), n] for x, y, n in saltos],
+           'minutos_sin_dato': _juntos(nulos),
+           'oi_no_positivo': [_iso(x) for x in oi_cero if a <= x < b],
+           'oi_parcial': [_iso(x) for x in oi_parcial if a <= x < b]}
     hecho = salida / '_hecho' / f'{bolsa}_{mercado}_{simbolo}_{mes}.json'
     hecho.parent.mkdir(parents=True, exist_ok=True)
     hecho.write_text(json.dumps(res, indent=1))
     return res
+
+
+def _iso(t_us: int) -> str:
+    return f'{dt.datetime.fromtimestamp(t_us / 1e6, F.UTC):%Y-%m-%dT%H:%M:%SZ}'
+
+
+def _juntos(minutos: list[int]) -> list[list[str]]:
+    """[primero, ultimo] de cada racha de minutos seguidos."""
+    if not minutos:
+        return []
+    x = np.array(minutos)
+    c = np.flatnonzero(np.diff(x) != 1)
+    return [[_iso(int(x[i]) * US_MIN), _iso(int(x[j]) * US_MIN)]
+            for i, j in zip(np.r_[0, c + 1], np.r_[c, len(x) - 1], strict=True)]
+
+
+def _vela(velas: Path, bolsa: str, mercado: str, simbolo: str, m0: dt.datetime):
+    """(t_us, seg, base) del mes y del anterior (un fichero de OKX empieza a las 16:00Z de la vispera); None si no hay."""
+    t = [x for m in (m0 - dt.timedelta(days=1), m0)
+         if (x := lee_velas(velas, bolsa, mercado, simbolo, f'{m:%Y-%m}')) is not None]
+    if not t:
+        return None
+    t = pa.concat_tables([x.replace_schema_metadata(None) for x in t])
+    return tuple(t.column(c).to_numpy().astype(k) for c, k in (('t_us', np.int64), ('seg', np.int64), ('base', float)))
 
 
 def meses(desde: str, hasta: str):
@@ -347,6 +488,13 @@ def meses(desde: str, hasta: str):
     while f'{a}-{m:02d}' <= hasta:
         yield f'{a}-{m:02d}'
         a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+
+
+def pedidas(tsv: Path) -> list[tuple[str, str, str, str]]:
+    """Los meses de un tsv con cabecera. De dias_no_validos.tsv, solo donde falla la cinta (no la vela)."""
+    cab, *filas = (x.split('\t') for x in tsv.read_text().splitlines())
+    malas = [f for f in filas if 'culpable' not in cab or f[cab.index('culpable')] == 'cinta']
+    return list(dict.fromkeys((f[0], f[1], f[2], f[3][:7]) for f in malas))
 
 
 def _tarea(args):
@@ -363,6 +511,11 @@ def main(argv=None):
     ap.add_argument('--control', type=Path, required=True, help='carpeta con verificacion.tsv')
     ap.add_argument('--externo', type=Path, default=None)
     ap.add_argument('--liquidaciones', type=Path, default=None)
+    ap.add_argument('--velas', type=Path, default=None, help='carpeta de velas.py (velas publicadas)')
+    ap.add_argument('--complemento', type=Path, default=None,
+                    help='carpeta con los ficheros que faltan en --raiz (contraste.py --baja-diarios) y su _manifiesto.tsv')
+    ap.add_argument('--tareas', type=Path, default=None,
+                    help='tsv con bolsa, mercado, simbolo y mes o dia (vale dias_no_validos.tsv): solo esos meses, rehechos')
     ap.add_argument('--desde', default='2020-01')
     ap.add_argument('--hasta', default='2026-11')
     ap.add_argument('--serie', action='append', help='bolsa/mercado (repetible); por omision las seis')
@@ -372,14 +525,22 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rels = [linea.split('\t')[0] for linea in (a.raiz / '_manifiesto.tsv').read_text().splitlines()]
     ok = validos(a.control)
+    rels_c = []
+    if a.complemento is not None:
+        verifica(a.complemento, a.complemento / '_control', procesos=1)
+        rels_c = sorted(validos(a.complemento / '_control'))
+        ok = ok | set(rels_c)
+    resto = (a.raiz, a.salida, rels, ok, a.externo, a.liquidaciones, a.velas, a.complemento, rels_c)
     series = [tuple(s.split('/')) for s in a.serie] if a.serie else list(F.CARPETAS)
     tareas = []
-    for mes in meses(a.desde, a.hasta):
+    if a.tareas is not None:
+        tareas = [(*t, *resto) for t in pedidas(a.tareas)]
+    for mes in meses(a.desde, a.hasta) if a.tareas is None else ():
         for bolsa, mercado in series:
             for sim in a.simbolo or F.SIMBOLOS:
                 if not a.rehacer and (a.salida / '_hecho' / f'{bolsa}_{mercado}_{sim}_{mes}.json').exists():
                     continue
-                tareas.append((bolsa, mercado, sim, mes, a.raiz, a.salida, rels, ok, a.externo, a.liquidaciones))
+                tareas.append((bolsa, mercado, sim, mes, *resto))
     # las tareas mas pesadas (Binance, meses mensuales enteros) primero para equilibrar
     tareas.sort(key=lambda t: (t[0] != 'binance', t[3]))
     print(f'{time.strftime("%FT%TZ", time.gmtime())} tareas: {len(tareas)}', flush=True)
