@@ -126,9 +126,12 @@ def test_a_cota_igual_que_en_main(rama):
     distintas = {}
     for clave, (k0, cota) in MAIN["funciones"].items():
         if clave in RETIRADAS:
+    # T52-A: la tabla nueva solo sube a `heartbeat`, que su pasada llama; a ninguna otra funcion de main
+    t52a = {c for c in MAIN["funciones"] if "cambio" in imp.get(donde.get(c), {}).get("tablas_escritas", {})}
+    assert t52a == {"app.db.heartbeat"}
             continue
         i = imp.get(donde[clave], {})
-        ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
+        ahora = (i.get("tablas_k0", []), sorted(set(i.get("tablas_escritas", {})) - {"cambio"}), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora

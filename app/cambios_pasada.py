@@ -1,0 +1,300 @@
+"""T52-A · quien mira si algo cambio y lo apunta en la tabla `cambio` (sql/schema.sql, bloque T52A). Las cuentas, en app/cambios.py.
+
+DONDE VIVE. Una tarea mas de coinalyze-daily, cada minuto en el segundo 40: detras de las velas de coinalyze-ingest (+5 s) y del
+registro de tendencias (+20 s). daily no captura nada (resume y poda), asi que esta cuenta no puede retrasar ni un segundo de
+ninguna captura. No entra en su guardian: si se para, lo dicen su latido `cambios:<moneda>` y `sin_mirar` de GET /api/cambios.
+
+LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer, y una sola lectura (LECTURA_SQL):
+  cada minuto    las dos ultimas horas de velas; se juzgan solo las marcas nuevas, con el estado que se lleva en memoria;
+  el repaso      al arrancar, tras un fallo y una vez por hora: se lee toda la historia que hace falta, se parte del ultimo cambio
+                 escrito hace mas de JUICIO y se vuelve a recorrer. Lo que la tabla no dice de los ultimos tres dias se añade.
+Asi una parada de horas, un dato que llego tarde o una vela reparada acaban en el mismo sitio: una fila nueva, nunca una cambiada.
+
+EL MOTIVO, en `caso`: a_su_hora; tarde (nadie pudo juzgar esa marca a su hora: pasada parada o dato que falto); reparada (se juzgo
+con otros datos). Tras un arranque no se sabe si se habia juzgado: es tarde. La demora exacta es escrito_en - conocido_en.
+
+DOS VUELTAS A LA VEZ. La que no tiene el cerrojo no hace nada, y la clave unica no admite dos veces la misma version."""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
+
+import asyncpg
+
+from app import cambios as k
+from app.config import WS_SYMBOL_MAP, Settings
+from app.datos.ohlcv import tabla_finales
+from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction, heartbeat
+
+LOGGER = logging.getLogger(__name__)
+
+CADENCIA_S, DESFASE_S = 60, 40
+LATIDO = "cambios:"  # y la moneda
+HISTORIA = timedelta(days=38)  # 30 dias de «lo normal», 7 de repaso y las horas que suma la primera marca
+REPASO, JUICIO = 7 * k.DIA, 3 * k.DIA  # lo que se recorre y lo que se compara con la tabla: los primeros dias asientan el estado
+COLA = timedelta(hours=2)
+COLA_LARGA = timedelta(hours=4)
+ESPERA_COBERTURA = 150  # la cobertura de un minuto se da por escrita a los dos minutos y medio de cerrar
+
+_AHORA = "SELECT clock_timestamp() AS ahora, to_regclass('tendencia_giro') IS NOT NULL AS hay_giros"
+_CERROJO = "SELECT pg_try_advisory_xact_lock(hashtext('cambio:' || $1))"
+
+# $1 simbolo, $2 activo, $3 ahora; desde cuando: $4 velas de 5 min, contado y OI, $5 ordenes grandes, $6 cobertura, $7 pagos,
+# $8 velas de 4 h; $9 los cambios ya escritos (NULL: no se leen), $10 el registro de tendencias.
+LECTURA_SQL = f"""
+SELECT 'vela' AS que, extract(epoch FROM ts)::bigint AS t, NULL::text AS k, ARRAY[high, low, close, volume, delta] AS x
+  FROM ohlcv
+ WHERE symbol = $1 AND interval = '5min' AND ts >= $4 AND ts <= $3::timestamptz - interval '5 minutes'
+UNION ALL
+SELECT 'spot', extract(epoch FROM date_bin('5 minutes', ts, 'epoch'))::bigint, NULL, ARRAY[sum(buy_vol_usd - sell_vol_usd)]
+  FROM spot_trades_agg
+ WHERE symbol = $2 AND exchange = 'binance' AND interval = '1min' AND ts >= $4 AND ts < date_bin('5 minutes', $3::timestamptz, 'epoch')
+   AND (covered_seconds IS NULL OR covered_seconds >= 54)
+ GROUP BY 2 HAVING count(*) = 5
+UNION ALL
+SELECT 'oi', extract(epoch FROM m.ts)::bigint - 300, NULL, ARRAY[d.oi_base::float8]
+  FROM generate_series(date_bin('5 minutes', $4::timestamptz, 'epoch') + interval '5 minutes', $3::timestamptz, interval '5 minutes') AS m(ts)
+ CROSS JOIN LATERAL (SELECT v.oi_base FROM derivados_vivo v
+                      WHERE v.symbol = $2 AND v.venue = 'binance_usdm' AND v.ts < m.ts AND v.ts >= m.ts - interval '2 minutes'
+                        AND v.recibido <= m.ts
+                      ORDER BY v.ts DESC LIMIT 1) d
+UNION ALL
+SELECT 'tamano', extract(epoch FROM dia::timestamp AT TIME ZONE 'UTC')::bigint, escalon::text, ARRAY[sum(n)::float8]
+  FROM orderflow_tamano
+ WHERE symbol = $2 AND venue = 'binance_usdm' AND dia >= ($5::timestamptz AT TIME ZONE 'UTC')::date - 9
+ GROUP BY 2, 3
+UNION ALL
+SELECT 'orden', extract(epoch FROM h.ts)::bigint, o.escalon::text, ARRAY[o.neto]
+  FROM orderflow_orden_hecha h
+  LEFT JOIN (SELECT date_bin('1 hour', ts, 'epoch') AS hora, floor(2 * ln(usd::float8) / ln(2::float8))::int AS escalon,
+                    sum(CASE WHEN compra THEN usd ELSE -usd END)::float8 AS neto
+               FROM orderflow_orden
+              WHERE symbol = $2 AND venue = 'binance_usdm' AND ts >= date_bin('1 hour', $5::timestamptz, 'epoch')
+                AND ts < date_bin('1 hour', $3::timestamptz, 'epoch')
+              GROUP BY 1, 2) o ON o.hora = h.ts
+ WHERE h.symbol = $2 AND NOT h.perdida AND h.ts >= date_bin('1 hour', $5::timestamptz, 'epoch') AND h.ts <= $3::timestamptz - interval '1 hour'
+UNION ALL
+SELECT 'tramo', extract(epoch FROM min(ts))::bigint, venue, ARRAY[extract(epoch FROM max(ts))::float8 + 60]
+  FROM (SELECT venue, ts, ts - row_number() OVER (PARTITION BY venue ORDER BY ts) * interval '1 minute' AS isla
+          FROM orderflow_cobertura
+         WHERE symbol = $2 AND ts >= $6 AND ts < $3 AND segundos >= 30) q
+ GROUP BY venue, isla
+UNION ALL
+SELECT 'pago', extract(epoch FROM p.ts)::bigint, NULL, ARRAY[f.fr_close / 100]
+  FROM generate_series(date_bin('8 hours', $7::timestamptz, 'epoch'), $3::timestamptz - interval '65 minutes', interval '8 hours') AS p(ts)
+ CROSS JOIN LATERAL (SELECT r.fr_close FROM funding_rate r
+                      WHERE r.symbol = $1 AND r.interval = '5min' AND r.ts >= p.ts + interval '1 hour' AND r.ts < p.ts + interval '4 hours'
+                        AND r.ts <= $3::timestamptz - interval '5 minutes'
+                      ORDER BY r.ts LIMIT 1) f
+UNION ALL
+SELECT 'vela4h', extract(epoch FROM ts)::bigint, NULL, ARRAY[open, high, low, close]
+  FROM {tabla_finales('$1', '4hour', '$3')}
+ WHERE symbol = $1 AND interval = '4hour' AND ts >= $8 AND ts <= $3::timestamptz - interval '4 hours'
+UNION ALL
+SELECT 'fila', extract(epoch FROM conocido_en)::bigint,
+       json_build_object('clase', clase, 'de', de, 'a', a, 'lado', lado, 'version', version, 'caso', caso)::text, NULL
+  FROM ((SELECT DISTINCT ON (clase, conocido_en) conocido_en, clase, de, a, lado, version, caso FROM cambio
+          WHERE symbol = $1 AND conocido_en > $9 AND conocido_en <= $3 ORDER BY clase, conocido_en, version DESC)
+        UNION ALL
+        (SELECT DISTINCT ON (clase) conocido_en, clase, de, a, lado, version, caso FROM cambio
+          WHERE symbol = $1 AND conocido_en <= $9 ORDER BY clase, conocido_en DESC, version DESC)) r
+"""
+# El registro de T32 (tendencia_giro) puede no estar en esta base: esta parte solo se pide si existe.
+GIROS_SQL = """UNION ALL
+SELECT 'giro', extract(epoch FROM conocido_ts)::bigint, json_build_object('marco', marco, 'de', de, 'a', a)::text, NULL
+  FROM (SELECT DISTINCT ON (marco, conocido_ts) marco, conocido_ts, de, a, vale FROM tendencia_giro
+         WHERE symbol = $1 AND definicion = 'E' AND marco IN ('1h', '4h', '1d') AND conocido_ts > $10 AND conocido_ts <= $3
+         ORDER BY marco, conocido_ts, version DESC) g
+ WHERE vale
+"""
+SIN_GIROS_SQL = "UNION ALL SELECT 'giro', 0, NULL, NULL WHERE $10::timestamptz IS NULL AND false\n"
+
+INSERTA_SQL = """
+INSERT INTO cambio(conocido_en, symbol, clase, de, a, lado, fuente, n, caso, version)
+VALUES (to_timestamp($1), $2, $3, $4, $5, $6, $7, $8, $9::text::jsonb, $10)
+ON CONFLICT (symbol, clase, conocido_en, version) DO NOTHING
+RETURNING id
+"""
+
+
+@dataclass(slots=True)
+class Moneda:
+    """Lo que se lleva en memoria entre vueltas; se rehace entera en cada repaso."""
+
+    serie: k.Serie
+    repasado: int
+    estados: dict[str, k.Estado] = field(default_factory=dict)
+
+
+def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
+    """Las filas de LECTURA_SQL, a la serie; devuelve los cambios ya escritos por clase."""
+    escritos: dict[str, dict[int, k.Fila]] = {}
+    tramos: dict[str, list[tuple[int, int]]] = {}
+    giros: dict[str, list[tuple[int, str, str]]] = {}
+    spot = []
+    for que, t, clave, x in filas:
+        if que == "vela":
+            for columna, y in zip(("h", "l", "c", "v", "d"), x, strict=True):
+                s.pon(columna, t, y)
+        elif que == "spot":
+            spot.append((t, x[0]))
+        elif que == "oi":
+            s.pon("oi", t, x[0])
+        elif que == "tamano":
+            s.tamanos.setdefault(t, {})[int(clave)] = x[0]
+        elif que == "orden":
+            hora = s.grandes.setdefault(t, {})
+            if clave is not None:
+                hora[int(clave)] = x[0]
+        elif que == "tramo":
+            tramos.setdefault(clave, []).append((t, int(x[0])))
+        elif que == "pago":
+            s.funding[t] = x[0]
+        elif que == "vela4h":
+            s.velas4h[t] = tuple(x)
+        elif que == "giro":
+            g = json.loads(clave)
+            giros.setdefault(g["marco"], []).append((t, g["de"], g["a"]))
+        else:
+            f = json.loads(clave)
+            escritos.setdefault(f["clase"], {})[t] = k.Fila(t, f["version"], f["de"], f["a"], f["lado"], f["caso"])
+    for t, usd in spot:  # el contado se guarda en USD: a monedas, como el de futuros, con el cierre de esa vela
+        c = s.en("c", t + k.VELA)
+        s.pon("ds", t, usd / c if c == c else None)
+    s.tramos = {v: sorted(x) for v, x in tramos.items()}
+    for v, x in s.tramos.items():
+        s.oidas.setdefault(v, x[0][0])
+    if s.giros is not None:
+        s.giros = {m: sorted(x) for m, x in giros.items()}
+    s.memoria.clear()
+    return escritos
+
+
+def primero(s: k.Serie, clase: str) -> float:
+    """Desde cuando hay datos de lo que usa esa clase; infinito si no hay ninguno."""
+    if clase.startswith(("tendencia", "hueco")):
+        return 0
+    if clase.startswith("funding"):
+        return min(s.funding, default=k.math.inf)
+    if clase == "ballena":
+        return min(s.grandes, default=k.math.inf)
+    if clase == "regimen_vol":
+        return min(s.velas4h, default=k.math.inf)
+    x = s.col["oi" if clase == "salto_oi" else "c"]
+    return next(((s.i0 + i) * k.VELA for i, y in enumerate(x) if y == y), k.math.inf)
+
+
+def motivo(c: k.Clase, cambio: k.Cambio, version: int, t: int, vieja: k.Estado | None) -> str:
+    if version > 1 or (vieja is not None and cambio.e <= vieja.vista and cambio.e not in vieja.mudas):
+        return "reparada"
+    return "a_su_hora" if t - cambio.e <= max(c.gracia, 600) + 300 else "tarde"
+
+
+def detalle(estados: Mapping[str, k.Estado]) -> str:
+    """Lo que no se pudo mirar, para el latido: minuto desde el que falta, la letra de su motivo (cambios.MOTIVOS) y sus clases. Si no
+    cabe en los 500 de la columna dice todas (*): de mas, nunca de menos."""
+    por: dict[str, list[str]] = {}
+    for c, e in estados.items():
+        if e.sin:
+            por.setdefault(f"{e.sin[0] // 60}{e.sin[1]}", []).append(c)
+    texto = " ".join(f"{cuando}:{','.join(clases)}" for cuando, clases in por.items())
+    return texto if len(texto) <= 500 else f"{min(por)}:*"
+
+
+def lee_detalle(texto: str | None) -> list[tuple[str, int, str]]:
+    """Lo contrario de `detalle`: (clase, desde, letra)."""
+    out = []
+    for trozo in (texto or "").split():
+        cuando, _, clases = trozo.partition(":")
+        if cuando[:-1].isdigit() and cuando[-1] in k.MOTIVOS:
+            out += [(c, 60 * int(cuando[:-1]), cuando[-1]) for c in (k.CLASES if clases == "*" else clases.split(",")) if c in k.CLASES]
+    return out
+
+
+class Pasada:
+    def __init__(self) -> None:
+        self.monedas: dict[str, Moneda] = {}
+        self.hay_giros = False
+
+    async def vuelta(self, conn: asyncpg.Connection, symbols: tuple[str, ...], ownership: ServiceOwnership | None = None,
+                     *, ahora: datetime | None = None) -> int:
+        """Una vuelta de todas las monedas. Devuelve cuantas filas escribio. `ahora`, solo en las pruebas: el reloj es el de la base."""
+        n = 0
+        for i, symbol in enumerate(symbols):
+            async with fenced_transaction(conn, ownership):
+                r = await conn.fetchrow(_AHORA)  # el mismo reloj que pone escrito_en
+                if r["hay_giros"] != self.hay_giros:
+                    self.monedas.clear()
+                    self.hay_giros = r["hay_giros"]
+                if not await conn.fetchval(_CERROJO, symbol):
+                    continue
+                n += await self._moneda(conn, symbol, ahora or r["ahora"], i)
+        return n
+
+    async def _moneda(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, turno: int) -> int:
+        activo, t = WS_SYMBOL_MAP[symbol], int(ahora.timestamp())
+        hora = (t - (20 + 5 * turno) * 60) // k.HORA  # el repaso, lejos de la hora en punto y cada moneda en su minuto
+        m = self.monedas.get(symbol)
+        entero = m is None or m.repasado != hora
+        desde = (ahora - HISTORIA,) * 2 + (ahora - timedelta(seconds=REPASO), ahora - timedelta(days=89), ahora - timedelta(days=400),
+                 ahora - timedelta(seconds=JUICIO), ahora - timedelta(seconds=REPASO))
+        if not entero:
+            desde = (ahora - COLA, ahora - COLA_LARGA, ahora - COLA_LARGA, ahora - timedelta(hours=12), ahora - timedelta(hours=12), None,
+                     ahora - COLA_LARGA)
+        filas = await conn.fetch(LECTURA_SQL + (GIROS_SQL if self.hay_giros else SIN_GIROS_SQL), symbol, activo, ahora, *desde)
+        s = k.Serie(int(desde[0].timestamp()), t) if entero else m.serie
+        s.hasta = t
+        s.giros = {} if self.hay_giros else None
+        escritos = carga(s, filas)
+        nueva = Moneda(s, hora, {} if entero else m.estados)
+        faltan: list[tuple[k.Clase, k.Cambio, int, str]] = []
+        for c in k.CLASES.values():
+            hasta = t - (ESPERA_COBERTURA if c.nombre.startswith("hueco") else 0)
+            if not entero:
+                est = m.estados[c.nombre]
+                hechos = k.avanza(c, est, k.marcas(c, s, activo, est.vista, hasta), t)
+                faltan += [(c, h, 1, motivo(c, h, 1, t, None)) for h in hechos]
+                continue
+            suyas = escritos.get(c.nombre, {})
+            juicio = t - JUICIO
+            previa = max((f for f in suyas.values() if f.e <= juicio), key=lambda f: f.e, default=None)
+            est = k.arranque(c, previa, juicio - k.HORA if c.nombre.startswith("hueco") else t - REPASO)
+            hechos = k.avanza(c, est, k.marcas(c, s, activo, est.vista, hasta), t)
+            nueva.estados[c.nombre] = est
+            vieja = m.estados[c.nombre] if m else None
+            firme = primero(s, c.nombre) + c.historia
+            faltan += [(c, h, v, motivo(c, h, v, t, vieja))
+                       for h, v in k.compara(c.nombre, hechos, suyas, juicio, est.vista if c.gracia else t, firme)]
+        n = 0
+        for c, h, version, por in sorted(faltan, key=lambda x: x[1].e):
+            caso = json.dumps({**h.caso, "motivo": por, "logica": k.LOGICA}, ensure_ascii=False, allow_nan=False)
+            n += await conn.fetchval(INSERTA_SQL, h.e, symbol, h.clase, h.de, h.a, h.lado, c.fuente, h.n, caso, version) is not None
+        await heartbeat(conn, LATIDO + activo, detail=detalle(nueva.estados) or None)
+        self.monedas[symbol] = nueva
+        return n
+
+    async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
+        """La vuelta para run_aligned_feed: un fallo se registra, se dice en el latido, se olvida lo calculado y se sigue."""
+        try:
+            async with pool.acquire() as conn:
+                n = await self.vuelta(conn, tuple(settings.SYMBOLS), ownership)
+            if n:
+                LOGGER.info("cambios_apuntados filas=%d", n)
+        except ServiceOwnershipLost:
+            raise
+        except Exception as exc:
+            self.monedas.clear()  # la transaccion se deshizo: lo que la memoria daba por escrito no lo esta
+            LOGGER.exception("cambios_failed")
+            try:
+                async with pool.acquire() as conn, fenced_transaction(conn, ownership):
+                    for symbol in settings.SYMBOLS:
+                        await heartbeat(conn, LATIDO + WS_SYMBOL_MAP[symbol], status="error", detail=type(exc).__name__)
+            except ServiceOwnershipLost:
+                raise
+            except Exception:
+                LOGGER.exception("cambios_heartbeat_failed")
