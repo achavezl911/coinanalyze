@@ -190,6 +190,10 @@ def test_un_fichero_a_medias_no_vale(tmp_path):
 F = tuple(0.0004 + 0.00001 * k for k in range(9))
 
 
+def test_calibracion_desde_treinta():
+    assert [v.calibracion(n)["estado"] for n in (0, 29, 30)] == ["SIN CALIBRAR", "SIN CALIBRAR", "MEDIDO"]
+
+
 def test_qlike_y_sigma():
     assert v.qlike(2.0, 2.0) == 0 and v.qlike(2.0, 1.0) == pytest.approx(1 - math.log(2))
     for dias in (0, 10):

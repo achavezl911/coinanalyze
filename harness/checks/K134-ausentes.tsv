@@ -127,6 +127,7 @@ app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
 app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
+app/rutas/volatilidad.py	_activo	n.get(hoy - timedelta(days=k), 0)	1	0 es verdad	cuenta de retornos de un día sin fila: cero, y ese día no se usa
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0

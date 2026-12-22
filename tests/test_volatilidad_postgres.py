@@ -4,6 +4,7 @@ de la base plantado: la hora de lo escrito y el día pronosticado salen de él."
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import os
 import uuid
@@ -14,12 +15,14 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from fastapi import HTTPException
 
 from app import daily_agg
 from app import volatilidad as v
 from app import volatilidad_pasada as vp
 from app.datos import volatilidad as datos
 from app.db import sync_market_catalog
+from app.rutas import volatilidad as ruta
 
 SCHEMA_SQL = (Path(__file__).resolve().parents[1] / "sql/schema.sql").read_text(encoding="utf-8")
 BTC, ETH, SOL = SIMBOLOS = ("BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A")
@@ -376,6 +379,70 @@ async def test_vigila_vuelve_mientras_espera_y_se_rinde(monkeypatch):
 
 
 # --------------------------------------------------------------------------------------------------- GET /api/volatilidad
+async def pide(c, monkeypatch, ahora: datetime, symbol: str | None = "BTC", **extra) -> dict:
+    monkeypatch.setattr(ruta, "datetime", type("Reloj", (datetime,), {"now": classmethod(lambda _, tz=None: ahora)}))
+    peticion = SimpleNamespace(query_params={**({"symbol": symbol} if symbol else {}), **extra}, app=SimpleNamespace(state=SimpleNamespace(pool=_Pool(c))))
+    return json.loads(json.dumps(await ruta.volatilidad(peticion, symbol)))
+
+
+async def test_ruta_sin_nada_dice_por_que_y_nunca_un_cero(base, monkeypatch):
+    c = base.c
+    r = await pide(c, monkeypatch, CERO + 5 * MIN, None)
+    assert [a["symbol"] for a in r["activos"]] == list(SIMBOLOS) and r["dia_utc"] == "2026-12-22"
+    a = r["activos"][0]
+    assert (a["estado"], a["sigma_pct"], a["escrito"], a["tarde"]) == ("sin dato", None, None, None)
+    assert "aún no ha cerrado el 2026-12-21" in a["motivo"]
+    assert a["en_vivo"]["estado"] == "SIN CALIBRAR" and a["en_vivo"]["n"] == 0 and a["en_vivo"]["qlike"] is None
+    assert a["estudio"]["n"] == 452 and a["estudio"]["qlike"]["har"] == pytest.approx(0.3018794778)
+    motivo = lambda r: r["activos"][0]["motivo"]  # noqa: E731
+    assert "aún no ha cerrado" in motivo(await pide(c, monkeypatch, CERO + v.PLAZO - MICRO))
+    assert "no tiene varianza guardada" in motivo(await pide(c, monkeypatch, CERO + v.PLAZO))
+    await c.execute("UPDATE reloj SET t=$1", CERO + MIN)
+    await datos.guarda_dias(c, BTC, [(HOY - DIA, 0.001, 275)])
+    assert "tiene 275 de 288 retornos; hacen falta 276" in motivo(await pide(c, monkeypatch, CERO + MIN))
+    await datos.guarda_dias(c, BTC, [(HOY - k * DIA, 0.001, 288) for k in range(1, 27)])
+    assert "26 de los 30 días anteriores cuentan; hacen falta 27" in motivo(await pide(c, monkeypatch, CERO + MIN))
+    await datos.guarda_dias(c, BTC, [(HOY - 27 * DIA, 0.001, 276)])
+    r = await pide(c, monkeypatch, CERO + MIN)
+    assert "aún no ha escrito" in motivo(r) and r["activos"][0]["entrada"]["texto"] == "26 de 30 días completos"
+    with pytest.raises(HTTPException) as e:
+        await pide(c, monkeypatch, CERO, "NOPE")
+    assert e.value.status_code == 404
+    with pytest.raises(HTTPException) as e:
+        await pide(c, monkeypatch, CERO, "BTC", dias="3")
+    assert e.value.status_code == 422
+
+
+async def test_ruta_con_pronostico_y_marcador_en_los_mismos_dias(base, monkeypatch):
+    c = base.c
+    primero = CERO - 31 * DIA  # el primer día pronosticado; con HOY, 32 pronósticos
+    await velas(c, primero - 31 * DIA - v.PASO, CERO)
+    await quita(c, BTC, CERO - 10 * DIA + 50 * v.PASO)
+    for k in range(31, -1, -1):  # el del día -20 llega tarde; los demás, a tiempo
+        await a_las(c, CERO - k * DIA + (31 * MIN if k == 20 else MIN), (BTC,))
+    assert await c.fetchval("SELECT count(*) FROM volatilidad_pronostico") == 96
+    r = await pide(c, monkeypatch, CERO + timedelta(hours=9), "btc")
+    a = r["activos"][0]
+    har = await c.fetchrow("SELECT * FROM volatilidad_pronostico WHERE dia=$1 AND metodo='har'", HOY)
+    assert a["estado"] == "ok" and a["motivo"] is None and a["escrito"] == "2026-12-22T00:01:00Z" and a["tarde"] is False
+    assert a["sigma_pct"] == pytest.approx({f"{h}d": 100 * math.sqrt(sum(har["f"][:h])) for h in (1, 3, 9)})
+    assert a["entrada"]["texto"] == "29 de 30 días completos" and a["entrada"]["cortos_escalados"] == 1
+    # 31 días pasados, menos el corto y el tarde
+    vivo = a["en_vivo"]
+    assert (vivo["n"], vivo["estado"], vivo["desde"], vivo["hasta"]) == (29, "SIN CALIBRAR", str(HOY - 31 * DIA), str(HOY - DIA))
+    reales = {d: x for d, (x, n) in (await dias(c)).items() if n == 288}
+    for metodo in ("har", "ayer", "ewma"):
+        filas = await c.fetch("SELECT dia, f[1] AS f FROM volatilidad_pronostico WHERE metodo=$1 AND NOT tarde AND dia < $2", metodo, HOY)
+        q = [v.qlike(reales[f["dia"]], f["f"]) for f in filas if f["dia"] in reales]
+        assert len(q) == 29 and vivo["qlike"][metodo] == pytest.approx(sum(q) / 29)
+    # el corto se completa: treinta, y ya no dice SIN CALIBRAR
+    await velas(c, CERO - 10 * DIA + 50 * v.PASO, CERO - 10 * DIA + 51 * v.PASO, (BTC,))
+    await a_las(c, CERO + timedelta(hours=10), (BTC,))
+    vivo = (await pide(c, monkeypatch, CERO + timedelta(hours=11)))["activos"][0]["en_vivo"]
+    assert (vivo["n"], vivo["estado"]) == (30, "MEDIDO")
+    # mañana, sin pasada: no se sirve el de hoy
+    r = await pide(c, monkeypatch, CERO + DIA)
+    assert r["activos"][0]["sigma_pct"] is None and r["activos"][0]["estado"] == "sin dato"
 
 
 async def test_un_dia_sin_los_tres_metodos_no_se_puntua(base):

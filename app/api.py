@@ -33,6 +33,7 @@ from app.rutas import paginas as rutas_paginas
 from app.rutas import scalp as rutas_scalp
 from app.rutas import senales as rutas_senales
 from app.rutas import series as rutas_series
+from app.rutas import volatilidad as rutas_volatilidad
 from app.rutas.comun import (
     SETTINGS,
     STATIC_DIR,
@@ -225,6 +226,7 @@ app.include_router(rutas_libro.router)
 
 # T30a (fase 2, PR 9) · los derivados en vivo: la ruta vive en app/derivados_lectura.py.
 app.include_router(derivados_lectura.router)
+app.include_router(rutas_volatilidad.router)  # T24-A
 
 
 def websocket_prohibido(websocket: WebSocket) -> str | None:
