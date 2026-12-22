@@ -78,6 +78,10 @@ LIQUIDATION_COVERAGE_VERSION = 1
 DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v4"
 DAILY_VERDICT_OUTCOME_VERSION = 1
 DAILY_VERDICT_OUTCOME_HORIZONS = (7, 14)
+# De que versiones se siguen escribiendo los resultados pendientes. Un veredicto v4 vence a +7 y +14 sesiones, cuando la
+# version en vigor ya es otra: mirando solo la vigente, los que faltaban al subir a v5 no se escribirian nunca. El
+# resultado cuelga de su snapshot_id y lleva por tanto la version de SU veredicto. Al subir la version se SUMA aqui.
+DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = ("daily-verdict-v4", "daily-verdict-v5")
 
 
 def _expected_session_samples(start: datetime, end: datetime, cadence_seconds: int) -> int:
@@ -664,7 +668,7 @@ async def persist_verdicts(conn: asyncpg.Connection, symbols: tuple[str, ...]) -
 
 
 async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
-    """Record due v4 forward outcomes from one exact measured calendar target.
+    """Record due forward outcomes (v4 and v5) from one exact measured calendar target.
 
     La fila es inmutable (disparadores de sql/schema.sql), asi que solo se escribe con el
     cierre FIRME: la vela de 1min que termina en el limite de la sesion objetivo existe y
@@ -679,7 +683,7 @@ async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
         JOIN daily_session_agg AS target
           ON target.symbol=verdict.symbol
          AND target.session_date=verdict.session_date+horizon.horizon_sessions
-        WHERE verdict.logic_version=$1
+        WHERE verdict.logic_version=ANY($1::text[])
           AND verdict.reference_price IS NOT NULL
           AND target.session_coverage_version=2
           AND target.price_close IS NOT NULL
@@ -691,7 +695,7 @@ async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
               AND outcome.horizon_sessions=horizon.horizon_sessions
           )
         """,
-        DAILY_VERDICT_LOGIC_VERSION,
+        list(DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS),
         DAILY_VERDICT_OUTCOME_VERSION,
         list(DAILY_VERDICT_OUTCOME_HORIZONS),
     )

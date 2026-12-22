@@ -140,11 +140,12 @@ async def test_outcome_materializer_uses_exact_calendar_targets_and_v2_projectio
     conn = CaptureConnection()
     assert await materialize_daily_verdict_outcomes(conn) == 0
     assert "verdict.session_date+horizon.horizon_sessions" in conn.query
-    assert "verdict.logic_version=$1" in conn.query
+    assert "verdict.logic_version=ANY($1::text[])" in conn.query
     assert "target.session_coverage_version=2" in conn.query
     assert "target.updated_at IS NOT NULL" in conn.query
     assert "OFFSET" not in conn.query
-    assert conn.args == ("daily-verdict-v4", 1, [7, 14])
+    # L26-V: v4 y v5. Los resultados v4 que faltaban al subir de version siguen venciendo.
+    assert conn.args == (["daily-verdict-v4", "daily-verdict-v5"], 1, [7, 14])
 
 
 def test_daily_cycle_attempts_outcomes_after_projection_refresh() -> None:
