@@ -107,7 +107,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # T15d (PR 23): -15 +5 -> 73
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado: siguen en la lista) -> 95
     # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=97 " in p.stdout, p.stdout
+    # L67: +1, libro_reposicion de app/libro_reposicion.py
+    assert " pares=98 " in p.stdout, p.stdout
     # lote 5: sin las filas de los generadores de prueba declarados (K130 no los cuenta como dueno)
     generadores = {linea.split("\t")[0] for linea in (RAIZ / GENERADORES).read_text().splitlines()
                    if linea and not linea.startswith("#")}
@@ -206,6 +207,7 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
 
 
 T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_health por ella
+L67 = {"app/libro_reposicion.py"}  # lo importa app.libro (como libro_honda); escribe solo su tabla
 LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 # Tren 7: app/orderflow.py paso de 2000 lineas y se partio; solo lo importan el y sus trozos, asi que el cierre es el de antes
 PARTIDO = {"app/orderflow_cobertura.py", "app/orderflow_juicio.py", "app/orderflow_poda.py"}
@@ -233,10 +235,10 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | PARTIDO, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

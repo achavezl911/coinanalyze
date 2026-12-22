@@ -89,7 +89,8 @@ def test_a_k130_un_modulo_por_tabla():
     # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
     # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=97 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # L67: +1, libro_reposicion de app/libro_reposicion.py
+    assert " pares=98 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 10, dura  # 2026-12-22: 5 s caia con el servidor cargado (hilos hermanos); lo que caza es un check que se dispara
     # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
     generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
@@ -101,9 +102,10 @@ def test_a_k130_un_modulo_por_tabla():
             modulos[f[0]].append(f[1:])
     # T20: +1 tabla, rutas_marcadas_uso (app/rutas_marcadas.py) -> 74
     # LREP: +1 tabla, reparacion_diaria (tools/archivo/repara_diario.py) -> 75
+    # L67: +1 tabla, libro_reposicion -> 76
     # Uno por tabla es lo que K130 lee en el texto, y no quiere decir «un dueno cada una»: los dos resumenes diarios los
     # escribe tambien, a mano, repara_diario.py, cuyo UPDATE lleva la tabla en una variable y sale abajo en sin_resolver.
-    assert len(modulos) == 75 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    assert len(modulos) == 76 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
     # Cuales son lo dice su lista cerrada: una tabla mas en ella cae aqui.
     lista = next(n.value for n in ast.parse((RAIZ / A_MANO).read_text(encoding="utf-8")).body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "COLUMNAS")
@@ -274,6 +276,8 @@ def test_d_cierre_de_imports(tmp_path):
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
+    for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
+        ganan[modulo] |= {"app/libro_reposicion.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)
