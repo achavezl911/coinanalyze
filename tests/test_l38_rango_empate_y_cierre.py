@@ -1,7 +1,9 @@
 """L38 · /api/rango/estructura: el empate de liquidaciones no vota lado y la ventana solo suma barras acabadas.
 
 Z3-21: con cero liquidaciones en ambos lados la prueba decia «se rompen los cortos» y votaba alcista, y
-ese voto bastaba para declarar acumulacion. Z3-22: la barra de 16:00-16:05 entraba en una consulta hasta
+ese voto bastaba para declarar acumulacion. L38-R: lo mismo hacian el precio, el CVD de spot, el interes abierto y el
+funding en cero, y el voto `empate` que dejo L38 contaba entre los votantes. Un cero exacto medido no vota y lo dice;
+un dato ausente sigue siendo «N/D». Z3-22: la barra de 16:00-16:05 entraba en una consulta hasta
 las 16:02, asi que la misma consulta daba otra estructura tres minutos despues.
 """
 
@@ -14,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 
-from app.rango import _pruebas, _ventana, _veredicto, estructura_de_rango
+from app.rango import CERO_MEDIDO, _pruebas, _redondea, _ventana, _veredicto, estructura_de_rango
 from scripts.sonda_rango_porque import afirmaciones_sin_voto
 
 SIM = "BTCUSDT_PERP.A"
@@ -50,11 +52,11 @@ def test_cero_liquidaciones_no_desempata_a_favor_de_acumulacion():
 def test_el_empate_es_un_hecho_medido_sin_lado(importe, dice):
     p = _liq(_v(importe, importe))
     assert p["dice"] == dice
-    assert p["vota"] == "empate"
+    assert p["vota"] is None and p["no_vota_porque"].startswith(CERO_MEDIDO)
     assert p["cifra"] == f"{importe/1e6:.1f} M largos contra {importe/1e6:.1f} M cortos sobre 12 muestras"
     v = _veredicto(_pruebas(_v(importe, importe), {}))
     assert (v["reparto"]["alcista"], v["reparto"]["bajista"]) == (1, 1)  # spot y precio
-    assert v["pruebas_que_votan"] == 5  # medida: el panel llama «no se pudo medir» a la que no vota
+    assert v["pruebas_que_votan"] == 4  # precio, spot, OI y funding: la empatada no es un voto
 
 
 def test_el_empate_no_se_cuela_en_el_porque():
@@ -63,7 +65,7 @@ def test_el_empate_no_se_cuela_en_el_porque():
     pruebas = _pruebas(ventana, {})
     v = _veredicto(pruebas)
     assert v["estructura"] == "desapalancamiento"
-    assert "la prueba de liquidaciones no acompana (vota empate)" in v["porque"]
+    assert "la prueba de liquidaciones no toma lado (cero exacto)" in v["porque"]
     assert afirmaciones_sin_voto(v, pruebas) == []
 
 
@@ -83,6 +85,121 @@ def test_sin_filas_sigue_siendo_no_medido(ventana):
     p = _liq(ventana)
     assert (p["vota"], p["cifra"]) == (None, "N/D")
     assert "no tiene filas" in p["no_vota_porque"]
+
+
+# ----------------------------------------------------------------- L38-R, sin base
+# prueba -> (claves de la ventana, lado con un valor menor que cero, con uno mayor, frase del cero exacto)
+CEROS = {
+    "progreso_precio": (("precio_pct",), "bajista", "alcista", "el precio acaba donde empezo"),
+    "cvd_spot": (("cvd_spot_usd",), "bajista", "alcista", "el spot compra y vende lo mismo"),
+    "interes_abierto": (("oi_pct",), "cierre", "traspaso", "el interes abierto acaba igual que empezo"),
+    "liquidaciones": (("liq_largos_usd", "liq_cortos_usd"), None, None, "no hay liquidaciones en ningun lado"),
+    "funding": (("funding_medio_pct_8h",), "posicionamiento", "posicionamiento", "no paga ningun lado"),
+}
+
+
+def _con(prueba, valor):
+    ventana = {**_v(1e6, 2e6), **dict.fromkeys(CEROS[prueba][0], valor)}
+    return ventana, next(p for p in _pruebas(ventana, {}) if p["prueba"] == prueba)
+
+
+@pytest.mark.parametrize("cero", [0.0, -0.0])
+@pytest.mark.parametrize("prueba", CEROS)
+def test_un_cero_exacto_medido_no_vota_a_ningun_lado_y_lo_dice(prueba, cero):
+    ventana, p = _con(prueba, cero)
+    assert (p["vota"], p["dice"]) == (None, CEROS[prueba][3])
+    assert p["no_vota_porque"].startswith(CERO_MEDIDO) and p["cifra"] != "N/D"
+    v = _veredicto(_pruebas(ventana, {}))
+    assert v["pruebas_que_votan"] == 4 == sum(1 for x in _pruebas(ventana, {}) if x["vota"])  # la cuenta del panel
+    assert sum(v["reparto"].values()) == 4
+
+
+@pytest.mark.parametrize("prueba", CEROS)
+def test_un_dato_ausente_sigue_sin_dato_y_no_es_un_cero(prueba):
+    _, p = _con(prueba, None)
+    assert (p["vota"], p["cifra"]) == (None, "N/D")
+    assert CERO_MEDIDO not in p["no_vota_porque"] and p["dice"] != CEROS[prueba][3]
+
+
+@pytest.mark.parametrize("minimo", [1e-12, 5e-324])
+@pytest.mark.parametrize("prueba", [k for k in CEROS if k != "liquidaciones"])
+def test_el_valor_mas_pequeno_de_cada_lado_si_vota(prueba, minimo):
+    _, abajo, arriba, _ = CEROS[prueba]
+    assert (_con(prueba, -minimo)[1]["vota"], _con(prueba, minimo)[1]["vota"]) == (abajo, arriba)
+
+
+def test_funding_dice_quien_paga_solo_si_alguien_paga():
+    assert [_con("funding", x)[1]["dice"] for x in (-1e-12, 0.0, 1e-12)] == [
+        "pagan los cortos", "no paga ningun lado", "pagan los largos"]
+
+
+@pytest.mark.parametrize(("control", "ahora", "dice"), [
+    (0.0, 1.0, "el spot compra"), (-0.0, 1.0, "el spot compra"), (None, 1.0, "el spot compra"),
+    (0.0, -1.0, "el spot vende"), (1.0, 0.0, "el spot compra y vende lo mismo"),
+    (-1.0, 1.0, "el spot compra, y en el tramo anterior vendia"),
+    (1.0, -1.0, "el spot vende, y en el tramo anterior compraba"),
+])
+def test_un_control_en_cero_no_compraba_ni_vendia(control, ahora, dice):
+    ventana = {**_v(1e6, 2e6), "cvd_spot_usd": ahora}
+    p = next(p for p in _pruebas(ventana, {"cvd_spot_usd": control}) if p["prueba"] == "cvd_spot")
+    assert p["dice"] == dice
+
+
+def test_una_sola_muestra_de_oi_no_es_un_interes_abierto_quieto():
+    """La primera y la ultima son la misma fila: «+0.00% sobre 1 muestras» votaba «el papel cambia de manos»."""
+    p = next(p for p in _pruebas({**_v(1e6, 2e6), "oi_pct": 0.0, "muestras_oi": 1}, {}) if p["prueba"] == "interes_abierto")
+    assert (p["vota"], p["cifra"], p["dice"]) == (None, "N/D", "una sola muestra de OI")
+
+
+def test_un_oi_de_cero_en_un_extremo_no_dice_que_no_hay_filas():
+    p = next(p for p in _pruebas({**_v(1e6, 2e6), "oi_pct": None}, {}) if p["prueba"] == "interes_abierto")
+    assert (p["vota"], p["cifra"]) == (None, "N/D") and "el interes abierto de un extremo es 0" in p["no_vota_porque"]
+
+
+def test_la_ballena_sin_minutos_de_spot_no_es_un_cero():
+    ventana = {**_v(1e6, 2e6), "cvd_spot_usd": None, "minutos_spot": 0, "ballena_spot_usd": None}
+    assert _pruebas(ventana, {})[-1]["cifra"] == "N/D"
+    assert _pruebas({**ventana, "ballena_spot_usd": 0.0, "minutos_spot": 60}, {})[-1]["cifra"] == "0.0 M en 60 minutos"
+
+
+def test_el_redondeo_no_fabrica_ceros_ni_ceros_con_signo():
+    assert _redondea(0.000123, 3) == 0.000123 and _redondea(-0.000123, 3) == -0.000123
+    assert _redondea(1.23456, 3) == 1.235
+    for ruido in (1.85e-17, -1.85e-17, -0.0, 0.0):
+        assert str(_redondea(ruido, 6)) == "0.0"
+
+
+# ----------------------------------------------------------------- L38-R, con Postgres
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("ultimo", "dice", "vota"), [
+    (81000.1, "el precio acaba donde empezo", None),
+    (81000.2, "el precio sube", "alcista"),   # un tick: +0.000123 %, que con tres decimales era un 0.0 bajista
+    (81000.0, "el precio baja", "bajista"),
+])
+async def test_un_tick_de_precio_tiene_lado_y_ninguno_no(conn, ultimo, dice, vota):
+    for i in range(10):
+        await _vela(conn, T15 + i * M1, 81000.1, ultimo if i == 9 else 81000.1)
+        await _spot(conn, T15 + i * M1, 1000, 1000)
+    for i, (oi, fr) in enumerate(((100, 0.01), (100, -0.01))):
+        await _oi(conn, T15 + i * M5, oi)
+        await _fr(conn, T15 + i * M5, fr)
+    r = await estructura_de_rango(conn, SIM, "BTC", T15, T15 + 10 * M1)
+    p = {x["prueba"]: x for x in r["pruebas"]}
+    assert (p["progreso_precio"]["dice"], p["progreso_precio"]["vota"]) == (dice, vota)
+    assert [p[k]["dice"] for k in ("cvd_spot", "interes_abierto", "liquidaciones", "funding")] == [
+        "el spot compra y vende lo mismo", "el interes abierto acaba igual que empezo", "sin muestras de liquidaciones",
+        "no paga ningun lado"]
+    assert r["veredicto"]["pruebas_que_votan"] == (0 if vota is None else 1)
+    assert r["veredicto"]["estructura"] == "ninguna"
+
+
+@pytest.mark.asyncio
+async def test_una_ventana_sin_ninguna_fila_no_da_ni_un_cero(conn):
+    """Ningun lector de la consulta da 0 por una suma vacia: solo los recuentos, que si son cero."""
+    v = await _ventana(conn, SIM, "BTC", T15, T16)
+    assert {k for k, x in v.items() if x == 0} == {
+        "velas_1min", "minutos_spot", "muestras_oi", "muestras_funding", "muestras_liq"}
+    assert all(p["cifra"] == "N/D" and p["vota"] is None for p in _pruebas(v, v))
 
 
 # ----------------------------------------------------------------- Z3-22, con Postgres
