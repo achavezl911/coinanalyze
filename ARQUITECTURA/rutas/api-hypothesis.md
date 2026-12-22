@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:135` (cuerpo hasta la 223) · decorador en la linea 134.
+Handler `hypothesis` · `app/rutas/estructura.py:140` (cuerpo hasta la 228) · decorador en la linea 139.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:135` (cuerpo hasta la 223) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:197 |
+| `as_of` | literal en app/rutas/estructura.py:202 |
 | `context` | literal en app/scalp_logic.py:5237 |
 | `counts` | literal en app/scalp_logic.py:5246 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5239 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:135` (cuerpo hasta la 223) · d
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5252 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5251 |
 | `spread_bps` | literal en app/scalp_logic.py:5244 |
-| `symbol` | literal en app/rutas/estructura.py:196 |
+| `symbol` | literal en app/rutas/estructura.py:201 |
 | `timing` | literal en app/scalp_logic.py:5238 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -125,8 +125,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
@@ -161,7 +161,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
@@ -277,11 +277,11 @@ Llamadas directas del handler:
 - `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5348`
 - `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5424`
 - `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2924`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2863`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 - `app.scalp_logic.walk_book` — `app/scalp_logic.py:5263`
 - `app.setups._apertura` — `app/setups.py:823`
@@ -322,10 +322,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:166` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:170` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:174` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:178` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:171` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:175` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:179` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:183` | el propio handler |
 | 422 | size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000 | `app/rutas/scalp.py:156` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

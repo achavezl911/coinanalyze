@@ -111,8 +111,8 @@ Llamadas directas del handler:
 - `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2924`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2863`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
 
 </details>

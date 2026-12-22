@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:563` (cuerpo hasta la 643) · decorador en la linea 562.
+Handler `daily` · `app/rutas/estructura.py:584` (cuerpo hasta la 664) · decorador en la linea 583.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:563` (cuerpo hasta la 643) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:340 |
-| `data_gaps` | asignado en app/rutas/estructura.py:626 |
+| `data_gaps` | asignado en app/rutas/estructura.py:647 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
 | `quick_read` | literal en app/rutas/comun.py:338 |
@@ -44,8 +44,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
@@ -83,8 +83,8 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:106`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:115`
+- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:111`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:120`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -119,7 +119,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:571` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:592` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)

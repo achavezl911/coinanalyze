@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:3910`, 3 columnas
+- `bot_estado` — `sql/schema.sql:3944`, 3 columnas
   - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
   - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
@@ -92,7 +92,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **herramientas** | `tools/dato_sintetico.py:91` | `tools/dato_sintetico.py:666` |
+| **herramientas** | `tools/dato_sintetico.py:91` | `tools/dato_sintetico.py:669` |
 | **tests** | `tests/test_compara_rutas.py:58`, `tests/test_posicion.py:27`, `tests/test_rutas_mercado.py:54` | `tests/test_posicion.py:1`, `tests/test_rutas_operacion.py:4` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
