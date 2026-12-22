@@ -2403,8 +2403,8 @@ def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
         choch = last_sl[1] if last_sl else None
     inval = choch  # el nivel cuyo rompimiento cambia el caracter es la invalidacion del sesgo
 
-    def dist(level):
-        return round((close / level - 1) * 100, 3) if (level and close) else None
+    def dist(level):  # Z3-14: su SIGNO dice de que lado cerro; si el redondeo lo borra, va sin redondear (0 = el nivel exacto)
+        return (round((close / level - 1) * 100, 3) or (close - level) / level * 100) if (level and close) else None
 
     return {
         "state": state,
