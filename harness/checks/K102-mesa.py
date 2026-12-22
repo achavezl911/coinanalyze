@@ -480,6 +480,8 @@ def juzga_memoria(memoria: dict, instante, as_of, cadena: bool = True) -> tuple[
     se toma como servida: que salga de su estado registrado lo cobran los tests de la ruta, no esto.
     Con `cadena=False` la serie es solo la VENTANA (lo que sirve /api/mesa/entradas): la palabra se
     recalcula igual, y de la edad se mira su coherencia con su corte, no la racha entera.
+    LA RACHA NO CRUZA UN HUECO (L37): un salto de mas de `frescura_s` entre dos evaluaciones seguidas reinicia
+    la edad. Se cobra por los dos lados: la racha que lo cruza, y la que empieza donde no hubo ni hueco ni cambio.
     """
     from datetime import datetime, timedelta
 
@@ -521,6 +523,13 @@ def juzga_memoria(memoria: dict, instante, as_of, cadena: bool = True) -> tuple[
     except (KeyError, TypeError, ValueError):
         malas.append(f"la edad dice desde {edad.get('desde')!r}, que no es ninguna evaluacion de la serie")
         return grande, malas
+    # Con la serie entera y con la ventana sola: todo salto entre dos evaluaciones servidas desde `desde`.
+    saltos = [(a, b) for a, b in zip(ts, ts[1:], strict=False)
+              if a >= desde and (b - a).total_seconds() > frescura]
+    if saltos:
+        a, b = saltos[0]
+        malas.append(f"la edad dice desde {edad['desde']} y cruza {len(saltos)} hueco(s) de mas de {frescura:g} s sin "
+                     f"evaluaciones, el primero tras {a.isoformat()}, de {(b - a).total_seconds()} s")
     if not cadena:
         if desde > ts[-1]:
             malas.append(f"la edad dice desde {edad['desde']}, despues de la ultima evaluacion ({ts[-1].isoformat()})")
@@ -538,7 +547,7 @@ def juzga_memoria(memoria: dict, instante, as_of, cadena: bool = True) -> tuple[
         piso = corte - timedelta(seconds=busqueda)
         if desde != min((t for t in ts if t >= piso), default=desde):
             malas.append(f"la edad dice «al menos» desde {edad['desde']} y no es el principio de la busqueda")
-    elif j == 0 or en(j - 1) == grande:
+    elif j == 0 or (en(j - 1) == grande and (ts[j] - ts[j - 1]).total_seconds() <= frescura):
         malas.append(f"la edad dice desde {edad['desde']} y la evaluacion anterior ya decia {grande}: "
                      "la palabra es mas vieja que su edad")
     s = edad.get("s")
