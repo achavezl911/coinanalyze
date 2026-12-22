@@ -356,6 +356,15 @@ def test_repone_cinta_solo_deshace_copias_de_su_carpeta(m):
     m.rechaza("repone-cinta", "--deshace", COPIA)
 
 
+@pytest.mark.parametrize("cola", [".sha256", "x", ".jsonl.gz", " ", "\n", "/../" + COPIA])
+def test_repone_cinta_el_nombre_acaba_donde_acaba(m, cola):
+    """Un fichero que empieza como una copia y sigue no lo es, aunque este en la carpeta (LR2-R, punto 2)."""
+    _copia(m)
+    if "/" not in cola:
+        _copia(m, COPIA + cola)
+    m.rechaza("repone-cinta", "--deshace", COPIA + cola)
+
+
 @pytest.mark.parametrize("args", [
     (), ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-21"),
     ("--desde", "2026-12-20", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
