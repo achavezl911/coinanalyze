@@ -17,12 +17,18 @@ from app.scalp_logic import (
 )
 
 
+def patas(slippage_bps: float) -> dict:
+    """Los dos recorridos del libro que prueban que cabe la orden entera (L33: Z4-02, Z3-15)."""
+    pata = {"size_usd": 10_000.0, "slippage_bps": slippage_bps, "insufficient_depth": False, "shortfall_usd": 0.0}
+    return {"exchange": "binance", "buy": pata, "sell": pata}
+
+
 def plan(**overrides: float | None) -> dict:
     """Operacion intradia completa: entrada 100, objetivo 100.5 (50 bps), stop 99.75."""
     base = {
         "profile": "intradia",
         "spread_bps": 1.0,
-        "slippage_bps": 0.5,
+        "slippage_bps": patas(0.5),
         "fee_bps_per_side": 2.0,
         "size_usd": 10_000.0,
         # L33 (Z4-01): el coste es el de UN mercado; sin decir cual no hay veredicto.
@@ -186,7 +192,9 @@ def test_la_hipotesis_publica_sin_evaluar_mientras_no_haya_plan() -> None:
     assert out["execution"]["spread_warning"] is None
 
 
-def test_la_hipotesis_evalua_la_ejecucion_cuando_el_operador_da_el_plan() -> None:
+def test_la_hipotesis_da_el_coste_del_plan_del_operador_sin_veredicto() -> None:
+    """L33 (Z4-02, Z3-15): el slippage que escribe el operador no prueba que la orden quepa en el libro.
+    Antes salia EVALUADO / aceptable; ahora la cifra es la misma y el veredicto espera a esa prueba."""
     perfil = {"profile": "intradia", "coverage_pct": 100.0, "layers": {}, "contradictions": []}
     scalp = {"absorption": "Sin señal", "basis_status": "VALID", "book_status": "ok",
              "missing_components": [], "evidence_coverage_pct": 100.0, "spread_bps": 1.0}
@@ -196,5 +204,7 @@ def test_la_hipotesis_evalua_la_ejecucion_cuando_el_operador_da_el_plan() -> Non
               "exchange": "binance",  # L33 (Z4-01): sin mercado no hay veredicto
               "size_usd": 5_000.0, "fee_bps_per_side": 2.0, "slippage_bps": 0.5},
     )
-    assert out["execution"]["status"] == "EVALUADO"
-    assert out["execution"]["verdict"] == "aceptable"
+    assert out["execution"]["total_cost_bps"] == 6.0
+    assert (out["execution"]["status"], out["execution"]["verdict"]) == ("SIN EVALUAR", "SIN EVALUAR")
+    assert out["execution"]["missing_inputs"] == [
+        "profundidad de compra para todo el tamaño", "profundidad de venta para todo el tamaño"]

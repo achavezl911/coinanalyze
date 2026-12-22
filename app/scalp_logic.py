@@ -5430,7 +5430,7 @@ def execution_assessment(
     *,
     profile: str,
     spread_bps: float | None = None,
-    slippage_bps: float | None = None,
+    slippage_bps: float | dict[str, Any] | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     size_usd: float | None = None,
@@ -5461,16 +5461,24 @@ def execution_assessment(
         faltan.append("mercado")
     if spread_bps is None:
         faltan.append("spread de una foto fresca del mercado")
-    # Una banda es un veredicto sobre un cociente: con el coste a medias no se pone ninguna.
-    # Lo que falte del PLAN (entrada, objetivo, stop) no quita la banda que si se puede leer.
+    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada
+    # lado de ese mercado. Un slippage suelto (bps por lado) no lo prueba: vale solo de diagnostico.
+    patas = slippage_bps if isinstance(slippage_bps, dict) else {}
+    for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
+        pata = patas.get(lado) or {}
+        if (patas.get("exchange") != exchange or pata.get("size_usd") != size_usd or pata.get("slippage_bps") is None
+                or pata.get("insufficient_depth") is not False or pata.get("shortfall_usd") != 0):
+            faltan.append(f"profundidad de {nombre} para todo el tamaño")
+    # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
     # Coste de IDA Y VUELTA. El spread se cruza una vez (entrar a mercado) y el slippage se
     # paga en las dos patas; la comision, en las dos. El funding solo aplica si se declara.
+    por_lado = (patas.get("buy") or {}).get("slippage_bps") if isinstance(slippage_bps, dict) else slippage_bps
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
-        "slippage_bps": None if slippage_bps is None else slippage_bps * 2,
+        "slippage_bps": None if por_lado is None else por_lado * 2,
         "funding_bps": funding_bps,
     }
     medidos = [v for v in componentes.values() if v is not None]
@@ -5479,16 +5487,8 @@ def execution_assessment(
 
     target_bps = _bps(entry, target)
     risk_bps = _bps(entry, stop)
-    cost_to_target = (
-        total_cost_bps / target_bps
-        if total_cost_bps is not None and target_bps is not None and target_bps > 0
-        else None
-    )
-    cost_to_risk = (
-        total_cost_bps / risk_bps
-        if total_cost_bps is not None and risk_bps is not None and risk_bps > 0
-        else None
-    )
+    cost_to_target = total_cost_bps / target_bps if total_cost_bps is not None and (target_bps or 0) > 0 else None
+    cost_to_risk = total_cost_bps / risk_bps if total_cost_bps is not None and (risk_bps or 0) > 0 else None
     banda_objetivo = _banda(cost_to_target if completo else None, COST_TO_TARGET_BANDS)
     banda_riesgo = _banda(cost_to_risk if completo else None, COST_TO_RISK_BANDS)
 

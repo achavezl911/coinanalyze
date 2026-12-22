@@ -96,7 +96,8 @@ async def scalp_execution_cost(
     El slippage por venue es una medicion del libro. El veredicto de si la operacion sale
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
     si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si no se
-    pide un mercado (`exchange`) o si el pedido no tiene foto fresca.
+    pide un mercado (`exchange`), si el pedido no tiene foto fresca, si `size_usd` no esta en
+    `sizes` o si el libro no cubre TODO ese tamano en la compra y en la venta.
     """
     selected = validate_symbol(symbol)
     if profile not in EXECUTION_PROFILES:
@@ -162,12 +163,17 @@ def _spread_para(base: dict[str, Any], exchange: str | None) -> float | None:
 
 def _slippage_para(
     base: dict[str, Any], size_usd: float | None, exchange: str | None
-) -> float | None:
-    """Slippage publicado para ESE tamano en la foto del mercado pedido, o None si no lo hay."""
-    for fila in _foto_de(base, exchange).get("buy") or []:
-        if size_usd is not None and fila.get("size_usd") == size_usd:
-            return fila.get("slippage_bps")
-    return None
+) -> dict[str, Any]:
+    """Las dos patas de ESE tamano en la foto del mercado pedido: compra (asks) y venta (bids).
+
+    Van los recorridos ENTEROS y no solo su slippage (Z4-02, Z3-15): `execution_assessment` exige
+    ver en ellos que cabe todo el nominal. La pata que no se recorrio para ese tamano va a None.
+    """
+    foto = _foto_de(base, exchange)
+    patas: dict[str, Any] = {"exchange": foto.get("exchange")}
+    for lado in ("buy", "sell"):
+        patas[lado] = next((f for f in foto.get(lado) or [] if f.get("size_usd") == size_usd), None)
+    return patas
 
 
 @router.get("/api/scalp/orderbook")
