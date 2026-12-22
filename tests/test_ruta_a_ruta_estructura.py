@@ -30,5 +30,6 @@ CASOS = {
     "daily": Caso(BTC, malo={"days": 0}),
     "setup": Caso(BTC, malo={"symbol": "NADA"}, estado_malo=404, estado_vacia=404),
     "estructura/cerrada": Caso(BTC, malo={"tf": "7m"}),
+    "tendencia": Caso(BTC, malo={"marcos": "7m"}),
 }
 test_con_dato, test_base_vacia, test_invalido, test_corte = pruebas(CASOS)

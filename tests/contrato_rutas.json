@@ -4087,6 +4087,42 @@
   "parametros": [],
   "retorno": "list[dict[str, str]]"
  },
+ "GET /api/tendencia": {
+  "atiende": "GET /api/tendencia",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "tendencia_endpoint",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "marcos",
+    "defecto": "3m,9m,15m,1h,4h,8h,1d,3d,9d",
+    "en": "query",
+    "nombre": "marcos",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/trend-matrix": {
   "atiende": "GET /api/trend-matrix",
   "cabeceras": {

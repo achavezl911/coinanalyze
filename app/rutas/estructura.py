@@ -9,7 +9,7 @@ from typing import Annotated, Any
 import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from app import estructura_cerrada
+from app import estructura_cerrada, tendencia
 from app.ai_context import enmascara_para_leer
 from app.config import WS_SYMBOL_MAP
 from app.daily_agg import (
@@ -644,3 +644,13 @@ async def estructura_cerrada_endpoint(
     async with request.app.state.pool.acquire() as conn:
         ahora = await resolve_matrix_as_of(conn)
         return await estructura_cerrada.leer(conn, selected, tf, n, ahora)
+
+
+# T32-A · la tendencia de cada marco con velas cerradas (app/tendencia.py), con lo que se midio de cada definicion
+@router.get("/api/tendencia")
+async def tendencia_endpoint(request: Request, symbol: str, marcos: str = "3m,9m,15m,1h,4h,8h,1d,3d,9d") -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ("symbol", "marcos"))
+    selected = validate_symbol(symbol)
+    async with request.app.state.pool.acquire() as conn:
+        ahora = await resolve_matrix_as_of(conn)
+        return await tendencia.leer(conn, selected, marcos, ahora)

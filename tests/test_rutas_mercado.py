@@ -39,6 +39,7 @@ from contrato_rutas import _hojas  # noqa: E402
 URLS_MERCADO = RAIZ / "tests" / "compara_rutas_mercado.json"
 # lote 3 (main): la estructura cerrada; en el lote 5 va a app/rutas/estructura.py con el grupo de PR 26b1
 ESTRUCTURA_LOTE_3 = ("/api/estructura/cerrada",)
+ESTRUCTURA_T32A = ("/api/" + "tendencia",)  # T32-A, 2026-12-22: al lado de la estructura cerrada
 SERIES = ("/api/ohlcv", "/api/cvd", "/api/cvd/spot", "/api/cvd/divergence", "/api/oi", "/api/liquidations",
           "/api/whale/delta")
 
@@ -68,7 +69,7 @@ def _modulo_esperado(clave: str) -> str:
         return "app.rutas.scalp"
     if metodo == "GET" and camino.startswith("/api/signals/"):  # PR 26a
         return "app.rutas.senales"
-    if metodo == "GET" and (camino in _grupos()["26b1"] or camino in ESTRUCTURA_LOTE_3):  # PR 26b1 (y lote 5)
+    if metodo == "GET" and (camino in _grupos()["26b1"] or camino in ESTRUCTURA_LOTE_3 + ESTRUCTURA_T32A):  # PR 26b1 (y lote 5)
         return "app.rutas.estructura"
     if metodo == "GET" and camino in _grupos()["26b2"]:  # PR 26b2
         return "app.rutas.contexto"

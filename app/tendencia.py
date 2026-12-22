@@ -399,3 +399,94 @@ class Lector:
                 ventana *= AMPLIA
                 continue
             return Marco(v, lecturas, limite, huella)
+
+
+# ------------------------------------------------------------------------------------------------ la respuesta
+def _iso(t: datetime | None) -> str | None:
+    return None if t is None else t.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _recorrido(a: int, cierre: float, extremo: float | None) -> dict[str, float | None]:
+    """Lo que el precio llevaba andado desde el extremo: simple, y en logaritmo para compararlo con lo medido."""
+    if extremo is None:
+        return {"recorrido_pct": None, "recorrido_ln_pct": None}
+    return {"recorrido_pct": round(100 * a * (cierre / extremo - 1), 2), "recorrido_ln_pct": round(100 * a * math.log(cierre / extremo), 2)}
+
+
+async def _ultimo_cambio(conn: asyncpg.Connection, symbol: str, d: str, v: Velas, x: Lectura) -> dict[str, Any] | None:
+    if x.cambios:
+        c = x.cambios[-1]
+        cierre = v.cierre[c.j]
+        assert cierre is not None
+        return {"de": NOMBRE[-c.a], "a": NOMBRE[c.a], "conocido_ts": _iso(v.cierra(c.j)), "cierre": cierre, "extremo": c.extremo,
+                "extremo_ts": None if c.extremo_j is None else _iso(v.cierra(c.extremo_j) - v.paso),
+                **_recorrido(c.a, cierre, c.extremo), "tras_hueco": c.tras_hueco, "fuente": "velas"}
+    # Ni con TOPE velas: el registro, si su ultimo cambio va hacia el lado del ultimo estado con signo que se ve.
+    hasta = v.cierra(len(v.cierre) - 1 if x.firme_desde is None else x.firme_desde)
+    f = await conn.fetchrow(_ULTIMO_APUNTADO, symbol, v.marco, d, hasta)
+    signo = next((e for e in reversed(x.estados) if e), None)
+    if f is None or (signo is not None and NOMBRE[signo] != f["a"]):
+        return None
+    a = 1 if f["a"] == "sube" else -1
+    return {"de": f["de"], "a": f["a"], "conocido_ts": _iso(f["conocido_ts"]), "cierre": f["cierre"], "extremo": f["extremo"],
+            "extremo_ts": _iso(f["extremo_ts"]), **_recorrido(a, f["cierre"], f["extremo"]), "tras_hueco": None, "fuente": "registro"}
+
+
+async def _definicion(conn: asyncpg.Connection, symbol: str, d: str, m: Marco) -> dict[str, Any]:
+    v, x = m.velas, m.lecturas[d]
+    estado = x.estados[-1] if x.estados else None
+    # Sin estado no hay ultimo cambio que dar: pudo haber otro en lo que falta.
+    cambio = None if estado is None else await _ultimo_cambio(conn, symbol, d, v, x)
+    sin_cambio = None
+    if estado is not None and cambio is None:
+        sin_cambio = f"en las {sum(c is not None for c in v.cierre)} velas cerradas que hay no se ve ningún cambio de tendencia"
+    return {
+        "estado": None if estado is None else NOMBRE[estado],
+        "falta": x.falta,
+        "ultimo_cambio": cambio,
+        "velas_desde_el_cambio": None if cambio is None else
+        (v.cierra(len(v.cierre) - 1) - datetime.fromisoformat(cambio["conocido_ts"])) // v.paso,
+        "falta_ultimo_cambio": sin_cambio,
+        "medido": MEDIDO["definiciones"][d][v.marco],
+    }
+
+
+def marcos_pedidos(texto: str) -> tuple[str, ...]:
+    pedidos = tuple(texto.split(","))
+    if any(m not in MARCOS for m in pedidos) or len(set(pedidos)) != len(pedidos):
+        raise HTTPException(status_code=422, detail=f"Marcos admitidos, sin repetir: {','.join(MARCOS)}")
+    return pedidos
+
+
+LECTOR = Lector()  # el de la ruta: una entrada por simbolo y marco
+
+
+async def leer(conn: asyncpg.Connection, symbol: str, marcos: str, ahora: datetime, lector: Lector = LECTOR) -> dict[str, Any]:
+    fuera = {}
+    for marco, m in (await lector.leer(conn, symbol, marcos_pedidos(marcos), ahora)).items():
+        v = m.velas
+        ultima = next((j for j in range(len(v.cierre) - 1, -1, -1) if v.cierre[j] is not None), None)
+        cerrada = None if ultima is None else v.cierra(ultima)
+        primera = next((j for j, c in enumerate(v.cierre) if c is not None), len(v.cierre))
+        todas = piezas_de(marco)
+        fuera[marco] = {
+            "cerrada_hasta": _iso(cerrada),
+            "edad_s": None if cerrada is None else int((ahora - cerrada).total_seconds()),
+            "velas": {
+                "fuente": f"ohlcv {MARCOS[marco][1]}",
+                "desde": None if ultima is None else _iso(v.cierra(primera) - v.paso),
+                "n": sum(c is not None for c in v.cierre),
+                "ausentes": sum(c is None for c in v.cierre[primera:]),
+                "incompletas": sum(c is not None and p < todas for c, p in zip(v.cierre, v.piezas, strict=True)),
+            },
+            "D": await _definicion(conn, symbol, "D", m),
+            "E": await _definicion(conn, symbol, "E", m),
+        }
+    return {
+        "symbol": WS_SYMBOL_MAP[symbol],
+        "generado": _iso(ahora),
+        "aviso": AVISO,
+        "definiciones": DEFINICIONES,
+        "medido_fuente": {"monedas": MEDIDO["monedas"], "tablas": MEDIDO["fuentes"]},
+        "marcos": fuera,
+    }
