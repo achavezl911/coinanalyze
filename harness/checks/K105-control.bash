@@ -14,6 +14,12 @@
 #   disparador     el BEFORE UPDATE OR DELETE desactivado             b
 #   evento_ajeno   una SOMBRA de evento con un calendario que no es el de su registro   f
 #   evento_atras   un evento con hora anterior a la revision que lo trae (release)      f
+#   bls_corto      el ultimo BLS de macro_event, una hora antes de ahora + la caducidad maxima: NO
+#                  MEDIDO por f, con las dos fechas; una hora despues (bls_llega), VERDE     f
+#   bls_ninguno    macro_event solo con FOMC: NO MEDIDO, y no dice ninguna fecha de BLS      f
+#   bls_ilegible   sin poder leer macro_event: NO MEDIDO, nunca VERDE                        f
+#   bls_cobertura  cubre_hasta antes que ahora + caducidad: ROJO por la cobertura, y a BLS solo se
+#                  le pide llegar a cubre_hasta; si no llega, lo dice ademas                 f
 #   vacio          cero DISPARADOS y SOMBRAS: NO MEDIDO, nunca VERDE
 #   antes          los BYTES de antes del registro (82ae7e2: esquema y release sin el): sus brazos CAEN
 #
@@ -72,11 +78,17 @@ corre() {  # base release [extra env...] -> rc, salida en $T/salida
 primera() { head -1 "$T/salida" | cut -c1-110; }
 brazo() { grep -E "^  $1 " "$T/salida" | head -1 | awk '{print $3}'; }
 copia() { createdb -h "$H" -T "$BASE" "$1" > /dev/null 2>&1; }
+bls() {  # base plazo: el UNICO evento de BLS de esa base, a ese plazo de ahora
+  psql -h "$H" -d "$1" -X -q -v ON_ERROR_STOP=1 -c "DELETE FROM macro_event" -c "INSERT INTO macro_event(event_key, event_at, title, importance, source) SELECT 'bls-cpi-' || to_char(t AT TIME ZONE 'UTC', 'YYYYMMDDHH24MI'), t, 'CPI EE.UU.', 3, 'control' FROM (SELECT now() + interval '$2' AS t) x" \
+    || echo "    la siembra de BLS en $1 fallo"
+}
+SOLO_HASTA='el calendario manual cubre hasta 20[0-9TZ:-]*, pero macro_event solo tiene BLS hasta 20[0-9TZ:-]*Z'
 
 echo "== base de control $BASE"
 createdb -h "$H" "$BASE" || exit 2
 psql -h "$H" -d "$BASE" -q -v ON_ERROR_STOP=1 -f "$REPO/sql/schema.sql" > /dev/null 2>&1 || { echo "schema.sql no aplica"; exit 2; }
 "$PY" "$SIEMBRA" escenario "postgresql:///$BASE?host=$H" "$T/release" || { echo "la siembra fallo"; exit 2; }
+bls "$BASE" "10 days"
 cp -a "$T/release" "$T/release_limpio"
 
 echo "== el gemelo correcto"
@@ -131,12 +143,38 @@ cp -a "$T/release_limpio" "$T/release_evento"
 rc=$(corre "$BASE" "$T/release_evento")
 comprueba evento_atras "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
 
+echo "== f: lo que macro_event tiene de BLS (caducidad maxima, 3 dias; el release cubre 30)"
+copia "${BASE}_bls"
+bls "${BASE}_bls" "71 hours"
+rc=$(corre "${BASE}_bls" "$T/release")
+comprueba bls_corto "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q "^NO MEDIDO: .*$SOLO_HASTA" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+rc=$(corre "${BASE}_bls" "$T/release_evento")
+comprueba bls_corto_y_un_rojo "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && grep -q "^      $SOLO_HASTA" "$T/salida" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+bls "${BASE}_bls" "73 hours"
+rc=$(corre "${BASE}_bls" "$T/release")
+comprueba bls_llega "$([ "$rc" = 0 ] && [ "$(brazo f)" = VERDE ] && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+cp -a "$T/release_limpio" "$T/release_corto"
+"$PY" "$SIEMBRA" release_corto "$T/release_corto" | sed 's/^/    /'
+bls "${BASE}_bls" "25 hours"
+rc=$(corre "${BASE}_bls" "$T/release_corto")
+comprueba bls_cobertura_llega "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && grep -q '^  f .*cubre hasta .* y hace falta ahora' "$T/salida" && ! grep -q 'macro_event' "$T/salida" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(grep -m1 '^  f ' "$T/salida" | cut -c1-110)"
+bls "${BASE}_bls" "23 hours"
+rc=$(corre "${BASE}_bls" "$T/release_corto")
+comprueba bls_cobertura_corto "$([ "$rc" = 1 ] && [ "$(brazo f)" = ROJO ] && grep -q "^      $SOLO_HASTA" "$T/salida" && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(grep -m1 'macro_event' "$T/salida" | cut -c1-130)"
+psql -h "$H" -d "${BASE}_bls" -X -q -c "UPDATE macro_event SET event_key = 'fomc-control', event_at = now() + interval '10 days'"
+rc=$(corre "${BASE}_bls" "$T/release")
+comprueba bls_ninguno "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q 'macro_event no tiene ningun evento de BLS' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+psql -h "$H" -d "${BASE}_bls" -X -q -c "DROP TABLE macro_event CASCADE"
+rc=$(corre "${BASE}_bls" "$T/release")
+comprueba bls_ilegible "$([ "$rc" = 2 ] && [ "$(brazo f)" = NO ] && head -1 "$T/salida" | grep -q 'no se pudo leer macro_event' && echo 0 || echo 1)" "rc=$rc brazo f=$(brazo f) · $(primera)"
+
 echo "== vacio: cero DISPARADOS y SOMBRAS"
 createdb -h "$H" "${BASE}_vacio" > /dev/null
 psql -h "$H" -d "${BASE}_vacio" -q -v ON_ERROR_STOP=1 -f "$REPO/sql/schema.sql" > /dev/null 2>&1
 "$PY" "$SIEMBRA" reglamento "postgresql:///${BASE}_vacio?host=$H" "$T/release" | sed 's/^/    /'
+bls "${BASE}_vacio" "10 days"  # sin el, seria NO MEDIDO por f y no por lo que dice este brazo
 rc=$(corre "${BASE}_vacio" "$T/release")
-comprueba vacio_no_medido "$([ "$rc" = 2 ] && primera | grep -q 'NO MEDIDO' && echo 0 || echo 1)" "rc=$rc · $(primera)"
+comprueba vacio_no_medido "$([ "$rc" = 2 ] && primera | grep -q 'NO MEDIDO: a b e f VERDE' && echo 0 || echo 1)" "rc=$rc · $(primera)"
 
 echo "== los BYTES de antes del registro"
 # «main» se mueve: desde que la 135 se fusiono ya trae el registro, y este brazo dejo de medir lo
