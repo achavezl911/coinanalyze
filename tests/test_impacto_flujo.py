@@ -124,6 +124,17 @@ def test_si_un_solo_bloque_trae_todo_el_flujo_sin_el_no_hay_pendiente():
     assert r["futuros"]["bloque_que_mas_pesa"]["bp_por_musd_sin_el"] is None
 
 
+@pytest.mark.parametrize("valor", [0.0, 3.7])
+def test_flujo_sin_variacion_no_da_pendiente(valor):
+    f, s, bp = ruidosa(6)
+    v = serie([valor] * N, s, bp)
+    r, aj = I.lambdas(v)
+    assert r["futuros"]["bp_por_musd"] is None and "no vario" in r["futuros"]["motivo"]
+    assert r["conjunta"]["futuros"] is None and r["conjunta"]["spot"] is None and "futuros" in r["conjunta"]["motivo"]
+    assert r["spot"]["bp_por_musd"] is not None
+    a = I.absorcion(v, aj, r, FIN)
+    assert a["futuros"]["residuo_sigmas"] is None and a["futuros"]["motivo"] == r["futuros"]["motivo"]
+    assert a["spot"]["residuo_sigmas"] is not None
 
 
 def test_dos_flujos_a_la_par_no_se_reparten():
@@ -132,6 +143,13 @@ def test_dos_flujos_a_la_par_no_se_reparten():
     assert "a la par" in r["conjunta"]["motivo"] and r["futuros"]["bp_por_musd"] and r["spot"]["bp_por_musd"]
 
 
+def test_precio_quieto_no_es_un_r2():
+    f, s, _ = ruidosa(8)
+    r, aj = I.lambdas(serie(f, s, [0.0] * N))
+    assert r["futuros"]["bp_por_musd"] == 0 and r["futuros"]["r2"] is None and r["futuros"]["contiene_cero"]
+    assert "no explica" in r["futuros"]["lectura"]
+    a = I.absorcion(serie(f, s, [0.0] * N), aj, r, FIN)["futuros"]
+    assert a["residuo_sigmas"] is None and "no hay sigma" in a["motivo"]
 
 
 def test_un_flujo_que_no_explica_lo_dice():
@@ -151,12 +169,42 @@ def test_borde_del_70_por_ciento():
 
 
 # ---------------------------------------------------------------------------------------------------- absorcion
+def absorbe(ultima_f, ultima_bp, lam=0.5):
+    a = random.Random(4)
+    f = [a.gauss(0, 20) for _ in range(N - 12)] + [ultima_f] * 12
+    bp = [lam * x + a.gauss(0, 6) for x in f[:-12]] + [ultima_bp] * 12
+    v = serie(f, [a.gauss(0, 2) for _ in range(N)], bp)
+    r, aj = I.lambdas(v)
+    return I.absorcion(v, aj, r, FIN), r, aj, v
 
 
+def test_absorcion_es_lo_real_menos_lambda_por_flujo_en_sigmas_de_una_hora():
+    a, r, aj, v = absorbe(5.0, 0.0)
+    x, sigma = a["futuros"], (sum(e * e for e in aj["futuros"]["residuos"]) / (N - 2) * 12) ** 0.5
+    pend = aj["futuros"]["pendientes"]["futuros"]
+    assert x["neto_musd"] == 60 and a["movimiento_bp"] == 0
+    assert x["habitual_bp"] == pytest.approx(pend * 60, abs=0.005) and x["residuo_bp"] == pytest.approx(-pend * 60, abs=0.005)
+    assert x["residuo_sigmas"] == pytest.approx(-pend * 60 / sigma, abs=0.005) and x["calibracion"] == "SIN CALIBRAR"
+    assert x["n_bloques"] == N
+    assert x["frase"] == ("En futuros entraron 60,00 M USD netos de compra y el precio no se movio; lo habitual eran "
+                          f"+{pend * 60:.1f} pb".replace(".", ","))
 
 
+def test_las_frases_dicen_el_signo_de_lo_que_paso():
+    assert I._frase("spot", -1.234, -8.06, -3.0, False) == (
+        "En spot entraron 1,23 M USD netos de venta y el precio bajo 8,1 pb; lo habitual eran -3,0 pb")
+    assert I._frase("spot", 0.001, 4.0, 0.001, True) == (
+        "En spot el flujo neto fue de 0,00 M USD y el precio subio 4,0 pb; lo habitual eran 0,0 pb (" + I.NO_EXPLICA + ")")
 
 
+def test_sin_la_hora_entera_no_hay_absorcion():
+    f, s, bp = ruidosa(12)
+    for fuera, hay in (({N - 13}, True), ({N - 12}, False), ({N - 1}, False)):
+        v = serie(f, s, bp, fuera=fuera)
+        r, aj = I.lambdas(v)
+        a = I.absorcion(v, aj, r, FIN)
+        assert (a["movimiento_bp"] is not None) == hay == (a["futuros"]["residuo_sigmas"] is not None)
+        assert hay or "11 de sus 12" in a["spot"]["motivo"]
 
 
 # ---------------------------------------------------------------------------------------------- la lectura, en Postgres

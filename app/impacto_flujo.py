@@ -26,8 +26,10 @@ MINUTOS = 5
 DIA = timedelta(days=1)
 HORA = timedelta(hours=1)
 BLOQUES_DIA = 288
+BLOQUES_HORA = 12
 MIN_PCT = 70  # de los bloques de 24 h; con menos no hay lambda, ni hoy ni en un dia de la comparacion
 Z95 = 1.959964
+SIN_CALIBRAR = "SIN CALIBRAR"
 NOMBRES = ("futuros", "spot")
 
 
@@ -229,8 +231,38 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
     return fuera, ajustes
 
 
+def _frase(nombre: str, neto: float, movido: float, esperado: float, no_explica: bool) -> str:
+    entro = (f"entraron {_coma(abs(neto))} M USD netos de {'compra' if neto > 0 else 'venta'}" if round(neto, 2)
+             else "el flujo neto fue de 0,00 M USD")
+    precio = f"{'subio' if movido > 0 else 'bajo'} {_coma(abs(movido), 1)} pb" if round(movido, 1) else "no se movio"
+    return (f"En {nombre} {entro} y el precio {precio}; lo habitual eran {_coma(esperado, 1, True)} pb"
+            + (f" ({NO_EXPLICA})" if no_explica else ""))
 
 
+def absorcion(validos: dict[int, dict[str, Any]], ajustes: dict[str, Any], servidas: dict[str, Any], fin: datetime,
+              bloques: int = BLOQUES_DIA) -> dict[str, Any]:
+    """Lo que se aparto la ultima hora cerrada de lambda x flujo neto, en sigmas de los residuos de las 24 h. Los residuos son
+    de 5 min y el de la hora suma doce: su sigma es la de un bloque por raiz de 12."""
+    base = {"desde": iso(fin - HORA), "hasta": iso(fin), "movimiento_bp": None}
+    hora = [validos[i] for i in range(bloques - BLOQUES_HORA, bloques) if i in validos]
+    if len(hora) < BLOQUES_HORA:
+        motivo = f"sin dato: la ultima hora tiene {len(hora)} de sus {BLOQUES_HORA} bloques"
+        return {**base, **{k: {"residuo_sigmas": None, "motivo": motivo} for k in NOMBRES}}
+    movido = (hora[-1]["cierra"] / hora[0]["abre"] - 1) * 1e4
+    base["movimiento_bp"] = _r(movido, 2)
+    for nombre in NOMBRES:
+        neto, ajuste = math.fsum(b[nombre] for b in hora), ajustes[nombre]
+        if isinstance(ajuste, str):
+            base[nombre] = {"neto_musd": _r(neto, 3), "residuo_sigmas": None, "motivo": ajuste}
+            continue
+        esperado, sigma = ajuste["pendientes"][nombre] * neto, ajuste["sigma"] * math.sqrt(BLOQUES_HORA)
+        base[nombre] = {
+            "neto_musd": _r(neto, 3), "habitual_bp": _r(esperado, 2), "residuo_bp": _r(movido - esperado, 2),
+            "sigma_hora_bp": _r(sigma, 3), "residuo_sigmas": _r((movido - esperado) / sigma, 2) if sigma else None,
+            "n_bloques": len(validos), "calibracion": SIN_CALIBRAR,
+            "motivo": None if sigma else "los residuos de las 24 h son 0: no hay sigma",
+            "frase": _frase(nombre, neto, movido, esperado, servidas[nombre]["contiene_cero"])}
+    return base
 
 
 
