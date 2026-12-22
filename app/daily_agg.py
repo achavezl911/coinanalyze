@@ -6,12 +6,14 @@ import logging
 import re
 import signal
 from datetime import UTC, date, datetime, time, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import asyncpg
 
+from app.cambios_pasada import CADENCIA_S, DESFASE_S, Pasada
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import (
@@ -41,6 +43,7 @@ from app.guardian import ERRORES_DE_BASE, Guardian
 from app.ingest import (
     barrido_cadencia_persistido,
     rollup_ohlcv_5m,
+    run_aligned_feed,
     seconds_until_aligned_run,
     upsert_ohlcv,
 )
@@ -1318,6 +1321,11 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         monitor_service_lock(service_lock, "daily"),
         name="service-lock",
     )
+    # T52-A · que cambio en cada moneda, cada minuto: al lado del ciclo diario, que ni lo espera ni se entera si falla.
+    cambios = asyncio.create_task(run_aligned_feed(
+        stop, partial(Pasada().vuelta_segura, pool, settings, ownership=service_lock),
+        cadence_seconds=CADENCIA_S, offset_seconds=DESFASE_S, name="cambios",
+    ))
     try:
         limiter = PostgresSlidingWindowRateLimiter(
             pool, settings.COINALYZE_RATE_LIMIT_UNITS, ownership=service_lock
@@ -1381,8 +1389,9 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     except Exception:
                         LOGGER.exception("daily_heartbeat_failed")
     finally:
+        cambios.cancel()
         lock_monitor.cancel()
-        await asyncio.gather(lock_monitor, return_exceptions=True)
+        await asyncio.gather(cambios, lock_monitor, return_exceptions=True)
         await pool.close()
         await service_lock.close()
 

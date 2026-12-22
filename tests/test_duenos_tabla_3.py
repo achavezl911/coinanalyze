@@ -276,6 +276,8 @@ def test_d_cierre_de_imports(tmp_path):
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
+    for modulo in ("app.bot", "app.bot.vigia"):  # T52-A: los trae app.daily_agg, que el bot ya arrastraba; no los usa
+        ganan[modulo] |= {"app/cambios.py", "app/cambios_pasada.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

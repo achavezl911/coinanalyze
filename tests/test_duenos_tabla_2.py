@@ -208,6 +208,7 @@ T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_
 LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 # Tren 7: app/orderflow.py paso de 2000 lineas y se partio; solo lo importan el y sus trozos, asi que el cierre es el de antes
 PARTIDO = {"app/orderflow_cobertura.py", "app/orderflow_juicio.py", "app/orderflow_poda.py"}
+T52A = {"app/cambios.py", "app/cambios_pasada.py"}  # los importa solo app.daily_agg; la segunda escribe cambio
 
 
 def _arbol(commit: str, destino: Path) -> Path:
@@ -228,6 +229,8 @@ def test_d_cierre_de_imports(tmp_path):
         base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
         ganados = rama - base - main
+        assert (ganados & T52A) == (T52A if modulo == "app.daily_agg" else set()), modulo
+        ganados -= T52A
         if modulo == "app.ws_collector":  # L61 (Z2-11): declara el relevo entre repartos, o sea que escribe en data_gap
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
@@ -235,7 +238,7 @@ def test_d_cierre_de_imports(tmp_path):
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | PARTIDO, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO | T52A
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
