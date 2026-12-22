@@ -2,6 +2,7 @@
 sin fin; y ningun latido borra un error de esa lectura antes de que una pasada llegue al final."""
 
 import asyncio
+import json
 import logging
 
 import pytest
@@ -227,3 +228,116 @@ async def test_reinicio_a_mitad_de_la_cadena(base, monkeypatch):  # noqa: F811
     await _tic(otro, monkeypatch, t + 7 * M)
     assert bolsa.pedidos == _cursores(0, 70) + _cursores(0, 10)
     assert await _registradas(base) == list(range(70))
+
+
+# ------------------------------------------------------------------------------- c. el primer latido y el error abierto
+class _Caida:
+    """La base de verdad; mientras `rota(sql)` diga que si, esa consulta falla como si no contestara."""
+
+    def __init__(self, db):
+        self.db, self.rota = db, lambda sql: False
+
+    def __getattr__(self, k):
+        f = getattr(self.db, k)
+
+        async def llama(sql, *a):
+            if self.rota(sql):
+                raise ConnectionRefusedError("la base no contesta")
+            return await f(sql, *a)
+        return llama
+
+
+async def _nada(*a):
+    return None
+
+
+async def _con_error_abierto(base, monkeypatch, t) -> tuple[str, dict]:  # noqa: F811
+    """Un bot que se queda a mitad de la pasada, con su latido en la base. -> (la clave del error, el error)"""
+    bot = Bolsa(monkeypatch, {None: _pagina(_filas(t, 0, 2), "dos"), "dos": {"retCode": 10016}}).bot(base)
+    await _tic(bot, monkeypatch, t)
+    [(clave, error)] = (await _estado(base))["errores_cierres"].items()
+    assert error["resuelto"] is None
+    return clave, error
+
+
+def _solo_el_latido(monkeypatch):
+    for paso in ("tic_centinela", "tic_parte", "tic_informe", "tic_historial", "tic_sombra"):
+        monkeypatch.setattr(sv.Bot, paso, _nada)
+
+
+@pytest.mark.parametrize("minutos", [1, 5, 30])
+async def test_la_base_vuelve_y_el_primer_latido_no_borra_el_error_abierto(base, monkeypatch, minutos):  # noqa: F811
+    """La base no contesta al arrancar. Cuando vuelve, sale un latido antes de que la carga acabe bien."""
+    t = _t0()
+    clave, error = await _con_error_abierto(base, monkeypatch, t)
+    _solo_el_latido(monkeypatch)
+    db = _Caida(base)
+    bolsa = Bolsa(monkeypatch, {"dos": _pagina(_filas(t, 1, 3))})
+    otro = bolsa.bot(db)
+    otro.cargado = False
+    db.rota = lambda sql: True
+    antes = await base.fetchval("SELECT estado::text FROM bot_estado")
+    for n in range(minutos):
+        monkeypatch.setattr(sv.time, "time", lambda ms=t + (n + 1) * M: ms / 1000)
+        await otro.tic_minuto()
+        assert not otro.cargado and await base.fetchval("SELECT estado::text FROM bot_estado") == antes
+    db.rota = lambda sql: "FROM bot_operacion" in sql  # vuelve, pero a la carga aun se le cae una consulta
+    for _ in range(2):
+        await otro.tic_minuto()
+        estado = await _estado(base)
+        assert not estado["cargado"] and "ESTADO carga" in estado["errores"]
+        assert estado["errores"].get(clave) == error and estado["errores_cierres"] == {clave: error}
+    db.rota = lambda sql: False
+    await otro.tic_minuto()
+    estado = await _estado(base)
+    assert estado["cargado"] and estado["errores"][clave] == error and estado["cursor_cierres"] == "dos"
+    # solo una pasada que llega al final lo cierra
+    await _tic(otro, monkeypatch, t + (minutos + 5) * M)
+    estado = await _estado(base)
+    assert estado["errores"][clave]["resuelto"] and estado["errores_cierres"] == {}
+    assert bolsa.pedidos == ["dos"] and await _registradas(base) == [0, 1, 2]
+    # y cerrado, un arranque sin cargar no lo abre otra vez
+    nuevo = bolsa.bot(base)
+    nuevo.cargado = False
+    await nuevo.latido()
+    assert not _abiertos((await _estado(base))["errores"])
+
+
+async def test_un_estado_de_antes_de_errores_cierres_tampoco_lo_pierde(base, monkeypatch):  # noqa: F811
+    """Ese estado solo lo lleva en «errores», que un latido sin cargar reescribe: antes se perdia para siempre."""
+    t = _t0()
+    clave, error = await _con_error_abierto(base, monkeypatch, t)
+    await base.execute("UPDATE bot_estado SET estado = estado - 'errores_cierres'")
+    otro = Bolsa(monkeypatch, {}).bot(base)
+    otro.cargado = False
+    for _ in range(2):
+        await otro.latido()
+        assert (await _estado(base))["errores"].get(clave) == error
+    assert await otro.recarga() and otro.estado["errores"][clave] == error
+
+
+async def test_el_error_sigue_abierto_aunque_el_libro_guardado_no_se_entienda(base, monkeypatch):  # noqa: F811
+    t = _t0()
+    clave, error = await _con_error_abierto(base, monkeypatch, t)
+    roto = json.dumps({"libro": [], "cursor_cierres": None})
+    await base.execute("UPDATE bot_estado SET estado = estado || $1::jsonb", roto)
+    bolsa = Bolsa(monkeypatch, {None: _pagina(_filas(t, 0, 3))})
+    otro = bolsa.bot(base)
+    await otro.carga()
+    await otro.latido()
+    assert (await _estado(base))["errores"].get(clave) == error
+    await _tic(otro, monkeypatch, t + M)
+    assert (await _estado(base))["errores"][clave]["resuelto"] and await _registradas(base) == [0, 1, 2]
+
+
+BUENO = {"op": "closed-pnl", "resuelto": None, "texto": "x", "ultima": "2026-12-01T00:00:00Z"}
+
+
+@pytest.mark.parametrize("guardado, trae", [
+    (None, False), ("ilegible", False), ("[1, 2]", False), ('"x"', False), ("{}", False), ({"errores": [1]}, False),
+    ({"errores_cierres": {"a": 1}}, False), ({"errores": {"a": BUENO | {"texto": 3}}}, False),
+    ({"errores": {"a": BUENO | {"op": "latido"}}}, False), ({"errores": {"a": BUENO | {"resuelto": "2026-12-01T00:01:00Z"}}}, False),
+    ({"errores": {"a": BUENO}}, True), (json.dumps({"errores_cierres": {"a": BUENO}}), True),
+])
+def test_solo_se_traen_los_de_cierres_sin_resolver_y_legibles(guardado, trae):
+    assert sv.cierres_abiertos(guardado) == ({"a": BUENO} if trae else {})
