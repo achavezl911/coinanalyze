@@ -14,7 +14,9 @@ QUE HACE, cada vez que lo lanza coinalyze-recupera.timer:
      propio hueco (nunca de una rejilla fija: ese era el defecto del repaso). Lo mas viejo, primero:
      es lo que antes se pierde. Con un tope de peticiones por corrida.
   3. Guarda lo devuelto y corre UN reconcile sobre el hueco entero, con lo que hay guardado.
-  4. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
+  4. Lo que la fuente no da y tenemos capturado (el OI de Binance) se rellena con lo nuestro, y la fila
+     del hueco lo dice en recovered_by (L62). Ver `rellena_con_lo_nuestro`. Las liquidaciones no: por sucesos y otros venues.
+  5. Escribe un latido (hora, pedidas, pendientes y el pendiente con menos reloj) que lee la vigia.
 
 LO QUE NO HACE, a proposito: no archiva y no marca irrecuperable. Que la fuente no conteste ahora no
 prueba nada (puede estar caida); eso sigue siendo cosa del repaso con --archive-exhausted y su control.
@@ -46,6 +48,7 @@ from app.config import get_settings  # noqa: E402
 from app.data_gaps import (  # noqa: E402
     BLOQUEA_SQL,
     PARTITION_DETECTION_SOURCE,
+    SERIES_CAPTURA,
     archive_beyond_source_horizon,
     archive_source_response_absence,
     close_partitioned_gap,
@@ -54,6 +57,7 @@ from app.data_gaps import (  # noqa: E402
     missing_cadence_windows,
     partition_runs,
     record_data_gap,
+    rellena_de_captura,
 )
 from app.db import create_pool  # noqa: E402
 from app.ingest import BARRIDO_CADENCIA, Devueltos, source_response_buckets, upsert_ohlc_metric  # noqa: E402
@@ -81,6 +85,10 @@ HORIZONTE_METRICAS = HORIZONTE_OHLCV_5MIN
 # Lo de los ultimos minutos es de la ingesta en vivo: no se le disputa.
 FRESCO = timedelta(minutes=10)
 LIMITE_PETICIONES = 60
+# Lo que guarda derivados_vivo (DERIVADOS_RETENTION_DAYS; run() pasa el valor vivo) y cuanto antes de perderlo se deja de
+# esperar a la fuente (L62).
+RETENCION_CAPTURA = timedelta(days=90)
+APURO_CAPTURA = timedelta(hours=6)
 CAIDAS_SEGUIDAS = 2  # tantas fuentes distintas dando error seguidas, sin una respuesta en medio: es el proveedor entero
 LATIDO = Path(os.environ.get("RECUPERA_LATIDO", "/var/lib/coinalyze-recupera/latido.json"))
 SALTO_PROOF = "recupera_huecos salto"
@@ -272,7 +280,10 @@ async def _pide(conn, client, u, resumen: dict, saltados: set):
         s, e = int(ini.timestamp()), int(fin.timestamp())
         resumen["pedidas"] += 1
         payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e, **u["extra"])
-        return payload, s, e, source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
+        devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
+        if devueltos:  # hasta donde llego la respuesta: de ahi para dentro, lo que no quede guardado es que no lo dio (L62)
+            u["contestados"].add((min(devueltos), max(devueltos)))
+        return payload, s, e, devueltos
 
     for a, b in await _faltan(conn, plan, u):
         cursor, vino = a, False
@@ -347,8 +358,34 @@ async def _reparte(conn, client, uniones: list[dict], limite: int, resumen: dict
     return caidas
 
 
+async def _guarda_captura(conn, tabla: str, symbol: str, filas: list[dict]) -> int:
+    prefijo = next(m.prefix for m in PLANES_METRICA if m.table == tabla)
+    return await upsert_ohlc_metric(conn, tabla, prefijo, {symbol: filas}, {symbol: symbol}, filas[0]["t"], filas[-1]["t"])
+
+
+async def rellena_con_lo_nuestro(conn, uniones: list[dict], *, ahora: datetime, permitidos, retencion: timedelta) -> dict:
+    """Los huecos que la fuente no da, desde derivados_vivo (L62). Va detras de las peticiones: lo que la fuente dio en esta
+    corrida ya esta en la tabla y no se toca. Un bucket nos toca si la fuente contesto sin el (en esta corrida, o la fila
+    quedo archivada por eso), si ya salio de su horizonte, o si a nuestra captura le quedan menos de APURO_CAPTURA para
+    podarse. Mientras la fuente calla o da error, se espera."""
+    resumen: Counter = Counter()
+    borde = _techo(ahora - HORIZONTE_METRICAS, timedelta(minutes=5))
+    for serie in SERIES_CAPTURA.values():
+        tramos = [(u["ident"]["symbol"], a, b) for u in uniones for a, b in u["contestados"]
+                  if u["fuente"] == (serie.feed, serie.granularity, serie.exchange)]
+
+        def toca(symbol: str, t: datetime, archivado: bool, tramos=tramos) -> bool:
+            return (archivado or t < borde or t + retencion - ahora < APURO_CAPTURA
+                    or any(s == symbol and a <= t <= b for s, a, b in tramos))
+
+        rellenados, aplazados = await rellena_de_captura(conn, serie, simbolos=permitidos, desde=ahora - retencion,
+                                                         hasta=ahora - FRESCO, toca=toca, guarda=_guarda_captura)
+        resumen.update(rellenados_captura=rellenados, captura_aplazada=aplazados)
+    return {k: n for k, n in resumen.items() if n}  # sin nada que rellenar, el resumen es el de siempre
+
+
 async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = LIMITE_PETICIONES,
-                   historia: str | None = None) -> dict:
+                   historia: str | None = None, retencion_captura: timedelta = RETENCION_CAPTURA) -> dict:
     resumen: dict = {"pedidas": 0, "filas": 0, "recuperados": 0, "archivados_salto": 0, "cortado_por_tope": False}
     resumen.update(await concilia(conn, ahora=ahora, historia=historia))
     resumen.update(await cierra_padres_teselados(conn, permitidos))
@@ -361,7 +398,7 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
         desde = _techo(ahora - h, plan.cadence)
         for u in await _huecos(conn, f["clave"], desde, permitidos, f["exchange"]):
             u.update(plan=plan, horizonte=h, lo=max(u["ini"], desde), hi=min(u["fin"], ahora - FRESCO), extra=f["extra"],
-                     fuente=(*f["clave"], f["exchange"]), guardo=False,
+                     fuente=(*f["clave"], f["exchange"]), guardo=False, contestados=set(),
                      pedido=simbolo_de_proveedor(u["ident"]["feed"], u["ident"]["exchange"], u["ident"]["symbol"]))
             uniones.append(u)
     # El cupo, por lo que le QUEDA a cada union antes de su horizonte (R2b B3): por `lo` a secas, una union de 200 h de
@@ -369,6 +406,7 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
     uniones.sort(key=lambda u: u["lo"] + u["horizonte"])
 
     caidas = await _reparte(conn, client, uniones, limite, resumen, saltados)
+    resumen.update(await rellena_con_lo_nuestro(conn, uniones, ahora=ahora, permitidos=permitidos, retencion=retencion_captura))
 
     # Lo que sigue pendiente y aun se puede pedir, y cuanto reloj le queda: lo que vigila la vigia.
     pendientes, urgente = 0, None
@@ -620,7 +658,8 @@ async def run(limite: int, opciones: dict | None = None) -> dict:
                 permitidos = frozenset(settings.SYMBOLS)
                 if opciones is None:
                     resumen = await recupera(conn, client, ahora=ahora, permitidos=permitidos, limite=limite,
-                                             historia=historia_del_latido(LATIDO))
+                                             historia=historia_del_latido(LATIDO),
+                                             retencion_captura=timedelta(days=settings.DERIVADOS_RETENTION_DAYS))
                 elif opciones["seco"]:
                     # En seco ni pregunta a la fuente ni escribe: la transaccion de solo lectura lo garantiza.
                     async with conn.transaction(readonly=True):
