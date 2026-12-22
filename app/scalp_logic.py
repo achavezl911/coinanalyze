@@ -4461,6 +4461,12 @@ def _gap_too_large(
     return max_gap_seconds > umbral
 
 
+def _evento_hasta(corte: str) -> str:
+    """Z3-27: el cubo de 5 s cuyo ultimo evento pasa del corte queda FUERA, la misma condicion que scalp_context.
+    `ts` es el INICIO del cubo: con ts <= corte, sus operaciones aun pueden ser posteriores al corte."""
+    return f"last_event_ms <= (EXTRACT(EPOCH FROM {corte}::timestamptz)*1000)::bigint"
+
+
 async def _gap_and_baseline(
     conn: asyncpg.Connection,
     table: str,
@@ -4492,7 +4498,7 @@ async def _gap_and_baseline(
           WHERE symbol=$1 AND exchange=$2
             AND ($2 <> 'combined' OR venue_count=2)
             AND ts >= $4::timestamptz-($3::int*interval '1 second')
-            AND ts <= $4
+            AND ts <= $4 AND {_evento_hasta("$4")}
           UNION ALL SELECT $4::timestamptz-($3::int*interval '1 second')
         ), huecos AS (
           SELECT EXTRACT(EPOCH FROM ts-prev)::float8 AS h
@@ -4543,7 +4549,7 @@ async def max_internal_gap(
               WHERE symbol=$1 AND exchange=$2
                 AND ($2 <> 'combined' OR venue_count=2)
                 AND ts >= $4::timestamptz-($3::int*interval '1 second')
-                AND ts <= $4
+                AND ts <= $4 AND {_evento_hasta("$4")}
               UNION ALL SELECT $4::timestamptz-($3::int*interval '1 second')
             )
             SELECT MAX(EXTRACT(EPOCH FROM ts-prev))::float8
@@ -4573,7 +4579,7 @@ async def _realtime_flow(
         WITH source AS (
           SELECT ts,buy_vol_usd,sell_vol_usd,trade_count
           FROM {table} WHERE symbol=$1 AND exchange='combined' AND venue_count=2
-            AND ts <= $3::timestamptz
+            AND ts <= $3::timestamptz AND {_evento_hasta("$3")}
         ), span AS (
           SELECT MIN(ts) AS lo,MAX(ts) AS hi FROM source
         ), flow AS (
@@ -4619,13 +4625,9 @@ async def _realtime_flow(
     item["as_of"] = cutoff.isoformat()
     item["complete"] = bool(item.get("span_ok")) and not _gap_too_large(
         item["max_gap_seconds"], baseline, muestras
-    )
-    item["complete"] = item["complete"] and "flow" not in blocked
+    ) and "flow" not in blocked
     if "flow" in blocked:
-        item["delta"] = None
-        item["volume"] = None
-        item["trades"] = None
-        item["gap_reason"] = "data_gap"
+        item.update(delta=None, volume=None, trades=None, gap_reason="data_gap")
     item["delta"] = as_float(item.get("delta"))
     item["volume"] = as_float(item.get("volume"))
     item["trades"] = int(item["trades"]) if item.get("trades") is not None else None
@@ -5711,8 +5713,7 @@ async def scalp_absorption(
     baselines = await load_baselines(conn, symbol)
     for label, seconds in windows:
         row = await conn.fetchrow(
-            """
-            WITH fut AS (
+            f"""
               SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,
                      SUM(buy_vol_usd+sell_vol_usd) AS volume,
                      COUNT(*)::int AS buckets,
@@ -5725,8 +5726,7 @@ async def scalp_absorption(
               FROM futures_trades_realtime
               WHERE symbol=$1 AND exchange='combined' AND venue_count=2
                 AND ts >= $3::timestamptz-($2::int * interval '1 second')
-                AND ts <= $3
-            ) SELECT * FROM fut
+                AND ts <= $3 AND {_evento_hasta("$3")}
             """,
             symbol,
             seconds,
