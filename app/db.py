@@ -20,9 +20,6 @@ RELEASE = next(
 )
 
 INGEST_COMPONENT_MAX_AGES = {"ohlcv_1m": 180.0, "metrics_5m": 420.0}
-# L5b-R2 · los dos ciclos que dicen si la respuesta del proveedor vino entera (latido `proveedor`, informativo). Un dia, la
-# ventana que se juzga: que un ciclo no corra ya lo dice `ingest`, y su silencio no es una respuesta corta.
-PROVEEDOR_COMPONENT_MAX_AGES = {"ohlcv_1m": 86400.0, "metrics_5m": 86400.0}
 
 # T4 B · el umbral de latido de cada colector, una sola vez (P5). El guardian (app/guardian.py) le suma 60 s y eso es
 # su vivo_s; /api/healthz lo lee por healthz_required_max_ages. orderflow y libro son informativos en healthz y alli

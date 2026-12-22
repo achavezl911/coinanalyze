@@ -6,6 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -295,36 +297,22 @@ def test_caso2_base_ok_y_despues_degraded_es_definitivo(tmp_path: Path):
     assert "ingest:ohlcv_1m reported 'degraded' after the restart (before the deploy: 'ok')" in r.stderr
 
 
-def _con_proveedor_corto(foto: dict, informativo: bool) -> dict:
-    """L5b-R2: tras el reinicio, el proveedor contesta a medias."""
-    texto = "funding_rate@binance BTC 18/288 desde 12-17 07:05Z"
-    foto["services"] += [
-        {"service": s, "status": "degraded", "updated_at": _ts(20), "lag_seconds": 10.0, "detail": d}
-        for s, d in (("proveedor", f"metrics_5m=degraded:{texto};ohlcv_1m=ok:respuesta entera"), ("proveedor:metrics_5m", texto))]
-    if informativo:
-        foto["informative_services"] = [{"service": "proveedor"}, {"service": "proveedor:metrics_5m"}]
-    return foto
+@pytest.mark.parametrize(("estado", "missing", "rc"), [("ok", 4266, 0), ("degraded", 1, 0), ("degraded", 2, 75)])
+def test_corta_en_el_detalle_no_cambia_el_juicio(tmp_path: Path, estado: str, missing: int, rc: int):
+    """L5b-R3: la respuesta a medias del proveedor va en el detalle (corta=) y no toca el estado: el humo juzga por el
+    estado y por missing=, y da lo mismo con ella que sin ella, con el resumen de `ingest` cortado a 500 y todo."""
+    def foto(corta: str) -> dict:
+        f = _foto(estado, ohlcv=estado, missing=missing)
+        f["services"][1]["detail"] += f",{corta}sources=ohlcv_1min@binance:response40m:105/120:m15,rows=105"
+        f["services"].append({"service": "ingest", "status": estado, "updated_at": _ts(20), "lag_seconds": 10.0, "detail": (
+            f"metrics_5m=ok:feed=metrics_5m,coverage=54/4320,missing=3,{corta}sources=y;ohlcv_1m={estado}:" + f["services"][1]["detail"])[:500]})
+        return f
 
-
-def test_el_proveedor_a_medias_no_condena_un_despliegue_con_linea_base(tmp_path: Path):
-    """Era ok (o no existia) antes y degraded despues: por informativo, no cuenta. Control: sin serlo, definitivo."""
-    r = _gate(tmp_path / "a", _con_proveedor_corto(_foto(), True), _base_hueco())
-    assert r.returncode == 0, r.stderr
-    r = _gate(tmp_path / "b", _con_proveedor_corto(_foto(), False), _base_hueco())
-    assert r.returncode == 86 and "proveedor reported 'degraded' after the restart" in r.stderr, r.stderr
-
-
-def test_el_proveedor_a_medias_no_condena_un_despliegue_sin_linea_base(tmp_path: Path):
-    """Con la ingesta arrancando se espera (75), con o sin respuesta corta. Control: sin ser informativo, definitivo."""
-    def arrancando() -> dict:
-        foto = _foto()
-        foto["services"][1]["detail"] = "collector starting; awaiting successful cycle"
-        return foto
-
-    r = _gate(tmp_path / "a", _con_proveedor_corto(arrancando(), True), None)
-    assert r.returncode == 75 and "proveedor" not in r.stderr, r.stderr
-    r = _gate(tmp_path / "b", _con_proveedor_corto(arrancando(), False), None)
-    assert r.returncode == 86 and "proveedor reported 'degraded' after the restart" in r.stderr, r.stderr
+    antes = _base_hueco()
+    antes["services"].append(antes["services"][1] | {"service": "ingest", "detail": "metrics_5m=ok:missing=3;ohlcv_1m=degraded:missing=1"})
+    texto = "|".join(f"funding_rate@binance {a} 18/288 desde 12-17 07:05Z" for a in ("BTC", "ETH", "SOL")) + "|y 12 mas"
+    con, sin = (_gate(tmp_path / d, foto(c), antes) for d, c in (("con", f"corta={texto},"), ("sin", "")))
+    assert (con.returncode, con.stdout, con.stderr) == (sin.returncode, sin.stdout, sin.stderr) and con.returncode == rc, con.stderr
 
 
 def test_caso3_un_missing_que_crece_se_espera(tmp_path: Path):

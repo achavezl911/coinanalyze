@@ -86,16 +86,31 @@ def test_a_healthz():
 CORTA = "funding_rate@binance BTC 18/288 desde 12-17 07:05Z"
 
 
-def con_proveedor(estado: str | None, detalle: str = f"metrics_5m=degraded:{CORTA};ohlcv_1m=ok:respuesta entera") -> dict:
-    """healthz en ok, como lo deja un informativo; ``estado`` None: sin la fila (release anterior o primer arranque)."""
-    fila = [] if estado is None else [{"service": "proveedor", "status": estado, "detail": detalle}]
-    return con(sano(), healthz={"status": "ok", "services": [{"service": "ingest", "status": "ok", "detail": "x"}, *fila],
-                                "informative_services": [{"service": "proveedor"}] if fila else []})
+def ciclo(nombre: str, cortas: str | None = None, **cambios) -> dict:
+    """La fila de un ciclo de la ingesta como la da healthz; ``cortas`` None: vino entera (o es un release anterior)."""
+    corta = f"corta={cortas}," if cortas else ""
+    detalle = f"feed={nombre},source_cutoff=2026-12-18T00:00:00+00:00,coverage=54/4320,missing=4266,{corta}sources=y,rows=1"
+    return {"service": f"ingest:{nombre}", "status": "ok", "detail": detalle, "lag_seconds": 60.0} | cambios
+
+
+ARRANCA = {"status": "degraded", "detail": "collector starting; awaiting successful cycle"}
+ERROR = {"status": "error", "detail": "CoinalyzeError: feed=metrics_5m,corta=falsa 0/288,x=1"}
+
+
+def ingesta(metricas: dict, ohlcv: dict | None = None, estado: str = "ok") -> dict:
+    metricas, ohlcv = ciclo("metrics_5m") | metricas, ciclo("ohlcv_1m") | (ohlcv or {})
+    resumen = {"service": "ingest", "status": estado, "detail": f"metrics_5m={metricas['status']}:{metricas['detail']}", "lag_seconds": 60.0}
+    return con(sano(), healthz={"status": estado, "services": [resumen, metricas, ohlcv]})
+
+
+def con_proveedor(cortas: str | None) -> dict:
+    """healthz en ok con la respuesta corta en el detalle del ciclo de metricas."""
+    return ingesta(ciclo("metrics_5m", cortas))
 
 
 def test_a_proveedor():
     """L5b-R2: una respuesta corta sostenida se avisa con su texto, y healthz no: el dato esta."""
-    mal, bien = con_proveedor("degraded"), con_proveedor("ok", "metrics_5m=ok:respuesta entera;ohlcv_1m=ok:respuesta entera")
+    mal, bien = con_proveedor(CORTA), con_proveedor(None)
     p, _ = juzga([(AHORA, mal), (AHORA + timedelta(minutes=16), mal)])
     assert list(p) == ["proveedor"] and p["proveedor"].endswith(CORTA) and "desde hace 16 min (06:02Z)" in p["proveedor"]
     assert juzga([(AHORA, mal), (AHORA + timedelta(minutes=15), mal)])[0] == {}  # «mas de» 15 min
@@ -109,11 +124,99 @@ def test_a_proveedor():
 
 
 @pytest.mark.parametrize("h", [
-    con_proveedor(None),
-    con_proveedor("degraded", "metrics_5m=ok:respuesta entera;ohlcv_1m=missing:"),  # primer arranque: aun falta un ciclo
-    con_proveedor("degraded", ""), con(sano(), healthz={"status": "ok", "services": None}), sano()])
-def test_a_proveedor_sin_fila_o_sin_respuesta_corta_no_dice_nada(h):
-    assert juzga([(AHORA, h), (AHORA + timedelta(hours=2), h)])[0] == {}
+    con_proveedor(None),  # respuesta entera, o un release anterior, que no dice corta=
+    ingesta({"service": "ingest:liquidations_history", "detail": ciclo("x", CORTA)["detail"]}),
+    ingesta({"detail": None}), ingesta(ERROR), ingesta(ARRANCA, ARRANCA), ingesta({"lag_seconds": 901.0, "detail": ciclo("x", CORTA)["detail"]}),
+    con(sano(), healthz={"status": "ok", "services": [{"service": "proveedor", "status": "degraded",
+                                                       "detail": f"metrics_5m=degraded:{CORTA};ohlcv_1m=ok:respuesta entera"}]}),
+    con(sano(), healthz={"status": "ok", "services": None}), sano()])
+def test_a_proveedor_sin_respuesta_corta_no_dice_nada(h):
+    h = h | {"healthz": h["healthz"] | {"status": "ok"}}
+    assert juzga([(AHORA + timedelta(minutes=m), h) for m in range(0, 125, 5)])[0] == {}
+
+
+def _claves(tramos: list[tuple[int, dict]], hasta: int) -> dict[int, list[str]]:
+    """Pasadas cada 5 min encadenadas; ``tramos``: desde que minuto se ve cada healthz. -> {minuto: claves en pie}."""
+    m, salida = None, {}
+    for t in range(0, hasta + 1, 5):
+        o = next(h for desde, h in reversed(tramos) if t >= desde)
+        ahora = AHORA + timedelta(minutes=t)
+        m = json.loads(json.dumps(vigia.recuerda(ahora, o, m)))  # de una pasada a otra va por estado.json
+        salida[t] = sorted(vigia._ojos(ahora, o, m))
+    return salida
+
+
+def _en_pie(claves: dict[int, list[str]], clave: str = "proveedor") -> list[int]:
+    return [t for t, k in claves.items() if clave in k]
+
+
+def test_a_proveedor_los_dos_ciclos_a_la_vez():
+    """Con tres series cada uno, lo mas largo que escriben (tests/test_l5b_latido_parcial.py), el aviso los trae enteros."""
+    activos = ("BTC", "ETH", "SOL")
+    metricas = "|".join(f"liquidations@binance {a} 100/888 de lo guardado desde 12-17 07:05Z" for a in activos) + "|y 15 mas"
+    ohlcv = "|".join(f"ohlcv_1min@binance {a} 35/40 desde 12-18 05:56Z" for a in activos)
+    h = ingesta(ciclo("metrics_5m", metricas), ciclo("ohlcv_1m", ohlcv))
+    p, _ = juzga([(AHORA, h), (AHORA + timedelta(minutes=16), h)])
+    assert p["proveedor"].endswith(f": {metricas}; {ohlcv}")
+
+
+def test_a_proveedor_entera_en_medio_empieza_la_cuenta_otra_vez():
+    corta, entera = con_proveedor(CORTA), con_proveedor(None)
+    assert _en_pie(_claves([(0, corta), (10, entera), (15, corta)], 40)) == [35, 40]  # desde el 15, no desde el 0
+
+
+@pytest.mark.parametrize("no_se_sabe", [ingesta(ERROR, estado="degraded"), ingesta(ARRANCA, ARRANCA, "degraded"), ingesta(ERROR, ARRANCA, "degraded")])
+def test_a_proveedor_un_error_o_un_arranque_ni_empieza_ni_corta_la_racha(no_se_sabe):
+    corta, entera = con_proveedor(CORTA), con_proveedor(None)
+    # Antes de avisar: la racha sigue, pero no se avisa en una pasada que no la ve.
+    assert _en_pie(_claves([(0, corta), (15, no_se_sabe), (25, corta)], 25)) == [25]
+    # Avisado: se queda en pie, y se cierra con la primera respuesta entera.
+    assert _en_pie(_claves([(0, corta), (25, no_se_sabe), (35, entera)], 60)) == [20, 25, 30]
+    # Y nunca lo abre solo.
+    assert _en_pie(_claves([(0, no_se_sabe)], 60)) == []
+
+
+def test_a_proveedor_un_ciclo_en_error_no_calla_la_corta_del_otro():
+    h = ingesta(ciclo("metrics_5m", CORTA), {**ERROR}, "degraded")
+    assert _en_pie(_claves([(0, h)], 30)) == [20, 25, 30]
+
+
+@pytest.mark.parametrize("para", ["sin_latir", "en_error"])
+def test_a_proveedor_si_la_ingesta_se_para_queda_su_aviso_y_este_se_cierra(para):
+    """La fila se queda con corta= puesta y nadie la reescribe: sin latir en 15 min ya no cuenta, y a los 15 siguientes se
+    cierra. healthz ya esta en pie para entonces, y se queda."""
+    corta = con_proveedor(CORTA)
+    def parada(minutos: int) -> dict:
+        viejo = {"lag_seconds": 60.0 * minutos}
+        return ingesta(ERROR, ERROR, "degraded") if para == "en_error" else ingesta(ciclo("metrics_5m", CORTA) | viejo, viejo, "degraded")
+
+    claves = _claves([(0, corta), *((30 + t, parada(t)) for t in range(5, 125, 5))], 150)
+    assert _en_pie(claves) == list(range(20, (45 if para == "en_error" else 60) + 1, 5))
+    assert _en_pie(claves, "healthz") == list(range(55, 151, 5))
+
+
+def test_a_proveedor_una_fila_de_justo_15_min_aun_cuenta():
+    for segundos, texto in ((900.0, CORTA), (900.1, None)):
+        assert vigia.respuesta_corta(ingesta(ciclo("metrics_5m", CORTA, lag_seconds=segundos))["healthz"]) == texto
+
+
+def test_a_proveedor_vuelta_al_release_anterior_se_cierra():
+    """El de antes escribe el mismo detalle sin corta=."""
+    assert _en_pie(_claves([(0, con_proveedor(CORTA)), (30, con_proveedor(None))], 60)) == [20, 25]
+
+
+def test_el_reloj_hacia_atras_no_retrasa_los_avisos():
+    """El comienzo de una racha que queda en el futuro es ahora: sin eso, el aviso esperaria a que el reloj lo alcanzara."""
+    mal = con_proveedor(CORTA)
+    mal = unidad(mal | {"healthz": mal["healthz"] | {"status": "degraded"}}, "coinalyze-ws", ActiveState="inactive")
+    atras = AHORA - timedelta(hours=3)
+    p, _ = juzga([(AHORA, mal), (atras, mal), (atras + timedelta(minutes=15), mal)])
+    assert set(p) == {"unidad:coinalyze-ws"}
+    p, _ = juzga([(AHORA, mal), (atras, mal), (atras + timedelta(minutes=16), mal)])
+    assert set(p) == {"healthz", "proveedor", "unidad:coinalyze-ws"} and "desde hace 16 min (03:02Z)" in p["proveedor"]
+    # Y si al volver atras no se sabe como vino la respuesta, no queda nada de antes.
+    m = vigia.recuerda(atras, ingesta(ERROR), vigia.recuerda(AHORA, mal, None))
+    assert [m[k] for k in m if k.startswith("proveedor")] == [None] * 3
 
 
 def test_a_api():
@@ -293,7 +396,7 @@ async def test_b1_healthz_degradado_16_min(tmp_path, monkeypatch):
 async def test_b1_proveedor_corto_avisa_una_vez_y_se_cierra(tmp_path, monkeypatch):
     b = Banco(tmp_path, monkeypatch)
     await b.pasada(0)
-    b.healthz = con_proveedor("degraded")["healthz"]
+    b.healthz = con_proveedor(CORTA)["healthz"]
     for t in (5, 10, 15, 20):
         await b.pasada(t)
     assert not b.alertas()
@@ -304,7 +407,7 @@ async def test_b1_proveedor_corto_avisa_una_vez_y_se_cierra(tmp_path, monkeypatc
     p = await b.pasada(33)
     assert "proveedor" in p["notificados"]
     enviados = len(b.enviados)
-    b.healthz = con_proveedor("ok", "metrics_5m=ok:respuesta entera;ohlcv_1m=ok:respuesta entera")["healthz"]
+    b.healthz = con_proveedor(None)["healthz"]
     p = await b.pasada(36)
     assert "proveedor" not in p["notificados"] and len(b.enviados) == enviados + 1
 

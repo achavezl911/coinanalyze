@@ -87,7 +87,9 @@ ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts
 # min: no miraba ni healthz, ni las demas unidades, ni la memoria, ni el resultado de un despliegue. Umbrales (P5: aqui,
 # una vez):
 #   healthz       status distinto de ok MAS de HEALTHZ_MIN min seguidos (el «desde», en estado.json)
-#   proveedor     el latido informativo `proveedor` con una respuesta corta MAS de HEALTHZ_MIN min seguidos (L5b-R2)
+#   proveedor     corta= en el detalle de un ciclo de la ingesta MAS de HEALTHZ_MIN min seguidos (L5b). Un ciclo en error,
+#                 arrancando o sin latir no dice como vino la respuesta: ni empieza la racha ni la corta, pero a los
+#                 HEALTHZ_MIN min sin que ninguno la diga corta se cierra, y lo que queda es healthz
 #   api           sin respuesta HTTP en API_PASADAS pasadas seguidas
 #   unidad:<u>    failed, o inactive INACTIVA_MIN min seguidos: el despliegue para las unidades solo mientras aplica el
 #                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad»
@@ -99,6 +101,7 @@ ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily", "coinalyze-libro",
             "coinalyze-orderflow", "coinalyze-bot", "postgresql@17-main", "nginx")
 HEALTHZ_MIN = 15
+CICLOS_INGESTA = ("ingest:metrics_5m", "ingest:ohlcv_1m")
 API_PASADAS = 2
 INACTIVA_MIN = 10
 REINICIOS_N, REINICIOS_VENTANA = 3, timedelta(hours=1)
@@ -189,14 +192,43 @@ def _muestras(x) -> list:
 
 
 def respuesta_corta(h) -> str | None:
-    """Lo que el latido `proveedor` de healthz dice de una respuesta a medias, o None: sin fila (release anterior), en ok,
-    o degraded sin que ningun componente traiga una (primer arranque: aun falta uno de los dos)."""
+    """Como vino la respuesta del proveedor segun el detalle de los dos ciclos de la ingesta en healthz (app/ingest.py): el
+    texto de corta= si alguno la trae; "" si vino entera o es un release anterior, que no la dice; None si no se sabe: el
+    primer arranque, un ciclo en error (su texto es del proveedor y no se lee) o sin latir en HEALTHZ_MIN min."""
     filas = h.get("services") or [] if isinstance(h, dict) else []
-    fila = next((s for s in filas if isinstance(s, dict) and s.get("service") == "proveedor"), {})
-    if fila.get("status") != "degraded":
-        return None
-    partes = str(fila.get("detail") or "").split(";")
-    return "; ".join(p.split("=degraded:", 1)[1] for p in partes if "=degraded:" in p) or None
+    textos, dicen = [], 0
+    for s in filas:
+        if not isinstance(s, dict) or s.get("service") not in CICLOS_INGESTA:
+            continue
+        detalle, edad = str(s.get("detail") or ""), _numero(s.get("lag_seconds"))
+        calla = edad is not None and edad > HEALTHZ_MIN * 60
+        if calla or s.get("status") == "error" or not detalle.startswith("feed="):
+            continue
+        dicen += 1
+        if ",corta=" in detalle:
+            textos.append(detalle.split(",corta=", 1)[1].split(",", 1)[0])
+    return "; ".join(textos) or ("" if dicen == len(CICLOS_INGESTA) else None)
+
+
+def _desde(ahora: datetime, previo) -> str:
+    """El comienzo de una racha que sigue: el que tenia, o ahora si no lo habia o si el reloj ha ido hacia atras."""
+    t = _hora(previo)
+    return t.isoformat() if t and t <= ahora else ahora.isoformat()
+
+
+def _racha_proveedor(ahora: datetime, h, p: dict) -> dict:
+    """Desde cuando contesta a medias, cuando se vio por ultima vez y que decia (recuerda()). Con healthz sin leer se queda
+    como estaba; sin saber como vino la respuesta, tambien, durante HEALTHZ_MIN min desde la ultima corta."""
+    antes = {k: p.get(k) for k in ("proveedor_desde", "proveedor_visto", "proveedor_texto")}
+    if not isinstance(h, dict):
+        return antes
+    corta, visto = respuesta_corta(h), _hora(antes["proveedor_visto"])
+    if corta:
+        return {"proveedor_desde": _desde(ahora, antes["proveedor_desde"]), "proveedor_visto": ahora.isoformat(),
+                "proveedor_texto": corta}
+    if corta is None and visto and timedelta(0) <= ahora - visto <= timedelta(minutes=HEALTHZ_MIN):
+        return antes
+    return dict.fromkeys(antes)
 
 
 def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
@@ -205,10 +237,9 @@ def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
     p = previa if isinstance(previa, dict) else {}
     m = {"avisado": p["avisado"] if isinstance(p.get("avisado"), dict) else {}}
     h = ojos.get("healthz")
-    m["healthz_desde"] = (None if h.get("status") == "ok" else p.get("healthz_desde") or ahora.isoformat()) \
+    m["healthz_desde"] = (None if h.get("status") == "ok" else _desde(ahora, p.get("healthz_desde"))) \
         if isinstance(h, dict) else p.get("healthz_desde")
-    m["proveedor_desde"] = ((p.get("proveedor_desde") or ahora.isoformat()) if respuesta_corta(h) else None) \
-        if isinstance(h, dict) else p.get("proveedor_desde")
+    m |= _racha_proveedor(ahora, h, p)
     previos = p.get("api_fallos") if isinstance(p.get("api_fallos"), int) else 0
     m["api_fallos"] = {True: 0, False: previos + 1}.get(ojos.get("api"), previos)
     inactiva = dict(p["inactiva_desde"]) if isinstance(p.get("inactiva_desde"), dict) else {}
@@ -217,7 +248,7 @@ def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
         if not isinstance(d, dict):
             continue
         if d.get("ActiveState") == "inactive":
-            inactiva[u] = inactiva.get(u) or ahora.isoformat()
+            inactiva[u] = _desde(ahora, inactiva.get(u))
         else:
             inactiva.pop(u, None)
         n = _entero(d.get("NRestarts"))
@@ -244,10 +275,11 @@ def _ojos(ahora: datetime, o: dict, m: dict) -> dict:
     if isinstance(h, dict) and h.get("status") != "ok" and desde and ahora - desde > timedelta(minutes=HEALTHZ_MIN):
         out["healthz"] = (f"healthz {h.get('status')} desde hace {int((ahora - desde).total_seconds() // 60)} min ({desde:%H:%MZ}):"
                           f" falla {', '.join(fallan_healthz(h)) or 'sin detalle'}")
-    corta, desde = respuesta_corta(h), _hora(m.get("proveedor_desde"))
-    if corta and desde and ahora - desde > timedelta(minutes=HEALTHZ_MIN):
-        out["proveedor"] = (f"el proveedor de datos contesta a medias desde hace {int((ahora - desde).total_seconds() // 60)} min"
-                            f" ({desde:%H:%MZ}): {limpia(corta)[:300]}")
+    desde, visto = _hora(m.get("proveedor_desde")), _hora(m.get("proveedor_visto"))
+    if isinstance(h, dict) and desde and visto and visto - desde > timedelta(minutes=HEALTHZ_MIN):
+        # 400: caben los dos ciclos con tres series cada uno (370). Hasta visto, no hasta ahora: es lo que se ha visto.
+        out["proveedor"] = (f"el proveedor de datos contesta a medias desde hace {int((visto - desde).total_seconds() // 60)} min"
+                            f" ({desde:%H:%MZ}): {limpia(str(m.get('proveedor_texto')))[:400]}")
     if o.get("api") is False and (m.get("api_fallos") or 0) >= API_PASADAS:
         out["api"] = f"la API de 140 no contesta en {m['api_fallos']} pasadas seguidas ({o.get('causa_api')})"
     for u, d in (o.get("unidades") or {}).items():

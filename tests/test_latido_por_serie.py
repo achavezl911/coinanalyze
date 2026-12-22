@@ -21,8 +21,8 @@ from app.data_gaps import CadenceCoverage
 from app.ingest import (
     SerieDelLatido,
     _coverage_heartbeat_detail,
-    _latido_del_proveedor,
     _liquidation_history_observation,
+    _respuestas_cortas,
 )
 
 BTC, ETH, SOL = "BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"
@@ -124,7 +124,9 @@ def test_muda_sobrevive_al_corte_de_500_con_el_detalle_de_produccion():
         feed="metrics_5m", cutoff=T, coverages=coberturas, rejected=0,
         rows={"oi": 936, "oi_bybit": 936, "funding": 0, "predicted": 936, "liquidations": 1388, "long_short": 905},
         extra="liquidations_history=ok")
-    assert estado == "degraded" and len(detalle) == 500
+    # L5b-R3: con una respuesta corta se pierden campos enteros (rows=), no lo que caiga despues del 500.
+    assert estado == "degraded" and 450 < len(detalle) <= 500 and "rows=" not in detalle
+    assert ",corta=funding_rate@binance 0/288|" in detalle and detalle.endswith(",rejected=0,liquidations_history=ok")
     assert f"muda={FUNDING}," in detalle
 
 
@@ -254,8 +256,8 @@ def test_respuesta_con_la_mitad_de_simbolos_degrada_el_latido_de_metricas():
 def test_un_observado_de_288_es_hueco_y_no_silencio():
     estado, detalle = _latido([(OI, _cob(288, 288)), (FUNDING, _cob(288, 1))])
     assert estado == "ok" and "muda=" not in detalle and "missing=287" in detalle
-    # L5b: el 12-18 volvieron de 1 a 18 de 288 durante 7 h y nadie se entero. Ahora lo dice `proveedor`.
-    assert _latido_del_proveedor([SerieDelLatido(FUNDING, _cob(288, 1), "BTC")])[0] == "degraded"
+    # L5b: el 12-18 volvieron de 1 a 18 de 288 durante 7 h y nadie se entero. Ahora lo dice corta=.
+    assert _respuestas_cortas([SerieDelLatido(FUNDING, _cob(288, 1), "BTC")])
 
 
 def test_una_serie_sin_esperados_no_cuenta_como_muda():
