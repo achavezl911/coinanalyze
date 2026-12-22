@@ -5,6 +5,8 @@ Contra Postgres de verdad y con el esquema del repo: se llama a la ruta, no se c
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import random
 import uuid
@@ -24,23 +26,47 @@ MIN = timedelta(minutes=1)
 T = datetime(2026, 12, 10, 12, tzinfo=UTC)
 
 
-@pytest.fixture
-async def conn():
+TABLAS = ("ohlcv", "spot_trades_agg", "open_interest", "liquidations", "data_gap", "pipeline_heartbeat")
+
+
+def _dsn() -> str:
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
-    esquema = f"l34_{uuid.uuid4().hex}"
-    c = await asyncpg.connect(dsn)
-    await c.execute(f'CREATE SCHEMA "{esquema}"')
+    return dsn
+
+
+@pytest.fixture(scope="module")
+def esquema():
+    """El esquema del repo, cargado UNA vez para el fichero; cada prueba vacia las tablas que usa."""
+    dsn, nombre = _dsn(), f"l34_{uuid.uuid4().hex}"
+
+    async def corre(*ordenes):
+        c = await asyncpg.connect(dsn)
+        try:
+            for orden in ordenes:
+                await c.execute(orden)
+        finally:
+            await c.close()
+
+    asyncio.run(corre(
+        f'CREATE SCHEMA "{nombre}"', f'SET search_path TO "{nombre}", public', SCHEMA_SQL,
+        f"INSERT INTO market_assets(base_asset) VALUES('{ACTIVO}') ON CONFLICT DO NOTHING",
+    ))
+    yield nombre
+    asyncio.run(corre(f'DROP SCHEMA IF EXISTS "{nombre}" CASCADE'))
+
+
+@pytest.fixture
+async def conn(esquema):
+    c = await asyncpg.connect(_dsn())
     await c.execute(f'SET search_path TO "{esquema}", public')
     await c.execute("SET TIME ZONE 'UTC'")
-    await c.execute(SCHEMA_SQL)
-    await c.execute("INSERT INTO market_assets(base_asset) VALUES($1) ON CONFLICT DO NOTHING", ACTIVO)
+    for tabla in TABLAS:
+        await c.execute(f"DELETE FROM {tabla}")
     try:
         yield c
     finally:
-        await c.execute("SET search_path TO public")
-        await c.execute(f'DROP SCHEMA IF EXISTS "{esquema}" CASCADE')
         await c.close()
 
 
@@ -62,6 +88,18 @@ async def hueco(conn, feed, exchange, market, symbol, desde, hasta):
         " VALUES($1,'cadence',$2,$3,$4,'1min',$5,$6,interval '1 minute','missing_interval','prueba','prueba')",
         feed, exchange, market, symbol, desde, hasta,
     )
+
+
+@pytest.fixture
+def reloj(monkeypatch):
+    """La hora con la que se juzga la ventana pedida; las rutas no la aceptan como parametro."""
+    original = series.lo_pedido
+
+    def pon(ahora):
+        async def con_hora(*args, **kwargs):
+            return await original(*args, **(kwargs | {"ahora": ahora}))
+        monkeypatch.setattr(series, "lo_pedido", con_hora)
+    return pon
 
 
 # --- Z4-08 · /api/cvd/divergence -------------------------------------------------------------------------------------
@@ -235,3 +273,78 @@ async def test_divergencia_cubo_entero_sin_una_pata(conn) -> None:
 async def test_divergencia_sin_filas(conn) -> None:
     r = await divergencia(conn)
     assert (r["rows"], r["coverage"]) == ([], {"served_window": None, "status": "no_data"})
+
+
+# --- Z4-17 · /api/liquidations ---------------------------------------------------------------------------------------
+# Diez horas cerradas, de 12:00 a 22:00, con una liquidacion por hora salvo en las que diga cada prueba.
+HORA = timedelta(hours=1)
+
+
+async def liquida(conn, horas):
+    await conn.executemany(
+        "INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES($1,$2,'5min',1000,0)"
+        " ON CONFLICT (symbol,interval,ts) DO UPDATE SET long_liq=EXCLUDED.long_liq",
+        [(T + h * HORA, PERP) for h in horas],
+    )
+
+
+async def barrido(conn, desde, hasta, estado="ok"):
+    await conn.execute(
+        "INSERT INTO pipeline_heartbeat(service,status,detail,updated_at)"
+        " VALUES('ingest:liquidations_history',$1,$2,now())"
+        " ON CONFLICT (service) DO UPDATE SET status=EXCLUDED.status, detail=EXCLUDED.detail",
+        estado, json.dumps({"source_start_ts": int(desde.timestamp()), "source_cutoff_ts": int(hasta.timestamp())}),
+    )
+
+
+async def liquidaciones(conn, limit=10):
+    r = await series.liquidation_series(peticion(conn), ACTIVO, "1hour", limit)
+    v = r["coverage"]["served_window"]
+    return r, (r["data_gaps"]["status"], r["data_gaps"]["undeclared_buckets"], v["expected_buckets"],
+               v["observed_buckets"], v["complete"])
+
+
+async def test_liquidaciones_el_cero_certificado_cuenta_en_las_dos_ventanas(conn, reloj) -> None:
+    reloj(T + 10 * HORA)
+    await liquida(conn, [0, 1, 2, 3, 4, 6, 7, 8, 9])
+    await barrido(conn, T, T + 10 * HORA)
+    r, servida = await liquidaciones(conn)
+    assert servida == ("clean", 0, 10, 10, True)
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == 0
+    assert T + 5 * HORA not in [f["bucket"] for f in r["rows"]], "el cero se cuenta; no se inventa una fila"
+
+
+@pytest.mark.parametrize("desde,hasta,estado,falta", [
+    (5, 6, "ok", 0),  # el barrido cubre justo la hora vacia
+    (5 + 1 / 3600, 10, "ok", 1),  # empieza un segundo tarde
+    (0, 6 - 1 / 3600, "ok", 1),  # acaba un segundo antes
+    (0, 3, "ok", 1),  # cubre solo una parte, sin la hora vacia
+    (0, 10, "error", 1),  # el barrido fallo: no certifica nada
+])
+async def test_liquidaciones_borde_del_certificado(conn, reloj, desde, hasta, estado, falta) -> None:
+    reloj(T + 10 * HORA)
+    await liquida(conn, [0, 1, 2, 3, 4, 6, 7, 8, 9])
+    await barrido(conn, T + desde * HORA, T + hasta * HORA, estado)
+    r, servida = await liquidaciones(conn)
+    assert servida == (("undeclared" if falta else "clean"), falta, 10, 10 - falta, not falta)
+    assert r["data_gaps"]["requested_window"]["undeclared_buckets"] == falta, "las dos ventanas dicen lo mismo"
+
+
+async def test_liquidaciones_sin_barrido_o_con_dos_huecos_y_uno_certificado(conn, reloj) -> None:
+    reloj(T + 10 * HORA)
+    await liquida(conn, [9, 0, 7, 1, 4, 3, 6, 0])  # desordenadas y una repetida; faltan 2, 5 y 8
+    assert (await liquidaciones(conn))[1] == ("undeclared", 3, 10, 7, False)
+    await barrido(conn, T + 4 * HORA, T + 10 * HORA)
+    assert (await liquidaciones(conn))[1] == ("undeclared", 1, 10, 9, False)
+    # El barrido siguiente, mas largo, llega tarde: certifica tambien la hora 2.
+    await barrido(conn, T, T + 10 * HORA)
+    assert (await liquidaciones(conn))[1] == ("clean", 0, 10, 10, True)
+
+
+async def test_liquidaciones_con_todas_las_horas_no_depende_del_barrido(conn, reloj) -> None:
+    reloj(T + 10 * HORA)
+    await liquida(conn, range(10))
+    sin = (await liquidaciones(conn))[0]
+    await barrido(conn, T, T + 10 * HORA)
+    con = (await liquidaciones(conn))[0]
+    assert sin == con and con["coverage"]["served_window"]["complete"] is True

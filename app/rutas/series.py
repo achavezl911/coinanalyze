@@ -146,6 +146,48 @@ def minutos_de_las_filas(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def tramo_certificado(barrido: dict[str, Any] | None) -> tuple[datetime, datetime] | None:
+    """[desde, hasta) que el ultimo barrido certifica, solo si acabo ok. Fuera de ahi, sin fila no es cero."""
+    if barrido and barrido.get("estado") == "ok" and barrido.get("desde") and barrido.get("hasta"):
+        return barrido["desde"], barrido["hasta"]
+    return None
+
+
+def cubos_sin_fila(
+    inicio: datetime,
+    cubos: int,
+    paso: timedelta,
+    presentes: set[datetime],
+    declared: list[dict[str, Any]],
+    certificado: tuple[datetime, datetime] | None,
+) -> tuple[int, int, int] | None:
+    """Los cubos de ``[inicio, inicio + cubos x paso)`` que no traen fila: (faltan, sin declarar, ceros).
+
+    Es la MISMA cuenta para la ventana servida y para la pedida (Z4-17): un cubo sin fila que cae entero
+    en lo certificado por el barrido es un cero medido y no falta; los demas faltan, y son «sin declarar»
+    los que no toca ningun hueco declarado. None: la ventana pasa de MAX_BUCKET_SWEEP y no se recorre.
+    """
+    if cubos > MAX_BUCKET_SWEEP:
+        return None
+    ventanas = [
+        (datetime.fromisoformat(item["start"]), datetime.fromisoformat(item["end"]))
+        for item in declared
+    ]
+    faltan = sin_declarar = ceros = 0
+    for n in range(cubos):
+        cubo = inicio + n * paso
+        final = cubo + paso
+        if cubo in presentes:
+            continue
+        if certificado and certificado[0] <= cubo and final <= certificado[1]:
+            ceros += 1
+            continue
+        faltan += 1
+        if not any(a < final and b > cubo for a, b in ventanas):
+            sin_declarar += 1
+    return faltan, sin_declarar, ceros
+
+
 async def lo_pedido(
     conn: asyncpg.Connection,
     starts: list[datetime],
@@ -176,9 +218,7 @@ async def lo_pedido(
     """
     ahora = ahora or datetime.now(UTC)
     paso = max(bucket, CADENCIA_NATIVA.get(feed, bucket))
-    certificado: tuple[datetime, datetime] | None = None
-    if barrido and barrido.get("estado") == "ok" and barrido.get("desde") and barrido.get("hasta"):
-        certificado = (barrido["desde"], barrido["hasta"])
+    certificado = tramo_certificado(barrido)
     finales = [m for m in (starts[-1] + paso if starts else None, certificado and certificado[1]) if m]
     # El cubo en curso acaba en el futuro: lo servido llega, como mucho, hasta ahora.
     as_of = min(max(finales), ahora) if finales else None
@@ -196,26 +236,9 @@ async def lo_pedido(
     declared = await declared_gap_windows(
         conn, feed=feed, exchanges=exchanges, market=market, symbol=symbol, start=inicio, end=fin
     )
-    ventanas = [
-        (datetime.fromisoformat(item["start"]), datetime.fromisoformat(item["end"]))
-        for item in declared
-    ]
     presentes = {align_down(s, paso) for s in starts}
-    undeclared: int | None = 0
-    faltan: int | None = 0
-    if pasos > MAX_BUCKET_SWEEP:
-        undeclared = faltan = None
-    else:
-        for n in range(pasos):
-            cubo = inicio + n * paso
-            final = cubo + paso
-            if cubo in presentes:
-                continue
-            if certificado and certificado[0] <= cubo and final <= certificado[1]:
-                continue
-            faltan += 1
-            if not any(a < final and b > cubo for a, b in ventanas):
-                undeclared += 1
+    cuenta = cubos_sin_fila(inicio, pasos, paso, presentes, declared, certificado)
+    faltan, undeclared, _ = cuenta or (None, None, 0)
     bloque["requested_window"] = {
         "window_start": inicio.isoformat(),
         "window_end": fin.isoformat(),
@@ -304,23 +327,10 @@ async def declared_series_response(
         start=window_start,
         end=window_end,
     )
-    ventanas = [
-        (datetime.fromisoformat(item["start"]), datetime.fromisoformat(item["end"]))
-        for item in declared
-    ]
-    presentes = set(starts)
-    undeclared: int | None = 0
-    if esperados > MAX_BUCKET_SWEEP:
-        undeclared = None
-    else:
-        instante = window_start
-        while instante < window_end:
-            fin = instante + paso
-            if instante not in presentes and not any(
-                inicio < fin and final > instante for inicio, final in ventanas
-            ):
-                undeclared += 1
-            instante = fin
+    cuenta = cubos_sin_fila(
+        window_start, esperados, paso, set(starts), declared, tramo_certificado(barrido)
+    )
+    _, undeclared, ceros = cuenta or (None, None, 0)
     if undeclared:
         # Faltan buckets que NADIE apunto. Es el caso de /api/whale/delta: spot_trades_agg
         # pierde minutos y no hay detector que los escriba en data_gap, asi que "no hay
@@ -341,7 +351,10 @@ async def declared_series_response(
         status = GAP_STATUS_UNDECLARED
     elif atrasada and status == GAP_STATUS_CLEAN:
         status = GAP_STATUS_DECLARED
-    servida = coverage_entry(window_start, window_end, sources=((feed, esperados, len(starts)),))
+    # Un cero certificado es un cubo observado: se midio y no hubo nada.
+    servida = coverage_entry(
+        window_start, window_end, sources=((feed, esperados, len(starts) + ceros),)
+    )
     if atrasada:
         servida["complete"] = False
     return {
