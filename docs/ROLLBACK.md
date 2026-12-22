@@ -53,6 +53,24 @@ release que va a nombrar.** Si el enlace, las unidades, el reinicio, el smoke o 
 rollback no dice éxito: sale con rc 13 y vuelve al release del que salía. El motivo queda en
 `/var/lib/coinalyze/ultimo-despliegue.json`. Si `current` no se movió, no se reinicia nada.
 
+## Volver a un release anterior a L31: parar, esperar 10 s y arrancar
+
+Desde L31 la fila del libro combinado lleva dos horas: `ts`, la del que la escribe, y `oldest_source_ts`, la de su fuente más
+lenta. Un release anterior solo mira `ts`: recién arrancado puede dar por fresco, durante 10 s, un libro con una fuente parada.
+Un release es anterior a L31 si `grep -c oldest_source_ts /opt/coinalyze/releases/<sha>/sql/schema.sql` da 0. Para volver a
+uno de esos, como root en 140:
+
+```bash
+systemctl stop coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily
+sleep 10
+/usr/local/sbin/deploy-coinalyze rollback     # las arranca ya en el release anterior
+```
+
+- Con la API parada no hay línea base: el smoke juzga sin ella, y lo que ya estuviera mal antes cuenta como fallo.
+- Solo esas cinco. Una unidad que el release anterior no tenga la para el rollback, que antes anota si corría: parada a mano,
+  constaría como parada y no volvería a arrancar con el despliegue que la traiga.
+- El wrapper no hace esta espera, tampoco cuando vuelve solo tras un despliegue fallido.
+
 ## Las unidades systemd
 
 Un rollback deja también las unidades del release anterior, aunque entre medias haya fallado otro candidato:
@@ -62,11 +80,17 @@ Un rollback deja también las unidades del release anterior, aunque entre medias
   hay y falla con rc 18.
 - Ese juego de `.prev` es el del **último deploy confirmado**. Mientras se prueba otro candidato espera
   en `<unidad>.prev-confirmada`, y si el candidato falla vuelve entero a `.prev`.
-- Una unidad que el release anterior **no tenía** no se borra: se deshabilita y sale de systemd. Tras un
-  rollback manual queda en `<unidad>.prev`; tras un candidato fallido, en `<unidad>.retirada`. El log lo dice.
-  El rollback **no la para** si estaba corriendo: avisa, y se para a mano con `systemctl stop <unidad>`.
-- El rollback del rollback la vuelve a poner, y a habilitar si lo estaba. Un deploy posterior que la traiga la
-  instala **sin** habilitarla, y lo dice.
+- Una unidad que el release anterior **no tenía** no se borra: se para, se deshabilita y sale de systemd. Tras un
+  rollback manual queda en `<unidad>.prev`; tras un candidato fallido, en `<unidad>.retirada`. El log lo dice. Si no se deja
+  parar, el rollback sigue y lo dice el `motivo` de `ultimo-despliegue.json`. Una que tapaba a otra del sistema operativo con
+  el mismo nombre no se para ni se deshabilita: el log avisa de que sigue corriendo.
+- Antes de retirarla se anota si estaba habilitada y si corría, en `/var/lib/coinalyze/unidades-retiradas.txt`. Si systemd no
+  contesta a eso, no se retira nada y el rollback sale con rc 13.
+- **Cuando vuelve, vuelve como estaba**: habilitada si lo estaba y en marcha si corría, la traiga otro rollback o un deploy,
+  también si entre medias hubo deploys que no la traían. Arranca con `current` ya en su release y antes del smoke, y el log lo
+  dice: `vuelve como estaba al retirarla un rollback: habilitada y en marcha`. Si no se puede habilitar o arrancar, el deploy
+  falla con rc 18 y se deshace; el estado anotado sigue ahí para el siguiente.
+- Una unidad que ningún release tenía antes se instala sin habilitar ni arrancar.
 - Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
 
 ## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
@@ -76,6 +100,10 @@ siguiente orden, `deploy` o `rollback`, lo encuentra y **primero** termina lo qu
 `deployment.json` ya nombraba al candidato, lo da por bueno; si no, vuelve al release anterior (enlace,
 unidades y servicios) y lo anota como `revertido`. Después hace lo que se le pidió. Un `rollback` va
 adonde decía `previous_commit` al lanzarlo.
+
+Si algo que hace falta saber no se puede leer (qué unidades cambiaron, si la copia previa llegó a anotarse, si el candidato
+llegó a confirmarse), no se borra ni se mueve nada por suposición: el desenlace es `critico` con el motivo, y la siguiente
+orden lo reintenta. También es `critico`, y no `revertido`, una vuelta en la que alguna unidad no arrancó aunque el smoke pase.
 
 Si `current` no se deja devolver, enlace y unidades se quedan en el candidato, `deployment.json` lo nombra (es lo
 que corre) y el desenlace es `critico`. La siguiente orden lo reintenta; si sigue sin poder, sale con rc 11 sin
@@ -161,7 +189,8 @@ Esto **declara** la retención, no la propone ni la cambia: sale de `scripts/bac
 Casi todo lo de arriba —el `pg_dump` previo, el intercambio de `previous_commit`, el smoke test,
 `KEEP_RELEASES`, `prune_releases`— vive en **`/usr/local/sbin/deploy-coinalyze`**, en 140. Su
 fuente está en este repositorio, `deploy/140/deploy-coinalyze`, con revisión, CI e historia; lo que
-corre es la copia instalada, y que sea la misma lo mira el check K100. Lo mismo vale para el
+corre es la copia instalada. Un deploy **no** la reinstala: hasta que se reinstala a mano sigue mandando la de antes, y
+K100 está en ROJO mientras las dos difieren (ver el orden en [DEPLOYMENT.md](DEPLOYMENT.md)). Lo mismo vale para el
 drop-in `coinalyze-backup.service.d/10-current.conf` (`deploy/140/`), que hace que el servicio
 diario ejecute el `backup.sh` del release en vez de una copia congelada del árbol legacy.
 
