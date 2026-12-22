@@ -89,9 +89,9 @@ LEE:
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -154,7 +154,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
 | **panel** | `static/js/07-decision-y-ciclos.js:240`, `static/js/10-contexto-y-estructura.js:714` | — |
-| **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:153`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
+| **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
 

@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`vela_de_cierre`](#vela-de-cierre) | 96 | 0 | **0** | 54 ↑ | **0** |
 | [`_store_baseline`](#-store-baseline) | 999 | 0 | **15** | 53 ↑ | **15** |
 | [`refresh_baselines`](#refresh-baselines) | 985 | 0 | **0** | 53 ↑ | **0** |
-| [`cycle`](#cycle) | 1071 | 0 | **0** | 50 ↑ | **0** |
+| [`cycle`](#cycle) | 1074 | 0 | **0** | 50 ↑ | **0** |
 | [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 666 | 0 | **3** | 50 ↑ | **3** |
 | [`persist_verdicts`](#persist-verdicts) | 498 | 0 | **3** | 50 ↑ | **3** |
 | [`retencion_senales`](#retencion-senales) | 846 | 0 | **0** | 50 ↑ | **0** |
@@ -1509,7 +1509,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cycle
 
-`app/daily_agg.py:1071` · clave completa `app.daily_agg.cycle`
+`app/daily_agg.py:1074` · clave completa `app.daily_agg.cycle`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 

@@ -23,7 +23,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:273` (cuerpo hasta
 | `available` | literal en app/interpretation.py:1042 |
 | `current_price` | literal en app/interpretation.py:1043 |
 | `decision` | literal en app/interpretation.py:1044 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1431 |
 | `live_pressure` | literal en app/interpretation.py:1048 |
 | `long_case` | literal en app/interpretation.py:1065 |
 | `method` | literal en app/interpretation.py:1079 |
@@ -31,7 +31,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:273` (cuerpo hasta
 | `nearest_support` | literal en app/interpretation.py:1046 |
 | `reason` | literal en app/interpretation.py:930 |
 | `short_case` | literal en app/interpretation.py:1072 |
-| `symbol` | literal en app/scalp_logic.py:1426 |
+| `symbol` | literal en app/scalp_logic.py:1430 |
 | `warning` | literal en app/interpretation.py:1101 |
 | `warnings` | literal en app/interpretation.py:1092 |
 
@@ -51,9 +51,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
@@ -69,22 +69,24 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1312`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (8)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:823`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1234`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 
@@ -147,6 +149,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.interpretation._barrier_candidates` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |

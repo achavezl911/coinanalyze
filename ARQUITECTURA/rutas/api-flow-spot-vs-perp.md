@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:258` (cuerpo hasta la 282) · decorador en la linea 257.
+Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:259` (cuerpo hasta la 283) · decorador en la linea 258.
 
 ## Parametros de entrada
 
@@ -27,7 +27,7 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:258` (cuerpo hasta la 282)
 | `buckets_with_both_legs` | literal en app/scalp_logic.py:6159 |
 | `coverage_pct` | literal en app/scalp_logic.py:6160 |
 | `interval` | literal en app/scalp_logic.py:6156 |
-| `reason` | literal en app/scalp_logic.py:6090 |
+| `reason` | literal en app/scalp_logic.py:6089 |
 | `rows` | literal en app/scalp_logic.py:6163 |
 | `spot_symbol` | literal en app/scalp_logic.py:6154 |
 | `state_counts` | literal en app/scalp_logic.py:6162 |
@@ -46,13 +46,13 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -61,12 +61,14 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:382`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:349`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6069`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:6068`
 
-<details><summary>Alcanzables de forma indirecta (2)</summary>
+<details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4804`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4803`
 
 </details>
 
@@ -90,7 +92,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | 422 | — | `app/rutas/comun.py:374` | una funcion de su cierre |
 | 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:376` | una funcion de su cierre |
 | 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:378` | una funcion de su cierre |
-| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:273` | el propio handler |
+| 422 | interval debe ser 4hour o daily: son los que Coinalyze sirve con historia | `app/rutas/contexto.py:274` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -138,6 +140,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

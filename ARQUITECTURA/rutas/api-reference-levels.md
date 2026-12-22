@@ -19,28 +19,28 @@ Handler `reference_levels_endpoint` · `app/rutas/estructura.py:411` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `current_day` | literal en app/scalp_logic.py:3588 |
-| `current_day.duracion_min` | literal en app/scalp_logic.py:3590 |
-| `current_day.en_curso` | literal en app/scalp_logic.py:3590 |
-| `current_day.high` | literal en app/scalp_logic.py:3588 |
-| `current_day.low` | literal en app/scalp_logic.py:3588 |
-| `current_day.open` | literal en app/scalp_logic.py:3588 |
-| `current_day.velas` | literal en app/scalp_logic.py:3589 |
-| `current_day.velas_posibles` | literal en app/scalp_logic.py:3589 |
-| `note` | literal en app/scalp_logic.py:3602 |
-| `opens` | literal en app/scalp_logic.py:3591 |
-| `opens.daily` | literal en app/scalp_logic.py:3592 |
-| `opens.monthly` | literal en app/scalp_logic.py:3594 |
-| `opens.weekly` | literal en app/scalp_logic.py:3593 |
-| `previous_day` | literal en app/scalp_logic.py:3586 |
-| `previous_day.close` | literal en app/scalp_logic.py:3586 |
-| `previous_day.en_curso` | literal en app/scalp_logic.py:3587 |
-| `previous_day.high` | literal en app/scalp_logic.py:3586 |
-| `previous_day.low` | literal en app/scalp_logic.py:3586 |
-| `previous_day.velas` | literal en app/scalp_logic.py:3587 |
-| `previous_day.velas_posibles` | literal en app/scalp_logic.py:3587 |
-| `sessions_today_utc` | literal en app/scalp_logic.py:3596 |
-| `symbol` | literal en app/scalp_logic.py:3585 |
+| `current_day` | literal en app/scalp_logic.py:3587 |
+| `current_day.duracion_min` | literal en app/scalp_logic.py:3589 |
+| `current_day.en_curso` | literal en app/scalp_logic.py:3589 |
+| `current_day.high` | literal en app/scalp_logic.py:3587 |
+| `current_day.low` | literal en app/scalp_logic.py:3587 |
+| `current_day.open` | literal en app/scalp_logic.py:3587 |
+| `current_day.velas` | literal en app/scalp_logic.py:3588 |
+| `current_day.velas_posibles` | literal en app/scalp_logic.py:3588 |
+| `note` | literal en app/scalp_logic.py:3601 |
+| `opens` | literal en app/scalp_logic.py:3590 |
+| `opens.daily` | literal en app/scalp_logic.py:3591 |
+| `opens.monthly` | literal en app/scalp_logic.py:3593 |
+| `opens.weekly` | literal en app/scalp_logic.py:3592 |
+| `previous_day` | literal en app/scalp_logic.py:3585 |
+| `previous_day.close` | literal en app/scalp_logic.py:3585 |
+| `previous_day.en_curso` | literal en app/scalp_logic.py:3586 |
+| `previous_day.high` | literal en app/scalp_logic.py:3585 |
+| `previous_day.low` | literal en app/scalp_logic.py:3585 |
+| `previous_day.velas` | literal en app/scalp_logic.py:3586 |
+| `previous_day.velas_posibles` | literal en app/scalp_logic.py:3586 |
+| `sessions_today_utc` | literal en app/scalp_logic.py:3595 |
+| `symbol` | literal en app/scalp_logic.py:3584 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -52,9 +52,9 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
@@ -64,11 +64,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3517`
+- `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3516`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

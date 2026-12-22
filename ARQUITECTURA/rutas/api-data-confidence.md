@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `data_confidence` · `app/rutas/contexto.py:360` (cuerpo hasta la 364) · decorador en la linea 359.
+Handler `data_confidence` · `app/rutas/contexto.py:361` (cuerpo hasta la 365) · decorador en la linea 360.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `data_confidence` · `app/rutas/contexto.py:360` (cuerpo hasta la 364) �
 
 | campo | de donde sale |
 |---|---|
-| `rows` | literal en app/rutas/contexto.py:364 |
+| `rows` | literal en app/rutas/contexto.py:365 |
 | `rows.collectors_stale` | asignado en app/ai_context.py:609 |
 | `rows.flow_8h_complete` | asignado en app/ai_context.py:586 |
 | `rows.quality_score` | asignado en app/ai_context.py:621 |
@@ -71,7 +71,7 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

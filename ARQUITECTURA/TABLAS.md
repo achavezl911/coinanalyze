@@ -567,7 +567,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1052`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1055`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -615,9 +615,9 @@ La escriben:
 La escriben:
 
 - `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:103`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:119`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:120`
 - `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
 

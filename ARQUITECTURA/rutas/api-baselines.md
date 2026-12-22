@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:240` (cuerpo hasta la 254) · decorador en la linea 239.
+Handler `metric_baselines` · `app/rutas/contexto.py:241` (cuerpo hasta la 255) · decorador en la linea 240.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:240` (cuerpo hasta la 254) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:248 |
-| `metric` | literal en app/rutas/contexto.py:247 |
-| `note` | literal en app/rutas/contexto.py:249 |
-| `symbol` | literal en app/rutas/contexto.py:246 |
-| `windows` | literal en app/rutas/contexto.py:253 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:249 |
+| `metric` | literal en app/rutas/contexto.py:248 |
+| `note` | literal en app/rutas/contexto.py:250 |
+| `symbol` | literal en app/rutas/contexto.py:247 |
+| `windows` | literal en app/rutas/contexto.py:254 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1055`
 
 ## Funciones que la componen
 
@@ -45,11 +45,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
 
 </details>
 

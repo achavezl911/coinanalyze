@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `funding_context_endpoint` · `app/rutas/contexto.py:286` (cuerpo hasta la 289) · decorador en la linea 285.
+Handler `funding_context_endpoint` · `app/rutas/contexto.py:287` (cuerpo hasta la 290) · decorador en la linea 286.
 
 ## Parametros de entrada
 
@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:286` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3768 |
-| `coverage` | literal en app/scalp_logic.py:3770 |
-| `current_pct` | literal en app/scalp_logic.py:3763 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3765 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3769 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3771 |
-| `note` | literal en app/scalp_logic.py:3779 |
-| `predicted_pct` | literal en app/scalp_logic.py:3764 |
-| `regime` | literal en app/scalp_logic.py:3772 |
-| `symbol` | literal en app/scalp_logic.py:3762 |
+| `annualized_pct` | literal en app/scalp_logic.py:3767 |
+| `coverage` | literal en app/scalp_logic.py:3769 |
+| `current_pct` | literal en app/scalp_logic.py:3762 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3764 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3768 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3770 |
+| `note` | literal en app/scalp_logic.py:3778 |
+| `predicted_pct` | literal en app/scalp_logic.py:3763 |
+| `regime` | literal en app/scalp_logic.py:3771 |
+| `symbol` | literal en app/scalp_logic.py:3761 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3710`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3709`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -62,7 +62,7 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
 
 </details>
 

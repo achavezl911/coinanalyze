@@ -29,16 +29,16 @@ Handler `scalp_execution_cost` · `app/rutas/scalp.py:80` (cuerpo hasta la 139) 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5621 |
+| `as_of` | literal en app/scalp_logic.py:5620 |
 | `assessment` | asignado en app/rutas/scalp.py:125 |
-| `note` | literal en app/scalp_logic.py:5623 |
+| `note` | literal en app/scalp_logic.py:5622 |
 | `profiles` | asignado en app/rutas/scalp.py:138 |
-| `sizes_usd` | literal en app/scalp_logic.py:5620 |
-| `stale_after_seconds` | literal en app/scalp_logic.py:5622 |
-| `status` | literal en app/scalp_logic.py:5625 |
-| `symbol` | literal en app/scalp_logic.py:5618 |
-| `unit` | literal en app/scalp_logic.py:5619 |
-| `venues` | literal en app/scalp_logic.py:5624 |
+| `sizes_usd` | literal en app/scalp_logic.py:5619 |
+| `stale_after_seconds` | literal en app/scalp_logic.py:5621 |
+| `status` | literal en app/scalp_logic.py:5624 |
+| `symbol` | literal en app/scalp_logic.py:5617 |
+| `unit` | literal en app/scalp_logic.py:5618 |
+| `venues` | literal en app/scalp_logic.py:5623 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,12 +59,12 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1055`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -92,37 +92,37 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.scalp._slippage_para` — `app/rutas/scalp.py:166`
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:154`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:626`
-- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5424`
-- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5567`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:926`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:627`
+- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5423`
+- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5566`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:323`
 
 <details><summary>Alcanzables de forma indirecta (26)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:142`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
-- `app.scalp_logic._banda` — `app/scalp_logic.py:5415`
-- `app.scalp_logic._bps` — `app/scalp_logic.py:5341`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:588`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:564`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:81`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
-- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5348`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
-- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5263`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:542`
+- `app.scalp_logic._banda` — `app/scalp_logic.py:5414`
+- `app.scalp_logic._bps` — `app/scalp_logic.py:5340`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:108`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:589`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:565`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:501`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:513`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:557`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:82`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:148`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:229`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:191`
+- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5347`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:172`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:290`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:315`
+- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5262`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
