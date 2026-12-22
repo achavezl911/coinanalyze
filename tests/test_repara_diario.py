@@ -233,6 +233,15 @@ async def test_escribe_guarda_lo_que_habia_y_la_segunda_vez_no_cambia_nada(c, ca
     assert await foto(c) == despues
 
 
+async def test_cada_linea_se_guarda_con_su_fuente(c) -> None:
+    lineas = [(*x[:5], f"fuente {i}") for i, x in enumerate(await _planta(c))]
+    assert await _repara(c, lineas) == 0
+    guardadas = await c.fetch("SELECT tabla, clave, columna, valor_viejo, valor_nuevo, fuente FROM reparacion_diaria")
+    assert {tuple(r) for r in guardadas} == {
+        (t, k, col, None if v == "\\N" else rd.texto(rd.valor(col, v)), rd.texto(rd.valor(col, n)), f) for t, k, col, v, n, f in lineas}
+    assert len({r["fuente"] for r in guardadas}) == len(lineas)
+
+
 async def test_una_a_medias_escribe_solo_lo_que_falta(c, capsys) -> None:
     lineas = await _planta(c)
     assert await _repara(c, lineas[:5]) == 0
@@ -301,6 +310,18 @@ async def test_deshace_devuelve_las_filas_como_estaban_y_dos_veces_no_hace_nada(
     assert await foto(c) == deshecho and "devueltas: 0 cifras; ya_deshechas=19" in capsys.readouterr().out
     # y el mismo fichero vuelve a servir, en otro lote
     assert await _repara(c, lineas) == 0 and "lote=2" in capsys.readouterr().out
+
+
+async def test_deshace_marca_tambien_lo_que_ya_valia_lo_viejo(c, capsys) -> None:
+    lineas = await _planta(c)
+    await _repara(c, lineas)
+    await c.execute("UPDATE open_interest_daily SET oi_open=100.0 WHERE symbol=$1", BTC)  # alguien ya la devolvio a mano
+    capsys.readouterr()
+    assert await rd.deshace(c, 1, escribe=True) == 0
+    assert f"devueltas: {len(lineas) - 1} cifras; ya_deshechas=0 ya_valian_lo_viejo=1 no_vuelven=0" in capsys.readouterr().out
+    assert await c.fetchval("SELECT count(*) FROM reparacion_diaria WHERE deshecha_en IS NULL") == 0
+    assert await rd.deshace(c, 1, escribe=False) == 0
+    assert f"ya_deshechas={len(lineas)} ya_valian_lo_viejo=0" in capsys.readouterr().out
 
 
 async def test_deshace_no_pisa_lo_que_cambio_despues(c, capsys) -> None:
