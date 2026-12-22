@@ -48578,7 +48578,7 @@
             "tests/test_bot_avliq.py:144",
             "tests/test_bot_avliq.py:259",
             "tests/test_bot_avliq.py:284",
-            "tests/test_duenos_tabla_2_r1.py:45"
+            "tests/test_duenos_tabla_2_r1.py:46"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2.py:260",
@@ -50546,6 +50546,7 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
+            "tests/test_duenos_tabla_2_r1.py:47",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:304",
@@ -50554,6 +50555,7 @@
           ],
           "menciones": [
             "tests/js/tasa_base_lectura.test.js:19",
+            "tests/test_duenos_tabla_2_r1.py:45",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_l8_estado_dashboard.py:1"
           ]
@@ -50561,8 +50563,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 31,
-        "n_menciones": 17,
+        "n_llamadas": 32,
+        "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
       },
