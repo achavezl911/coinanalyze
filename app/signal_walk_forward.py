@@ -31,11 +31,15 @@ from app.signal_execution import (
     EXECUTION_EXCHANGES,
     EXECUTION_SIZES_USD,
     EXECUTION_SNAPSHOT_VERSION,
+    NO_SAME_MARKET_CLOSE,
+    ROUND_TRIP_MARKET_MODEL,
     SAMPLING_MODES,
     UTC_NONOVERLAP,
+    cross_market_difference_bps,
 )
 from app.signal_outcomes import (
     OUTCOME_HORIZONS_MINUTES,
+    OUTCOME_PRICE_EXCHANGE,
     OUTCOME_SETTLEMENT_LAG,
     OUTCOME_VERSION,
     outcome_window,
@@ -857,6 +861,7 @@ EXECUTION_GENERALIZATION_LABELS = (
     "non_positive_after_market_cost_both",
     "not_ready",
     "insufficient_execution_sample",
+    "no_same_market_close",
     "integrity_blocked",
 )
 
@@ -2308,15 +2313,11 @@ def _execution_measure(
 
     entry_fill = leg.get("avg_price")
     entry_cost = leg.get("market_cost_bps_vs_mid")
-    reference_price = row.get("reference_price")
     end_price = row.get("end_price")
 
     try:
         entry_fill = None if entry_fill is None else float(entry_fill)
         entry_cost = None if entry_cost is None else float(entry_cost)
-        reference_price = (
-            None if reference_price is None else float(reference_price)
-        )
         end_price = None if end_price is None else float(end_price)
     except (TypeError, ValueError, OverflowError):
         return result
@@ -2333,16 +2334,11 @@ def _execution_measure(
 
     result["entry_market_cost_bps"] = entry_cost
     result["cost_evaluable"] = True
-
-    if reference_price is not None and reference_price > 0:
-        if row["direction"] == "long":
-            result["entry_implementation_shortfall_bps"] = (
-                entry_fill / reference_price - 1.0
-            ) * 10_000.0
-        else:
-            result["entry_implementation_shortfall_bps"] = (
-                reference_price - entry_fill
-            ) / reference_price * 10_000.0
+    # Z3-18: la referencia es el punto medio congelado del mismo libro. reference_price no vale: es el ultimo
+    # cruce de cualquiera de los dos mercados (futures_realtime_combined) y la fila no dice de cual.
+    result["entry_implementation_shortfall_bps"] = entry_cost
+    if snapshot.get("exchange") != OUTCOME_PRICE_EXCHANGE:
+        return result  # Sin cierre del mismo mercado no hay neto: end_price es de otro.
 
     if row["direction"] == "long":
         result["entry_only_market_net_bps"] = (
@@ -2383,6 +2379,7 @@ def _execution_bucket_summary(
             "gross_expectancy_bps": None,
             "entry_market_cost_mean_bps": None,
             "entry_implementation_shortfall_mean_bps": None,
+            "cross_market_difference_mean_bps": None,
             "entry_only_market_net_expectancy_bps": None,
             "symmetric_market_net_expectancy_bps": None,
             "symmetric_market_net_std_error_bps": None,
@@ -2427,6 +2424,11 @@ def _execution_bucket_summary(
         "entry_implementation_shortfall_mean_bps": (
             statistics.fmean(bucket["entry_implementation_shortfall_bps"])
             if bucket["entry_implementation_shortfall_bps"]
+            else None
+        ),
+        "cross_market_difference_mean_bps": (
+            statistics.fmean(bucket["cross_market_difference_bps"])
+            if bucket["cross_market_difference_bps"]
             else None
         ),
         "entry_only_market_net_expectancy_bps": (
@@ -2507,13 +2509,9 @@ def _build_execution_views(
             snapshot_by_exchange = snapshots.get(row["observation_id"], {})
             for exchange in options.exchanges:
                 snapshot = snapshot_by_exchange.get(exchange)
+                difference = cross_market_difference_bps(snapshot_by_exchange, exchange)
                 for size_usd in options.sizes_usd:
-                    key = (
-                        row["symbol"],
-                        exchange,
-                        size_usd,
-                        row["horizon_minutes"],
-                    )
+                    key = (row["symbol"], exchange, size_usd, row["horizon_minutes"])
                     bucket = groups.setdefault(
                         key,
                         {
@@ -2524,6 +2522,7 @@ def _build_execution_views(
                             "gross_bps": [],
                             "entry_market_cost_bps": [],
                             "entry_implementation_shortfall_bps": [],
+                            "cross_market_difference_bps": [],
                             "entry_only_market_net_bps": [],
                             "symmetric_market_net_bps": [],
                             "modeled_net_after_fees_bps": [],
@@ -2553,7 +2552,8 @@ def _build_execution_views(
                         bucket["insufficient_depth_n"] += 1
                     if not measure["cost_evaluable"]:
                         continue
-
+                    if difference is not None:
+                        bucket["cross_market_difference_bps"].append(difference)
                     for field in (
                         "entry_market_cost_bps",
                         "entry_implementation_shortfall_bps",
@@ -2578,14 +2578,8 @@ def _build_execution_views(
     result: list[dict[str, Any]] = []
     for key in keys:
         symbol, exchange, size_usd, horizon = key
-        discovery_stats = _execution_bucket_summary(
-            discovery_groups.get(key),
-            min_group_n=options.min_group_n,
-        )
-        test_stats = _execution_bucket_summary(
-            test_groups.get(key),
-            min_group_n=options.min_group_n,
-        )
+        discovery_stats = _execution_bucket_summary(discovery_groups.get(key), min_group_n=options.min_group_n)
+        test_stats = _execution_bucket_summary(test_groups.get(key), min_group_n=options.min_group_n)
         label, positive_gate = _classify_execution_generalization(
             discovery=discovery_stats,
             test=test_stats,
@@ -2601,6 +2595,11 @@ def _build_execution_views(
             discovery_net,
             discovery_stats["symmetric_market_net_std_error_bps"],
         )
+        if exchange != OUTCOME_PRICE_EXCHANGE:
+            # Z3-18: su neto no existe. No es que falte muestra: sin su cierre no puede haberla.
+            base_inconclusive_reason = NO_SAME_MARKET_CLOSE
+            if label == "insufficient_execution_sample":
+                label = "no_same_market_close"
         if discovery_net is not None and test_net is not None:
             net_diff = test_net - discovery_net
             if base_inconclusive_reason is None and discovery_net != 0:
@@ -2694,7 +2693,8 @@ async def _evaluate_fold(
     all_discovery_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(discovery_grid)})
     all_test_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(test_grid)})
     discovery_snapshots = await _fetch_execution_snapshots(
-        conn, all_discovery_ids,
+        conn,
+        all_discovery_ids,
         execution_snapshot_version=options.execution_snapshot_version,
     )
     test_snapshots = await _fetch_execution_snapshots(
@@ -3374,7 +3374,7 @@ async def evaluate_walk_forward(
         "execution_contract": {
             "source": "signal_execution_snapshot (PR10 immutable)",
             "reads_current_orderbook_depth": False,
-            "round_trip_market_model": "symmetric_entry_book_v1",
+            "round_trip_market_model": ROUND_TRIP_MARKET_MODEL,
             "funding_modeled": False,
             "min_execution_coverage_pct": None,
         },

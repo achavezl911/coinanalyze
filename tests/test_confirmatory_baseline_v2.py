@@ -103,7 +103,7 @@ def world(monkeypatch):
             mid = by_id[obs_id]["reference_price"]
             curve = {str(int(SIZE)): {"buy": {"avg_price": mid, **side},
                                       "sell": {"avg_price": mid, **side}}}
-            out[obs_id] = {EXCHANGE: {"status": "valid", "cost_curve": curve}}
+            out[obs_id] = {EXCHANGE: {"exchange": EXCHANGE, "status": "valid", "cost_curve": curve}}
         return out
 
     monkeypatch.setattr(wf, "_fetch_period_grid_v2", grid)

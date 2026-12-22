@@ -15,7 +15,11 @@ from app.scalp_logic import (
     as_float,
     walk_book,
 )
-from app.signal_outcomes import OUTCOME_HORIZONS_MINUTES, OUTCOME_VERSION
+from app.signal_outcomes import (
+    OUTCOME_HORIZONS_MINUTES,
+    OUTCOME_PRICE_EXCHANGE,
+    OUTCOME_VERSION,
+)
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
 DENSE_PERIODIC = "dense_periodic"
@@ -23,8 +27,12 @@ UTC_NONOVERLAP = "utc_nonoverlap"
 SAMPLING_MODES = (DENSE_PERIODIC, UTC_NONOVERLAP)
 
 EXECUTION_SNAPSHOT_VERSION = 1
-EXECUTION_COST_REPORT_VERSION = 1
-EXECUTION_COST_MODEL_VERSION = 1
+# Z3-18: 2 = entrada, salida y referencia del mismo mercado. Un informe con 1 cruzaba la entrada de Bybit con el
+# cierre de Binance: sus netos de Bybit no se comparan con los de la version 2 (que no los da).
+EXECUTION_COST_REPORT_VERSION = 2
+EXECUTION_COST_MODEL_VERSION = 2
+ROUND_TRIP_MARKET_MODEL = "symmetric_entry_book_same_market_v2"
+NO_SAME_MARKET_CLOSE = "sin cierre del mismo mercado"
 
 EXECUTION_EXCHANGES = ("binance", "bybit")
 EXECUTION_SIZES_USD = (1_000.0, 10_000.0, 50_000.0, 100_000.0)
@@ -405,6 +413,25 @@ def execution_snapshot_record(
         "reason": None,
         "cost_curve": curve,
     }
+
+
+def cross_market_difference_bps(
+    snapshots: dict[str, dict[str, Any]], exchange: str
+) -> float | None:
+    """Z3-18: punto medio de `exchange` contra el del mercado del que se guarda el cierre, en los dos libros
+    congelados con la misma observacion. No es un resultado y no entra en ninguno. None si es ese mismo mercado
+    o si falta uno de los dos libros."""
+
+    if exchange == OUTCOME_PRICE_EXCHANGE:
+        return None
+    mids: list[float] = []
+    for venue in (exchange, OUTCOME_PRICE_EXCHANGE):
+        snapshot = snapshots.get(venue)
+        mid = as_float(snapshot.get("mid_px")) if snapshot and snapshot.get("status") == "valid" else None
+        if mid is None or mid <= 0:
+            return None
+        mids.append(mid)
+    return (mids[0] / mids[1] - 1.0) * 10_000.0
 
 
 async def load_signal_execution_inputs(
@@ -877,7 +904,7 @@ def _execution_outcome_query(mode: str) -> str:
             c.reference_price,
             out.horizon_minutes,
             out.status AS outcome_status,
-            out.end_price,
+            CASE WHEN s.exchange=$13 THEN out.end_price END AS end_price,
             out.directional_return_pct,
             out.mfe_pct,
             out.mae_pct,
@@ -885,7 +912,8 @@ def _execution_outcome_query(mode: str) -> str:
             s.status AS snapshot_status,
             s.book_age_seconds,
             s.spread_bps,
-            s.cost_curve
+            s.cost_curve,
+            close_market.cost_curve AS close_market_curve
           FROM execution_cohort AS c
           JOIN signal_outcome AS out
             ON out.observation_id=c.observation_id
@@ -895,6 +923,10 @@ def _execution_outcome_query(mode: str) -> str:
           JOIN signal_execution_snapshot AS s
             ON s.observation_id=c.observation_id
            AND s.snapshot_version=$7
+          LEFT JOIN signal_execution_snapshot AS close_market
+            ON close_market.observation_id=c.observation_id
+           AND close_market.snapshot_version=$7
+           AND close_market.exchange=$13
           WHERE c.actionable
             AND c.direction IN ('long','short')
         ),
@@ -956,6 +988,12 @@ def _execution_outcome_query(mode: str) -> str:
               )
               ELSE NULL
             END AS insufficient_depth,
+            matured.close_market_curve
+              -> ((requested.size_usd::bigint)::text)
+              -> (CASE matured.direction WHEN 'long' THEN 'buy' ELSE 'sell' END)
+              AS close_market_leg,
+            CASE matured.direction WHEN 'long' THEN 1.0 ELSE -1.0 END
+              / 10000.0 AS cost_sign,
             CASE
               WHEN ($11::jsonb ? matured.exchange)
               THEN ($11::jsonb ->> matured.exchange)::float8
@@ -973,26 +1011,27 @@ def _execution_outcome_query(mode: str) -> str:
             CASE
               WHEN snapshot_status='valid'
                 AND outcome_status='evaluated'
-                AND reference_price IS NOT NULL
-                AND reference_price > 0
-                AND entry_fill_price IS NOT NULL
-                AND entry_fill_price > 0
                 AND insufficient_depth IS FALSE
-                AND direction='long'
-              THEN (entry_fill_price/reference_price - 1.0) * 10000.0
-
-              WHEN snapshot_status='valid'
-                AND outcome_status='evaluated'
-                AND reference_price IS NOT NULL
-                AND reference_price > 0
-                AND entry_fill_price IS NOT NULL
-                AND entry_fill_price > 0
-                AND insufficient_depth IS FALSE
-                AND direction='short'
-              THEN (reference_price-entry_fill_price)/reference_price * 10000.0
-
+              THEN entry_market_cost_bps
               ELSE NULL
             END AS entry_implementation_shortfall_bps,
+
+            CASE
+              WHEN exchange <> $13
+                AND snapshot_status='valid'
+                AND outcome_status='evaluated'
+                AND entry_fill_price > 0
+                AND (close_market_leg ->> 'avg_price')::float8 > 0
+                AND insufficient_depth IS FALSE
+              THEN (
+                entry_fill_price / (1.0 + cost_sign*entry_market_cost_bps)
+                / (
+                  (close_market_leg ->> 'avg_price')::float8
+                  / (1.0 + cost_sign*(close_market_leg ->> 'market_cost_bps_vs_mid')::float8)
+                ) - 1.0
+              ) * 10000.0
+              ELSE NULL
+            END AS cross_market_difference_bps,
 
             CASE
               WHEN snapshot_status='valid'
@@ -1159,6 +1198,12 @@ def _execution_outcome_query(mode: str) -> str:
             WHERE entry_implementation_shortfall_bps IS NOT NULL
           ) AS entry_implementation_shortfall_p90_bps,
 
+          percentile_cont(0.50) WITHIN GROUP (
+            ORDER BY cross_market_difference_bps
+          ) FILTER (
+            WHERE cross_market_difference_bps IS NOT NULL
+          ) AS cross_market_difference_median_bps,
+
           AVG(entry_only_market_net_bps)
             AS entry_only_market_net_expectancy_bps,
 
@@ -1270,11 +1315,15 @@ async def _fetch_execution_outcomes(
         list(options.horizons),
         json.dumps(fees, sort_keys=True, separators=(",", ":")),
         list(options.sizes_usd),
+        OUTCOME_PRICE_EXCHANGE,
     )
     result: list[dict[str, Any]] = []
     for record in rows:
         row = dict(record)
-        n = int(row.get("cost_evaluable_n") or 0)
+        same_market = row["exchange"] == OUTCOME_PRICE_EXCHANGE
+        row["market_net_absent_reason"] = None if same_market else NO_SAME_MARKET_CLOSE
+        # La muestra es la del neto: sin cierre propio no hay ninguno, aunque el coste de entrada si se midiera.
+        n = int(row.get("cost_evaluable_n") or 0) if same_market else 0
         fee_n = int(row.get("modeled_net_after_fees_n") or 0)
         row["meets_min_group_n"] = n >= options.min_group_n
         row["fee_model_meets_min_group_n"] = fee_n >= options.min_group_n
@@ -1388,8 +1437,9 @@ async def build_execution_cost_report(
                 "for that size"
             ),
             "round_trip_market_model": (
-                "symmetric_entry_book_v1: modeled exit market cost equals the "
-                "observed entry market cost because future exit depth is not frozen"
+                f"{ROUND_TRIP_MARKET_MODEL}: el coste de salida se modela igual al de entrada medido (el libro "
+                "de la salida no se congela); entrada, referencia y cierre son del mismo mercado. Solo se guarda "
+                f"el cierre de {OUTCOME_PRICE_EXCHANGE}: los demas no tienen neto ({NO_SAME_MARKET_CLOSE})"
             ),
             "fee_policy": (
                 "no fee is invented; caller-supplied fee_bps_per_side is applied "
@@ -1401,9 +1451,10 @@ async def build_execution_cost_report(
                 "inside execution-cost estimates"
             ),
             "return_overlay": (
-                "costs are subtracted additively in basis points from PR5 gross "
-                "directional return; this is a research cost overlay, not an "
-                "accounting ledger or realized PnL"
+                "el neto va del precio de entrada al cierre del mismo mercado, no del retorno bruto. gross_* es el "
+                "retorno bruto de la senal (signal_outcome): su referencia es el ultimo cruce de cualquiera de los "
+                "dos mercados y su cierre el de Binance, asi que puede llevar la diferencia entre mercados; no es "
+                "un resultado de ejecucion. cross_market_difference_* es esa diferencia, aparte y fuera de todo neto"
             ),
             "old_observation_backfill": False,
         },
