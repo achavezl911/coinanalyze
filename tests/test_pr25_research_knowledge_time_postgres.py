@@ -424,7 +424,8 @@ async def test_certification_cannot_see_uncommitted_bundle_then_certifies_after_
         )
         assert len(rows) == 1
         assert rows[0]["observation_id"] == observation_id
-        assert rows[0]["visibility_version"] == RESEARCH_VISIBILITY_VERSION
+        # L56-R: los resultados sembrados son de la version 1 y los certifica SU visibilidad, la 2, no la vigente.
+        assert rows[0]["visibility_version"] == 2
         # The certificate timestamp is obtained AFTER the successful committed
         # source read -- it can never precede the source's own commit-visible
         # created_at provenance.

@@ -907,6 +907,10 @@ SELECT esquema_ddl($ddl$CREATE TRIGGER signal_outcome_no_truncate
 BEFORE TRUNCATE ON signal_outcome
 FOR EACH STATEMENT EXECUTE FUNCTION guard_signal_outcome_mutation()$ddl$);
 
+-- L56-R: lo que falta se siembra con la version VIGENTE (OUTCOME_VERSION de app/signal_outcomes.py; una prueba asevera
+-- que coinciden) solo si la observacion es NUEVA: posterior a la ultima que tiene un resultado de la version 1. Una mas
+-- antigua es de la epoca de la version 1 (un mes a medio purgar) y lo que se siembra es de la version 1. Lo que ya
+-- existe no se toca: ON CONFLICT DO NOTHING.
 INSERT INTO signal_outcome(
   observation_id,horizon_minutes,window_start,window_end,due_at,next_attempt_at,
   path_start_delay_seconds,bars_expected,outcome_version
@@ -925,7 +929,9 @@ SELECT
       date_trunc('minute',obs.observed_at) + interval '1 minute' - obs.observed_at
   )),
   horizon.minutes,
-  1
+  CASE WHEN obs.observation_id > COALESCE(
+      (SELECT max(previa.observation_id) FROM signal_outcome AS previa WHERE previa.outcome_version=1), 0
+  ) THEN 2 ELSE 1 END
 FROM signal_observation AS obs
 CROSS JOIN (VALUES (1),(3),(5),(15),(30),(60),(120),(240))
     AS horizon(minutes)
@@ -2715,7 +2721,8 @@ CREATE TABLE IF NOT EXISTS signal_research_bundle_visibility (
         -- no se hace. NO es una relajacion, es lo contrario -- medido: con la forma
         -- anterior "visibility_version <> 1 OR ...", una fila v2 hacia TRUE el primer
         -- disyuntivo y el CHECK pasaba TRIVIALMENTE, asi que la v2 nacia SIN GUARDIA.
-        visibility_version NOT IN (1, 2)
+        -- L56-R: la v3 es la misma evidencia 7 con el resultado de la version 2; la v2 sigue siendo la del 1.
+        visibility_version NOT IN (1, 2, 3)
         OR (
             visibility_version = 1
             AND evidence_version = 6
@@ -2728,6 +2735,13 @@ CREATE TABLE IF NOT EXISTS signal_research_bundle_visibility (
             AND evidence_version = 7
             AND context_version = 1
             AND outcome_version = 1
+            AND execution_snapshot_version = 1
+        )
+        OR (
+            visibility_version = 3
+            AND evidence_version = 7
+            AND context_version = 1
+            AND outcome_version = 2
             AND execution_snapshot_version = 1
         )
     )
@@ -2787,9 +2801,10 @@ CREATE TABLE IF NOT EXISTS signal_outcome_final_visibility (
         -- K75 · PUERTA CONCEDIDA 2026-08-31. Mismo caso y misma cura que el de bundles:
         -- el brazo de la v1 queda intacto y el de la v2 se anade para que la version
         -- nueva NAZCA CON GUARDIA en vez de pasar por el hueco del "<> 1".
-        visibility_version NOT IN (1, 2)
+        visibility_version NOT IN (1, 2, 3)
         OR (visibility_version = 1 AND outcome_version = 1)
         OR (visibility_version = 2 AND outcome_version = 1)
+        OR (visibility_version = 3 AND outcome_version = 2)
     )
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_final_visibility_outcome_idx
@@ -2886,7 +2901,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE signal_observation
 -- la prueba pasaria justo donde el guardia no existe.
 SELECT esquema_ddl($ddl$ALTER TABLE signal_research_bundle_visibility
   ADD CONSTRAINT signal_research_bundle_visibility_pr25_frozen_tuple_check CHECK (
-    visibility_version NOT IN (1, 2)
+    visibility_version NOT IN (1, 2, 3)
     OR (
       visibility_version = 1
       AND evidence_version = 6
@@ -2901,21 +2916,29 @@ SELECT esquema_ddl($ddl$ALTER TABLE signal_research_bundle_visibility
       AND outcome_version = 1
       AND execution_snapshot_version = 1
     )
+    OR (
+      visibility_version = 3
+      AND evidence_version = 7
+      AND context_version = 1
+      AND outcome_version = 2
+      AND execution_snapshot_version = 1
+    )
   )$ddl$);
 
 SELECT esquema_ddl($ddl$ALTER TABLE signal_outcome_final_visibility
   ADD CONSTRAINT signal_outcome_final_visibility_pr25_frozen_tuple_check CHECK (
-    visibility_version NOT IN (1, 2)
+    visibility_version NOT IN (1, 2, 3)
     OR (visibility_version = 1 AND outcome_version = 1)
     OR (visibility_version = 2 AND outcome_version = 1)
+    OR (visibility_version = 3 AND outcome_version = 2)
   )$ddl$);
 
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_research_bundle_visibility_pr25_frozen_tuple_check
   ON signal_research_bundle_visibility IS
-  'Visibility v1 freezes evidence 6 + context/outcome/snapshot 1; v2 freezes evidence 7 with the same other three. Any other visibility_version is unconstrained here BY DESIGN and must declare its own arm before being written'$ddl$);
+  'Visibility v1 freezes evidence 6 + context/outcome/snapshot 1; v2 freezes evidence 7 with the same other three; v3 freezes evidence 7 with outcome 2. Any other visibility_version is unconstrained here BY DESIGN and must declare its own arm before being written'$ddl$);
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_outcome_final_visibility_pr25_frozen_tuple_check
   ON signal_outcome_final_visibility IS
-  'Visibility v1 and v2 both certify only outcome_version 1; a new visibility_version must declare its own arm before being written'$ddl$);
+  'Visibility v1 and v2 both certify only outcome_version 1; v3 certifies only outcome_version 2; a new visibility_version must declare its own arm before being written'$ddl$);
 
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_observation_pr25_regime_provenance_check
   ON signal_observation IS

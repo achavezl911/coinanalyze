@@ -12,7 +12,16 @@ from app.cutoffs import OHLCV_1M_REFRESH_LOOKBACK_SECONDS
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 
 OUTCOME_HORIZONS_MINUTES = (1, 3, 5, 15, 30, 60, 120, 240)
-OUTCOME_VERSION = 1
+# LA REGLA DEL RESULTADO, POR VERSION. Fin, maximo y minimo salen en las dos de las mismas velas de Binance; cambia
+# de donde PARTE el resultado:
+#   1  signal_observation.reference_price: el ultimo cruce de CUALQUIERA de los dos mercados (el de Bybit en el
+#      22-32 % de las filas), de unos 7 s antes. Un hueco entre mercados se apuntaba como ganancia de la senal.
+#   2  el punto medio del libro de Binance congelado con la misma observacion (signal_execution_snapshot.mid_px).
+#      Sin libro valido de Binance el resultado es NO EVALUABLE y dice por que: ningun otro precio lo sustituye.
+# Una fila se termina SIEMPRE con la regla de la version que lleva escrita, no con la vigente. Las filas de la
+# version 1 no se tocan; su resultado con la regla 2 se CALCULA al leer, en un solo sitio: outcome_rows_sql.
+OUTCOME_VERSION = 2
+SUPPORTED_OUTCOME_VERSIONS = (1, 2)
 # El mercado del que sale end_price: ohlcv solo guarda velas de un minuto de los contratos de Binance.
 OUTCOME_PRICE_EXCHANGE = "binance"
 # ohlcv-history is re-fetched/upserted for the previous 40 minutes. Final
@@ -77,6 +86,127 @@ def _finite_positive(value: object) -> float | None:
     return parsed if math.isfinite(parsed) and parsed > 0 else None
 
 
+def require_outcome_version(version: int) -> int:
+    """La version pedida, o error si no existe: pedir una que no existe no puede leerse como «sin muestra»."""
+
+    if version not in SUPPORTED_OUTCOME_VERSIONS:
+        raise ValueError(
+            f"no existe la version {version} del resultado de una senal; existen {list(SUPPORTED_OUTCOME_VERSIONS)}"
+        )
+    return version
+
+
+# Por que el libro del mercado propio no da precio de partida, o NULL si lo da. `libro` es la fila de Binance de
+# signal_execution_snapshot. 'valid' ya exige, al congelarla, menos de REALTIME_STALE_SECONDS (30 s) de edad, los dos
+# lados presentes y ordenados y que no esten cruzados; lo que no lo cumple trae ahi su estado y su motivo. Lo usan el
+# materializador (al terminar una fila de la version 2) y outcome_rows_sql (al calcular una de la version 1).
+_OWN_BOOK_REASON_SQL = """CASE
+            WHEN libro.observation_id IS NULL THEN 'own_market_book_missing'
+            WHEN libro.status='valid' AND libro.mid_px > 0 THEN NULL
+            ELSE left('own_market_book_' || libro.status || COALESCE(':' || libro.reason, ''), 120)
+          END"""
+
+
+def outcome_rows_sql(version: int) -> str:
+    """EL SITIO UNICO del que un lector saca los resultados de UNA version: una subconsulta que va donde iria
+    ``signal_outcome`` en su FROM, con las mismas columnas y dos mas:
+
+      stored_outcome_version  la version con que la fila esta GUARDADA;
+      computed                true si no es la pedida, o sea, si el resultado esta CALCULADO aqui y no guardado.
+
+    Version 1: las filas guardadas con la 1, tal cual (las de la 2 no se deshacen: no salen).
+    Version 2: las guardadas con la 2, tal cual, y las guardadas con la 1 recalculadas desde el punto medio de su
+    libro de Binance con su mismo end_price, max_high y min_low. Una de la 1 sin libro valido sale 'not_evaluable'
+    con el motivo que le daria el materializador; una pendiente sigue pendiente; una que ya era no evaluable lo sigue
+    siendo con su motivo (no guarda precios con que calcular). No escribe nada.
+    """
+
+    require_outcome_version(version)
+    if version == 1:
+        return """(
+          SELECT sto.*,sto.outcome_version AS stored_outcome_version,false AS computed
+          FROM signal_outcome AS sto
+          WHERE sto.outcome_version=1
+        )"""
+    # Los precios de una fila que no se puede evaluar van a NULL uno a uno: GREATEST(0, NULL) es 0, y un dato que
+    # falta no es un cero.
+    return f"""(
+          SELECT
+            sto.outcome_id,sto.observation_id,sto.horizon_minutes,
+            sto.window_start,sto.window_end,sto.due_at,sto.finalized_at,
+            2::smallint AS outcome_version,
+            sto.outcome_version AS stored_outcome_version,
+            sto.outcome_version<>2 AS computed,
+            CASE WHEN falta.motivo IS NULL THEN sto.status ELSE 'not_evaluable' END AS status,
+            COALESCE(falta.motivo,sto.final_reason) AS final_reason,
+            parte.precio AS entry_reference_price,
+            CASE WHEN parte.precio IS NOT NULL THEN sto.end_price END AS end_price,
+            CASE WHEN parte.precio IS NOT NULL THEN sto.max_high END AS max_high,
+            CASE WHEN parte.precio IS NOT NULL THEN sto.min_low END AS min_low,
+            ret.mercado AS market_return_pct,
+            ret.sube AS up_excursion_pct,
+            ret.baja AS down_excursion_pct,
+            CASE
+              WHEN sto.outcome_version=2 THEN sto.directional_return_pct
+              WHEN sob.direction='long' THEN ret.mercado
+              WHEN sob.direction='short' THEN -ret.mercado
+            END AS directional_return_pct,
+            CASE
+              WHEN sto.outcome_version=2 THEN sto.mfe_pct
+              WHEN parte.precio IS NULL THEN NULL
+              WHEN sob.direction='long' THEN GREATEST(0::float8,ret.sube)
+              WHEN sob.direction='short' THEN GREATEST(0::float8,-ret.baja)
+            END AS mfe_pct,
+            CASE
+              WHEN sto.outcome_version=2 THEN sto.mae_pct
+              WHEN parte.precio IS NULL THEN NULL
+              WHEN sob.direction='long' THEN GREATEST(0::float8,-ret.baja)
+              WHEN sob.direction='short' THEN GREATEST(0::float8,ret.sube)
+            END AS mae_pct
+          FROM signal_outcome AS sto
+          JOIN signal_observation AS sob
+            ON sob.observation_id=sto.observation_id
+          LEFT JOIN signal_execution_snapshot AS libro
+            ON libro.observation_id=sto.observation_id
+           AND libro.exchange='{OUTCOME_PRICE_EXCHANGE}'
+           AND sto.outcome_version=1
+          CROSS JOIN LATERAL (
+            SELECT CASE WHEN sto.outcome_version=1 AND sto.status='evaluated' THEN {_OWN_BOOK_REASON_SQL} END
+              AS motivo
+          ) AS falta
+          CROSS JOIN LATERAL (
+            SELECT CASE
+              WHEN sto.outcome_version=2 THEN sto.entry_reference_price
+              WHEN sto.status='evaluated' AND falta.motivo IS NULL THEN libro.mid_px
+            END AS precio
+          ) AS parte
+          CROSS JOIN LATERAL (
+            SELECT
+              CASE WHEN sto.outcome_version=2 THEN sto.market_return_pct
+                ELSE (sto.end_price-parte.precio)/parte.precio*100.0 END AS mercado,
+              CASE WHEN sto.outcome_version=2 THEN sto.up_excursion_pct
+                ELSE (sto.max_high-parte.precio)/parte.precio*100.0 END AS sube,
+              CASE WHEN sto.outcome_version=2 THEN sto.down_excursion_pct
+                ELSE (sto.min_low-parte.precio)/parte.precio*100.0 END AS baja
+          ) AS ret
+          WHERE sto.outcome_version IN (1,2)
+        )"""
+
+
+def mature_outcome_rule_text(version: int, *, rows: int, computed: int) -> str:
+    """La regla de madurez de un informe y, si parte de la version 2, cuantas filas estan guardadas con ella y
+    cuantas se han CALCULADO al leer sobre filas de la version 1. Va dentro de un texto que el informe ya traia."""
+
+    rule = "signal_outcome.due_at <= generated_at"
+    if version == 1:
+        return rule
+    return (
+        f"{rule}. Resultado version {version} (parte del punto medio de Binance congelado con la observacion): "
+        f"{rows} filas, {rows - computed} guardadas con esa version y {computed} calculadas al leer sobre filas "
+        "guardadas con la version 1; las que no tienen libro valido de Binance cuentan como no evaluables"
+    )
+
+
 def outcome_window(observed_at: datetime, horizon_minutes: int) -> OutcomeWindow:
     if horizon_minutes not in OUTCOME_HORIZONS_MINUTES:
         raise ValueError("unsupported signal outcome horizon")
@@ -99,6 +229,30 @@ def outside_cutoff_excess(counters: dict[str, Any]) -> bool:
     outside = int(counters.get("outside_cutoff_outcome_rows") or 0)
     matured = int(counters.get("knowledge_eligible_outcome_rows") or 0)
     return outside * 100.0 > MAX_OUTSIDE_CUTOFF_PCT * matured
+
+
+def other_outcome_rule_rows(rows: Sequence[dict[str, Any]], version: int) -> int:
+    """Cuantos resultados que EXISTEN estan guardados con otra version de la regla (los que faltan no cuentan)."""
+
+    return sum(1 for row in rows if row["status"] is not None and row["outcome_version"] != version)
+
+
+def outcome_rule_change_text(rows: Sequence[dict[str, Any]], version: int) -> str | None:
+    """Lo que un estudio dice, en palabras, de un periodo con resultados de otra version que la que congelo; None si
+    no los hay."""
+
+    otros = other_outcome_rule_rows(rows, version)
+    if not otros:
+        return None
+    versiones = sorted(
+        {int(row["outcome_version"]) for row in rows if row["status"] is not None} - {version}
+    )
+    return (
+        f"el periodo cruza el cambio de la regla del resultado: {otros} de sus {len(rows)} resultados estan guardados "
+        f"con la version {', '.join(map(str, versiones))} y el manifiesto congelo la {version}. No se mezclan ni se "
+        f"recalculan, asi que este periodo no da veredicto; los que tienen todos sus resultados de la version {version} "
+        "se evaluan como siempre. Lo posterior al cambio se estudia con un manifiesto nuevo (spec 4)"
+    )
 
 
 def expected_bar_timestamps(start: datetime, horizon_minutes: int) -> tuple[datetime, ...]:
@@ -311,6 +465,10 @@ async def materialize_due_signal_outcomes(
     Missing bars are never interpolated/zero-filled. They remain pending for
     seven days so delayed exact ingest/recovery can complete the path.
 
+    Cada fila se termina con la regla de SU outcome_version: las de la version 1 que quedaron pendientes al
+    cambiar el codigo parten de reference_price, como todas las suyas. Una version que este codigo no conoce no
+    se toca: sigue pendiente, sin tapar a las demas.
+
     The batch is taken in next_attempt_at order (signal_outcome_due_idx), so a
     deferred outcome goes to the back of the queue: after an outage, thousands
     of incomplete paths re-qualify every MISSING_DATA_RETRY and, ordered by
@@ -326,15 +484,25 @@ async def materialize_due_signal_outcomes(
     now = _aware_utc(now)
 
     jobs = await conn.fetch(
-        """
+        f"""
         SELECT
           out.outcome_id,out.horizon_minutes,out.window_start,out.window_end,
           out.due_at,out.bars_expected,
-          obs.symbol,obs.direction,obs.reference_price
+          obs.symbol,obs.direction,
+          CASE
+            WHEN out.outcome_version=1 THEN obs.reference_price
+            WHEN falta.motivo IS NULL THEN libro.mid_px
+          END AS entry_price,
+          CASE WHEN out.outcome_version=1 THEN 'missing_reference_price' ELSE falta.motivo END AS no_entry_reason
         FROM signal_outcome AS out
         JOIN signal_observation AS obs
           ON obs.observation_id=out.observation_id
+        LEFT JOIN signal_execution_snapshot AS libro
+          ON libro.observation_id=out.observation_id
+         AND libro.exchange=$3
+        CROSS JOIN LATERAL (SELECT {_OWN_BOOK_REASON_SQL} AS motivo) AS falta
         WHERE out.status='pending'
+          AND out.outcome_version=ANY($4::smallint[])
           AND out.due_at <= $1
           AND out.next_attempt_at <= $1
         ORDER BY out.next_attempt_at,out.due_at,out.outcome_id
@@ -343,6 +511,8 @@ async def materialize_due_signal_outcomes(
         """,
         now,
         limit,
+        OUTCOME_PRICE_EXCHANGE,
+        list(SUPPORTED_OUTCOME_VERSIONS),
     )
 
     evaluated = 0
@@ -357,7 +527,7 @@ async def materialize_due_signal_outcomes(
         due_at = _aware_utc(job["due_at"])
         bars_expected = int(job["bars_expected"])
         direction = str(job["direction"])
-        entry = _finite_positive(job["reference_price"])
+        entry = _finite_positive(job["entry_price"])
 
         if horizon != bars_expected:
             raise RuntimeError("signal_outcome horizon/bars_expected invariant violated")
@@ -367,7 +537,7 @@ async def materialize_due_signal_outcomes(
                 conn,
                 outcome_id,
                 now=now,
-                reason="missing_reference_price",
+                reason=str(job["no_entry_reason"] or "missing_entry_price"),
                 bars_found=0,
             ):
                 finalized_not_evaluable += 1
