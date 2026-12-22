@@ -982,7 +982,7 @@ La escriben:
 
 La escriben:
 
-- `app.tendencia_registro.Registro.vuelta` — **INSERT** en `app/tendencia_registro.py:52`
+- `app.tendencia_registro.Registro.vuelta` — **INSERT** en `app/tendencia_registro.py:64`
 
 **Si cambia el contenido o el esquema de `tendencia_giro`, estas 1 rutas lo notan:**
 

@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 961 funciones con radio, 428 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 963 funciones con radio, 428 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **116** de las 961 escriben alguna tabla
+Solo **116** de las 963 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -88,7 +88,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-961 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+963 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -738,14 +738,16 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.signal_outcomes.outcome_rows_sql`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:110` | 1 | **0** | 0 | **1** |
 | [`app.signal_outcomes.require_outcome_version`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:89` | 1 | **0** | 0 | **1** |
 | [`app.signal_visibility._certify_final_outcomes_once`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:329` | 0 | **1** | 1 | **1** |
-| [`app.tendencia._definicion`](impacto/app-tendencia.md) | `app/tendencia.py:435` | 1 | **0** | 0 | **1** |
-| [`app.tendencia._iso`](impacto/app-tendencia.md) | `app/tendencia.py:405` | 1 | **0** | 0 | **1** |
-| [`app.tendencia._recorrido`](impacto/app-tendencia.md) | `app/tendencia.py:409` | 1 | **0** | 0 | **1** |
-| [`app.tendencia._ultimo_cambio`](impacto/app-tendencia.md) | `app/tendencia.py:416` | 1 | **0** | 0 | **1** |
-| [`app.tendencia.leer`](impacto/app-tendencia.md) | `app/tendencia.py:464` | 1 | **0** | 0 | **1** |
-| [`app.tendencia.marcos_pedidos`](impacto/app-tendencia.md) | `app/tendencia.py:454` | 1 | **0** | 0 | **1** |
-| [`app.tendencia.piezas_de`](impacto/app-tendencia.md) | `app/tendencia.py:119` | 1 | **0** | 0 | **1** |
-| [`app.tendencia_registro.Registro.vuelta`](impacto/app-tendencia_registro.md) | `app/tendencia_registro.py:68` | 0 | **1** | 1 | **1** |
+| [`app.tendencia._cuenta`](impacto/app-tendencia.md) | `app/tendencia.py:463` | 1 | **0** | 0 | **1** |
+| [`app.tendencia._definicion`](impacto/app-tendencia.md) | `app/tendencia.py:478` | 1 | **0** | 0 | **1** |
+| [`app.tendencia._iso`](impacto/app-tendencia.md) | `app/tendencia.py:427` | 1 | **0** | 0 | **1** |
+| [`app.tendencia._recorrido`](impacto/app-tendencia.md) | `app/tendencia.py:431` | 1 | **0** | 0 | **1** |
+| [`app.tendencia._ultimo_cambio`](impacto/app-tendencia.md) | `app/tendencia.py:438` | 1 | **0** | 0 | **1** |
+| [`app.tendencia._vela`](impacto/app-tendencia.md) | `app/tendencia.py:457` | 1 | **0** | 0 | **1** |
+| [`app.tendencia.leer`](impacto/app-tendencia.md) | `app/tendencia.py:508` | 1 | **0** | 0 | **1** |
+| [`app.tendencia.marcos_pedidos`](impacto/app-tendencia.md) | `app/tendencia.py:498` | 1 | **0** | 0 | **1** |
+| [`app.tendencia.piezas_de`](impacto/app-tendencia.md) | `app/tendencia.py:125` | 1 | **0** | 0 | **1** |
+| [`app.tendencia_registro.Registro.vuelta`](impacto/app-tendencia_registro.md) | `app/tendencia_registro.py:83` | 0 | **1** | 1 | **1** |
 | [`app.zones._atr_pct`](impacto/app-zones.md) | `app/zones.py:104` | 1 | **0** | 0 | **1** |
 | [`app.zones._clamp`](impacto/app-zones.md) | `app/zones.py:100` | 1 | **0** | 0 | **1** |
 | [`app.zones._effort_result`](impacto/app-zones.md) | `app/zones.py:128` | 1 | **0** | 0 | **1** |

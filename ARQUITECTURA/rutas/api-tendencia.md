@@ -20,14 +20,14 @@ Handler `tendencia_endpoint` · `app/rutas/estructura.py:651` (cuerpo hasta la 6
 
 | campo | de donde sale |
 |---|---|
-| `aviso` | literal en app/tendencia.py:488 |
-| `definiciones` | literal en app/tendencia.py:489 |
-| `generado` | literal en app/tendencia.py:487 |
-| `marcos` | literal en app/tendencia.py:491 |
-| `medido_fuente` | literal en app/tendencia.py:490 |
-| `medido_fuente.monedas` | literal en app/tendencia.py:490 |
-| `medido_fuente.tablas` | literal en app/tendencia.py:490 |
-| `symbol` | literal en app/tendencia.py:486 |
+| `aviso` | literal en app/tendencia.py:527 |
+| `definiciones` | literal en app/tendencia.py:528 |
+| `generado` | literal en app/tendencia.py:526 |
+| `marcos` | literal en app/tendencia.py:530 |
+| `medido_fuente` | literal en app/tendencia.py:529 |
+| `medido_fuente.monedas` | literal en app/tendencia.py:529 |
+| `medido_fuente.tablas` | literal en app/tendencia.py:529 |
+| `symbol` | literal en app/tendencia.py:525 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -38,11 +38,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `tendencia_giro` — `sql/schema.sql:4261`, 14 columnas
-  - la llena `app.tendencia_registro.Registro.vuelta` (INSERT) — `app/tendencia_registro.py:52`
+  - la llena `app.tendencia_registro.Registro.vuelta` (INSERT) — `app/tendencia_registro.py:64`
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -50,17 +50,19 @@ Llamadas directas del handler:
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
-- `app.tendencia.leer` — `app/tendencia.py:464`
+- `app.tendencia.leer` — `app/tendencia.py:508`
 
-<details><summary>Alcanzables de forma indirecta (7)</summary>
+<details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.tendencia._definicion` — `app/tendencia.py:435`
-- `app.tendencia._iso` — `app/tendencia.py:405`
-- `app.tendencia._recorrido` — `app/tendencia.py:409`
-- `app.tendencia._ultimo_cambio` — `app/tendencia.py:416`
-- `app.tendencia.marcos_pedidos` — `app/tendencia.py:454`
-- `app.tendencia.piezas_de` — `app/tendencia.py:119`
+- `app.tendencia._cuenta` — `app/tendencia.py:463`
+- `app.tendencia._definicion` — `app/tendencia.py:478`
+- `app.tendencia._iso` — `app/tendencia.py:427`
+- `app.tendencia._recorrido` — `app/tendencia.py:431`
+- `app.tendencia._ultimo_cambio` — `app/tendencia.py:438`
+- `app.tendencia._vela` — `app/tendencia.py:457`
+- `app.tendencia.marcos_pedidos` — `app/tendencia.py:498`
+- `app.tendencia.piezas_de` — `app/tendencia.py:125`
 
 </details>
 
@@ -78,7 +80,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | — | `app/tendencia.py:457` | una funcion de su cierre |
+| 422 | — | `app/tendencia.py:501` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -132,10 +134,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.resolve_matrix_as_of` | 26 | **0** | 12 ↑ | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 27 | **0** | 0 | **27** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.tendencia_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.tendencia._cuenta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia._definicion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia._recorrido` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia._ultimo_cambio` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
+| `app.tendencia._vela` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia.leer` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia.marcos_pedidos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |
 | `app.tendencia.piezas_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-tendencia.md) |

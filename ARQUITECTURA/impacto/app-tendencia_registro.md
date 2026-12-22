@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`vuelta`](#vuelta) | 68 | 0 | **1** | 1 | **1** |
+| [`vuelta`](#vuelta) | 83 | 0 | **1** | 1 | **1** |
 
 ## vuelta
 
-`app/tendencia_registro.py:68` · clave completa `app.tendencia_registro.Registro.vuelta`
+`app/tendencia_registro.py:83` · clave completa `app.tendencia_registro.Registro.vuelta`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 

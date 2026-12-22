@@ -99,7 +99,7 @@
 | `/api/structure-detail` | GET | 7 | 2 | 14 | [ficha](rutas/api-structure-detail.md) |
 | `/api/swing-score` | GET | 16 | 4 | 51 | [ficha](rutas/api-swing-score.md) |
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
-| `/api/tendencia` | GET | 8 | 1 | 11 | [ficha](rutas/api-tendencia.md) |
+| `/api/tendencia` | GET | 8 | 1 | 13 | [ficha](rutas/api-tendencia.md) |
 | `/api/trend-matrix` | GET | 8 | 4 | 28 | [ficha](rutas/api-trend-matrix.md) |
 | `/api/verdicts` | GET | 13 | 2 | 9 | [ficha](rutas/api-verdicts.md) |
 | `/api/volatility` | GET | 7 | 2 | 11 | [ficha](rutas/api-volatility.md) |
