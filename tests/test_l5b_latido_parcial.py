@@ -99,10 +99,12 @@ def test_ohlcv_por_los_minutos_de_la_respuesta(n, estado):
 def test_lo_que_falta_de_las_24_h_guardadas_se_publica_y_no_decide():
     ventana = timedelta(minutes=40)
     respuesta = cobertura(rejilla(ventana, M1), ventana=ventana, paso=M1)
-    guardada = cobertura(rejilla(paso=M1)[600:], paso=M1)
-    estado, detalle = latido(("ohlcv_1min@binance:persisted24h", guardada), ("ohlcv_1min@binance:response40m", respuesta),
-                             feed="ohlcv_1m", rejected=None)
-    assert estado == "ok" and "missing=600," in detalle and "ohlcv_1min@binance:persisted24h:840/1440:m600" in detalle
+    for faltan in (600, 1440):
+        guardada = cobertura(rejilla(paso=M1)[faltan:], paso=M1)
+        estado, detalle = latido(("ohlcv_1min@binance:persisted24h", guardada), ("ohlcv_1min@binance:response40m", respuesta),
+                                 feed="ohlcv_1m", rejected=None)
+        assert estado == "ok" and f"missing={faltan}," in detalle, detalle
+        assert f"ohlcv_1min@binance:persisted24h:{1440 - faltan}/1440:m{faltan}" in detalle
 
 
 # --- long/short: el denominador es lo ya guardado, no 288 ---
@@ -172,6 +174,57 @@ def test_primer_arranque_no_da_alarma_por_si_solo():
     assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", vacio))[0] == "ok"
     pocos = vueltos[-4:]
     assert latido(SerieDelLatido(LONG_SHORT, cobertura(vueltos), "SOL", cobertura(vueltos, pocos)))[0] == "ok"
+
+
+# --- el detalle: que serie, cuantos de cuantos y desde cuando ---
+
+def alarma(detalle: str) -> str:
+    return detalle.split(",alarma=", 1)[1].split(",coverage=", 1)[0]
+
+
+def test_el_detalle_dice_serie_cuantos_y_desde_cuando():
+    r, liq = rejilla(), rejilla(H74)
+    casos = [
+        # Volvieron los 18 mas nuevos: lo que falta empieza donde empieza la ventana.
+        (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[-18:]), "BTC")]), "funding_rate@binance BTC 18/288 desde 12-17 12:00Z"),
+        # Volvieron los 18 mas viejos: sigue callada desde entonces.
+        (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[:18]), "BTC")]), "funding_rate@binance BTC 18/288 desde 12-17 13:30Z"),
+        (dict(coverages=[SerieDelLatido(FUNDING, cobertura(r[:-3]), "ETH")]),
+         "funding_rate@binance ETH faltan los 3 ultimos de 288 desde 12-18 11:45Z"),
+        (dict(coverages=[SerieDelLatido(LONG_SHORT, cobertura(r[140:]), "SOL", cobertura(r[140:], r[:234]))]),
+         "long_short_ratio@binance SOL 94/234 de lo guardado desde 12-17 12:00Z"),
+        (dict(coverages=[], eventos=[SerieDelLatido(LIQ, cobertura(liq[:-36], ventana=H74), "SOL",
+                                                    cobertura(liq[:-36], liq[:-36], ventana=H74))]),
+         "liquidations@binance SOL faltan los 36 ultimos de 888 desde 12-18 09:00Z"),
+    ]
+    for argumentos, texto in casos:
+        estado, detalle = _coverage_heartbeat_detail(feed="metrics_5m", cutoff=T, rows=0, rejected=0, **argumentos)
+        assert estado == "degraded" and alarma(detalle) == texto
+        assert detalle.startswith("feed=metrics_5m,source_cutoff=2026-12-18T12:00:00+00:00,alarma=")
+    m40 = timedelta(minutes=40)
+    detalle = latido(SerieDelLatido("ohlcv_1min@binance:response40m", cobertura(rejilla(m40, M1)[:35], ventana=m40, paso=M1), "BTC"),
+                     feed="ohlcv_1m", rejected=None)[1]
+    assert alarma(detalle) == "ohlcv_1min@binance BTC 35/40 desde 12-18 11:55Z"
+
+
+def test_con_todo_entero_el_detalle_es_el_de_siempre_byte_a_byte():
+    assert latido((FUNDING, cobertura(rejilla()))) == ("ok", (
+        "feed=metrics_5m,source_cutoff=2026-12-18T12:00:00+00:00,coverage=288/288,missing=0,"
+        "sources=funding_rate@binance:response24h:288/288:m0,rows=0,rejected=0"))
+
+
+def test_el_apagon_total_cabe_en_500_y_no_pierde_las_sumas():
+    """15 series mudas y las 3 de liquidaciones: tres con nombre, el resto contado, y missing= (lo lee el humo) dentro."""
+    etiquetas = ("open_interest_5min@binance", "open_interest_5min@bybit", "funding_rate@binance",
+                 "predicted_funding_rate@binance", "long_short_ratio@binance")
+    r, liq = rejilla(), rejilla(H74)
+    series = [SerieDelLatido(f"{e}:response24h", cobertura([]), a, cobertura([], r) if e.startswith("long") else None)
+              for e in etiquetas for a in ("BTC", "ETH", "SOL")]
+    eventos = [SerieDelLatido(LIQ, cobertura([], ventana=H74), a, cobertura([], liq, ventana=H74)) for a in ("BTC", "ETH", "SOL")]
+    estado, detalle = latido(*series, eventos=eventos)
+    assert estado == "degraded" and len(detalle) == 500
+    assert alarma(detalle).endswith("|y 15 mas") and alarma(detalle).count("|") == 3
+    assert ",coverage=0/4320,missing=4320," in detalle
 
 
 # --- el ciclo entero contra Postgres: cliente falso, tablas y latido de verdad ---
@@ -276,6 +329,10 @@ async def test_el_12_18_da_alarma_en_la_primera_pasada_y_hasta_el_final(pool):
     for (h, m), densas, liquidaciones in tramos:
         estado, detalle = await pasada(pool, caida(densas, liquidaciones), dia + timedelta(hours=h, minutes=m, seconds=15))
         assert estado == "degraded", (h, m, detalle)
+        assert f" BTC {densas}/288 desde 12-17 " in alarma(detalle), detalle
+        # Y llega al latido `ingest`, que es el que miran healthz y data_quality.
+        junto = await pool.conn.fetchrow("SELECT status, detail FROM pipeline_heartbeat WHERE service='ingest'")
+        assert junto["status"] == "degraded" and alarma(detalle) in junto["detail"]
         # La mitad de liquidaciones no toca su latido propio: contesto, y nada se rechazo.
         assert await pool.conn.fetchval("SELECT status FROM pipeline_heartbeat WHERE service=$1",
                                         ingest.LIQUIDATION_HISTORY_HEARTBEAT) == "ok"
@@ -305,7 +362,8 @@ async def test_filas_repetidas_cuentan_una_vez(pool):
 async def test_un_activo_mudo_y_dos_enteros_en_el_ciclo(pool):
     ahora = datetime(2026, 12, 18, 0, 0, 15, tzinfo=UTC)
     sin_eth = Proveedor(lambda ruta, s, marcas, _c: [] if ruta == "funding-rate-history" and s == ETH else marcas)
-    assert (await pasada(pool, sin_eth, ahora))[0] == "degraded"
+    estado, detalle = await pasada(pool, sin_eth, ahora)
+    assert estado == "degraded" and alarma(detalle) == "funding_rate@binance ETH 0/288 desde 12-17 00:00Z"
 
 
 async def test_primer_arranque_en_el_ciclo(pool):

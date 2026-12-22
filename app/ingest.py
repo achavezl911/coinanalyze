@@ -660,6 +660,10 @@ def _liquidation_history_observation(
     return status, detail[:500]
 
 
+# Series que el detalle nombra una a una; de las demas, solo cuantas: caben tres dentro del corte de 500 caracteres.
+ALARMAS_EN_DETALLE = 3
+
+
 class SerieDelLatido(NamedTuple):
     """Una serie y un activo, como los juzga el latido. Vale tambien el par (etiqueta, cobertura) a secas."""
 
@@ -741,8 +745,9 @@ def _series_de_liquidaciones(
     ]
 
 
-def _serie_parcial(serie: SerieDelLatido) -> bool:
+def _alarma_de_serie(serie: SerieDelLatido) -> str | None:
     """L5b: la respuesta de ESTA pasada trae poco de una serie y un activo. Nunca se juzga la suma de los tres.
+    Devuelve que serie, cuantos de cuantos y desde cuando (UTC), o None si esta bien.
 
     - densa (OI de los dos mercados, financiacion y prevista): menos del 90 % de sus cubos, o faltan los 3 mas nuevos;
     - long/short y liquidaciones: menos del 90 % de los cubos que YA teniamos en la ventana, o faltan los 6 (36) mas
@@ -753,7 +758,7 @@ def _serie_parcial(serie: SerieDelLatido) -> bool:
     """
     cobertura = serie.cobertura
     if serie.etiqueta.endswith(":persisted24h"):
-        return False
+        return None
     contra: CadenceCoverage | None = cobertura
     tope: int | None = LATIDO_AUSENTES_DENSA
     if serie.etiqueta.startswith("ohlcv"):
@@ -762,9 +767,21 @@ def _serie_parcial(serie: SerieDelLatido) -> bool:
         contra, tope = serie.guardado, LATIDO_AUSENTES_LONG_SHORT
     elif serie.etiqueta.startswith("liquidations"):
         contra, tope = serie.guardado, LATIDO_VACIOS_LIQUIDACIONES
+    ausentes = _ausentes_al_final(cobertura)
+    calla = tope is not None and ausentes >= tope
     if contra is not None and contra.observed_buckets < LATIDO_COBERTURA_MIN * contra.expected_buckets:
-        return True
-    return tope is not None and _ausentes_al_final(cobertura) >= tope
+        cuantos = f"{contra.observed_buckets}/{contra.expected_buckets}"
+        if contra is serie.guardado:
+            cuantos += " de lo guardado"
+    elif calla:
+        cuantos = f"faltan los {ausentes} ultimos de {cobertura.expected_buckets}"
+    else:
+        return None
+    # Si sigue callada, desde que se callo; si no, donde empieza el tramo mas largo de los que no volvieron.
+    tramos = cobertura.missing_windows[-1:] if calla else contra.missing_windows
+    desde = max(tramos, key=lambda t: t[1] - t[0], default=(None,))[0]
+    nombre = serie.etiqueta.rsplit(":", 1)[0] + (f" {serie.activo}" if serie.activo else "")
+    return f"{nombre} {cuantos}" + (f" desde {desde.astimezone(UTC):%m-%d %H:%MZ}" if desde else "")
 
 
 def _ausentes_al_final(cobertura: CadenceCoverage) -> int:
@@ -806,8 +823,12 @@ def _coverage_heartbeat_detail(
     mudas = sorted({label for label, item in coverages
                     if item.expected_buckets > 0 and item.observed_buckets == 0})
     muda_text = f"muda={'|'.join(mudas)}," if rejected is not None and mudas else ""
+    # L5b: tras source_cutoff= y antes de las sumas, para que ni el corte de 500 ni el resumen de `ingest` se la lleven.
+    alarmas = [texto for serie in (*series, *eventos) if (texto := _alarma_de_serie(serie))]
+    resto = [f"y {len(alarmas) - ALARMAS_EN_DETALLE} mas"] if len(alarmas) > ALARMAS_EN_DETALLE else []
+    alarma_text = f"alarma={'|'.join(alarmas[:ALARMAS_EN_DETALLE] + resto)}," if alarmas else ""
     detail = (
-        f"feed={feed},{muda_text}source_cutoff={cutoff.isoformat()},coverage={observed}/{expected},"
+        f"feed={feed},{muda_text}source_cutoff={cutoff.isoformat()},{alarma_text}coverage={observed}/{expected},"
         f"missing={missing},sources={source_text},rows={rows}"
     )
     if rejected is not None:
@@ -827,10 +848,10 @@ def _coverage_heartbeat_detail(
     # de ser un indicador.
     #
     # Sigue degradando lo que si importa: filas rechazadas por nosotros, una serie que
-    # se calla del todo (muda) y, desde L5b, una que contesta a medias (_serie_parcial):
+    # se calla del todo (muda) y, desde L5b, una que contesta a medias (_alarma_de_serie):
     # el 12-18 volvieron de 1 a 18 de 288 cubos durante siete horas y esto decia ok.
-    parciales = [serie for serie in (*series, *eventos) if _serie_parcial(serie)]
-    malo = bool(rejected) or bool(mudas) or bool(parciales)
+    # muda solo cuenta en metrics_5m: en ohlcv una respuesta vacia ya es alarma y persisted24h no decide ni a cero.
+    malo = bool(rejected) or bool(alarmas) or (rejected is not None and bool(mudas))
     return ("degraded" if malo else "ok"), detail[:500]
 
 
