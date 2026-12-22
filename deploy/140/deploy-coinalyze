@@ -59,6 +59,8 @@ SMOKE_URL=http://127.0.0.1:8000
 # primer ciclo (~60 s) y la cola de simbolos (lag de metrics_snapshot <= 180 s). 450 s cubre los dos con margen.
 SMOKE_MAX_WAIT=450
 SMOKE_SLEEP=5
+# Tope de UN intento: smoke_test.sh no lo tiene, y una API que acepta la conexion y no contesta dejaria la orden colgada.
+SMOKE_ATTEMPT_MAX=600
 # Quien sigue en pie se mira cuando han pasado al menos estos segundos del ultimo arranque: la que muere al nacer tarda en morir.
 # Un smoke normal ya los gasta; el que acaba antes espera lo que falte.
 ASIENTO=5
@@ -461,6 +463,47 @@ capture_baseline(){
   fi
 }
 
+# humo_una_vez <smoke_test.sh>: un intento; su salida en HUMO_DICE y su rc. En segundo plano, para que una senal lo corte en el
+# acto; timeout mata al grupo entero, tambien al curl que espera. En la guarda SIGPIPE va ignorada, y el humo la quiere como siempre.
+# Sin la salida de quien llama ni el candado: si a la orden la matan, el que quede suelto no retiene ninguno de los dos.
+HUMO_PID=""
+HUMO_DICE=""
+humo_una_vez(){
+  local fd="" trozo q rc=0 fin=0
+  HUMO_DICE=""
+  exec {fd}< <(
+    trap - HUP INT TERM PIPE
+    exec env COINALYZE_ENV_FILE="$ENV_FILE" DEPLOY_RESTART_EPOCH="$SMOKE_SINCE" SMOKE_BASELINE="$SMOKE_BASELINE_FILE" \
+      REQUIRED_HEARTBEATS="$SMOKE_REQUIRED_HEARTBEATS" REQUIRED_SYSTEMD_SERVICES="${SERVICES[*]}" \
+      timeout -k 5 "$SMOKE_ATTEMPT_MAX" bash "$1" "$SMOKE_URL" 2>&1 8>&- 9>&-
+  ) || return 1
+  [ -n "$fd" ] || return 1
+  HUMO_PID=$!
+  [ -z "$SENAL" ] || corta_juicio  # llego antes de saber a quien cortar
+  # Un hijo suyo que se escapo del corte tiene la salida abierta: acabado el smoke no se espera a que la cierre, se mata.
+  while :; do
+    q=0
+    { read -r trozo < "/proc/$HUMO_PID/stat"; } 2>/dev/null && [[ "$trozo" != *") Z "* ]] || fin=1  # kill -0 da por vivo al zombi
+    IFS= read -r -d '' -t 1 trozo <&"$fd" || q=$?
+    HUMO_DICE+="$trozo"
+    [ "$q" != 1 ] || break
+    if [ "$q" -gt 1 ] && [ "$fin" = 1 ]; then kill -KILL -- "-$HUMO_PID" 2>/dev/null || true; break; fi
+  done
+  exec {fd}<&-
+  wait "$HUMO_PID" || rc=$?
+  HUMO_PID=""
+  while [[ "$HUMO_DICE" == *$'\n' ]]; do HUMO_DICE="${HUMO_DICE%$'\n'}"; done
+  [ "$rc" != 124 ] || HUMO_DICE+="${HUMO_DICE:+; }el smoke no acabo en $SMOKE_ATTEMPT_MAX s"
+  return "$rc"
+}
+
+# Una senal mientras se juzga la vuelta: el juicio acaba ahi y sin aprobar, y la orden, con su desenlace escrito.
+SENAL=""
+corta_juicio(){
+  SENAL=1
+  [ -z "$HUMO_PID" ] || kill "$HUMO_PID" 2>/dev/null || true
+}
+
 smoke(){
   local script rc out deadline t
   SMOKE_TOLERATED=()
@@ -472,10 +515,14 @@ smoke(){
   }
   deadline=$(( $(date +%s) + SMOKE_MAX_WAIT ))
   while :; do
+    if [ -n "$SENAL" ]; then
+      SMOKE_LAST="una senal corto el smoke: sin juzgar"
+      log "smoke FAILED: $SMOKE_LAST"
+      return 1
+    fi
     rc=0
-    out="$(COINALYZE_ENV_FILE="$ENV_FILE" DEPLOY_RESTART_EPOCH="$SMOKE_SINCE" SMOKE_BASELINE="$SMOKE_BASELINE_FILE" \
-      REQUIRED_HEARTBEATS="$SMOKE_REQUIRED_HEARTBEATS" REQUIRED_SYSTEMD_SERVICES="${SERVICES[*]}" \
-      bash "$script" "$SMOKE_URL" 2>&1)" || rc=$?
+    humo_una_vez "$script" || rc=$?
+    out="$HUMO_DICE"
     if [ "$rc" -eq 0 ]; then
       log "smoke OK ($script)"
       while IFS= read -r t; do
@@ -484,6 +531,7 @@ smoke(){
       done <<< "$out"
       return 0
     fi
+    [ -z "$SENAL" ] || continue
     SMOKE_LAST="$(printf '%s' "$out" | tail -n 1)"
     if [ "$rc" -eq 86 ]; then
       log "smoke FAILED (definitive, rc=86): $SMOKE_LAST"
@@ -1410,7 +1458,7 @@ recover_interrupted(){
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "${PARADAS:+$PARADAS; }$motivo; recovery: $UNDO_FAIL"
     return 4
   fi
-  trap - HUP INT TERM
+  trap corta_juicio HUP INT TERM
   judge_recovery "$motivo" || return 3
 }
 
@@ -1422,7 +1470,10 @@ close_interrupted(){
   lee_pendientes
   if [ -e "$TRANS" ] || [ -e "$UNITS_WIP" ]; then
     RECOVERED=0
+    # La senal que llegue aqui se atiende al acabar: la vuelta no se deja a nadie a medias ni sin desenlace.
+    trap 'SENAL=1' HUP INT TERM
     ( recover_interrupted ) || RECOVERED=$?
+    trap - HUP INT TERM
     lee_pendientes
     case "$RECOVERED" in
       0|3) ;;
@@ -1432,6 +1483,7 @@ close_interrupted(){
          fi
          die "la orden anterior quedo a medias y no se pudo deshacer; nada nuevo se toca (ver $LOG)" 11 ;;
     esac
+    [ -z "$SENAL" ] || die "una senal corto la orden; la anterior ya esta cerrada y nada nuevo se toca" 143
   fi
   arranca_pendientes
   # En curso y sin transicion: murio ya de vuelta en el release anterior, mientras se juzgaba.
@@ -1516,8 +1568,10 @@ deploy_exit_guard(){
     fi
 
     log "deployment aborted (rc=$rc); restoring previous release ${DEPLOY_PREV:-none}"
+    [ -z "$HUMO_PID" ] || kill "$HUMO_PID" 2>/dev/null  # el que juzgaba al candidato cuando llego la senal
+    HUMO_PID=""
     undo_transition
-    trap - HUP INT TERM
+    trap corta_juicio HUP INT TERM
     [ -z "$duda" ] || UNDO_AVISO="$duda${UNDO_AVISO:+; $UNDO_AVISO}"
 
     # Con base, CRITICAL solo si el sistema acaba PEOR que antes de empezar: el smoke la compara con ella.
