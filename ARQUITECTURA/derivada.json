@@ -56793,6 +56793,11 @@
         },
         "tests": {
           "llamadas": [
+            "tests/nginx_casos.py:17",
+            "tests/nginx_casos.py:74",
+            "tests/nginx_casos.py:83",
+            "tests/nginx_casos.py:128",
+            "tests/nginx_casos.py:154",
             "tests/test_bot_avliq.py:40",
             "tests/test_bot_r3.py:343",
             "tests/test_contrato_rutas.py:63",
@@ -56801,6 +56806,8 @@
             "tests/test_deploy_wrapper.py:499",
             "tests/test_k20_barrido.py:80",
             "tests/test_l5b_vuelta_atras.py:178",
+            "tests/test_nginx_instala.py:151",
+            "tests/test_nginx_instala.py:162",
             "tests/test_pg_reinicio.py:223",
             "tests/test_rutas_mercado.py:52",
             "tests/test_smoke_arranque.py:39"
@@ -56825,7 +56832,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 25,
+        "n_llamadas": 32,
         "n_menciones": 22,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -69599,6 +69606,7 @@
             "tests/js/flujo_trazos.test.js:2",
             "tests/js/l76a_rechazos.test.js:55",
             "tests/js/l76a_rechazos.test.js:223",
+            "tests/nginx_casos.py:17",
             "tests/test_espacio_cabeceras.py:57",
             "tests/test_l76a_nginx_k123.py:35",
             "tests/test_l76a_nginx_k123.py:75",
@@ -69625,7 +69633,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 70,
+        "n_llamadas": 71,
         "n_menciones": 44,
         "sin_ninguno": false,
         "solo_mencion": false
