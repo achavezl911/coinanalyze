@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/rutas/estructura.py:384` (cuerpo hasta la 407) · decorador en la linea 383.
+Handler `rango_estructura` · `app/rutas/estructura.py:387` (cuerpo hasta la 410) · decorador en la linea 386.
 
 ## Parametros de entrada
 
@@ -110,7 +110,7 @@ Llamadas directas del handler:
 - `app.rango.estructura_de_rango` — `app/rango.py:279`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:349`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
@@ -138,11 +138,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:366` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:369` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:374` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:376` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:378` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -153,7 +153,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
-| **panel** | `static/js/07-decision-y-ciclos.js:240`, `static/js/10-contexto-y-estructura.js:714` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:315`, `static/js/10-contexto-y-estructura.js:714` | — |
 | **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:153`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**

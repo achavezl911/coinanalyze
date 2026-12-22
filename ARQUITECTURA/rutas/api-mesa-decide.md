@@ -97,7 +97,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.ai_context.build_mesa_decide` — `app/ai_context.py:1567`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:466`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:472`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (57)</summary>
@@ -122,10 +122,10 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:725`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:820`
+- `app.interpretation.number` — `app/interpretation.py:11`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:918`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:541`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:107`

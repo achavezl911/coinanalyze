@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `price_barriers_endpoint` · `app/rutas/estructura.py:273` (cuerpo hasta la 276) · decorador en la linea 272.
+Handler `price_barriers_endpoint` · `app/rutas/estructura.py:276` (cuerpo hasta la 279) · decorador en la linea 275.
 
 ## Parametros de entrada
 
@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:273` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1001 |
-| `available` | literal en app/interpretation.py:998 |
-| `current_price` | literal en app/interpretation.py:999 |
-| `decision` | literal en app/interpretation.py:1000 |
+| `active_zone` | literal en app/interpretation.py:1042 |
+| `available` | literal en app/interpretation.py:1039 |
+| `current_price` | literal en app/interpretation.py:1040 |
+| `decision` | literal en app/interpretation.py:1041 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
-| `live_pressure` | literal en app/interpretation.py:1004 |
-| `long_case` | literal en app/interpretation.py:1021 |
-| `method` | literal en app/interpretation.py:1035 |
-| `nearest_resistance` | literal en app/interpretation.py:1003 |
-| `nearest_support` | literal en app/interpretation.py:1002 |
-| `reason` | literal en app/interpretation.py:886 |
-| `short_case` | literal en app/interpretation.py:1028 |
+| `live_pressure` | literal en app/interpretation.py:1045 |
+| `long_case` | literal en app/interpretation.py:1062 |
+| `method` | literal en app/interpretation.py:1076 |
+| `nearest_resistance` | literal en app/interpretation.py:1044 |
+| `nearest_support` | literal en app/interpretation.py:1043 |
+| `reason` | literal en app/interpretation.py:927 |
+| `short_case` | literal en app/interpretation.py:1069 |
 | `symbol` | literal en app/scalp_logic.py:1426 |
-| `warning` | literal en app/interpretation.py:1057 |
-| `warnings` | literal en app/interpretation.py:1048 |
+| `warning` | literal en app/interpretation.py:1098 |
+| `warnings` | literal en app/interpretation.py:1089 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,10 +79,10 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:725`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:820`
+- `app.interpretation.number` — `app/interpretation.py:11`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:918`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 

@@ -114,7 +114,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
-| **panel** | `static/js/07-decision-y-ciclos.js:259`, `static/js/07-decision-y-ciclos.js:420` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:334`, `static/js/07-decision-y-ciclos.js:495` | — |
 | **tests** | `tests/test_bot_r3.py:343`, `tests/test_contrato_rutas.py:63`, `tests/test_deploy_health_gate.py:374`, `tests/test_deploy_wrapper.py:302` _(+5)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+9)_ |
 
 **La llama el panel: es superficie de producto.**

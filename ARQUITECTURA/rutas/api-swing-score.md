@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `swing_score_endpoint` · `app/rutas/estructura.py:418` (cuerpo hasta la 421) · decorador en la linea 417.
+Handler `swing_score_endpoint` · `app/rutas/estructura.py:421` (cuerpo hasta la 424) · decorador en la linea 420.
 
 ## Parametros de entrada
 
@@ -175,7 +175,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:156`, `harness/checks/K43-foto-unica.sh:219` | — |
 | **herramientas** | — | `tools/dato_sintetico.py:46` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:230`, `static/js/07-decision-y-ciclos.js:370` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:305`, `static/js/07-decision-y-ciclos.js:445` | — |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:130`, `tests/test_compara_rutas.py:155` | — |
 
 **La llama el panel: es superficie de producto.**

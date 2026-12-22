@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `reference_levels_endpoint` · `app/rutas/estructura.py:411` (cuerpo hasta la 414) · decorador en la linea 410.
+Handler `reference_levels_endpoint` · `app/rutas/estructura.py:414` (cuerpo hasta la 417) · decorador en la linea 413.
 
 ## Parametros de entrada
 
@@ -94,7 +94,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **panel** | — | `static/js/09-ejecucion-y-calidad.js:252` |
+| **panel** | — | `static/js/09-ejecucion-y-calidad.js:261` |
 
 **Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
 docstring o documento-. Es la forma del patron que en esta casa se ha repetido

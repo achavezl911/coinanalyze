@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `daily` · `app/rutas/estructura.py:551` (cuerpo hasta la 631) · decorador en la linea 550.
+Handler `daily` · `app/rutas/estructura.py:554` (cuerpo hasta la 643) · decorador en la linea 553.
 
 ## Parametros de entrada
 
@@ -23,7 +23,7 @@ Handler `daily` · `app/rutas/estructura.py:551` (cuerpo hasta la 631) · decora
 | campo | de donde sale |
 |---|---|
 | `coverage_note` | literal en app/rutas/comun.py:340 |
-| `data_gaps` | asignado en app/rutas/estructura.py:614 |
+| `data_gaps` | asignado en app/rutas/estructura.py:626 |
 | `knowledge_time_replay` | literal en app/rutas/comun.py:337 |
 | `projection_latest_session_date` | literal en app/rutas/comun.py:333 |
 | `quick_read` | literal en app/rutas/comun.py:338 |
@@ -83,16 +83,16 @@ Llamadas directas del handler:
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:104`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:113`
+- `app.rutas.estructura._campos_diarios` — `app/rutas/estructura.py:107`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:116`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:209`
+- `app.interpretation.number` — `app/interpretation.py:11`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
@@ -119,7 +119,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:559` | el propio handler |
+| 400 | PIT replay is not supported by /api/daily; use through_session_date to limit the current mutable projection | `app/rutas/estructura.py:562` | el propio handler |
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -132,8 +132,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:87` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:233`, `static/js/07-decision-y-ciclos.js:335`, `static/js/07-decision-y-ciclos.js:445` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_rutas_estructura.py:202`, `tests/test_rutas_estructura.py:203` |
+| **panel** | `static/js/07-decision-y-ciclos.js:308`, `static/js/07-decision-y-ciclos.js:410`, `static/js/07-decision-y-ciclos.js:520` | — |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` | `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1`, `tests/test_l35m_texto_cobertura.py:1` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**
 

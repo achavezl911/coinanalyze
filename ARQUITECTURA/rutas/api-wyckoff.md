@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `wyckoff_endpoint` · `app/rutas/estructura.py:376` (cuerpo hasta la 380) · decorador en la linea 375.
+Handler `wyckoff_endpoint` · `app/rutas/estructura.py:379` (cuerpo hasta la 383) · decorador en la linea 378.
 
 ## Parametros de entrada
 
@@ -63,7 +63,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:11`
 - `app.wyckoff._atr_abs` — `app/wyckoff.py:183`
 - `app.wyckoff._bar_date` — `app/wyckoff.py:42`
 - `app.wyckoff._bias_read` — `app/wyckoff.py:266`
@@ -109,7 +109,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:187`, `harness/checks/K43-foto-unica.sh:159`, `harness/checks/K43-foto-unica.sh:223`, `harness/checks/K44-control.bash:259` _(+9)_ | `harness/checks/K44-control.bash:256`, `harness/checks/K44-control.bash:586` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:232`, `static/js/07-decision-y-ciclos.js:372` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:307`, `static/js/07-decision-y-ciclos.js:447` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1` |
 
 **La llama el panel: es superficie de producto.**

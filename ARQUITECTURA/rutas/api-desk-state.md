@@ -163,10 +163,10 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:725`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:820`
+- `app.interpretation.number` — `app/interpretation.py:11`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:918`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -270,7 +270,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:165` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:245` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:320` | — |
 | **tests** | `tests/test_rutas_mercado.py:301`, `tests/test_v150_desk_snapshot.py:142` | `tests/test_pr22_cvd_semantics.py:180`, `tests/test_pr22_cvd_semantics.py:744`, `tests/test_pr22_cvd_semantics.py:773`, `tests/test_v150_desk_snapshot.py:22` |
 
 **La llama el panel: es superficie de producto.**

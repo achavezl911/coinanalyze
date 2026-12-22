@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `structure_detail_endpoint` · `app/rutas/estructura.py:432` (cuerpo hasta la 435) · decorador en la linea 431.
+Handler `structure_detail_endpoint` · `app/rutas/estructura.py:435` (cuerpo hasta la 438) · decorador en la linea 434.
 
 ## Parametros de entrada
 
@@ -97,7 +97,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:155`, `harness/checks/K43-foto-unica.sh:218` | `harness/checks/K31-eslabon5.sh:29` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:231`, `static/js/07-decision-y-ciclos.js:371` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:306`, `static/js/07-decision-y-ciclos.js:446` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:161` | — |
 
 **La llama el panel: es superficie de producto.**

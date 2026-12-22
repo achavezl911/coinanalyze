@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `setup` · `app/rutas/estructura.py:635` (cuerpo hasta la 646) · decorador en la linea 634.
+Handler `setup` · `app/rutas/estructura.py:647` (cuerpo hasta la 658) · decorador en la linea 646.
 
 ## Parametros de entrada
 
@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:635` (cuerpo hasta la 646) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:201 |
-| `daily_slope` | literal en app/interpretation.py:200 |
-| `daily_streak` | literal en app/interpretation.py:199 |
-| `primary` | literal en app/interpretation.py:202 |
-| `setups` | literal en app/interpretation.py:203 |
-| `snapshot_ts` | literal en app/rutas/estructura.py:644 |
-| `symbol` | literal en app/rutas/estructura.py:643 |
-| `warning` | literal en app/interpretation.py:204 |
+| `daily_flow_source` | literal en app/interpretation.py:202 |
+| `daily_slope` | literal en app/interpretation.py:201 |
+| `daily_streak` | literal en app/interpretation.py:200 |
+| `primary` | literal en app/interpretation.py:203 |
+| `setups` | literal en app/interpretation.py:204 |
+| `snapshot_ts` | literal en app/rutas/estructura.py:656 |
+| `symbol` | literal en app/rutas/estructura.py:655 |
+| `warning` | literal en app/interpretation.py:205 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,15 +50,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:140`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:209`
+- `app.interpretation.number` — `app/interpretation.py:11`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
@@ -78,7 +78,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 404 | No data | `app/rutas/estructura.py:640` | el propio handler |
+| 404 | No data | `app/rutas/estructura.py:652` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

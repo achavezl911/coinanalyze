@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · decorador en la linea 132.
+Handler `hypothesis` · `app/rutas/estructura.py:136` (cuerpo hasta la 214) · decorador en la linea 135.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · d
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:186 |
+| `as_of` | literal en app/rutas/estructura.py:189 |
 | `context` | literal en app/scalp_logic.py:5240 |
 | `counts` | literal en app/scalp_logic.py:5251 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5242 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · d
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5257 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5256 |
 | `spread_bps` | literal en app/scalp_logic.py:5249 |
-| `symbol` | literal en app/rutas/estructura.py:185 |
+| `symbol` | literal en app/rutas/estructura.py:188 |
 | `timing` | literal en app/scalp_logic.py:5241 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -224,10 +224,10 @@ Llamadas directas del handler:
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:725`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:820`
+- `app.interpretation.number` — `app/interpretation.py:11`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:918`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -312,10 +312,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:157` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:161` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:165` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:169` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:160` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:164` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:168` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:172` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
