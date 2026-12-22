@@ -12,7 +12,7 @@ import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import flujo_neto
-from app.ai_context import data_confidence_row
+from app.ai_context import data_confidence_row, enmascara_para_leer
 from app.carry import matriz_de_carry
 from app.config import SUPPORTED_SYMBOLS
 from app.external_macro import align_with_internal, external_macro_context
@@ -716,6 +716,7 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
             tasa_base["motivo"] = f"sin dato: la consulta fallo ({type(exc).__name__})"
         if snap:
             daily_result = await daily_data(conn, selected, 730)
+            await enmascara_para_leer(conn, selected, daily_result["rows"])
             setup_result = evaluate_setups(snap, daily_result["rows"][-60:])
             cvd_swing = cvd_swing_read(daily_result["rows"])
     return {

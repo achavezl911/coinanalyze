@@ -4,7 +4,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Protocol
 
@@ -1699,3 +1699,144 @@ async def sin_pisar_captura(conn: asyncpg.Connection, tabla: str, records: list[
         LOGGER.warning("captura_difiere_del_proveedor tabla=%s symbol=%s bucket=%s nuestra=%s proveedor=%s: se queda la nuestra",
                        tabla, r[1], r[0].isoformat(), nuestra, suya)
     return [r for r in records if (r[1], r[0]) not in nuestras]
+
+
+# DE QUE FUENTES SALE CADA CIFRA DE UNA FILA DE /api/daily: un hueco anula las suyas y ninguna otra. Es la SESSION_QUERY
+# de app/daily_agg.py (que tabla lee cada columna) y las columnas GENERATED de daily_session_agg en sql/schema.sql
+# (cvd_diff_usd = spot - futuros de velas; cvd_diff_2v_usd = spot - futuros de dos mercados; price_chg_pct; oi_chg_usd);
+# lo que calcula daily_data lleva las fuentes de lo que usa. Los nombres son los `feed` de data_gap: ohlcv_1min = ohlcv,
+# futures_trades = futures_trades_agg, spot_trades = spot_trades_agg.
+FUENTES_DIARIO: dict[str, tuple[str, ...]] = {
+    "price_open": ("ohlcv_1min",),
+    "price_high": ("ohlcv_1min",),
+    "price_low": ("ohlcv_1min",),
+    "price_close": ("ohlcv_1min",),
+    "price_chg_pct": ("ohlcv_1min",),
+    "volume_usd": ("ohlcv_1min",),
+    "cvd_fut_usd": ("ohlcv_1min",),
+    "cvd_fut_2v_usd": ("futures_trades",),
+    "cvd_spot_usd": ("spot_trades",),
+    "inst_delta_usd": ("spot_trades",),
+    "cumulative_spot": ("spot_trades",),
+    "cvd_spot_percentile": ("spot_trades",),
+    "cvd_diff_usd": ("spot_trades", "ohlcv_1min"),
+    "cumulative_diff": ("spot_trades", "ohlcv_1min"),
+    "cvd_diff_percentile": ("spot_trades", "ohlcv_1min"),
+    "cvd_diff_2v_usd": ("spot_trades", "futures_trades"),
+    "flow_direction": ("spot_trades", "ohlcv_1min"),
+    "price_response": ("spot_trades", "ohlcv_1min"),
+    "oi_open": ("open_interest_5min",),
+    "oi_close": ("open_interest_5min",),
+    "oi_chg_usd": ("open_interest_5min",),
+    "fr_avg": ("funding_rate",),
+    # Los huecos «liquidations» de data_gap son del canal en directo (liquidations_realtime), no de esta tabla, que
+    # llena el historico de 5 min: no la anulan. Su propia prueba es liquidation_coverage_version: sin ella ya es null
+    "long_liq_usd": ("liquidations",),
+    "short_liq_usd": ("liquidations",),
+}
+# Acumulan desde la primera sesion servida: un hueco anula la suya y todas las siguientes.
+ACUMULADOS_DIARIO = ("cumulative_diff", "cumulative_spot")
+# los agregados de dos mercados se cuentan en 'combined': un hueco de cualquiera de los tres los invalida
+DOS_MERCADOS = ("binance", "bybit", "combined")
+
+
+# Los feeds cuyos huecos anulan algo de /api/daily, en el orden en que se declaran: (feed, exchanges, market, en spot).
+# open_interest y funding_rate son de binance; el OI de bybit va a su tabla y esta ruta no lo sirve
+HUECOS_DIARIO = (
+    ("ohlcv_1min", ("binance",), "perpetual", False),
+    ("futures_trades", DOS_MERCADOS, "perpetual", False),
+    ("spot_trades", DOS_MERCADOS, "spot", True),
+    ("open_interest_5min", ("binance",), "perpetual", False),
+    ("funding_rate", ("binance",), "perpetual", False),
+)
+
+
+def _consulta_huecos_diario() -> str:
+    """GAP_ISLANDS_SQL una vez por feed, en UN viaje: los mismos tramos y el mismo orden que preguntando feed a feed."""
+    de_un_feed = GAP_ISLANDS_SQL
+    for hueco, valor in (
+        ("$1", "f.feed"), ("$2::text[]", "string_to_array(f.exchanges, ',')"), ("$3", "f.market"), ("$4", "f.symbol"),
+    ):
+        de_un_feed = de_un_feed.replace(hueco, valor)
+    return f"""
+SELECT f.orden, h.*
+FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS f(feed, exchanges, market, symbol, orden),
+LATERAL ({de_un_feed}) AS h
+"""
+
+
+HUECOS_DIARIO_SQL = _consulta_huecos_diario()
+
+
+async def _huecos_diarios(
+    conn: asyncpg.Connection, symbol: str, activo: str, inicio: datetime, fin: datetime
+) -> list[asyncpg.Record]:
+    """Los huecos que bloquean en [inicio, fin) de todos los feeds de HUECOS_DIARIO, fundidos en islas."""
+    filas = await conn.fetch(
+        HUECOS_DIARIO_SQL,
+        [feed for feed, _, _, _ in HUECOS_DIARIO],
+        [",".join(bolsas) for _, bolsas, _, _ in HUECOS_DIARIO],
+        [mercado for _, _, mercado, _ in HUECOS_DIARIO],
+        [activo if en_spot else symbol for _, _, _, en_spot in HUECOS_DIARIO],
+        inicio,
+        fin,
+    )
+    return sorted(filas, key=lambda fila: fila["orden"])  # estable: dentro de cada feed, el orden de la consulta
+
+
+def _anula_diario(
+    filas: list[dict[str, Any]],
+    ventanas: list[tuple[datetime, datetime] | None],
+    huecos: list[asyncpg.Record],
+    acumulados: tuple[str, ...] = ACUMULADOS_DIARIO,
+) -> None:
+    """Pone a null, en cada sesion, los campos cuya fuente (FUENTES_DIARIO) tiene un hueco dentro de ella.
+
+    Una isla es la union, sin agujeros, de sus huecos: tocar la isla es tocar alguno. Los acumulados suman desde la
+    primera sesion servida, asi que un hueco anula el suyo y todos los siguientes.
+    """
+    for hueco in huecos:
+        campos = [campo for campo, fuentes in FUENTES_DIARIO.items() if hueco["feed"] in fuentes]
+        for fila, ventana in zip(filas, ventanas, strict=True):
+            if ventana is None or hueco["start_ts"] >= ventana[1]:
+                continue
+            for campo in campos:
+                if campo in acumulados or hueco["end_ts"] > ventana[0]:
+                    fila[campo] = None
+
+
+def ventana_de_sesion(
+    row: dict[str, Any], limites: Callable[[date], tuple[datetime, datetime]]
+) -> tuple[datetime, datetime] | None:
+    """La ventana REAL de una fila de /api/daily: la sesion de Nueva York que agrego.
+
+    ``limites`` es session_bounds (app/metrics.py, que importa este modulo): la define de 09:30 a 09:30 ET, asi que no
+    empieza a medianoche y no siempre mide 24 h. La fila puede traer session_date como date o como str segun por donde
+    haya pasado; si no se puede resolver, se devuelve None y esa fila no se enmascara, que es preferible a enmascarar una
+    ventana inventada.
+    """
+    valor = row.get("session_date")
+    if isinstance(valor, str):
+        try:
+            valor = date.fromisoformat(valor)
+        except ValueError:
+            return None
+    if not isinstance(valor, date) or isinstance(valor, datetime):
+        return None
+    return limites(valor)
+
+
+async def enmascara_diario(
+    conn: asyncpg.Connection, symbol: str, activo: str, filas: list[dict[str, Any]],
+    limites: Callable[[date], tuple[datetime, datetime]], *, acumulados: tuple[str, ...] = ACUMULADOS_DIARIO,
+) -> tuple[list[tuple[datetime, datetime] | None], list[asyncpg.Record]]:
+    """LA regla de las filas diarias, para todo el que las lee: calla lo que toca un hueco y devuelve (ventanas, huecos).
+
+    ``activo`` es el simbolo en spot y ``limites`` es session_bounds: los pone quien llama, que este modulo lo cargan
+    colectores que no usan ni app/config.py ni app/metrics.py."""
+    ventanas = [ventana_de_sesion(fila, limites) for fila in filas]
+    huecos: list[asyncpg.Record] = []
+    if servidas := [v for v in ventanas if v]:
+        huecos = await _huecos_diarios(conn, symbol, activo, min(v[0] for v in servidas), max(v[1] for v in servidas))
+        _anula_diario(filas, ventanas, huecos, acumulados)
+    return ventanas, huecos
