@@ -9,7 +9,6 @@ import glob
 
 import duckdb
 import numpy as np
-
 from lib import ACTIVOS, BOLSAS, DATOS, N_MIN, T0, V2
 
 COLS = {("binance", "perpetuo"): ("apertura", "maximo", "minimo", "cierre", "compra_usd", "venta_usd", "oi_base",

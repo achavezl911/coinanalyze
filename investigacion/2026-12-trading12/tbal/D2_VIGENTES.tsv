@@ -1,0 +1,7 @@
+activo	tipo	dia	U_orden_grande_usd	Q_ballena_pasiva_usd	puntos_28_dias	zona_p50_usd_28_dias
+BTC	perpetuo	2026-11-12	2363219	39884627	15	318
+BTC	spot	2026-11-12	491484	19367325	18	235.08
+ETH	perpetuo	2026-11-12	1477615	51731668	14	11.52
+ETH	spot	2026-11-12	135928	5473761	21	3.58
+SOL	perpetuo	2026-11-12	346404	5916489	30	0.42
+SOL	spot	2026-11-12	86330	1107257	21	0.39
