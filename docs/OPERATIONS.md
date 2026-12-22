@@ -55,8 +55,8 @@ cat /var/lib/coinalyze/deployment.json
 | Release activo | `/opt/coinalyze/current` → `releases/<sha>` |
 | Estado del deploy | `/var/lib/coinalyze/deployment.json` |
 | Log del wrapper | `/var/log/coinalyze/deploy.log` |
-| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **viven 3 días** (`PREDEPLOY_RETENTION_DAYS`, `scripts/backup.sh`) |
-| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`); la historia larga vive en el disco del nodo |
+| Backups pre-deploy (BD) | `/var/backups/coinalyze/predeploy-<sha>-<ts>.sql.gz` — **quedan los 2 más recientes**, sin límite de edad (`PREDEPLOY_KEEP`, `scripts/backup.sh`, y el propio wrapper); solo vuelca el deploy que aplica esquema |
+| Backups cifrados diarios | `/var/backups/coinalyze/coinalyze-full-*.tar.gz.enc` — **viven 4 días** (`BACKUP_RETENTION_DAYS`): los borra la pasada diaria (03:15 hora de 140, hasta 10 min después) que los encuentra con 5 cumplidos. Fuera del nodo quedan las 7 últimas verificadas (`tools/copia_fuera.py`); la historia larga vive en el disco del nodo |
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
 
