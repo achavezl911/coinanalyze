@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:333` (cuerpo hasta la 337) · decorador en la linea 332.
+Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:335` (cuerpo hasta la 339) · decorador en la linea 334.
 
 ## Parametros de entrada
 
@@ -96,7 +96,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
-- `app.config.get_settings` — `app/config.py:400`
+- `app.config.get_settings` — `app/config.py:417`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`

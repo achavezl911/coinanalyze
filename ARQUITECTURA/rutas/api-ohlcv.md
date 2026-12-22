@@ -108,7 +108,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1050`
 - `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
 - `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
 - `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`

@@ -45,7 +45,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.config.activo_pedido` — `app/config.py:137`
+- `app.config.activo_pedido` — `app/config.py:154`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/rutas/estructura.py:405` (cuerpo hasta la 492) · decorador en la linea 404.
+Handler `verdicts` · `app/rutas/estructura.py:453` (cuerpo hasta la 540) · decorador en la linea 452.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `verdicts` · `app/rutas/estructura.py:405` (cuerpo hasta la 492) · dec
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/estructura.py:485 |
-| `coverage.served_window` | literal en app/rutas/estructura.py:485 |
+| `coverage` | literal en app/rutas/estructura.py:533 |
+| `coverage.served_window` | literal en app/rutas/estructura.py:533 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `logic_version` | literal en app/rutas/estructura.py:483 |
-| `note` | literal en app/rutas/estructura.py:486 |
-| `rows` | literal en app/rutas/estructura.py:484 |
-| `symbol` | literal en app/rutas/estructura.py:482 |
+| `logic_version` | literal en app/rutas/estructura.py:531 |
+| `note` | literal en app/rutas/estructura.py:534 |
+| `rows` | literal en app/rutas/estructura.py:532 |
+| `symbol` | literal en app/rutas/estructura.py:530 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,7 +57,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:67`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:113`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 

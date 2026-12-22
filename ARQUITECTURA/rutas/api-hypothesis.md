@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `hypothesis` · `app/rutas/estructura.py:87` (cuerpo hasta la 165) · decorador en la linea 86.
+Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · decorador en la linea 132.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:87` (cuerpo hasta la 165) · de
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/estructura.py:140 |
+| `as_of` | literal en app/rutas/estructura.py:186 |
 | `context` | literal en app/scalp_logic.py:5240 |
 | `counts` | literal en app/scalp_logic.py:5251 |
 | `data_coverage_pct` | literal en app/scalp_logic.py:5242 |
@@ -113,7 +113,7 @@ Handler `hypothesis` · `app/rutas/estructura.py:87` (cuerpo hasta la 165) · de
 | `setup_zone.zone_high` | literal en app/scalp_logic.py:5257 |
 | `setup_zone.zone_low` | literal en app/scalp_logic.py:5256 |
 | `spread_bps` | literal en app/scalp_logic.py:5249 |
-| `symbol` | literal en app/rutas/estructura.py:139 |
+| `symbol` | literal en app/rutas/estructura.py:185 |
 | `timing` | literal en app/scalp_logic.py:5241 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -222,7 +222,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (71)</summary>
 
-- `app.config.realtime_leg_fresh` — `app/config.py:178`
+- `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
@@ -312,10 +312,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:111` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:115` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:119` | el propio handler |
-| 422 | — | `app/rutas/estructura.py:123` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:157` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:161` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:165` | el propio handler |
+| 422 | — | `app/rutas/estructura.py:169` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
