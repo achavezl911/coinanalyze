@@ -5449,8 +5449,8 @@ def execution_assessment(
     cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
     vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
-    Fail-closed: si falta objetivo, stop, comision o tamano, el veredicto es SIN EVALUAR y se
-    enumera lo que falta. No se inventan comisiones "tipicas" ni un objetivo por defecto.
+    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
+    enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
     """
     spec = EXECUTION_PROFILES.get(profile) or EXECUTION_PROFILES["intradia"]
     plan = (("entrada", entry), ("objetivo", target), ("stop", stop),
@@ -5472,13 +5472,14 @@ def execution_assessment(
     # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
-    # Coste de IDA Y VUELTA. El spread se cruza una vez (entrar a mercado) y el slippage se
-    # paga en las dos patas; la comision, en las dos. El funding solo aplica si se declara.
-    por_lado = (patas.get("buy") or {}).get("slippage_bps") if isinstance(slippage_bps, dict) else slippage_bps
+    # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
+    # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
+    lados = ([(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
+             if isinstance(slippage_bps, dict) else [slippage_bps] * 2)
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
-        "slippage_bps": None if por_lado is None else por_lado * 2,
+        "slippage_bps": None if None in lados else sum(lados),
         "funding_bps": funding_bps,
     }
     medidos = [v for v in componentes.values() if v is not None]
@@ -5498,10 +5499,7 @@ def execution_assessment(
         # Manda la peor de las dos lecturas: una operacion cuyo coste se come el objetivo no
         # se salva porque el stop este lejos.
         orden = ("aceptable", "ajustado", "prohibitivo")
-        peor = max(
-            (b for b in (banda_objetivo, banda_riesgo) if b is not None),
-            key=orden.index,
-        )
+        peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
         status, verdict = "EVALUADO", peor
 
     # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA. Se calcula despues de los bps a
@@ -5563,8 +5561,10 @@ def execution_assessment(
             "backtesteado, y por eso viajan en la respuesta."
         ),
         "note": (
-            "Coste de ida y vuelta contra el objetivo de ESTA operacion. Sin objetivo, stop, "
-            "comision o tamano no hay veredicto: SIN EVALUAR."
+            "Coste de ida y vuelta contra el objetivo de ESTA operacion: slippage de comprar mas el de vender, el "
+            "spread una vez y las dos comisiones. La salida se mide sobre el libro de HOY: es un supuesto, el "
+            "libro futuro no se conoce. Sin objetivo, stop, comision, tamano, mercado con foto fresca y "
+            "profundidad para todo el tamano en los dos lados no hay veredicto: SIN EVALUAR."
         ),
     }
 

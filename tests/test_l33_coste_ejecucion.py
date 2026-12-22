@@ -2,6 +2,7 @@
 
 - Z4-01: spread y slippage salen de la misma foto del mercado que se pidio; sin foto fresca no hay coste.
 - Z4-02 y Z3-15: el veredicto exige que quepa todo el nominal en la compra y en la venta, y el evaluador lo comprueba.
+- Z4-03: la ida y vuelta es comprar mas vender el mismo nominal, cada uno en su lado; nunca dos veces la compra.
 
 Cada prueba llama a la ruta entera sobre Postgres (SQL real) dentro de una transaccion que se deshace:
 `now()` queda quieto y los bordes de edad son exactos al microsegundo.
@@ -11,8 +12,10 @@ from __future__ import annotations
 
 import json
 import os
+import random
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from fractions import Fraction
 from types import SimpleNamespace
 from typing import Any
 
@@ -287,3 +290,83 @@ def test_sin_stop_la_banda_del_objetivo_se_lee_igual_y_no_hay_veredicto() -> Non
 def test_el_funding_sin_declarar_sigue_sin_impedir_el_veredicto() -> None:
     out = execution_assessment(**PLAN, slippage_bps=patas())
     assert (out["status"], out["cost_components_missing"]) == ("EVALUADO", ["funding_bps"])
+
+
+# ---------------- Z4-03 · comprar mas vender, cada uno en su lado ----------------
+
+
+def a_mano(niveles: list, usd: int) -> Fraction | None:
+    """Slippage en pb de gastar `usd` en esos niveles, con fracciones exactas y sin mirar walk_book. None: no cabe."""
+    queda, monedas = Fraction(usd), Fraction(0)
+    for precio, cantidad in niveles:
+        p, q = Fraction(precio), Fraction(cantidad)
+        gasta = min(queda, p * q)
+        monedas, queda = monedas + gasta / p, queda - gasta
+    return None if queda else abs(Fraction(usd) / monedas / Fraction(niveles[0][0]) - 1) * 10_000
+
+
+@pytest.mark.parametrize(("bids", "asks", "caro"), [
+    ([[99_995, 0.01], [99_500, 1]], [[100_005, 1]], "sell"),
+    ([[99_995, 1]], [[100_005, 0.01], [100_500, 1]], "buy"),
+])
+async def test_un_lado_caro_se_paga_una_vez_en_cualquier_sentido(bd, bids, asks, caro) -> None:
+    await pon(bd, "bybit", bids, asks)
+    r = await coste(bd, "bybit")
+    a = r["assessment"]
+    pagado = {lado: r["venues"][0][lado][0]["slippage_bps"] for lado in ("buy", "sell")}
+    assert pagado[caro] > 44 and min(pagado.values()) < 0.01
+    assert a["cost_components_bps"]["slippage_bps"] == pagado["buy"] + pagado["sell"]
+    assert a["total_cost_bps"] == round(5 + pagado["buy"] + pagado["sell"], 3)
+    assert veredicto(r) == ("EVALUADO", "prohibitivo")
+
+
+@pytest.mark.parametrize(("simbolo", "medio"), [("BTC", 100_000), ("ETH", 4_000), ("SOL", 200)])
+async def test_contra_un_recorrido_independiente_del_libro(bd, simbolo, medio) -> None:
+    """Tres monedas, 100 a 1.000.000 USD, 6 libros por moneda: el total sale del libro contado con fracciones."""
+    azar = random.Random(f"l33-{simbolo}")
+    vistos = {"EVALUADO": 0, "SIN EVALUAR": 0}
+    tamanos = [100, 1_000, 5_000, 10_000, 50_000, 100_000, 400_000, 1_000_000]
+    for _ in range(6):
+        hondo = {lado: azar.choice([5_000, 60_000, 400_000]) for lado in ("bids", "asks")}
+        libro = {}
+        for lado, signo in (("bids", -1), ("asks", 1)):
+            precios = [round(medio * (1 + signo * (0.5 + n * azar.uniform(1, 3)) / 10_000), 6) for n in range(10)]
+            precios.sort(reverse=signo < 0)
+            libro[lado] = [[p, round(azar.uniform(0.2, 1.8) * hondo[lado] / p, 6)] for p in precios]
+        await pon(bd, "bybit", libro["bids"], libro["asks"], simbolo=f"{simbolo}USDT_PERP.A")
+        ask, bid = Fraction(libro["asks"][0][0]), Fraction(libro["bids"][0][0])
+        spread = (ask - bid) / ((ask + bid) / 2) * 10_000
+        for usd in tamanos:
+            a = (await coste(bd, "bybit", symbol=simbolo, sizes=",".join(map(str, tamanos)), size_usd=usd,
+                             entry=medio, target=medio * 1.01, stop=medio * 0.99))["assessment"]
+            compra, venta = a_mano(libro["asks"], usd), a_mano(libro["bids"], usd)
+            vistos[a["status"]] += 1
+            assert (a["status"] == "EVALUADO") is (compra is not None and venta is not None), (usd, a)
+            assert ("profundidad de compra para todo el tamaño" in a["missing_inputs"]) is (compra is None)
+            assert ("profundidad de venta para todo el tamaño" in a["missing_inputs"]) is (venta is None)
+            if compra is None or venta is None:
+                continue
+            total = float(4 + spread + compra + venta)
+            assert a["total_cost_bps"] == pytest.approx(total, abs=2e-3)
+            peor = "aceptable" if total <= 10 else "ajustado" if total <= 25 else "prohibitivo"
+            assert a["cost_to_target_band"] == peor, (usd, total)
+    assert min(vistos.values()) >= 6, vistos
+
+
+async def test_el_lado_vacio_deja_el_slippage_sin_dato(bd) -> None:
+    await pon(bd, "bybit", [], [[100_005, 0.05], [100_100, 100]])
+    a = (await coste(bd, "bybit"))["assessment"]
+    assert a["cost_components_bps"]["slippage_bps"] is None and "slippage_bps" in a["cost_components_missing"]
+
+
+async def test_el_texto_declara_el_supuesto_de_la_salida(bd) -> None:
+    await pon(bd, "bybit", *UN_PB)
+    nota = (await coste(bd, "bybit"))["assessment"]["note"]
+    assert "La salida se mide sobre el libro de HOY: es un supuesto" in nota and "SIN EVALUAR" in nota
+
+
+def test_un_slippage_declarado_sigue_siendo_por_lado_y_solo_diagnostico() -> None:
+    """/api/hypothesis pasa el numero que escribe el operador: misma cifra que antes, sin veredicto."""
+    out = execution_assessment(**PLAN, slippage_bps=0.5)
+    assert out["cost_components_bps"]["slippage_bps"] == 1.0 and out["total_cost_bps"] == 6.0
+    assert (out["status"], out["verdict"]) == SIN
