@@ -7,9 +7,12 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/archivo"))
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy/140"
 SHA = "abc123de" * 5
@@ -437,6 +440,61 @@ def _abre(carpeta: Path):
 def test_repara_diario_rechaza_sin_efectos(m, args):
     _filas(m)
     m.rechaza("repara-diario", *args)
+
+
+# ----------------------------------------------------------------- repone-oi (L63-OI): los mismos limites, otra carpeta
+
+CABECERA_OI = b"tabla\tclave\toi_open\toi_high\toi_low\toi_close\tfuente\tsha256_origen\n"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (f"--sha256 {HUELLA}", 0), (f"--sha256 {HUELLA} --escribe", 3), ("--deshace 7", 0), ("--deshace 7 --escribe", 1)])
+def test_repone_oi_corre_como_coinalyze_con_su_fichero_fijo(m, opciones, rc):
+    crudo = CABECERA_OI + b"linea\n"
+    (m.raiz / "var/tmp").mkdir()
+    m.llama("repone-oi", "--recibe", "--sha256", _suma(crudo), entrada=crudo)
+    filas = m.raiz / "var/tmp/repone-oi/filas.tsv"
+    assert filas.read_bytes() == crudo and not (m.raiz / "var/tmp/repara-diario").exists()
+    antes = foto(m.raiz)
+    m.llama("repone-oi", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-oi-[0-9TZ]+) ", orden)[1]
+    fichero = "" if opciones.startswith("--deshace") else f"{filas} "
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python tools/archivo/repone_oi.py repone {fichero}{opciones}")
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and foto(m.raiz) == antes
+
+
+def test_cada_verbo_recibe_solo_lo_suyo(m):
+    import repone_oi
+
+    assert ("\t".join(repone_oi.CABECERA) + "\n").encode() == CABECERA_OI
+    (m.raiz / "var/tmp").mkdir()
+    for verbo, ajena in (("repone-oi", CABECERA), ("repara-diario", CABECERA_OI)):
+        m.rechaza(verbo, "--recibe", "--sha256", _suma(ajena), entrada=ajena)
+        assert "cabecera" in m.dicho
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--sha256",), ("--sha256", HUELLA[:-1]), ("--sha256", HUELLA, "--sin-precio"), ("--sha256", HUELLA, "/tmp/otro.tsv"),
+    ("/tmp/otro.tsv", "--sha256", HUELLA), ("--sha256", HUELLA, "--escribe", "--escribe"), ("--escribe",), ("--deshace",),
+    ("--deshace", "0"), ("--deshace", "../1"), ("--deshace", "1", "--sha256", HUELLA), ("--deshace", "1", "--sin-precio"),
+    ("extrae", "--desde", "x"), ("--recibe",), ("--recibe", "--sha256", HUELLA, "--escribe"), ("--sha256", HUELLA, "--dsn", "x")])
+def test_repone_oi_rechaza_sin_efectos(m, args):
+    filas = m.raiz / "var/tmp/repone-oi/filas.tsv"
+    filas.parent.mkdir(parents=True)
+    filas.write_text("tabla\n")
+    m.rechaza("repone-oi", *args)
+
+
+def test_repone_oi_pide_su_fichero_y_no_un_enlace(m):
+    m.rechaza("repone-oi", "--sha256", HUELLA)
+    filas = m.raiz / "var/tmp/repone-oi/filas.tsv"
+    filas.parent.mkdir(parents=True)
+    filas.symlink_to(_filas(m))  # el de repara-diario, que si es regular
+    m.rechaza("repone-oi", "--sha256", HUELLA)
 
 
 @pytest.mark.parametrize("args", [

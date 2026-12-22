@@ -137,6 +137,34 @@ ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFil
 `filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
 sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
 
+## Reponer barras de interés abierto que faltan
+
+`tools/archivo/repone_oi.py` llena huecos de `open_interest` (Binance) y `oi_bybit` con lo que publica cada bolsa. Vale para
+cualquier hueco de días UTC ya cerrados que siga en su histórico. El tramo se da en UTC y el final no entra.
+
+1. **Lo guardado alrededor**, de 48 h antes a 48 h después (con lo que haya dentro del tramo), de cada tabla:
+   `COPY (SELECT * FROM oi_bybit WHERE ts >= T AND ts < T ORDER BY ts, symbol) TO STDOUT CSV HEADER`.
+2. **Montar el fichero**, en un servidor que no es producción; no usa ninguna base:
+
+   ```bash
+   python tools/archivo/repone_oi.py extrae --desde 2026-11-16T15:30Z --hasta 2026-11-17T00:10Z --publico CARPETA --baja \
+     --vecinos open_interest=oi.csv --vecinos oi_bybit=oi-bybit.csv --salida filas.tsv
+   ```
+
+   Dice cuánto difiere lo guardado de lo público. Si una bolsa pasa del 0,5 % (p99) en una moneda, o casa otro campo, no sale
+   ninguna fila suya (rc 3) y dice por qué.
+3. **Llevarlo a 140** como el de `repara-diario`, con `coin-op repone-oi --recibe --sha256 $H`; queda en
+   `/var/tmp/repone-oi/filas.tsv`.
+4. `coin-op repone-oi --sha256 <huella>` solo mira; con `--escribe` inserta las que faltan en una transacción, rehace
+   `open_interest_daily` y el interés abierto de `daily_session_agg` de esos días y cierra sus huecos de `data_gap`. La
+   segunda vez repone 0. Si un día ya tiene un resumen con todas sus muestras, no escribe nada (rc 3).
+5. `coin-op repone-oi --deshace <lote>` (también solo mira sin `--escribe`) quita las que siguen como las puso el lote.
+
+Qué barras son repuestas lo dice `reparacion_diaria` (`tabla` = `open_interest` u `oi_bybit`, clave `símbolo/bucket`). El
+cierre es la foto pública; apertura, máximo y mínimo van marcados «aproximado»: el recorrido de dentro de la barra no lo
+publica nadie, y el máximo y el mínimo son el mayor y el menor de apertura y cierre.
+El rc 4 y el aviso de «otra transacción» significan lo mismo que en `repara-diario`.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;

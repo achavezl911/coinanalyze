@@ -1,6 +1,6 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq, canal-mudo y repara-diario.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario y repone-oi.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -8,6 +8,8 @@
 # repone-cinta sustituye minutos del order-flow que quedaron a medias; guarda antes
 # lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
 # argumentos lista las copias que hay. Nada las borra.
+# repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
+# lote que nadie cambió después.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -306,10 +308,13 @@ liquidaciones() {
 
 # Deja en su sitio fijo el fichero de cambios que llega por la entrada estándar. No corre nada ni admite una ruta: o entra
 # entero y con su huella, de un golpe, o no queda nada de lo recibido (y el que hubiera sigue como estaba).
-CABECERA_DIARIO=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+declare -A CABECERAS=(
+    [repara-diario]=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+    [repone-oi]=$'tabla\tclave\toi_open\toi_high\toi_low\toi_close\tfuente\tsha256_origen'
+)
 TOPE_DIARIO=$((4 * 1024 * 1024))
 recibe_diario() {
-    local suma=$1 carpeta=$raiz/var/tmp/repara-diario fichero bytes listo
+    local cabecera=${CABECERAS[$1]} carpeta=$raiz/var/tmp/$1 suma=$2 fichero bytes listo
     fichero=$carpeta/filas.tsv
     [[ ! -t 0 ]] || rechaza 'falta el fichero en la entrada estándar'
     if mkdir -m 0750 -- "$carpeta" 2>/dev/null; then carpeta_nueva=$carpeta; fi
@@ -325,7 +330,7 @@ recibe_diario() {
     bytes=$(stat -c %s "$recibido")
     (( bytes > 0 )) || rechaza 'la entrada llegó vacía'
     (( bytes <= TOPE_DIARIO )) || rechaza "la entrada pasa de $TOPE_DIARIO bytes"
-    cmp -s <(printf '%s\n' "$CABECERA_DIARIO") <(head -c "$((${#CABECERA_DIARIO} + 1))" "$recibido") ||
+    cmp -s <(printf '%s\n' "$cabecera") <(head -c "$((${#cabecera} + 1))" "$recibido") ||
         rechaza 'no empieza con la cabecera del fichero de cambios'
     [[ $(huella "$recibido") == "$suma" ]] || rechaza "el sha256 de lo recibido ($bytes bytes) no es el pedido"
     if [[ -z $raiz ]]; then chown root:coinalyze "$carpeta" && chmod 0750 "$carpeta"; fi
@@ -337,27 +342,30 @@ recibe_diario() {
     printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
 }
 
-# El fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
+# repara-diario y repone-oi: el fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
 diario() {
-    local opciones=("$@") fichero=$raiz/var/tmp/repara-diario/filas.tsv programa
+    local verbo=$1 programa fichero=$raiz/var/tmp/$1/filas.tsv
+    shift
+    local opciones=("$@")
     if [[ ${1-} == --recibe ]]; then
         [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
-        recibe_diario "$3"
+        recibe_diario "$verbo" "$3"
         return
     fi
     programa=(tools/archivo/repara_diario.py repara)
+    if [[ $verbo == repone-oi ]]; then programa=(tools/archivo/repone_oi.py repone); fi
     if [[ ${1-} == --deshace ]]; then
         [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
         shift 2
     else
         [[ ${1-} == --sha256 && ${2-} =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta --sha256 o --deshace, o su valor es inválido'
         shift 2
-        if [[ ${1-} == --sin-precio ]]; then shift; fi
+        if [[ $verbo == repara-diario && ${1-} == --sin-precio ]]; then shift; fi
         regular "$fichero" || rechaza "falta $fichero o no es un fichero regular"
         programa+=("$fichero")
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
-    como_coinalyze repara-diario "${programa[@]}" "${opciones[@]}"
+    como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
 }
 
 # Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
@@ -388,6 +396,6 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
-    [3-5]:repara-diario) diario "${@:2}" ;;
+    [3-5]:repara-diario|[34]:repone-oi) diario "$@" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
 esac
