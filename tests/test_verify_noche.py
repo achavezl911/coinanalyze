@@ -533,3 +533,14 @@ def test_r3_e_el_cerrojo_de_devops_en_run_lock_no_impide_la_corrida(tmp_path):
     r = _tabla_host(m)  # en 35c21712: «ya corre otra», sin tabla
     assert r["cab"]["rc"] == "0" and r["resumen"] == (2, 0, 0)
     assert str(vn.LOCK) == "/run/coinalyze-verify-noche/cerrojo"
+
+
+def test_l76b_la_noche_sabe_que_repositorio_es_y_k44_mira_24_h():
+    """MED-6 item 16: el origin de la copia congelada es un clon local y gh no sabe de que repo se habla; y a las 00:20 de
+    CDMX las 6 h de K44 no tienen visitas."""
+    vivas = [x for x in (ROOT / "deploy/143/coinalyze-verify-noche.service").read_text(encoding="utf-8").splitlines()
+             if x and not x.startswith("#")]
+    servicio = vivas[vivas.index("[Service]"):]
+    assert "Environment=GH_REPO=achavezl911/coinanalyze" in servicio and "Environment=K44_VENTANA_H=24" in servicio
+    k44 = (ROOT / "harness/checks/K44-el-sobre-que-nadie-pide.sh").read_text(encoding="utf-8")
+    assert "VENTANA_H=${K44_VENTANA_H:-6}" in k44
