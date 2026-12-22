@@ -594,8 +594,11 @@ async def test_lectores_byte_a_byte_iguales_con_y_sin_las_filas_nuevas(base, mon
 
 async def test_el_funding_sigue_siendo_obligatorio_en_un_perpetuo_y_prohibido_en_un_trimestral(base):
     ahora = await reloj_base(base)
-    for mala in (fila(BI, "BTC", ahora), fila(BI, C1, ahora, True), fila(BI, "XRPUSDT_261225", ahora),
-                 fila("okx_swap", C1, ahora), (*fila(BI, "BTC", ahora, True)[:9], None), fila(BI, "BTC USDT", ahora)):
+    proximo = fila(BI, "BTC", ahora, True)[9]
+    a_medias = [(*fila(BI, s, ahora)[:8], *funding) for s in ("BTC", C1)
+                for funding in ((Decimal("0.0001"), None), (None, proximo))]
+    for mala in (*a_medias, fila(BI, "BTC", ahora), fila(BI, C1, ahora, True), fila(BI, "XRPUSDT_261225", ahora),
+                 fila("okx_swap", C1, ahora), fila(BI, "BTC USDT", ahora)):
         with pytest.raises(asyncpg.CheckViolationError):
             await base.execute(d.FILA_SQL, *mala)
     await base.execute(d.FILA_SQL, *fila(BI, "BTC", ahora, True))
