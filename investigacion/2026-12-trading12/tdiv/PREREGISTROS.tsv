@@ -1,0 +1,13 @@
+utc	fichero	sha256	nota
+2026-12-22T14:02:50Z	preregistro/00-comun.md	6a9e08463a1be775ae997554a587c13a6086d1015f6695d7bcb8cb630ae5c333	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	preregistro/F7-tendencia.md	a39b9fbcb97d068039dbbdd8b93d0567a392d4c01f9a5dfb2853072b1c831478	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	preregistro/F1-F4-divergencias.md	edef44d4e083526aa3c8c2b9c16b1d56d7acaf1037c29dc6d245c422183d6aed	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	preregistro/F5-F6-estructura-y-perfil.md	64b99d0a72fb27737bc993d08f9cd8690af23a15e246a0c6ce990d64080e4bab	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	preregistro/Q-banco-T47.md	3359792f52e7fe8074f273bf86f69a3a86a23c9d8ea36cb642396ec808ece1bf	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/base.py	2e058883d4b28345fa4516a9c2d325077206999e72f8b2258e406d3da18b439b	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/lib.py	286b7c329acd099501099b523903482786bf92b6a03ca6d8d5342f5aac0ea7d7	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/familias.py	3f926966bbff2389a63a9da7bcc1b6b0ba286ee5aa31011345424ab6f7aced1e	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/perfil.py	bf054f199af32ca3fe0d9470218178bde141db4905f03f4983cb827cad36165b	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/universo.py	05a7c8402e2c3095dbc7036280fd0c6108cec3fa6aa057b0b698c9992a4cad8b	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/mide.py	4018e15f329351be59d67d822a1cc16c0737bf6382a7f6f9350909e586ec60dc	antes de medir F7 y F1-F6
+2026-12-22T14:02:50Z	scripts/mide_f7.py	6c4c9a63009739b4dfe478c7924ce72bef44a37bf0c895c1a4a1c747fb9146e7	antes de medir F7 y F1-F6
