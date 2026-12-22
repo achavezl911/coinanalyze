@@ -20,7 +20,9 @@ function lecturaTasaBase(tasaBase) {
   if (codigo === 'desventaja') {
     return 'La medida va EN CONTRA: hay desventaja direccional medible además del coste de entrada.';
   }
-  const motivo = codigo === 'sin_dato' ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '') : '';
+  // Detras del motivo la ruta anade con que version y cuantas filas se midio; eso lo dice origenTasaBase.
+  const motivo = codigo === 'sin_dato'
+    ? String(tasaBase.lectura || '').replace(/^sin dato:\s*/, '').replace(/ · resultado version .*$/, '') : '';
   return `Sin dato${motivo ? ` (${motivo})` : ''}: esta cifra no dice si hay ventaja.`;
 }
 // SIN DATO NO ES ESPERAR (L37-P). «ESPERAR» afirma que se midio todo lo que decide y no hay ventaja; si una
@@ -82,6 +84,14 @@ function sinDato(faltan, decidida) {
     trigger: 'Sin dato: no hay lectura que confirmar', invalidation: 'Sin dato',
   };
 }
+// DESDE QUE PRECIO SE MIDE Y CUANTAS SEÑALES QUEDAN FUERA. El recuento lo da la ruta dentro de `lectura` («N sin libro
+// valido de Binance»); si no viene -una ruta anterior-, no se dice nada: ni un 0 ni una cifra escrita aqui.
+function origenTasaBase(tasaBase) {
+  const fuera = /(?:^|\s)(\d+) sin libro valido de Binance/.exec(String(tasaBase.lectura || ''));
+  if (!fuera) return '';
+  const una = Number(fuera[1]) === 1;
+  return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'señal' : 'señales'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -142,7 +152,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
         // del mismo bloque leen el MISMO tramo de mercado: no son dos muestras de tiempo, y
         // publicarlos como si lo fueran doblaba la muestra en la unica cifra cuyo proposito
         // es ser honesta sobre el tamaño de muestra. Encontrado por el operador el 09-06.
-        `sobre ${number(tasaBase.observaciones, 0)} observaciones en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco.`,
+        `sobre ${number(tasaBase.observaciones, 0)} observaciones en ${number(tasaBase.n_efectiva, 0)} bloques distintos de ${number(tasaBase.horizonte_min, 0)} min, ${number(tasaBase.dias_de_arco, 1)} días de arco${origenTasaBase(tasaBase)}.`,
         // LA FRASE CAMBIO EL 2026-09-06 Y LO QUE CAMBIO ES LA LECTURA, NO LA MEDIDA.
         // Decia: «El coste de entrada es del orden de la ventaja: es un problema de ejecución,
         // no de acierto.» La primera mitad sigue medida y sigue aquí. La segunda no se

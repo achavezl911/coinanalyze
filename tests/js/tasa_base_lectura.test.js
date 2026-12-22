@@ -4,6 +4,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { cargarApp, Node } = require('./harness');
 
 // El panel con cada id del DOM resuelto a un nodo (el tablero pinta en #decision-horizons).
@@ -76,4 +78,39 @@ test('sin codigo (ruta anterior) o codigo desconocido · «Sin dato», nunca ven
     assert.match(f, /Sin dato: esta cifra no dice si hay ventaja\./);
     assert.doesNotMatch(f, /Hay ventaja/);
   }
+});
+
+// L56-E · de que precio parte la medida y cuantas señales quedan fuera: el recuento sale de `lectura`.
+const detras = n => ` · resultado version 2, desde el punto medio de Binance: 43180 filas, 100 guardadas y 43080 calculadas sobre filas de la version 1; ${n} sin libro valido de Binance, no evaluables`;
+const conVersion = (codigo, n) => tasa(codigo, { lectura: tasa(codigo).lectura + detras(n) });
+
+test('origen · la frase del dueño con el recuento de la ruta, en las cuatro salidas', () => {
+  for (const codigo of ['se_come', 'ventaja', 'desventaja', 'sin_dato']) {
+    const f = filaTasaBase(conVersion(codigo, 80));
+    assert.match(f, /27 días de arco, medido desde el precio medio de Binance; 80 señales sin precio válido quedan fuera\. /);
+    assert.doesNotMatch(f, /version|calculadas|libro valido|43180/);
+  }
+  assert.match(filaTasaBase(conVersion('sin_dato', 80)),
+    /Sin dato \(sin t_neta o sin coste de entrada que comparar\): esta cifra/);
+});
+
+test('origen · 0, 1 y miles', () => {
+  assert.match(filaTasaBase(conVersion('ventaja', 0)), /; 0 señales sin precio válido quedan fuera\./);
+  assert.match(filaTasaBase(conVersion('ventaja', 1)), /; 1 señal sin precio válido queda fuera\./);
+  assert.match(filaTasaBase(conVersion('ventaja', 1234)), /; 1,234 señales sin precio válido quedan fuera\./);
+});
+
+test('origen · sin el recuento (ruta anterior) o con otra cosa en su sitio no se dice nada', () => {
+  const limpia = filaTasaBase(tasa('ventaja'));
+  assert.match(limpia, /27 días de arco\. Hay ventaja/);
+  for (const lectura of [undefined, null, 7, 'NaN sin libro valido de Binance', '<b>x</b> sin libro valido de Binance']) {
+    assert.equal(filaTasaBase(tasa('ventaja', { lectura })), limpia);
+  }
+});
+
+test('origen · la ruta sigue escribiendo el recuento con las palabras que el panel busca', () => {
+  const ruta = fs.readFileSync(path.join(__dirname, '../../app/rutas/contexto.py'), 'utf8');
+  assert.match(ruta, /filas_sin_libro'\]\} sin libro valido de Binance, no evaluables"/);
+  assert.match(ruta, / · \{_version_de_la_tasa_base\(fila\)\}"/);
+  assert.match(ruta, /f"resultado version \{BASE_RATE_OUTCOME_VERSION\}, /);
 });
