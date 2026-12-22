@@ -1,6 +1,7 @@
 """Defectos de la fuente plantados, uno por causa, y lo que la derivacion hace con cada uno (ESQUEMA.md)."""
 
 import datetime as dt
+import gzip
 import json
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from investigacion.historia import fuentes
+from investigacion.historia import derivar, fuentes
 from investigacion.historia.tests.cinta_util import (
     DIA,
     MIN,
@@ -203,15 +204,32 @@ def lecturas_orden(f):
 
 
 def test_oi_no_positivo_y_lecturas_parciales(tmp_path):
+    """En Binance manda el episodio (test_cinta_remate.py): de las 00:05 a las 01:40, sin una hora buena entre dos rupturas."""
     _agg(tmp_path / 'h', '2024-03', _dia())
-    # 0 a las 01:00; despues 50 (parcial), 89,9 y 90 (borde del 10 %), y 50 justo a los 30 min y uno de 5 min mas tarde
     _metricas(tmp_path / 'e', {5: 0, 10: 50, 55: 100, 60: 0, 65: 50, 70: 89.9, 75: 90, 80: 95, 90: 50, 95: 50, 100: -1, 200: 60})
     r = _deriva(tmp_path / 'h', tmp_path / 'd', externo=tmp_path / 'e')
     v = _lee(tmp_path / 'd')
     oi = {m: _en(v, T0 + (m + 4) * MIN).oi_base for m in (5, 10, 55, 60, 65, 70, 75, 80, 90, 95, 100, 200)}
     nulos = {m for m, x in oi.items() if pd.isna(x)}
-    assert nulos == {5, 10, 60, 65, 70, 90, 100}
+    assert nulos == {5, 10, 55, 60, 65, 70, 75, 80, 90, 95, 100}
     assert not (v.oi_base <= 0).any() and not (v.oi_usd <= 0).any()
+    assert (len(r['oi_no_positivo']), len(r['oi_parcial'])) == (3, 8)
+
+
+def test_oi_de_bybit_sigue_con_su_regla(tmp_path):
+    # 0 a las 01:00; despues 50 (parcial), 89,9 y 90 (borde del 10 %), y 50 justo a los 30 min y uno de 5 min mas tarde
+    x = {0: 100, 5: 0, 10: 50, 55: 100, 60: 0, 65: 50, 70: 89.9, 75: 90, 80: 95, 90: 50, 95: 50, 100: -1, 200: 60}
+    p = tmp_path / 'e/oficiales/bybit_oi_5min_BTCUSDT.csv'
+    p.parent.mkdir(parents=True)
+    p.write_text('ts_ms,open_interest\n' + ''.join(f'{T0 + m * MIN},{v}\n' for m, v in lecturas_orden(x)))
+    b = tmp_path / 'h/bybit-perp/BTCUSDT/BTCUSDT2024-03-01.csv.gz'
+    b.parent.mkdir(parents=True)
+    b.write_bytes(gzip.compress(('timestamp,symbol,side,size,price,tickDirection,trdMatchID\n' + ''.join(
+        f'{T0 / 1000 + k * 60 + 0.5:.4f},BTCUSDT,Buy,1,60000,PlusTick,x{k}\n' for k in range(1440))).encode()))
+    rel = f'bybit-perp/BTCUSDT/{b.name}'
+    r = derivar.tarea('bybit', 'perpetuo', 'BTC', '2024-03', tmp_path / 'h', tmp_path / 'd', [rel], {rel}, externo=tmp_path / 'e')
+    v = _lee(tmp_path / 'd', bolsa='bybit')
+    assert {m for m in x if pd.isna(_en(v, T0 + (m + 4) * MIN).oi_base)} == {5, 10, 60, 65, 70, 90, 100}
     assert (len(r['oi_no_positivo']), len(r['oi_parcial'])) == (3, 4)
 
 

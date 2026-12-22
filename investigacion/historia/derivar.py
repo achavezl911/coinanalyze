@@ -38,8 +38,10 @@ UMBRAL_GRANDE_USD = 50_000
 CUBOS_POR_DECADA = 20  # histograma: cubo = floor(log10(usd) * 20), ~12 % de ancho
 US_MIN = 60_000_000
 TOLERANCIA = 0.005  # lo que puede faltarle a un minuto dudoso frente a su vela para seguir siendo bueno
-OI_VENTANA_US = 30 * US_MIN  # tras un OI <= 0, cuanto dura la sospecha
-OI_SALTO = 0.10  # y cuanto puede separarse una lectura del ultimo OI valido en ese rato
+OI_VENTANA_US = 30 * US_MIN  # Bybit: tras un OI <= 0, cuanto dura la sospecha
+OI_SALTO = 0.10  # cuanto puede separarse una lectura de la buena anterior
+OI_EPISODIO_US = 60 * US_MIN  # Binance: dos rupturas a esta distancia o menos son del mismo episodio
+MIN_HORAS = 0.90  # con menos parte de horas completas, el mes no lleva histograma ni grandes (meses_sin_dato.tsv)
 
 
 def _mes(mes: str) -> tuple[dt.datetime, dt.datetime]:
@@ -133,7 +135,7 @@ def _lee_csv_zip(ruta: Path, vacias: list | None = None) -> pa.Table | None:
 
 
 def limpia_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]]:
-    """Quita las lecturas de OI <= 0 y, en los 30 minutos siguientes (incluidos), las que se separan mas de un 10 %
+    """Bybit: quita las lecturas de OI <= 0 y, en los 30 minutos siguientes (incluidos), las que se separan mas de un 10 %
     del ultimo OI valido (la fuente vuelve a medias). Devuelve la tabla y los instantes de unas y otras."""
     if t is None or not t.num_rows:
         return t, [], []
@@ -155,6 +157,41 @@ def limpia_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]
 
 
 def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidaciones: Path | None,
+def episodios_oi(t: pa.Table | None) -> tuple[pa.Table | None, list[int], list[int]]:
+    """Como limpia_oi, con la regla de Binance: su fuente oscila entre dos niveles antes y despues de los ceros.
+
+    Ruptura = lectura <= 0, o salto de mas de un 10 % entre dos lecturas > 0 seguidas (los ceros de en medio no cuentan).
+    Las que se llevan 60 minutos o menos (incluidos) son un episodio. Si en el hay un salto Y ademas un cero o un salto de
+    vuelta (en sentido contrario), se quita entero, de la primera ruptura a la ultima; si la ultima es un salto, la lectura
+    en la que cae ya es la de despues y se queda. Ceros sueltos: solo los ceros. Un salto en un solo sentido se queda."""
+    if t is None or not t.num_rows:
+        return t, [], []
+    t = t.sort_by('t_us')
+    ts, oi = t.column('t_us').to_pylist(), t.column('oi_base').to_pylist()
+    episodios, previa = [], None  # episodio: [(posicion, 0 = cero, 1 = sube, -1 = baja)]
+    for i, v in enumerate(oi):
+        if v is None or v <= 0:
+            tipo = 0
+        else:
+            razon = v / previa if previa is not None else 1.0
+            previa = v
+            if abs(razon - 1) <= OI_SALTO:
+                continue
+            tipo = 1 if razon > 1 else -1
+        if episodios and ts[i] - ts[episodios[-1][-1][0]] <= OI_EPISODIO_US:
+            episodios[-1].append((i, tipo))
+        else:
+            episodios.append([(i, tipo)])
+    fuera = {i for i, v in enumerate(oi) if v is None or v <= 0}
+    ceros = [ts[i] for i in sorted(fuera)]
+    for e in episodios:
+        tipos = {tipo for _, tipo in e}
+        if tipos & {1, -1} and len(tipos) > 1:
+            fuera.update(range(e[0][0], e[-1][0] + (e[-1][1] == 0)))
+    parciales = [ts[i] for i in sorted(fuera) if oi[i] is not None and oi[i] > 0]
+    return t.filter(pa.array([i not in fuera for i in range(len(oi))])), ceros, parciales
+
+
              vacias: list | None = None):
     """OI, funding y liquidaciones del mes, como tablas (t_us, valores...) para colocar en las velas.
     Un fichero vacio (el proveedor de liquidaciones da gz sin nada para Bybit 2020) no es error: no aporta datos y va a vacias."""
@@ -165,8 +202,8 @@ def externos(bolsa, mercado, simbolo, m0, m1, externo: Path | None, liquidacione
     par = f'{simbolo}USDT'
     if bolsa == 'binance':
         trozos = []
-        d = m0 - dt.timedelta(days=1)  # la vispera, para saber el ultimo OI valido al empezar el mes
-        while d < m1:
+        d = m0 - dt.timedelta(days=1)  # la vispera y el dia siguiente: un episodio de OI puede cruzar el cambio de mes
+        while d <= m1:
             p = externo / 'binance-vision' / 'metrics' / f'{par}-metrics-{d:%Y-%m-%d}.zip'
             if p.exists() and (t := _lee_csv_zip(p, vacias)) is not None:
                 trozos.append(t.select(['create_time', 'sum_open_interest',
@@ -413,7 +450,7 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
                                        'h': pa.array([v[1] for v in ventanas], pa.int64())}))
     vacias = []
     oi, fu, liq, dias = externos(bolsa, mercado, simbolo, m0, m1, externo, liquidaciones, vacias)
-    oi, oi_cero, oi_parcial = limpia_oi(oi)
+    oi, oi_cero, oi_parcial = (episodios_oi if bolsa == 'binance' else limpia_oi)(oi)
     con.register('oi_t', oi if oi is not None else _vacia('oi', {'t_us': pa.int64(), 'oi_base': pa.float64(),
                                                                 'oi_usd': pa.float64()}))
     con.register('fu_t', fu if fu is not None else _vacia('fu', {'t_us': pa.int64(), 'tasa': pa.float64()}))

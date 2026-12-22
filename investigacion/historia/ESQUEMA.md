@@ -72,7 +72,8 @@ Un fichero con su sha256 correcto puede venir mal. Se arregla al derivar (fuente
 | faltan operaciones sueltas (Bybit perpetuo 2021-10..12, Bybit spot 2023-02..10) | el dia sigue corto frente a la vela | `cobertura` 0 en los minutos que no casan con su vela de 1 min |
 | unidad del tamano de OKX (2022-07-22 viene en moneda base) | mediana horaria de vela / tamano, fichero a fichero | el factor que se prueba; si no casa ninguno, el fichero no entra |
 | tamanos x100 (SOL de Binance, 2025-07-16) | mismas operaciones que la vela y 100 veces el volumen | se divide el tramo de ids (`TAMANOS_CON_FACTOR`); si la vela no lo confirma, `cobertura` 0 |
-| OI <= 0 | es imposible | nulo; y las lecturas de los 30 min siguientes que se separan mas de un 10 % del ultimo OI valido |
+| OI <= 0 | es imposible | nulo. En Bybit, tambien las lecturas de los 30 min siguientes que se separan mas de un 10 % del ultimo OI valido |
+| OI de Binance que oscila entre dos niveles (ETH 2026-10-15; BTC 2021-05-22) | rupturas (lectura <= 0, o salto de mas de un 10 % entre lecturas buenas) a 60 min o menos una de otra, con un salto y ademas un cero o un salto de vuelta | nulo todo el episodio, de la primera ruptura a la ultima; la lectura en la que cae el ultimo salto se queda. Un salto en un solo sentido es del mercado y se queda |
 
 `_hecho/*.json` dice que se hizo en cada mes: `duplicados`, `repetidos_dia`, `unidad`, `saltos_de_id`, `minutos_sin_dato`,
 `oi_no_positivo`, `oi_parcial`.
