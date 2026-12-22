@@ -15,16 +15,21 @@ CONFLUENCIAS = [("15m", "1h", "4h"), ("1h", "4h", "1d"), ("4h", "8h", "1d")]
 
 
 def reflejada(v: dict, g: np.random.Generator) -> dict:
-    """La misma serie con cada vela reflejada (o no) a cara o cruz respecto al cierre anterior: misma volatilidad, sin rumbo."""
+    """La misma serie con cada vela reflejada (o no) a cara o cruz respecto al cierre anterior: misma volatilidad, sin rumbo.
+
+    Una vela sin dato sigue sin dato y no mueve la serie: la siguiente se refiere al ultimo cierre conocido.
+    """
     o, h, lo, c = (np.log(v[k]) for k in "ohlc")
-    a = np.r_[o[0], c[:-1]]
+    hay = np.isfinite(o) & np.isfinite(h) & np.isfinite(lo) & np.isfinite(c)
+    ult = np.maximum.accumulate(np.where(hay, np.arange(len(c)), 0))
+    a = np.r_[o[0], c[ult][:-1]]
     s = np.where(g.random(len(c)) < 0.5, 1.0, -1.0)
     s[0] = 1.0
-    cc = s * (c - a)
-    nc = a[0] + np.cumsum(cc)
+    nc = a[0] + np.cumsum(np.where(hay, s * (c - a), 0.0))
     na = np.r_[a[0], nc[:-1]]
     alto, bajo = np.where(s > 0, h - a, a - lo), np.where(s > 0, lo - a, a - h)
-    return {"o": np.exp(na + s * (o - a)), "h": np.exp(na + alto), "l": np.exp(na + bajo), "c": np.exp(nc), "ok": v["ok"]}
+    r = {"o": na + s * (o - a), "h": na + alto, "l": na + bajo, "c": nc}
+    return {**{k: np.exp(np.where(hay, x, np.nan)) for k, x in r.items()}, "ok": v["ok"]}
 
 
 def _persiste(e: np.ndarray, sel: dict[str, tuple[np.ndarray, np.ndarray, int]]) -> dict[str, np.ndarray]:

@@ -19,3 +19,5 @@ utc	fichero	sha256	nota
 2026-12-22T14:18:24Z	scripts/mide_banco.py	ed26bf1719548fa26698b06e54c5134433c49c6b579576d19d35094eaeb41d6e	congelado, antes de abrir el tramo ya usado
 2026-12-22T14:18:24Z	scripts/mide_f7.py	18e409dba89006d74be231b305c0e07cec183d7a258e25b69d72524b937d37fd	congelado, antes de abrir el tramo ya usado
 2026-12-22T14:18:24Z	scripts/mide_f56.py	2516ef5f9c4d2c4c7bbfdaea46556074f5ceb77b62771c4b15489662fecd89b5	congelado, antes de abrir el tramo ya usado
+2026-12-22T14:34:57Z	scripts/mide_f7.py	bcdd96eb53d3b3f63ffebe6a03dc58da5b47816c6399a372ae0184aedb6a8d6d	arreglo de reflejada(): el hueco de SOL de 2022 dejaba a SOL sin series de azar; se repiten F7 y las C1-C5 del tramo usado
+2026-12-22T14:34:57Z	scripts/usado.py	19080eb91d3d8f1f5709ec89cec31ea702b9fe98cd594f633fd27270138fe2a0	arreglo de reflejada(): el hueco de SOL de 2022 dejaba a SOL sin series de azar; se repiten F7 y las C1-C5 del tramo usado

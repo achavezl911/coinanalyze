@@ -72,3 +72,21 @@ def test_la_reflejada_conserva_la_vela():
         np.testing.assert_allclose(np.log(r["h"] / r["l"]), np.log(v["h"] / v["l"]))
         np.testing.assert_allclose(np.abs(np.diff(np.log(r["c"]))), np.abs(np.diff(np.log(v["c"]))))
         assert (r["h"] >= np.maximum(r["o"], r["c"]) - 1e-12).all() and (r["l"] <= np.minimum(r["o"], r["c"]) + 1e-12).all()
+
+
+def test_la_reflejada_atraviesa_un_hueco():
+    """Tres velas sin dato en medio (SOL, 2022): siguen sin dato, y lo de despues vuelve a tener serie con sus mismas velas."""
+    g = np.random.default_rng(6)
+    c = np.exp(np.cumsum(g.normal(0, 1e-3, 400)))
+    o = np.r_[1.0, c[:-1]]
+    v = {"o": o, "h": np.maximum(o, c) * 1.0005, "l": np.minimum(o, c) * 0.9995, "c": c}
+    for k in "ohlc":
+        v[k][100:103] = np.nan
+    v["ok"] = np.isfinite(c)
+    r = F7.reflejada(v, np.random.default_rng(7))
+    for k in "ohlc":
+        assert np.isnan(r[k][100:103]).all() and np.isfinite(np.delete(r[k], [100, 101, 102])).all()
+    np.testing.assert_allclose(np.log(r["h"][103:] / r["l"][103:]), np.log(v["h"][103:] / v["l"][103:]))
+    np.testing.assert_allclose(abs(np.log(r["c"][103] / r["c"][99])), abs(np.log(v["c"][103] / v["c"][99])))
+    for f in F7.F.TENDENCIAS.values():
+        assert (f(r)[200:] != -9).any()
