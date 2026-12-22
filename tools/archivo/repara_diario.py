@@ -554,7 +554,7 @@ def diferencias(actuales: dict[str, dict[str, dict[str, Any]]], hechas: dict[str
                 else:
                     faltan.append(f"{h['samples'] if h else 0} muestras de 5 min y la guardada tiene {a['samples']}")
             else:
-                for nombre, grupo, marca in (("liquidaciones", LIQUIDACIONES, "liquidation_coverage_version"),
+                for nombre, grupo, marca in (("liquidaciones", LIQUIDACIONES, "long_liq_usd"),
                                              ("spot", SPOT, "cvd_spot_usd"), ("precio y futuros", PRECIO, "cvd_fut_usd")):
                     if a[marca] is not None:
                         continue
