@@ -350,6 +350,20 @@ async def test_e3_la_ultima_de_varias_y_en_cualquier_orden(conn):
     assert c["n"] == 51 and c["incompletas"] == 3 and c["ultima_incompleta"]["abre"] == T._iso(velas[290][0])
 
 
+async def test_e4_tras_hueco_solo_si_hubo_velas_sin_estado_entre_medias(conn):
+    """Sube 80 horas, falta una vela y baja 80: D calla 51 velas y el cambio que da despues va tras un hueco. Con la vela, no."""
+    sube = [100 + i * 0.5 + (i % 4) * 0.3 for i in range(80)]
+    cierres = sube + [sube[-1] - i * 0.5 - (i % 4) * 0.3 for i in range(1, 81)]
+    velas = [(FIN - (160 - i) * 60 * MIN, c + 0.1, c - 0.1, c) for i, c in enumerate(cierres)]
+    await planta_horas(conn, [v for i, v in enumerate(velas) if i != 81])
+    con = (await pide(conn, FIN, "1h"))["1h"]["D"]["ultimo_cambio"]
+    assert (con["de"], con["a"], con["tras_hueco"]) == ("sube", "baja", True)
+    assert con["conocido_ts"] == T._iso(velas[81 + 51][0] + 60 * MIN)  # la primera vela con estado despues del hueco
+    await planta_horas(conn, [velas[81]])
+    sin = (await pide(conn, FIN, "1h"))["1h"]["D"]["ultimo_cambio"]
+    assert (sin["de"], sin["a"], sin["tras_hueco"]) == ("sube", "baja", False) and sin["conocido_ts"] < con["conocido_ts"]
+
+
 @pytest.mark.parametrize("n, hay", [(50, False), (51, True)])
 async def test_f_sin_historia_bastante_se_dice_cuanta_hay(conn, n, hay):
     dia = datetime(2026, 12, 9, tzinfo=UTC)
