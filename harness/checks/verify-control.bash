@@ -211,6 +211,17 @@ caso "N9 los $n_reales acompaniantes K* de verdad siguen mudos" "si" \
      "$([ "$n_reales" -gt 0 ] && [ "$n_mudos" = "$n_reales" ] && echo si || echo no)"
 
 echo
+echo "ENLACES ROTOS · se nombran y no se llevan a los checks de detras (Z5-26)"
+D5="$DIR/enlaces"; monta "$D5"
+ln -s ausente "$D5/checks/Z00-roto.sh"; ln -s /no/existe "$D5/checks/Z02b-roto.sh"
+out=$(corre "$VERIFY" "$D5")
+caso "V11 salen las 5 lineas: 3 checks y 2 enlaces"   "5" "$(lineas_check "$out")"
+caso "V11b los dos rotos son NOMED y dicen por que"   "2" \
+     "$(grep -cE '^Z0(0|2b)-roto +NOMED enlace roto' <<<"$out" || true)"
+caso "V11c la cuenta: 1 VERDE 1 ROJO 3 NOMED"         "si" \
+     "$(grep -qE '^1 VERDE +1 ROJO +3 NOMED' <<<"$out" && echo si || echo no)"
+
+echo
 echo "EL rc · un NOMED no puede salir como exito"
 monta "$B2"; chmod -x "$B2/checks/Z01-verde.sh"
 VERIFY_HARNESS="$B2" sh "$VERIFY" >/dev/null 2>&1; rc=$?
