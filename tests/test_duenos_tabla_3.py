@@ -11,6 +11,7 @@ MUESTRA_MERCADO=<dir>; nada de la muestra entra en el repo): mismas cuentas que 
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import contextlib
 import copy
@@ -48,6 +49,7 @@ LISTA = "harness/checks/K130-escritores.tsv"
 TABLAS = ("market_feed_health", "market_feed_health_shard", "liquidations_realtime", "bot_estado", "bot_evento",
           "orderflow_celda", "orderflow_cobertura", "orderflow_grande", "orderflow_hora_hecha", "orderflow_minuto_hecha")
 NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL") or n == "OF_HORA_CERROJO")
+A_MANO = "tools/archivo/repara_diario.py"  # el segundo escritor de los dos resumenes diarios
 DUENO = {"MFH": "app/datos/market_feed_health.py", "LIQ": "app/datos/liquidations_realtime.py",
          "BOT": "app/datos/bot.py", "OF": "app/orderflow.py"}
 
@@ -99,7 +101,14 @@ def test_a_k130_un_modulo_por_tabla():
             modulos[f[0]].append(f[1:])
     # T20: +1 tabla, rutas_marcadas_uso (app/rutas_marcadas.py) -> 74
     # LREP: +1 tabla, reparacion_diaria (tools/archivo/repara_diario.py) -> 75
+    # Uno por tabla es lo que K130 lee en el texto, y no quiere decir «un dueno cada una»: los dos resumenes diarios los
+    # escribe tambien, a mano, repara_diario.py, cuyo UPDATE lleva la tabla en una variable y sale abajo en sin_resolver.
     assert len(modulos) == 75 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    # Cuales son lo dice su lista cerrada: una tabla mas en ella cae aqui.
+    lista = next(n.value for n in ast.parse((RAIZ / A_MANO).read_text(encoding="utf-8")).body
+                 if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "COLUMNAS")
+    assert {k.value: {modulos[k.value][0][0], A_MANO} for k in lista.keys} == {
+        "daily_session_agg": {"app/daily_agg.py", A_MANO}, "open_interest_daily": {"app/daily_agg.py", A_MANO}}
     assert {t: modulos[t] for t in TABLAS} == {
         "market_feed_health": [["app/datos/market_feed_health.py", "4"]],
         "market_feed_health_shard": [["app/datos/market_feed_health.py", "2"]],
@@ -115,7 +124,7 @@ def test_a_k130_un_modulo_por_tabla():
     # lote 4: + app/partitioning.py (tira_hija de PR 6b, que ya trae main)
     assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == [
         "app/partitioning.py", "app/scalp_collector.py",
-        "tools/archivo/repara_diario.py", "tools/archivo/repara_diario.py",  # LREP: _carga y _pon
+        A_MANO, A_MANO,  # LREP: _carga (solo temporales) y _pon
         "tools/archivo/restaura.sh"]
 
 

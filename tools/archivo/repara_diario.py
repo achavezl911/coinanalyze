@@ -184,7 +184,7 @@ def cambios_de(contenido: str, nombre: str) -> list[Cambio]:
         cambios.append(c)
     if not cambios:
         raise Para(2, f"{nombre}: ninguna fila")
-    # El CHECK de la tabla no lo ve: con la version NULL su comparacion da NULL, y un CHECK solo rechaza lo falso.
+    # El CHECK de la tabla tambien lo rechaza, pero solo en las filas de la version 2 de la cobertura: el 08-10 es de la 1.
     for c in cambios:
         if c.columna in LIQUIDACIONES and (c.tabla, c.clave, "liquidation_coverage_version") not in vistas:
             raise Para(2, f"{nombre}:{c.linea}: {c.clave} {c.columna} sin la linea de liquidation_coverage_version: una "
@@ -448,6 +448,16 @@ async def deshace(conn: asyncpg.Connection, lote: int, *, escribe: bool) -> int:
                           valor(g["columna"], g["valor_nuevo"]), g["fuente"])
                    for g in guardadas if g["deshecha_en"] is None]
         actuales = await _actuales(conn, cambios, bloquea=escribe)
+        # De un lote que otro posterior piso no vuelve nada, ni la parte que el otro no toco: se devuelve del ultimo al
+        # primero. Si fue a->b y luego b->a, la cifra parece ya devuelta, y al deshacer el segundo volveria la b.
+        encima = await conn.fetch(
+            "SELECT p.* FROM reparacion_diaria p JOIN reparacion_diaria r USING (tabla, clave, columna) "
+            "WHERE r.lote = $1 AND r.deshecha_en IS NULL AND p.lote > r.lote AND p.deshecha_en IS NULL", lote)
+        siguen = Counter(p["lote"] for p in encima if (fila := actuales[p["tabla"]].get(p["clave"])) is not None
+                         and fila[p["columna"]] == valor(p["columna"], p["valor_nuevo"]))
+        if siguen:
+            raise Para(3, f"antes hay que deshacer, en este orden: {', '.join(f'lote {n}' for n in sorted(siguen, reverse=True))} "
+                          f"({siguen.total()} cifras de este lote las volvio a cambiar uno posterior y siguen como las dejo)")
         cuentas: dict[tuple[str, str], Counter] = defaultdict(Counter)
         vuelven, estaban, otras = [], [], {}
         for c in cambios:
