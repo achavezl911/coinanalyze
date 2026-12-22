@@ -43,6 +43,7 @@ class Tramo:
     hasta_usd: Decimal  # riskLimitValue
     mmr: Decimal
     deduccion: Decimal
+    apalancamiento_max: Decimal | None  # maxLeverage del tramo; None, sin grabar
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,6 @@ class Mercado:
     apalancamiento_max: Decimal
     funding_h: Decimal  # fundingInterval, en horas; solo si no se puede medir con los pagos
     tramos: tuple[Tramo, ...]  # los grabados, por limite creciente; por encima del ultimo, sin dato
-    tramos_origen: str
     tramos_fuente: str
     tramos_hora: str
     margen_seguridad: Decimal  # fraccion de la entrada: ver MARGEN_FUENTE
@@ -63,12 +63,11 @@ class Mercado:
 
 # LA TABLA (version, fuente y fecha). El bot lee esto de Bybit en cada /calc (app/bot/servicio.py:1434); la API no sale a
 # la red, asi que va grabado. Al cambiarlo Bybit se cambia aqui y sube la version.
-TABLA_VERSION = "2026-12-22"
+TABLA_VERSION = "2026-12-22.2"  # .2: el primer tramo de ETH llega a 300.000 USD y entra el segundo
 MERCADO_FUENTE = "Bybit, GET /v5/market/instruments-info?category=linear (grabado)"
 _RIESGO = "Bybit, GET /v5/market/risk-limit?category=linear (grabado; los dos primeros tramos)"
-_RIESGO_ETH = ("sin grabar para ETH. Se supone 0,33 %: su apalancamiento máximo y su tope de funding son los de BTC, y en BTC y"
-               " SOL el primer tramo es la mitad de 1 / apalancamiento máximo. Solo hasta 50.000 USD, el primer tramo más"
-               " corto de los grabados")
+_RIESGO_SOL = _RIESGO + "; el apalancamiento máximo del segundo, sin grabar"
+_RIESGO_HORA = "2026-12-22T21:01:00Z"
 # EL MARGEN: lo que el precio pasa del stop en el minuto en que lo toca, percentil 95 de la peor de las dos muestras
 # (T53_Q2.tsv: tramo ajuste, los dos lados). Es la unica medida de deslizamiento que hay y exagera: es el extremo del
 # minuto, no el precio de la ejecucion. Con la liquidacion mas cerca del stop que eso, no se sabe cual llega primero.
@@ -77,16 +76,17 @@ MARGEN_FUENTE = ("estudio T53, tabla T53_Q2: lo que el precio pasó del stop en 
 MARGEN_HORA = "2026-12-22T19:11:52Z"  # la del estudio ya auditado
 MERCADOS = {
     "BTC": Mercado(Decimal("0.001"), Decimal("0.001"), Decimal(5), Decimal(150), Decimal(8),
-                   (Tramo(Decimal(300_000), Decimal("0.0033"), Decimal(0)),
-                    Tramo(Decimal(2_000_000), Decimal("0.005"), Decimal(510))),
-                   DEL_EXCHANGE, _RIESGO, "2026-10-24T16:13:00Z", Decimal("0.007689"), 5216),
+                   (Tramo(Decimal(300_000), Decimal("0.0033"), Decimal(0), Decimal(150)),
+                    Tramo(Decimal(2_000_000), Decimal("0.005"), Decimal(510), Decimal(100))),
+                   _RIESGO, _RIESGO_HORA, Decimal("0.007689"), 5216),
     "ETH": Mercado(Decimal("0.01"), Decimal("0.01"), Decimal(5), Decimal(150), Decimal(8),
-                   (Tramo(Decimal(50_000), Decimal("0.0033"), Decimal(0)),),
-                   SUPUESTO, _RIESGO_ETH, "2026-12-22T01:53:40Z", Decimal("0.008571"), 5279, "2026-12-22T01:53:40Z"),
+                   (Tramo(Decimal(300_000), Decimal("0.0033"), Decimal(0), Decimal(150)),
+                    Tramo(Decimal(900_000), Decimal("0.005"), Decimal(510), Decimal(100))),
+                   _RIESGO, _RIESGO_HORA, Decimal("0.008571"), 5279, "2026-12-22T01:53:40Z"),
     "SOL": Mercado(Decimal("0.1"), Decimal("0.1"), Decimal(5), Decimal(100), Decimal(8),
-                   (Tramo(Decimal(50_000), Decimal("0.005"), Decimal(0)),
-                    Tramo(Decimal(100_000), Decimal("0.0056"), Decimal(30))),
-                   DEL_EXCHANGE, _RIESGO, "2026-10-24T16:13:00Z", Decimal("0.0113"), 4766, "2026-12-22T01:53:40Z"),
+                   (Tramo(Decimal(50_000), Decimal("0.005"), Decimal(0), Decimal(100)),
+                    Tramo(Decimal(100_000), Decimal("0.0056"), Decimal(30), None)),
+                   _RIESGO_SOL, _RIESGO_HORA, Decimal("0.0113"), 4766, "2026-12-22T01:53:40Z"),
 }
 
 
@@ -265,7 +265,7 @@ class _Cuenta:
         def tope(lejos: Fraction) -> Decimal | None:
             """precio_liquidacion despejada: con mas apalancamiento que este, la liquidacion no queda mas alla de `lejos`."""
             mmr = Fraction(t.mmr)
-            return self.apalancamiento_max(mmr - Fraction(t.deduccion) / Fraction(nominal) + lejos * (1 - self.signo * mmr))
+            return self.apalancamiento_max(mmr - Fraction(t.deduccion) / Fraction(nominal) + lejos * (1 - self.signo * mmr), t)
 
         return {
             **base, "llega": llega, "precio": _decimal(precio),
@@ -276,9 +276,10 @@ class _Cuenta:
             "motivo": None if precio else "el margen de este largo cubre todo el nominal: ningún precio lo liquida",
         }
 
-    def apalancamiento_max(self, gasto: Fraction) -> Decimal | None:
-        """El mayor, en pasos de 0,01, con 1 / apalancamiento > gasto (en el borde exacto, el paso de antes); None si ni con 1x."""
-        x = self.mercado.apalancamiento_max
+    def apalancamiento_max(self, gasto: Fraction, t: Tramo) -> Decimal | None:
+        """El mayor, en pasos de 0,01, con 1 / apalancamiento > gasto (en el borde exacto, el paso de antes) y sin pasar del que
+        da Bybit en ese tramo; None si ni con 1x."""
+        x = t.apalancamiento_max or self.mercado.apalancamiento_max
         if gasto > 0:
             x = min(x, PASO_APALANCAMIENTO * (ceil(1 / (gasto * Fraction(PASO_APALANCAMIENTO))) - 1))
         return x if x >= 1 else None
@@ -381,6 +382,10 @@ def calcula(
     de_que = "" if cabe else f" Cuenta hecha con el mínimo de Bybit, {_es(minimo, -1)} {moneda}."
     aviso = _aviso_liquidacion(plan["liquidacion"], plan["perdida_al_stop"], de_que)
     avisos = [aviso] if aviso else []
+    t = tramo_de(m, plan["nominal_usd"])
+    if t is not None and t.apalancamiento_max is not None and x > t.apalancamiento_max:
+        avisos.append({"tipo": "apalancamiento_del_tramo", "texto": f"Con {_es(plan['nominal_usd'])} USD de nominal, el apalancamiento"
+                       f" máximo de {moneda} en Bybit es {_es(t.apalancamiento_max, -1)}x, y se han pedido {_es(x, -1)}x.{de_que}"})
     motivo = None
     if not cabe:
         motivo = (f"El mínimo de Bybit, {_es(minimo, -1)} {moneda}, es más que el tamaño que da el riesgo: en el stop pierde"
@@ -429,8 +434,7 @@ def origenes(m: Mercado, costes: Costes, fund: dict[str, Any], ahora: datetime) 
         "deslizamiento": {**roce, "pct": 100 * costes.deslizamiento},
         "funding": o(fund["origen"], "derivados_vivo, tasa prevista de Bybit", fund["hora"], fund["n"]),
         "paso_minimo_y_maximo": o(DEL_EXCHANGE, MERCADO_FUENTE, m.hora, 1, version=TABLA_VERSION),
-        "margen_mantenimiento": o(m.tramos_origen, m.tramos_fuente, m.tramos_hora, int(m.tramos_origen == DEL_EXCHANGE),
-                                  version=TABLA_VERSION),
+        "margen_mantenimiento": o(DEL_EXCHANGE, m.tramos_fuente, m.tramos_hora, 1, version=TABLA_VERSION),
         "formula_liquidacion": o(DEL_EXCHANGE, LIQUIDACION_FUENTE, LIQUIDACION_LEIDA, 0, clase="SIN CALIBRAR"),
         "margen_seguridad": o(MEDIDO, MARGEN_FUENTE, MARGEN_HORA, m.margen_n, pct=100 * m.margen_seguridad),
     }

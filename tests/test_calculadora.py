@@ -168,7 +168,7 @@ def test_c_propiedades_en_10000_casos():
             tope = liq[clave]
             if tope is not None:
                 assert cuenta(moneda, lado, e, s, r, str(tope), horas, funding=f)["liquidacion"]["llega"] not in peor, caso
-                if tope < c.MERCADOS[moneda].apalancamiento_max:
+                if tope < (c.tramo_de(c.MERCADOS[moneda], liq["cantidad"] * D(e)).apalancamiento_max or c.MERCADOS[moneda].apalancamiento_max):
                     assert cuenta(moneda, lado, e, s, r, str(tope + D("0.01")), horas, funding=f)["liquidacion"]["llega"] in peor, caso
         # el corto es el espejo del largo: misma distancia, sin comisiones, y con el funding del otro signo
         espejo = str(2 * D(e) - D(s))
@@ -235,11 +235,47 @@ def test_d_los_tramos_y_por_encima_de_lo_grabado():
     # la segunda deduccion entra en la cuenta: 10 BTC a 100000: 100000 x (1 - 1 / 10 - 510 / 1000000) / 0,995
     r = cuenta(riesgo="21239", x="10")
     assert r["cantidad"] == 10 and float(r["liquidacion"]["precio"]) == pytest.approx(90401.005025, abs=1e-6)
+    # la tabla leida el 2026-12-22T21:01Z, tecleada: hasta USD, MMR en %, deduccion y apalancamiento maximo del tramo
+    assert {k: [tuple(map(lambda v: v if v is None else float(v), (t.hasta_usd, 100 * t.mmr, t.deduccion, t.apalancamiento_max))) for t in v.tramos]
+            for k, v in c.MERCADOS.items()} == {
+        "BTC": [(300_000, 0.33, 0, 150), (2_000_000, 0.5, 510, 100)], "ETH": [(300_000, 0.33, 0, 150), (900_000, 0.5, 510, 100)],
+        "SOL": [(50_000, 0.5, 0, 100), (100_000, 0.56, 30, None)]}
+    assert all(v.tramos_hora == "2026-12-22T21:01:00Z" and "risk-limit" in v.tramos_fuente for v in c.MERCADOS.values())
     # por encima del ultimo tramo no se inventa: sin dato, y se dice lo primero
     r = cuenta(riesgo="100000")
     assert r["liquidacion"]["llega"] is None and r["liquidacion"]["precio"] is None and r["stop_llega_primero"] is None
     assert r["avisos"][0]["tipo"] == "liquidacion_sin_dato" and "No se sabe" in r["avisos"][0]["texto"]
     assert r["cantidad"] is not None  # el tamano si se sabe
+
+
+# un USD por debajo del borde, el borde y un USD por encima; precio de liquidacion con 10x y entrada 1, a mano
+@pytest.mark.parametrize(("moneda", "hasta", "mmr", "deduccion", "mmr_2", "deduccion_2"), [
+    ("BTC", 300_000, 0.0033, 0, 0.005, 510), ("BTC", 2_000_000, 0.005, 510, None, None),
+    ("ETH", 300_000, 0.0033, 0, 0.005, 510), ("ETH", 900_000, 0.005, 510, None, None),
+    ("SOL", 50_000, 0.005, 0, 0.0056, 30), ("SOL", 100_000, 0.0056, 30, None, None)])
+def test_d_el_borde_de_cada_tramo_un_usd_a_cada_lado(moneda, hasta, mmr, deduccion, mmr_2, deduccion_2):
+    for signo, lado, stop in ((1, "largo", "0.98"), (-1, "corto", "1.02")):
+        for n, m, d in ((hasta - 1, mmr, deduccion), (hasta, mmr, deduccion), (hasta + 1, mmr_2, deduccion_2)):
+            liq = cuenta(moneda, lado, "1", stop, x="10", tamano=str(n))["tamano_actual"]["liquidacion"]
+            if m is None:
+                assert liq["precio"] is None and liq["mmr_pct"] is None and liq["llega"] is None and "no hay margen de mantenimiento" in liq["motivo"]
+                assert liq["perdida_real_usd"] > n / 10  # lo que se pierde si llega si se sabe
+            else:
+                assert float(liq["mmr_pct"]) == pytest.approx(100 * m)
+                assert float(liq["precio"]) == pytest.approx((1 - signo * (0.1 + d / n)) / (1 - signo * m), rel=1e-12), n
+
+
+def test_d_el_apalancamiento_de_cada_tramo():
+    # con el stop pegado a la entrada el riesgo es casi todo costes, unos 1,25 USD por cada 1.000 de nominal: 1,3 dan algo mas de n
+    pide = lambda n, x: cuenta("ETH", "largo", "3000", "2999.99", str(D(n) * D("0.0013")), x)  # noqa: E731
+    dentro, fuera = pide(200_000, "125"), pide(320_000, "125")
+    assert dentro["nominal_usd"] < 300_000 < fuera["nominal_usd"] <= 900_000
+    assert "apalancamiento_del_tramo" not in [a["tipo"] for a in dentro["avisos"]]
+    aviso = next(a for a in fuera["avisos"] if a["tipo"] == "apalancamiento_del_tramo")
+    assert "de ETH en Bybit es 100x, y se han pedido 125x" in aviso["texto"]
+    assert fuera["avisos"][0]["tipo"].startswith("liquidacion_")  # el de la liquidacion sigue el primero
+    assert "apalancamiento_del_tramo" not in [a["tipo"] for a in pide(320_000, "100")["avisos"]]  # justo el maximo
+    assert dentro["liquidacion"]["apalancamiento_max_stop_primero"] == 150 and fuera["liquidacion"]["apalancamiento_max_stop_primero"] == 100
 
 
 # ------------------------------------------------------------------------------------------------------------- (e)
@@ -379,7 +415,6 @@ def test_h_cada_coste_lleva_su_origen():
         "margen_seguridad": "medido"}
     f = o["formula_liquidacion"]  # la publica Bybit; con una posicion real no se ha comparado: n 0
     assert (f["clase"], f["n"], f["hora"]) == ("SIN CALIBRAR", 0, "2026-12-22") and "sin comparar con ninguna posición real" in f["fuente"]
-    assert cuenta("ETH", entrada="2000", stop="1960")["origenes"]["margen_mantenimiento"]["origen"] == "supuesto"  # sin grabar
     assert cuenta(horas="4")["origenes"]["funding"]["origen"] is None  # sin tasa no hay origen que decir
 
 
