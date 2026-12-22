@@ -1176,12 +1176,15 @@ def servido_indicadores(e: dict, d: dict) -> list[str]:
         mio = []
         for t in inicios:
             pts = list(range(t, t + cubo, CADENCIA_S * 1000))
-            presentes = [por[p] for p in pts if p in por]
+            # L41: lo que acaba despues de `hasta` es pendiente, aunque ya tenga fila o lo certifique el barrido
+            presentes = [por[p] for p in pts if p in por and p + CADENCIA_S * 1000 <= b]
             ceros = faltan = pend = 0
             for p in pts:
-                if p in por:
+                if p + CADENCIA_S * 1000 > b:
+                    pend += 1
+                elif p in por:
                     continue
-                if como == "suma" and cert and cert[0] <= p and p + CADENCIA_S * 1000 <= cert[1]:
+                elif como == "suma" and cert and cert[0] <= p and p + CADENCIA_S * 1000 <= cert[1]:
                     ceros += 1
                 elif p + CADENCIA_S * 1000 > ahora - ESPERA_PUNTO_S * 1000:
                     pend += 1

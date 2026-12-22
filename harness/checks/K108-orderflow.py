@@ -592,12 +592,15 @@ def juzga_indicadores(db: str, activo: str, sv: dict) -> list[str]:
         mios = []
         for t in inicios:
             pts = list(range(t, t + cubo, CADENCIA_MS))
-            hay = [por[p] for p in pts if p in por]
+            # L41: lo que acaba despues de `hasta` es pendiente, aunque ya tenga fila o lo certifique el barrido
+            hay = [por[p] for p in pts if p in por and p + CADENCIA_MS <= b]
             ceros = faltan = pend = 0
             for p in pts:
-                if p in por:
+                if p + CADENCIA_MS > b:
+                    pend += 1
+                elif p in por:
                     continue
-                if como == "suma" and cert and cert[0] <= p and p + CADENCIA_MS <= cert[1]:
+                elif como == "suma" and cert and cert[0] <= p and p + CADENCIA_MS <= cert[1]:
                     ceros += 1  # sin fila y certificado: Coinalyze no publica los cubos sin liquidaciones
                 elif p + CADENCIA_MS > ahora - PENDIENTE_MS:
                     pend += 1
