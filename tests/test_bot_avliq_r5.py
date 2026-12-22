@@ -2,6 +2,7 @@
 plantadas (la misma cota que app/scalp_logic.py liquidation_burst) y el bot da un paso cada 15 s, como en produccion."""
 
 import inspect
+import json
 import logging
 import re
 from datetime import UTC, datetime
@@ -296,3 +297,212 @@ async def test_el_contexto_entero_se_sigue_anotando_en_cada_fallo(monkeypatch, c
             with pytest.raises(LookupError):
                 await bot.tic_estructura()
     assert sum("CAUSA=API_140" in r.getMessage() for r in caplog.records) == 3 and bot.fallo_ligera is None
+
+
+# ---------------------------------------------------------------- 3. el envio que falla
+class Tele:
+    """Telegram: `guion` dice que pasa en cada envio (el ultimo se repite). «ok N» entrega y contesta a los N s; si el bot
+    espera menos, el mensaje HA llegado y el bot ve un ReadTimeout."""
+
+    def __init__(self, m, *guion):
+        self.m, self.guion, self.intentos, self.copias = m, list(guion), [], []
+
+    def __call__(self, r):
+        assert r.url.path.endswith("/sendMessage")
+        self.intentos.append(self.m.s)
+        x = self.guion.pop(0) if len(self.guion) > 1 else self.guion[0]
+        if isinstance(x, str):
+            self.copias.append((self.m.s, json.loads(r.content)["text"]))
+            if float(x.split()[1]) > r.extensions["timeout"]["read"]:
+                raise httpx.ReadTimeout("sin respuesta")
+            return httpx.Response(200, json={"ok": True})
+        if isinstance(x, Exception):
+            raise x
+        return x if isinstance(x, httpx.Response) else httpx.Response(x)
+
+
+def _con_telegram(m, tele, db=None):
+    bot = m.bot(db, TELEGRAM_BOT_TOKEN="1:t", TELEGRAM_CHAT_ID="42")
+    del bot.manda  # el de verdad
+    bot.tg = sv.Telegram("1:t", "42", httpx.AsyncClient(transport=httpx.MockTransport(tele)))
+    return bot
+
+
+async def _corre_fino(m, bot, hasta, desde=0):
+    """Como corre(), con el bucle de reintentos cada segundo."""
+    for s in range(desde, hasta + 1):
+        m.s = float(s)
+        await bot.tic_reintentos()
+        if s % 15 == 0:
+            await m.corre(bot, s, s)
+
+
+def _lineas(caplog, texto):
+    return [r.getMessage() for r in caplog.records if texto in r.getMessage()]
+
+
+RAFAGA = (-5, "long", 3_000_000)  # antes de la primera lectura: la marca del aviso siempre es posterior a lo que suma
+CAIDO = [httpx.ConnectError("DNS"), httpx.ConnectTimeout("x"), 400, 403, 500, 502]
+
+
+async def test_entrega_y_contesta_a_los_25_s_una_copia_sin_confirmar(monkeypatch, caplog):
+    caplog.set_level(logging.INFO, "app.bot")
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, "ok 25")
+    bot = _con_telegram(m, tele)
+    await _corre_fino(m, bot, 900)
+    assert len(tele.copias) == len(tele.intentos) == 1
+    ((enviada, detalle),) = bot.db.eventos
+    assert enviada is True and json.loads(detalle)["entrega"] == "sin confirmar"
+    assert json.loads(detalle)["liqburst"] == bot.estructura["t"] == {f"liqburst:{BTC}:largos": T0}
+    assert len(_lineas(caplog, "enviada=sin confirmar")) == 1 and _lineas(caplog, "CAUSA=TELEGRAM sin confirmar: ReadTimeout")
+
+
+@pytest.mark.parametrize(("tarda", "nota"), [("ok 19", None), ("ok 20", None), ("ok 21", "sin confirmar")])
+async def test_borde_de_la_espera_de_la_respuesta(monkeypatch, tarda, nota):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, tarda)
+    bot = _con_telegram(m, tele)
+    await m.corre(bot, 60)
+    assert len(tele.copias) == 1 and json.loads(bot.db.eventos[0][1]).get("entrega") == nota
+
+
+@pytest.mark.parametrize("fallo", [httpx.ReadError("x"), httpx.WriteTimeout("x"), httpx.RemoteProtocolError("x")])
+async def test_un_corte_a_medias_tampoco_se_repite(monkeypatch, fallo):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, fallo)
+    await _corre_fino(m, _con_telegram(m, tele), 600)
+    assert tele.intentos == [0]
+
+
+@pytest.mark.parametrize("fallo", CAIDO)
+@pytest.mark.parametrize(("corre", "intentos"), [("fino", [0, 15, 45, 105, 225, 299]), ("de 15 s", [0, 15, 45, 105, 225, 300])])
+async def test_rechazado_cinco_veces_y_luego_bien_una_copia(monkeypatch, fallo, corre, intentos):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, *[fallo] * 5, "ok 0")
+    bot = _con_telegram(m, tele)
+    await (_corre_fino(m, bot, 900) if corre == "fino" else m.corre(bot, 900))
+    assert tele.intentos == intentos
+    ((cuando, texto),) = tele.copias
+    assert cuando == intentos[-1] and "$3.0M, sobre todo de largos" in texto
+    assert texto.startswith("ESTRUCTURA / LIQUIDACIONES (2026-12-21T14:10:00+00:00)")  # la hora de la suma, no la del reintento
+    assert [e for e, _ in bot.db.eventos] == [False, True] and len(bot.estructura["avisos"]) == 1
+    assert "1 en 24 h, 1 enviados" in bot.texto_estructura()
+
+
+async def test_nunca_llega_se_abandona_al_pasar_la_ventana_con_una_linea(monkeypatch, caplog):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502)
+    bot = _con_telegram(m, tele)
+    await _corre_fino(m, bot, 300)
+    assert bot.aplazados and not _lineas(caplog, "abandonado")
+    await _corre_fino(m, bot, 900, 301)
+    (linea,) = _lineas(caplog, "abandonado")
+    assert f"{BTC}:largos, de hace 5 min 1 s, 6 intentos" in linea
+    assert tele.intentos == [0, 15, 45, 105, 225, 299] and not bot.aplazados
+    assert [e for e, _ in bot.db.eventos] == [False] and not bot.estructura["t"]
+
+
+def _429(espera):
+    return httpx.Response(429, json={"ok": False, "parameters": {"retry_after": espera}})
+
+
+@pytest.mark.parametrize(("respuesta", "segundo"), [
+    (_429(40), 40), (_429(16), 16), (_429(15), 15), (_429(3), 15), (_429("x"), 15), (_429(-5), 15), (_429(None), 15),
+    (httpx.Response(429, content=b"{"), 15), (httpx.Response(429, json=[]), 15)])
+async def test_un_429_espera_lo_que_pide_telegram(monkeypatch, respuesta, segundo):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, respuesta, "ok 0")
+    await _corre_fino(m, _con_telegram(m, tele), 600)
+    assert tele.intentos == [0, segundo] and len(tele.copias) == 1
+
+
+async def test_un_429_tambien_frena_la_rafaga_de_otro_activo_que_sale_despues(monkeypatch):
+    m = Mercado(monkeypatch, RAFAGA, (20, "long", 5_000_000, ETH))
+    tele = Tele(m, _429(100), "ok 0")
+    await _corre_fino(m, _con_telegram(m, tele), 900)
+    assert tele.intentos == [0, 100, 100]
+    assert [("$3.0M" in t, "$5.0M" in t) for _, t in tele.copias] == [(True, False), (False, True)]
+
+
+async def test_un_429_mas_largo_que_la_ventana_se_respeta_y_se_abandona(monkeypatch, caplog):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, _429(400), "ok 0")
+    await _corre_fino(m, _con_telegram(m, tele), 900)
+    assert tele.intentos == [0] and len(_lineas(caplog, "abandonado")) == 1
+
+
+async def test_mientras_espera_no_se_calla_a_los_demas(monkeypatch):
+    m = Mercado(monkeypatch, RAFAGA, (20, "short", 2_500_000), (20, "long", 4_000_000, ETH))
+    tele = Tele(m, 502, 502, "ok 0")
+    await _corre_fino(m, _con_telegram(m, tele), 900)
+    assert tele.intentos == [0, 15, 30, 45]
+    (primero, segundo) = [t for _, t in tele.copias]
+    assert "$2.5M, de cortos" in primero and "$4.0M" in primero and "$3.0M" not in primero
+    assert "$3.0M, sobre todo de largos" in segundo and "cortos" not in segundo
+
+
+async def test_el_giro_del_mismo_mensaje_lo_repite_la_lectura_siguiente_como_antes(monkeypatch):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502, "ok 0")
+    bot = _con_telegram(m, tele)
+    suma, bot.estructura["kv"] = m.fila, {f"struct:{BTC}:1h": "bajista"}
+    m.fila = lambda s: suma(s) | ({"structure_horizons": {"1h": {"bias": "alcista", "group": "med"}}} if s == BTC else {})
+    await _corre_fino(m, bot, 600)
+    assert [(t, "estructura 1h" in x, "masivas" in x) for t, x in tele.copias] == [(15, False, True), (300, True, False)]
+
+
+async def test_reiniciar_con_un_aviso_en_espera_no_lo_pierde_ni_lo_repite(base, monkeypatch):  # noqa: F811
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502, "ok 0")
+    await _con_telegram(m, tele, base).tic_liquidaciones()
+    await _corre_fino(m, _con_telegram(m, tele, base), 900, 5)
+    assert tele.intentos == [0, 15] and len(tele.copias) == 1
+
+
+async def test_reiniciar_tras_entregar_un_reintento_no_repite(base, monkeypatch):  # noqa: F811
+    m = Mercado(monkeypatch, *[(s, "long", 3_000_000) for s in range(-5, 600, 100)])
+    tele = Tele(m, 502, "ok 0")
+    await _corre_fino(m, _con_telegram(m, tele, base), 20)
+    await _corre_fino(m, _con_telegram(m, tele, base), 314, 21)
+    assert tele.intentos == [0, 15] and len(tele.copias) == 1
+
+
+async def test_no_reintenta_lo_que_ya_entrego_otra_instancia(base, monkeypatch):  # noqa: F811
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502, "ok 0")
+    uno, dos = _con_telegram(m, tele, base), _con_telegram(m, tele, base)
+    await uno.tic_liquidaciones()
+    m.s = 5.0
+    await dos.tic_liquidaciones()
+    await _corre_fino(m, uno, 299, 6)
+    assert tele.intentos == [0, 5] and not uno.aplazados
+
+
+async def test_la_base_caida_en_el_reintento_no_lo_repite_cada_segundo(monkeypatch):
+    m = Mercado(monkeypatch, RAFAGA)
+    tele = Tele(m, 502, "ok 0")
+    bot, veces = _con_telegram(m, tele), []
+    await bot.tic_liquidaciones()
+    reserva = bot._reserva_rafagas
+
+    def rota(*a):
+        veces.append(m.s)
+        if m.s < 30:
+            raise OSError("base caida")
+        return reserva(*a)
+    bot._reserva_rafagas = rota
+    for m.s in range(1, 60):
+        try:
+            await bot.tic_reintentos()
+        except OSError:
+            assert m.s == 15
+    assert veces == [15, 45] and tele.intentos == [0, 45] and len(tele.copias) == 1
+
+
+async def test_los_demas_envios_siguen_viendo_un_false_y_repiten(monkeypatch):
+    """parte, avisos de seguridad, clave de Bybit...: ante la duda repiten, como antes (perder uno es peor que verlo dos veces)."""
+    m = Mercado(monkeypatch)
+    bot = _con_telegram(m, Tele(m, "ok 25", 502, httpx.ConnectError("x"), "ok 0"))
+    visto = [(await bot.manda("x"), bot.sin_confirmar) for _ in range(4)]
+    assert visto == [(False, True), (False, False), (False, False), (True, False)]

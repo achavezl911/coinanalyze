@@ -347,7 +347,23 @@ def duracion(s: float) -> str:
     return f"{int(max(s, 0)) // 60} min {int(max(s, 0)) % 60} s"
 
 
+# la peticion no llego a salir (DNS, conexion rechazada, sin hueco en el pool): seguro que Telegram no la tiene. Lo demas de
+# httpx (se agoto la espera de la respuesta, se corto a medias) no dice si el mensaje llego
+NO_SALIO = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.ProxyError, httpx.UnsupportedProtocol)
+
+
+def espera_429(r: httpx.Response) -> float:
+    """Los segundos de parameters.retry_after de un 429; si no viene o no se entiende, 0 (quedan las pausas de siempre)."""
+    try:
+        s = float(r.json()["parameters"]["retry_after"])
+    except (ValueError, KeyError, TypeError, OverflowError):
+        return 0.0
+    return s if 0 < s < float("inf") else 0.0
+
+
 class Telegram:
+    no_antes = 0.0  # hasta cuando pidio Telegram no mandar nada (429)
+
     def __init__(self, token: str, chat: str, http: httpx.AsyncClient):
         self.url, self.chat, self.http, self.offset, self.ajenos = f"https://api.telegram.org/bot{token}", str(chat), http, 0, 0
 
@@ -360,6 +376,8 @@ class Telegram:
                 log.warning("CAUSA=TELEGRAM_%s sendMessage no entrego%s", r.status_code,
                             " (token invalido)" if r.status_code == 401 else "")
                 ok = False
+                if r.status_code == 429:
+                    self.no_antes = max(self.no_antes, time.time() + espera_429(r))
         return ok
 
     async def recibe(self) -> list[str]:
@@ -447,6 +465,8 @@ class Bot:
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()
         self.en_estructura = asyncio.Lock()
+        self.aplazados: list = []  # AV-LIQ R5: avisos de rafagas que Telegram no recibio (est.aplazado); reiniciar los recalcula
+        self.sin_confirmar = False  # si el ultimo manda() se quedo sin saber si llego
         self.fallo_ligera: dict | None = None  # AV-LIQ R5: el fallo en curso de la lectura de cada 15 s {desde, dicho, n}
         # SEGUIMIENTO R1: con una posicion abierta, su activo en vivo (app/bot/seguimiento.py), BOT_SEGUIMIENTO=apagado|sombra|enviar
         self.seguimiento_c, sg = seg.Config.desde(e)
@@ -665,13 +685,19 @@ class Bot:
         self.bien("latido")
 
     async def manda(self, texto: str) -> bool:
+        """True si Telegram lo confirmo. Un False puede ser «no llego» o «no se sabe»: lo dice self.sin_confirmar, que hay que
+        leer nada mas volver (antes de otro await, que podria ser el envio de otra tarea). Quien no lo mira repite, como antes."""
         if not self.tg:
+            self.sin_confirmar = False
             return False
         try:
             ok = await self.tg.manda(texto)
         except httpx.HTTPError as e:
-            self.anota("TELEGRAM", f"no envia: {type(e).__name__}", "sendMessage")
+            incierto = not isinstance(e, NO_SALIO)
+            self.anota("TELEGRAM", f"{'sin confirmar' if incierto else 'no envia'}: {type(e).__name__}", "sendMessage")
+            self.sin_confirmar = incierto
             return False
+        self.sin_confirmar = False
         if ok:
             self.bien("sendMessage")
         return ok
@@ -1695,6 +1721,7 @@ class Bot:
         u = self.estructura_u
         if u.modo == "apagado":
             return
+        await self.tic_reintentos()
         ruta, pedido = est.ruta_liquidaciones(u), time.time()
         try:
             async with asyncio.timeout(min(10, u.intervalo_liq * 0.8)):
@@ -1735,23 +1762,82 @@ class Bot:
         async with self.en_estructura:
             ahora = time.time()
             edad = max(0.0, ahora - (ahora if pedido is None else pedido))  # la lectura mas lo que espero al otro tic
-            async with self._reserva_rafagas(est.pendientes(filas, self.estructura_u, self.estructura["t"], ahora, edad), edad) as conn:
-                await self._entrega_estructura(generado, filas, ahora, edad, conn)
+            cuando = (ahora, edad, [r["clave"] for p in self.aplazados for r in p["rafagas"] if ahora <= p["caduca"]])
+            async with self._reserva_rafagas(est.pendientes(filas, self.estructura_u, self.estructura["t"], *cuando), edad) as conn:
+                await self._entrega_estructura(generado, filas, cuando, conn)
 
-    async def _entrega_estructura(self, generado, filas, ahora, edad, conn):
-        s, u = self.estructura, self.estructura_u
-        texto = est.construye(generado, filas, s, u, ahora, edad)
+    async def _entrega_estructura(self, generado, filas, cuando, conn):
+        s, u, ahora = self.estructura, self.estructura_u, cuando[0]
+        nuevas = est.pendientes(filas, u, s["t"], *cuando)
+        texto = est.construye(generado, filas, s, u, *cuando)
         if not texto:
             return est.registra(filas, s)
-        enviada = await self.manda(texto) if u.modo == "enviar" else False
+        espera = self._pide_esperar(ahora)
+        enviada, nota = await self._manda_estructura(texto) if u.modo == "enviar" and not espera else (False, None)
+        # Solo se marca si se entrego (o no se sabe) o se simulo la entrega.
+        marcas = est.marca(filas, s, u, *cuando) if enviada or u.modo == "sombra" else {}
+        aviso = [ahora, enviada]
+        s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [aviso]
+        if nuevas and u.modo == "enviar" and not enviada:
+            p = est.aplazado(generado, nuevas, ahora, aviso)
+            if not espera:
+                est.aplaza(p, ahora)
+            self.aplazados.append(p)
+        await self._apunta_estructura(generado, texto, enviada, nota, marcas, conn)
+
+    def _pide_esperar(self, ahora) -> bool:
+        return self.tg is not None and ahora < self.tg.no_antes
+
+    async def _manda_estructura(self, texto) -> tuple[bool, str | None]:
+        """AV-LIQ R5: (cuenta como enviada, nota). Si Telegram pudo recibirlo, no se repite."""
+        self.sin_confirmar = False
+        if await self.manda(texto):
+            return True, None
+        return (True, "sin confirmar") if self.sin_confirmar else (False, None)
+
+    async def _apunta_estructura(self, generado, texto, enviada, nota, marcas, conn):
+        u = self.estructura_u
         detalle = {"modo": u.modo, "generated_at": generado, "texto": texto}
-        # Solo se marca si se entrego o se simulo la entrega.
-        marcas = est.marca(filas, s, u, ahora, edad) if enviada or u.modo == "sombra" else {}
         if marcas:
             detalle["liqburst"] = marcas
-        s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [[ahora, enviada]]
-        log.info("ESTRUCTURA modo=%s enviada=%s %s", u.modo, enviada, texto.replace("\n", " | "))
+        if nota:
+            detalle["entrega"] = nota
+        log.info("ESTRUCTURA modo=%s enviada=%s %s", u.modo, nota or enviada, texto.replace("\n", " | "))
         await self.evento("estructura", None, None, enviada, detalle=detalle, conn=conn)
+
+    async def tic_reintentos(self):
+        """AV-LIQ R5: el mismo aviso de rafaga, con las pausas de est.PAUSAS y el retry_after de un 429, hasta que Telegram lo
+        recibe o pasa la ventana de su suma. Al registro van el primer fallo y la entrega, no cada intento."""
+        if not self.aplazados:
+            return
+        async with self.en_estructura:
+            for p in list(self.aplazados):
+                ahora = time.time()
+                quien = "+".join(r["clave"].removeprefix("liqburst:") for r in p["rafagas"])
+                if ahora > p["caduca"]:
+                    self.aplazados.remove(p)
+                    log.warning("ESTRUCTURA aviso de rafaga abandonado (%s, de hace %s, %d intentos)", quien,
+                                duracion(ahora - p["creado"]), p["intentos"])
+                elif ahora >= p["proximo"] and not self._pide_esperar(ahora):
+                    est.aplaza(p, ahora)  # antes de tocar la base: si falla, tambien espera su pausa
+                    async with self._reserva_rafagas(p["rafagas"], 0.0) as conn:
+                        await self._reintenta_rafaga(p, ahora, quien, conn)
+
+    async def _reintenta_rafaga(self, p, ahora, quien, conn):
+        s = self.estructura
+        vivas = est.vivas(p, s["t"])
+        if not vivas:
+            self.aplazados.remove(p)
+            return log.info("ESTRUCTURA aviso de rafaga ya entregado por otra instancia (%s)", quien)
+        texto = est.mensaje(p["generado"], [est.linea_rafaga(r) for r in vivas])
+        enviada, nota = await self._manda_estructura(texto)
+        if not enviada:
+            return
+        self.aplazados.remove(p)
+        p["aviso"][1] = True
+        marcas = {r["clave"]: float(ahora) for r in vivas}
+        s["t"].update(marcas)
+        await self._apunta_estructura(p["generado"], texto, enviada, nota, marcas, conn)
 
     def texto_estructura(self) -> str:
         u, ahora = self.estructura_u, time.time()
@@ -1868,6 +1954,7 @@ class Bot:
         await asyncio.gather(self.cada("centinela", 60, self.tic_minuto), self.cada("bybit", 60, self.tic_bybit),
                              self.cada("telegram", 1, self.tic_telegram),
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
+                             self.cada("reintentos", 1, self.tic_reintentos),
                              self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
                              self.cada("seguimiento", 60, self.tic_seguimiento))
 
