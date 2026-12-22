@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_spot` · `app/rutas/series.py:520` (cuerpo hasta la 619) · decorador en la linea 519.
+Handler `cvd_spot` · `app/rutas/series.py:579` (cuerpo hasta la 678) · decorador en la linea 578.
 
 ## Parametros de entrada
 
@@ -21,25 +21,25 @@ Handler `cvd_spot` · `app/rutas/series.py:520` (cuerpo hasta la 619) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:351 |
-| `coverage.served_window` | literal en app/rutas/series.py:351 |
-| `coverage.unit` | literal en app/rutas/series.py:276 |
-| `data_gaps` | literal en app/rutas/series.py:352 |
-| `data_gaps.age_seconds` | literal en app/rutas/series.py:363 |
-| `data_gaps.as_of` | literal en app/rutas/series.py:362 |
-| `data_gaps.declared` | literal en app/rutas/series.py:360 |
-| `data_gaps.exchanges` | literal en app/rutas/series.py:354 |
-| `data_gaps.feed` | literal en app/rutas/series.py:353 |
-| `data_gaps.market` | literal en app/rutas/series.py:355 |
-| `data_gaps.requested_window` | literal en app/rutas/series.py:364 |
-| `data_gaps.status` | literal en app/rutas/series.py:359 |
-| `data_gaps.symbol` | literal en app/rutas/series.py:356 |
-| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:361 |
-| `data_gaps.window_end` | literal en app/rutas/series.py:358 |
-| `data_gaps.window_start` | literal en app/rutas/series.py:357 |
-| `interval` | literal en app/rutas/series.py:349 |
-| `rows` | literal en app/rutas/series.py:350 |
-| `symbol` | literal en app/rutas/series.py:348 |
+| `coverage` | literal en app/rutas/series.py:404 |
+| `coverage.served_window` | literal en app/rutas/series.py:404 |
+| `coverage.unit` | literal en app/rutas/series.py:329 |
+| `data_gaps` | literal en app/rutas/series.py:405 |
+| `data_gaps.age_seconds` | literal en app/rutas/series.py:416 |
+| `data_gaps.as_of` | literal en app/rutas/series.py:415 |
+| `data_gaps.declared` | literal en app/rutas/series.py:413 |
+| `data_gaps.exchanges` | literal en app/rutas/series.py:407 |
+| `data_gaps.feed` | literal en app/rutas/series.py:406 |
+| `data_gaps.market` | literal en app/rutas/series.py:408 |
+| `data_gaps.requested_window` | literal en app/rutas/series.py:417 |
+| `data_gaps.status` | literal en app/rutas/series.py:412 |
+| `data_gaps.symbol` | literal en app/rutas/series.py:409 |
+| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:414 |
+| `data_gaps.window_end` | literal en app/rutas/series.py:411 |
+| `data_gaps.window_start` | literal en app/rutas/series.py:410 |
+| `interval` | literal en app/rutas/series.py:402 |
+| `rows` | literal en app/rutas/series.py:403 |
+| `symbol` | literal en app/rutas/series.py:401 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -93,7 +93,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:283`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
@@ -106,9 +106,9 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:154`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:202`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:162`
 
 </details>
 

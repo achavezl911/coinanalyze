@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ohlcv` · `app/rutas/series.py:370` (cuerpo hasta la 443) · decorador en la linea 369.
+Handler `ohlcv` · `app/rutas/series.py:423` (cuerpo hasta la 502) · decorador en la linea 422.
 
 ## Parametros de entrada
 
@@ -17,29 +17,16 @@ Handler `ohlcv` · `app/rutas/series.py:370` (cuerpo hasta la 443) · decorador 
 
 ## Campos que publica
 
-19 campos derivados. La procedencia dice de donde sale cada uno.
+6 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:351 |
-| `coverage.served_window` | literal en app/rutas/series.py:351 |
-| `coverage.unit` | literal en app/rutas/series.py:276 |
-| `data_gaps` | literal en app/rutas/series.py:352 |
-| `data_gaps.age_seconds` | literal en app/rutas/series.py:363 |
-| `data_gaps.as_of` | literal en app/rutas/series.py:362 |
-| `data_gaps.declared` | literal en app/rutas/series.py:360 |
-| `data_gaps.exchanges` | literal en app/rutas/series.py:354 |
-| `data_gaps.feed` | literal en app/rutas/series.py:353 |
-| `data_gaps.market` | literal en app/rutas/series.py:355 |
-| `data_gaps.requested_window` | literal en app/rutas/series.py:364 |
-| `data_gaps.status` | literal en app/rutas/series.py:359 |
-| `data_gaps.symbol` | literal en app/rutas/series.py:356 |
-| `data_gaps.undeclared_buckets` | literal en app/rutas/series.py:361 |
-| `data_gaps.window_end` | literal en app/rutas/series.py:358 |
-| `data_gaps.window_start` | literal en app/rutas/series.py:357 |
-| `interval` | literal en app/rutas/series.py:349 |
-| `rows` | literal en app/rutas/series.py:350 |
-| `symbol` | literal en app/rutas/series.py:348 |
+| `coverage` | literal en app/rutas/series.py:404 |
+| `data_gaps` | literal en app/rutas/series.py:405 |
+| `interval` | literal en app/rutas/series.py:402 |
+| `nativas` | asignado en app/rutas/series.py:501 |
+| `rows` | literal en app/rutas/series.py:403 |
+| `symbol` | literal en app/rutas/series.py:401 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -87,7 +74,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -95,8 +82,9 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:230`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:283`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
+- `app.rutas.series.sirve_velas_nativas` — `app/rutas/series.py:77`
 - `app.rutas.series.unpriced_candles_are_not_covered` — `app/rutas/series.py:55`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
@@ -109,9 +97,9 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:101`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:149`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:109`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:154`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:202`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:162`
 
 </details>
 
@@ -144,7 +132,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:258` | — |
-| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:253` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
+| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:253` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+9)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -158,12 +146,9 @@ K43 · (1) ventana de construccion de la foto · (2) coverage de su propia serie
 **Es una candidata derivada de la firma, no la declaracion.** La decide una persona
 en el fichero de la capa declarada y puede corregirla con cita.
 
-Claves temporales entre los campos que publica:
-
-- `coverage.served_window`
-- `data_gaps.requested_window`
-- `data_gaps.window_end`
-- `data_gaps.window_start`
+**Ninguna clave temporal entre los campos derivados.** O no publica marca de
+tiempo, o sus campos no se pudieron derivar (mira arriba). Lo segundo NO es lo
+mismo que lo primero: la foto de produccion lo decide, no este documento.
 
 ## Capa DECLARADA
 
@@ -198,6 +183,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.ohlcv` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.sirve_velas_nativas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.unpriced_candles_are_not_covered` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

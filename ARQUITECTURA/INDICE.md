@@ -48,7 +48,7 @@
 | `/api/market-memory` | GET | 13 | 1 | 5 | [ficha](rutas/api-market-memory.md) |
 | `/api/mesa/decide` | GET | 3 | 15 | 60 | [ficha](rutas/api-mesa-decide.md) |
 | `/api/mesa/entradas` | GET | 8 | 8 | 78 | [ficha](rutas/api-mesa-entradas.md) |
-| `/api/ohlcv` | GET | 19 | 3 | 17 | [ficha](rutas/api-ohlcv.md) |
+| `/api/ohlcv` | GET | 6 | 3 | 18 | [ficha](rutas/api-ohlcv.md) |
 | `/api/oi` | GET | 19 | 3 | 16 | [ficha](rutas/api-oi.md) |
 | `/api/oi-context` | GET | 17 | 4 | 12 | [ficha](rutas/api-oi-context.md) |
 | `/api/orderflow/cinta` | GET | 1 | 0 | 4 | [ficha](rutas/api-orderflow-cinta.md) |

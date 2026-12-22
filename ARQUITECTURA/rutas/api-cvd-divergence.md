@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · decorador en la linea 622.
+Handler `cvd_divergence` · `app/rutas/series.py:682` (cuerpo hasta la 797) · decorador en la linea 681.
 
 ## Parametros de entrada
 
@@ -21,18 +21,18 @@ Handler `cvd_divergence` · `app/rutas/series.py:623` (cuerpo hasta la 738) · d
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:737 |
-| `coverage.served_window` | literal en app/rutas/series.py:737 |
+| `coverage` | literal en app/rutas/series.py:796 |
+| `coverage.served_window` | literal en app/rutas/series.py:796 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `coverage.status` | literal en app/rutas/series.py:737 |
-| `interval` | literal en app/rutas/series.py:735 |
-| `rows` | literal en app/rutas/series.py:736 |
-| `symbol` | literal en app/rutas/series.py:734 |
+| `coverage.status` | literal en app/rutas/series.py:796 |
+| `interval` | literal en app/rutas/series.py:794 |
+| `rows` | literal en app/rutas/series.py:795 |
+| `symbol` | literal en app/rutas/series.py:793 |
 
 Forma de la respuesta segun el AST: objeto.
 

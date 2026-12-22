@@ -80,6 +80,13 @@ Es lo que hace `mask_gapped_series_rows` (`app/api.py:679-689`), y el codigo lo 
 **P0.9** —*"si el proveedor esta caido, ¿me entero o veo el ultimo valor congelado?"*— y la
 diferencia entre `null` y un numero rancio es la diferencia entre saberlo y no saberlo.
 
+**Excepcion con su marca (L64, 2026-12-22): la vela de 4 h que publica el proveedor.** Si el hueco declarado deja nula una
+vela de `interval=4hour` y `ohlcv` guarda la nativa CERRADA del mismo simbolo e inicio, la fila lleva ese OHLC con
+`fuente: "nativa"`, y su inicio va en la lista `nativas`, al lado de `rows` (`sirve_velas_nativas`, `app/rutas/series.py`).
+Lo que sale de los minutos no cambia: `volume_usd` sigue nulo, `sample_count` y `coverage_pct` siguen a cero, `is_complete`
+sigue en falso y el hueco sigue en `data_gaps`. Cerrada = ya existe la vela siguiente, porque la tabla no dice cuando se
+escribio una fila. Sin ninguna vela nativa, ni la marca ni la lista salen en la respuesta.
+
 ### Lo propio de esta ruta
 
 **PROMESA · cada vela dice si esta COMPLETA y si esta CERRADA, y son dos cosas distintas.**
