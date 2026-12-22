@@ -48,13 +48,13 @@ def test_ausente_no_es_cero():
 
 
 @pytest.mark.parametrize(("precios", "cierre", "evento"), [
-    (BAJISTA, 99999.9, (None, None)), (BAJISTA, 100000, ("CHoCH", "alcista")), (BAJISTA, 100000.1, ("CHoCH", "alcista")),
-    (ALCISTA, 100000.1, (None, None)), (ALCISTA, 100000, ("CHoCH", "bajista")), (ALCISTA, 99999.9, ("CHoCH", "bajista")),
-    (BAJISTA, 97000.1, (None, None)), (BAJISTA, 97000, ("BOS", "bajista")), (BAJISTA, 96999.9, ("BOS", "bajista")),
-    (ALCISTA, 102999.9, (None, None)), (ALCISTA, 103000, ("BOS", "alcista")), (ALCISTA, 103000.1, ("BOS", "alcista")),
+    (BAJISTA, 99999.9, (None, None)), (BAJISTA, 100000, (None, None)), (BAJISTA, 100000.1, ("CHoCH", "alcista")),
+    (ALCISTA, 100000.1, (None, None)), (ALCISTA, 100000, (None, None)), (ALCISTA, 99999.9, ("CHoCH", "bajista")),
+    (BAJISTA, 97000.1, (None, None)), (BAJISTA, 97000, (None, None)), (BAJISTA, 96999.9, ("BOS", "bajista")),
+    (ALCISTA, 102999.9, (None, None)), (ALCISTA, 103000, (None, None)), (ALCISTA, 103000.1, ("BOS", "alcista")),
 ])
 def test_el_evento_de_estructura_en_el_borde_exacto(precios, cierre, evento):
-    """El unico lector que compara la distancia con 0 es setups._structure_event."""
+    """Cerrar JUSTO en el nivel no lo rompe (L48): setups._structure_event compara el cierre con el nivel, sin redondeo."""
     assert _structure_event(_lee(precios, cierre)) == evento
 
 

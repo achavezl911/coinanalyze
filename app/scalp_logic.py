@@ -2694,7 +2694,7 @@ async def _flow_windows(
             FROM {agg_table}
             WHERE symbol=$1 AND exchange=e.exchange AND interval='1min'
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz
+              AND ts <= $4::timestamptz - interval '1 minute'
           ) s
           WHERE s.lo IS NOT NULL
         ), choice0 AS (
