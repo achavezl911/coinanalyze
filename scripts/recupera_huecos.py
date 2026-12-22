@@ -33,6 +33,7 @@ import json
 import os
 import sys
 import time
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -40,7 +41,7 @@ import asyncpg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter  # noqa: E402
+from app.coinalyze import CoinalyzeClient, CoinalyzeError, PostgresSlidingWindowRateLimiter  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.data_gaps import (  # noqa: E402
     BLOQUEA_SQL,
@@ -80,6 +81,7 @@ HORIZONTE_METRICAS = HORIZONTE_OHLCV_5MIN
 # Lo de los ultimos minutos es de la ingesta en vivo: no se le disputa.
 FRESCO = timedelta(minutes=10)
 LIMITE_PETICIONES = 60
+CAIDAS_SEGUIDAS = 2  # tantas fuentes distintas dando error seguidas, sin una respuesta en medio: es el proveedor entero
 LATIDO = Path(os.environ.get("RECUPERA_LATIDO", "/var/lib/coinalyze-recupera/latido.json"))
 SALTO_PROOF = "recupera_huecos salto"
 # El conciliador contra la tabla (L4): en cada corrida, haya guardado o no, el horizonte entero; y la historia anterior
@@ -260,6 +262,91 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
     return resumen
 
 
+async def _pide(conn, client, u, resumen: dict, saltados: set):
+    """Las peticiones de una union, de una en una: cede ANTES de cada peticion y la hace cuando `_reparte` la reanuda. Si
+    no se reanuda, lo ya guardado queda (u["guardo"]) y no se ha pedido nada de mas."""
+    plan, ident = u["plan"], u["ident"]
+    mapa = {u["pedido"]: ident["symbol"]}
+
+    async def pregunta(ini: datetime, fin: datetime):
+        s, e = int(ini.timestamp()), int(fin.timestamp())
+        resumen["pedidas"] += 1
+        payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e, **u["extra"])
+        return payload, s, e, source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
+
+    for a, b in await _faltan(conn, plan, u):
+        cursor, vino = a, False
+        while cursor < b:
+            fin = min(cursor + plan.chunk, b)
+            yield
+            payload, s, e, devueltos = await pregunta(cursor, fin)
+            if devueltos:
+                resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
+                u["guardo"] = vino = True
+                resumen["archivados_salto"] += await _archiva_saltos(conn, plan, ident, devueltos, cursor, fin, saltados)
+            cursor = fin
+        # El salto AISLADO: pedido solo, vuelve vacio y no prueba nada (la fuente muda contesta igual), y se re-pedia
+        # en cada corrida (R2b B3). Se pide UNA vez con un bucket de margen a cada lado: si la MISMA respuesta trae los
+        # dos vecinos y no el salto, la fuente lo cubrio y no lo publica, y se archiva con esa prueba. Si no, nada.
+        if not vino and b - a + 2 * plan.cadence <= plan.chunk:
+            yield
+            payload, s, e, devueltos = await pregunta(a - plan.cadence, b + plan.cadence)
+            if any(a <= t < b for t in devueltos):
+                resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
+                u["guardo"] = True
+            resumen["archivados_salto"] += await _archiva_saltos(conn, plan, ident, devueltos, a, b, saltados)
+
+
+async def _reparte(conn, client, uniones: list[dict], limite: int, resumen: dict, saltados: set) -> dict:
+    """El cupo de la corrida, por fuente (L62). Cada fuente con trabajo tiene su parte igual; dentro de la vuelta se
+    atiende por urgencia, como siempre. Lo que una fuente no gasta se vuelve a repartir entre las que siguen pidiendo:
+    una fuente muda con mucho atraso ya no deja a las demas sin pedir, y si el cupo sobra el orden es el de antes.
+
+    Una fuente que da ERROR se deja para la corrida siguiente y las otras siguen; con CAIDAS_SEGUIDAS sin una respuesta en
+    medio no se pide mas. Devuelve {fuente: error}: quien llama termina lo suyo y lo vuelve a lanzar (sin latido)."""
+    cola = [(u, _pide(conn, client, u, resumen, saltados)) for u in uniones]
+    cupo, seguidas, caidas = limite, 0, {}
+
+    async def acaba(u, trabajo) -> None:
+        await trabajo.aclose()
+        if u["guardo"]:
+            cobertura = await reconcilia_hueco_entero(conn, u["plan"], u["ident"], u["ini"], u["fin"], RECUPERA_DETECTION_SOURCE)
+            resumen["recuperados"] += cobertura.recovered_gaps
+
+    while cola:
+        parte_de_cada_una = max(1, cupo // len({u["fuente"] for u, _ in cola}))
+        gasto: Counter = Counter()
+        siguen = []
+        for u, trabajo in cola:
+            f = u["fuente"]
+            if f in caidas or seguidas >= CAIDAS_SEGUIDAS:
+                await acaba(u, trabajo)
+                continue
+            try:
+                if "espera" not in u:  # hasta su primera peticion; si no le falta nada, acaba aqui
+                    u["espera"] = await anext(trabajo, StopAsyncIteration) is not StopAsyncIteration
+                while u["espera"] and cupo > 0 and gasto[f] < parte_de_cada_una:
+                    cupo, gasto[f] = cupo - 1, gasto[f] + 1
+                    u["espera"] = await anext(trabajo, StopAsyncIteration) is not StopAsyncIteration
+                    seguidas = 0
+            except CoinalyzeError as exc:
+                caidas[f], seguidas = exc, seguidas + 1
+                print(f"recupera_huecos: {'@'.join(x for x in f if x)} da error y se deja para la corrida siguiente: {exc}",
+                      file=sys.stderr)
+                u["espera"] = False
+            if u["espera"]:
+                siguen.append((u, trabajo))
+            else:
+                await acaba(u, trabajo)
+        cola = siguen
+        if cupo <= 0:
+            break
+    resumen["cortado_por_tope"] = bool(cola)
+    for u, trabajo in cola:
+        await acaba(u, trabajo)
+    return caidas
+
+
 async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = LIMITE_PETICIONES,
                    historia: str | None = None) -> dict:
     resumen: dict = {"pedidas": 0, "filas": 0, "recuperados": 0, "archivados_salto": 0, "cortado_por_tope": False}
@@ -274,56 +361,14 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
         desde = _techo(ahora - h, plan.cadence)
         for u in await _huecos(conn, f["clave"], desde, permitidos, f["exchange"]):
             u.update(plan=plan, horizonte=h, lo=max(u["ini"], desde), hi=min(u["fin"], ahora - FRESCO), extra=f["extra"],
+                     fuente=(*f["clave"], f["exchange"]), guardo=False,
                      pedido=simbolo_de_proveedor(u["ident"]["feed"], u["ident"]["exchange"], u["ident"]["symbol"]))
             uniones.append(u)
     # El cupo, por lo que le QUEDA a cada union antes de su horizonte (R2b B3): por `lo` a secas, una union de 200 h de
     # reloj se llevaba el cupo de una de 24 h que vence antes, aunque empezase mas tarde.
     uniones.sort(key=lambda u: u["lo"] + u["horizonte"])
 
-    for u in uniones:
-        plan, ident = u["plan"], u["ident"]
-        mapa = {u["pedido"]: ident["symbol"]}
-        guardo = False
-        for a, b in await _faltan(conn, plan, u):
-            cursor, vino = a, False
-            while cursor < b:
-                if resumen["pedidas"] >= limite:
-                    resumen["cortado_por_tope"] = True
-                    break
-                fin = min(cursor + plan.chunk, b)
-                s, e = int(cursor.timestamp()), int(fin.timestamp())
-                resumen["pedidas"] += 1
-                payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e,
-                                               **u["extra"])
-                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
-                if devueltos:
-                    resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
-                    guardo = vino = True
-                    resumen["archivados_salto"] += await _archiva_saltos(conn, plan, ident, devueltos, cursor, fin, saltados)
-                cursor = fin
-            if resumen["cortado_por_tope"]:
-                break
-            # El salto AISLADO: pedido solo, vuelve vacio y no prueba nada (la fuente muda contesta igual), y se re-pedia
-            # en cada corrida (R2b B3). Se pide UNA vez con un bucket de margen a cada lado: si la MISMA respuesta trae los
-            # dos vecinos y no el salto, la fuente lo cubrio y no lo publica, y se archiva con esa prueba. Si no, nada.
-            if not vino and b - a + 2 * plan.cadence <= plan.chunk:
-                if resumen["pedidas"] >= limite:
-                    resumen["cortado_por_tope"] = True
-                    break
-                s, e = int((a - plan.cadence).timestamp()), int((b + plan.cadence).timestamp())
-                resumen["pedidas"] += 1
-                payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e,
-                                               **u["extra"])
-                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
-                if any(a <= t < b for t in devueltos):
-                    resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
-                    guardo = True
-                resumen["archivados_salto"] += await _archiva_saltos(conn, plan, ident, devueltos, a, b, saltados)
-        if guardo:
-            cobertura = await reconcilia_hueco_entero(conn, plan, ident, u["ini"], u["fin"], RECUPERA_DETECTION_SOURCE)
-            resumen["recuperados"] += cobertura.recovered_gaps
-        if resumen["cortado_por_tope"]:
-            break
+    caidas = await _reparte(conn, client, uniones, limite, resumen, saltados)
 
     # Lo que sigue pendiente y aun se puede pedir, y cuanto reloj le queda: lo que vigila la vigia.
     pendientes, urgente = 0, None
@@ -343,6 +388,9 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
         vence = primero + u["horizonte"]
         if urgente is None or vence < urgente["vence"]:
             urgente = {"feed": u["ident"]["feed"], "symbol": u["ident"]["symbol"], "inicio": u["ini"], "fin": u["fin"], "vence": vence}
+    if caidas:  # sin latido, como siempre que la fuente falla: la vigia ve que deja de latir
+        print(json.dumps(resumen, sort_keys=True), file=sys.stderr)
+        raise next(iter(caidas.values()))
     resumen["pendientes"] = pendientes
     resumen["saltados_por_la_fuente"] = len(saltados)
     resumen["urgente"] = None if urgente is None else {k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in urgente.items()}
