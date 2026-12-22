@@ -6,6 +6,7 @@ los bordes; (d) K04 da por buenos los huecos que declara; (e) la primera carga; 
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import random
@@ -16,6 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import asyncpg
+import httpx
 import pytest
 from t57_bolsas import (
     Bolsas,
@@ -30,6 +32,7 @@ from t57_bolsas import (
     serie,
 )
 
+from app import derivados as d
 from app import funding_pago as fp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -375,8 +378,90 @@ def test_e_la_orden_no_escribe_si_no_se_le_pide(monkeypatch, capsys):
 
 
 # --------------------------------------------------------------------------------------------- (f)
+def _okx(activo: str, ahora: float, **cambia) -> dict[str, dict]:
+    swap, ts = f"{activo}-USDT-SWAP", str(int(ahora * 1000) - 400)
+    datos = {
+        "funding-rate": {"instId": swap, "fundingRate": "0.0000123", "fundingTime": str(int(ahora // 28800 * 28800 + 28800) * 1000),
+                         "nextFundingRate": "", "nextFundingTime": str(int(ahora // 28800 * 28800 + 57600) * 1000), "ts": ts},
+        "open-interest": {"instId": swap, "oi": "2700000", "oiCcy": "27000.5", "ts": ts},
+        "mark-price": {"instId": swap, "markPx": "47385.6", "ts": ts},
+        "index-tickers": {"instId": f"{activo}-USDT", "idxPx": "47405.1", "ts": ts}}
+    for que, campos in cambia.items():
+        datos[que.replace("_", "-")] |= campos
+    return {k: {"code": "0", "msg": "", "data": [v]} for k, v in datos.items()}
+
+
+def test_f_okx_se_lee_entero_o_no_da_muestra():
+    ahora = T0.timestamp() + 100
+    m = d.okx(*_okx("BTC", ahora).values(), "BTC", ahora)
+    assert (m.venue, m.symbol, m.oi_base, m.funding_previsto) == (OK, "BTC", Decimal("27000.5"), Decimal("0.0000123"))
+    assert m.funding_proximo_ms == ms(T0 + 8 * H) and m.marca == Decimal("47385.6") and m.indice == Decimal("47405.1")
+    for mal in ({"funding_rate": {"fundingRate": ""}}, {"open_interest": {"oiCcy": "-1"}}, {"mark_price": {"markPx": "0"}},
+                {"index_tickers": {"instId": "BTC-USD"}}, {"funding_rate": {"fundingTime": "0"}}):
+        with pytest.raises(d.Rota):
+            d.okx(*_okx("BTC", ahora, **mal).values(), "BTC", ahora)
+    with pytest.raises(d.Rota):
+        d.okx({"code": "51001", "msg": "x", "data": []}, *list(_okx("BTC", ahora).values())[1:], "BTC", ahora)
+
+
+async def test_f_okx_apagado_por_defecto_y_encendido_no_pide_nada_si_la_tabla_no_lo_admite(conn):
+    assert type(d.get_settings()).model_fields["DERIVADOS_OKX_PREVISTO"].default is False
+    pedidas = []
+
+    def responde_okx(req: httpx.Request) -> httpx.Response:
+        pedidas.append(req.url.path)
+        return httpx.Response(200, json=_okx(req.url.params["instId"][:3], reloj())[req.url.path.rsplit("/", 1)[1]])
+
+    ahora = (await conn.fetchval("SELECT extract(epoch FROM now())::float8"))
+    t = [ahora]
+
+    def reloj() -> float:
+        return t[0]
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responde_okx)) as cliente:
+        col = d.OkxPrevisto(cliente, ahora)
+        assert await d.vuelta_okx(Pool(conn), None, col, reloj) is False and not pedidas
+        # lo que el operador aplica antes de encenderlo (entregas: activa-okx)
+        await conn.execute("ALTER TABLE derivados_vivo DROP CONSTRAINT derivados_vivo_venue_check")
+        await conn.execute("ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check"
+                           " CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap'))")
+        for _ in range(3):
+            assert await d.vuelta_okx(Pool(conn), None, col, reloj) is True
+        filas = await conn.fetch("SELECT * FROM derivados_vivo WHERE venue = 'okx_swap' ORDER BY symbol")
+        assert [(f["symbol"], f["funding_previsto"]) for f in filas] == [(a, Decimal("0.0000123")) for a in d.ACTIVOS]  # sin cambios no repite
+        assert len(pedidas) == 36 and d.estado(col, {"avisos": 0, "avisos_fallidos": 0}, t[0])[0] == "ok"
+        t[0] = ahora + d.HUECO_TRIM_S  # justo en el borde aun no es un hueco
+        col.corte(t[0])
+        assert not col.huecos
+        col.corte(t[0] + 0.1)
+        assert {k[:2] for k in col.huecos} == {(OK, a) for a in d.ACTIVOS}
+
+
 def test_las_respuestas_de_mentira_son_json():
     q = {"startTime": "0", "endTime": str(ms(T0)), "after": str(ms(T0)), "limit": "5"}
     assert all(json.dumps(responde(v, "BTC", serie(T0, 3), q)) for v in fp.VENUES)
 
 
+@pytest.mark.parametrize("okx", [False, True])
+async def test_el_servicio_arranca_los_pagos_y_okx_solo_si_se_enciende(monkeypatch, okx):
+    """_corre de verdad: la pasada de los pagos corre sin tumbarlo, y la tarea de OKX solo existe con el interruptor."""
+    from test_l68_trimestrales import servicio
+
+    monkeypatch.setattr(d.get_settings(), "DERIVADOS_OKX_PREVISTO", okx)
+    pasadas, arrancadas = asyncio.Event(), []
+
+    async def vuelta(self, pool, own, reloj=None):
+        self.proxima = float("inf")
+        pasadas.set()
+
+    async def okx_previsto(*_):
+        arrancadas.append(1)
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(fp.Pagos, "vuelta", vuelta)
+    monkeypatch.setattr(d, "okx_previsto", okx_previsto)
+    async with servicio(monkeypatch) as (_, tarea, latidos), asyncio.timeout(30):
+        await pasadas.wait()
+        while not latidos:
+            await asyncio.sleep(0.05)
+        assert not tarea.done() and bool(arrancadas) is okx

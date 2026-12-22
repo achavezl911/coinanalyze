@@ -29,8 +29,9 @@ tienen). Van aparte de los perpetuos en todo: colector, cliente HTTP, tarea, pla
 al vencer uno. Al vencer, el vigente deja de pedirse y el siguiente, que ya se leia, pasa a serlo. Uno que falta en la
 lista antes de su fecha se sigue pidiendo y el latido lo dice.
 
-T57: una tarea mas, tampoco critica y con cliente propio: los pagos de funding ya cobrados de las tres bolsas
-(app/funding_pago.py, latido `derivados:funding`).
+T57: dos tareas mas, tampoco criticas y con cliente propio. Los pagos de funding ya cobrados de las tres bolsas
+(app/funding_pago.py, latido `derivados:funding`) y, APAGADO por defecto (DERIVADOS_OKX_PREVISTO), el funding previsto de
+OKX: clase OkxPrevisto, una muestra por minuto en derivados_vivo, latido SERVICIO_OKX.
 """
 
 from __future__ import annotations
@@ -101,6 +102,13 @@ PLAZO_BASE_S = 10.0  # la escritura y el latido, cada uno: con los cuatro plazos
 PENDIENTES_TOPE_TRIM = 720
 FECHA_MIN_MS, FECHA_MAX_MS = 1_577_836_800_000, 4_102_444_800_000  # 2020 y 2100: segundos o microsegundos no pasan
 SIMBOLO_TRIM = re.compile(r"(BTC|ETH|SOL)[A-Z0-9_-]{1,36}")  # el CHECK de la tabla, sin el perpetuo
+
+
+# El funding previsto de OKX (T57)
+SERVICIO_OKX = "derivados:okx"
+OKX = "https://www.okx.com"
+VENUE_OKX = "okx_swap"
+DESFASE_OKX_S = 47.0  # ni con los trimestrales ni con los pagos
 
 
 # --------------------------------------------------------------------------------------------- nucleo puro
@@ -305,6 +313,28 @@ def bybit_contrato(resp: Any, c: Contrato, recibido: float) -> Muestra:
     if c.venue == "bybit_inverse":
         oi = (oi / _num(t, "markPrice", Decimal(0), True)).quantize(Decimal("1E-8"))
     return _de_contrato(c, _ms(resp, "time"), recibido, oi, t)
+
+
+def okx(prevista: Any, oi: Any, marca: Any, indice: Any, activo: str, recibido: float) -> Muestra:
+    """funding-rate, open-interest, mark-price e index-tickers del swap de un activo, de la misma vuelta. La hora es la
+    mas reciente de las cuatro; el pago que se preve es el de fundingTime (el siguiente), no el de nextFundingTime."""
+    swap, partes = f"{activo}-USDT-SWAP", []
+    for resp, que, inst in ((prevista, "funding-rate", swap), (oi, "open-interest", swap), (marca, "mark-price", swap),
+                            (indice, "index-tickers", f"{activo}-USDT")):
+        resp = _dict(resp, que)
+        if str(resp.get("code")) != "0":
+            raise Rota(f"{que}: code {resp.get('code')!r}: {str(resp.get('msg'))[:80]}")
+        datos = resp.get("data")
+        if not isinstance(datos, list) or len(datos) != 1:
+            raise Rota(f"{que}: se esperaba un dato")
+        x = _dict(datos[0], que)
+        if x.get("instId") != inst:
+            raise Rota(f"{que}: instId {x.get('instId')!r}, se esperaba {inst}")
+        partes.append(x)
+    f, o, m, i = partes
+    return Muestra(VENUE_OKX, activo, max(_ms(x, "ts") for x in partes), recibido, _num(o, "oiCcy", Decimal(0)),
+                   _num(m, "markPx", Decimal(0), True), _num(i, "idxPx", Decimal(0), True), _num(f, "fundingRate"),
+                   _ms(f, "fundingTime"))
 
 
 # --------------------------------------------------------------------------------------------- el colector
@@ -600,7 +630,31 @@ class Trimestrales(Colector):
         self.corte(reloj())
 
 
+class OkxPrevisto(Colector):
+    """El funding previsto de OKX, una vez por minuto, con las mismas reglas de fila y de hueco que los demas."""
+
+    viejo_s, hueco_s, fila_s, tope = HUECO_TRIM_S, HUECO_TRIM_S, SONDEO_TRIM_S, MINUTOS_TOPE * len(ACTIVOS)
+    mercado, granularidad = "perp", "1min"
+
+    def __init__(self, cliente: httpx.AsyncClient, inicio: float, *, okx_url: str = OKX) -> None:
+        super().__init__(cliente, inicio)
+        self.okx_url = okx_url
+        self.series = {(VENUE_OKX, a): Serie(VENUE_OKX, a, inicio) for a in ACTIVOS}
+        self.frena = {VENUE_OKX: 0.0}
+        self.admitida = False  # si derivados_vivo_venue_check deja entrar a okx_swap
+
+    async def _pide(self, venue: str, activo: str, reloj: Any) -> Muestra:
+        swap = f"{activo}-USDT-SWAP"
+        partes = await asyncio.gather(*(self._json(f"{self.okx_url}/api/v5/{camino}", q) for camino, q in (
+            ("public/funding-rate", {"instId": swap}), ("public/open-interest", {"instType": "SWAP", "instId": swap}),
+            ("public/mark-price", {"instType": "SWAP", "instId": swap}),
+            ("market/index-tickers", {"instId": f"{activo}-USDT"}))))
+        return okx(*partes, activo, reloj())
+
+
 # --------------------------------------------------------------------------------------------- la base
+OKX_CABE_SQL = """SELECT coalesce(bool_or(pg_get_constraintdef(oid) LIKE '%okx_swap%'), false) FROM pg_constraint
+                   WHERE conrelid = 'derivados_vivo'::regclass AND conname = 'derivados_vivo_venue_check'"""
 FILA_SQL = """INSERT INTO derivados_vivo(ts,recibido,venue,symbol,oi_base,oi_usd,marca,indice,funding_previsto,
                                          funding_proximo)
               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT DO NOTHING"""
@@ -760,6 +814,41 @@ async def trimestrales(pool: asyncpg.Pool, own: ServiceOwnership, tri: Trimestra
         await _hasta(SONDEO_TRIM_S, DESFASE_TRIM_S)
 
 
+async def vuelta_okx(pool: asyncpg.Pool, own: ServiceOwnership | None, col: OkxPrevisto, reloj: Any = time.time) -> bool:
+    """Una vuelta. False si la tabla aun no admite okx_swap: sus filas no entrarian y no se pide nada."""
+    async with asyncio.timeout(PLAZO_BASE_S):
+        if not col.admitida:
+            async with pool.acquire() as conn:
+                col.admitida = await conn.fetchval(OKX_CABE_SQL)
+            if col.admitida:  # la parada anterior, antes de la primera fila: despues ya no se veria
+                await declara_parada_anterior(pool, own, col.inicio, tuple(col.series), OkxPrevisto)
+    if col.admitida:
+        await col.sondea(VENUE_OKX, reloj)
+        col.corte(reloj())
+        async with asyncio.timeout(PLAZO_BASE_S):
+            await escribe(pool, own, col)
+    return col.admitida
+
+
+async def okx_previsto(pool: asyncpg.Pool, own: ServiceOwnership, col: OkxPrevisto) -> None:
+    """La tarea de OKX, solo con DERIVADOS_OKX_PREVISTO. No es critica."""
+    salud = {"avisos": 0, "avisos_fallidos": 0}
+    while True:
+        await _hasta(SONDEO_TRIM_S, DESFASE_OKX_S)
+        try:
+            await vuelta_okx(pool, own, col)
+        except Exception:
+            LOGGER.exception("derivados_okx_vuelta_failed pendientes=%d", len(col.filas))
+            col.recorta()
+        try:
+            status, detail = estado(col, salud, time.time()) if col.admitida else (
+                "degraded", "encendido, pero derivados_vivo_venue_check no admite okx_swap: no se pide nada")
+            async with asyncio.timeout(PLAZO_BASE_S), pool.acquire() as conn:
+                await heartbeat_owned(conn, own, SERVICIO_OKX, status=status, detail=detail)
+        except Exception:
+            LOGGER.exception("derivados_okx_heartbeat_failed")
+
+
 async def latido(pool: asyncpg.Pool, own: ServiceOwnership, col: Colector, salud: dict[str, int]) -> None:
     while True:
         await asyncio.sleep(20)
@@ -834,11 +923,13 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         asyncio.create_task(latido(pool, own, col, salud), name="latido"),
         asyncio.create_task(poda(pool, own), name="poda"),
     ]
-    # No criticas (T57 la ultima), con otro cliente: un fallo suyo no toca a los perpetuos.
+    # No criticas (T57 las dos ultimas), con otro cliente: un fallo suyo no toca a los perpetuos.
     cliente_t57 = httpx.AsyncClient(headers={"User-Agent": "coinalyze-derivados"})
     pagos = funding_pago.Pagos(funding_pago.Historia(cliente_t57, lambda: [col.frena, tri.frena]))
     aparte = [asyncio.create_task(trimestrales(pool, own, tri), name="trimestrales"),
               asyncio.create_task(funding_pago.tarea(pool, own, pagos), name="funding")]
+    if get_settings().DERIVADOS_OKX_PREVISTO:
+        aparte.append(asyncio.create_task(okx_previsto(pool, own, OkxPrevisto(cliente_t57, inicio)), name="okx"))
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
