@@ -6,9 +6,10 @@
   CONTRA LA REJILLA: R medio de la fuente menos R medio de la rejilla, ambas con las operaciones selladas en los DIAS
   (UTC) del periodo de la fuente (de su primer sello a su ultimo); intervalo del 95 % remuestreando DIAS con
   reemplazo (pareado: el mismo dia entra con sus operaciones de las dos), B = 2000, semilla fija.
-  «SIN N (k d)» con menos de N_DIAS dias distintos con operaciones llenadas: la unidad del remuestreo es el DIA, no
-  la operacion (30 llenadas en 2 dias siguen siendo 2 dias). Con SIN N no se da intervalo: con un dia salia de
-  ancho cero y parecia prueba (R3b H7). Las cifras se dan, pero no dicen nada todavia.
+  «SIN N (k d)» con menos de N_DIAS dias distintos con operaciones llenadas DE LA FUENTE (los dias de la rejilla no
+  suplen los que le faltan, Z1-08): la unidad del remuestreo es el DIA, no la operacion (30 llenadas en 2 dias siguen
+  siendo 2 dias). Con SIN N no se da intervalo: con un dia salia de ancho cero y parecia prueba (R3b H7). Las cifras
+  se dan (la diferencia de medias, como descripcion), pero no dicen nada todavia.
   INDECIDIBLES: las cerradas «indecidible» por un hueco de velas sin precio (resuelve.indecidible) no entran en
   resueltas, llenado ni R: se cuentan aparte. «con velas publicas»: resueltas con alguna vela del volcado publico.
 El texto es corto, para el bot (/entradas): el diario NO da entradas ni avisa de nada.
@@ -60,10 +61,10 @@ def contra_rejilla(ops: list[dict], rej: list[dict]) -> dict | None:
         por_f[_dia(o)].append(o["r_neto"])
     for o in rej:
         por_r[_dia(o)].append(o["r_neto"])
-    dias = sorted(set(por_f) | set(por_r))
+    dias, propios = sorted(set(por_f) | set(por_r)), len(por_f)  # aqui: leer por_f[d] abajo le crea el dia
     media = lambda xs: sum(xs) / len(xs)  # noqa: E731
     dif = media([r for d in dias for r in por_f[d]]) - media([r for d in dias for r in por_r[d]])
-    if len(dias) < N_DIAS:
+    if propios < N_DIAS:  # los de la fuente, no los de la union con la rejilla
         return {"dias": d1 - d0 + 1, "dias_con_datos": len(dias), "n_rejilla": len(rej), "dif": round(dif, 4), "ic": None}
     az, difs = random.Random(SEMILLA), []
     for _ in range(B):
@@ -154,7 +155,8 @@ def texto(filas: list[dict], cabeza: dict, ahora: int, huecos: list[str] | None 
         c = x.get("contra_rejilla")
         if c and c["dif"] is not None:
             ic = f" [{c['ic'][0]:+.2f}, {c['ic'][1]:+.2f}] (" if c["ic"] else " · SIN N ("
-            lin += f" · contra la rejilla {c['dif']:+.2f} R{ic}{c['dias_con_datos']} d, {c['n_rejilla']} de rejilla)"
+            dias = c["dias_con_datos"] if c["ic"] else x["dias"]  # SIN N: los que le faltan son los suyos
+            lin += f" · contra la rejilla {c['dif']:+.2f} R{ic}{dias} d, {c['n_rejilla']} de rejilla)"
         elif c:
             lin += f" · contra la rejilla: sin rejilla llenada en sus {c['dias']} d"
         out.append(lin)
