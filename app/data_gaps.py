@@ -543,6 +543,8 @@ async def reconcile_cadence_coverage(
             returned.add(normalized)
     first_returned = min(returned) if returned else None
     last_returned = max(returned) if returned else None
+    # Filas que llegaron sin decir de que bucket eran (app.ingest.Devueltos, L5-R): el bucket que falta puede ser el suyo.
+    ilegibles = getattr(source_response_buckets, "ilegibles", 0)
 
     omitidos = 0
     for gap_start, gap_end in missing_windows:
@@ -585,9 +587,10 @@ async def reconcile_cadence_coverage(
         contesto antes del tramo y volvio a contestar en cuanto acabo. Y que ningun bucket
         del tramo este en lo devuelto descarta que el que falta lo tirasemos NOSOTROS al
         validar, que es la distincion returned/accepted de
-        _liquidation_history_observation. Sin las dos, no hay prueba.
+        _liquidation_history_observation. Sin las dos, no hay prueba. Y con una sola fila
+        ilegible en la respuesta tampoco: la segunda mitad no se puede afirmar.
         """
-        if first_returned is None:
+        if first_returned is None or ilegibles:
             return False
         if not (first_returned < gap_start and last_returned >= gap_end):
             return False

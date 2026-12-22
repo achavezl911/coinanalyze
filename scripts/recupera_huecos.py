@@ -55,8 +55,10 @@ from app.data_gaps import (  # noqa: E402
     record_data_gap,
 )
 from app.db import create_pool  # noqa: E402
-from app.ingest import BARRIDO_CADENCIA, source_response_buckets  # noqa: E402
-from scripts.resweep_cadence_gaps import PLANS, _control, reconcilia_hueco_entero  # noqa: E402
+from app.ingest import BARRIDO_CADENCIA, Devueltos, source_response_buckets, upsert_ohlc_metric  # noqa: E402
+from scripts.archive_beyond_horizon import simbolo_de_proveedor  # noqa: E402
+from scripts.recover_gaps import PLANES_METRICA, PlanMetrica  # noqa: E402
+from scripts.resweep_cadence_gaps import PLANS, FeedPlan, _control, reconcilia_hueco_entero  # noqa: E402
 
 RECUPERA_DETECTION_SOURCE = "recupera_v1"
 # Hasta donde contesta la fuente, por plan. El de ohlcv 1min es el SUELO medido (24-48 h, ver el
@@ -71,6 +73,10 @@ HORIZONTE: dict[tuple[str, str], timedelta] = {
     ("long_short_ratio", "5min"): timedelta(hours=200),
     ("ohlcv_5min", "5min"): HORIZONTE_OHLCV_5MIN,
 }
+# Las cuatro series de metricas de 5 min (OI de las dos bolsas, funding y funding previsto; L5-R): la ingesta las vuelve a
+# pedir 24 h y despues no lo hacia nadie. Su horizonte tampoco esta medido: se toma el mismo suelo que el de ohlcv 5min
+# (mismo proveedor y misma granularidad). Pedir de mas solo gasta cupo; lo que quede fuera sigue abierto, no se archiva.
+HORIZONTE_METRICAS = HORIZONTE_OHLCV_5MIN
 # Lo de los ultimos minutos es de la ingesta en vivo: no se le disputa.
 FRESCO = timedelta(minutes=10)
 LIMITE_PETICIONES = 60
@@ -92,16 +98,44 @@ def _techo(t: datetime, cadence: timedelta) -> datetime:
     return datetime.fromtimestamp(-(-s // paso) * paso, UTC)
 
 
-async def _huecos(conn, plan_key, desde: datetime, permitidos) -> list[dict]:
+class MetricaPlan(FeedPlan):
+    """Una serie de metricas de 5 min, con lo que ya declara PLANES_METRICA (recover_gaps): endpoint, tabla y unidad."""
+
+    def __init__(self, metrica: PlanMetrica) -> None:
+        super().__init__(metrica.endpoint, "5min", timedelta(minutes=5), timedelta(hours=24))
+        self.metrica = metrica
+
+    async def store(self, conn, payload, symbol_map, start_ts, end_ts, observed) -> int:
+        async with conn.transaction():
+            return await upsert_ohlc_metric(conn, self.metrica.table, self.metrica.prefix, payload, symbol_map, start_ts,
+                                            end_ts, observed=observed)
+
+    async def almacenado(self, conn, ident, inicio, fin) -> set[datetime]:
+        return await self._almacenado_en(conn, self.metrica.table, "5min", ident, inicio, fin)
+
+
+def _fuentes() -> list[dict]:
+    """Las series que se piden: las de PLANS con horizonte y, detras, las de metricas (dos bolsas con el mismo feed)."""
+    fuentes = [{"clave": key, "exchange": None, "plan": plan, "horizonte": HORIZONTE[key], "extra": {}}
+               for key, plan in PLANS.items() if key in HORIZONTE]
+    for m in PLANES_METRICA:
+        extra = {} if m.convert_to_usd is None else {"convert_to_usd": m.convert_to_usd}
+        fuentes.append({"clave": (m.feed, "5min"), "exchange": m.exchange, "plan": MetricaPlan(m),
+                        "horizonte": HORIZONTE_METRICAS, "extra": extra})
+    return fuentes
+
+
+async def _huecos(conn, plan_key, desde: datetime, permitidos, exchange: str | None = None) -> list[dict]:
     """Huecos sin resolver de un plan que aun tocan el horizonte, fundidos por identidad."""
     filas = await conn.fetch(
         """
         SELECT feed, exchange, market, symbol, granularity, start_ts, end_ts FROM data_gap
         WHERE status='unresolved' AND feed_class='cadence' AND evidence_type='missing_interval'
           AND feed=$1 AND granularity=$2 AND end_ts > $3 AND symbol = ANY($4::text[])
+          AND ($5::text IS NULL OR exchange=$5)
         ORDER BY exchange, market, symbol, start_ts, end_ts
         """,
-        plan_key[0], plan_key[1], desde, sorted(permitidos),
+        plan_key[0], plan_key[1], desde, sorted(permitidos), exchange,
     )
     uniones: list[dict] = []
     for f in filas:
@@ -147,12 +181,13 @@ async def cierra_padres_teselados(conn, permitidos, ids: list[int] | None = None
     return {"padres_cerrados": cerrados, "padres_abiertos": abiertos}
 
 
-async def _archiva_saltos(conn, plan, ident, devueltos: set[datetime], ini: datetime, fin: datetime, saltados: set) -> int:
+async def _archiva_saltos(conn, plan, ident, devueltos: Devueltos, ini: datetime, fin: datetime, saltados: set) -> int:
     """Los buckets de [ini, fin) que la respuesta no trajo van a `saltados` (no dan reloj). Cada tramo seguido de ellos
     con sus DOS vecinos en esa misma respuesta es ausencia probada: se archivan las filas que caben enteras en el tramo,
     con archive_source_response_absence, que vuelve a exigir el straddle. Un tramo en el borde de la respuesta no.
-    Una respuesta VACIA no es un salto -la fuente muda contesta igual-: ni se apunta ni se archiva."""
-    if not devueltos:
+    Una respuesta VACIA no es un salto -la fuente muda contesta igual-: ni se apunta ni se archiva. Y una con filas
+    ilegibles tampoco (L5-R): el bucket que falta puede ser el de la fila nula, y sigue pendiente mientras haya reloj."""
+    if not devueltos or devueltos.ilegibles:
         return 0
     tramos: list[list[datetime]] = []
     t = ini
@@ -234,13 +269,12 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
     # archivan (eso pide la prueba del repaso), pero tampoco cuentan como recuperables para el reloj de la vigia.
     saltados: set[tuple] = set()
     uniones: list[dict] = []
-    for key, plan in PLANS.items():
-        h = HORIZONTE.get(key)
-        if h is None:
-            continue
+    for f in _fuentes():
+        plan, h = f["plan"], f["horizonte"]
         desde = _techo(ahora - h, plan.cadence)
-        for u in await _huecos(conn, key, desde, permitidos):
-            u.update(plan=plan, horizonte=h, lo=max(u["ini"], desde), hi=min(u["fin"], ahora - FRESCO))
+        for u in await _huecos(conn, f["clave"], desde, permitidos, f["exchange"]):
+            u.update(plan=plan, horizonte=h, lo=max(u["ini"], desde), hi=min(u["fin"], ahora - FRESCO), extra=f["extra"],
+                     pedido=simbolo_de_proveedor(u["ident"]["feed"], u["ident"]["exchange"], u["ident"]["symbol"]))
             uniones.append(u)
     # El cupo, por lo que le QUEDA a cada union antes de su horizonte (R2b B3): por `lo` a secas, una union de 200 h de
     # reloj se llevaba el cupo de una de 24 h que vence antes, aunque empezase mas tarde.
@@ -248,7 +282,7 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
 
     for u in uniones:
         plan, ident = u["plan"], u["ident"]
-        mapa = {ident["symbol"]: ident["symbol"]}
+        mapa = {u["pedido"]: ident["symbol"]}
         guardo = False
         for a, b in await _faltan(conn, plan, u):
             cursor, vino = a, False
@@ -259,8 +293,9 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
                 fin = min(cursor + plan.chunk, b)
                 s, e = int(cursor.timestamp()), int(fin.timestamp())
                 resumen["pedidas"] += 1
-                payload = await client.history(plan.endpoint, [ident["symbol"]], interval=plan.interval, start_ts=s, end_ts=e)
-                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], set())
+                payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e,
+                                               **u["extra"])
+                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
                 if devueltos:
                     resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
                     guardo = vino = True
@@ -277,8 +312,9 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
                     break
                 s, e = int((a - plan.cadence).timestamp()), int((b + plan.cadence).timestamp())
                 resumen["pedidas"] += 1
-                payload = await client.history(plan.endpoint, [ident["symbol"]], interval=plan.interval, start_ts=s, end_ts=e)
-                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], set())
+                payload = await client.history(plan.endpoint, [u["pedido"]], interval=plan.interval, start_ts=s, end_ts=e,
+                                               **u["extra"])
+                devueltos = source_response_buckets(payload, mapa, s, e).get(ident["symbol"], Devueltos())
                 if any(a <= t < b for t in devueltos):
                     resumen["filas"] += await plan.store(conn, payload, mapa, s, e, {})
                     guardo = True

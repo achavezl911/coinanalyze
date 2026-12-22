@@ -74,12 +74,19 @@ def valid_ts(value: object, start_ts: int, end_ts: int, tolerance: int = 300) ->
     return datetime.fromtimestamp(ts, tz=UTC)
 
 
+class Devueltos(set[datetime]):
+    """Los buckets que devolvio la fuente de un simbolo. `ilegibles`: cuantas filas llegaron en esa respuesta sin que se
+    pueda saber de que bucket eran (L5-R). Con alguna, un bucket que falta puede ser justo el de esa fila."""
+
+    ilegibles: int = 0
+
+
 def source_response_buckets(
     payload: dict[str, list[dict[str, Any]]],
     symbol_map: dict[str, str],
     start_ts: int,
     end_ts: int,
-) -> dict[str, set[datetime]]:
+) -> dict[str, Devueltos]:
     """Los buckets que la FUENTE devolvio, antes de que validemos nada.
 
     No es lo mismo que el `observed` de los upsert_*, que son los que ACEPTAMOS: los
@@ -87,13 +94,28 @@ def source_response_buckets(
     conjuntos es exactamente la fila que tiramos nosotros, y esa nunca es culpa de la
     fuente. Sin esta distincion, un descarte nuestro se archivaria como "la fuente no
     lo publica", que es la mentira contraria a la que arreglamos.
+
+    Una fila nula o sin marca legible (L5-R) tambien llego, pero no dice de que bucket es: se
+    cuenta en `ilegibles` y con ella la respuesta no prueba ninguna ausencia. Las nulas las
+    quita el cliente y solo da su total (Historial.descartadas), asi que cuentan para todos
+    los simbolos de esa respuesta.
     """
-    devueltos: dict[str, set[datetime]] = {}
+    devueltos: dict[str, Devueltos] = {}
+    ilegibles: dict[str, int] = {}
     for symbol, row in rows_for(payload, symbol_map):
         try:
-            devueltos.setdefault(symbol, set()).add(valid_ts(row["t"], start_ts, end_ts))
+            int(row["t"])
         except (KeyError, TypeError, ValueError, OverflowError):
+            ilegibles[symbol] = ilegibles.get(symbol, 0) + 1
             continue
+        try:
+            devueltos.setdefault(symbol, Devueltos()).add(valid_ts(row["t"], start_ts, end_ts))
+        except (ValueError, OverflowError):  # una marca legible fuera de lo pedido no es de ningun bucket nuestro
+            continue
+    nulas = getattr(payload, "descartadas", 0)
+    for symbol in {symbol_map[s] for s in payload if symbol_map.get(s)}:
+        if nulas or ilegibles.get(symbol):
+            devueltos.setdefault(symbol, Devueltos()).ilegibles = nulas + ilegibles.get(symbol, 0)
     return devueltos
 
 
