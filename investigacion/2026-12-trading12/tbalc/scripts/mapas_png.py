@@ -207,6 +207,11 @@ def mapa_libro(d: dict) -> None:
     e.marco()
     e.hueco([all(x == 1 for x in s) for s in m["estado"]], 0.75)
     e.precio(d["precio"])
+    # lo que se comprobo de las franjas de abajo: E_ESCALERA_CASO.tsv (05:17Z a 05:52Z = 23:17 a 23:52 en Ciudad de Mexico)
+    x, y = e.x(125), e.y(45_985)
+    li.caja(x - 208, y - 17, 212, 78, FONDO)
+    for i, s in enumerate(("Compras en espera iguales,", "unos 7 M cada una. Cinco", "se quitaron desde las 23:17", "sin que el precio llegara.")):
+        li.texto(x, y + 19 * i, s, 14, TINTA, ancla="d")
     escala(li, X0, 975, AZUL, tope, "USD en espera en la celda")
     clave(li, 560, 970, True, sin="sin dato: faltó al menos una de las tres bolsas")
     li.guarda("1-libro.png")
@@ -313,7 +318,7 @@ def mapa_ordenes(d: dict) -> None:
     punto(li, X0 + 10, 975, "#257de0", "compra a mercado")
     punto(li, X0 + 10, 1005, "#f47230", "venta a mercado")
     li.texto(420, 975, "El área del círculo es el tamaño, con su escala en cada panel.", 16)
-    li.texto(420, 1003, "Ese día no hubo huecos de captura.", 16)
+    li.texto(420, 1003, "Captura de ese día: 99,8 % de los segundos, en las nueve bolsas.", 16)
     li.guarda("4-ordenes-grandes.png")
 
 

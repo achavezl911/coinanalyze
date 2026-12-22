@@ -1,0 +1,8 @@
+tabla	mapa	dias_que_se_guardan	filas_dia	filas_dia_btc	mb_dia_comprimido	respuesta_kb_comprimida
+libro_foto	ordenes en espera (reciente)	3	463956	154652	109.436	36.242
+libro_minuto	ordenes en espera (400 dias)	400	38880	12960	9.17082	36.242
+orderflow_celda	volumen ejecutado (minutos)	30	821060	545292	20.498	5.249
+orderflow_celda_hora	volumen ejecutado (horas)	400	105828	73287	3.3346	5.249
+liquidations_realtime	liquidaciones reales	400	6507	3837	0.207829	2.314
+orderflow_orden	ordenes grandes	400	29204	10672	0.950771	3.25
+orderflow_minuto	inventario estimado (de aqui sale)	400	38742	12914	1.3159	0.343

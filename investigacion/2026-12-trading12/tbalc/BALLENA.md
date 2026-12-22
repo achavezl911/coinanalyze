@@ -64,7 +64,7 @@ it is what a price zone swallows from many.
 
 **The owner's example (1 M in 100 USD) is ordinary, not a whale.** BTC, 5-minute windows that absorbed ≥ 1 M net inside ≤ 100 USD:
 
-| | 2023 | 2024 | 2025 | 2026 (to 11-12) |
+| | 2023 | 2024 | 2025, half «tramo ya usado» | 2026 to 11-12, «tramo ya usado» |
 |---|---|---|---|---|
 | perp, per day | 33.0 | 24.2 | 20.9 | 31.2 |
 | spot, per day | 9.3 | 9.2 | 10.7 | 11.5 |
@@ -93,15 +93,16 @@ Unit: S = one execution; M = order (1 ms). «Per day» and «% vol.»: public ta
 | 5 | Bot notices GRA and CONT | sum of #3 in 1 minute and one side ≥ p99.9 of 10 days | `app/bot/seguimiento.py:40-41`, `:102-117`, `:228-238`, `:298-314` | the owner's phone (GRA); log only (CONT) | **Keep the rarity rule**, feed it with M ≥ U. Say «minuto cargado de órdenes grandes», not whale |
 | 6 | Capture floor | 250k / 100k / 37.5k perp; 32k / 23k / 11k spot; or U/4 if lower | `app/orderflow.py:203-204`, `:1629-1633` | storage only | **Keep.** Not a definition |
 | 7 | «Órdenes grandes» in the anatomy | S ≥ 100k and ≥ 1 M, all coins, perp and spot | `app/anatomia.py:50-51`, `:60-61`, `:101-104` | shadow candidates `app/bot/sombra.py:43`, `:59` | **Keep, rename** to «≥100k» and «≥1M»: frozen study variables; changing them voids the running shadow test. 100k is 64 % of BTC perp volume |
-| 8 | **Absorption notice ABS** | \|5-min delta\| ≥ p95 of 30 days and price ≤ 0.1 ATR in its favour | `app/bot/seguimiento.py:48-49`, `:341-348` | log only | **This is the green dot under another name.** Re-base on Q. Measured (`INFORME.md`, A): same price rule, other size cut; keep it log-only |
-| 9 | Absorption, 3 m to 4 h | \|delta\|/volume ≥ p75 of its window | `app/scalp_logic.py:190-206`, `:711`, `:5693`; route `app/rutas/scalp.py:214` | DECIDE (weight 20, `app/scalp_logic.py:738`), table at `static/index.html:459-460` | **Keep apart, never call it whale**: it is a ratio, with no size |
+| 8 | **Absorption notice ABS** | \|5-min delta\| ≥ p95 of 30 days and price ≤ 0.1 ATR in its favour | `app/bot/seguimiento.py:48-49`, `:341-348` | log only | **The green dot in spot is this one** (84–88 % of the dots); in futures only 40–42 % (`INFORME.md`, A). Re-base on Q, one rule for both; keep it log-only |
+| 9 | Absorption, 3 m to 4 h | \|delta\|/volume ≥ p75 of its window | `app/scalp_logic.py:190-206`, `:711`, `:5693`; route `app/rutas/scalp.py:214` | DECIDE (weight 20, `app/scalp_logic.py:738`; `app/signal_attribution.py:39`), checklist `app/setups.py:493-500`, table at `static/index.html:459-460` | **Keep apart, never call it whale**: it is a ratio, with no size |
 | 10 | Absorption by visit | effort ÷ displacement ≥ 1.7 / 3.4 | `app/zones.py:68-69`, `:176` | zone analysis | **Keep apart**, same reason |
 | 11 | Large in the ladder | ≥ 3 × mean of the visible rows | `static/libro/libro-calculo.js:425`, `:450`; `libro-escalera.js:466` | bold row | **Keep, rename** «fila destacada»: resting, not executed, and depends on the zoom |
 | 12 | Wall | price of the biggest level among the levels received | `app/scalp_collector.py:402-403` | `app/ai_context.py:678`, `app/scalp_logic.py:881-882` | **Keep.** Position, not size |
 | 13 | Positions of large accounts | top 20 % of users by margin, defined by the exchange | `app/ratio_posiciones.py:1-6`, `ratio_posiciones_grandes` | captured, no screen | **Keep**: the only one about accounts. Always name the source |
-| 14 | Footprint cell size, liquidation ≥ 10k | the user's filter; fixed 10,000 USD | `static/flujo/flujo-calculo.js:252-255`, `static/flujo.html:78`; `static/flujo/flujo-liq.js:11` | visual filters | **Keep.** Not whales. 10k ignores the coin: scale it when T48 is built |
+| 14 | Footprint cell size, liquidation ≥ 10k | the user's filter; fixed 10,000 USD | `static/flujo/flujo-calculo.js:252-255`, `static/flujo.html:78`; tape filter `static/flujo/flujo-cinta.js:110`, `:128`; `static/flujo/flujo-liq.js:11` | visual filters | **Keep.** Not whales. 10k ignores the coin: scale it when T48 is built |
 | 15 | «Institucional», «ballenas compran» | words | `static/manual.html:51-57`, `:145`; `app/rutas/series.py:1224-1268`; `app/rango.py:38-44`; `app/interpretation.py:135`; columns `inst_*` | texts | **Remove the attribution**: size does not identify anybody. `app/external_macro.py:470-472` talks about ETFs and stays |
 | 16 | «Fuerte» in the spot table | none: `SIN CALIBRAR` with its n of days | `app/orderflow_lectura.py:1551` | spot table | **Leave it uncalibrated** |
+| 17 | «Evento grande» of liquidation | 250k / 100k / 50k | `scripts/anatomia_comun.py:105`, `:228`; `scripts/anatomia_extrae.py:257` | anatomy study only, no screen | **Keep, rename** «liquidación ≥250k»: a frozen study variable, forced orders and not whales |
 
 The brief mentions a 500k footprint and «1 % of the delta» in the spot table: **neither is in this tree**. They lived in mock-ups (T41 A5); nothing to change.
 

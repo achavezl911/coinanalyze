@@ -56,7 +56,11 @@ empieza en 0, se corta en el percentil 99 de lo que se ve (97 en el volumen ejec
 | **CAP-1** | Por minuto, bolsa, moneda y lado, a menos de 10 pb del precio: monedas **añadidas** y **retiradas** del libro, número de cambios y segundos con libro válido. Sale de los cambios que `app/libro.py:360` y sus hermanas ya aplican en memoria; hoy se tiran | Única forma de ver reposición y cancelación. Con la cinta: retirado menos ejecutado = cancelado | 38.880 filas; unos 6 MB (estimado a 150 B por fila con índice), 2,4 GB a 400 días |
 | **CAP-2** | La bolsa que calla, minuto a minuto, junto a la suma (`venues_mudas`) | Que una bolsa muda no parezca una ballena que se va | despreciable |
 
-No hace falta capturar más: el libro por minuto (unos 10 MB comprimidos al día), el flujo y las liquidaciones ya se guardan. El libro de futuros de OKX llega a unos 10 pb y el de Binance a unos 27:
+Las **paredes lejanas que se quitan** no necesitan captura nueva: ya se ven con `libro_minuto`, minuto a minuto, donde el libro llega (unos 80 niveles de 10 USD en BTC spot). El 20 de diciembre
+cinco compras en espera de unos 7 M se fueron de Binance spot sin que el precio se acercara a menos de 290 USD (`E_ESCALERA_CASO.tsv`). CAP-1 es para lo que pasa pegado al precio,
+donde en un minuto se ejecuta, se quita y se repone, y una foto no distingue las tres cosas.
+
+No hace falta capturar más: el libro por minuto (unos 9 MB comprimidos al día), el flujo y las liquidaciones ya se guardan. El libro de futuros de OKX llega a unos 10 pb y el de Binance a unos 27:
 fuera de ahí el mapa dirá `fuera_de_alcance`. Ampliar ese alcance es otra captura y no se pide: ninguna medida lo justifica.
 
 ## 5 · Textos, con su palabra de duda
@@ -66,6 +70,8 @@ Los números son ejemplos del día de muestra. Sin «institucional», sin «la b
 - **Zona nueva:** «Compra pasiva grande, estimada · BTC futuros. Vendieron 46 M USD netos a mercado en 5 minutos y el precio no bajó (46.515 a 46.707). No sabemos si es una sola mano.»
 - **Al abrirla:** «Medido: estas zonas aguantan igual que una puesta al azar (62 % contra 61 %, 2020 a 2023). Lo que sí suele venir después es más movimiento, en cualquier sentido.»
 - **Mitad repartida:** «Más arriba ya se vendió de forma parecida más de la mitad de lo que se compró aquí. Puede ser otra mano: los datos son anónimos.»
+- **Pared retirada:** «Había compras en espera por 35 M USD entre 45.800 y 45.980 en Binance. Ya no están y el precio no llegó: ahí no se compró nada.» Si el precio se alejó y el libro guardado
+  ya no alcanza ese nivel, no se dice que se quitó: «el libro no llega a ese precio».
 - **Bolsa muda:** «Falta Binance desde las 13:02. La cifra está incompleta: que no se vea no quiere decir que se haya ido.»
 - **Hueco en un mapa:** «sin dato» sobre el rayado; al tocarlo, la bolsa y las horas que faltan.
 - **Zona cargada:** «Aquí se negoció mucho en los últimos 7 días. Medido: aguanta igual que un nivel cualquiera.»
@@ -78,10 +84,23 @@ Los números son ejemplos del día de muestra. Sin «institucional», sin «la b
 | Q y U | día | 7 días × 1.440 min × bolsas: 50.000 filas como mucho por moneda y mercado (Q); el histograma ya sumado (U) | 01:15Z a más tardar, y rige desde que se publica |
 | ¿Hay punto? | 5 min | 5 min × 9 bolsas × 3 monedas = 135 filas y 6 velas | cierre de la ventana + unos 90 s, que es cuando un minuto se da por escuchado (`app/orderflow_lectura.py:601`) |
 | Inventario | con cada punto | las zonas de 7 días: unas 50 filas | igual |
-| Mapa de liquidaciones | petición | un día: del orden de mil o dos mil filas de BTC | hasta el último evento recibido |
+| Mapa de liquidaciones | petición | un día: unas 3.800 filas de BTC | hasta el último evento recibido |
 | Micro rango | hora | 1.440 velas por moneda | la hora en punto + el cierre de la vela |
 
-No necesita proceso nuevo: cabe en el recolector de order flow y en la vuelta horaria que ya corre. Son cuentas de filas, no tiempos medidos en producción.
+**Servir cada mapa**, un día de BTC (contado en la muestra de producción del 14 de diciembre; `C_TAMANOS.tsv`). La respuesta es la de los prototipos, comprimida:
+
+| Mapa | Tabla | Se guarda | Filas de un día de BTC | Tabla entera, MB al día | Respuesta |
+|---|---|---|---|---|---|
+| Órdenes en espera, reciente | `libro_foto` | 3 días | 155.000 fotos | 109 | 36 kB |
+| Órdenes en espera, histórico | `libro_minuto` | 400 días | 13.000 fotos | 9 | 36 kB |
+| Volumen ejecutado, por minuto | `orderflow_celda` | 30 días | 545.000 | 21 | 5 kB |
+| Volumen ejecutado, por hora | `orderflow_celda_hora` | 400 días | 73.000 | 3,3 | 5 kB |
+| Liquidaciones reales | `liquidations_realtime` | 400 días | 3.800 | 0,2 | 2 kB |
+| Órdenes grandes | `orderflow_orden` | 400 días | 10.700 | 1,0 | 3 kB |
+| Inventario estimado | `ballena_zona` (nueva), sale de `orderflow_minuto` | 400 días | unas 2 (12.900 en origen) | menos de 0,01 | menos de 1 kB |
+
+Los MB son de fichero comprimido, no de disco en la base: `libro_minuto` es la cuenta de 9 bolsas × 3 monedas × 1.440 minutos con el peso medio de una foto. El caro es el volumen por minuto: para un
+día entero se pide por hora, como ya hace el footprint. No necesita proceso nuevo: cabe en el recolector de order flow y en la vuelta horaria que ya corre. Son filas contadas, no tiempos de producción.
 
 ## 7 · Plan de PR (los D-1 a D-5 de `BALLENA.md` van primero)
 
@@ -91,12 +110,13 @@ No necesita proceso nuevo: cabe en el recolector de order flow y en la vuelta ho
 | T49-1 | M | `ballena_zona`: detector y estado, tras D-1 y D-2 | Con los mismos 7 días, las zonas son las de `scripts/puntos.py`; al cortar los datos en 20 instantes, nada anterior cambia; una bolsa muda deja `sin_dato`, no `mitad_repartida` |
 | T49-2 | S | `GET /api/ballena/zonas` con sus textos; ABS del bot lee Q y sigue solo en registro | Ningún texto afirma una salida; la prueba calla una bolsa y la respuesta la nombra |
 | T48-1 | S | `/api/libro/mapa` lee `libro_minuto` más atrás de 3 días | Un día de hace 10 días responde en < 2 s; el hueco del 19 de diciembre sale como tramo |
+| T48-1b | S | `paredes_retiradas` en `/api/libro/mapa`: niveles de al menos U que estaban y ya no, con el precio más cercano al que llegó | El caso del 20 de diciembre sale con sus cinco peldaños y sus horas; un nivel que solo quedó fuera de alcance no sale como retirado |
 | T48-2 | M | `GET /api/liquidaciones/mapa` | La suma de las celdas es la suma de los eventos, al centavo; un silencio del canal sale en `tramos_sin_dato` |
 | T48-3 | S | Contrato común de los cuatro estados y su prueba en las cinco rutas | Quitar 1, 5, 30 y 120 min al azar: ni una celda del hueco vuelve con 0 |
 | T39-1 | S | `GET /api/rango/micro`, solo descripción | Coincide con `scripts/rango.py` en 30 días; la respuesta no lleva ningún campo de dirección |
 
-Orden: CAP-1 cuanto antes (cada día sin ella se pierde); D-1 y D-2; T48-1, T48-2 y T48-3; T49-1 y T49-2; T39-1 al final. **No se haría**: avisos al teléfono de punto verde, caducidad de zonas,
-etiqueta de acumulación en el rango, ni «la misma ballena» por tamaño de orden. Lo medido no lo sostiene.
+Orden: CAP-1 cuanto antes (cada día sin ella se pierde); D-1 y D-2; T48-1, T48-1b, T48-2 y T48-3; T49-1 y T49-2; T39-1 al final. **No se haría**: avisos al teléfono de punto verde, caducidad de zonas,
+etiqueta de acumulación en el rango, ni «la misma ballena» por tamaño de orden, cadencia, grupos de 1 ms o bolsa. Lo medido no lo sostiene.
 
 ## 8 · Cuándo se retira una frase
 
