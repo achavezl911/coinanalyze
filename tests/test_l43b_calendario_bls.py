@@ -57,6 +57,23 @@ def de_otro_anio(anio: int) -> str:
     return re.sub(r"(\w+) 2027</h1>", rf"\1 {anio}</h1>", cuerpo)
 
 
+# La pagina de la Fed leida el 2026-12-22: los dos años que tienen algo por venir, con la forma de sus encabezados y filas.
+FOMC_2026 = "January 27-28|March 17-18*|April 28-29|June 16-17*|July 28-29|September 15-16*|October 27-28|December 8-9*"
+FOMC_2027 = "January 26-27|March 16-17*|April 27-28|June 8-9*|July 27-28|September 14-15*|October 26-27|November 16-17*"
+
+
+def pagina_fomc(final: str = "</body>\n</html>", **anios: str) -> str:
+    cuerpo = "".join(
+        f'<div class="panel-heading"><h4><a id="1">{anio.lstrip("_")} FOMC Meetings</a></h4></div>\n' + "".join(
+            f'<div class="row fomc-meeting" ">\n<div class="fomc-meeting__month col-xs-5"><strong>{fila.partition(" ")[0]}</strong></div>\n'
+            f'<div class="fomc-meeting__date col-xs-4">{fila.partition(" ")[2]}</div></div>\n' for fila in filas.split("|") if fila)
+        for anio, filas in anios.items())
+    return f"<html><body>{cuerpo}{final}"
+
+
+FOMC = pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027)
+
+
 def sin_filas(*meses: str, pagina: str = PAGINA) -> str:
     """El mes sigue con su encabezado y su tabla, y sin ninguna fila."""
     for mes in meses:
@@ -172,9 +189,9 @@ class Banco:
 
     def _responde(self, pet: httpx.Request) -> httpx.Response:
         self.pedidas.append(pet)
-        if pet.url.host != "www.bls.gov":
+        if pet.url.host != "www.bls.gov" and "fomc" not in pet.url.path:
             return httpx.Response(500)
-        r = self.web.get(pet.url.path.split("/")[2] if pet.url.path.endswith("home.htm") else pet.url.path.split("/")[-1], 404)
+        r = self.web.get("fomc", 500) if "fomc" in pet.url.path else self.web.get(pet.url.path.split("/")[2] if pet.url.path.endswith("home.htm") else pet.url.path.split("/")[-1], 404)
         if isinstance(r, Exception):
             raise r
         return httpx.Response(r) if isinstance(r, int) else httpx.Response(200, text=r)
@@ -237,12 +254,11 @@ async def test_el_refresco_lee_una_vez_cada_pagina_y_el_calendario_pasa_de_dicie
 
 async def test_todas_las_fuentes_bien_es_ok_y_la_pagina_que_no_esta_es_partial(banco, monkeypatch):
     responde = banco._responde
-    fomc = '<h4>2027 FOMC Meetings</h4><p class="fomc-meeting__month">January</div><p class="fomc-meeting__date">26-27</div>'
 
     def todo(pet: httpx.Request) -> httpx.Response:
         if pet.url.host == "www.bls.gov":
             return responde(pet)
-        return httpx.Response(200, text="[]" if "llama" in pet.url.host else fomc if "fomc" in pet.url.path else "DATE,X\n")
+        return httpx.Response(200, text="[]" if "llama" in pet.url.host else FOMC if "fomc" in pet.url.path else "DATE,X\n")
     monkeypatch.setattr(em.httpx, "AsyncClient",
                         functools.partial(httpx.AsyncClient.func, transport=httpx.MockTransport(todo)))
     r = await banco.refresca()
