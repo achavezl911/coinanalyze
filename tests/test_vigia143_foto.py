@@ -80,11 +80,12 @@ def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_12_unidades_y_7_propiedades(
     texto = UNIDAD.read_text(encoding="utf-8")
     assert coteja(texto) == []
     assert len(v.NOMBRES) == 12 and [n.rsplit(".", 1)[1] for n in v.NOMBRES] == ["service", "timer"] * 6
-    # la espera es por libretas porque su timer y el del vigia son el mismo *:0/5 con AccuracySec=30s
+    # L17-R3: libretas en *:0/5 y el vigia 2 min 30 s despues; la espera queda para una corrida larga de libretas
     timers = {n: (ROOT / d / f"{n}.timer").read_text() for n, d in (("coinalyze-vigia143", "deploy/143"),
                                                                    (LIB, "deploy/systemd"))}
     cal = {n: re.findall(r"^(OnCalendar|AccuracySec)=(.*)$", t, re.M) for n, t in timers.items()}
-    assert cal["coinalyze-vigia143"] == cal[LIB] == [("OnCalendar", "*:0/5"), ("AccuracySec", "30s")]
+    assert cal[LIB] == [("OnCalendar", "*:0/5"), ("AccuracySec", "30s")]
+    assert cal["coinalyze-vigia143"] == [("OnCalendar", "*:2/5:30"), ("AccuracySec", "1s")]
     # ninguna otra tiene el periodo del vigia (las demas dejan su ultimo Result a la vista varias pasadas)
     assert [u for u, (p, _m, _f) in v.UNIDADES.items() if p <= timedelta(minutes=5)] == [LIB]
     # el directorio de la foto: el RuntimeDirectory 0700 de la unidad (solo el usuario dinamico entra)

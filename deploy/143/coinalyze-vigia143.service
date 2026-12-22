@@ -10,7 +10,8 @@
 # el ExecStartPre de root (prefijo «+»: sin sandbox, systemctl de root va por el socket privado de PID 1, sin bus) con
 # una orden FIJA de solo lectura (las 12 unidades, 6 .service y 6 .timer, y las 7 propiedades a mano, iguales a
 # NOMBRES y PROPS del vigia: tests/test_vigia143_foto.py), entorno vaciado (env -i: nada de aviso.env llega a root) y tope de 35 s; espera hasta
-# 24 s a que acabe una corrida de libretas en curso (su timer sale a la vez que este) y escribe la foto en el
+# 24 s a que acabe una corrida de libretas en curso (L17-R3: su timer sale 2 min 30 s antes que este: solo una corrida
+# larga llega hasta aqui) y escribe la foto en el
 # RuntimeDirectory (0700 del usuario dinamico: solo el vigia la lee; se borra al parar). Prefijo «-»: si falla, el vigia
 # corre igual y sin foto (o con una vieja o cortada) deja las 12 claves sin juzgar. Lo instala deploy/143/instala.sh.
 [Unit]
