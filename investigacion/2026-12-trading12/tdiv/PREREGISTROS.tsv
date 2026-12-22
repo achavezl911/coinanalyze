@@ -14,3 +14,8 @@ utc	fichero	sha256	nota
 2026-12-22T14:08:43Z	scripts/mide_f56.py	2516ef5f9c4d2c4c7bbfdaea46556074f5ceb77b62771c4b15489662fecd89b5	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)
 2026-12-22T14:08:43Z	scripts/mide_banco.py	582c34f9cefe09946620ccca27a67571df762e5540ce8ac8a71cac455f91ac8e	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)
 2026-12-22T14:08:43Z	scripts/mide_f7.py	c2df181f02dd8c1d45e93e4bd5116e6320a242bd46bc4e62259d5127e425966e	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)
+2026-12-22T14:18:24Z	CONGELADO.md	52b9003237b077abdc4a83740909f4a653e4dbb2e51de929abaa09e354d29001	congelado, antes de abrir el tramo ya usado
+2026-12-22T14:18:24Z	scripts/usado.py	4caf72e47c7bbf720e7f4dfa926422b890672f6349cc90a7d5d14cc95b4d971a	congelado, antes de abrir el tramo ya usado
+2026-12-22T14:18:24Z	scripts/mide_banco.py	ed26bf1719548fa26698b06e54c5134433c49c6b579576d19d35094eaeb41d6e	congelado, antes de abrir el tramo ya usado
+2026-12-22T14:18:24Z	scripts/mide_f7.py	18e409dba89006d74be231b305c0e07cec183d7a258e25b69d72524b937d37fd	congelado, antes de abrir el tramo ya usado
+2026-12-22T14:18:24Z	scripts/mide_f56.py	2516ef5f9c4d2c4c7bbfdaea46556074f5ceb77b62771c4b15489662fecd89b5	congelado, antes de abrir el tramo ya usado
