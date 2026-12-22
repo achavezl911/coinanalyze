@@ -432,7 +432,7 @@ class Registro:
         for (_, _), ix in d.groupby(["familia", "hipotesis"]).groups.items():
             g = d.loc[ix].set_index("tramo")
             if (g["estado"] != "preregistrada").any():
-                d.loc[ix, "clase"] = "EXPLORATORIO"
+                d.loc[ix, "clase"] = "SIN INFORMACION" if (g["estado"] == "nula por construccion").all() else "EXPLORATORIO"
                 continue
             a, s = (g.loc[t] if t in g.index else None for t in ("ajuste", "seleccion"))
             if a is None or s is None or a["n_ef"] < 30 or s["n_ef"] < 30:

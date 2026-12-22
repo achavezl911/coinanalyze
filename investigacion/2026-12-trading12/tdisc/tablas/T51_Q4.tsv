@@ -1,0 +1,11 @@
+tramo	empuja	mercado	n	n_ef	gana	stop	acierto_neto	bruto_pb	neto_pb	li	ls	neto_estres_pb	desv_pb	mae_sig	mfe_sig	horas
+ajuste	contado	tranquilo	9546	578	0.42468	0.39158	0.48565	4.4144	-8.0753	-13.649	-2.319	-10.075	169.56	0.48452	0.50852	11.171
+ajuste	contado	movido	3459	217	0.37988	0.4004	0.46834	-15.988	-27.749	-46.65	-12.036	-29.749	328.68	0.44279	0.44038	11.438
+ajuste	futuros	tranquilo	8848	575	0.45231	0.38924	0.50859	7.9798	-4.2193	-11.959	3.8112	-6.2193	178.84	0.46468	0.52362	10.58
+ajuste	futuros	movido	3224	218	0.40881	0.38524	0.49814	4.8199	-6.0914	-27.981	15.039	-8.0914	337.29	0.44258	0.45728	11.563
+ajuste	OPERACIONES POR CELDA	para separar 12,5 / 25 / 50 pb y la diferencia vista	7160	1790	448	43545	NA	NA	-5.0684	NA	NA	NA	NA	NA	NA	NA
+seleccion	contado	tranquilo	2931	225	0.46264	0.4234	0.51041	5.841	-6.6243	-13.753	1.4154	-8.6243	146.27	0.43646	0.45658	8.6674
+seleccion	contado	movido	5615	321	0.39804	0.40837	0.47943	-6.5292	-19.248	-27.319	-11.409	-21.248	247.98	0.46195	0.45264	11.338
+seleccion	futuros	tranquilo	3293	229	0.49013	0.41452	0.5287	10.845	-1.468	-10.511	7.3798	-3.468	145.9	0.41752	0.4686	8.3326
+seleccion	futuros	movido	4821	316	0.39556	0.41568	0.4694	-9.2018	-21.068	-30.153	-10.511	-23.068	244.56	0.4624	0.4586	11.14
+seleccion	OPERACIONES POR CELDA	para separar 12,5 / 25 / 50 pb y la diferencia vista	4080	1020	255	5.9404e+08	NA	NA	0.032756	NA	NA	NA	NA	NA	NA	NA

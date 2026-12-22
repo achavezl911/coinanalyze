@@ -1,4 +1,4 @@
-"""T51 · rejilla simulada de entradas con su contexto y banco T51-Q1..Q5 (preregistro/T51.md). Pide antes `t52.py avisos`."""
+"""T51 · rejilla simulada de entradas con su contexto y banco T51-Q1..Q5 (preregistro/T51.md y T51b.md). Pide antes `t52.py avisos`."""
 from __future__ import annotations
 
 import cambios as K
@@ -12,6 +12,7 @@ DECIDE = ("ajuste", "seleccion")
 MULT = {"BTC": 0.8568739775, "ETH": 0.670029306, "SOL": 0.4642450935}  # k de 24 h, MULTIPLICADORES.tsv
 MUESTRA = "/home/impl/muestra-mercado/20261214-1425"
 Z2 = (1.959964 + 0.841621) ** 2  # 5 % bilateral y potencia del 80 %
+NULA = "nula por construccion"  # el corte no mira el lado y la rejilla entra en los dos: la media es -coste siempre (T51b.md)
 
 
 def ns(s) -> np.ndarray:
@@ -77,10 +78,12 @@ def principal(d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
             est = pd.Series(C.estratos(g["n_s"], g["l"], t, g["hora"]), index=g.index)
             a, b = g[g[col] == x], g[g[col] == y]
             r = C.contra(a["neto"], C.mes_de(a["e"]), est[a.index], b["neto"], C.mes_de(b["e"]), est[b.index], todos)
-            reg.pon("T51", h, tramo, r, min(C.n_efectivo(a["e"], 1440), C.n_efectivo(b["e"], 1440)), "pb netos", f"rejilla simulada: {x} - {y}")
+            reg.pon("T51", h, tramo, r, min(C.n_efectivo(a["e"], 1440), C.n_efectivo(b["e"], 1440)), "pb netos", f"rejilla simulada: {x} - {y}",
+                    estado=NULA if h in ("volatilidad", "rango") else "preregistrada")
             sa, sb = a["neto"].std(), b["neto"].std()
-            pot.append({"tramo": tramo, "comparacion": f"{x} - {y} ({h})", "diferencia_vista_pb": r["x"], "desv_a_pb": sa, "desv_b_pb": sb,
-                        "por_celda_para_la_vista": por_celda(r["x"], sa, sb), **{f"por_celda_para_{q:g}_pb": por_celda(q, sa, sb) for q in (12.5, 25, 50)}})
+            vista = np.nan if h in ("volatilidad", "rango") else r["x"]
+            pot.append({"tramo": tramo, "comparacion": f"{x} - {y} ({h})", "diferencia_vista_pb": vista, "desv_a_pb": sa, "desv_b_pb": sb,
+                        "por_celda_para_la_vista": por_celda(vista, sa, sb), **{f"por_celda_para_{q:g}_pb": por_celda(q, sa, sb) for q in (12.5, 25, 50)}})
         celdas.append({"tramo": tramo, "corte": "todo", "celda": "todo", **resumen(g, todos)})
         for col in ("s", "lado", "sesion", "volatilidad", "tendencia", "rango", "quien", "empuje", "hora"):
             celdas += [{"tramo": tramo, "corte": col, "celda": v, **resumen(w, todos)} for v, w in g.groupby(col)]
@@ -163,7 +166,12 @@ def q2(d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
         for nom, x in (("a_madrugada", "madrugada"), ("b_finde", "finde")):
             a = g[g["sesion"] == x]
             r = C.contra(a["neto"], C.mes_de(a["e"]), est[a.index], b["neto"], C.mes_de(b["e"]), est[b.index], todos)
-            reg.pon("T51-Q", f"Q2{nom}-eeuu", tramo, r, C.n_efectivo(a["e"], 1440), "pb netos", "misma entrada de la rejilla en otra sesion")
+            reg.pon("T51-Q", f"Q2{nom}-eeuu", tramo, r, C.n_efectivo(a["e"], 1440), "pb netos", "misma entrada de la rejilla en otra sesion", estado=NULA)
+            c, b2 = a[a["tendencia"] == "a favor"], b[b["tendencia"] == "a favor"]
+            r = C.contra(c["neto"], C.mes_de(c["e"]), est[c.index], b2["neto"], C.mes_de(b2["e"]), est[b2.index], todos)
+            reg.pon("T51-Q", f"Q2{nom[0]}_con_lado", tramo, r, C.n_efectivo(c["e"], 1440), "pb netos", f"a favor de la tendencia de 4 h: {x} - eeuu")
+            r = C.contra(a["mae_sig"], C.mes_de(a["e"]), est[a.index], b["mae_sig"], C.mes_de(b["e"]), est[b.index], todos)
+            reg.pon("T51-Q", f"Q2{nom[0]}_mae", tramo, r, C.n_efectivo(a["e"], 1440), "sigmas", f"maximo en contra hasta salir: {x} - eeuu")
 
 
 def q3() -> None:
@@ -190,17 +198,17 @@ def q3() -> None:
             x = edad > tope
             mal |= x
             filas.append({"moneda": s, "campo": nom, "minutos": len(m), "ausente_o_viejo": x.mean(), "edad_p99_min": np.quantile(edad, 0.99), "peor_edad_min": int(edad.max())})
-        for nom, tabla in (("order-flow, alguna bolsa", "orderflow_cobertura"), ("libro, alguna bolsa", "libro_cobertura")):
+        for nom, tabla, desde in (("order-flow, alguna bolsa", "orderflow_cobertura", a - 1), ("libro, alguna bolsa", "libro_cobertura", z - 3 * 1440)):
             d = con.execute(f"select venue, epoch(ts)::bigint // 60 as t, segundos, epoch(escrito) - epoch(ts) - 60 as tarda from read_csv('{MUESTRA}/{tabla}.csv.gz', sample_size = 100000)"
                             f" where symbol = '{s}'").df()
             x = np.zeros(len(m), dtype=bool)
             for _, g in d.groupby("venue"):
-                bien = np.zeros(len(m) + 1, dtype=bool)
-                q = g[(g["segundos"] >= 30) & (g["t"] >= a - 1) & (g["t"] < z)]["t"].to_numpy() - (a - 1)
-                bien[q[q <= len(m)]] = True
+                bien = np.arange(a - 1, z) < desde  # antes de `desde` un minuto sin fila es uno completo ya borrado (app/libro.py:1031)
+                g = g[(g["t"] >= a - 1) & (g["t"] < z)]
+                bien[g["t"].to_numpy() - (a - 1)] = (g["segundos"] >= 30).to_numpy()
                 x |= ~bien[: len(m)]
             mal |= x
-            filas.append({"moneda": s, "campo": nom, "minutos": len(m), "ausente_o_viejo": x.mean(), "escrito_tarde": (d["tarda"] > 60).mean(), "bolsas": d["venue"].nunique()})
+            filas.append({"moneda": s, "campo": nom, "minutos": len(m), "ausente_o_viejo": x.mean(), "tarda_mediana_s": d["tarda"].median(), "tarda_p99_s": d["tarda"].quantile(0.99), "bolsas": d["venue"].nunique()})
         total.append({"moneda": s, "campo": "al menos uno", "minutos": len(m), "ausente_o_viejo": mal.mean()})
     C.escribe(pd.DataFrame(filas + total), "T51_Q3", 4)
 
@@ -223,7 +231,17 @@ def q4(d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
     C.escribe(pd.DataFrame(det), "T51_Q4", 5)
 
 
-def q5(precios: dict, d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
+def tercio(px: C.Precio, e: np.ndarray) -> np.ndarray:
+    """+1 si el precio de entrada esta en el tercio de abajo del rango vivo, -1 en el de arriba, 0 en medio."""
+    ra = pd.read_parquet(t52.RANGOS)
+    ra = ra[ra["s"] == px.s].reset_index(drop=True)
+    k = K.en_rango(ra, e)
+    lo, hi = (ra[x].to_numpy()[np.maximum(k, 0)] for x in ("lo", "hi"))
+    p = (C.ultimo(px.b["c"], 2)[e] - lo) / (hi - lo)
+    return np.where((k >= 0) & (p < 1 / 3), 1, np.where((k >= 0) & (p > 2 / 3), -1, 0))
+
+
+def q5(precios: dict, d: pd.DataFrame, reg: C.Registro, nombre: str, que: str, estado: str, tabla: str, tramos=DECIDE) -> None:
     tro = []
     cortes = [240, 480, 720, 1440, 2880]
     for s, px in precios.items():
@@ -243,12 +261,28 @@ def q5(precios: dict, d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
         for m in cortes:
             bl = C.mes_de(g["e"])
             r = C.media(g[f"c{m}"] - g["sin_corte"], bl, todos)
-            reg.pon("T51-Q", f"Q5_corte_{m // 60}h", tramo, r, C.n_efectivo(g["e"], 4320), "pb netos", "cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango")
+            reg.pon("T51-Q", nombre.format(m // 60), tramo, r, C.n_efectivo(g["e"], 4320), "pb netos", que, estado=estado)
             v = g[g["sal"] >= m]
             q = C.media(v["sin_corte"] - v[f"c{m}"], C.mes_de(v["e"]), todos)
             det.append({"tramo": tramo, "corte_horas": m // 60, "n": r["n"], "neto_pb": g[f"c{m}"].mean(), "desv_pb": g[f"c{m}"].std(), "p5_pb": g[f"c{m}"].quantile(0.05), "corte-sin_corte": r["x"], "li": r["li"], "ls": r["ls"],
                         "siguen_abiertas": len(v) / len(g), "les_queda_pb": q["x"], "queda_li": q["li"], "queda_ls": q["ls"]})
-    C.escribe(pd.DataFrame(det), "T51_Q5", 4)
+    C.escribe(pd.DataFrame(det), tabla, 4)
+
+
+def con_lado(d: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
+    """T51b: volatilidad y rango con la entrada a favor de la tendencia de 4 h, que si tiene lado."""
+    det = []
+    d = d[d["tendencia"] == "a favor"]
+    for tramo in tramos:
+        g, todos = d[d["tramo"] == tramo], C.bloques(tramo)
+        for h, col, x, y, t in (("volatilidad_con_lado", "volatilidad", "movido", "tranquilo", C.a_fecha(g["e"]).year), ("rango_con_lado", "rango", "dentro", "fuera", g["tri"])):
+            est = pd.Series(C.estratos(g["n_s"], g["l"], t), index=g.index)
+            a, b = g[g[col] == x], g[g[col] == y]
+            r = C.contra(a["neto"], C.mes_de(a["e"]), est[a.index], b["neto"], C.mes_de(b["e"]), est[b.index], todos)
+            reg.pon("T51", h, tramo, r, min(C.n_efectivo(a["e"], 1440), C.n_efectivo(b["e"], 1440)), "pb netos", f"a favor de la tendencia de 4 h: {x} - {y}")
+        for col in ("sesion", "volatilidad", "rango", "s", "lado"):
+            det += [{"tramo": tramo, "corte": col, "celda": v, **resumen(w, todos)} for v, w in g.groupby(col)]
+    C.escribe(pd.DataFrame(det), "T51_a_favor", 4)
 
 
 def main() -> None:
@@ -261,7 +295,10 @@ def main() -> None:
     q2(d, reg)
     q3()
     q4(d, reg)
-    q5(precios, d, reg)
+    q5(precios, d, reg, "Q5_corte_{}h", "cerrar por tiempo - no hacerlo, los dos lados dentro de un rango", NULA, "T51_Q5_dos_lados")
+    con_lado(d, reg)
+    vuelta = np.concatenate([tercio(precios[s], d.loc[d["s"] == s, "e"].to_numpy()) for s in C.ACTIVOS])
+    q5(precios, d[vuelta == d["lado"]], reg, "Q5_vuelta_{}h", "vuelta al centro del rango: cerrar por tiempo - no hacerlo, la misma operacion", "preregistrada", "T51_Q5")
     t = reg.escribe("T51_contrastes")
     print(t.drop(columns=["tarea", "que", "estado", "neto"]).to_string())
 

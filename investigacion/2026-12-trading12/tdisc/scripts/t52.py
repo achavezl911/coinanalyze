@@ -129,6 +129,8 @@ def q1(precios: dict, av: pd.DataFrame, reg: C.Registro, tramos=DECIDE) -> None:
         for que, e in (("rafaga", r), ("cualquiera", np.arange(1440, px.n, 60))):
             tr = C.tramo_de(e, 240)
             e, tr = e[np.isin(tr, tramos)], tr[np.isin(tr, tramos)]
+            con_sigma = np.isfinite(C.sigma_en(px.sig, e, 240))  # sin sigma no hay barreras y no se podria fallar
+            e, tr = e[con_sigma], tr[con_sigma]
             sig = C.sigma_en(px.sig, e, 240)
             o = C.posiciones(px, e, 1, sig, sig, 240)
             b = C.carga(s, ["dspot", "oi"])
@@ -277,7 +279,8 @@ def huecos() -> None:
     import duckdb
 
     ruta = "/datos/corte-produccion-20261215/orderflow_cobertura.csv.gz"
-    d = duckdb.connect().execute(f"select venue, symbol as s, epoch(ts)::bigint // 60 as t, segundos from read_csv('{ruta}') order by 1, 2, 3").df()
+    # antes del 19 de noviembre la tabla solo guarda excepciones sueltas: contar ahi las filas que faltan daria huecos que no hubo
+    d = duckdb.connect().execute(f"select venue, symbol as s, epoch(ts)::bigint // 60 as t, segundos from read_csv('{ruta}') where ts >= '2026-11-19T00:00:00Z' order by 1, 2, 3").df()
     filas = []
     for (v, s), g in d.groupby(["venue", "s"]):
         t0, t1 = int(g["t"].min()), int(g["t"].max())

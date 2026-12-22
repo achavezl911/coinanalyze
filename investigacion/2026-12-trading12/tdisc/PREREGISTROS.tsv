@@ -11,3 +11,6 @@ utc	fichero	sha256	nota
 2026-12-22T17:35:42Z	scripts/t52.py	6480eff484b7421edf8fbbfe9b8a24a793a5ef1e02a5facf4820e2a9641f394e	antes de medir T52
 2026-12-22T17:42:07Z	preregistro/T51.md	78de3ed9ba0644557a59a366ec67cfddb8231646d6a082882d37b2a5a9974137	antes de medir T51
 2026-12-22T17:42:07Z	scripts/t51.py	9e77802c08661bd0b008c62b730d26aa2f1bc257dbd020421d587da325ad5157	antes de medir T51
+2026-12-22T17:46:28Z	preregistro/T51b.md	14d9215063016bba44b4624b2fd2da05104505bad10e0889ebcee3831536b88d	correccion T51b, antes de medirla
+2026-12-22T17:46:28Z	scripts/t51.py	afed5e0f9a4a7dcfdce746f9fe67213debf5b807e7c6d1637a3d4815a528128e	correccion T51b, antes de medirla
+2026-12-22T17:46:28Z	scripts/comun.py	02e4a2189a870b00f2c67da2532e15c614577270cfa8219bf17198c3285332ea	correccion T51b, antes de medirla

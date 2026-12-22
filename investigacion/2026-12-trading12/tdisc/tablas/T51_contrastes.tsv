@@ -1,0 +1,31 @@
+tarea	familia	hipotesis	que	estado	tramo	n	n_control	n_ef	unidad	efecto	li	ls	control	p	neto	holm	clase
+T51	T51	tendencia	rejilla simulada: a favor - en contra	preregistrada	ajuste	68813	68813	1065	pb netos	-8.5114	-20.709	2.4871	-5.3954	0.15178	False	0.60714	RUIDO
+T51	T51	volatilidad	rejilla simulada: movido - tranquilo	preregistrada	ajuste	19200	62064	227	pb netos	0.10689	-0.00034877	0.34546	-12.607	0.48835	False	0.9767	RUIDO
+T51	T51	rango	rejilla simulada: dentro - fuera	preregistrada	ajuste	55208	82418	814	pb netos	-0.038867	-0.11574	0.00010177	-12.552	0.49145	False	0.9767	RUIDO
+T51	T51	empuje	rejilla simulada: a favor - en contra	preregistrada	ajuste	43701	43701	1055	pb netos	6.328	-3.7033	16.344	-14.938	0.21848	False	0.65543	RUIDO
+T51	T51	tendencia	rejilla simulada: a favor - en contra	preregistrada	seleccion	39315	39315	547	pb netos	-4.7052	-20.651	8.5676	-9.7057	0.53275	False	1	RUIDO
+T51	T51	volatilidad	rejilla simulada: movido - tranquilo	preregistrada	seleccion	32688	20598	241	pb netos	1.1725e-05	0	4.5265e-05	-12.5	0.28477	False	1	RUIDO
+T51	T51	rango	rejilla simulada: dentro - fuera	preregistrada	seleccion	28482	50148	413	pb netos	-1.4099e-05	-4.3234e-05	3.4429e-07	-12.5	0.27527	False	1	RUIDO
+T51	T51	empuje	rejilla simulada: a favor - en contra	preregistrada	seleccion	24293	24293	542	pb netos	0.048298	-8.114	7.0467	-11.749	0.9903	False	1	RUIDO
+T51	T51-Q	Q1a_segundo-primero	largo en el toque del soporte, rejilla simulada	preregistrada	ajuste	577	1208	282	pb netos	6.9559	-8.6644	20.864	-25.135	0.36286	False	1	RUIDO
+T51	T51-Q	Q1b_primero-falso	largo en el toque del soporte, rejilla simulada	preregistrada	ajuste	1227	1717	397	pb netos	-10.817	-23.41	-1.7626	-18.91	0.057794	False	0.63574	RUIDO
+T51	T51-Q	Q1c_segundo-falso	largo en el toque del soporte, rejilla simulada	preregistrada	ajuste	571	931	282	pb netos	-6.1026	-27.446	14.779	-13.672	0.57264	False	1	RUIDO
+T51	T51-Q	Q1a_segundo-primero	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	321	742	146	pb netos	-9.8745	-30.876	8.2256	-26.467	0.32767	False	1	RUIDO
+T51	T51-Q	Q1b_primero-falso	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	748	1031	216	pb netos	-20.017	-33.021	-5.0389	-9.9318	0.0047995	False	0.052795	RUIDO
+T51	T51-Q	Q1c_segundo-falso	largo en el toque del soporte, rejilla simulada	preregistrada	seleccion	320	539	146	pb netos	-13.591	-38.094	9.2053	-23.2	0.25767	False	1	RUIDO
+T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	ajuste	24576	24576	760	pb netos	-0.02628	-0.086208	-1.7764e-15	-12.574	0.17938	False	1	RUIDO
+T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	ajuste	39318	24576	305	pb netos	0.072608	-1.0658e-14	0.23093	-12.573	0.48735	False	1	RUIDO
+T51	T51-Q	Q2a_madrugada-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	seleccion	14040	14040	390	pb netos	-1.7764e-15	-7.1054e-15	5.3291e-15	-12.5	0.77062	False	1	RUIDO
+T51	T51-Q	Q2b_finde-eeuu	misma entrada de la rejilla en otra sesion	preregistrada	seleccion	22464	14040	156	pb netos	-1.8095e-05	-5.4638e-05	1.7764e-15	-12.5	0.18558	False	1	RUIDO
+T51	T51-Q	Q4_contado_tranquilo-futuros_movido	quien empuja va a favor de la entrada	preregistrada	ajuste	9546	3224	218	pb netos	-5.0684	-41.386	29.384	-3.0069	0.75302	False	1	RUIDO
+T51	T51-Q	Q4_contado_tranquilo-futuros_movido	quien empuja va a favor de la entrada	preregistrada	seleccion	2931	4821	225	pb netos	0.032756	-19.643	25.705	-6.657	0.9975	False	1	RUIDO
+T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.08417	3.9212e-16	0.27566	NA	0.17818	False	1	RUIDO
+T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.08417	-3.6586e-15	0.27566	NA	0.46755	False	1	RUIDO
+T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.076306	-1.6641e-15	0.2499	NA	0.37056	False	1	RUIDO
+T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	0.0089696	-5.6049e-16	0.029376	NA	0.30187	False	1	RUIDO
+T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	ajuste	55124	0	322	pb netos	-6.5996e-17	-2.9023e-16	1.3928e-16	NA	0.55294	False	1	RUIDO
+T51	T51-Q	Q5_corte_4h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	1.437e-05	-1.3846e-15	4.3573e-05	NA	0.20528	False	1	RUIDO
+T51	T51-Q	Q5_corte_8h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	5.7872e-16	-2.0333e-15	2.5182e-15	NA	0.63214	False	1	RUIDO
+T51	T51-Q	Q5_corte_12h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	-6.4303e-16	-2.3553e-15	2.6494e-15	NA	0.63444	False	1	RUIDO
+T51	T51-Q	Q5_corte_24h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	3.2151e-16	-1.1535e-15	3.0771e-16	NA	0.83762	False	1	RUIDO
+T51	T51-Q	Q5_corte_48h	cerrar por tiempo - no hacerlo, la misma operacion dentro de un rango	preregistrada	seleccion	28288	0	165	pb netos	-1.1253e-16	-1.6737e-16	3.4022e-16	NA	0.77002	False	1	RUIDO
