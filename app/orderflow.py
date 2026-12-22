@@ -23,8 +23,9 @@ a paso 0.01 (109.32). Por eso el JSON se lee con parse_float=Decimal: Deribit ma
 UN MINUTO SE ESCRIBE a los ESCRIBE_S de cerrarse y se REESCRIBE (DELETE + INSERT: sustituye, no suma) a los
 REESCRIBE_S si llegaron tardias; despues, una tardia solo se cuenta (`fuera`) y no entra ni en las celdas ni en la
 cinta. Asi, las celdas de un minuto COMPLETO (60 s cubiertos) son exactamente la agregacion de su cinta. En el
-minuto de una parada o un arranque no: la cinta va a la base cada segundo y puede guardar operaciones del proceso
-que se fue, cuyas celdas se perdieron con el; ese minuto sale incompleto y declarado.
+minuto de una parada ordenada tampoco falta nada de lo oido (LG1): el proceso que se va lo escribe con sus segundos de
+verdad, sin cerrar, y el que arranca en ese mismo minuto sigue sobre el; sale incompleto y declarado. Si el proceso muere
+sin despedirse, la cinta -que va a la base cada segundo- puede guardar operaciones cuyas celdas se perdieron con el.
 """
 
 from __future__ import annotations
@@ -722,6 +723,9 @@ class Almacen:
         # LG1: venue -> cuando llego el ultimo mensaje de su conexion, sea de lo que sea. Un corte empieza ahi, no cuando se
         # detecta: un socket muerto tarda hasta 45 s en verse y esos segundos salian como oidos.
         self.recibido: dict[str, float] = {}
+        # LG1: (venue, activo, minuto) -> (segundos, reconexiones) que el proceso anterior dejo escritos del minuto en que
+        # arranca este (hereda_minuto). Se suman a los de aqui: los dos procesos no escucharon a la vez.
+        self.heredado: dict[tuple[str, str, int], tuple[int, int]] = {}
 
     def hasta(self, venue: str, ahora: float) -> float:
         """Hasta cuando se sabe que la conexion de `venue` entregaba: su ultimo mensaje (sin apuntar, `ahora`)."""
@@ -785,7 +789,9 @@ class Almacen:
     def segundos(self, venue: str, activo: str, minuto: int, ahora: float) -> int:
         # LG1: la conexion abierta cuenta hasta su ultimo mensaje. Con un corte sin detectar, la primera escritura del minuto
         # ya sale corta, y si la conexion solo estaba quieta la definitiva, un minuto despues, lo da entero.
-        return self.coberturas[venue].segundos(minuto, self.hasta(venue, ahora), self.mudos_de(venue, activo, ahora))
+        seg = self.coberturas[venue].segundos(minuto, self.hasta(venue, ahora), self.mudos_de(venue, activo, ahora))
+        antes = self.heredado.get((venue, activo, minuto), (0, 0))[0]
+        return 60 if antes == 60 else min(59, antes + seg) if antes else seg  # entre los dos hubo un hueco: nunca 60
 
     def poda_mudos(self, antes_de: float) -> None:
         for clave in list(self.mudos):
@@ -882,14 +888,16 @@ async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde
 
 
 async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[int], ahora: float,
-                          final: bool, inicio: float) -> list[tuple[str, str, int, int]]:
+                          final: bool, inicio: float, parcial: bool = False) -> list[tuple[str, str, int, int]]:
     """Celdas (DELETE + INSERT) y cobertura (upsert) de cada (venue, activo) en esos minutos. Devuelve los que
     hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
     filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
     Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
     cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full.
     La copia de cada minuto se hace entera antes de la primera espera y deja en `enviada` que revision lleva: lo que
-    entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09)."""
+    entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09).
+    `parcial`: el minuto en curso de una parada. Va sin cerrar, y lo que no cupo en la cinta se declara aqui porque el
+    proceso que siga no lo sabe."""
     borrar, celdas, cobertura, huecos, llenos = [], [], [], [], []
     for minuto in minutos:
         perdido = minuto in alm.perdidos
@@ -907,8 +915,8 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                     borrar.append((activo, ts, venue))
                     for nivel, (cb, vb, cu, vu, nc, nv) in mi.celdas.items():
                         celdas.append((ts, venue, activo, nivel, cb, vb, cu, vu, nc, nv))
-                cobertura.append((ts, venue, activo, seg, mi.ops if mi else 0, mi.tardias if mi else 0, rec,
-                                  final))
+                cobertura.append((ts, venue, activo, seg, mi.ops if mi else 0, mi.tardias if mi else 0,
+                                  rec + alm.heredado.get((venue, activo, minuto), (0, 0))[1], final))
                 if minuto in alm.cerrados:
                     continue
                 if final and perdido:
@@ -917,7 +925,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                 if final and seg < 60:
                     huecos.append((venue, activo, minuto, seg))
                 rotas = alm.rota.get((venue, activo, minuto), 0)
-                if final and rotas:
+                if (final or parcial) and rotas:
                     llenos.append((venue, activo, minuto,
                                    f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"))
     if borrar:
@@ -977,7 +985,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
     """Lo pendiente, por bloques acotados y cada uno en su transaccion: los minutos que tocan (primera escritura a
     ESCRIBE_S, final a REESCRIBE_S; al apagar, todos los cerrados) en grupos de minutos enteros -cada minuto con sus
     celdas y su cobertura, atomico-, despues las grandes y la cinta en lotes de LOTE_FILAS y las tardias fuera de
-    plazo. Al primer fallo para: lo confirmado no se repite y lo demas lo reintenta la siguiente llamada. Ninguna
+    plazo. Al apagar, lo ultimo es el minuto en curso, sin cerrar (LG1): tras su cinta, para que nunca haya celdas sin
+    ella. Al primer fallo para: lo confirmado no se repite y lo demas lo reintenta la siguiente llamada. Ninguna
     sentencia crece con el atasco (antes era UNA transaccion con todo, que el statement_timeout cancelaba entera).
     Devuelve True si la base confirmo una escritura (o, sin nada pendiente, contesto)."""
     if not apagando:
@@ -1013,6 +1022,10 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 alm.fuera[clave] -= n
                 if alm.fuera[clave] <= 0:
                     del alm.fuera[clave]
+        en_curso = int(ahora) // 60 * 60
+        if apagando and en_curso >= alm.proximo_final:  # si el reloj retrocedio, ese minuto ya esta cerrado
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                await escribe_minutos(conn, alm, [en_curso], ahora, final=False, inicio=inicio, parcial=True)
     except ServiceOwnershipLost:
         raise
     except Exception:
@@ -1138,6 +1151,8 @@ def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
     alm.cerrados = {m for m in (alm.cerrados | set(grupo)) if m >= alm.proximo_final}
     for clave in [k for k in alm.rota if k[2] in hechos]:
         del alm.rota[clave]
+    for clave in [k for k in alm.heredado if k[2] in hechos]:
+        del alm.heredado[clave]
     for cob in alm.coberturas.values():
         cob.poda(alm.proximo_final - 120)
     alm.poda_mudos(alm.proximo_final - 120)
@@ -1168,7 +1183,8 @@ async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: list[tu
 async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | None, inicio: float) -> int:
     """Al arrancar, dos cosas que el proceso anterior no pudo cerrar:
     - los minutos que llego a escribir una vez (definitivo=false) pero no a cerrar: ya nadie los va a
-      reescribir; se cierran tal como estan y, si estaban incompletos, se declaran;
+      reescribir; se cierran tal como estan y, si estaban incompletos, se declaran. El minuto de este arranque no:
+      lo sigue y lo cierra este proceso (hereda_minuto);
     - lo que va de su ultimo minuto escrito hasta este arranque no lo escucho nadie: se declara
       (collector_outage), no se rellena. Sin filas previas no hay nada que declarar."""
     primero = int(inicio) // 60 * 60
@@ -1176,8 +1192,8 @@ async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | No
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, own):
             pendientes = await conn.fetch(
-                "UPDATE orderflow_cobertura SET definitivo=true WHERE NOT definitivo "
-                "RETURNING venue, symbol, ts, segundos")
+                "UPDATE orderflow_cobertura SET definitivo=true WHERE NOT definitivo AND ts <> $1 "
+                "RETURNING venue, symbol, ts, segundos", _ts(primero))
             # En orden: un hueco contiguo al anterior del mismo tipo lo alarga.
             for fila in sorted(pendientes, key=lambda f: (f["venue"], f["symbol"], f["ts"])):
                 if fila["segundos"] < 60 and fila["venue"] in MERCADOS:
@@ -1198,6 +1214,42 @@ async def declara_parada_anterior(pool: asyncpg.Pool, own: ServiceOwnership | No
                                         "orderflow: el servicio no corria; nadie escucho esos minutos")
                     declarados += 1
     return declarados
+
+
+async def hereda_minuto(pool: asyncpg.Pool, alm: Almacen) -> int:
+    """LG1: lo que el proceso anterior dejo escrito del minuto en que arranca este pasa a su memoria: celdas, operaciones,
+    segundos y reconexiones. A partir de ahi el minuto se escribe como todos (DELETE + INSERT), entero y una vez. Los id
+    salen de la cinta: una operacion que ya conto el anterior y vuelve a llegar es una duplicada. Devuelve cuantos
+    (venue, activo) traian algo."""
+    minuto = alm.primer_minuto
+    ts = _ts(minuto)
+    async with pool.acquire() as conn:
+        filas = await conn.fetch(
+            "SELECT venue, symbol, segundos, operaciones, tardias, reconexiones FROM orderflow_cobertura "
+            "WHERE symbol = ANY($1::text[]) AND ts = $2", list(ACTIVOS), ts)
+        if not filas:
+            return 0
+        celdas = await conn.fetch(
+            "SELECT venue, symbol, nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas "
+            "FROM orderflow_celda WHERE symbol = ANY($1::text[]) AND ts = $2", list(ACTIVOS), ts)
+        ids = await conn.fetch(
+            "SELECT venue, symbol, id FROM orderflow_cinta WHERE symbol = ANY($1::text[]) AND ts >= $2 "
+            "AND ts < $2 + interval '1 minute'", list(ACTIVOS), ts)
+    for f in filas:
+        if f["venue"] in MERCADOS:
+            alm.heredado[f["venue"], f["symbol"], minuto] = (f["segundos"], f["reconexiones"])
+            if f["operaciones"]:
+                alm.minutos[f["venue"], f["symbol"], minuto] = Minuto(ops=f["operaciones"], tardias=f["tardias"])
+    for c in celdas:
+        mi = alm.minutos.get((c["venue"], c["symbol"], minuto))
+        if mi is not None:
+            mi.celdas[c["nivel"]] = [c["compra_base"], c["venta_base"], c["compra_usd"], c["venta_usd"], c["compras"],
+                                     c["ventas"]]
+    for i in ids:
+        mi = alm.minutos.get((i["venue"], i["symbol"], minuto))
+        if mi is not None:
+            mi.ids.add(i["id"])
+    return len(alm.heredado)
 
 
 # --------------------------------------------------------------------------------------------- conexiones
@@ -2066,9 +2118,10 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
             raise RuntimeError(f"orderflow_paso no tiene paso para {sorted(faltan)}: falta aplicar el esquema")
         alm = Almacen(pasos, config["grandes_usd"], inicio)
         declarados = await declara_parada_anterior(pool, own, inicio)
-        LOGGER.info("orderflow_start pasos=%s umbrales=%s parada_anterior_declarada=%d",
+        heredados = await hereda_minuto(pool, alm)
+        LOGGER.info("orderflow_start pasos=%s umbrales=%s parada_anterior_declarada=%d minuto_heredado=%d",
                     {k: str(v) for k, v in pasos.items()}, {k: str(v) for k, v in config["grandes_usd"].items()},
-                    declarados)
+                    declarados, heredados)
     except BaseException:
         await _cierra(pool, own)
         raise
@@ -2106,8 +2159,9 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
                 tarea.cancel()
             lock_monitor.cancel()
             await _acota(asyncio.gather(*tareas, lock_monitor, return_exceptions=True), APAGA_TAREAS_S, "tareas")
-            # Los minutos CERRADOS se escriben con su cobertura final; el que estaba en curso se pierde y lo
-            # declara el proximo arranque. Escribirlo seria publicar media muestra como si fuera el minuto.
+            # Los minutos CERRADOS se escriben con su cobertura final. El que estaba en curso, con los segundos que de
+            # verdad se oyeron y sin cerrar (LG1): lo completa el proceso que arranque en ese mismo minuto o, si arranca
+            # despues, lo cierra como esta y lo declara.
             await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca")
             await _cierra(pool, own)
         finally:
