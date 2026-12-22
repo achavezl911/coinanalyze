@@ -11,7 +11,8 @@ con motivo «reparada» (vale=false si ya no existe). Lo vigente de un cierre es
 
 EL MOTIVO de una fila nueva:
   a_su_hora  se escribio como mucho A_SU_HORA despues del cierre;
-  tarde      nadie habia podido juzgar ese cierre a su hora: la pasada estuvo parada, faltaban velas, o la tabla es nueva;
+  tarde      nadie habia podido juzgar ese cierre a su hora: la pasada estuvo parada o fallo, faltaban velas, o la tabla es
+             nueva;
   reparada   ese cierre ya se habia juzgado, con otras velas, y no habia cambio.
 Lo juzgado se guarda en la memoria del proceso. Tras un arranque se decide con la tabla: si ya tiene un cambio posterior,
 «reparada» (a ese cierre le llegaron o le cambiaron velas despues); si no, «tarde». La demora exacta esta siempre en
@@ -21,13 +22,22 @@ SI LA PASADA FALTA HORAS. Al arrancar, y luego una vez por hora, un repaso mira 
 9m, y mas de lo que hay guardado en los demas): los cambios que nadie apunto entran marcados como tarde. Un corte mas
 largo que eso deja en 3m y 9m un tramo sin apuntar: se ve en la tabla como un cambio que va al mismo lado que el anterior.
 
+SI LA BASE SE QUEDA MUDA (la conexion sigue abierta y no contesta). Una sentencia vence a los 30 s, pero el ROLLBACK de
+detras no vuelve nunca: la pasada quedaba colgada hasta reiniciar el servicio. Ahora la escritura tiene ESCRITURA_S y la
+pasada entera, desde que pide la conexion, PASADA_S: al vencer se corta la conexion desde fuera, que es lo unico que suelta
+al que espera, y el pool abre otra cuando haga falta. No hay reintento dentro de la pasada: lo que no se escribio lo
+encuentra la siguiente al comparar las velas con la tabla, lo intenta una vez y entra como «tarde», aunque el cierre sea
+de hace menos de A_SU_HORA. Si el corte llego con la fila ya escrita, la siguiente la ve y no la repite.
+
 DOS PASADAS A LA VEZ. El cerrojo de la transaccion se pide ANTES de leer las velas; la que no lo tiene no hace nada. Y la
 clave primaria no admite dos veces la misma version."""
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import asyncpg
 
@@ -38,6 +48,8 @@ from app.tendencia import MARCOS, NOMBRE, TOPE, Lector, Marco
 LOGGER = logging.getLogger(__name__)
 
 CADENCIA_S, DESFASE_S = 60, 20
+# Con los 5 de cortar, la pasada acaba dentro de su minuto: si pasara al siguiente, run_aligned_feed se saltaria una vuelta
+PASADA_S, ESCRITURA_S, CORTE_S = 35.0, 10.0, 5.0
 A_SU_HORA = timedelta(minutes=5)
 LOGICA = "tendencia-v1"  # sube con cualquier cambio de las definiciones de app/tendencia.py
 
@@ -57,6 +69,9 @@ ON CONFLICT (symbol, marco, definicion, conocido_ts, version) DO NOTHING
 
 class Registro:
     def __init__(self) -> None:
+        self.fallo: datetime | None = None  # la hora de la ultima pasada que no acabo: los cierres de antes ya no van a su hora
+        self.conn: asyncpg.Connection | None = None  # la de la pasada en marcha y su hora, para cortarla desde fuera
+        self.ahora: datetime | None = None
         self.olvida()
 
     def olvida(self) -> None:
@@ -84,9 +99,10 @@ class Registro:
                         filas += await self._compara(conn, (symbol, marco, d), m, ahora)
                         juzgado[symbol, marco, d, repaso] = (m.velas.desde, m.lecturas[d].estados)
             if filas:
-                await conn.executemany(_INSERTA, filas)
+                await conn.executemany(_INSERTA, filas, timeout=ESCRITURA_S)
         self.juzgado |= juzgado
         self.repasado = hora
+        self.fallo = None
         return len(filas)
 
     def _ya_juzgado(self, clave: tuple[str, str, str], paso: timedelta, ts: datetime) -> bool | None:
@@ -126,7 +142,8 @@ class Registro:
                 if antes or (antes is None and ultimo is not None and ts < ultimo):
                     motivo = "reparada"
                 else:
-                    motivo = "a_su_hora" if ahora - ts <= A_SU_HORA else "tarde"
+                    a_tiempo = ahora - ts <= A_SU_HORA and (self.fallo is None or ts > self.fallo)
+                    motivo = "a_su_hora" if a_tiempo else "tarde"
             filas.append((*clave, ts, f["version"] + 1 if f else 1, True, *dato, motivo, LOGICA))
         for ts, f in tabla.items():
             if f["vale"] and ts not in vistos:
@@ -135,15 +152,40 @@ class Registro:
         return filas
 
     async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
-        """La vuelta para run_aligned_feed: un fallo se registra, se olvida lo calculado y se sigue."""
+        """La vuelta para run_aligned_feed: un fallo, o pasarse de PASADA_S, se registra, se olvida lo calculado y se sigue."""
+        self.conn = self.ahora = None
+        pasada = asyncio.create_task(self._pasada(pool, settings, ownership))
         try:
-            async with pool.acquire() as conn:
-                ahora = await conn.fetchval("SELECT clock_timestamp()")  # el mismo reloj que pone escrito_at
-                n = await self.vuelta(conn, tuple(settings.SYMBOLS), ahora, ownership)
+            await asyncio.wait({pasada}, timeout=PASADA_S)
+            if not pasada.done():
+                raise TimeoutError(f"la pasada no acabo en {PASADA_S:g} s")
+            n = pasada.result()
             if n:
                 LOGGER.info("tendencia_giro_apuntados filas=%d", n)
         except ServiceOwnershipLost:
             raise
         except Exception:
             self.olvida()
+            self.fallo = self.ahora or datetime.now(UTC)
             LOGGER.exception("tendencia_registro_failed")
+        finally:
+            if not pasada.done():  # vencida, o el servicio se para
+                await self._corta(pasada)
+
+    async def _pasada(self, pool: asyncpg.Pool, settings: Settings, ownership: ServiceOwnership | None) -> int:
+        async with pool.acquire() as conn:
+            self.conn = conn
+            self.ahora = await conn.fetchval("SELECT clock_timestamp()")  # el mismo reloj que pone escrito_at
+            return await self.vuelta(conn, tuple(settings.SYMBOLS), self.ahora, ownership)
+
+    async def _corta(self, pasada: asyncio.Task[int]) -> None:
+        """Cancelar no basta: la tarea se quedaria esperando el ROLLBACK, y su conexion no volveria al pool."""
+        if self.conn is not None:
+            with contextlib.suppress(asyncpg.InterfaceError):  # acababa de volver al pool: no hay nada que cortar
+                self.conn.terminate()
+        pasada.cancel()
+        await asyncio.wait({pasada}, timeout=CORTE_S)
+        if not pasada.done():
+            LOGGER.error("tendencia_registro_colgada")
+        elif not pasada.cancelled():
+            pasada.exception()  # se lee: ya se sabe por que acabo

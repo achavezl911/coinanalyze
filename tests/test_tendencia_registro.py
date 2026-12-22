@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import tempfile
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,7 +15,9 @@ import pytest
 from test_tendencia import BTC, FIN, MIN, SEG, SOL, abre, conn, onda, pide, planta  # noqa: F401 - fixtures
 
 from app import tendencia as T
+from app import tendencia_registro
 from app.daily_agg import apply_retention
+from app.ingest import seconds_until_aligned_run
 from app.tendencia_registro import A_SU_HORA, Registro
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -204,12 +207,12 @@ async def test_f_un_fallo_no_sale_de_la_pasada_y_no_pierde_nada(conn, caplog):  
         async def fetchval(self, sql, *args):
             return ahora if "clock_timestamp" in sql else await conn.fetchval(sql, *args)
 
-        async def executemany(self, *_):
+        async def executemany(self, *_, **__):
             raise asyncpg.PostgresError("la base no deja escribir")
 
     class Bien(Falla):
-        async def executemany(self, *args):
-            return await conn.executemany(*args)
+        async def executemany(self, *args, **mas):
+            return await conn.executemany(*args, **mas)
 
     def pool(c):
         @asynccontextmanager
@@ -223,7 +226,7 @@ async def test_f_un_fallo_no_sale_de_la_pasada_y_no_pierde_nada(conn, caplog):  
     assert "tendencia_registro_failed" in caplog.text and await filas(conn) == []
     await r.vuelta_segura(pool(Bien()), ajustes)
     assert dichos(await filas(conn)) == cambios(velas)
-    # y a media hora, sin repaso que lo arregle: el cambio que no se pudo escribir se escribe al minuto siguiente
+    # y a media hora, sin repaso que lo arregle: el cambio que no se pudo escribir se escribe al minuto siguiente, como tarde
     mas = onda(3 * 340, 5 * MIN, FIN + 40 * CUARTO, periodo=3 * 40)
     await conn.execute("DELETE FROM ohlcv")
     await planta(conn, "5min", mas)
@@ -232,7 +235,194 @@ async def test_f_un_fallo_no_sale_de_la_pasada_y_no_pierde_nada(conn, caplog):  
     for cuando, c in ((ts - 40 * SEG, Bien()), (ts + 20 * SEG, Falla()), (ts + 80 * SEG, Bien())):
         ahora = cuando
         await r.vuelta_segura(pool(c), ajustes)
-    assert [x["motivo"] for x in await filas(conn, "WHERE marco='15m'") if x["conocido_ts"] == ts] == ["a_su_hora"]
+    assert [x["motivo"] for x in await filas(conn, "WHERE marco='15m'") if x["conocido_ts"] == ts] == ["tarde"]
+    assert r.fallo is None  # la vuelta que acaba bien cierra el asunto: los cierres de despues van a su hora
+
+
+class Tubo:
+    """Entre asyncpg y Postgres. Mudo: la conexion sigue abierta y no pasa nada, tampoco en las que se abran entonces."""
+
+    def __init__(self, destino, carpeta):
+        self.destino, self.carpeta = destino, carpeta
+        self.habla, self.calla_al_ver, self.tras_pasarlo, self.tareas, self.salidas = asyncio.Event(), None, False, set(), []
+        self.habla.set()
+
+    async def abre(self):
+        self.servidor = await asyncio.start_unix_server(self._une, f"{self.carpeta}/.s.PGSQL.5432")
+        return self
+
+    async def _une(self, r, w):
+        d = self.destino
+        r2, w2 = await (asyncio.open_unix_connection(d) if isinstance(d, str) else asyncio.open_connection(*d))
+        self.salidas += [w, w2]
+        for origen, fin, sube in ((r, w2, True), (r2, w, False)):
+            t = asyncio.create_task(self._pasa(origen, fin, sube))
+            self.tareas.add(t)
+
+    async def _pasa(self, origen, fin, sube):
+        try:
+            while dato := await origen.read(65536):
+                corta = sube and self.calla_al_ver is not None and self.calla_al_ver in dato
+                if corta and not self.tras_pasarlo:
+                    self.habla.clear()
+                await self.habla.wait()
+                if corta and self.tras_pasarlo:
+                    self.habla.clear()
+                fin.write(dato)
+                await fin.drain()
+        except ConnectionError:
+            pass
+        finally:
+            fin.close()
+
+    async def cierra(self):
+        self.habla.set()
+        self.servidor.close()
+        for w in self.salidas:
+            w.close()
+        await asyncio.wait(self.tareas, timeout=5) if self.tareas else None
+
+
+@pytest.fixture
+async def por_tubo(abre):  # noqa: F811
+    """Un pool como el de la ingesta que llega a la base por un Tubo, y su reloj: el que ponga la prueba."""
+    c = await abre()
+    esquema = await c.fetchval("SELECT current_schema()")
+    await c.execute("CREATE TABLE reloj AS SELECT now() AS t")
+    await c.execute(f"CREATE FUNCTION {esquema}.clock_timestamp() RETURNS timestamptz LANGUAGE sql AS 'SELECT t FROM {esquema}.reloj'")
+    with tempfile.TemporaryDirectory(prefix="tubo") as carpeta:
+        tubo = await Tubo(c._addr, carpeta).abre()
+        pool = await asyncpg.create_pool(os.environ["TEST_DATABASE_URL"], host=carpeta, port=5432, min_size=1, max_size=2, command_timeout=30,
+                                         server_settings={"search_path": f"{esquema},public,pg_catalog", "jit": "off"})
+        try:
+            yield c, tubo, pool
+        finally:
+            tubo.habla.set()
+            pool.terminate()
+            await tubo.cierra()
+
+
+async def suelta(c):
+    """Espera a que el servidor cierre la sesion cortada: hasta entonces tiene el cerrojo de la pasada."""
+    for _ in range(200):
+        if await c.fetchval("SELECT pg_try_advisory_lock(hashtext('tendencia_giro'))"):
+            await c.execute("SELECT pg_advisory_unlock(hashtext('tendencia_giro'))")
+            return
+        await asyncio.sleep(0.05)
+    raise AssertionError("la sesion cortada sigue con el cerrojo")
+
+
+@pytest.mark.parametrize("cuando", ["antes de empezar", "al escribir", "al confirmar"])
+async def test_f2_una_conexion_muda_no_cuelga_la_pasada(por_tubo, monkeypatch, caplog, cuando):
+    """La base deja de contestar: la pasada acaba en su limite, la conexion se corta, y al volver lo que falto entra una vez y tarde."""
+    c, tubo, pool = por_tubo
+    monkeypatch.setattr(tendencia_registro, "PASADA_S", 4.0)
+    monkeypatch.setattr(tendencia_registro, "ESCRITURA_S", 1.0)
+    monkeypatch.setattr(tendencia_registro, "CORTE_S", 2.0)
+    velas = onda(3 * 340, 5 * MIN, FIN + 40 * CUARTO, periodo=3 * 40)
+    await planta(c, "5min", velas)
+    giros = sorted({t for _, t, *_ in cambios(velas)})
+    ts = next(t for t in giros if t > FIN + timedelta(hours=2) and t.minute)
+    otro = next(t for t in giros if t > ts and t.minute)
+    r, ajustes = Registro(), SimpleNamespace(SYMBOLS=(SOL,))
+
+    async def pasa(ahora):
+        await c.execute("UPDATE reloj SET t=$1", ahora)
+        t0 = asyncio.get_running_loop().time()
+        await r.vuelta_segura(pool, ajustes)
+        return asyncio.get_running_loop().time() - t0
+
+    async def del_cierre(t):
+        return [(x["version"], x["motivo"]) for x in await filas(c, "WHERE marco='15m'") if x["conocido_ts"] == t]
+
+    await pasa(ts - 40 * SEG)
+    antes = await filas(c)
+    assert antes and r.fallo is None and await del_cierre(ts) == []
+    if cuando == "antes de empezar":
+        tubo.habla.clear()
+    else:
+        tubo.calla_al_ver, tubo.tras_pasarlo = {"al escribir": (b"a_su_hora", False), "al confirmar": (b"COMMIT", True)}[cuando]
+
+    def tareas():  # las de la prueba y el pool, sin las del propio tubo
+        return {t for t in asyncio.all_tasks() if not t.get_coro().__qualname__.startswith("Tubo.")}
+
+    habia = tareas()
+    assert 3.5 < await pasa(ts + 20 * SEG) < 7
+    assert not tubo.habla.is_set() and "la pasada no acabo en 4 s" in caplog.text and "colgada" not in caplog.text
+    assert pool.get_size() == pool.get_idle_size() and tareas() <= habia  # ni conexion ni tarea perdidas
+    # sin base no hay hora de la base: vale la del proceso (aqui, la de verdad, muy posterior a la plantada)
+    assert (r.fallo == ts + 20 * SEG) is (cuando != "antes de empezar") and r.fallo > ts
+    assert 3.5 < await pasa(ts + 80 * SEG) < 7  # sigue muda: tampoco la siguiente se cuelga
+    assert r.fallo > ts + 80 * SEG
+    tubo.calla_al_ver = None
+    tubo.habla.set()
+    await suelta(c)
+    ya = await filas(c)
+    assert (ya == antes) is (cuando != "al confirmar")
+    assert await pasa(ts + 140 * SEG) < 3
+    n = len(await del_cierre(ts))
+    assert n and await del_cierre(ts) == [(1, "a_su_hora" if cuando == "al confirmar" else "tarde")] * n and r.fallo is None
+    tabla = await filas(c)
+    assert [x for x in tabla if x in antes] == antes and {x["version"] for x in tabla} == {1}
+    assert await pasa(ts + 200 * SEG) < 3 and await filas(c) == tabla  # una vez
+    await pasa(otro + 20 * SEG)
+    assert {m for _, m in await del_cierre(otro)} == {"a_su_hora"}
+
+
+async def test_f3_parar_el_servicio_con_la_base_muda(por_tubo, monkeypatch):
+    """La ingesta cancela sus vueltas al parar: esta no espera a su limite ni deja la conexion tomada."""
+    c, tubo, pool = por_tubo
+    monkeypatch.setattr(tendencia_registro, "CORTE_S", 2.0)
+    tubo.habla.clear()
+    t = asyncio.create_task(Registro().vuelta_segura(pool, SimpleNamespace(SYMBOLS=(SOL,))))
+    await asyncio.sleep(0.3)
+    t.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(t, 3)
+    assert pool.get_size() == pool.get_idle_size()
+
+
+async def test_f4_el_borde_de_lo_que_dejo_la_pasada_que_fallo(conn):  # noqa: F811
+    """El cierre a la hora justa de la pasada que fallo es suyo (tarde); el de un segundo despues, no."""
+    velas = onda(3 * 300, 5 * MIN, FIN, periodo=3 * 40)
+    ts = max(c[1] for c in cambios(velas))
+    await planta(conn, "5min", [v for v in velas if v[0] < ts])
+    for fallo, motivo in ((ts, "tarde"), (ts - SEG, "a_su_hora")):
+        r = Registro()
+        r.fallo = fallo
+        await r.vuelta(conn, (SOL,), ts + 60 * SEG)
+        assert {f["motivo"] for f in await filas(conn) if f["marco"] == "15m" and f["conocido_ts"] == ts} == {motivo}
+        await conn.execute("DELETE FROM tendencia_giro")
+
+
+async def test_f6_una_escritura_lenta_vence_sola_y_no_deja_media_pasada(por_tubo, monkeypatch, caplog):
+    """La base contesta, pero escribir tarda: vence ESCRITURA_S mucho antes que la pasada, no queda ninguna fila y la conexion sirve."""
+    c, _, pool = por_tubo
+    monkeypatch.setattr(tendencia_registro, "ESCRITURA_S", 1.0)
+    velas = onda(3 * 300, 5 * MIN, FIN, periodo=3 * 40)
+    ts = max(x[1] for x in cambios(velas))
+    await planta(c, "5min", [v for v in velas if v[0] < ts])
+    await c.execute("UPDATE reloj SET t=$1", ts + 20 * SEG)
+    await c.execute("CREATE FUNCTION lenta() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(2); RETURN NEW; END'")
+    await c.execute("CREATE TRIGGER lenta BEFORE INSERT ON tendencia_giro FOR EACH ROW EXECUTE FUNCTION lenta()")
+    r, ajustes = Registro(), SimpleNamespace(SYMBOLS=(SOL,))
+    t0 = asyncio.get_running_loop().time()
+    await r.vuelta_segura(pool, ajustes)
+    assert asyncio.get_running_loop().time() - t0 < 10 and "tendencia_registro_failed" in caplog.text and "la pasada no acabo" not in caplog.text
+    assert await filas(c) == [] and r.fallo == ts + 20 * SEG and pool.get_size() == pool.get_idle_size() == 1
+    await c.execute("DROP TRIGGER lenta ON tendencia_giro")
+    await c.execute("UPDATE reloj SET t=$1", ts + 80 * SEG)
+    await r.vuelta_segura(pool, ajustes)
+    tabla = await filas(c)
+    assert {f["motivo"] for f in tabla} == {"tarde"} and dichos(tabla) >= {x for x in cambios(velas) if x[1] == ts}
+
+
+def test_f5_los_limites_caben_en_la_cadencia():
+    """La pasada cortada acaba dentro de su minuto: run_aligned_feed no se salta la vuelta siguiente."""
+    R = tendencia_registro
+    assert R.ESCRITURA_S < R.PASADA_S and R.PASADA_S + R.CORTE_S <= R.CADENCIA_S - R.DESFASE_S
+    acaba = 1_800_000_000 + R.DESFASE_S + R.PASADA_S + R.CORTE_S - 0.001
+    assert acaba + seconds_until_aligned_run(acaba, R.CADENCIA_S, R.DESFASE_S) == pytest.approx(1_800_000_000 + R.CADENCIA_S + R.DESFASE_S)
 
 
 async def test_g_la_ruta_acude_al_registro_si_el_cambio_es_mas_viejo_que_las_velas(conn):  # noqa: F811
