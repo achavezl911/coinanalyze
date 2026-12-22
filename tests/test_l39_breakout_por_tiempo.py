@@ -164,7 +164,7 @@ def test_en_vivo_hacen_falta_las_dos_ultimas_velas_cerradas(arriba):
 
 
 def test_sin_as_of_manda_el_reloj():
-    """Quien llama hoy (level_breakout) no pasa el instante: la ultima cerrada se mide contra ahora."""
+    """Sin instante, la ultima cerrada se mide contra ahora (level_breakout pasa el suyo: tests/test_slcr_breakout.py)."""
     paso = BAR_STEP.total_seconds()
     ahora = datetime.now(UTC)
     cerrada = datetime.fromtimestamp(ahora.timestamp() // paso * paso, UTC) - BAR_STEP

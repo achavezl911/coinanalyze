@@ -1732,7 +1732,7 @@ async def level_breakout(
             )
         ]
     subject = bars_by_symbol.get(symbol) or []
-    return {"symbol": symbol, **breakout_read(bars_by_symbol, subject, level, upward)}
+    return {"symbol": symbol, **breakout_read(bars_by_symbol, subject, level, upward, as_of=as_of)}
 
 
 async def market_memory(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
