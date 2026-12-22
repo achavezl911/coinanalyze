@@ -12,7 +12,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 150 | 35 | **0** | 0 | **35** |
 | [`_utc_iso`](#-utc-iso) | 143 | 33 | **0** | 0 | **33** |
 | [`records`](#records) | 35 | 22 | **0** | 14 ↑ | **22** |
-| [`_orderflow`](#-orderflow) | 167 | 23 | **0** | 0 | **23** |
+| [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
 | [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 4 | **0** | 0 | **4** |
 | [`ventana_pedida`](#ventana-pedida) | 358 | 4 | **0** | 0 | **4** |
@@ -306,14 +306,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas/comun.py:167` · clave completa `app.rutas.comun._orderflow`
 
-**Radio exacto: 23 rutas** de 106 · **cota superior: 23** (igual al exacto)
+**Radio exacto: 22 rutas** de 106 · **cota superior: 22** (igual al exacto)
 
-### Por llamada — 23 rutas
+### Por llamada — 22 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/flujo/neto`](../rutas/api-flujo-neto.md)
-- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 - [`/api/libro/cobertura`](../rutas/api-libro-cobertura.md)
 - [`/api/libro/fotos`](../rutas/api-libro-fotos.md)
 - [`/api/libro/honda`](../rutas/api-libro-honda.md)
@@ -345,7 +344,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 23 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 22 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## ventana_por_defecto
 

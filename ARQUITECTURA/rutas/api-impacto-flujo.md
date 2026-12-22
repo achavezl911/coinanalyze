@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `impacto_flujo_ruta` · `app/rutas/contexto.py:782` (cuerpo hasta la 784) · decorador en la linea 781.
+Handler `impacto_flujo_ruta` · `app/rutas/contexto.py:783` (cuerpo hasta la 790) · decorador en la linea 782.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `impacto_flujo_ruta` · `app/rutas/contexto.py:782` (cuerpo hasta la 784
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/comun.py:178 |
+| `as_of` | literal en app/rutas/contexto.py:790 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -31,22 +31,84 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 ## Tablas que toca
 
-_ninguna consulta SQL literal en el cierre de esta ruta._
+LEE:
+
+- `ohlcv` — `sql/schema.sql:156`, 13 columnas
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
+- `orderflow_cobertura` — `sql/schema.sql:3341`, 10 columnas
+  - la llena `app.orderflow.repone_minuto` (INSERT) — `app/orderflow.py:1003`
+  - la llena `app.orderflow.deshace_minutos` (UPDATE) — `app/orderflow.py:1040`
+  - la llena `app.orderflow.deshace_minutos` (DELETE) — `app/orderflow.py:1047`
+  - la llena `app.orderflow.declara_parada_anterior` (UPDATE) — `app/orderflow.py:1110`
+  - la llena `app.orderflow._poda_vuelta` (DELETE) — `app/orderflow.py:1470`
+  - la llena `app.orderflow.escribe_minutos` (INSERT) — `app/orderflow.py:899`
+  - la llena `app.orderflow.vuelca` (UPDATE) — `app/orderflow.py:970`
+- `orderflow_minuto` — `sql/schema.sql:3397`, 14 columnas
+  - la llena `app.orderflow.suma_minutos` (DELETE) — `app/orderflow.py:1535`
+- `orderflow_minuto_hecha` — `sql/schema.sql:3417`, 4 columnas
+  - la llena `app.orderflow._poda_vuelta` (DELETE) — `app/orderflow.py:1479`
+  - la llena `app.orderflow.suma_minutos` (INSERT) — `app/orderflow.py:199`
 
 ## Funciones que la componen
 
-4 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+37 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun._orderflow` — `app/rutas/comun.py:167`
-
-<details><summary>Alcanzables de forma indirecta (3)</summary>
-
 - `app.config.activo_pedido` — `app/config.py:154`
+- `app.impacto_flujo.impacto` — `app/impacto_flujo.py:475`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
+
+<details><summary>Alcanzables de forma indirecta (33)</summary>
+
+- `app.config.get_settings` — `app/config.py:452`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
+- `app.impacto_flujo._aviso` — `app/impacto_flujo.py:237`
+- `app.impacto_flujo._calcula` — `app/impacto_flujo.py:486`
+- `app.impacto_flujo._centra` — `app/impacto_flujo.py:126`
+- `app.impacto_flujo._coeficiente` — `app/impacto_flujo.py:205`
+- `app.impacto_flujo._coma` — `app/impacto_flujo.py:194`
+- `app.impacto_flujo._compartida` — `app/impacto_flujo.py:392`
+- `app.impacto_flujo._en_memoria` — `app/impacto_flujo.py:426`
+- `app.impacto_flujo._foto` — `app/impacto_flujo.py:419`
+- `app.impacto_flujo._frase` — `app/impacto_flujo.py:300`
+- `app.impacto_flujo._intervalo` — `app/impacto_flujo.py:226`
+- `app.impacto_flujo._lectura` — `app/impacto_flujo.py:230`
+- `app.impacto_flujo._lectura_conjunta` — `app/impacto_flujo.py:249`
+- `app.impacto_flujo._lee` — `app/impacto_flujo.py:363`
+- `app.impacto_flujo._previas` — `app/impacto_flujo.py:431`
+- `app.impacto_flujo._r` — `app/impacto_flujo.py:190`
+- `app.impacto_flujo.absorcion` — `app/impacto_flujo.py:308`
+- `app.impacto_flujo.ajusta` — `app/impacto_flujo.py:132`
+- `app.impacto_flujo.basta` — `app/impacto_flujo.py:122`
+- `app.impacto_flujo.bloques_validos` — `app/impacto_flujo.py:89`
+- `app.impacto_flujo.comparacion` — `app/impacto_flujo.py:350`
+- `app.impacto_flujo.correlacion` — `app/impacto_flujo.py:262`
+- `app.impacto_flujo.error_robusto` — `app/impacto_flujo.py:177`
+- `app.impacto_flujo.lambdas` — `app/impacto_flujo.py:273`
+- `app.impacto_flujo.pendientes_por_dia` — `app/impacto_flujo.py:334`
+- `app.impacto_flujo.pesa_mucho` — `app/impacto_flujo.py:199`
+- `app.impacto_flujo.retardos` — `app/impacto_flujo.py:172`
+- `app.orderflow_lectura._instantanea` — `app/orderflow_lectura.py:333`
+- `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
+- `app.orderflow_lectura.iso` — `app/orderflow_lectura.py:59`
+
+</details>
+
+<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
+
+Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
+
+- `HTTPException`
+- `datetime.now`
+- `str`
 
 </details>
 
@@ -55,7 +117,7 @@ Llamadas directas del handler:
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:177` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:789` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -104,11 +166,32 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
+| `app.config.get_settings` | 4 | **0** | 54 ↑ | **4** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 16 | **0** | 19 ↑ | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
-| `app.rutas.comun._orderflow` | 23 | **0** | 0 | **23** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.contexto.impacto_flujo_ruta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
+| `app.data_gaps.declared_gap_windows` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-data_gaps.md) |
+| `app.orderflow_lectura.activo_de` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-orderflow_lectura.md) |
+| `app.impacto_flujo._aviso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._calcula` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._centra` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._coeficiente` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._coma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._compartida` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._en_memoria` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._foto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._frase` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._intervalo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._lectura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._lectura_conjunta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._lee` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._previas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._r` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo.absorcion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo.ajusta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| _… y 13 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

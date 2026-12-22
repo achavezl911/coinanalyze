@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`swing_score`](#swing-score) | 6660 | 2 | **0** | 50 ↑ | **2** |
+| [`swing_score`](#swing-score) | 6660 | 2 | **0** | 51 ↑ | **2** |
 | [`as_float`](#as-float) | 928 | 38 | **0** | 11 ↑ | **38** |
 | [`resolve_matrix_as_of`](#resolve-matrix-as-of) | 2597 | 25 | **0** | 12 ↑ | **25** |
 | [`_explicit_as_of`](#-explicit-as-of) | 2591 | 26 | **0** | 0 | **26** |
@@ -130,7 +130,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/scalp_logic.py:6660` · clave completa `app.scalp_logic.swing_score`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 50** (mas ancha)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -144,9 +144,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 50 rutas · **cota superior**
+### Por tabla · k<=2 — 51 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (50 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -178,6 +178,7 @@ Y esas tablas las leen:
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)
@@ -212,7 +213,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**48 rutas se enteran SOLO por el dato**, sin
+**49 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -231,6 +232,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)

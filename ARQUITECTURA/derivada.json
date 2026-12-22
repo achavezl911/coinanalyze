@@ -1715,6 +1715,141 @@
       "linea": 72,
       "sitio": "`app/field_disambiguation.py:72`"
     },
+    "app.impacto_flujo._aviso": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 237,
+      "sitio": "`app/impacto_flujo.py:237`"
+    },
+    "app.impacto_flujo._calcula": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 486,
+      "sitio": "`app/impacto_flujo.py:486`"
+    },
+    "app.impacto_flujo._centra": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 126,
+      "sitio": "`app/impacto_flujo.py:126`"
+    },
+    "app.impacto_flujo._coeficiente": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 205,
+      "sitio": "`app/impacto_flujo.py:205`"
+    },
+    "app.impacto_flujo._coma": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 194,
+      "sitio": "`app/impacto_flujo.py:194`"
+    },
+    "app.impacto_flujo._compartida": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 392,
+      "sitio": "`app/impacto_flujo.py:392`"
+    },
+    "app.impacto_flujo._en_memoria": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 426,
+      "sitio": "`app/impacto_flujo.py:426`"
+    },
+    "app.impacto_flujo._foto": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 419,
+      "sitio": "`app/impacto_flujo.py:419`"
+    },
+    "app.impacto_flujo._frase": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 300,
+      "sitio": "`app/impacto_flujo.py:300`"
+    },
+    "app.impacto_flujo._intervalo": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 226,
+      "sitio": "`app/impacto_flujo.py:226`"
+    },
+    "app.impacto_flujo._lectura": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 230,
+      "sitio": "`app/impacto_flujo.py:230`"
+    },
+    "app.impacto_flujo._lectura_conjunta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 249,
+      "sitio": "`app/impacto_flujo.py:249`"
+    },
+    "app.impacto_flujo._lee": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 363,
+      "sitio": "`app/impacto_flujo.py:363`"
+    },
+    "app.impacto_flujo._previas": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 431,
+      "sitio": "`app/impacto_flujo.py:431`"
+    },
+    "app.impacto_flujo._r": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 190,
+      "sitio": "`app/impacto_flujo.py:190`"
+    },
+    "app.impacto_flujo.absorcion": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 308,
+      "sitio": "`app/impacto_flujo.py:308`"
+    },
+    "app.impacto_flujo.ajusta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 132,
+      "sitio": "`app/impacto_flujo.py:132`"
+    },
+    "app.impacto_flujo.basta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 122,
+      "sitio": "`app/impacto_flujo.py:122`"
+    },
+    "app.impacto_flujo.bloques_validos": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 89,
+      "sitio": "`app/impacto_flujo.py:89`"
+    },
+    "app.impacto_flujo.comparacion": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 350,
+      "sitio": "`app/impacto_flujo.py:350`"
+    },
+    "app.impacto_flujo.correlacion": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 262,
+      "sitio": "`app/impacto_flujo.py:262`"
+    },
+    "app.impacto_flujo.error_robusto": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 177,
+      "sitio": "`app/impacto_flujo.py:177`"
+    },
+    "app.impacto_flujo.impacto": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 475,
+      "sitio": "`app/impacto_flujo.py:475`"
+    },
+    "app.impacto_flujo.lambdas": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 273,
+      "sitio": "`app/impacto_flujo.py:273`"
+    },
+    "app.impacto_flujo.pendientes_por_dia": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 334,
+      "sitio": "`app/impacto_flujo.py:334`"
+    },
+    "app.impacto_flujo.pesa_mucho": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 199,
+      "sitio": "`app/impacto_flujo.py:199`"
+    },
+    "app.impacto_flujo.retardos": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 172,
+      "sitio": "`app/impacto_flujo.py:172`"
+    },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
       "linea": 768,
@@ -1885,10 +2020,20 @@
       "linea": 1054,
       "sitio": "`app/orderflow_lectura.py:1054`"
     },
+    "app.orderflow_lectura._instantanea": {
+      "fichero": "app/orderflow_lectura.py",
+      "linea": 333,
+      "sitio": "`app/orderflow_lectura.py:333`"
+    },
     "app.orderflow_lectura.activo_de": {
       "fichero": "app/orderflow_lectura.py",
       "linea": 75,
       "sitio": "`app/orderflow_lectura.py:75`"
+    },
+    "app.orderflow_lectura.iso": {
+      "fichero": "app/orderflow_lectura.py",
+      "linea": 59,
+      "sitio": "`app/orderflow_lectura.py:59`"
     },
     "app.orderflow_lectura.pasos": {
       "fichero": "app/orderflow_lectura.py",
@@ -2042,123 +2187,123 @@
     },
     "app.rutas.contexto._version_de_la_tasa_base": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 590,
-      "sitio": "`app/rutas/contexto.py:590`"
+      "linea": 591,
+      "sitio": "`app/rutas/contexto.py:591`"
     },
     "app.rutas.contexto.carry_matriz": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 96,
-      "sitio": "`app/rutas/contexto.py:96`"
+      "linea": 97,
+      "sitio": "`app/rutas/contexto.py:97`"
     },
     "app.rutas.contexto.context_metadata_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 305,
-      "sitio": "`app/rutas/contexto.py:305`"
+      "linea": 306,
+      "sitio": "`app/rutas/contexto.py:306`"
     },
     "app.rutas.contexto.cross_asset_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 312,
-      "sitio": "`app/rutas/contexto.py:312`"
+      "linea": 313,
+      "sitio": "`app/rutas/contexto.py:313`"
     },
     "app.rutas.contexto.cvd_matrix_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 340,
-      "sitio": "`app/rutas/contexto.py:340`"
+      "linea": 341,
+      "sitio": "`app/rutas/contexto.py:341`"
     },
     "app.rutas.contexto.dashboard_state": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 733,
-      "sitio": "`app/rutas/contexto.py:733`"
+      "linea": 734,
+      "sitio": "`app/rutas/contexto.py:734`"
     },
     "app.rutas.contexto.data_confidence": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 365,
-      "sitio": "`app/rutas/contexto.py:365`"
+      "linea": 366,
+      "sitio": "`app/rutas/contexto.py:366`"
     },
     "app.rutas.contexto.desk_state": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 131,
-      "sitio": "`app/rutas/contexto.py:131`"
+      "linea": 132,
+      "sitio": "`app/rutas/contexto.py:132`"
     },
     "app.rutas.contexto.external_macro_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 355,
-      "sitio": "`app/rutas/contexto.py:355`"
+      "linea": 356,
+      "sitio": "`app/rutas/contexto.py:356`"
     },
     "app.rutas.contexto.flow_spot_vs_perp": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 263,
-      "sitio": "`app/rutas/contexto.py:263`"
+      "linea": 264,
+      "sitio": "`app/rutas/contexto.py:264`"
     },
     "app.rutas.contexto.flujo_neto_ruta": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 774,
-      "sitio": "`app/rutas/contexto.py:774`"
+      "linea": 775,
+      "sitio": "`app/rutas/contexto.py:775`"
     },
     "app.rutas.contexto.funding_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 291,
-      "sitio": "`app/rutas/contexto.py:291`"
+      "linea": 292,
+      "sitio": "`app/rutas/contexto.py:292`"
     },
     "app.rutas.contexto.impacto_flujo_ruta": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 782,
-      "sitio": "`app/rutas/contexto.py:782`"
+      "linea": 783,
+      "sitio": "`app/rutas/contexto.py:783`"
     },
     "app.rutas.contexto.lectura_codigo_tasa_base": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 574,
-      "sitio": "`app/rutas/contexto.py:574`"
+      "linea": 575,
+      "sitio": "`app/rutas/contexto.py:575`"
     },
     "app.rutas.contexto.liquidation_map_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 298,
-      "sitio": "`app/rutas/contexto.py:298`"
+      "linea": 299,
+      "sitio": "`app/rutas/contexto.py:299`"
     },
     "app.rutas.contexto.macro_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 348,
-      "sitio": "`app/rutas/contexto.py:348`"
+      "linea": 349,
+      "sitio": "`app/rutas/contexto.py:349`"
     },
     "app.rutas.contexto.market_impact_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 115,
-      "sitio": "`app/rutas/contexto.py:115`"
+      "linea": 116,
+      "sitio": "`app/rutas/contexto.py:116`"
     },
     "app.rutas.contexto.metric_baselines": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 243,
-      "sitio": "`app/rutas/contexto.py:243`"
+      "linea": 244,
+      "sitio": "`app/rutas/contexto.py:244`"
     },
     "app.rutas.contexto.oi_context_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 319,
-      "sitio": "`app/rutas/contexto.py:319`"
+      "linea": 320,
+      "sitio": "`app/rutas/contexto.py:320`"
     },
     "app.rutas.contexto.passive_flow_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 333,
-      "sitio": "`app/rutas/contexto.py:333`"
+      "linea": 334,
+      "sitio": "`app/rutas/contexto.py:334`"
     },
     "app.rutas.contexto.positioning": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 123,
-      "sitio": "`app/rutas/contexto.py:123`"
+      "linea": 124,
+      "sitio": "`app/rutas/contexto.py:124`"
     },
     "app.rutas.contexto.signal_base_rate": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 600,
-      "sitio": "`app/rutas/contexto.py:600`"
+      "linea": 601,
+      "sitio": "`app/rutas/contexto.py:601`"
     },
     "app.rutas.contexto.snapshot": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 75,
-      "sitio": "`app/rutas/contexto.py:75`"
+      "linea": 76,
+      "sitio": "`app/rutas/contexto.py:76`"
     },
     "app.rutas.contexto.volatility_endpoint": {
       "fichero": "app/rutas/contexto.py",
-      "linea": 326,
-      "sitio": "`app/rutas/contexto.py:326`"
+      "linea": 327,
+      "sitio": "`app/rutas/contexto.py:327`"
     },
     "app.rutas.estructura._hueco_declarado": {
       "fichero": "app/rutas/estructura.py",
@@ -6455,9 +6600,9 @@
           "app.derivados.poda",
           "app.derivados.run",
           "app.flujo_neto.neto",
+          "app.impacto_flujo._calcula",
           "app.impacto_flujo._lee",
           "app.impacto_flujo._previas",
-          "app.impacto_flujo.impacto",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -6482,7 +6627,8 @@
         "por_llamada": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cvd-matrix"
+          "/api/cvd-matrix",
+          "/api/impacto-flujo"
         ],
         "por_tabla": [
           "/api/ai/context",
@@ -6504,6 +6650,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -6657,8 +6804,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
-        "total_exacto": 3
+        "total": 54,
+        "total_exacto": 4
       },
       "app.config.realtime_leg_fresh": {
         "cota_mas_ancha_que_k0": true,
@@ -6755,6 +6902,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -6813,6 +6961,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -6891,7 +7040,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._cierre_por_corregir": {
@@ -6921,6 +7070,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -6979,6 +7129,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7040,7 +7191,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -7231,6 +7382,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7304,6 +7456,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7367,7 +7520,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -7398,6 +7551,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7458,6 +7612,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7518,6 +7673,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7629,8 +7785,8 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 58,
-        "total_exacto": 57
+        "total": 59,
+        "total_exacto": 58
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -7659,6 +7815,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7717,6 +7874,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7781,7 +7939,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -7811,6 +7969,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7898,6 +8057,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -7961,7 +8121,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 28
       },
       "app.daily_agg.cycle": {
@@ -7989,6 +8149,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8043,6 +8204,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8102,7 +8264,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.fotos_distintas_del_cierre": {
@@ -8130,6 +8292,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8184,6 +8347,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8243,7 +8407,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -8275,6 +8439,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8333,6 +8498,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8394,7 +8560,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -8422,6 +8588,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8480,6 +8647,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8541,7 +8709,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -8569,6 +8737,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8627,6 +8796,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8689,7 +8859,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.refresh_baselines": {
@@ -8718,6 +8888,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8775,6 +8946,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8839,7 +9011,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_o_aplazar": {
@@ -8870,6 +9042,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -8932,6 +9105,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9025,7 +9199,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 58,
+        "total": 59,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_senales": {
@@ -9053,6 +9227,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9107,6 +9282,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9166,7 +9342,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -9194,6 +9370,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9248,6 +9425,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9309,7 +9487,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.sesiones_por_version": {
@@ -9362,6 +9540,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9420,6 +9599,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9481,7 +9661,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -9509,6 +9689,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9563,6 +9744,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -9622,7 +9804,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.versiones_de_veredicto": {
@@ -9873,6 +10055,7 @@
           "/api/delta-profile",
           "/api/external-macro",
           "/api/funding-context",
+          "/api/impacto-flujo",
           "/api/liquidations",
           "/api/ohlcv",
           "/api/oi",
@@ -9939,8 +10122,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 28,
-        "total_exacto": 18
+        "total": 29,
+        "total_exacto": 19
       },
       "app.data_gaps._buckets": {
         "cota_mas_ancha_que_k0": true,
@@ -10894,6 +11077,7 @@
           "/api/cvd/spot",
           "/api/delta-profile",
           "/api/funding-context",
+          "/api/impacto-flujo",
           "/api/liquidations",
           "/api/ohlcv",
           "/api/oi",
@@ -10958,8 +11142,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 27,
-        "total_exacto": 15
+        "total": 28,
+        "total_exacto": 16
       },
       "app.data_gaps.align_down": {
         "cota_mas_ancha_que_k0": false,
@@ -11583,9 +11767,9 @@
       "app.data_gaps.declared_gap_windows": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
           "app.impacto_flujo._lee",
           "app.impacto_flujo._previas",
-          "app.impacto_flujo.impacto",
           "app.liq_escucha._silencios",
           "app.liq_escucha.sin_oir",
           "app.rutas.series.cvd",
@@ -11605,6 +11789,7 @@
           "/api/cvd",
           "/api/cvd/divergence",
           "/api/cvd/spot",
+          "/api/impacto-flujo",
           "/api/liquidations",
           "/api/ohlcv",
           "/api/oi",
@@ -11616,8 +11801,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 10,
-        "total_exacto": 10
+        "total": 11,
+        "total_exacto": 11
       },
       "app.data_gaps.enmascara_diario": {
         "cota_mas_ancha_que_k0": false,
@@ -11937,6 +12122,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -12014,6 +12200,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -12094,7 +12281,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 19
       },
       "app.data_gaps.record_data_gap": {
@@ -13319,7 +13506,7 @@
         "total_exacto": 19
       },
       "app.datos.data_gap.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.libro.declara_hueco",
           "app.libro.declara_parada_anterior",
@@ -13341,6 +13528,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -13384,6 +13572,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -13417,7 +13606,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 20,
         "total_exacto": 19
       },
       "app.datos.data_gap.declara_hueco_derivados": {
@@ -14387,6 +14576,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -14456,6 +14646,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -14541,7 +14732,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 7
       },
       "app.datos.funding_rate.upsert": {
@@ -14699,6 +14890,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -14766,6 +14958,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -14851,7 +15044,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 5
       },
       "app.datos.liquidations.upsert": {
@@ -15167,6 +15360,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -15232,6 +15426,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -15317,7 +15512,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.long_short_ratio.upsert": {
@@ -15949,6 +16144,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16020,6 +16216,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16105,7 +16302,7 @@
         "tablas_k0": [
           "metrics_snapshot"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 9
       },
       "app.datos.ohlcv.finales": {
@@ -16221,6 +16418,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16274,6 +16472,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/market-impact",
@@ -16325,6 +16524,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16410,8 +16610,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 57,
-        "total_exacto": 42
+        "total": 58,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.rollup_5m": {
         "cota_mas_ancha_que_k0": true,
@@ -16439,6 +16639,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16488,6 +16689,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/market-impact",
@@ -16536,6 +16738,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16596,8 +16799,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.tabla_finales": {
         "cota_mas_ancha_que_k0": false,
@@ -16674,6 +16877,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16723,6 +16927,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/market-impact",
@@ -16771,6 +16976,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16831,8 +17037,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.oi_bybit.retencion": {
         "cota_mas_ancha_que_k0": true,
@@ -16862,6 +17068,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -16927,6 +17134,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17012,7 +17220,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.oi_bybit.upsert": {
@@ -17166,6 +17374,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17248,6 +17457,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17333,7 +17543,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 20
       },
       "app.datos.open_interest.upsert": {
@@ -17504,6 +17714,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17569,6 +17780,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17654,7 +17866,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.predicted_funding_rate.upsert": {
@@ -17871,6 +18083,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -17945,6 +18158,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -18030,7 +18244,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 12
       },
       "app.db._duenos_de_otro_reparto": {
@@ -18062,6 +18276,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -18106,6 +18321,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -18167,7 +18383,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db._ingest_required_max_ages": {
@@ -18423,6 +18639,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -18467,6 +18684,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -18530,7 +18748,7 @@
         "tablas_k0": [
           "service_ownership"
         ],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.ai_context_required_max_ages": {
@@ -18635,6 +18853,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -18706,6 +18925,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -18933,7 +19153,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -18972,6 +19192,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -19016,6 +19237,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -19084,7 +19306,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.db_identity": {
@@ -19245,6 +19467,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19316,6 +19539,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19543,7 +19767,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -19641,6 +19865,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19714,6 +19939,7 @@
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19808,7 +20034,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 55,
+        "total": 56,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -19841,6 +20067,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19912,6 +20139,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -19987,7 +20215,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 52,
+        "total": 53,
         "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
@@ -20079,6 +20307,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -20138,6 +20367,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -20218,7 +20448,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -20755,6 +20985,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -20799,6 +21030,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -20860,7 +21092,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.read_db_identity": {
@@ -20893,6 +21125,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -20937,6 +21170,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -21005,7 +21239,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.required_heartbeat_failures": {
@@ -21092,6 +21326,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -21136,6 +21371,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -21207,7 +21443,7 @@
           "market_assets",
           "symbols"
         ],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.wait_for_stop_or_lock_loss": {
@@ -21242,6 +21478,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidations",
           "/api/mesa/decide",
           "/api/mesa/entradas",
@@ -21278,6 +21515,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidations",
           "/api/mesa/decide",
           "/api/mesa/entradas",
@@ -21323,7 +21561,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 32,
+        "total": 33,
         "total_exacto": 0
       },
       "app.delta_profile._floor_log10": {
@@ -28737,6 +28975,512 @@
         "total": 38,
         "total_exacto": 0
       },
+      "app.impacto_flujo._aviso": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:237",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._calcula": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo.impacto",
+          "app.rutas.contexto.impacto_flujo_ruta"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:486",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._centra": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo.ajusta",
+          "app.impacto_flujo.correlacion",
+          "app.impacto_flujo.lambdas",
+          "app.impacto_flujo.pendientes_por_dia"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:126",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._coeficiente": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:205",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._coma": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._aviso",
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._frase",
+          "app.impacto_flujo._intervalo",
+          "app.impacto_flujo._lectura",
+          "app.impacto_flujo._lectura_conjunta",
+          "app.impacto_flujo.absorcion",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:194",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._compartida": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo.impacto",
+          "app.rutas.contexto.impacto_flujo_ruta"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:392",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._en_memoria": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:426",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._foto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:419",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._frase": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.absorcion"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:300",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._intervalo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._lectura",
+          "app.impacto_flujo._lectura_conjunta",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:226",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._lectura": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._lectura_conjunta",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:230",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._lectura_conjunta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:249",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._lee": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:363",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._previas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:431",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._r": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._coeficiente",
+          "app.impacto_flujo.absorcion",
+          "app.impacto_flujo.comparacion",
+          "app.impacto_flujo.correlacion",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:190",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.absorcion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:308",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.ajusta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.lambdas",
+          "app.impacto_flujo.pendientes_por_dia"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:132",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.basta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto",
+          "app.impacto_flujo.pendientes_por_dia"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:122",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.bloques_validos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._lee",
+          "app.impacto_flujo._previas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:89",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.comparacion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:350",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.correlacion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:262",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.error_robusto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._coeficiente",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:177",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.impacto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.contexto.impacto_flujo_ruta"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:475",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.lambdas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:273",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.pendientes_por_dia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:334",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.pesa_mucho": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._coeficiente",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:199",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo.retardos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._coeficiente",
+          "app.impacto_flujo.error_robusto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:172",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.ingest._cobertura_de": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -28935,6 +29679,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -28991,6 +29736,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29064,7 +29810,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._guardados_en_ventana": {
@@ -29211,6 +29957,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29267,6 +30014,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29337,7 +30085,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -29486,6 +30234,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29542,6 +30291,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29615,7 +30365,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._no_llega": {
@@ -29645,6 +30395,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29701,6 +30452,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29771,7 +30523,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_persisted_cadence": {
@@ -29803,6 +30555,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29859,6 +30612,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -29923,7 +30677,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -29955,6 +30709,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30012,6 +30767,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30088,7 +30844,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._respuestas_cortas": {
@@ -30118,6 +30874,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30174,6 +30931,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30244,7 +31002,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._series_de_liquidaciones": {
@@ -30389,6 +31147,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30443,6 +31202,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30502,7 +31262,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -30536,6 +31296,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30593,6 +31354,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30683,7 +31445,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -30829,6 +31591,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30882,6 +31645,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -30928,7 +31692,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -31012,6 +31776,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31068,6 +31833,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31141,7 +31907,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -31172,6 +31938,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31221,6 +31988,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/market-impact",
@@ -31269,6 +32037,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31332,8 +32101,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.rows_for": {
         "cota_mas_ancha_que_k0": true,
@@ -31367,6 +32136,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31424,6 +32194,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -31514,7 +32285,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -32171,6 +32942,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32220,6 +32992,7 @@
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/market-impact",
@@ -32268,6 +33041,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32331,8 +33105,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.valid_ts": {
         "cota_mas_ancha_que_k0": true,
@@ -32366,6 +33140,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32423,6 +33198,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32513,7 +33289,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -32541,6 +33317,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32595,6 +33372,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -32651,7 +33429,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -32949,6 +33727,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -33000,6 +33779,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -33056,7 +33836,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -34151,6 +34931,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -34207,6 +34988,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -34277,7 +35059,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.metrics.cobertura_suficiente": {
@@ -34360,6 +35142,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -34418,6 +35201,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -34493,7 +35277,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -34938,6 +35722,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -34995,6 +35780,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -35056,7 +35842,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 1
       },
       "app.metrics.whale_classification": {
@@ -35152,6 +35938,482 @@
         "total": 14,
         "total_exacto": 0
       },
+      "app.orderflow._acota": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._cierra",
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1953",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._ahora": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._poda_vuelta",
+          "app.orderflow._poda_vuelta.cinta",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1431",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._cierra": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1964",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._conexion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow._lotes",
+          "app.orderflow.escritor",
+          "app.orderflow.latido",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:920",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._corre": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1888",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._dias_tamano": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_tamanos",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1666",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._grupos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1057",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._lotes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1076",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._particion_hora": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_horas",
+          "app.orderflow.suma_minutos",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1381",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._pinga": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1175",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._poda_vuelta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
+        "sitio": "app/orderflow.py:1436",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_cobertura",
+          "orderflow_grande",
+          "orderflow_hora_hecha",
+          "orderflow_minuto_hecha",
+          "orderflow_orden_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow._tamano_dia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_tamanos",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1758",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
       "app.orderflow._trozos": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -35170,6 +36432,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35193,6 +36456,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35216,7 +36480,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
         "total_exacto": 0
       },
       "app.orderflow._ts": {
@@ -35242,6 +36506,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35265,6 +36530,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35293,11 +36559,95 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
+        "total_exacto": 0
+      },
+      "app.orderflow._umbrales_activo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1833",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_umbral"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.carga_config": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.flujo_neto.neto",
+          "app.orderflow._corre",
+          "app.orderflow.run",
+          "app.orderflow_lectura.grandes",
+          "app.orderflow_lectura.referencia"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:612",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.orderflow.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.orderflow._corre",
           "app.orderflow.declara_parada_anterior",
@@ -35316,6 +36666,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35359,6 +36710,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35389,7 +36741,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 20,
         "total_exacto": 19
       },
       "app.orderflow.declara_parada_anterior": {
@@ -35410,6 +36762,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35420,7 +36773,9 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
         "sitio": "app/orderflow.py:1098",
         "solo_por_tabla": [
           "/api/ai/context",
@@ -35433,6 +36788,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35458,8 +36814,41 @@
         "tablas_k0": [
           "orderflow_cobertura"
         ],
-        "total": 19,
-        "total_exacto": 0
+        "total": 20,
+        "total_exacto": 1
+      },
+      "app.orderflow.deshace_minutos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
+        "sitio": "app/orderflow.py:1024",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.deshace_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.deshace_minutos"
+          ],
+          "orderflow_grande": [
+            "app.orderflow.deshace_minutos"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda",
+          "orderflow_cobertura",
+          "orderflow_grande"
+        ],
+        "total": 1,
+        "total_exacto": 1
       },
       "app.orderflow.escribe_minutos": {
         "cota_mas_ancha_que_k0": true,
@@ -35480,6 +36869,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35490,7 +36880,9 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
         "sitio": "app/orderflow.py:841",
         "solo_por_tabla": [
           "/api/ai/context",
@@ -35503,6 +36895,7 @@
           "/api/entradas",
           "/api/external-macro",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/mesa/entradas",
           "/api/ohlcv",
           "/api/oi",
@@ -35533,7 +36926,175 @@
           "orderflow_celda",
           "orderflow_cobertura"
         ],
-        "total": 19,
+        "total": 20,
+        "total_exacto": 1
+      },
+      "app.orderflow.escritor": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1255",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.escucha": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1182",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.estado": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.latido"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1270",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.hereda_minuto": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1134",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.interpreta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:524",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.latido": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1288",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.orderflow.nivel_de": {
@@ -35560,6 +37121,639 @@
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.orderflow.poda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1301",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.recalcula_umbrales": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1799",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.repone_minuto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
+        "sitio": "app/orderflow.py:1008",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.repone_minuto"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.repone_minuto"
+          ],
+          "orderflow_grande": [
+            "app.orderflow.repone_minuto"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda",
+          "orderflow_cobertura",
+          "orderflow_grande"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow.senal_de_vida": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:598",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suelos_efectivos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.recalcula_umbrales.suelos",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1593",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_horas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1495",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda_hora",
+          "orderflow_hora_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_minutos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
+        "sitio": "app/orderflow.py:1519",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_minuto",
+          "orderflow_minuto_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow.suma_ordenes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1543",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_orden",
+          "orderflow_orden_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_tamanos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1714",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.tipo_venue": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._tamano_dia",
+          "app.orderflow._umbrales_activo",
+          "app.orderflow.juzga_dia",
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:393",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.vuelca": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [
+          "/api/impacto-flujo"
+        ],
+        "sitio": "app/orderflow.py:934",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_cobertura"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow.vuelta_horaria": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.poda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1318",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_cobertura._escritos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_cobertura.py:88",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_juicio.borde_usd": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._umbrales_activo",
+          "app.orderflow.poda",
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_juicio.py:27",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
       },
       "app.orderflow_lectura._barrido_liquidaciones": {
         "cota_mas_ancha_que_k0": false,
@@ -35590,6 +37784,38 @@
         "total": 6,
         "total_exacto": 6
       },
+      "app.orderflow_lectura._instantanea": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._foto",
+          "app.impacto_flujo._previas",
+          "app.orderflow_lectura.cinta",
+          "app.orderflow_lectura.cobertura",
+          "app.orderflow_lectura.footprint",
+          "app.orderflow_lectura.grandes_ahora",
+          "app.orderflow_lectura.grandes_capa",
+          "app.orderflow_lectura.grandes_spot",
+          "app.orderflow_lectura.grandes_zona",
+          "app.orderflow_lectura.indicadores",
+          "app.orderflow_lectura.perfil",
+          "app.orderflow_lectura.sesiones",
+          "app.orderflow_lectura.tamanos",
+          "app.orderflow_lectura.tpo",
+          "app.orderflow_lectura.vwap"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_lectura.py:333",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.orderflow_lectura.activo_de": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -35618,9 +37844,11 @@
           "app.orderflow_lectura.tamanos",
           "app.orderflow_lectura.tpo",
           "app.orderflow_lectura.vwap",
+          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.libro.libro_fotos"
         ],
         "por_llamada": [
+          "/api/impacto-flujo",
           "/api/libro/fotos",
           "/api/libro/ultimo"
         ],
@@ -35630,8 +37858,62 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 2,
-        "total_exacto": 2
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.orderflow_lectura.iso": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.flujo_neto._rango",
+          "app.flujo_neto.neto",
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._coeficiente",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.absorcion",
+          "app.impacto_flujo.impacto",
+          "app.impacto_flujo.lambdas",
+          "app.libro_lectura._atiende",
+          "app.libro_lectura._velas_mapa",
+          "app.libro_lectura.cobertura",
+          "app.libro_lectura.fotos",
+          "app.libro_lectura.honda",
+          "app.libro_lectura.honda_fila",
+          "app.libro_lectura.mapa",
+          "app.libro_lectura.vivo",
+          "app.orderflow_lectura._cabecera",
+          "app.orderflow_lectura._cubo",
+          "app.orderflow_lectura._evento",
+          "app.orderflow_lectura._huecos",
+          "app.orderflow_lectura._operacion",
+          "app.orderflow_lectura._umbral_json",
+          "app.orderflow_lectura._ventana_de_sesiones",
+          "app.orderflow_lectura.cinta",
+          "app.orderflow_lectura.cobertura",
+          "app.orderflow_lectura.footprint",
+          "app.orderflow_lectura.grandes",
+          "app.orderflow_lectura.grandes_ahora",
+          "app.orderflow_lectura.grandes_capa",
+          "app.orderflow_lectura.grandes_spot",
+          "app.orderflow_lectura.grandes_zona",
+          "app.orderflow_lectura.indicadores",
+          "app.orderflow_lectura.ordenes",
+          "app.orderflow_lectura.perfil",
+          "app.orderflow_lectura.sesiones",
+          "app.orderflow_lectura.tamanos",
+          "app.orderflow_lectura.tpo",
+          "app.orderflow_lectura.vwap"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_lectura.py:59",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
       },
       "app.orderflow_lectura.pasos": {
         "cota_mas_ancha_que_k0": false,
@@ -35723,6 +38005,83 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.orderflow_poda._poda_cinta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._poda_vuelta",
+          "app.orderflow._poda_vuelta.cinta",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_poda.py:55",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_poda.espera_vuelta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.poda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_poda.py:117",
+        "solo_por_tabla": [
+          "/api/impacto-flujo"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
       "app.partitioning.apply_temporal_retention": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -35763,6 +38122,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -35826,6 +38186,7 @@
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -35955,7 +38316,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -35988,6 +38349,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -36032,6 +38394,7 @@
           "/api/external-macro",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/liquidation-map",
           "/api/liquidations",
           "/api/mesa/decide",
@@ -36100,7 +38463,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.posicion._fecha": {
@@ -36810,7 +39173,6 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.contexto.flujo_neto_ruta",
-          "app.rutas.contexto.impacto_flujo_ruta",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -36835,7 +39197,6 @@
         ],
         "por_llamada": [
           "/api/flujo/neto",
-          "/api/impacto-flujo",
           "/api/libro/cobertura",
           "/api/libro/fotos",
           "/api/libro/honda",
@@ -36864,8 +39225,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 23,
-        "total_exacto": 23
+        "total": 22,
+        "total_exacto": 22
       },
       "app.rutas.comun._utc_iso": {
         "cota_mas_ancha_que_k0": false,
@@ -37477,7 +39838,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:590",
+        "sitio": "app/rutas/contexto.py:591",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37492,7 +39853,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:96",
+        "sitio": "app/rutas/contexto.py:97",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37507,7 +39868,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:305",
+        "sitio": "app/rutas/contexto.py:306",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37522,7 +39883,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:312",
+        "sitio": "app/rutas/contexto.py:313",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37537,7 +39898,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:340",
+        "sitio": "app/rutas/contexto.py:341",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37552,7 +39913,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:733",
+        "sitio": "app/rutas/contexto.py:734",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37567,7 +39928,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:365",
+        "sitio": "app/rutas/contexto.py:366",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37582,7 +39943,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:131",
+        "sitio": "app/rutas/contexto.py:132",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37597,7 +39958,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:355",
+        "sitio": "app/rutas/contexto.py:356",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37612,7 +39973,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:263",
+        "sitio": "app/rutas/contexto.py:264",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37627,7 +39988,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:774",
+        "sitio": "app/rutas/contexto.py:775",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37642,7 +40003,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:291",
+        "sitio": "app/rutas/contexto.py:292",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37657,7 +40018,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:782",
+        "sitio": "app/rutas/contexto.py:783",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37676,7 +40037,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:574",
+        "sitio": "app/rutas/contexto.py:575",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37691,7 +40052,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:298",
+        "sitio": "app/rutas/contexto.py:299",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37706,7 +40067,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:348",
+        "sitio": "app/rutas/contexto.py:349",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37721,7 +40082,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:115",
+        "sitio": "app/rutas/contexto.py:116",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37736,7 +40097,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:243",
+        "sitio": "app/rutas/contexto.py:244",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37751,7 +40112,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:319",
+        "sitio": "app/rutas/contexto.py:320",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37766,7 +40127,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:333",
+        "sitio": "app/rutas/contexto.py:334",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37781,7 +40142,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:123",
+        "sitio": "app/rutas/contexto.py:124",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37798,7 +40159,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:600",
+        "sitio": "app/rutas/contexto.py:601",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37813,7 +40174,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:75",
+        "sitio": "app/rutas/contexto.py:76",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37828,7 +40189,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/contexto.py:326",
+        "sitio": "app/rutas/contexto.py:327",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -46662,6 +49023,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -46715,6 +49077,7 @@
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
+          "/api/impacto-flujo",
           "/api/level/breakout",
           "/api/liquidation-map",
           "/api/liquidations",
@@ -46770,7 +49133,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -50917,7 +53280,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 551,
+    "funciones_alcanzables": 580,
     "rutas": 106,
     "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
@@ -50926,7 +53289,7 @@
     "sin_declarar": 38,
     "sin_llamada": 14,
     "solo_mencion": 9,
-    "tablas_alcanzadas": 37,
+    "tablas_alcanzadas": 40,
     "tablas_catalogo": 76
   },
   "rutas": [
@@ -52525,11 +54888,11 @@
     {
       "camino": "/api/baselines",
       "campos": {
-        "fallback_min_ratio": "literal en app/rutas/contexto.py:253",
-        "metric": "literal en app/rutas/contexto.py:252",
-        "note": "literal en app/rutas/contexto.py:254",
-        "symbol": "literal en app/rutas/contexto.py:251",
-        "windows": "literal en app/rutas/contexto.py:258"
+        "fallback_min_ratio": "literal en app/rutas/contexto.py:254",
+        "metric": "literal en app/rutas/contexto.py:253",
+        "note": "literal en app/rutas/contexto.py:255",
+        "symbol": "literal en app/rutas/contexto.py:252",
+        "windows": "literal en app/rutas/contexto.py:259"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -52551,7 +54914,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:247",
+          "donde": "app/rutas/contexto.py:248",
           "propio": true
         }
       ],
@@ -52599,19 +54962,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 242,
+      "decorador_linea": 243,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['metric', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 259,
+      "fin": 260,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.metric_baselines",
       "impacto_del_handler": 1,
-      "linea": 243,
+      "linea": 244,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.load_baselines"
@@ -52783,19 +55146,19 @@
         "fichero": "declarada/api-carry-matriz.md",
         "secciones": []
       },
-      "decorador_linea": 95,
+      "decorador_linea": 96,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['dias']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 111,
+      "fin": 112,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.carry_matriz",
       "impacto_del_handler": 1,
-      "linea": 96,
+      "linea": 97,
       "llama_directo": [
         "app.carry.matriz_de_carry",
         "app.rutas.comun.rechaza_parametros_desconocidos"
@@ -52885,19 +55248,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 304,
+      "decorador_linea": 305,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 308,
+      "fin": 309,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.context_metadata_endpoint",
       "impacto_del_handler": 1,
-      "linea": 305,
+      "linea": 306,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.context_metadata"
@@ -52997,19 +55360,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 311,
+      "decorador_linea": 312,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 315,
+      "fin": 316,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.cross_asset_endpoint",
       "impacto_del_handler": 1,
-      "linea": 312,
+      "linea": 313,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cross_asset"
@@ -53358,19 +55721,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 339,
+      "decorador_linea": 340,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 344,
+      "fin": 345,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.cvd_matrix_endpoint",
       "impacto_del_handler": 1,
-      "linea": 340,
+      "linea": 341,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.cvd_matrix",
@@ -53999,7 +56362,7 @@
     {
       "camino": "/api/dashboard/state",
       "campos": {
-        "barriers": "literal en app/rutas/contexto.py:768",
+        "barriers": "literal en app/rutas/contexto.py:769",
         "barriers.active_zone": "literal en app/interpretation.py:1085",
         "barriers.available": "literal en app/interpretation.py:1082",
         "barriers.current_price": "literal en app/interpretation.py:1083",
@@ -54015,7 +56378,7 @@
         "barriers.symbol": "literal en app/scalp_logic.py:1446",
         "barriers.warning": "literal en app/interpretation.py:1141",
         "barriers.warnings": "literal en app/interpretation.py:1132",
-        "cvd_swing": "literal en app/rutas/contexto.py:767",
+        "cvd_swing": "literal en app/rutas/contexto.py:768",
         "cvd_swing.as_of": "literal en app/interpretation.py:727",
         "cvd_swing.available": "literal en app/interpretation.py:726",
         "cvd_swing.backtest": "literal en app/interpretation.py:745",
@@ -54031,7 +56394,7 @@
         "cvd_swing.strength": "literal en app/interpretation.py:730",
         "cvd_swing.thesis": "literal en app/interpretation.py:732",
         "cvd_swing.warning": "literal en app/interpretation.py:764",
-        "market_memory": "literal en app/rutas/contexto.py:769",
+        "market_memory": "literal en app/rutas/contexto.py:770",
         "market_memory.analog_summary": "literal en app/interpretation.py:511",
         "market_memory.analogs": "literal en app/interpretation.py:510",
         "market_memory.available": "literal en app/interpretation.py:494",
@@ -54045,7 +56408,7 @@
         "market_memory.source": "literal en app/interpretation.py:519",
         "market_memory.symbol": "literal en app/scalp_logic.py:1769",
         "market_memory.warning": "literal en app/interpretation.py:520",
-        "scalp": "literal en app/rutas/contexto.py:761",
+        "scalp": "literal en app/rutas/contexto.py:762",
         "scalp.absorption": "literal en app/scalp_logic.py:922",
         "scalp.absorption_context": "literal en app/scalp_logic.py:924",
         "scalp.absorption_delta_ratio": "literal en app/scalp_logic.py:923",
@@ -54105,7 +56468,7 @@
         "scalp.vwap_dist_pct": "literal en app/scalp_logic.py:921",
         "scalp.wall_down_pct": "literal en app/scalp_logic.py:885",
         "scalp.wall_up_pct": "literal en app/scalp_logic.py:884",
-        "scalp_persistence": "literal en app/rutas/contexto.py:763",
+        "scalp_persistence": "literal en app/rutas/contexto.py:764",
         "scalp_persistence.as_of": "literal en app/rutas/comun.py:510",
         "scalp_persistence.available": "literal en app/rutas/comun.py:501",
         "scalp_persistence.dias": "literal en app/rutas/comun.py:509",
@@ -54116,21 +56479,21 @@
         "scalp_persistence.minutos_muestra": "literal en app/rutas/comun.py:506",
         "scalp_persistence.p90_min": "literal en app/rutas/comun.py:503",
         "scalp_persistence.p90_no_accionable_min": "literal en app/rutas/comun.py:507",
-        "setup": "literal en app/rutas/contexto.py:766",
+        "setup": "literal en app/rutas/contexto.py:767",
         "setup.daily_flow_source": "literal en app/interpretation.py:203",
         "setup.daily_slope": "literal en app/interpretation.py:202",
         "setup.daily_streak": "literal en app/interpretation.py:201",
         "setup.primary": "literal en app/interpretation.py:204",
         "setup.setups": "literal en app/interpretation.py:205",
         "setup.warning": "literal en app/interpretation.py:206",
-        "signal_base_rate": "literal en app/rutas/contexto.py:765",
-        "signal_base_rate.as_of": "literal en app/rutas/contexto.py:637",
-        "signal_base_rate.dias_pedidos": "literal en app/rutas/contexto.py:633",
-        "signal_base_rate.horizonte_min": "literal en app/rutas/contexto.py:634",
-        "signal_base_rate.motivo": "asignado en app/rutas/contexto.py:752",
-        "signal_base_rate.ventana_pedida_desde": "literal en app/rutas/contexto.py:635",
-        "signal_base_rate.ventana_pedida_hasta": "literal en app/rutas/contexto.py:636",
-        "snapshot": "literal en app/rutas/contexto.py:760",
+        "signal_base_rate": "literal en app/rutas/contexto.py:766",
+        "signal_base_rate.as_of": "literal en app/rutas/contexto.py:638",
+        "signal_base_rate.dias_pedidos": "literal en app/rutas/contexto.py:634",
+        "signal_base_rate.horizonte_min": "literal en app/rutas/contexto.py:635",
+        "signal_base_rate.motivo": "asignado en app/rutas/contexto.py:753",
+        "signal_base_rate.ventana_pedida_desde": "literal en app/rutas/contexto.py:636",
+        "signal_base_rate.ventana_pedida_hasta": "literal en app/rutas/contexto.py:637",
+        "snapshot": "literal en app/rutas/contexto.py:761",
         "snapshot.btr_15m": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_1h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.btr_24h": "columna de metrics_snapshot (sql/schema.sql)",
@@ -54166,7 +56529,7 @@
         "snapshot.vol_24h": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_intensity": "columna de metrics_snapshot (sql/schema.sql)",
         "snapshot.whale_label": "columna de metrics_snapshot (sql/schema.sql)",
-        "symbol": "literal en app/rutas/contexto.py:759"
+        "symbol": "literal en app/rutas/contexto.py:760"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -54390,19 +56753,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 732,
+      "decorador_linea": 733,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 770,
+      "fin": 771,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.dashboard_state",
       "impacto_del_handler": 1,
-      "linea": 733,
+      "linea": 734,
       "llama_directo": [
         "app.ai_context.enmascara_para_leer",
         "app.interpretation.cvd_swing_read",
@@ -54469,7 +56832,7 @@
     {
       "camino": "/api/data-confidence",
       "campos": {
-        "rows": "literal en app/rutas/contexto.py:369",
+        "rows": "literal en app/rutas/contexto.py:370",
         "rows.collectors_stale": "asignado en app/ai_context.py:622",
         "rows.flow_8h_complete": "asignado en app/ai_context.py:599",
         "rows.quality_score": "asignado en app/ai_context.py:634",
@@ -54547,19 +56910,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 364,
+      "decorador_linea": 365,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 369,
+      "fin": 370,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.data_confidence",
       "impacto_del_handler": 1,
-      "linea": 365,
+      "linea": 366,
       "llama_directo": [
         "app.ai_context.data_confidence_row",
         "app.rutas.comun.validate_symbol"
@@ -54952,32 +57315,32 @@
     {
       "camino": "/api/desk/state",
       "campos": {
-        "as_of": "literal en app/rutas/contexto.py:213",
-        "components": "literal en app/rutas/contexto.py:217",
-        "components.data_quality": "literal en app/rutas/contexto.py:198",
-        "components.delta_matrix": "literal en app/rutas/contexto.py:194",
-        "components.hypothesis": "literal en app/rutas/contexto.py:196",
-        "components.profile": "literal en app/rutas/contexto.py:195",
-        "components.reference_levels": "literal en app/rutas/contexto.py:203",
-        "components.scalp": "literal en app/rutas/contexto.py:197",
-        "components.trend_matrix": "literal en app/rutas/contexto.py:193",
-        "direction": "literal en app/rutas/contexto.py:215",
-        "note": "literal en app/rutas/contexto.py:234",
-        "partial": "literal en app/rutas/contexto.py:228",
-        "partial.profile_coverage_pct": "literal en app/rutas/contexto.py:232",
-        "partial.profile_missing_data": "literal en app/rutas/contexto.py:230",
-        "partial.scalp_coverage_pct": "literal en app/rutas/contexto.py:231",
-        "partial.scalp_missing_components": "literal en app/rutas/contexto.py:229",
-        "profile": "literal en app/rutas/contexto.py:214",
-        "setup": "literal en app/rutas/contexto.py:216",
-        "source_timestamps": "literal en app/rutas/contexto.py:218",
-        "source_timestamps.basis_status": "literal en app/rutas/contexto.py:221",
-        "source_timestamps.book_lag_seconds": "literal en app/rutas/contexto.py:219",
-        "source_timestamps.book_status": "literal en app/rutas/contexto.py:220",
-        "source_timestamps.collectors": "literal en app/rutas/contexto.py:223",
-        "source_timestamps.liquidations_last_event_age_s": "literal en app/rutas/contexto.py:224",
-        "source_timestamps.liquidations_measured": "literal en app/rutas/contexto.py:222",
-        "symbol": "literal en app/rutas/contexto.py:212"
+        "as_of": "literal en app/rutas/contexto.py:214",
+        "components": "literal en app/rutas/contexto.py:218",
+        "components.data_quality": "literal en app/rutas/contexto.py:199",
+        "components.delta_matrix": "literal en app/rutas/contexto.py:195",
+        "components.hypothesis": "literal en app/rutas/contexto.py:197",
+        "components.profile": "literal en app/rutas/contexto.py:196",
+        "components.reference_levels": "literal en app/rutas/contexto.py:204",
+        "components.scalp": "literal en app/rutas/contexto.py:198",
+        "components.trend_matrix": "literal en app/rutas/contexto.py:194",
+        "direction": "literal en app/rutas/contexto.py:216",
+        "note": "literal en app/rutas/contexto.py:235",
+        "partial": "literal en app/rutas/contexto.py:229",
+        "partial.profile_coverage_pct": "literal en app/rutas/contexto.py:233",
+        "partial.profile_missing_data": "literal en app/rutas/contexto.py:231",
+        "partial.scalp_coverage_pct": "literal en app/rutas/contexto.py:232",
+        "partial.scalp_missing_components": "literal en app/rutas/contexto.py:230",
+        "profile": "literal en app/rutas/contexto.py:215",
+        "setup": "literal en app/rutas/contexto.py:217",
+        "source_timestamps": "literal en app/rutas/contexto.py:219",
+        "source_timestamps.basis_status": "literal en app/rutas/contexto.py:222",
+        "source_timestamps.book_lag_seconds": "literal en app/rutas/contexto.py:220",
+        "source_timestamps.book_status": "literal en app/rutas/contexto.py:221",
+        "source_timestamps.collectors": "literal en app/rutas/contexto.py:224",
+        "source_timestamps.liquidations_last_event_age_s": "literal en app/rutas/contexto.py:225",
+        "source_timestamps.liquidations_measured": "literal en app/rutas/contexto.py:223",
+        "symbol": "literal en app/rutas/contexto.py:213"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -55167,19 +57530,19 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:152",
+          "donde": "app/rutas/contexto.py:153",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:156",
+          "donde": "app/rutas/contexto.py:157",
           "propio": true
         },
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/contexto.py:160",
+          "donde": "app/rutas/contexto.py:161",
           "propio": true
         }
       ],
@@ -55230,19 +57593,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 130,
+      "decorador_linea": 131,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['direction', 'profile', 'setup', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 239,
+      "fin": 240,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.desk_state",
       "impacto_del_handler": 1,
-      "linea": 131,
+      "linea": 132,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.compute_scalp_summary",
@@ -56162,17 +58525,17 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 354,
+      "decorador_linea": 355,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 361,
+      "fin": 362,
       "forma": [],
       "handler": "app.rutas.contexto.external_macro_endpoint",
       "impacto_del_handler": 1,
-      "linea": 355,
+      "linea": 356,
       "llama_directo": [
         "app.external_macro.align_with_internal",
         "app.external_macro.external_macro_context",
@@ -56304,7 +58667,7 @@
         {
           "codigo": 422,
           "detalle": "interval debe ser 4hour o daily: son los que Coinalyze sirve con historia",
-          "donde": "app/rutas/contexto.py:278",
+          "donde": "app/rutas/contexto.py:279",
           "propio": true
         }
       ],
@@ -56336,19 +58699,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 262,
+      "decorador_linea": 263,
       "familia_ventana": {
         "candidata": 2,
         "por": "pide ['days', 'interval']: coverage de su propia serie"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 287,
+      "fin": 288,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.flow_spot_vs_perp",
       "impacto_del_handler": 1,
-      "linea": 263,
+      "linea": 264,
       "llama_directo": [
         "app.rutas.comun.declara_ventana",
         "app.rutas.comun.fin_servido",
@@ -56485,19 +58848,19 @@
         "fichero": "declarada/api-flujo-neto.md",
         "secciones": []
       },
-      "decorador_linea": 773,
+      "decorador_linea": 774,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['desde', 'rango', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 778,
+      "fin": 779,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.flujo_neto_ruta",
       "impacto_del_handler": 1,
-      "linea": 774,
+      "linea": 775,
       "llama_directo": [
         "app.rutas.comun._orderflow"
       ],
@@ -56631,19 +58994,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 290,
+      "decorador_linea": 291,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 294,
+      "fin": 295,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.funding_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 291,
+      "linea": 292,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.funding_context"
@@ -57435,21 +59798,84 @@
     {
       "camino": "/api/impacto-flujo",
       "campos": {
-        "as_of": "literal en app/rutas/comun.py:178"
+        "as_of": "literal en app/rutas/contexto.py:790"
       },
       "campos_pendientes": [
         "el objeto se expande con **respuesta, que no se resuelve en el arbol: sus campos no se pueden derivar"
       ],
       "cierre": [
         "app.config.activo_pedido",
-        "app.rutas.comun._orderflow",
+        "app.config.get_settings",
+        "app.data_gaps._aware_utc",
+        "app.data_gaps._validated_window",
+        "app.data_gaps.declared_gap_windows",
+        "app.impacto_flujo._aviso",
+        "app.impacto_flujo._calcula",
+        "app.impacto_flujo._centra",
+        "app.impacto_flujo._coeficiente",
+        "app.impacto_flujo._coma",
+        "app.impacto_flujo._compartida",
+        "app.impacto_flujo._en_memoria",
+        "app.impacto_flujo._foto",
+        "app.impacto_flujo._frase",
+        "app.impacto_flujo._intervalo",
+        "app.impacto_flujo._lectura",
+        "app.impacto_flujo._lectura_conjunta",
+        "app.impacto_flujo._lee",
+        "app.impacto_flujo._previas",
+        "app.impacto_flujo._r",
+        "app.impacto_flujo.absorcion",
+        "app.impacto_flujo.ajusta",
+        "app.impacto_flujo.basta",
+        "app.impacto_flujo.bloques_validos",
+        "app.impacto_flujo.comparacion",
+        "app.impacto_flujo.correlacion",
+        "app.impacto_flujo.error_robusto",
+        "app.impacto_flujo.impacto",
+        "app.impacto_flujo.lambdas",
+        "app.impacto_flujo.pendientes_por_dia",
+        "app.impacto_flujo.pesa_mucho",
+        "app.impacto_flujo.retardos",
+        "app.orderflow_lectura._instantanea",
+        "app.orderflow_lectura.activo_de",
+        "app.orderflow_lectura.iso",
         "app.rutas.comun._utc_iso",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
-        "app.config.activo_pedido",
-        "app.rutas.comun._utc_iso",
-        "app.rutas.comun.rechaza_parametros_desconocidos"
+        "app.config.get_settings",
+        "app.data_gaps._aware_utc",
+        "app.data_gaps._validated_window",
+        "app.data_gaps.declared_gap_windows",
+        "app.impacto_flujo._aviso",
+        "app.impacto_flujo._calcula",
+        "app.impacto_flujo._centra",
+        "app.impacto_flujo._coeficiente",
+        "app.impacto_flujo._coma",
+        "app.impacto_flujo._compartida",
+        "app.impacto_flujo._en_memoria",
+        "app.impacto_flujo._foto",
+        "app.impacto_flujo._frase",
+        "app.impacto_flujo._intervalo",
+        "app.impacto_flujo._lectura",
+        "app.impacto_flujo._lectura_conjunta",
+        "app.impacto_flujo._lee",
+        "app.impacto_flujo._previas",
+        "app.impacto_flujo._r",
+        "app.impacto_flujo.absorcion",
+        "app.impacto_flujo.ajusta",
+        "app.impacto_flujo.basta",
+        "app.impacto_flujo.bloques_validos",
+        "app.impacto_flujo.comparacion",
+        "app.impacto_flujo.correlacion",
+        "app.impacto_flujo.error_robusto",
+        "app.impacto_flujo.lambdas",
+        "app.impacto_flujo.pendientes_por_dia",
+        "app.impacto_flujo.pesa_mucho",
+        "app.impacto_flujo.retardos",
+        "app.orderflow_lectura._instantanea",
+        "app.orderflow_lectura.activo_de",
+        "app.orderflow_lectura.iso"
       ],
       "claves_temporales": [
         "as_of"
@@ -57464,8 +59890,8 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/rutas/comun.py:177",
-          "propio": false
+          "donde": "app/rutas/contexto.py:789",
+          "propio": true
         }
       ],
       "consumidores": {
@@ -57495,23 +59921,30 @@
         "fichero": "declarada/api-impacto-flujo.md",
         "secciones": []
       },
-      "decorador_linea": 781,
+      "decorador_linea": 782,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 784,
+      "fin": 790,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.impacto_flujo_ruta",
       "impacto_del_handler": 1,
-      "linea": 782,
+      "linea": 783,
       "llama_directo": [
-        "app.rutas.comun._orderflow"
+        "app.config.activo_pedido",
+        "app.impacto_flujo.impacto",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
-      "llama_fuera": [],
+      "llama_fuera": [
+        "HTTPException",
+        "datetime.now",
+        "str"
+      ],
       "metodos": [
         "GET"
       ],
@@ -57533,7 +59966,12 @@
       ],
       "tablas_dudosas": [],
       "tablas_escribe": [],
-      "tablas_lee": [],
+      "tablas_lee": [
+        "ohlcv",
+        "orderflow_cobertura",
+        "orderflow_minuto",
+        "orderflow_minuto_hecha"
+      ],
       "tipo_retorno": "dict[str, Any]"
     },
     {
@@ -58733,19 +61171,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 297,
+      "decorador_linea": 298,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 301,
+      "fin": 302,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.liquidation_map_endpoint",
       "impacto_del_handler": 1,
-      "linea": 298,
+      "linea": 299,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.liquidation_map"
@@ -59079,19 +61517,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 347,
+      "decorador_linea": 348,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 351,
+      "fin": 352,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.macro_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 348,
+      "linea": 349,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.macro_context"
@@ -59199,19 +61637,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 114,
+      "decorador_linea": 115,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 119,
+      "fin": 120,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.market_impact_endpoint",
       "impacto_del_handler": 1,
-      "linea": 115,
+      "linea": 116,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.market_impact"
@@ -60496,19 +62934,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 318,
+      "decorador_linea": 319,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 322,
+      "fin": 323,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.oi_context_endpoint",
       "impacto_del_handler": 1,
-      "linea": 319,
+      "linea": 320,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.oi_context"
@@ -62927,19 +65365,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 332,
+      "decorador_linea": 333,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 336,
+      "fin": 337,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.passive_flow_endpoint",
       "impacto_del_handler": 1,
-      "linea": 333,
+      "linea": 334,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.passive_flow"
@@ -63192,19 +65630,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 122,
+      "decorador_linea": 123,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 127,
+      "fin": 128,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.positioning",
       "impacto_del_handler": 1,
-      "linea": 123,
+      "linea": 124,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.positioning_context"
@@ -67346,7 +69784,7 @@
         {
           "codigo": 404,
           "detalle": "No data",
-          "donde": "app/rutas/contexto.py:81",
+          "donde": "app/rutas/contexto.py:82",
           "propio": true
         }
       ],
@@ -67383,13 +69821,13 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 74,
+      "decorador_linea": 75,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 92,
+      "fin": 93,
       "forma": [
         "lista",
         "lista de objetos",
@@ -67397,7 +69835,7 @@
       ],
       "handler": "app.rutas.contexto.snapshot",
       "impacto_del_handler": 1,
-      "linea": 75,
+      "linea": 76,
       "llama_directo": [
         "app.rutas.comun.latest_snapshot",
         "app.rutas.comun.records",
@@ -68637,19 +71075,19 @@
           "SUPERFICIE"
         ]
       },
-      "decorador_linea": 325,
+      "decorador_linea": 326,
       "familia_ventana": {
         "candidata": 1,
         "por": "solo pide symbol (o nada): estado ambiente"
       },
       "fichero": "app/rutas/contexto.py",
-      "fin": 329,
+      "fin": 330,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.contexto.volatility_endpoint",
       "impacto_del_handler": 1,
-      "linea": 326,
+      "linea": 327,
       "llama_directo": [
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic.volatility_context"
@@ -71721,7 +74159,7 @@
         {
           "funcion": "app.rutas.contexto.snapshot",
           "origen": "literal",
-          "sitio": "app/rutas/contexto.py:85"
+          "sitio": "app/rutas/contexto.py:86"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -71908,7 +74346,7 @@
         {
           "funcion": "app.impacto_flujo._lee",
           "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:50"
+          "sitio": "app/impacto_flujo.py:55"
         },
         {
           "funcion": "app.orderflow._falta_para_juzgar",
@@ -72171,6 +74609,7 @@
         "/api/external-macro",
         "/api/flow/spot-vs-perp",
         "/api/hypothesis",
+        "/api/impacto-flujo",
         "/api/level/breakout",
         "/api/liquidation-map",
         "/api/market-impact",
@@ -72452,6 +74891,186 @@
         "/api/scalp/summary",
         "/api/stream",
         "/metrics"
+      ]
+    },
+    "orderflow_cobertura": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.orderflow.repone_minuto",
+          "origen": "constante REPONE_COBERTURA_SQL",
+          "sitio": "app/orderflow.py:1003",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1040",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1047",
+          "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1110",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1470",
+          "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.escribe_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:899",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.orderflow.vuelca",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:970",
+          "verbo": "UPDATE"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:55"
+        },
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1047"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1121"
+        },
+        {
+          "funcion": "app.orderflow.hereda_minuto",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1143"
+        },
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1470"
+        },
+        {
+          "funcion": "app.orderflow._dias_tamano",
+          "origen": "constante PENDIENTES_TAMANO_SQL",
+          "sitio": "app/orderflow.py:298"
+        },
+        {
+          "funcion": "app.orderflow._tamano_dia",
+          "origen": "constante JUICIO_TAMANO_SQL",
+          "sitio": "app/orderflow.py:340"
+        },
+        {
+          "funcion": "app.orderflow_lectura.cobertura",
+          "origen": "literal",
+          "sitio": "app/orderflow_lectura.py:531"
+        }
+      ],
+      "leida_por": [
+        "/api/impacto-flujo"
+      ]
+    },
+    "orderflow_minuto": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.orderflow.suma_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1535",
+          "verbo": "DELETE"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:55"
+        },
+        {
+          "funcion": "app.orderflow.suma_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1535"
+        },
+        {
+          "funcion": "app.orderflow._tamano_dia",
+          "origen": "constante JUICIO_TAMANO_SQL",
+          "sitio": "app/orderflow.py:340"
+        }
+      ],
+      "leida_por": [
+        "/api/impacto-flujo"
+      ]
+    },
+    "orderflow_minuto_hecha": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1479",
+          "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.suma_minutos",
+          "origen": "constante MARCA_MINUTO_SQL",
+          "sitio": "app/orderflow.py:199",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "constante TRAMOS_SQL",
+          "sitio": "app/flujo_neto.py:20"
+        },
+        {
+          "funcion": "app.flujo_neto.neto",
+          "origen": "literal",
+          "sitio": "app/flujo_neto.py:96"
+        },
+        {
+          "funcion": "app.impacto_flujo._calcula",
+          "origen": "constante FIN_SQL",
+          "sitio": "app/impacto_flujo.py:48"
+        },
+        {
+          "funcion": "app.impacto_flujo._lee",
+          "origen": "constante BLOQUES_SQL",
+          "sitio": "app/impacto_flujo.py:55"
+        },
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1479"
+        },
+        {
+          "funcion": "app.orderflow._falta_para_juzgar",
+          "origen": "constante FALTA_TAMANO_SQL",
+          "sitio": "app/orderflow.py:327"
+        }
+      ],
+      "leida_por": [
+        "/api/impacto-flujo"
       ]
     },
     "orderflow_paso": {
@@ -72781,7 +75400,7 @@
         {
           "funcion": "app.rutas.contexto.signal_base_rate",
           "origen": "constante SUPERVIVENCIA_SQL",
-          "sitio": "app/rutas/contexto.py:550"
+          "sitio": "app/rutas/contexto.py:551"
         },
         {
           "funcion": "app.rutas.senales.signals_ledger",
@@ -74074,94 +76693,6 @@
         }
       ]
     },
-    "orderflow_cobertura": {
-      "escritores": [
-        {
-          "funcion": "app.orderflow.repone_minuto",
-          "origen": "constante REPONE_COBERTURA_SQL",
-          "sitio": "app/orderflow.py:1003",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1040",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1047",
-          "verbo": "DELETE"
-        },
-        {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1110",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1470",
-          "verbo": "DELETE"
-        },
-        {
-          "funcion": "app.orderflow.escribe_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:899",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.orderflow.vuelca",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:970",
-          "verbo": "UPDATE"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.impacto_flujo._lee",
-          "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:50"
-        },
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1047"
-        },
-        {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1121"
-        },
-        {
-          "funcion": "app.orderflow.hereda_minuto",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1143"
-        },
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1470"
-        },
-        {
-          "funcion": "app.orderflow._dias_tamano",
-          "origen": "constante PENDIENTES_TAMANO_SQL",
-          "sitio": "app/orderflow.py:298"
-        },
-        {
-          "funcion": "app.orderflow._tamano_dia",
-          "origen": "constante JUICIO_TAMANO_SQL",
-          "sitio": "app/orderflow.py:340"
-        },
-        {
-          "funcion": "app.orderflow_lectura.cobertura",
-          "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:531"
-        }
-      ]
-    },
     "orderflow_grande": {
       "escritores": [
         {
@@ -74241,86 +76772,6 @@
           "funcion": "app.orderflow_lectura._paso_resuelto",
           "origen": "constante HECHAS_SQL",
           "sitio": "app/orderflow_lectura.py:194"
-        }
-      ]
-    },
-    "orderflow_minuto": {
-      "escritores": [
-        {
-          "funcion": "app.orderflow.suma_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1535",
-          "verbo": "DELETE"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.flujo_neto.neto",
-          "origen": "constante TRAMOS_SQL",
-          "sitio": "app/flujo_neto.py:20"
-        },
-        {
-          "funcion": "app.impacto_flujo._lee",
-          "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:50"
-        },
-        {
-          "funcion": "app.orderflow.suma_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1535"
-        },
-        {
-          "funcion": "app.orderflow._tamano_dia",
-          "origen": "constante JUICIO_TAMANO_SQL",
-          "sitio": "app/orderflow.py:340"
-        }
-      ]
-    },
-    "orderflow_minuto_hecha": {
-      "escritores": [
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1479",
-          "verbo": "DELETE"
-        },
-        {
-          "funcion": "app.orderflow.suma_minutos",
-          "origen": "constante MARCA_MINUTO_SQL",
-          "sitio": "app/orderflow.py:199",
-          "verbo": "INSERT"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.flujo_neto.neto",
-          "origen": "constante TRAMOS_SQL",
-          "sitio": "app/flujo_neto.py:20"
-        },
-        {
-          "funcion": "app.flujo_neto.neto",
-          "origen": "literal",
-          "sitio": "app/flujo_neto.py:96"
-        },
-        {
-          "funcion": "app.impacto_flujo.impacto",
-          "origen": "constante FIN_SQL",
-          "sitio": "app/impacto_flujo.py:43"
-        },
-        {
-          "funcion": "app.impacto_flujo._lee",
-          "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:50"
-        },
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1479"
-        },
-        {
-          "funcion": "app.orderflow._falta_para_juzgar",
-          "origen": "constante FALTA_TAMANO_SQL",
-          "sitio": "app/orderflow.py:327"
         }
       ]
     },

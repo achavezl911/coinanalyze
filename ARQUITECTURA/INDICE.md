@@ -35,7 +35,7 @@
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
 | `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 13 | 96 | [ficha](rutas/api-hypothesis.md) |
-| `/api/impacto-flujo` | GET | 1 | 0 | 4 | [ficha](rutas/api-impacto-flujo.md) |
+| `/api/impacto-flujo` | GET | 1 | 4 | 37 | [ficha](rutas/api-impacto-flujo.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 17 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |
 | `/api/libro/fotos` | GET | 1 | 0 | 8 | [ficha](rutas/api-libro-fotos.md) |
@@ -154,11 +154,14 @@
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 42 | 0 |
+| `ohlcv` | 43 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |
 | `orderbook_snapshot` | 15 | 0 |
+| `orderflow_cobertura` | 1 | 0 |
+| `orderflow_minuto` | 1 | 0 |
+| `orderflow_minuto_hecha` | 1 | 0 |
 | `orderflow_paso` | 1 | 0 |
 | `pipeline_heartbeat` | 14 | 1 |
 | `predicted_funding_rate` | 3 | 0 |

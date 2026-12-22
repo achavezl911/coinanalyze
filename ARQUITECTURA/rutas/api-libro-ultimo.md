@@ -136,8 +136,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
+| `app.orderflow_lectura.activo_de` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.libro_lectura.venues_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-libro_lectura.md) |
-| `app.orderflow_lectura.activo_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.libro_lectura._escalera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.mensaje` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.parametros` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |

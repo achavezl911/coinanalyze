@@ -38,11 +38,14 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
+| [`orderflow_cobertura`](#orderflow-cobertura) | 7 | 1 | 0 |
+| [`orderflow_minuto`](#orderflow-minuto) | 1 | 1 | 0 |
+| [`orderflow_minuto_hecha`](#orderflow-minuto-hecha) | 2 | 1 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
 | [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
@@ -650,7 +653,7 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -666,6 +669,7 @@ La escriben:
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](rutas/api-flow-spot-vs-perp.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
+- [`/api/impacto-flujo`](rutas/api-impacto-flujo.md)
 - [`/api/level/breakout`](rutas/api-level-breakout.md)
 - [`/api/liquidation-map`](rutas/api-liquidation-map.md)
 - [`/api/market-impact`](rutas/api-market-impact.md)
@@ -781,6 +785,49 @@ La escriben:
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)
 - [`/metrics`](rutas/metrics.md)
+
+### orderflow_cobertura
+
+`sql/schema.sql:3341`, 10 columnas.
+
+La escriben:
+
+- `app.orderflow.repone_minuto` — **INSERT** en `app/orderflow.py:1003`
+- `app.orderflow.deshace_minutos` — **UPDATE** en `app/orderflow.py:1040`
+- `app.orderflow.deshace_minutos` — **DELETE** en `app/orderflow.py:1047`
+- `app.orderflow.declara_parada_anterior` — **UPDATE** en `app/orderflow.py:1110`
+- `app.orderflow._poda_vuelta` — **DELETE** en `app/orderflow.py:1470`
+- `app.orderflow.escribe_minutos` — **INSERT** en `app/orderflow.py:899`
+- `app.orderflow.vuelca` — **UPDATE** en `app/orderflow.py:970`
+
+**Si cambia el contenido o el esquema de `orderflow_cobertura`, estas 1 rutas lo notan:**
+
+- [`/api/impacto-flujo`](rutas/api-impacto-flujo.md)
+
+### orderflow_minuto
+
+`sql/schema.sql:3397`, 14 columnas.
+
+La escriben:
+
+- `app.orderflow.suma_minutos` — **DELETE** en `app/orderflow.py:1535`
+
+**Si cambia el contenido o el esquema de `orderflow_minuto`, estas 1 rutas lo notan:**
+
+- [`/api/impacto-flujo`](rutas/api-impacto-flujo.md)
+
+### orderflow_minuto_hecha
+
+`sql/schema.sql:3417`, 4 columnas.
+
+La escriben:
+
+- `app.orderflow._poda_vuelta` — **DELETE** en `app/orderflow.py:1479`
+- `app.orderflow.suma_minutos` — **INSERT** en `app/orderflow.py:199`
+
+**Si cambia el contenido o el esquema de `orderflow_minuto_hecha`, estas 1 rutas lo notan:**
+
+- [`/api/impacto-flujo`](rutas/api-impacto-flujo.md)
 
 ### orderflow_paso
 
@@ -1002,11 +1049,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:832`, `app/daily_agg.py:832`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1032`, `app/orderflow.py:1037`, `app/orderflow.py:889`, `app/orderflow.py:892`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:140`, `app/orderflow.py:1512`
-- `orderflow_cobertura` — la escriben 7: `app/orderflow.py:1003`, `app/orderflow.py:1040`, `app/orderflow.py:1047`, `app/orderflow.py:1110`
 - `orderflow_grande` — la escriben 3: `app/orderflow.py:1051`, `app/orderflow.py:1467`, `app/orderflow.py:989`
 - `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:147`, `app/orderflow.py:1475`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1535`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1479`, `app/orderflow.py:199`
 - `orderflow_orden` — la escriben 1: `app/orderflow.py:1575`
 - `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1483`, `app/orderflow.py:273`
 - `orderflow_tamano` — la escriben 2: `app/orderflow.py:1655`, `app/orderflow.py:376`

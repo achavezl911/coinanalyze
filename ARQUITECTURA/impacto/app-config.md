@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`get_settings`](#get-settings) | 452 | 3 | **0** | 53 ↑ | **3** |
+| [`get_settings`](#get-settings) | 452 | 4 | **0** | 54 ↑ | **4** |
 | [`activo_pedido`](#activo-pedido) | 154 | 25 | **0** | 0 | **25** |
 | [`realtime_leg_fresh`](#realtime-leg-fresh) | 206 | 10 | **0** | 11 ↑ | **10** |
 
@@ -16,24 +16,25 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/config.py:452` · clave completa `app.config.get_settings`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 53** (mas ancha)
+**Radio exacto: 4 rutas** de 106 · **cota superior: 54** (mas ancha)
 
-### Por llamada — 3 rutas
+### Por llamada — 4 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 53 rutas · **cota superior**
+### Por tabla · k<=2 — 54 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (53 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -79,6 +80,7 @@ Y esas tablas las leen:
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/impacto-flujo`](../rutas/api-impacto-flujo.md)
 - [`/api/level/breakout`](../rutas/api-level-breakout.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/liquidations`](../rutas/api-liquidations.md)

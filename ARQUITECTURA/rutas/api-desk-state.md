@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `desk_state` · `app/rutas/contexto.py:131` (cuerpo hasta la 239) · decorador en la linea 130.
+Handler `desk_state` · `app/rutas/contexto.py:132` (cuerpo hasta la 240) · decorador en la linea 131.
 
 ## Parametros de entrada
 
@@ -22,32 +22,32 @@ Handler `desk_state` · `app/rutas/contexto.py:131` (cuerpo hasta la 239) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/contexto.py:213 |
-| `components` | literal en app/rutas/contexto.py:217 |
-| `components.data_quality` | literal en app/rutas/contexto.py:198 |
-| `components.delta_matrix` | literal en app/rutas/contexto.py:194 |
-| `components.hypothesis` | literal en app/rutas/contexto.py:196 |
-| `components.profile` | literal en app/rutas/contexto.py:195 |
-| `components.reference_levels` | literal en app/rutas/contexto.py:203 |
-| `components.scalp` | literal en app/rutas/contexto.py:197 |
-| `components.trend_matrix` | literal en app/rutas/contexto.py:193 |
-| `direction` | literal en app/rutas/contexto.py:215 |
-| `note` | literal en app/rutas/contexto.py:234 |
-| `partial` | literal en app/rutas/contexto.py:228 |
-| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:232 |
-| `partial.profile_missing_data` | literal en app/rutas/contexto.py:230 |
-| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:231 |
-| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:229 |
-| `profile` | literal en app/rutas/contexto.py:214 |
-| `setup` | literal en app/rutas/contexto.py:216 |
-| `source_timestamps` | literal en app/rutas/contexto.py:218 |
-| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:221 |
-| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:219 |
-| `source_timestamps.book_status` | literal en app/rutas/contexto.py:220 |
-| `source_timestamps.collectors` | literal en app/rutas/contexto.py:223 |
-| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:224 |
-| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:222 |
-| `symbol` | literal en app/rutas/contexto.py:212 |
+| `as_of` | literal en app/rutas/contexto.py:214 |
+| `components` | literal en app/rutas/contexto.py:218 |
+| `components.data_quality` | literal en app/rutas/contexto.py:199 |
+| `components.delta_matrix` | literal en app/rutas/contexto.py:195 |
+| `components.hypothesis` | literal en app/rutas/contexto.py:197 |
+| `components.profile` | literal en app/rutas/contexto.py:196 |
+| `components.reference_levels` | literal en app/rutas/contexto.py:204 |
+| `components.scalp` | literal en app/rutas/contexto.py:198 |
+| `components.trend_matrix` | literal en app/rutas/contexto.py:194 |
+| `direction` | literal en app/rutas/contexto.py:216 |
+| `note` | literal en app/rutas/contexto.py:235 |
+| `partial` | literal en app/rutas/contexto.py:229 |
+| `partial.profile_coverage_pct` | literal en app/rutas/contexto.py:233 |
+| `partial.profile_missing_data` | literal en app/rutas/contexto.py:231 |
+| `partial.scalp_coverage_pct` | literal en app/rutas/contexto.py:232 |
+| `partial.scalp_missing_components` | literal en app/rutas/contexto.py:230 |
+| `profile` | literal en app/rutas/contexto.py:215 |
+| `setup` | literal en app/rutas/contexto.py:217 |
+| `source_timestamps` | literal en app/rutas/contexto.py:219 |
+| `source_timestamps.basis_status` | literal en app/rutas/contexto.py:222 |
+| `source_timestamps.book_lag_seconds` | literal en app/rutas/contexto.py:220 |
+| `source_timestamps.book_status` | literal en app/rutas/contexto.py:221 |
+| `source_timestamps.collectors` | literal en app/rutas/contexto.py:224 |
+| `source_timestamps.liquidations_last_event_age_s` | literal en app/rutas/contexto.py:225 |
+| `source_timestamps.liquidations_measured` | literal en app/rutas/contexto.py:223 |
+| `symbol` | literal en app/rutas/contexto.py:213 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -264,9 +264,9 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/contexto.py:152` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:156` | el propio handler |
-| 422 | — | `app/rutas/contexto.py:160` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:153` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:157` | el propio handler |
+| 422 | — | `app/rutas/contexto.py:161` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
