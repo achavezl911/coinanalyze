@@ -1,0 +1,492 @@
+"""L24 (Z5-05, Z5-06, Z5-29): enlace, unidades, .prev y deployment.json cuentan lo mismo pase lo que pase en un despliegue.
+
+deploy/140/deploy-coinalyze corrido ENTERO sobre el banco R1 (systemctl, psql y curl dobles). Tres releases, A -> B -> C,
+con juegos de unidades distintos; cp, mv, ln, rm, cmp, mkdir, chmod, systemctl y psql pasan por un inyector que apunta
+cada llamada DEL ENVOLTORIO y hace que la n-esima falle, o que un kill -9 caiga justo antes o justo despues de ella.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from test_deploy_reinicio import SERVICIOS, _arbol, _banco_r1, _efectos
+from test_deploy_wrapper import VIEJO, _current, _log, _resultado, _tar, _x
+
+A, B, C = VIEJO, "c" * 40, "d" * 40
+OF, LI, QU, EX = (f"coinalyze-{x}.service" for x in ("orderflow", "libro", "quitada", "extra"))
+NT, DI = "coinalyze-nueva.timer", "nginx.service.d/10-restart.conf"
+# Lo que dice el manifiesto de cada release. B estrena extra; C estrena un timer y un drop-in y ya no nombra «quitada».
+MANIF = {
+    A: {OF: "orderflow de A\n", LI: "libro de A\n", QU: "quitada\n"},
+    B: {OF: "orderflow de B\n", LI: "libro de B\n", QU: "quitada\n", EX: "extra de B\n"},
+    C: {OF: "orderflow de C\n", LI: "libro de B\n", EX: "extra de B\n", NT: "timer de C\n", DI: "drop-in de C\n"},
+}
+# Lo instalado con cada release activo: lo que un manifiesto deja de nombrar se queda como estaba.
+PUESTO = {A: MANIF[A], B: MANIF[B], C: {QU: "quitada\n", **MANIF[C]}}
+NOMBRES = sorted({d for m in MANIF.values() for d in m})
+INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql")
+
+INYECTOR = """#!/usr/bin/env bash
+real=REAL
+if [ -f "$SB/inyecta" ] && [ -z "${INY_NO:-}" ] && grep -qa deploy-coinalyze "/proc/$PPID/cmdline"; then
+  export INY_NO=1
+  read -r modo k patron < "$SB/inyecta"
+  # Por numero se cuenta desde que se abre la transicion: antes no hay nada que deshacer. Por patron, desde el principio.
+  case "$*" in *transicion-en-curso.txt.nuevo*) : > "$SB/cuenta" ;; esac
+  if [ -f "$SB/cuenta" ] || [ "$k" = casa ]; then
+    linea="NOMBRE $*"; echo "${linea//$'\n'/ }" >> "$SB/pasos.log"
+    n=$(wc -l < "$SB/pasos.log")
+    if [ "$n" = "$k" ] || { [ "$k" = casa ] && [[ "NOMBRE $*" == $patron ]]; }; then
+      case "$modo" in
+        falla) echo "NOMBRE: fallo inyectado" >&2; [ NOMBRE != cmp ] || exit 2; exit 1 ;;
+        nada) exit 0 ;;
+        parte) head -c 3 "${@: -2:1}" > "${@: -1}"; echo "cp: No queda espacio en el dispositivo" >&2; exit 1 ;;
+        trunca) head -c 3 "${@: -2:1}" > "${@: -1}"; exit 0 ;;
+        antes) kill -9 0 ;;
+        despues) "$real" "$@"; kill -9 0 ;;
+      esac
+    fi
+  fi
+fi
+exec "$real" "$@"
+"""
+
+
+def _banco_abc(tmp_path: Path, *, smoke_max: int = 30) -> dict:
+    b = _banco_r1(tmp_path, {}, smoke_max=smoke_max)
+    sb = b["sb"]
+    for dst, texto in PUESTO[A].items():
+        (sb / "units" / dst).write_text(texto, encoding="utf-8")
+    for nombre in INYECTADAS:
+        real = shutil.which(nombre)
+        if (sb / "bin" / nombre).exists():
+            real = sb / "bin" / f"doble-{nombre}"
+            (sb / "bin" / nombre).rename(real)
+        _x(sb / "bin" / nombre, INYECTOR.replace("REAL", str(real), 1).replace("NOMBRE", nombre))
+    return b
+
+
+def _orden(b: dict, *args: str, **env: str) -> subprocess.CompletedProcess:
+    for f in ("inyecta", "cuenta", "pasos.log"):
+        (b["sb"] / f).unlink(missing_ok=True)
+    if "inyecta" in env:
+        (b["sb"] / "inyecta").write_text(env.pop("inyecta") + "\n", encoding="utf-8")
+    return subprocess.run(["bash", str(b["wrapper"]), *args], env={**b["env"], **env}, text=True, capture_output=True,
+                          timeout=120, check=False, start_new_session=True)
+
+
+def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", **env: str):
+    fuente = b["sb"] / "fuente"
+    shutil.rmtree(fuente)
+    _arbol(fuente, {"app/api.py": f"# {sha}\n", **({"sql/schema.sql": f"SELECT '{sha}';\n"} if completo else {})})
+    lineas = []
+    for i, (dst, texto) in enumerate(MANIF[sha].items()):
+        (fuente / "deploy/140").mkdir(parents=True, exist_ok=True)
+        (fuente / f"deploy/140/u{i}").write_text(texto, encoding="utf-8")
+        lineas.append(f"deploy/140/u{i} {dst}\n")
+    (fuente / "deploy/140/unidades.txt").write_text("".join(lineas) + repetida, encoding="utf-8")
+    _tar(fuente, b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
+    return _orden(b, "deploy", sha, GH_MAIN=sha, NUEVO_SHA=sha, **env)
+
+
+def _con_b(tmp_path: Path, **kw) -> dict:
+    """A -> B confirmado: el punto de partida de casi todo."""
+    b = _banco_abc(tmp_path, **kw)
+    r = _despliega(b, B)
+    assert r.returncode == 0, r.stderr[-3000:]
+    _coherente(b, B, A)
+    return b
+
+
+def _instaladas(b: dict, sufijo: str = "") -> dict[str, str]:
+    u = b["sb"] / "units"
+    return {d: (u / (d + sufijo)).read_text(encoding="utf-8") for d in NOMBRES if (u / (d + sufijo)).exists()}
+
+
+def _estado(b: dict) -> dict:
+    return json.loads((b["sb"] / "deployment.json").read_text(encoding="utf-8"))
+
+
+def _coherente(b: dict, activo: str, anterior: str, *, fuera: tuple[str, ...] = (), cerrada: bool = True) -> None:
+    """Enlace, unidades, .prev y deployment.json dicen «activo, y antes, anterior»; no queda nada a medias, y ningun
+    proceso corre de un release de `fuera`."""
+    sb = b["sb"]
+    log = _log(b, "log/deploy.log")[-2500:]
+    assert _current(b) == activo, log
+    assert _instaladas(b) == PUESTO[activo], log
+    cambian = {d: t for d, t in PUESTO[anterior].items() if PUESTO[activo].get(d) != t}
+    assert _instaladas(b, ".prev") == cambian, log
+    assert (_estado(b)["commit"], _estado(b)["previous_commit"]) == (activo, anterior), log
+    restos = [p.name for p in sb.iterdir() if re.search(r"en-curso|\.nuevo$", p.name)]
+    restos += [str(p) for p in (sb / "units").rglob("*") if re.search(r"\.(new|prev-confirmada|swap)$", p.name)]
+    restos += [p.name for p in (sb / "opt").iterdir() if p.name == "current.new"]
+    assert restos == [] or not cerrada, log
+    corren = {u: Path(os.readlink(sb / "proc" / (sb / f"pid-{u}").read_text().strip() / "cwd")).name
+              for u in SERVICIOS if (sb / f"pid-{u}").read_text().strip() != "0"}
+    assert set(corren) == set(SERVICIOS) and corren["coinalyze-api"] == activo, (corren, log)
+    assert not set(corren.values()) & set(fuera), (corren, log)
+
+
+def _vuelve(b: dict, a: str) -> None:
+    r = _orden(b, "rollback")
+    assert r.returncode == 0 and f"ROLLBACK_OK to {a}" in r.stdout, r.stderr[-3000:]
+
+
+def _pasos(b: dict) -> list[str]:
+    return _log(b, "pasos.log").splitlines()
+
+
+# --- cada paso, uno a uno -------------------------------------------------------------------------------------------
+TODOS = bool(os.environ.get("L24_TODOS"))  # todos los pasos (50 + 65), y el kill tambien antes de cada uno
+# Lo que el camino completo tiene de suyo, o en otro orden que el parcial (cambia el enlace ANTES que las unidades).
+DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|daemon-reload)|psql|mv -Tf|mv -f U.new U$|mv .* deployment.json$")
+
+
+def _clase(paso: str) -> str:
+    """El paso sin rutas, sha ni nombre de unidad: lo que se hace, no sobre cual."""
+    paso = re.sub(r"\S*/", "", re.sub(r"[bcd]{40}", "SHA", paso))
+    paso = re.sub(r"(coinalyze-\w+(\.service|\.timer)?|10-restart\.conf)(?=\.new|\.prev|\s|$)", "U", paso)
+    return re.sub(r"\bu\d\b", "uN", re.sub(r"(?<=json)\.\w{6}(?= |$)|\.\d+\.sql", "", paso))
+
+
+def _elige(pasos: list[str], completo: bool) -> list[int]:
+    """Los pasos a probar (n.º de llamada, desde 1): el ultimo de cada clase, con mas cosas ya cambiadas detras."""
+    if TODOS:
+        return list(range(1, len(pasos) + 1))
+    clases = {_clase(p): i for i, p in enumerate(pasos, 1)}
+    return sorted(i for c, i in clases.items() if not completo or DEL_COMPLETO.match(c))
+
+
+def _para_cada_paso(b: dict, copia: Path, completo: bool, parte: int):
+    """Ensaya C entero para enumerar los pasos y devuelve el banco como estaba antes de cada uno."""
+    shutil.copytree(b["sb"], copia, symlinks=True)
+
+    def repon():
+        shutil.rmtree(b["sb"])
+        shutil.copytree(copia, b["sb"], symlinks=True)
+
+    r = _despliega(b, C, completo=completo, inyecta="falla 0")
+    assert r.returncode == 0, r.stderr[-3000:]
+    _coherente(b, C, B)
+    pasos = _pasos(b)
+    texto = "\n".join(pasos)
+    for hito in ("transicion-en-curso", f"{OF}.prev-confirmada", f"{OF}.new", "daemon-reload", "mv -Tf", "deployment.json",
+                 "unidades-cambiadas.txt", *(("stop ", "psql", "systemctl start") if completo else ("systemctl restart",))):
+        assert hito in texto, (hito, texto)
+    for n in _elige(pasos, completo)[parte::PARTES[completo]]:
+        repon()
+        yield n, pasos[n - 1]
+
+
+PARTES = {False: 3, True: 3 if TODOS else 1}  # para repartirlos entre los obreros de xdist
+CASOS = [pytest.param(c, p, id=f"{'completo' if c else 'parcial'}-{p}") for c, n in PARTES.items() for p in range(n)]
+
+
+@pytest.mark.parametrize("completo,parte", CASOS)
+def test_c_falla_en_cada_paso_y_despues_un_rollback(tmp_path, completo, parte):
+    b = _con_b(tmp_path / "sb")
+    fallos = 0
+    for n, paso in _para_cada_paso(b, tmp_path / "copia", completo, parte):
+        r = _despliega(b, C, completo=completo, inyecta=f"falla {n}")
+        assert len(_pasos(b)) >= n, (n, paso, r.stderr[-1500:])
+        try:
+            if r.returncode == 0:  # el paso no decide (limpieza, poda, base), o cayo ya confirmado y lo cierra la siguiente
+                _coherente(b, C, B, cerrada="confirmada pero sin cerrar" not in r.stderr)
+                _vuelve(b, B)
+                _coherente(b, B, C)
+                continue
+            fallos += 1
+            _coherente(b, B, A, fuera=(C,))
+            assert _resultado(b)["resultado"] == "revertido"
+            _vuelve(b, A)
+            _coherente(b, A, B, fuera=(B, C))
+            if TODOS:
+                _vuelve(b, B)
+                _coherente(b, B, A, fuera=(C,))
+        except AssertionError as e:
+            raise AssertionError(f"paso {n}: {paso}\n{e}") from e
+    assert fallos >= 2
+
+
+@pytest.mark.parametrize("cuando", ["antes", "despues"] if TODOS else ["despues"])
+@pytest.mark.parametrize("completo,parte", CASOS)
+def test_kill_9_en_cada_paso_y_despues_otro_despliegue(tmp_path, completo, cuando, parte):
+    b = _con_b(tmp_path / "sb")
+    for n, paso in _para_cada_paso(b, tmp_path / "copia", completo, parte):
+        r = _despliega(b, C, completo=completo, inyecta=f"{cuando} {n}")
+        assert r.returncode == -9, (n, paso, r.returncode, r.stderr[-1500:])
+        ya = _current(b) == C and _estado(b)["commit"] == C  # murio despues de confirmar
+        r = _despliega(b, C, completo=completo)
+        try:
+            assert r.returncode == (17 if ya else 0), r.stderr[-3000:]
+            _coherente(b, C, B)
+            if TODOS:
+                _vuelve(b, B)
+                _coherente(b, B, C, fuera=(C,))
+        except AssertionError as e:
+            raise AssertionError(f"kill {cuando} del paso {n}: {paso}\n{e}") from e
+
+
+@pytest.mark.parametrize("patron,destino", [
+    (f"cp * *{OF}.prev", A), ("mv -Tf *", A), (f"mv *{OF}.new *", A), ("systemctl restart*", A), ("mv *deployment.json", B),
+])
+def test_kill_9_y_despues_un_rollback_va_adonde_dice_deployment_json(tmp_path, patron, destino):
+    b = _con_b(tmp_path)
+    assert _despliega(b, C, inyecta=f"despues casa {patron}").returncode == -9
+    assert _estado(b)["previous_commit"] == destino
+    _vuelve(b, destino)
+    _coherente(b, *((A, B) if destino == A else (B, C)), fuera=(C,))
+
+
+@pytest.mark.parametrize("patron", [f"cp * *{OF}.prev", f"mv *{OF}.new *", "mv -Tf *", "systemctl restart*", "rm *extra.service"])
+def test_kill_9_en_un_rollback_y_otro_rollback(tmp_path, patron):
+    b = _con_b(tmp_path)
+    assert _orden(b, "rollback", inyecta=f"despues casa {patron}").returncode == -9
+    assert _estado(b)["commit"] == B
+    r = _orden(b, "status")
+    assert f"transicion sin cerrar (la siguiente orden la cierra): de {B} a {A}" in r.stdout
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(B,))
+
+
+def test_kill_9_mientras_la_guarda_recupera(tmp_path):
+    """C no pasa el humo, la guarda empieza a volver y la matan a mitad de las unidades."""
+    b = _con_b(tmp_path, smoke_max=1)
+    r = _despliega(b, C, ESCENA="muerto", inyecta=f"despues casa mv -f *{OF}.prev *{OF}")
+    assert r.returncode == -9 and "restoring previous release" in r.stderr
+    r = _orden(b, "rollback")
+    assert r.returncode == 0, r.stderr[-3000:]
+    _coherente(b, A, B, fuera=(B, C))
+
+
+def test_dos_rollbacks_seguidos_van_y_vuelven(tmp_path):
+    b = _con_b(tmp_path)
+    assert _despliega(b, C).returncode == 0
+    for activo, anterior in ((B, C), (C, B), (B, C)):
+        _vuelve(b, activo)
+        _coherente(b, activo, anterior, fuera=(anterior,))
+
+
+# --- Z5-29: la copia previa -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("modo", ["parte", "trunca", "falla"])
+@pytest.mark.parametrize("unidad,sha", [(OF, C), (LI, B)], ids=["primera", "segunda"])
+def test_sin_copia_previa_no_se_cambia_nada_y_se_dice_por_que(tmp_path, unidad, sha, modo):
+    """Disco lleno al respaldar: cp deja medio fichero (con rc 1, o con rc 0 y lo caza cmp)."""
+    b = _con_b(tmp_path) if sha == C else _banco_abc(tmp_path)
+    antes, prev, efectos = _instaladas(b), _instaladas(b, ".prev"), _efectos(b)
+    r = _despliega(b, sha, inyecta=f"{modo} casa cp * *{unidad}.prev")
+    assert r.returncode == 18, r.stderr[-3000:]
+    assert (_instaladas(b), _instaladas(b, ".prev")) == (antes, prev)
+    assert _efectos(b) == efectos, "nada se reinicia: ningun proceso llego a cambiar"
+    res = _resultado(b)
+    assert res["resultado"] == "revertido"
+    assert res["motivo"] == f"unidades: no se pudo respaldar {unidad}: la instalada sigue como estaba"
+    if sha == C:
+        _coherente(b, B, A, fuera=(C,))
+
+
+def test_disco_lleno_tambien_para_el_registro_no_pierde_el_motivo(tmp_path):
+    b = _con_b(tmp_path)
+    _x(b["sb"] / "bin" / "tee", '#!/bin/sh\ncat\n[ ! -f "$SB/cuenta" ]\n')
+    r = _despliega(b, C, inyecta=f"parte casa cp * *{OF}.prev")
+    assert r.returncode == 18
+    assert _resultado(b)["motivo"].startswith(f"unidades: no se pudo respaldar {OF}")
+    _coherente(b, B, A, fuera=(C,))
+
+
+def test_una_unidad_que_no_existia_no_es_una_que_no_se_pudo_copiar(tmp_path):
+    b = _con_b(tmp_path)
+    r = _despliega(b, C)
+    assert r.returncode == 0, r.stderr[-2000:]
+    lista = (b["sb"] / "unidades-cambiadas.txt").read_text(encoding="utf-8").splitlines()
+    assert lista == [f"{OF} prev", f"{NT} nueva", f"{DI} nueva"]
+    # Si la copia de una que SI existia desaparece, el rollback no la toma por nueva ni la retira: se niega.
+    (b["sb"] / "units" / f"{OF}.prev").unlink()
+    efectos = _efectos(b)
+    r = _orden(b, "rollback")
+    assert r.returncode == 13 and "ROLLBACK_OK" not in r.stdout
+    assert f"falta {OF}.prev" in _resultado(b)["motivo"]
+    assert _instaladas(b) == PUESTO[C] and _current(b) == C and _estado(b)["commit"] == C and _efectos(b) == efectos
+
+
+def test_un_destino_repetido_en_el_manifiesto_se_niega_antes_de_tocar_nada(tmp_path):
+    b = _con_b(tmp_path)
+    r = _despliega(b, C, repetida=f"deploy/140/u1 {OF}\n")
+    assert r.returncode == 4 and f"repite {OF}" in r.stderr
+    _coherente(b, B, A)
+
+
+# --- Z5-05: el juego confirmado -------------------------------------------------------------------------------------
+@pytest.mark.parametrize("completo", [False, True], ids=["parcial", "completo"])
+@pytest.mark.parametrize("veces", [1, 2])
+def test_c_no_pasa_el_humo_y_el_rollback_manual_deja_las_unidades_de_a(tmp_path, completo, veces):
+    b = _con_b(tmp_path, smoke_max=1)
+    for _ in range(veces):  # repetido: el segundo fallo tampoco pisa el juego de A
+        r = _despliega(b, C, completo=completo, ESCENA="muerto")
+        assert r.returncode == 10, r.stderr[-2000:]
+        _coherente(b, B, A, fuera=(C,))
+    # La que estrenaba C: fuera de systemd, declarada y sin borrar.
+    assert f"disable {NT}" in _log(b, "systemctl.log").splitlines()
+    assert f"units: {NT} no existia antes -> deshabilitada" in _log(b, "log/deploy.log")
+    assert _instaladas(b, ".retirada") == {NT: MANIF[C][NT], DI: MANIF[C][DI]}
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(B, C))
+
+
+@pytest.mark.parametrize("habilitada", [True, False])
+def test_la_unidad_que_a_no_tenia_queda_deshabilitada_y_vuelve_como_estaba(tmp_path, habilitada):
+    b = _con_b(tmp_path)
+    env = {} if habilitada else {"DISABLED_UNIT": EX.removesuffix(".service")}
+    r = _orden(b, "rollback", **env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    _coherente(b, A, B)
+    assert f"disable {EX}" in _log(b, "systemctl.log").splitlines()
+    assert f"units: {EX} no existe en el release anterior -> deshabilitada" in r.stderr
+    assert f"queda en {EX}.prev" in r.stderr
+    # Un despliegue posterior que la trae otra vez la instala sin habilitarla, y lo dice; el segundo rollback, como estaba.
+    r = _orden(b, "rollback", **env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    _coherente(b, B, A)
+    assert (f"enable {EX}" in _log(b, "systemctl.log").splitlines()) == habilitada
+
+
+def test_una_unidad_que_tapaba_a_la_del_sistema_se_aparta_sin_deshabilitarla(tmp_path):
+    b = _con_b(tmp_path)
+    (b["sb"] / "so").mkdir()
+    (b["sb"] / "so" / EX).write_text("la del sistema\n", encoding="utf-8")
+    texto = b["wrapper"].read_text(encoding="utf-8")
+    assert texto.count("\nUNIT_DIR_SO=/usr/lib/systemd/system ") == 1
+    _x(b["wrapper"], texto.replace("\nUNIT_DIR_SO=/usr/lib/systemd/system ", f"\nUNIT_DIR_SO={b['sb'] / 'so'} "))
+    _vuelve(b, A)
+    _coherente(b, A, B)
+    assert f"disable {EX}" not in _log(b, "systemctl.log").splitlines()
+
+
+def test_un_rollback_cuyo_destino_no_pasa_el_humo_vuelve_entero(tmp_path):
+    b = _con_b(tmp_path, smoke_max=1)
+    estado = (b["sb"] / "deployment.json").read_bytes()
+    for _ in range(2):
+        r = _orden(b, "rollback", ESCENA="muerto")
+        assert r.returncode == 13 and "ROLLBACK_OK" not in r.stdout
+        _coherente(b, B, A, fuera=(A,))
+        assert (b["sb"] / "deployment.json").read_bytes() == estado
+        assert _resultado(b)["motivo"].startswith(f"rollback target {A} failed smoke: ")
+    assert _log(b, "systemctl.log").splitlines().count(f"enable {EX}") == 2, "la que se habia deshabilitado para A"
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(B,))
+
+
+def test_volver_a_desplegar_una_unidad_retirada_dice_que_queda_sin_habilitar(tmp_path):
+    b = _con_b(tmp_path)
+    _vuelve(b, A)
+    r = _despliega(b, B)
+    assert r.returncode == 0, r.stderr[-2000:]
+    _coherente(b, B, A)
+    assert f"units: {EX} estaba habilitada antes del rollback que la retiro; se instala SIN habilitar" in r.stderr
+    assert f"enable {EX}" not in _log(b, "systemctl.log").splitlines()
+
+
+def test_un_juego_escrito_por_el_envoltorio_anterior_se_entiende(tmp_path):
+    """El primer rollback tras reinstalar: la lista de 140 trae solo nombres, sin estado."""
+    b = _con_b(tmp_path)
+    f = b["sb"] / "unidades-cambiadas.txt"
+    f.write_text("".join(x.split()[0] + "\n" for x in f.read_text(encoding="utf-8").splitlines()), encoding="utf-8")
+    _vuelve(b, A)
+    _coherente(b, A, B)
+    f.write_text("".join(x.split()[0] + "\n" for x in f.read_text(encoding="utf-8").splitlines()), encoding="utf-8")
+    _vuelve(b, B)
+    _coherente(b, B, A)
+
+
+# --- Z5-06 y deployment.json ----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("modo", ["falla", "nada"])  # nada: mv dice 0 y no cambia el enlace
+def test_un_rollback_que_no_cambia_el_enlace_no_dice_exito(tmp_path, modo):
+    b = _con_b(tmp_path)
+    estado, efectos = (b["sb"] / "deployment.json").read_bytes(), _efectos(b)
+    r = _orden(b, "rollback", inyecta=f"{modo} casa mv -Tf *")
+    assert r.returncode == 13 and "ROLLBACK_OK" not in r.stdout, r.stderr[-2000:]
+    assert (b["sb"] / "deployment.json").read_bytes() == estado
+    assert _efectos(b) == efectos, "si current no se movio no hay nada que reiniciar"
+    res = _resultado(b)
+    assert (res["resultado"], res["motivo"]) == ("revertido", f"rollback: current no se pudo poner en {A}")
+    if modo == "falla":
+        _coherente(b, B, A)
+
+
+def test_deployment_json_que_no_se_puede_escribir_revierte_y_queda_entero(tmp_path):
+    b = _con_b(tmp_path)
+    estado = (b["sb"] / "deployment.json").read_bytes()
+    for args, rc in ((None, 12), (("rollback",), 13)):
+        inyecta = "falla casa mv *deployment.json"
+        r = _orden(b, *args, inyecta=inyecta) if args else _despliega(b, C, inyecta=inyecta)
+        assert r.returncode == rc, r.stderr[-2000:]
+        assert (b["sb"] / "deployment.json").read_bytes() == estado
+        assert _resultado(b)["motivo"] == "deployment.json no se pudo escribir"
+        _coherente(b, B, A, fuera=(C,))
+
+
+def test_si_current_ya_no_esta_en_el_candidato_no_se_confirma(tmp_path):
+    """Algo mueve current entre el cambio y la confirmacion: deployment.json no dice C, y se vuelve a B."""
+    b = _con_b(tmp_path)
+    estado = (b["sb"] / "deployment.json").read_bytes()
+    mueve = """
+if [ "$*" = "restart coinalyze-orderflow" ] && [ ! -e "$SB/movido" ]; then
+  touch "$SB/movido"; ln -sfn "$SB/opt/releases/OTRO" "$SB/opt/current"
+fi
+"""
+    doble = b["sb"] / "bin" / "doble-systemctl"
+    _x(doble, doble.read_text(encoding="utf-8").replace("\n", mueve.replace("OTRO", A), 1))
+    r = _despliega(b, C)
+    assert r.returncode == 12 and "DEPLOY_OK" not in r.stdout, r.stderr[-2000:]
+    assert f"iba a decir {C} y current esta en {A}" in r.stderr
+    assert (b["sb"] / "deployment.json").read_bytes() == estado
+    _coherente(b, B, A, fuera=(C,))
+
+
+def test_current_clavado_en_el_candidato_deployment_json_lo_dice_y_la_siguiente_orden_lo_arregla(tmp_path):
+    """C no pasa y current no se deja devolver: enlace y unidades siguen en C, el estado no dice B, y es critico."""
+    b = _con_b(tmp_path, smoke_max=1)
+    estado = (b["sb"] / "deployment.json").read_bytes()
+    r = _despliega(b, C, ESCENA="muerto", inyecta=f"falla casa mv -Tf * && releases/{C}")
+    assert r.returncode == 10
+    _coherente(b, B, A, fuera=(C,))  # control: ese patron no casa con nada y la vuelta funciona
+    _x(b["sb"] / "bin" / "ln", '#!/bin/sh\ncase "$*" in *releases/' + B + "*) exit 1 ;; esac\nexec "
+       + str(shutil.which("ln")) + ' "$@"\n')
+    r = _despliega(b, C, ESCENA="muerto")
+    assert r.returncode == 10
+    assert _current(b) == C and _instaladas(b) == PUESTO[C]
+    assert (_estado(b)["commit"], _estado(b)["previous_commit"]) == (C, B)
+    res = _resultado(b)
+    assert res["resultado"] == "critico" and f"current sigue en {C}" in res["motivo"]
+    # Sin arreglar la causa, la siguiente orden no toca nada nuevo; arreglada, vuelve a B con el estado de entonces.
+    assert _despliega(b, C).returncode == 11 and _current(b) == C
+    (b["sb"] / "bin" / "ln").unlink()
+    _vuelve(b, B)
+    _coherente(b, B, A, fuera=(C,))
+    assert (b["sb"] / "deployment.json").read_bytes() == estado
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(B, C))
+
+
+def test_un_rollback_al_release_que_ya_corre_se_niega_sin_tocar_nada(tmp_path):
+    """Lo que dejaba Z5-06: deployment.json dice A con current en B."""
+    b = _con_b(tmp_path)
+    f = b["sb"] / "deployment.json"
+    f.write_text(json.dumps({"commit": A, "previous_commit": B}), encoding="utf-8")
+    efectos = _efectos(b)
+    r = _orden(b, "rollback")
+    assert r.returncode == 12 and "ya es el activo" in r.stderr
+    assert _current(b) == B and _instaladas(b) == PUESTO[B] and _efectos(b) == efectos
+
+
+def test_un_fallo_despues_de_confirmar_ya_no_revierte(tmp_path):
+    b = _con_b(tmp_path)
+    r = _despliega(b, C, inyecta="falla casa mv *ultimo-despliegue.json")
+    assert r.returncode == 0 and f"DEPLOY_OK {C}" in r.stdout
+    _coherente(b, C, B)

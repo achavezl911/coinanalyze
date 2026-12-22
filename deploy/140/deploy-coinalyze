@@ -8,6 +8,8 @@
 #   * Never terminate PostgreSQL sessions automatically: fail closed instead.
 #   * Any failure after quiescing restores the prior release and services.
 #   * A rollback is successful only when its smoke test succeeds.
+#   * deployment.json is written after the fact, by rename, and only if current really points there (L24).
+#   * A failed candidate never replaces the unit files kept for a rollback (L24).
 # =============================================================================
 set -Eeuo pipefail
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -30,6 +32,7 @@ SERVICE_USER=coinalyze
 
 SERVICES=(coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily)
 UNIT_DIR=/etc/systemd/system
+UNIT_DIR_SO=/usr/lib/systemd/system  # las del sistema operativo: una de UNIT_DIR con el mismo nombre las tapa
 # Unidades que se instalan aparte (el OPERADOR, una vez): se paran y se vuelven a arrancar con el despliegue SOLO si
 # estan instaladas. El recuperador (deploy/140/coinalyze-recupera.*) abre sesion en la base: corriendo durante el
 # despliegue, wait_db_quiet negaria el esquema.
@@ -84,7 +87,7 @@ touch "$LOG"
 chmod 640 "$LOG"
 
 log(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG" >&2; }
-die(){ log "ERROR: $*"; FAIL_REASON="$1"; exit "${2:-1}"; }
+die(){ FAIL_REASON="$1"; log "ERROR: $*" || true; exit "${2:-1}"; }
 
 [ "$(id -u)" -eq 0 ] || die "must run as root (via sudo)"
 
@@ -103,8 +106,9 @@ load_env(){
   set +a
 }
 
-write_state(){
-  cat > "$STATE" <<JSON
+# put_state <commit> <anterior> <origen>: deployment.json entero o el de antes, nunca a medias (rename).
+put_state(){
+  cat > "$STATE.nuevo" <<JSON && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE" && return 0
 {
   "commit": "$1",
   "branch": "main",
@@ -113,7 +117,23 @@ write_state(){
   "deployment_source": "$3"
 }
 JSON
-  chmod 644 "$STATE"
+  rm -f "$STATE.nuevo"
+  return 1
+}
+
+# CONFIRMA la transicion. El rename de deployment.json es el punto sin vuelta: antes de el, todo se deshace; despues,
+# solo queda cerrar (y si no da tiempo, lo cierra la siguiente orden). No escribe nada que current no diga ya.
+write_state(){
+  local real
+  real="$(active_sha)"
+  if [ "$real" != "$1" ]; then
+    log "deployment.json no se toca: iba a decir $1 y current esta en ${real:-ningun release}"
+    return 1
+  fi
+  put_state "$@" || { log "deployment.json no se pudo escribir"; return 1; }
+  DEPLOY_GUARD_ARMED=0
+  close_transition || log "WARNING: transicion a $1 confirmada pero sin cerrar; la cierra la siguiente orden"
+  return 0
 }
 
 # write_result <candidato> <anterior> <ok|revertido|critico> <motivo>; los tolerados, los del ultimo smoke.
@@ -385,19 +405,30 @@ restart_units(){
 
 # UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR
 # (las unidades del repo apuntan ya a $CURRENT: no se reescribe nada). install_units instala SOLO lo que difiere byte a
-# byte del instalado: el instalado pasa a <destino>.prev, el del release entra por rename (0644), UN daemon-reload, y
+# byte del instalado: el instalado se copia a <destino>.prev, el del release entra por rename (0644), UN daemon-reload, y
 # en el camino parcial una unidad de deploy_units que cambia entra en PLAN. Un timer, un oneshot (backup, vigia,
 # recupera) o un drop-in de postgres/nginx NO se reinicia: daemon-reload basta; reiniciar el backup lo correria y
-# reiniciar postgres cortaria la base. Lo cambiado en ESTE despliegue queda en UNITS_CHANGED_FILE y los .prev de uno
-# anterior se borran al empezar: restore_units (rollback y guarda) deshace solo este despliegue, por intercambio
-# (un rollback del rollback lo vuelve a poner; un fichero nuevo sale a .prev). Release sin manifiesto (anterior a
-# PR 8): no se toca ninguna unidad, y se dice (P19).
+# reiniciar postgres cortaria la base. Release sin manifiesto (anterior a PR 8): no se toca ninguna unidad, y se dice (P19).
+#
+# DOS JUEGOS (L24). El CONFIRMADO es el de la ultima transicion que paso sus comprobaciones: UNITS_CHANGED_FILE dice que
+# unidades cambio y sus .prev son las del release anterior. Mientras hay otra transicion en curso, el confirmado espera
+# en <destino>.prev-confirmada (rename: no pide disco) y lo que cambia la nueva se anota en UNITS_WIP. Si sale bien,
+# units_confirm tira el juego viejo y el nuevo ocupa su sitio; si no, units_undo devuelve las unidades y el confirmado
+# intacto. Los dos se pueden repetir tras un corte en cualquier punto. Estados de una unidad en las dos listas:
+#   prev                 existia; la de antes esta en .prev, comprobada con cmp ANTES de anotarla
+#   nueva                el release anterior no la tenia: no hay .prev, y no es lo mismo que no haber podido copiarla
+#   retirada[-habilitada] la tenia el release del que se vuelve y el de ahora no: fuera de systemd, guardada en .prev
+# Una linea sin estado es del envoltorio de antes de L24: se deduce de los ficheros, como hacia el.
 MANIFEST=deploy/140/unidades.txt
 UNITS_CHANGED_FILE="${STATE%/*}/unidades-cambiadas.txt"
+UNITS_WIP="${STATE%/*}/unidades-en-curso.txt"
+UNITS_FAIL=""
+# Existe solo entre la primera mutacion de un deploy/rollback y su cierre: si una orden lo encuentra, la anterior murio.
+TRANS="${STATE%/*}/transicion-en-curso.txt"
 
 # Las lineas «origen destino» del manifiesto de un release, validadas; rc 1 (y al log) si alguna no vale.
 units_manifest(){
-  local rel="$1" src dst extra re='^[A-Za-z0-9@._-]+(\.d/[A-Za-z0-9@._-]+\.conf)?$'
+  local rel="$1" src dst extra vistos=" " re='^[A-Za-z0-9@._-]+(\.d/[A-Za-z0-9@._-]+\.conf)?$'
   while read -r src dst extra; do
     case "$src" in ''|'#'*) continue ;; esac
     if [ -z "$dst" ] || [ -n "$extra" ] || ! [[ "$dst" =~ $re ]] || case "$src" in /*|*..*) true ;; *) false ;; esac
@@ -405,17 +436,129 @@ units_manifest(){
       log "units: bad line in $MANIFEST: $src $dst $extra"; return 1
     fi
     [ -f "$rel/$src" ] || { log "units: $MANIFEST names $src, missing in the release"; return 1; }
+    # Dos origenes para un destino: el segundo se respaldaria sobre el .prev del primero.
+    case "$vistos" in *" $dst "*) log "units: $MANIFEST repite $dst"; return 1 ;; esac
+    vistos+="$dst "
     printf '%s %s\n' "$src" "$dst"
   done < "$rel/$MANIFEST"
 }
 
-# a <-> a.prev; cualquiera de los dos puede faltar.
-swap_prev(){
-  local f="$1" t="$1.swap"
-  if [ -e "$f" ] || [ -L "$f" ]; then mv -f "$f" "$t"; fi
-  if [ -e "$f.prev" ] || [ -L "$f.prev" ]; then mv -f "$f.prev" "$f"; fi
-  if [ -e "$t" ] || [ -L "$t" ]; then mv -f "$t" "$f.prev"; fi
-  return 0
+existe(){ [ -e "$1" ] || [ -L "$1" ]; }
+
+units_fail(){ UNITS_FAIL="$1"; log "units: $1"; return 1; }
+
+# Las lineas «destino estado» del juego confirmado.
+units_confirmed(){
+  local dst est f
+  [ -f "$UNITS_CHANGED_FILE" ] || return 0
+  while read -r dst est; do
+    [ -n "$dst" ] || continue
+    f="$UNIT_DIR/$dst"
+    if [ -z "$est" ]; then
+      if ! existe "$f.prev"; then est=nueva; elif existe "$f"; then est=prev; else est=retirada; fi
+    fi
+    printf '%s %s\n' "$dst" "$est"
+  done < "$UNITS_CHANGED_FILE"
+}
+
+# Abre el juego en curso y aparta el confirmado.
+units_open(){
+  local dst est
+  ! existe "$UNITS_WIP" || { units_fail "hay un cambio de unidades sin cerrar ($UNITS_WIP)"; return 1; }
+  if existe "$UNITS_CHANGED_FILE" && [ ! -f "$UNITS_CHANGED_FILE" ]; then
+    units_fail "$UNITS_CHANGED_FILE no es un fichero"; return 1
+  fi
+  : > "$UNITS_WIP" || { units_fail "no se pudo escribir $UNITS_WIP"; return 1; }
+  while read -r dst est; do
+    ! existe "$UNIT_DIR/$dst.prev" || mv -f "$UNIT_DIR/$dst.prev" "$UNIT_DIR/$dst.prev-confirmada" \
+      || { units_fail "no se pudo apartar $dst.prev"; return 1; }
+  done < <(units_confirmed)
+}
+
+# units_record <destino> <estado>
+units_record(){
+  printf '%s %s\n' "$1" "$2" >> "$UNITS_WIP" || { units_fail "no se pudo anotar $1 en $UNITS_WIP"; return 1; }
+}
+
+# units_save <destino> <estado>: la copia previa, comparada, y SOLO entonces la anotacion. Si la copia falla, la activa
+# sigue donde estaba y no consta como cambiada. UNITS_WIP.copia nombra la que se esta copiando, por si el corte cae ahi.
+units_save(){
+  local f="$UNIT_DIR/$1"
+  printf '%s\n' "$1" > "$UNITS_WIP.copia" || { units_fail "no se pudo escribir $UNITS_WIP.copia"; return 1; }
+  if ! cp -a "$f" "$f.prev" || ! cmp -s "$f" "$f.prev"; then
+    rm -f "$f.prev"
+    units_fail "no se pudo respaldar $1: la instalada sigue como estaba"
+    return 1
+  fi
+  units_record "$1" "$2"
+}
+
+# units_put <origen> <destino> [modo]: por rename; sin modo, con los permisos del origen.
+units_put(){
+  local f="$UNIT_DIR/$2"
+  if [ -n "${3:-}" ]; then cp "$1" "$f.new" && chmod "$3" "$f.new"; else cp -a "$1" "$f.new"; fi \
+    && cmp -s "$1" "$f.new" && mv -f "$f.new" "$f" && return 0
+  rm -f "$f.new"
+  units_fail "no se pudo instalar $2"
+}
+
+# enable/disable de una unidad; un drop-in no se habilita, y un fallo aqui se dice pero no manda.
+units_enable(){
+  case "$2" in */*) return 0 ;; esac
+  # Al apartar una que tapaba a la del sistema, manda la de debajo: deshabilitarla dejaria sin arranque a nginx, p. ej.
+  [ ! -e "$UNIT_DIR_SO/$2" ] || return 0
+  systemctl "$1" "$2" || log "WARNING: units: systemctl $1 $2 fallo"
+}
+
+# Deshace el juego en curso y devuelve el confirmado a sus .prev. Solo renames: vale con el disco lleno.
+units_undo(){
+  local dst est f rc=0
+  existe "$UNITS_WIP" || return 0
+  dst=""
+  if [ -f "$UNITS_WIP.copia" ]; then read -r dst < "$UNITS_WIP.copia" || true; fi
+  if [ -n "$dst" ] && ! awk -v d="$dst" '$1 == d { e = 1 } END { exit !e }' "$UNITS_WIP"; then
+    rm -f "$UNIT_DIR/$dst.prev" || rc=1
+  fi
+  rm -f "$UNITS_WIP.copia" || rc=1
+  while read -r dst est; do
+    f="$UNIT_DIR/$dst"
+    rm -f "$f.new"
+    if [ "$est" != nueva ]; then
+      if existe "$f.prev"; then
+        if mv -f "$f.prev" "$f"; then log "units: $dst vuelve a la de antes"; else rc=1; fi
+      fi
+      [ "$est" != retirada-habilitada ] || units_enable enable "$dst"
+    elif existe "$f"; then
+      units_enable disable "$dst"
+      if cmp -s "$f" "$f.prev-confirmada"; then
+        rm -f "$f" || rc=1
+      elif mv -f "$f" "$f.retirada"; then
+        log "units: $dst no existia antes -> deshabilitada y fuera de systemd; no se borra: queda en $dst.retirada"
+      else
+        rc=1
+      fi
+    fi
+  done < "$UNITS_WIP"
+  [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
+  # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
+  : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
+  while read -r dst est; do
+    ! existe "$UNIT_DIR/$dst.prev-confirmada" || mv -f "$UNIT_DIR/$dst.prev-confirmada" "$UNIT_DIR/$dst.prev" || rc=1
+  done < <(units_confirmed)
+  systemctl daemon-reload || rc=1
+  [ "$rc" = 0 ] && rm -f "$UNITS_WIP" && return 0
+  units_fail "el juego confirmado no volvio entero a sus .prev"
+}
+
+# El juego en curso pasa a ser el confirmado; el que estaba apartado se tira.
+units_confirm(){
+  local dst est rc=0
+  existe "$UNITS_WIP" || return 0
+  while read -r dst est; do
+    rm -f "$UNIT_DIR/$dst.prev-confirmada" || rc=1
+  done < <(units_confirmed)
+  rm -f "$UNITS_WIP.copia" || rc=1
+  [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
 }
 
 # Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
@@ -430,29 +573,33 @@ units_plan_add(){
   PLAN+=("$u"); log "restart plan: $u restart (its unit file changed)"
 }
 
-DEPLOY_UNITS=0
 install_units(){
-  local rel="$1" modo="$2" lines src dst f u old n=0
-  if [ -f "$UNITS_CHANGED_FILE" ]; then
-    while IFS= read -r dst; do [ -z "$dst" ] || rm -f "$UNIT_DIR/$dst.prev"; done < "$UNITS_CHANGED_FILE"
-  fi
-  : > "$UNITS_CHANGED_FILE"
+  local rel="$1" modo="$2" lines src dst f u old dif n=0
   if [ ! -f "$rel/$MANIFEST" ]; then
+    units_open || die "unidades: $UNITS_FAIL" 18
     log "units: $rel has no $MANIFEST -> installed units left as they are (release before PR 8)"
     return 0
   fi
   lines="$(units_manifest "$rel")" || die "bad unit manifest in $rel" 4
+  units_open || die "unidades: $UNITS_FAIL" 18
   while read -r src dst; do
     f="$UNIT_DIR/$dst"
-    cmp -s "$rel/$src" "$f" && continue
-    DEPLOY_UNITS=1
-    echo "$dst" >> "$UNITS_CHANGED_FILE"
-    mkdir -p "${f%/*}"
-    old="new file, none before"
-    if [ -e "$f" ]; then cp -a "$f" "$f.prev"; old="the old one is $dst.prev"; fi
-    cp "$rel/$src" "$f.new"
-    chmod 0644 "$f.new"
-    mv -f "$f.new" "$f"
+    dif=0; cmp -s "$rel/$src" "$f" || dif=$?
+    [ "$dif" != 0 ] || continue
+    if existe "$f"; then
+      [ "$dif" = 1 ] || die "unidades: no se pudo comparar $dst con la del release" 18
+      units_save "$dst" prev || die "unidades: $UNITS_FAIL" 18
+      old="the old one is $dst.prev"
+    else
+      mkdir -p "${f%/*}" || die "unidades: no se pudo crear ${f%/*}" 18
+      units_record "$dst" nueva || die "unidades: $UNITS_FAIL" 18
+      old="new file, none before"
+      case " $(units_confirmed | tr '\n' ' ') " in
+        *" $dst retirada-habilitada "*)
+          log "units: $dst estaba habilitada antes del rollback que la retiro; se instala SIN habilitar" ;;
+      esac
+    fi
+    units_put "$rel/$src" "$dst" 0644 || die "unidades: $UNITS_FAIL" 18
     n=$((n+1))
     log "units: installed $dst from release $src (sha256 $(sha256sum < "$f" | cut -c1-12)); $old"
     if [ "$modo" = plan ]; then
@@ -464,20 +611,45 @@ install_units(){
     log "units: the $(wc -l <<< "$lines") files of $MANIFEST already match the release"
     return 0
   fi
-  systemctl daemon-reload
+  systemctl daemon-reload || die "unidades: daemon-reload fallo" 18
   log "units: $n changed, daemon-reload done"
 }
 
-# Deshace lo que instalo el ultimo despliegue (intercambio con los .prev) y recarga.
+# Vuelve a las unidades del release anterior (el juego confirmado) como otra transicion mas: las de ahora quedan en .prev
+# y un rollback del rollback las vuelve a poner. La que el anterior no tenia se deshabilita y sale de systemd, sin borrarla.
 restore_units(){
-  [ -s "$UNITS_CHANGED_FILE" ] || { log "units: nothing to restore (the last deploy changed no unit file)"; return 0; }
-  local dst
-  while IFS= read -r dst; do
-    [ -n "$dst" ] || continue
-    swap_prev "$UNIT_DIR/$dst"
+  local linea dst est f hab items=()
+  mapfile -t items < <(units_confirmed)
+  [ "${#items[@]}" -gt 0 ] || { log "units: nothing to restore (the last deploy changed no unit file)"; return 0; }
+  for linea in "${items[@]}"; do
+    read -r dst est <<< "$linea"
+    [ "$est" = nueva ] || existe "$UNIT_DIR/$dst.prev" \
+      || { units_fail "falta $dst.prev: no hay copia de la unidad del release anterior"; return 1; }
+  done
+  units_open || return 1
+  for linea in "${items[@]}"; do
+    read -r dst est <<< "$linea"
+    f="$UNIT_DIR/$dst"
+    if [ "$est" = nueva ]; then
+      existe "$f" || continue
+      hab=""
+      case "$dst" in */*) ;; *) ! systemctl is-enabled --quiet "$dst" || hab=-habilitada ;; esac
+      units_save "$dst" "retirada$hab" || return 1
+      units_enable disable "$dst"
+      rm -f "$f" || { units_fail "no se pudo retirar $dst"; return 1; }
+      log "units: $dst no existe en el release anterior -> deshabilitada y fuera de systemd; no se borra: queda en $dst.prev"
+      case "$dst" in
+        */*) ;;
+        *) ! systemctl is-active --quiet "$dst" || log "WARNING: units: $dst sigue corriendo (el rollback no la para)" ;;
+      esac
+      continue
+    fi
+    if existe "$f"; then units_save "$dst" prev || return 1; else units_record "$dst" nueva || return 1; fi
+    units_put "$f.prev-confirmada" "$dst" || return 1
+    [ "$est" != retirada-habilitada ] || units_enable enable "$dst"
     log "units: $dst swapped with $dst.prev"
-  done < "$UNITS_CHANGED_FILE"
-  systemctl daemon-reload
+  done
+  systemctl daemon-reload || { units_fail "daemon-reload fallo"; return 1; }
 }
 
 do_backup(){
@@ -600,32 +772,163 @@ apply_schema(){
   log "schema applied"
 }
 
+# rc 0 solo si current apunta de verdad a <release>: cuentan el rc de cada paso Y el destino efectivo.
 switch_to(){
-  local target="$1"
-  case "$(readlink -f "$target")" in
+  local target="$1" real
+  real="$(readlink -f "$target")"
+  case "$real" in
     "$RELEASES"/*) ;;
-    *) die "refusing to switch current outside releases: $target" 11 ;;
+    *) log "refusing to switch current outside releases: $target"; return 1 ;;
   esac
-  ln -sfn "$target" "$CURRENT.new"
-  mv -Tf "$CURRENT.new" "$CURRENT"
+  [ ! -L "$CURRENT" ] || [ "$(readlink -f "$CURRENT")" != "$real" ] || return 0
+  if ! ln -sfn "$target" "$CURRENT.new" || ! mv -Tf "$CURRENT.new" "$CURRENT"; then
+    rm -f "$CURRENT.new"
+    log "current no se pudo cambiar a $target: sigue en $(active_sha)"
+    return 1
+  fi
+  [ "$(readlink -f "$CURRENT")" = "$real" ] || { log "current no apunta a $target tras el cambio"; return 1; }
+}
+
+# TRANSICION (L24). open_transition <candidato> <anterior> <origen> <parcial|completo|vuelta> deja escrito, antes de mutar
+# nada, a donde hay que volver; una linea «conmuta <unidades>» precede al cambio de current. close_transition lo retira.
+open_transition(){
+  local antes=-
+  if [ -f "$STATE" ]; then antes="$(base64 -w0 < "$STATE")" || return 1; fi
+  printf 'candidato %s\nanterior %s\norigen %s\ncamino %s\nestado %s\n' "$1" "$2" "$3" "$4" "$antes" > "$TRANS.nuevo" \
+    && mv -f "$TRANS.nuevo" "$TRANS" && return 0
+  rm -f "$TRANS.nuevo"
+  return 1
+}
+
+mark_switch(){ printf 'conmuta %s\n' "$*" >> "$TRANS"; }
+
+trans(){ sed -n "s/^$1 //p" "$TRANS"; }
+
+# deployment.json ya dice el candidato, no lo decia igual antes de empezar, y current esta en el.
+transition_confirmed(){
+  local c
+  [ -f "$TRANS" ] && [ -f "$STATE" ] || return 1
+  c="$(trans candidato)"
+  ! grep -qx fallida "$TRANS" && [ "$(active_sha)" = "$c" ] && grep -qF "\"commit\": \"$c\"" "$STATE" \
+    && [ "$(base64 -w0 < "$STATE")" != "$(trans estado)" ]
+}
+
+close_transition(){ units_confirm && rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo"; }
+
+# Vuelve al release anterior: enlace, unidades y procesos, en ese orden. rc 0 solo si enlace Y unidades volvieron; si no,
+# UNDO_FAIL dice que falta, la transicion queda abierta y la siguiente orden lo reintenta.
+UNDO_FAIL=""
+undo_transition(){
+  UNDO_FAIL=""
+  # Este donde este current; en la primera corrida puede no existir todavia, y entonces no se crea.
+  if [ -L "$CURRENT" ] && [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
+    switch_to "$RELEASES/$DEPLOY_PREV" || UNDO_FAIL="current sigue en $(active_sha)"
+  fi
+  # Con current clavado en el candidato, sus unidades se quedan con el: mezclar dos releases es peor.
+  [ -n "$UNDO_FAIL" ] || units_undo || UNDO_FAIL="$UNITS_FAIL"
+
+  # If services were stopped, start them. If the candidate had already been
+  # switched in and started, restart after restoring the old symlink so the
+  # processes actually execute the previous release.
+  # Camino parcial (R1): se vuelven a reiniciar las mismas, ya sobre el release anterior; las demas no se tocaron.
+  local rc=0
+  if [ "$DEPLOY_SWITCHED" = 1 ] && [ "$DEPLOY_PARTIAL" = 1 ]; then
+    restart_units "${DEPLOY_RESTARTED[@]}" || rc=1
+  elif [ "$DEPLOY_SWITCHED" = 1 ]; then
+    restart_services || rc=1
+  elif [ "$DEPLOY_SERVICES_QUIESCED" = 1 ]; then
+    start_services || rc=1
+  fi
+  [ "$rc" = 0 ] || log "WARNING: systemctl fallo al arrancar en la recuperacion; decide el smoke"
+
+  if [ -n "$UNDO_FAIL" ]; then
+    # deployment.json dice lo que hay de verdad, tambien si es el candidato que no paso; el de antes vuelve al cerrar.
+    if [ -f "$TRANS" ] && [ "$(active_sha)" = "$DEPLOY_CANDIDATE" ]; then
+      echo fallida >> "$TRANS" && put_state "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" "$(trans origen)" \
+        && log "current -> $RELEASES/$DEPLOY_CANDIDATE sigue puesto sin haber pasado; deployment.json lo dice"
+    fi
+    return 1
+  fi
+  if [ -f "$TRANS" ] && grep -qx fallida "$TRANS"; then
+    if [ "$(trans estado)" = - ]; then
+      rm -f "$STATE"
+    else
+      trans estado | base64 -d > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE"
+    fi || { UNDO_FAIL="deployment.json no se pudo devolver"; return 1; }
+  fi
+  rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" || UNDO_FAIL="no se pudo cerrar $TRANS"
+  [ -z "$UNDO_FAIL" ]
+}
+
+# La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
+# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 cerrada, pero el release anterior no pasa el smoke.
+recover_interrupted(){
+  if [ ! -f "$TRANS" ]; then units_undo; return; fi
+  DEPLOY_CANDIDATE="$(trans candidato)"; DEPLOY_PREV="$(trans anterior)"
+  if transition_confirmed; then
+    log "la transicion a $DEPLOY_CANDIDATE estaba confirmada y sin cerrar: se cierra"
+    close_transition
+    return
+  fi
+  log "la orden anterior ($(trans origen), a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
+  case "$(trans camino)" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 ;; esac
+  if grep -q '^conmuta' "$TRANS"; then
+    DEPLOY_SWITCHED=1
+    read -r -a DEPLOY_RESTARTED <<< "$(trans conmuta)"
+  fi
+  SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
+  [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
+  local motivo="interrumpido: la orden anterior murio sin terminar"
+  if ! undo_transition; then
+    log "CRITICAL: la vuelta a $DEPLOY_PREV no se completo: $UNDO_FAIL"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: $UNDO_FAIL"
+    return 1
+  fi
+  if smoke; then
+    log "automatic recovery to $DEPLOY_PREV OK"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$motivo"
+    return 0
+  fi
+  log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
+  write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: ${SMOKE_LAST:-?}"
+  return 3
+}
+
+# Antes de decidir nada en deploy y rollback. RECOVERED: vacio si no habia nada que cerrar; si no, el rc de arriba.
+RECOVERED=""
+close_interrupted(){
+  [ -e "$TRANS" ] || [ -e "$UNITS_WIP" ] || return 0
+  RECOVERED=0
+  ( recover_interrupted ) || RECOVERED=$?
+  case "$RECOVERED" in
+    0|3) return 0 ;;
+    *) die "la orden anterior quedo a medias y no se pudo deshacer; nada nuevo se toca (ver $LOG)" 11 ;;
+  esac
 }
 
 # Roll back to a known release. Return non-zero when the rollback target does
-# not pass smoke; callers MUST NOT claim success in that case.
+# not pass smoke; callers MUST NOT claim success in that case. Se llama dentro de un if, donde set -e no llega: cada
+# paso mira su rc, y ROLLBACK_FAIL dice cual cayo.
+ROLLBACK_FAIL=""
 do_rollback_to(){
   local target="$1"
+  ROLLBACK_FAIL="no valid rollback target ($target)"
   [ -n "$target" ] && [ -d "$RELEASES/$target" ] || {
     log "no valid rollback target ($target)"
     return 1
   }
 
   log "rolling back to $target"
-  switch_to "$RELEASES/$target"
-  restore_units
+  ROLLBACK_FAIL="rollback: current no se pudo poner en $target"
+  switch_to "$RELEASES/$target" || return 1
+  restore_units || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
 
   # Services may currently be stopped or running; restart gives a known state.
+  DEPLOY_SWITCHED=1
+  ROLLBACK_FAIL="rollback: systemctl no pudo reiniciar los servicios sobre $target"
   restart_services || return 1
 
+  ROLLBACK_FAIL="rollback target $target failed smoke"
   if smoke; then
     log "rollback to $target OK"
     return 0
@@ -636,46 +939,31 @@ do_rollback_to(){
 }
 
 # Deployment failure guard.
-# It is armed only after backup, just before services are quiesced.
+# It is armed only after backup, just before services are quiesced; en rollback, antes de tocar el enlace.
 DEPLOY_GUARD_ARMED=0
 DEPLOY_PREV=""
 DEPLOY_CANDIDATE=""
 DEPLOY_SERVICES_QUIESCED=0
 DEPLOY_SWITCHED=0
-DEPLOY_SUCCESS=0
 DEPLOY_PARTIAL=0
 DEPLOY_RESTARTED=()
 
 deploy_exit_guard(){
   local rc=$?
 
-  if [ "$DEPLOY_GUARD_ARMED" = 1 ] && [ "$DEPLOY_SUCCESS" != 1 ]; then
+  if [ "$DEPLOY_GUARD_ARMED" = 1 ] && ! transition_confirmed; then
     trap - EXIT
     set +e
     local motivo="${FAIL_REASON:-rc=$rc}${SMOKE_LAST:+: $SMOKE_LAST}"
 
     log "deployment aborted (rc=$rc); restoring previous release ${DEPLOY_PREV:-none}"
-
-    if [ "$DEPLOY_SWITCHED" = 1 ] && [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
-      switch_to "$RELEASES/$DEPLOY_PREV"
-    fi
-    # Las unidades que instalo ESTE despliegue vuelven antes de reiniciar nada.
-    [ "$DEPLOY_UNITS" = 1 ] && restore_units
-
-    # If services were stopped, start them. If the candidate had already been
-    # switched in and started, restart after restoring the old symlink so the
-    # processes actually execute the previous release.
-    # Camino parcial (R1): se vuelven a reiniciar las mismas, ya sobre el release anterior; las demas no se tocaron.
-    if [ "$DEPLOY_SWITCHED" = 1 ] && [ "$DEPLOY_PARTIAL" = 1 ]; then
-      restart_units "${DEPLOY_RESTARTED[@]}"
-    elif [ "$DEPLOY_SWITCHED" = 1 ]; then
-      restart_services
-    elif [ "$DEPLOY_SERVICES_QUIESCED" = 1 ]; then
-      start_services
-    fi
+    undo_transition
 
     # Con base, CRITICAL solo si el sistema acaba PEOR que antes de empezar: el smoke la compara con ella.
-    if [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
+    if [ -n "$UNDO_FAIL" ]; then
+      log "CRITICAL: la vuelta a ${DEPLOY_PREV:-none} no se completo: $UNDO_FAIL; la siguiente orden lo reintenta"
+      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; recovery: $UNDO_FAIL"
+    elif [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
       if smoke; then
         log "automatic recovery to $DEPLOY_PREV OK"
         write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$motivo"
@@ -687,13 +975,15 @@ deploy_exit_guard(){
       write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; no previous release to recover"
     fi
 
-    # deployment.json intentionally remains unchanged on failed deploy.
+    # deployment.json solo cambia en un deploy fallido si current se quedo en el candidato (undo_transition).
     rm -f "$BASELINE"
     exit "$rc"
   fi
 
   trap - EXIT
-  rm -f "$BASELINE"
+  # Un corte justo entre confirmar y cerrar: se cierra aqui.
+  if [ "$DEPLOY_GUARD_ARMED" = 1 ] && [ -f "$TRANS" ]; then close_transition || true; fi
+  rm -f "$BASELINE" || true  # set -e sigue puesto: sin esto, un deploy confirmado saldria con rc 1
   exit "$rc"
 }
 
@@ -703,6 +993,7 @@ cmd_deploy(){
   local commit="$1"
 
   echo "$commit" | grep -Eq '^[0-9a-f]{40}$' || die "bad commit sha (want the full 40-hex sha): $commit" 2
+  close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   [ "$commit" != "$(active_sha)" ] || die "commit $commit is already the active release" 17
 
@@ -810,12 +1101,14 @@ cmd_deploy(){
   fi
   if [ "$full" = 0 ]; then
     # R1: el esquema no cambia -> nada se para ni se aplica; se cambia current y se reinicia solo el PLAN.
+    open_transition "$commit" "$prev" github-actions parcial || die "no se pudo escribir $TRANS; nada se ha tocado" 12
     DEPLOY_PARTIAL=1
     DEPLOY_RESTARTED=("${PLAN[@]}")
     install_units "$rel" plan
     DEPLOY_RESTARTED=("${PLAN[@]}")
     mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}"))
-    switch_to "$rel"
+    mark_switch "${PLAN[@]}" || die "no se pudo escribir $TRANS" 12
+    switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
     restart_units "${PLAN[@]}"
@@ -823,6 +1116,7 @@ cmd_deploy(){
   else
     # Quiesce application DB clients BEFORE DDL. Arm the service-recovery
     # flag BEFORE the stop call so even a partial stop is recovered by the EXIT guard.
+    open_transition "$commit" "$prev" github-actions completo || die "no se pudo escribir $TRANS; nada se ha tocado" 12
     DEPLOY_SERVICES_QUIESCED=1
     stop_services
 
@@ -833,7 +1127,8 @@ cmd_deploy(){
     apply_schema "$rel/sql/schema.sql" || die "schema apply failed" 6
 
     # Only after schema succeeds may the candidate become current.
-    switch_to "$rel"
+    mark_switch || die "no se pudo escribir $TRANS" 12
+    switch_to "$rel" || die "current no se pudo poner en $commit" 11
     DEPLOY_SWITCHED=1
     log "current -> $rel"
 
@@ -847,49 +1142,48 @@ cmd_deploy(){
     die "smoke test failed for $commit" 10
   fi
 
-  write_state "$commit" "$prev" "github-actions"
+  # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
+  write_state "$commit" "$prev" "github-actions" || die "deployment.json no se pudo escribir" 12
   write_result "$commit" "$prev" ok "smoke OK"
-  prune_releases
-
-  DEPLOY_SUCCESS=1
-  DEPLOY_GUARD_ARMED=0
+  prune_releases || log "WARNING: la poda de releases fallo"
 
   log "DEPLOY OK $commit (previous $prev)"
   echo "DEPLOY_OK $commit"
 }
 
 cmd_rollback(){
+  # El destino se lee ANTES de cerrar una orden interrumpida: es el que deployment.json ensena a quien lanza esto.
+  local target=""
+  [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)"
+  close_interrupted
   [ -f "$STATE" ] || die "no deployment state to roll back from" 12
-
-  local target
-  target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)"
   [ -n "$target" ] && [ "$target" != "none" ] || die "no previous_commit recorded" 12
 
   local cur
   cur="$(active_sha)"
   [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || die "current release is invalid ($cur)" 12
+  if [ "$cur" = "$target" ]; then
+    # Cerrar la orden interrumpida ya ha vuelto ahi; sin eso, no hay a donde volver.
+    [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no pasa el smoke" 13
+    [ -n "$RECOVERED" ] || die "el release al que volver ($target) ya es el activo" 12
+    echo "ROLLBACK_OK to $target"
+    return 0
+  fi
   # El smoke del release del que se sale (el mas nuevo): el del destino puede ser de antes del contrato 2.
   SMOKE_PREFER="$RELEASES/$cur/scripts/smoke_test.sh"
   capture_baseline
 
-  if do_rollback_to "$target"; then
-    write_state "$target" "$cur" "manual-rollback"
-    write_result "$target" "$cur" ok "manual rollback; smoke OK"
-    echo "ROLLBACK_OK to $target"
-    return 0
-  fi
+  DEPLOY_PREV="$cur"
+  DEPLOY_CANDIDATE="$target"
+  DEPLOY_GUARD_ARMED=1
+  open_transition "$target" "$cur" manual-rollback vuelta || die "no se pudo escribir $TRANS; nada se ha tocado" 12
+  mark_switch || die "no se pudo escribir $TRANS" 12
 
-  local motivo="rollback target $target failed smoke${SMOKE_LAST:+: $SMOKE_LAST}"
-  log "rollback target $target failed smoke; restoring original release $cur"
-  if do_rollback_to "$cur"; then
-    log "original release $cur restored after failed rollback"
-    write_result "$target" "$cur" revertido "$motivo"
-  else
-    write_result "$target" "$cur" critico "$motivo; restore of $cur: ${SMOKE_LAST:-?}"
-    die "CRITICAL: rollback failed and original release could not be restored" 13
-  fi
-
-  die "rollback target $target failed smoke; original release restored" 13
+  # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
+  do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
+  write_state "$target" "$cur" "manual-rollback" || die "deployment.json no se pudo escribir" 13
+  write_result "$target" "$cur" ok "manual rollback; smoke OK"
+  echo "ROLLBACK_OK to $target"
 }
 
 cmd_status(){
@@ -912,6 +1206,9 @@ cmd_status(){
     cat "$STATE"
   else
     echo "  (none)"
+  fi
+  if [ -f "$TRANS" ]; then
+    echo "transicion sin cerrar (la siguiente orden la cierra): de $(trans anterior) a $(trans candidato)"
   fi
 
   SMOKE_MAX_WAIT=0  # una foto, sin esperar arranques
