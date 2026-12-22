@@ -64,21 +64,36 @@ def test_backup_service_is_hardened_and_resource_limited() -> None:
         assert directive in source
 
 
-def test_fresh_install_enables_unattended_security_updates() -> None:
-    source = Path("deploy/proxmox/install.sh").read_text(encoding="utf-8")
+def test_unattended_security_updates_config_is_enabled() -> None:
     apt_config = Path("deploy/apt/20auto-upgrades").read_text(encoding="utf-8")
 
-    assert "unattended-upgrades" in source
     assert 'APT::Periodic::Unattended-Upgrade "1";' in apt_config
-    assert 'install -m 0644 "$SOURCE_DIR/deploy/apt/20auto-upgrades"' in source
-    assert "apt-daily-upgrade.timer" in source
 
 
-def test_install_builds_package_outside_live_tree() -> None:
-    install = Path("deploy/proxmox/install.sh").read_text(encoding="utf-8")
+def test_units_run_the_release_and_never_the_tree_they_were_installed_from() -> None:
+    # Las plantillas @ no estan en unidades.txt: aqui se miran todas las de deploy/systemd.
+    unidades = sorted(Path("deploy/systemd").glob("*.service"))
+    assert unidades
+    for p in unidades:
+        lineas = [x for x in p.read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith(("#", ";"))]
+        assert {x for x in lineas if x.startswith("WorkingDirectory=")} <= {"WorkingDirectory=/opt/coinalyze/current"}, p
+        codigo = [r for x in lineas for r in x.split("/opt/coinalyze/")[1:]]
+        assert all(r.startswith("current") for r in codigo), (p, codigo)  # libretas corre en 143, de otra carpeta
+        assert not any("pip" in x for x in lineas), p
 
-    assert '--no-deps "$SOURCE_DIR"' in install
-    assert "--no-deps /opt/coinalyze" not in install
+
+def test_el_instalador_retirado_no_vuelve_y_nadie_manda_a_el() -> None:
+    # L60 (Z5-07, Z5-08): produccion va por releases. Los documentos con fecha se quedan como estaban.
+    assert not Path("deploy/proxmox").exists()
+    fechados = ("VALIDATION_", "PATCHES_")
+    vivos = [Path("README.md"), *(p for d in ("docs", "deploy", "scripts", "tools", "harness", ".github") for p in Path(d).rglob("*")
+                                  if p.is_file() and "__pycache__" not in p.parts and not p.name.startswith(fechados))]
+    con = {}
+    for p in vivos:
+        for linea in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "deploy/proxmox" in linea:
+                con.setdefault(str(p), []).append("se retiró" in linea and "DEPLOYMENT.md" in linea)
+    assert con == {f"docs/{n}.md": [True] for n in ("HISTORIAL", "IMPLEMENTACION_DESDE_CERO", "MANUAL_IMPLEMENTACION_FINAL")}
 
 
 def test_horizontal_collectors_have_compatible_template_units() -> None:

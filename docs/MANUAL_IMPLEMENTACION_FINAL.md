@@ -67,12 +67,7 @@ Network: bridge/VLAN de gestión
 IP: estática
 ```
 
-Si quieres configurar IP desde el host Proxmox usando el script incluido:
-
-```bash
-sudo deploy/proxmox/set_lxc_static_ip.sh <CTID> vmbr0 <GATEWAY> <IP_INTERNA>/<PREFIJO>
-pct restart <CTID>
-```
+La IP estática del contenedor se configura desde el host Proxmox (`pct set <CTID> --net0 ...`).
 
 Ajusta `vmbr0`, gateway e IP al bridge/VLAN real.
 
@@ -88,7 +83,7 @@ Disk: 30 GB thin/thick según política
 NIC: VMXNET3 en port group de gestión
 ```
 
-Configura IP estática en Debian mediante `systemd-networkd`, NetworkManager o `/etc/network/interfaces`, según la plantilla usada. El instalador de aplicación no fuerza la configuración de red dentro de ESXi.
+Configura IP estática en Debian mediante `systemd-networkd`, NetworkManager o `/etc/network/interfaces`, según la plantilla usada.
 
 Validación previa:
 
@@ -101,36 +96,7 @@ curl -fsS https://api.coinalyze.net/v1/ || true
 
 ## 6. Instalación limpia del Dashboard
 
-Copiar el paquete al servidor Debian/LXC/VM y ejecutar como root:
-
-```bash
-cd /tmp
-tar -xzf coinalyze-operator-dashboard-v1.2.5-final.tar.gz
-cd coinalyze-operator-dashboard-v1.2.5
-
-sudo env \
-  COINALYZE_API_KEY='API_KEY_COINALYZE' \
-  DASHBOARD_USER='operator' \
-  DASHBOARD_PASSWORD='PASSWORD_DASHBOARD' \
-  NGINX_ALLOWED_CIDRS='["127.0.0.1/32","::1/128","<CIDR_GESTION>"]' \
-  ./deploy/proxmox/install.sh
-```
-
-El instalador realiza:
-
-- instalación de Python, PostgreSQL, Nginx y utilidades;
-- creación de usuario/grupo systemd `coinalyze`;
-- despliegue en `/opt/coinalyze`;
-- creación de venv Python;
-- instalación de dependencias bloqueadas;
-- creación/ajuste de base `coinalyze` y rol PostgreSQL;
-- carga idempotente de `sql/schema.sql`;
-- escritura de `/etc/coinalyze/coinalyze.env`;
-- instalación de units systemd;
-- generación de certificado TLS autofirmado;
-- configuración de Nginx en `8443/tcp`;
-- escritura de `/etc/nginx/snippets/coinalyze-allowlist.conf`;
-- smoke test local contra FastAPI.
+`deploy/proxmox/` (su `install.sh`) se retiró en 2026-12 (L60): producción se despliega por releases, [`docs/DEPLOYMENT.md`](DEPLOYMENT.md), y los secretos y las listas de acceso se ponen con `scripts/configure_secrets.sh`; para una máquina nueva no hay instalador.
 
 ## 7. Variables críticas del Dashboard
 

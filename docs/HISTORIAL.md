@@ -377,13 +377,7 @@ Perfil inicial recomendado: LXC Debian 12 no privilegiado, 2 vCPU, 2 GB RAM y 24
 
 ## Instalación en Proxmox
 
-Consulte [`deploy/proxmox/README.md`](../deploy/proxmox/README.md). Dentro del contenedor:
-
-```bash
-COINALYZE_API_KEY='SU_API_KEY' \
-DASHBOARD_PASSWORD='UNA_CLAVE_LARGA' \
-./deploy/proxmox/install.sh
-```
+`deploy/proxmox/` (su `install.sh`) se retiró en 2026-12 (L60): producción se despliega por releases, [`docs/DEPLOYMENT.md`](DEPLOYMENT.md), y los secretos y las listas de acceso se ponen con `scripts/configure_secrets.sh`; para una máquina nueva no hay instalador.
 
 El servicio queda en `https://IP_DEL_LXC:8443` con autenticación Basic. Restrinja ese
 puerto a la VLAN o hosts de operación.
