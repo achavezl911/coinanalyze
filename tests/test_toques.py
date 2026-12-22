@@ -1,5 +1,6 @@
 """M2: la lectura de la tabla de objetivo antes que stop (app/toques.py). Pura: sin red, base ni reloj."""
 import ast
+import json
 import math
 import sys
 from datetime import UTC, datetime, timedelta
@@ -152,6 +153,20 @@ def test_sin_tabla_es_sin_dato(tmp_path):
     for ruta in (tmp_path / "no-esta.json", rota):
         r = _pide(tabla=T.carga(ruta))
         assert not r["disponible"] and "sin dato: la tabla" in r["motivo"]
+
+
+def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
+    t = T.carga()
+    assert t["disponible"], t["motivo"]
+    r = T.mide("BTC", "largo", 100000, 102300, 98900, 24, SIGMA | {"valor": 0.023}, AHORA)
+    assert r["tabla"] == "toques-1" and r["datos_hasta"] == "2026-11-13T00:00Z" and "Binance" in r["fuente"]
+    assert [p["n"] for p in r["periodos"]] == [4561, 1805] and all(p["n_efectivo"] < p["n"] / 3 for p in r["periodos"])
+    assert r["texto"].startswith("SIN CALIBRAR. De 4561 ventanas pasadas entre el 2021-10-16 y el ") and "no un pronóstico" in r["texto"]
+    assert r["regla"]["error"]["p95"] < 0.5 < r["regla"]["error"]["si_fuera_la_celda_mas_cercana"]["p95"]
+    assert t["error_regla"]["todos"]["casos"] == 500
+    r["regla"]["error"]["p95"] = 99                                       # tocar la respuesta no estropea la tabla guardada
+    assert T.carga()["error_regla"]["24"]["p95"] < 0.5
+    json.dumps(r, default=str)
 
 
 def test_es_puro_solo_biblioteca_estandar_y_sin_reloj():

@@ -213,3 +213,13 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
                   "error": copy.deepcopy(tabla["error_regla"][str(horizonte_h)])},
         "texto": f"{ESTADO}. {' '.join(frases)} Es lo que pasó, no un pronóstico.",
         "fuente": tabla["fuente"]["texto"], "datos_hasta": tabla["fuente"]["hasta"]}
+
+
+# ---------------------------------------------------------------- cuantas ventanas hay de verdad
+def sin_solape(inicios: list, dura) -> int:
+    """Cuantas ventanas de esa duracion caben sin pisarse entre las que empiezan en `inicios`: el n efectivo."""
+    n, libre = 0, None
+    for t in sorted(inicios):
+        if libre is None or t >= libre:
+            n, libre = n + 1, t + dura
+    return n
