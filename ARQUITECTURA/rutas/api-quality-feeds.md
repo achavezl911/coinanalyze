@@ -83,9 +83,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:478`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:534`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:607`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
@@ -120,7 +120,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (46)</summary>
 
-- `app.config.realtime_leg_fresh` — `app/config.py:205`
+- `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`

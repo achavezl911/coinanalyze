@@ -43,9 +43,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:478`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:534`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:607`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
@@ -68,9 +68,9 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.db._ingest_required_max_ages` — `app/db.py:48`
-- `app.db.ai_context_required_max_ages` — `app/db.py:64`
-- `app.db.required_heartbeat_failures` — `app/db.py:167`
+- `app.db._ingest_required_max_ages` — `app/db.py:51`
+- `app.db.ai_context_required_max_ages` — `app/db.py:67`
+- `app.db.required_heartbeat_failures` — `app/db.py:170`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>

@@ -272,7 +272,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (35)</summary>
 
-- `app.config.realtime_leg_fresh` — `app/config.py:205`
+- `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation._cvd_observation` — `app/interpretation.py:521`

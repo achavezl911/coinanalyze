@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `mesa_decide` · `app/rutas/operacion.py:433` (cuerpo hasta la 468) · decorador en la linea 432.
+Handler `mesa_decide` · `app/rutas/operacion.py:434` (cuerpo hasta la 469) · decorador en la linea 433.
 
 ## Parametros de entrada
 
@@ -67,9 +67,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:478`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:534`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:607`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1545`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
@@ -118,10 +118,10 @@ Llamadas directas del handler:
 - `app.ai_context.palabra_registrada` — `app/ai_context.py:1416`
 - `app.ai_context.palabra_sostenida` — `app/ai_context.py:1442`
 - `app.ai_context.quality_score` — `app/ai_context.py:615`
-- `app.config.realtime_leg_fresh` — `app/config.py:205`
-- `app.db._ingest_required_max_ages` — `app/db.py:48`
-- `app.db.ai_context_required_max_ages` — `app/db.py:64`
-- `app.db.required_heartbeat_failures` — `app/db.py:167`
+- `app.config.realtime_leg_fresh` — `app/config.py:206`
+- `app.db._ingest_required_max_ages` — `app/db.py:51`
+- `app.db.ai_context_required_max_ages` — `app/db.py:67`
+- `app.db.required_heartbeat_failures` — `app/db.py:170`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:779`
 - `app.interpretation.number` — `app/interpretation.py:10`
@@ -178,7 +178,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/operacion.py:444` | el propio handler |
+| 422 | — | `app/rutas/operacion.py:445` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
