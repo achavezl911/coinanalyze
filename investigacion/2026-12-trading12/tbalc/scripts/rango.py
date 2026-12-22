@@ -77,8 +77,9 @@ def etiquetas(P: Serie, X: Serie, r: dict, oi: np.ndarray, fund: np.ndarray) -> 
     e["E3"], e["E6"] = int(np.sign(neto)), int(np.sign(vivo))
 
     def ultimo(i: int) -> float:
+        """Ultimo OI conocido en la hora anterior a i. Un OI <= 0 es un fallo de la fuente, no el ultimo dato."""
         x = oi[max(i - 60, 0):i]
-        x = x[np.isfinite(x)]
+        x = x[np.isfinite(x) & (x > 0)]
         return float(x[-1]) if len(x) else np.nan
 
     d = ultimo(t) - ultimo(a)

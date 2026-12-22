@@ -90,9 +90,10 @@ def aguante(S: Serie, e: dict, fin: int, propio: bool) -> tuple[float, float]:
 
 
 def oi_ventana(oi: np.ndarray, j: int) -> float:
-    """Cambio en % del OI en contratos: del conocido justo antes de la ventana al que se publica 5 min tras su cierre."""
+    """Cambio en % del OI en contratos: del conocido justo antes de la ventana al que se publica 5 min tras su cierre.
+    Un OI <= 0 en cualquiera de los dos extremos es un fallo de la fuente: sin dato, no un -100 %."""
     a, b = j * W - 1, j * W + 9
-    return 100 * (oi[b] / oi[a] - 1) if a >= 0 and b < len(oi) and oi[a] > 0 else np.nan
+    return 100 * (oi[b] / oi[a] - 1) if a >= 0 and b < len(oi) and oi[a] > 0 and oi[b] > 0 else np.nan
 
 
 def mide(SS: dict) -> tuple[list[dict], dict]:
