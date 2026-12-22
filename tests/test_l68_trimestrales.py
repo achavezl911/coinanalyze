@@ -10,6 +10,7 @@ import asyncio
 import json
 import os
 import re
+import signal
 import subprocess
 import uuid
 from contextlib import asynccontextmanager, nullcontext
@@ -731,8 +732,9 @@ async def test_el_archivo_y_la_poda_los_tratan_como_al_resto(base):
     assert await base.fetch("SELECT * FROM derivados_vivo ORDER BY symbol, venue") == antes
 
 
-async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
-    """_corre de verdad: escribe los perpetuos y late por los dos lados aunque la vuelta de los trimestrales reviente."""
+@asynccontextmanager
+async def servicio(monkeypatch):
+    """_corre de verdad, con los venues de mentira: (conexion, tarea, latidos). Al salir no deja filas."""
     dsn = _dsn()
     conn = await asyncpg.connect(dsn)
     ahora = datetime.now(UTC).timestamp()
@@ -746,10 +748,6 @@ async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
 
     monkeypatch.setattr(d.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(Reloj()), **k))
 
-    async def revienta(self, reloj=None):
-        raise RuntimeError("vuelta rota")
-
-    monkeypatch.setattr(d.Trimestrales, "vuelta", revienta)
     latidos: list[tuple] = []
 
     async def late(conn, own, servicio, *, status, detail):
@@ -761,18 +759,61 @@ async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
     try:
         await conn.execute("DELETE FROM derivados_vivo")
         tarea = asyncio.create_task(d._corre(ajustes, guardia))
-        async with asyncio.timeout(30):
-            while await conn.fetchval("SELECT count(DISTINCT (venue, symbol)) FROM derivados_vivo") < 6:
-                assert not tarea.done(), tarea
-                await asyncio.sleep(0.2)
-        assert {x[:2] for x in latidos} == {(d.SERVICIO_TRIM, "degraded")}  # dos si pasa por el segundo 31
-        tarea.cancel()
-        await asyncio.gather(tarea, return_exceptions=True)
+        try:
+            yield conn, tarea, latidos
+        finally:
+            tarea.cancel()
+            await asyncio.gather(tarea, return_exceptions=True)
     finally:
         await conn.execute("DELETE FROM derivados_vivo")
         await conn.execute("DELETE FROM data_gap WHERE feed = 'derivados'")
         await conn.execute("DELETE FROM service_ownership WHERE service = 'derivados'")
         await conn.close()
+
+
+async def test_el_servicio_entero_con_los_trimestrales_rotos(monkeypatch):
+    """Escribe los perpetuos y late por los dos lados aunque la vuelta de los trimestrales reviente."""
+    async def revienta(self, reloj=None):
+        raise RuntimeError("vuelta rota")
+
+    monkeypatch.setattr(d.Trimestrales, "vuelta", revienta)
+    async with servicio(monkeypatch) as (conn, tarea, latidos), asyncio.timeout(30):
+        while await conn.fetchval("SELECT count(DISTINCT (venue, symbol)) FROM derivados_vivo") < 6:
+            assert not tarea.done(), tarea
+            await asyncio.sleep(0.2)
+        assert {x[:2] for x in latidos} == {(d.SERVICIO_TRIM, "degraded")}  # dos si pasa por el segundo 31
+
+
+@pytest.mark.parametrize("entro", [False, True])
+async def test_al_parar_se_escribe_lo_que_ya_se_habia_leido_de_los_trimestrales(monkeypatch, entro):
+    """La escritura de la vuelta falla y llega el SIGTERM: la ultima escritura guarda las seis filas pendientes. Con `entro`,
+    la base las habia aceptado y solo se perdio la respuesta: no se duplican."""
+    guarda, pendientes = d.guarda_trimestrales, []
+
+    async def falla(pool, own, tri):
+        if pendientes:
+            return await guarda(pool, own, tri)
+        filas = tri.filas[:]
+        if entro:
+            await guarda(pool, own, tri)
+            tri.filas[:] = filas
+        pendientes.extend(filas)
+        raise OSError("base caida")
+
+    monkeypatch.setattr(d, "guarda_trimestrales", falla)
+    monkeypatch.setattr(d, "SONDEO_TRIM_S", 3600.0)  # sin segunda vuelta: lo que haya lo escribio la parada
+    leidas = "SELECT symbol, ts, recibido, oi_base FROM derivados_vivo WHERE symbol NOT IN ('BTC','ETH','SOL')"
+    async with servicio(monkeypatch) as (conn, tarea, latidos), asyncio.timeout(30):
+        while not latidos:  # el latido va detras de la escritura
+            assert not tarea.done(), tarea
+            await asyncio.sleep(0.05)
+        assert len(pendientes) == 6 and len(await conn.fetch(leidas)) == (6 if entro else 0)
+        assert "pendientes=6" in latidos[0][2]
+        assert signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL  # el servicio ya lo atiende
+        os.kill(os.getpid(), signal.SIGTERM)
+        await tarea
+        assert sorted(tuple(f) for f in await conn.fetch(leidas)) == sorted((f[3], f[0], f[1], f[4]) for f in pendientes)
+        assert not await conn.fetchval("SELECT count(*) FROM data_gap WHERE feed = 'derivados'")
 
 
 def test_el_latido_propio_es_informativo_en_healthz():
