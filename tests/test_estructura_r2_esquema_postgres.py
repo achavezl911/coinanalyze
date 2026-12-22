@@ -73,6 +73,17 @@ MAIN_SQL = re.sub(r"-- T11b guarda >>>.*?-- <<< T11b guarda\n", "", MAIN_SQL, fl
 MAIN_SQL = re.sub(r" {4}-- L51 cierre >>>\n.*?-- <<< L51 cierre\n", "", MAIN_SQL, flags=re.S)
 # Y sin la cadencia positiva de data_gap (L51, Z2-23).
 MAIN_SQL = re.sub(r"-- L51 cadencia >>>\n.*?-- <<< L51 cadencia\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin la lista de swing_components en daily_verdict (L26-V).
+MAIN_SQL = re.sub(r"-- L26V componentes >>>\n.*?-- <<< L26V componentes\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin daily-verdict-v5 en el CHECK de procedencia del veredicto (L26-V): la lista, la pareja y su comentario.
+MAIN_SQL = re.sub(r" {4}-- L26-V: .*?\n( {4}OR \()", r"\1", MAIN_SQL, count=1, flags=re.S)
+for _nuevo, _viejo in (
+    ("'daily-verdict-v4','daily-verdict-v5')\n    OR regime", "'daily-verdict-v4')\n    OR regime"),
+    ("logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND", "logic_version = 'daily-verdict-v4' AND"),
+    ("'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely",
+     "'Daily verdict v2/v3/v4 requires regime logic v2 or a completely"),
+):
+    MAIN_SQL = MAIN_SQL.replace(_nuevo, _viejo)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

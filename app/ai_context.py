@@ -11,6 +11,8 @@ from app.config import WS_SYMBOL_MAP, get_settings
 from app.daily_agg import (
     DAILY_VERDICT_LOGIC_VERSION,
     DAILY_VERDICT_OUTCOME_VERSION,
+    sesiones_por_version,
+    versiones_de_veredicto,
 )
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
 from app.external_macro import align_with_internal, external_macro_context
@@ -496,13 +498,17 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
 
 
 async def verdict_history(conn: asyncpg.Connection, symbol: str, limit: int = 90) -> dict[str, Any]:
-    """First immutable observed verdict snapshot per captured session."""
+    """First immutable observed verdict snapshot per captured session.
+
+    La version en vigor y, mientras tenga menos de ``limit`` sesiones, la anterior (como /api/verdicts sin parametro).
+    """
+    versiones = versiones_de_veredicto()
     rows = await conn.fetch(
         """
         WITH v AS (
           SELECT * FROM daily_verdict_snapshot
-          WHERE symbol=$1 AND logic_version=$3
-          ORDER BY session_date DESC LIMIT $2
+          WHERE symbol=$1 AND logic_version=ANY($3::text[])
+          ORDER BY array_position($3::text[],logic_version),session_date DESC LIMIT $2
         )
         SELECT v.session_date,v.swing_bias,v.swing_score,v.swing_conviction,v.regime_score,
                v.regime_label,v.setup_id,v.setup_state,v.setup_confidence,
@@ -525,18 +531,23 @@ async def verdict_history(conn: asyncpg.Connection, symbol: str, limit: int = 90
         """,
         symbol,
         limit,
-        DAILY_VERDICT_LOGIC_VERSION,
+        versiones,
         DAILY_VERDICT_OUTCOME_VERSION,
     )
+    filas = [dict(row) for row in rows]
     return {
-        "available": bool(rows),
-        "sessions": len(rows),
+        "available": bool(filas),
+        "sessions": len(filas),
         "logic_version": DAILY_VERDICT_LOGIC_VERSION,
-        "series": [compact_dict(dict(row)) for row in rows],
+        "sessions_by_logic_version": sesiones_por_version(filas, versiones),
+        "series": [compact_dict(fila) for fila in filas],
         "note": "first immutable observed verdict snapshot per session. observed_at es el "
         "knowledge time y reference_price_at es el anchor del retorno. La captura es "
         "prospectiva desde PR21 y no reconstruye veredictos legacy ni el estado exacto al "
-        "cierre; una serie corta NO alcanza para inferir tasa de acierto.",
+        "cierre; una serie corta NO alcanza para inferir tasa de acierto. "
+        f"logic_version es la regla en vigor y sessions cuenta la serie entera: mientras {versiones[0]} tenga menos "
+        f"sesiones que las pedidas la completan las de {versiones[1]}, que es otra regla. Cada fila lleva la suya, "
+        "sessions_by_logic_version dice cuantas hay de cada una y una tasa se calcula dentro de una sola version.",
     }
 
 

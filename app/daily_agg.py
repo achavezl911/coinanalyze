@@ -7,6 +7,7 @@ import re
 import signal
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import asyncpg
@@ -75,9 +76,34 @@ SESSION_MIN_COVERAGE_RATIO = 0.95
 SESSION_COVERAGE_VERSION = 2
 DAILY_VERDICT_SNAPSHOT_VERSION = 1
 LIQUIDATION_COVERAGE_VERSION = 1
-DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v4"
+# UNA ETIQUETA, UNA REGLA. v5 (2026-12-22) lee distinto que v4 en scalp_logic: niveles y velas con un solo corte
+# exacto; delta anulado por una perdida declarada, cubos de 5 s cerrados y absorcion neutral que no confirma ni
+# contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una ausencia cuentan
+# como lectura medida. Ninguna fila v4 se recalcula ni se re-etiqueta. AL SUBIRLA OTRA VEZ: la lista Y la pareja con el
+# regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check (sql/schema.sql); con la lista sola la base
+# rechaza la fila y el ciclo diario se para.
+DAILY_VERDICT_LOGIC_VERSION = "daily-verdict-v5"
+DAILY_VERDICT_LOGIC_VERSION_ANTERIOR = "daily-verdict-v4"
 DAILY_VERDICT_OUTCOME_VERSION = 1
 DAILY_VERDICT_OUTCOME_HORIZONS = (7, 14)
+# De que versiones se siguen escribiendo los resultados pendientes. Un veredicto v4 vence a +7 y +14 sesiones, cuando la
+# version en vigor ya es otra: mirando solo la vigente, los que faltaban al subir a v5 no se escribirian nunca. El
+# resultado cuelga de su snapshot_id y lleva por tanto la version de SU veredicto. Al subir la version se SUMA aqui.
+DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS = ("daily-verdict-v4", "daily-verdict-v5")
+
+
+def versiones_de_veredicto(pedida: str | None = None) -> list[str]:
+    """Que versiones sirve un lector, por orden: la pedida sola; sin pedir ninguna, la vigente y luego la anterior.
+
+    La anterior solo RELLENA: entra mientras la vigente tenga menos sesiones que las pedidas (el LIMIT de la consulta
+    va detras de este orden). Son dos reglas distintas: cada fila lleva su logic_version y ninguna tasa junta las dos.
+    """
+    return [pedida] if pedida is not None else [DAILY_VERDICT_LOGIC_VERSION, DAILY_VERDICT_LOGIC_VERSION_ANTERIOR]
+
+
+def sesiones_por_version(filas: list[dict[str, Any]], versiones: list[str]) -> dict[str, int]:
+    """Cuantas de las filas servidas son de cada version; la que no trae ninguna sale con su 0, que es contado."""
+    return {version: sum(fila["logic_version"] == version for fila in filas) for version in versiones}
 
 
 def _expected_session_samples(start: datetime, end: datetime, cadence_seconds: int) -> int:
@@ -663,8 +689,44 @@ async def persist_verdicts(conn: asyncpg.Connection, symbols: tuple[str, ...]) -
     return stored
 
 
+async def fotos_distintas_del_cierre(
+    conn: asyncpg.Connection, symbols: tuple[str, ...], lookback: int
+) -> int | None:
+    """Cuantas fotos de las sesiones que backfill aun revisa no llevan el cierre que quedo en la sesion.
+
+    La foto es inmutable y guarda el price_close que habia al emitirla. Si aquel cierre era provisional y la vela firme
+    trajo otro, la foto se queda con el viejo para siempre: no se corrige, se DICE en el log. Solo mira y nunca para el
+    ciclo: va en un SAVEPOINT, y si la lectura falla devuelve None y tambien lo dice.
+    """
+    try:
+        async with conn.transaction():
+            filas = await conn.fetch(
+                """
+                SELECT foto.symbol,foto.session_date,foto.session_price_close,sesion.price_close
+                FROM daily_verdict_snapshot AS foto
+                JOIN daily_session_agg AS sesion
+                  ON sesion.symbol=foto.symbol AND sesion.session_date=foto.session_date
+                WHERE foto.symbol=ANY($1::text[]) AND foto.session_date > $2::date
+                  AND foto.session_price_close IS DISTINCT FROM sesion.price_close
+                ORDER BY foto.session_date,foto.symbol
+                """,
+                list(symbols),
+                latest_closed_session_date() - timedelta(days=lookback),
+            )
+    except asyncpg.PostgresError as exc:
+        LOGGER.error("daily_verdict_foto_sin_comprobar %r", exc)
+        return None
+    if filas:
+        LOGGER.error(
+            "daily_verdict_foto_distinta_del_cierre n=%d %s", len(filas),
+            " ".join(f"{f['symbol']}/{f['session_date']}:foto={f['session_price_close']},cierre={f['price_close']}"
+                     for f in filas),
+        )
+    return len(filas)
+
+
 async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
-    """Record due v4 forward outcomes from one exact measured calendar target.
+    """Record due forward outcomes (v4 and v5) from one exact measured calendar target.
 
     La fila es inmutable (disparadores de sql/schema.sql), asi que solo se escribe con el
     cierre FIRME: la vela de 1min que termina en el limite de la sesion objetivo existe y
@@ -679,7 +741,7 @@ async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
         JOIN daily_session_agg AS target
           ON target.symbol=verdict.symbol
          AND target.session_date=verdict.session_date+horizon.horizon_sessions
-        WHERE verdict.logic_version=$1
+        WHERE verdict.logic_version=ANY($1::text[])
           AND verdict.reference_price IS NOT NULL
           AND target.session_coverage_version=2
           AND target.price_close IS NOT NULL
@@ -691,7 +753,7 @@ async def materialize_daily_verdict_outcomes(conn: asyncpg.Connection) -> int:
               AND outcome.horizon_sessions=horizon.horizon_sessions
           )
         """,
-        DAILY_VERDICT_LOGIC_VERSION,
+        list(DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS),
         DAILY_VERDICT_OUTCOME_VERSION,
         list(DAILY_VERDICT_OUTCOME_HORIZONS),
     )
@@ -1126,6 +1188,7 @@ async def cycle(
             )
             inserted = await backfill(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)
             verdicts = await persist_verdicts(conn, settings.SYMBOLS)
+            await fotos_distintas_del_cierre(conn, settings.SYMBOLS, settings.DAILY_LOOKBACK_DAYS)
             outcomes = await materialize_daily_verdict_outcomes(conn)
             baselines = await refresh_baselines(conn, settings.SYMBOLS)
             # ANTES DE apply_retention Y NO DESPUES, y el orden es el arreglo entero: el dia

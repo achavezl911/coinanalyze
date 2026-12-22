@@ -10,7 +10,12 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import estructura_cerrada
 from app.config import WS_SYMBOL_MAP
-from app.daily_agg import DAILY_VERDICT_LOGIC_VERSION, DAILY_VERDICT_OUTCOME_VERSION
+from app.daily_agg import (
+    DAILY_VERDICT_LOGIC_VERSION,
+    DAILY_VERDICT_OUTCOME_VERSION,
+    sesiones_por_version,
+    versiones_de_veredicto,
+)
 from app.data_gaps import coverage_entry, declared_gap_windows
 from app.delta_profile import delta_profile
 from app.interpretation import evaluate_setups
@@ -31,6 +36,7 @@ from app.rutas.comun import (
     validate_symbol,
     ventana_pedida,
 )
+from app.rutas.scalp import MERCADO_POR_OMISION, _slippage_para, _spread_para, tamano_pedido
 from app.scalp_logic import (
     HYPOTHESES,
     PROFILE_WINDOWS,
@@ -38,6 +44,7 @@ from app.scalp_logic import (
     compute_scalp_summary,
     delta_matrix,
     divergence_scan,
+    execution_cost,
     hypothesis_evidence,
     level_breakout,
     market_memory,
@@ -140,7 +147,7 @@ async def hypothesis(
     entry: float | None = None,
     target: float | None = None,
     stop: float | None = None,
-    size_usd: float | None = None,
+    size_usd: float | str | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     exchange: str | None = None,
@@ -151,8 +158,15 @@ async def hypothesis(
 
     `direction` y `setup` son independientes. `hypothesis` sigue aceptandose para los valores
     guardados de la version anterior y se traduce al par correspondiente.
+
+    El coste de `execution` es el de /api/scalp/execution-cost para el mismo plan: la misma foto del
+    mercado pedido (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) y los mismos recorridos. `slippage_bps`
+    lo escribe quien llama: es un diagnostico, entra en la cifra solo si el libro no da la suya y nunca
+    da veredicto. Si falta `entry`, aqui falta la entrada: no se toma el precio de futuros por ella.
     """
     selected = validate_symbol(symbol)
+    size_usd = tamano_pedido(size_usd)
+    exchange = exchange or MERCADO_POR_OMISION
     if hypothesis is not None and hypothesis not in HYPOTHESES:
         raise HTTPException(
             status_code=422, detail=f"hipotesis debe ser una de: {', '.join(HYPOTHESES)}"
@@ -179,6 +193,8 @@ async def hypothesis(
         barriers = await price_barriers(conn, selected)
         structure = await structure_detail(conn, selected, as_of)
         observ_bundle = await setup_confirmation_bundle(conn, selected, profile)
+        # Sin tamaño se recorre 1 USD solo para leer los mejores precios: ese recorrido no entra en la cuenta.
+        libro = await execution_cost(conn, selected, [1.0 if size_usd is None else size_usd])
     view = profile_view(trend, matrix, profile)
     scalp = compute_scalp_summary(ctx)
     return {
@@ -204,7 +220,8 @@ async def hypothesis(
                 "fee_bps_per_side": fee_bps_per_side,
                 "order_type": order_type,
                 "exchange": exchange,
-                "slippage_bps": slippage_bps,
+                "spread_bps": _spread_para(libro, exchange),
+                "slippage_bps": {**_slippage_para(libro, size_usd, exchange), "declarado": slippage_bps},
                 "funding_bps": funding_bps,
             },
         ),
@@ -454,23 +471,25 @@ async def verdicts(
     request: Request,
     symbol: str,
     limit: Annotated[int, Query(ge=1, le=730)] = 90,
-    logic_version: Annotated[str, Query(min_length=1, max_length=80)] = (
-        DAILY_VERDICT_LOGIC_VERSION
-    ),
+    logic_version: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
 ) -> dict[str, Any]:
     """First immutable observed verdict snapshot for each captured session.
 
     The snapshot is evidence of what the system emitted and when it became knowable; it is
     not represented as an exact reconstruction of the session-close state.
+
+    Sin ``logic_version`` van las filas de la version en vigor y, mientras tenga menos sesiones que ``limit``, detras
+    las de la anterior: el dia que cambia la regla la respuesta no se queda vacia. Con el parametro, una sola version.
     """
     selected = validate_symbol(symbol)
+    versiones = versiones_de_veredicto(logic_version)
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
             """
             WITH v AS (
               SELECT * FROM daily_verdict_snapshot
-              WHERE symbol=$1 AND logic_version=$2
-              ORDER BY session_date DESC LIMIT $3
+              WHERE symbol=$1 AND logic_version=ANY($2::text[])
+              ORDER BY array_position($2::text[],logic_version),session_date DESC LIMIT $3
             )
             SELECT v.session_date,v.swing_bias,v.swing_score,v.swing_conviction,
                    v.long_share_pct,v.regime_score,v.regime_label,
@@ -494,7 +513,7 @@ async def verdicts(
             ORDER BY v.session_date DESC
             """,
             selected,
-            logic_version,
+            versiones,
             limit,
             DAILY_VERDICT_OUTCOME_VERSION,
         )
@@ -526,17 +545,31 @@ async def verdicts(
         cobertura = coverage_entry(
             ini, fin, sources=(("daily_verdict_snapshot", esperadas, len(fechas)),)
         )
+    nota = (
+        "snapshot = primera emision inmutable capturada para la sesion; observed_at = "
+        "momento en que fue conocible; reference_price_at = anchor de fwd_return_*_pct. "
+        "Los retornos usan exclusivamente daily_verdict_outcome inmutable en la fecha "
+        "calendario exacta +7/+14; un target no medido deja el retorno null."
+    )
+    if logic_version is None:
+        nota += (
+            f" Sin logic_version se sirven las sesiones de {versiones[0]} y, mientras sean menos que limit, "
+            f"detras las de {versiones[1]}: son dos reglas, cada fila lleva la suya y sessions_by_logic_version dice "
+            "cuantas hay de cada una. coverage cuenta fechas de sesion con veredicto, sea de la regla que sea. "
+            "Una tasa se calcula dentro de una sola version."
+        )
+    if not filas:
+        nota += (
+            f" 0 filas: {selected} no tiene ningun veredicto guardado de " + " ni de ".join(versiones) + ". "
+            "Se guarda uno por sesion, despues de su cierre a las 09:30 de Nueva York."
+        )
     return {
         "symbol": selected,
-        "logic_version": logic_version,
+        "logic_version": logic_version or DAILY_VERDICT_LOGIC_VERSION,
+        "sessions_by_logic_version": sesiones_por_version(filas, versiones),
         "rows": filas,
         "coverage": {"served_window": cobertura},
-        "note": (
-            "snapshot = primera emision inmutable capturada para la sesion; observed_at = "
-            "momento en que fue conocible; reference_price_at = anchor de fwd_return_*_pct. "
-            "Los retornos usan exclusivamente daily_verdict_outcome inmutable en la fecha "
-            "calendario exacta +7/+14; un target no medido deja el retorno null."
-        ),
+        "note": nota,
     }
 
 

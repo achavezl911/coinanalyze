@@ -19,23 +19,23 @@ Handler `positioning` · `app/rutas/contexto.py:120` (cuerpo hasta la 124) · de
 
 | campo | de donde sale |
 |---|---|
-| `age_seconds` | literal en app/scalp_logic.py:6071 |
-| `limitations` | literal en app/scalp_logic.py:6072 |
-| `long_pct` | literal en app/scalp_logic.py:6057 |
-| `median_sample` | literal en app/scalp_logic.py:6065 |
-| `percentile_sample` | literal en app/scalp_logic.py:6066 |
-| `ratio` | literal en app/scalp_logic.py:6059 |
-| `ratio_24h_ago` | literal en app/scalp_logic.py:6060 |
-| `ratio_change_24h` | literal en app/scalp_logic.py:6062 |
-| `reason` | literal en app/scalp_logic.py:6034 |
-| `sample_count` | literal en app/scalp_logic.py:6067 |
-| `sample_days` | literal en app/scalp_logic.py:6068 |
-| `sample_is_full_month` | literal en app/scalp_logic.py:6069 |
-| `short_pct` | literal en app/scalp_logic.py:6058 |
-| `status` | literal en app/scalp_logic.py:6055 |
-| `symbol` | literal en app/scalp_logic.py:6054 |
-| `ts` | literal en app/scalp_logic.py:6070 |
-| `unit` | literal en app/scalp_logic.py:6056 |
+| `age_seconds` | literal en app/scalp_logic.py:6064 |
+| `limitations` | literal en app/scalp_logic.py:6065 |
+| `long_pct` | literal en app/scalp_logic.py:6050 |
+| `median_sample` | literal en app/scalp_logic.py:6058 |
+| `percentile_sample` | literal en app/scalp_logic.py:6059 |
+| `ratio` | literal en app/scalp_logic.py:6052 |
+| `ratio_24h_ago` | literal en app/scalp_logic.py:6053 |
+| `ratio_change_24h` | literal en app/scalp_logic.py:6055 |
+| `reason` | literal en app/scalp_logic.py:6027 |
+| `sample_count` | literal en app/scalp_logic.py:6060 |
+| `sample_days` | literal en app/scalp_logic.py:6061 |
+| `sample_is_full_month` | literal en app/scalp_logic.py:6062 |
+| `short_pct` | literal en app/scalp_logic.py:6051 |
+| `status` | literal en app/scalp_logic.py:6048 |
+| `symbol` | literal en app/scalp_logic.py:6047 |
+| `ts` | literal en app/scalp_logic.py:6063 |
+| `unit` | literal en app/scalp_logic.py:6049 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,7 +63,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5997`
+- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5990`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 

@@ -1891,6 +1891,38 @@ $$;
 COMMIT;
 -- <<< L51 cadencia
 
+-- L26V componentes >>>
+-- daily_verdict guarda swing_components sin la regla que si tiene daily_verdict_snapshot: una lista, o NULL. Entra
+-- NOT VALID y se valida si las filas guardadas la cumplen; si no, las cuenta, avisa y la deja NOT VALID sin fallar.
+-- No va por esquema_ddl() por lo mismo que la de arriba. Validada, solo se mira el catalogo.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+DECLARE
+    malas bigint;
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'daily_verdict'::regclass
+               AND conname = 'daily_verdict_swing_components_lista_check' AND convalidated) THEN
+        RETURN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'daily_verdict'::regclass
+                   AND conname = 'daily_verdict_swing_components_lista_check') THEN
+        ALTER TABLE daily_verdict ADD CONSTRAINT daily_verdict_swing_components_lista_check CHECK (
+            swing_components IS NULL OR jsonb_typeof(swing_components) = 'array'
+        ) NOT VALID;
+    END IF;
+    SELECT count(*) INTO malas FROM daily_verdict WHERE jsonb_typeof(swing_components) <> 'array';
+    IF malas > 0 THEN
+        RAISE WARNING 'L26V: % filas de daily_verdict con swing_components que no es una lista; '
+            'daily_verdict_swing_components_lista_check queda NOT VALID', malas;
+        RETURN;
+    END IF;
+    ALTER TABLE daily_verdict VALIDATE CONSTRAINT daily_verdict_swing_components_lista_check;
+END
+$$;
+COMMIT;
+-- <<< L26V componentes
+
 -- psql deployment entry point: CREATE TABLE IF NOT EXISTS cannot convert legacy
 -- ordinary tables. This include executes the verified transactional conversion.
 -- Inlined from sql/migrations/20260809_temporal_partitioning.sql.
@@ -2621,7 +2653,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
   DROP CONSTRAINT IF EXISTS daily_verdict_snapshot_pr23_regime_provenance_check$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
   ADD CONSTRAINT daily_verdict_snapshot_pr24_regime_provenance_check CHECK (
-    logic_version NOT IN ('daily-verdict-v2','daily-verdict-v3','daily-verdict-v4')
+    logic_version NOT IN ('daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5')
     OR regime_logic_version IS NOT DISTINCT FROM 2
     -- K64: daily-verdict-v4 admite ADEMAS el regimen 3. El brazo del 2 queda INTACTO y
     -- no es simetrico con signal_observation a proposito: alli la evidencia 7 es nueva y
@@ -2630,8 +2662,10 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
     -- de K62 porque el discriminador sigue estando en la fila: regime_logic_version dice
     -- cual de las dos la produjo. Lo que K62 castiga es una etiqueta que abarca dos reglas
     -- SIN nada que las separe.
+    -- L26-V: daily-verdict-v5 entra en la lista Y en la pareja. Con la lista sola, v5 con regimen 3 -el que se
+    -- escribe hoy- se rechaza y el ciclo diario se para.
     OR (
-      logic_version = 'daily-verdict-v4' AND regime_logic_version IS NOT DISTINCT FROM 3
+      logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND regime_logic_version IS NOT DISTINCT FROM 3
     )
     OR (
       regime_logic_version IS NULL AND regime_score IS NULL AND regime_label IS NULL
@@ -2647,7 +2681,7 @@ SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_observation_pr24_reference_
   'Signal evidence v5 reference prices require an exact source timestamp no later than observed_at'$ddl$, 'signal_observation_pr25_reference_time_check');
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT daily_verdict_snapshot_pr24_regime_provenance_check
   ON daily_verdict_snapshot IS
-  'Daily verdict v2/v3/v4 requires regime logic v2 or a completely NULL regime block'$ddl$);
+  'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely NULL regime block'$ddl$);
 
 COMMIT;
 

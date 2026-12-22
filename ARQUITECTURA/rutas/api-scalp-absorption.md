@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/rutas/scalp.py:198` (cuerpo hasta la 203) · decorador en la linea 197.
+Handler `scalp_absorption` · `app/rutas/scalp.py:215` (cuerpo hasta la 220) · decorador en la linea 214.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1052`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -41,22 +41,23 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5698`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5693`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
 
 </details>
 
@@ -84,7 +85,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:341` | — |
-| **tests** | `tests/test_metrics_endpoint.py:236` | — |
+| **tests** | `tests/test_metrics_endpoint.py:238` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -130,6 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_absorption` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_absorption` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 

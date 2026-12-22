@@ -951,7 +951,7 @@ def _pivot_structure(highs: list, lows: list, k: int = 3) -> str | None:
     hh, hl = ph[-1] > ph[-2], pl[-1] > pl[-2]
     if hh and hl:
         return "HH/HL"
-    if not hh and not hl:
+    if ph[-1] < ph[-2] and pl[-1] < pl[-2]:  # un empate no es un descenso
         return "LH/LL"
     return "mixta"
 
@@ -1035,7 +1035,7 @@ async def _cvd_fut_window(
             "SELECT SUM(buy_vol_usd-sell_vol_usd) FROM futures_trades_realtime "
             "WHERE symbol=$1 AND exchange='combined' AND venue_count=2 "
             "AND ts >= $3::timestamptz-($2::int * interval '1 second') "
-            "AND ts <= $3",
+            f"AND ts <= $3 AND {_evento_hasta('$3')}",
             symbol,
             seconds,
             cutoff,
@@ -1104,7 +1104,7 @@ async def market_structure(
     micro_liq = None
     if liq_rt and ((as_float(liq_rt["long_liq"]) or 0) or (as_float(liq_rt["short_liq"]) or 0)):
         # se liquidan shorts -> presion compradora
-        micro_liq = (as_float(liq_rt["short_liq"]) or 0) > (as_float(liq_rt["long_liq"]) or 0)
+        micro_liq = _sign_vote((as_float(liq_rt["short_liq"]) or 0) - (as_float(liq_rt["long_liq"]) or 0))
     micro_ps = (
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
@@ -1145,7 +1145,7 @@ async def market_structure(
     if liq_hist and (
         (as_float(liq_hist["long_liq"]) or 0) or (as_float(liq_hist["short_liq"]) or 0)
     ):
-        mid_liq = (as_float(liq_hist["short_liq"]) or 0) > (as_float(liq_hist["long_liq"]) or 0)
+        mid_liq = _sign_vote((as_float(liq_hist["short_liq"]) or 0) - (as_float(liq_hist["long_liq"]) or 0))
     mid_ps = (
         _pivot_structure([r["high"] for r in m15], [r["low"] for r in m15])
         if len(m15) > 10
@@ -2384,27 +2384,20 @@ def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
     prev_sh = sh[-2] if len(sh) >= 2 else None
     last_sl = sl[-1] if sl else None
     prev_sl = sl[-2] if len(sl) >= 2 else None
-    state = None
+    state = bos = choch = None
     if last_sh and prev_sh and last_sl and prev_sl:
         hh = last_sh[1] > prev_sh[1]
         hl = last_sl[1] > prev_sl[1]
-        state = "HH_HL" if (hh and hl) else ("LH_LL" if (not hh and not hl) else "mixed")
-    # niveles: en alcista el BOS es romper el ultimo high (continuacion), CHoCH/invalidacion romper
-    # el ultimo low; en bajista al reves. Mixed usa high/low como referencia neutral.
-    bos = choch = None
-    if state == "HH_HL":
-        bos = last_sh[1] if last_sh else None
-        choch = last_sl[1] if last_sl else None
-    elif state == "LH_LL":
-        bos = last_sl[1] if last_sl else None
-        choch = last_sh[1] if last_sh else None
-    elif state == "mixed":
-        bos = last_sh[1] if last_sh else None
-        choch = last_sl[1] if last_sl else None
-    inval = choch  # el nivel cuyo rompimiento cambia el caracter es la invalidacion del sesgo
+        lh_ll = last_sh[1] < prev_sh[1] and last_sl[1] < prev_sl[1]  # un empate no es un descenso
+        state = "HH_HL" if (hh and hl) else ("LH_LL" if lh_ll else "mixed")
+        # niveles: en alcista el BOS es romper el ultimo high (continuacion), CHoCH/invalidacion romper
+        # el ultimo low; en bajista al reves. Mixed usa high/low como referencia neutral.
+        bos, choch = (last_sl[1], last_sh[1]) if lh_ll else (last_sh[1], last_sl[1])
+    # el nivel cuyo rompimiento cambia el caracter es la invalidacion del sesgo; mixed no tiene sesgo que invalidar
+    inval = choch if state != "mixed" else None
 
-    def dist(level):
-        return round((close / level - 1) * 100, 3) if (level and close) else None
+    def dist(level):  # Z3-14: su SIGNO dice de que lado cerro; si el redondeo lo borra, va sin redondear (0 = el nivel exacto)
+        return (round((close / level - 1) * 100, 3) or (close - level) / level * 100) if (level and close) else None
 
     return {
         "state": state,
@@ -2691,7 +2684,7 @@ async def _flow_windows(
             FROM {realtime_table}
             WHERE symbol=$1 AND exchange=e.exchange
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz
+              AND ts <= $4::timestamptz AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) s
           WHERE s.lo IS NOT NULL
         ), agg_span AS (
@@ -2701,7 +2694,7 @@ async def _flow_windows(
             FROM {agg_table}
             WHERE symbol=$1 AND exchange=e.exchange AND interval='1min'
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz
+              AND ts <= $4::timestamptz - interval '1 minute'
           ) s
           WHERE s.lo IS NOT NULL
         ), choice0 AS (
@@ -2754,7 +2747,7 @@ async def _flow_windows(
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
               AND t.ts >= c.window_start
-              AND t.ts <= $4
+              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) x
           WHERE c.realtime_complete AND x.rows > 0
           UNION ALL
@@ -2786,7 +2779,7 @@ async def _flow_windows(
               AND t.ts >= GREATEST(
                 c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start)
               )
-              AND t.ts <= $4
+              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
           ) x
           WHERE NOT c.realtime_complete AND x.rows > 0
         )
@@ -2858,20 +2851,28 @@ async def _flow_windows(
 
 
 async def spot_flow_windows(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, dict[str, Any]]]:
-    """Rolling spot flow with a complete 1-minute history plus a non-overlapping live tail."""
-    return await _flow_windows(conn, symbol, windows, as_of)
+    """Rolling spot flow with a complete 1-minute history plus a non-overlapping live tail.
+
+    Z3-08 en el spot: una perdida DECLARADA en data_gap anula la pata de su venue, y la combinada la de cualquiera.
+    """
+    cutoff = await resolve_matrix_as_of(conn, as_of)
+    flows = await _flow_windows(conn, symbol, windows, cutoff)
+    patas = (("binance", "binance"), ("bybit", "bybit"), ("combined", "binance"), ("combined", "bybit"), ("combined", "combined"))
+    pide = [GapRequirement(f"{lab}:{pata}", "spot_trades", venue, "spot", symbol, cutoff - timedelta(seconds=sec), cutoff)
+            for lab, sec in windows for pata, venue in patas]
+    for lab, pata in (clave.split(":") for clave in await blocking_requirement_keys(conn, pide)):
+        estado = "partial" if flows[lab][pata].get("source_rows") else "unavailable"
+        flows[lab][pata].update(delta=None, volume=None, trades=None, complete=False, coverage_status=estado,
+                                coverage_reason="data_gap", gap_reason="data_gap")
+    return flows
 
 
 async def spot_con_guarda(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, Any]]:
     """LA PATA SPOT DE LAS DOS MATRICES, CON SU GUARDA, EN UN SOLO SITIO.
 
@@ -2929,22 +2930,14 @@ async def spot_con_guarda(
 
 
 async def futures_flow_windows(
-    conn: asyncpg.Connection,
-    symbol: str,
-    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]],
-    as_of: datetime | None = None,
+    conn: asyncpg.Connection, symbol: str,
+    windows: tuple[tuple[str, int], ...] | list[tuple[str, int]], as_of: datetime | None = None,
 ) -> dict[str, dict[str, dict[str, Any]]]:
     """Lo mismo para el perpetuo: futures_trades_agg guarda 1-min mucho mas atras que el
     realtime, y sin este empalme toda ventana por encima de la retencion del realtime salia
     nula teniendo el minuto en la base."""
     return await _flow_windows(
-        conn,
-        symbol,
-        windows,
-        as_of,
-        realtime_table="futures_trades_realtime",
-        agg_table="futures_trades_agg",
-    )
+        conn, symbol, windows, as_of, realtime_table="futures_trades_realtime", agg_table="futures_trades_agg")
 
 
 async def _cvd_src(
@@ -2974,7 +2967,7 @@ async def _cvd_src(
             f"AS n_{lab}"
         )
     cols = ", ".join(parts)
-    iv = "AND interval='1min' " if is_agg else ""
+    iv = "AND interval='1min' " if is_agg else f"AND {_evento_hasta('$2')} "
     rows = await conn.fetch(
         f"SELECT exchange, {cols} FROM ("
         f"  SELECT exchange, ts, buy_vol_usd - sell_vol_usd AS d, "
@@ -3659,7 +3652,7 @@ async def _binned(
 ) -> list:
     rows = await conn.fetch(
         "SELECT date_bin(make_interval(secs => $2::int), ts, '1970-01-01'::timestamptz) AS b, "
-        "(array_agg(close ORDER BY ts DESC))[1] AS c FROM ohlcv "
+        "(array_agg(close) FILTER (WHERE mod(extract(epoch FROM ts)::bigint, $2::int) >= $2::int - 60))[1] AS c FROM ohlcv "  # el cierre es el de su ULTIMO minuto; sin el, NULL
         "WHERE symbol=$1 AND interval='1min' "
         "AND ts >= $4::timestamptz-($3::int * interval '1 second') AND ts <= $4::timestamptz-interval '1 minute' "
         "GROUP BY 1 ORDER BY 1",
@@ -3680,27 +3673,26 @@ async def cross_asset(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     assets = list(WS_SYMBOL_MAP.keys())
     base = next((s for s in assets if s.startswith("BTC")), assets[0])
-    data = {s: dict(await _binned(conn, s, 86400, 300, cutoff)) for s in assets}
+    data = {s: dict(await _binned(conn, s, 86400 + 600, 300, cutoff)) for s in assets}  # +600: cabe entero el cierre inicial de 24h
     if not all(data.values()):
         return {"symbol": symbol, "as_of": cutoff.isoformat(), "available": False}
-    common = sorted(set.intersection(*[set(d.keys()) for d in data.values()]))
-    closes = {s: [data[s][b] for b in common] for s in assets}
+    fin = align_down(cutoff, timedelta(minutes=5)) - timedelta(minutes=5)  # la ultima vela de 5 min CERRADA al corte; la abierta acortaria el horizonte
 
     def short(s):
         return s.split("USDT")[0].lower()
 
     corr, beta, rs = {}, {}, {}
     for lab, k in (("1h", 12), ("4h", 48), ("24h", 288)):
-        w = {s: closes[s][-k:] for s in assets}
-        rets = {s: _returns(w[s]) for s in assets}
+        # k retornos piden k+1 cierres, uno en CADA fecha de la rejilla; si falta uno, ese horizonte va null.
+        w = {s: [data[s].get(fin - timedelta(minutes=5 * i)) for i in range(k, -1, -1)] for s in assets}
+        rets = {s: _returns(w[s]) if all(c and c > 0 for c in w[s]) else [] for s in assets}
         corr[lab] = {short(o): _pearson(rets[symbol], rets[o]) for o in assets if o != symbol}
-        beta[lab] = 1.0 if symbol == base else _beta(rets[symbol], rets[base])
-        if symbol != base and w[symbol] and w[base] and w[symbol][0] and w[base][0]:
+        beta[lab] = (1.0 if rets[base] else None) if symbol == base else _beta(rets[symbol], rets[base])
+        rs[lab] = None
+        if symbol != base and rets[symbol] and rets[base]:
             rs_now = w[symbol][-1] / w[base][-1]
             rs_then = w[symbol][0] / w[base][0]
-            rs[lab] = round((rs_now / rs_then - 1) * 100, 3) if rs_then else None
-        else:
-            rs[lab] = None
+            rs[lab] = round(pct := (rs_now / rs_then - 1) * 100, 3) or round(pct, 12) or 0.0  # su SIGNO vota: si 3 decimales lo borran va exacto; el 12.º quita el ruido de coma flotante
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -3709,7 +3701,8 @@ async def cross_asset(
         "correlation": corr,
         "beta_vs_base": beta,
         "relative_strength_vs_base_pct": rs,
-        "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana",
+        "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana. "
+        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null",
     }
 
 
@@ -4461,6 +4454,12 @@ def _gap_too_large(
     return max_gap_seconds > umbral
 
 
+def _evento_hasta(corte: str) -> str:
+    """Z3-27: el cubo de 5 s cuyo ultimo evento pasa del corte queda FUERA, la misma condicion que scalp_context.
+    `ts` es el INICIO del cubo: con ts <= corte, sus operaciones aun pueden ser posteriores al corte."""
+    return f"last_event_ms <= (EXTRACT(EPOCH FROM {corte}::timestamptz)*1000)::bigint"
+
+
 async def _gap_and_baseline(
     conn: asyncpg.Connection,
     table: str,
@@ -4492,7 +4491,7 @@ async def _gap_and_baseline(
           WHERE symbol=$1 AND exchange=$2
             AND ($2 <> 'combined' OR venue_count=2)
             AND ts >= $4::timestamptz-($3::int*interval '1 second')
-            AND ts <= $4
+            AND ts <= $4 AND {_evento_hasta("$4")}
           UNION ALL SELECT $4::timestamptz-($3::int*interval '1 second')
         ), huecos AS (
           SELECT EXTRACT(EPOCH FROM ts-prev)::float8 AS h
@@ -4543,7 +4542,7 @@ async def max_internal_gap(
               WHERE symbol=$1 AND exchange=$2
                 AND ($2 <> 'combined' OR venue_count=2)
                 AND ts >= $4::timestamptz-($3::int*interval '1 second')
-                AND ts <= $4
+                AND ts <= $4 AND {_evento_hasta("$4")}
               UNION ALL SELECT $4::timestamptz-($3::int*interval '1 second')
             )
             SELECT MAX(EXTRACT(EPOCH FROM ts-prev))::float8
@@ -4573,7 +4572,7 @@ async def _realtime_flow(
         WITH source AS (
           SELECT ts,buy_vol_usd,sell_vol_usd,trade_count
           FROM {table} WHERE symbol=$1 AND exchange='combined' AND venue_count=2
-            AND ts <= $3::timestamptz
+            AND ts <= $3::timestamptz AND {_evento_hasta("$3")}
         ), span AS (
           SELECT MIN(ts) AS lo,MAX(ts) AS hi FROM source
         ), flow AS (
@@ -4619,13 +4618,9 @@ async def _realtime_flow(
     item["as_of"] = cutoff.isoformat()
     item["complete"] = bool(item.get("span_ok")) and not _gap_too_large(
         item["max_gap_seconds"], baseline, muestras
-    )
-    item["complete"] = item["complete"] and "flow" not in blocked
+    ) and "flow" not in blocked
     if "flow" in blocked:
-        item["delta"] = None
-        item["volume"] = None
-        item["trades"] = None
-        item["gap_reason"] = "data_gap"
+        item.update(delta=None, volume=None, trades=None, gap_reason="data_gap")
     item["delta"] = as_float(item.get("delta"))
     item["volume"] = as_float(item.get("volume"))
     item["trades"] = int(item["trades"]) if item.get("trades") is not None else None
@@ -4697,19 +4692,19 @@ async def delta_matrix(
             # interno por encima de REALTIME_STALE_SECONDS, que le pasa a SOL en 4h y 8h --,
             # y taparla aqui seria saltarse esa guarda por la puerta de atras.
             if spliced.get("complete") and spliced.get("source") != "realtime":
+                servido = ("delta", "volume", "trades", "source_rows", "coverage_status", "end_gap_seconds", "source")
                 futures = {
                     **futures,
-                    "delta": spliced.get("delta"),
-                    "volume": spliced.get("volume"),
-                    "trades": spliced.get("trades"),
-                    "source_rows": spliced.get("source_rows"),
-                    "coverage_status": spliced.get("coverage_status"),
-                    "end_gap_seconds": spliced.get("end_gap_seconds"),
-                    "source": spliced.get("source"),
+                    **{clave: spliced.get(clave) for clave in servido},
                     # Se midio sobre el realtime, que no es quien sirve esta ventana.
                     "max_gap_seconds": None,
                     "complete": True,
                 }
+        # Z3-08: la perdida DECLARADA (data_gap) se mira DESPUES de elegir la fuente, empalme incluido. La cobertura
+        # cuenta minutos; esto dice que en la ventana falta flujo: ningun porcentaje devuelve el delta.
+        if futures.get("gap_reason") == "data_gap":
+            estado = "partial" if futures.get("source_rows") else "unavailable"
+            futures = {**futures, "complete": False, "coverage_status": estado, "coverage_reason": "data_gap"}
         # El chequeo de huecos solo aplica a la pata servida por realtime (buckets de 5 s).
         # Cuando spot viene del agg de 1 min el umbral de 30 s no significa nada, y la fila
         # ya lo declara en `spot_source`. Lo decide `spot_con_guarda`, que es el MISMO sitio
@@ -5075,6 +5070,9 @@ HYPOTHESES = {
 }
 
 _BIAS_DIRECTION = {"alcista": 1, "bajista": -1}
+# Absorber VENTAS favorece al comprador; absorber COMPRAS, al vendedor. Etiqueta que no este aqui, sin lado (Z3-13).
+_ABSORPTION_DIRECTION = {"Absorción de ventas": 1, "Absorción fuerte de ventas": 1,
+                         "Absorción de compras": -1, "Absorción fuerte de compras": -1}
 
 
 def hypothesis_evidence(
@@ -5158,20 +5156,17 @@ def hypothesis_evidence(
             add("en_contra", f"Capa {name}", detail, "perfil")
 
     absorption = str(scalp.get("absorption") or "")
+    lado = _ABSORPTION_DIRECTION.get(absorption)
     if absorption in ("No evaluable", "Sin datos", ""):
         add("no_evaluable", "Absorción 3m", absorption or "sin lectura", "scalp")
     elif absorption == "Sin señal":
         add("neutral", "Absorción 3m", "delta por debajo del umbral medido", "scalp")
+    elif lado is None:  # "Neutra" es una medida sin lado; una etiqueta desconocida no se sabe leer
+        add("neutral" if absorption == "Neutra" else "no_evaluable", "Absorción 3m", absorption, "scalp")
     elif direction_sign is None or direction_sign == 0:
         add("pendiente", "Absorción 3m", absorption, "scalp")
     else:
-        # Absorcion de VENTAS favorece al comprador; la de COMPRAS, al vendedor.
-        add(
-            "a_favor" if (1 if "ventas" in absorption else -1) == direction_sign else "en_contra",
-            "Absorción 3m",
-            absorption,
-            "scalp",
-        )
+        add("a_favor" if lado == direction_sign else "en_contra", "Absorción 3m", absorption, "scalp")
 
     basis_status = scalp.get("basis_status")
     if basis_status != "VALID":
@@ -5206,12 +5201,14 @@ def hypothesis_evidence(
     ordered = list(layers)
     context_layer = layers.get(ordered[0]) if ordered else {}
     timing_layer = layers.get(ordered[-1]) if ordered else {}
-    spread = as_float(scalp.get("spread_bps"))
     plan = plan or {}
+    # El spread y los dos recorridos son los del mercado del plan; sin ellos (/api/desk/state), el spread del resumen.
+    spread = as_float((plan if "spread_bps" in plan else scalp).get("spread_bps"))
+    slippage = plan.get("slippage_bps")
     execution = execution_assessment(
         profile=str(profile.get("profile") or "intradia"),
         spread_bps=spread,
-        slippage_bps=as_float(plan.get("slippage_bps")),
+        slippage_bps=slippage if isinstance(slippage, dict) else as_float(slippage),
         fee_bps_per_side=as_float(plan.get("fee_bps_per_side")),
         order_type=plan.get("order_type"),
         size_usd=as_float(plan.get("size_usd")),
@@ -5241,10 +5238,8 @@ def hypothesis_evidence(
         "timing": (timing_layer or {}).get("bias"),
         "data_coverage_pct": scalp.get("evidence_coverage_pct"),
         "profile_coverage_pct": profile.get("coverage_pct"),
-        # Antes esto era una etiqueta binaria decidida por un umbral fijo de spread, y se
-        # publicaba con vocabulario intradia incluso sobre una tesis swing de varios dias.
-        # Ahora la ejecucion se evalua con el coste completo y, mientras no haya
-        # objetivo/stop/comision/tamano, queda explicitamente SIN EVALUAR.
+        # Se evalua con el coste completo, no con una etiqueta por umbral fijo de spread; mientras
+        # falte algo del plan o del libro, queda explicitamente SIN EVALUAR.
         "execution": execution,
         "spread_bps": spread,
         "evidence": buckets,
@@ -5444,10 +5439,9 @@ def execution_assessment(
 ) -> dict[str, Any]:
     """¿Cuanto se come la ejecucion del objetivo y del riesgo de ESTA operacion?
 
-    PURA. Sustituye a la clasificacion universal `spread > 5 bps`, que decia "caro para
-    intradía" incluso sobre una tesis swing de varios dias. Aqui la pregunta correcta no es
-    cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
-    vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
+    PURA. La pregunta no es cuanto vale el spread (el viejo `spread > 5 bps` valia igual para un swing
+    de varios dias) sino que FRACCION del objetivo se lleva el coste total de ida y vuelta, y esa
+    fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
     Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
     enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
@@ -5461,21 +5455,33 @@ def execution_assessment(
         faltan.append("mercado")
     if spread_bps is None:
         faltan.append("spread de una foto fresca del mercado")
-    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada
-    # lado de ese mercado. Un slippage suelto (bps por lado) no lo prueba: vale solo de diagnostico.
-    patas = slippage_bps if isinstance(slippage_bps, dict) else {}
+    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado de
+    # ese mercado. Un slippage `declarado` (bps por lado) no lo prueba: vale solo de diagnostico.
+    patas = slippage_bps if isinstance(slippage_bps, dict) else {"declarado": slippage_bps}
     for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
         pata = patas.get(lado) or {}
         if (patas.get("exchange") != exchange or pata.get("size_usd") != size_usd or pata.get("slippage_bps") is None
                 or pata.get("insufficient_depth") is not False or pata.get("shortfall_usd") != 0):
-            faltan.append(f"profundidad de {nombre} para todo el tamaño")
+            n = (pata.get("levels_available") or 0) + (pata.get("levels_discarded") or 0)
+            corto = f" (no cabe en los niveles guardados del libro: {n})" if pata.get("insufficient_depth") else ""
+            faltan.append(f"profundidad de {nombre} para todo el tamaño{corto}")
     # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
     # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
     # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
-    lados = ([(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
-             if isinstance(slippage_bps, dict) else [slippage_bps] * 2)
+    lados = [(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
+    declarado = as_float(patas.get("declarado"))
+    escrito = "" if declarado is None else f"declarado ({declarado:g} pb por lado)"
+    if None not in lados:
+        origen = ("La salida se mide sobre el libro de HOY: es un supuesto, el libro futuro no se conoce."
+                  + (f" El slippage {escrito} no entra en la cuenta." if escrito else ""))
+    else:  # el libro no da la cifra: se sirve la declarada, y sigue sin haber prueba ni veredicto
+        lados = [declarado] * 2
+        origen = "En esta evaluacion no entra ningun recorrido del libro: el slippage " + (
+            f"es el {escrito} y no prueba que la orden quepa." if escrito else "queda sin dato.")
+    if exchange is None:
+        origen += " Sin mercado pedido, el spread es el del resumen: el del mercado mas estrecho."
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
@@ -5496,25 +5502,19 @@ def execution_assessment(
     if faltan or cost_to_target is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
     else:
-        # Manda la peor de las dos lecturas: una operacion cuyo coste se come el objetivo no
-        # se salva porque el stop este lejos.
+        # Manda la peor de las dos: un coste que se come el objetivo no se salva con un stop lejano.
         orden = ("aceptable", "ajustado", "prohibitivo")
         peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
         status, verdict = "EVALUADO", peor
 
-    # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA. Se calcula despues de los bps a
-    # proposito: avisar sin romper significa que `status`, `verdict`, `risk_bps`,
-    # `target_bps` y las bandas salen EXACTAMENTE igual que antes de este cambio, y quien
-    # ya consume la ruta no se entera. Lo unico que pasa es que ahora hay tres campos mas.
+    # La coherencia del plan avisa y NO TOCA NADA DE ARRIBA: estado, veredicto, bps y bandas salen igual sin ella.
     plan_estado, plan_fallos, plan_aviso = coherencia_del_plan(side, entry, stop, target)
-
     aviso = None
     umbral = spec["spread_warn_bps"]
     if spread_bps is not None and spread_bps > umbral:
         aviso = (
-            f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps "
-            f"para perfil {profile} ({spec['horizon']}). Es un AVISO, no un veto: "
-            "el veredicto sale del coste sobre el objetivo."
+            f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps para perfil {profile} "
+            f"({spec['horizon']}). Es un AVISO, no un veto: el veredicto sale del coste sobre el objetivo."
         )
     return {
         "profile": profile,
@@ -5545,26 +5545,21 @@ def execution_assessment(
         },
         "spread_warning": aviso,
         "spread_warn_bps": umbral,
-        # TRES CAMPOS Y NO UNO, siguiendo la gramatica que la ruta ya tiene
-        # (`cost_components_bps` + `cost_components_missing`, `spread_warning` +
-        # `spread_warn_bps`): un estado legible por maquina, la lista de NOMBRES de lo que
-        # falla, y la prosa para la tarjeta. Meterlo dentro de `verdict` habria cambiado el
-        # significado de un campo que ya se consume, que es justo lo que "avisa, no
-        # rechaces" prohibe.
+        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`:
+        # cambiaria un campo que ya se consume.
         "plan_coherence": plan_estado,
         "plan_incoherencias": plan_fallos,
         "plan_warning": plan_aviso,
         "bands_note": (
-            "Bandas sobre coste/objetivo "
-            f"({COST_TO_TARGET_BANDS[0][0]:.0%} aceptable, {COST_TO_TARGET_BANDS[1][0]:.0%} "
+            f"Bandas sobre coste/objetivo ({COST_TO_TARGET_BANDS[0][0]:.0%} aceptable, {COST_TO_TARGET_BANDS[1][0]:.0%} "
             "ajustado) y coste/riesgo. Son una convencion declarada, no un resultado "
             "backtesteado, y por eso viajan en la respuesta."
         ),
         "note": (
             "Coste de ida y vuelta contra el objetivo de ESTA operacion: slippage de comprar mas el de vender, el "
-            "spread una vez y las dos comisiones. La salida se mide sobre el libro de HOY: es un supuesto, el "
-            "libro futuro no se conoce. Sin objetivo, stop, comision, tamano, mercado con foto fresca y "
-            "profundidad para todo el tamano en los dos lados no hay veredicto: SIN EVALUAR."
+            f"spread una vez y las dos comisiones. {origen} Sin entrada, objetivo, stop, comision, tamano, foto fresca "
+            "del mercado y sitio para todo el tamano en los niveles guardados de los dos lados no hay veredicto: SIN "
+            "EVALUAR. Que no quepa en ellos no dice que el mercado no tenga esa profundidad."
         ),
     }
 
@@ -5711,8 +5706,7 @@ async def scalp_absorption(
     baselines = await load_baselines(conn, symbol, as_of=as_of)
     for label, seconds in windows:
         row = await conn.fetchrow(
-            """
-            WITH fut AS (
+            f"""
               SELECT SUM(buy_vol_usd-sell_vol_usd) AS delta,
                      SUM(buy_vol_usd+sell_vol_usd) AS volume,
                      COUNT(*)::int AS buckets,
@@ -5725,8 +5719,7 @@ async def scalp_absorption(
               FROM futures_trades_realtime
               WHERE symbol=$1 AND exchange='combined' AND venue_count=2
                 AND ts >= $3::timestamptz-($2::int * interval '1 second')
-                AND ts <= $3
-            ) SELECT * FROM fut
+                AND ts <= $3 AND {_evento_hasta("$3")}
             """,
             symbol,
             seconds,
@@ -6557,15 +6550,17 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "Maximos/minimos ascendentes (HH/HL)=alcista; descendentes (LH/LL)=bajista",
         status,
     )
-    al = tm.get("medium_term_alignment")
+    al, tf = tm.get("medium_term_alignment"), tm.get("timeframes") or {}
+    # «mixto» y «neutral» son tambien lo que sale SIN NADA medido: solo pesan si algun marco midio estructura, flujo o
+    # momentum, y si alguna ventana pasiva midio flujo y precio (una absorcion sin area de valor no se pudo leer).
+    al_medida = any((tf.get(t) or {}).get(c) not in (None, "sin_datos") for t in ("4h", "8h", "1d") for c in ("structure", "flow_state", "momentum_pct"))
     add(
         "Alineacion 4h/8h/1d",
         1 if al == "alcista" else (-1 if al == "bajista" else 0),
         15,
         "Marcos de mediano plazo apuntando al mismo lado",
-        "unavailable" if al is None else ("conflict" if al == "mixto" else "signal"),
+        "unavailable" if al is None or (al == "mixto" and not al_medida) else ("conflict" if al == "mixto" else "signal"),
     )
-    tf = tm.get("timeframes") or {}
 
     def cs(lab):
         entry = tf.get(lab)
@@ -6583,12 +6578,17 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         status,
     )
     ps = pf.get("summary")
+    ps_medida = any(
+        None not in (h.get("fut_delta_usd"), h.get("spot_delta_usd"), h.get("price_move_pct"))
+        and (h.get("absorption") == "ninguna" or pf.get("location") != "s/d")
+        for h in (pf.get("horizons") or {}).values()
+    )
     add(
         "Manos silenciosas",
         1 if ps == "reacumulacion_silenciosa" else (-1 if ps == "redistribucion_silenciosa" else 0),
         10,
         "Absorcion de ventas en zona baja=reacumulacion; de compras en zona alta=redistribucion",
-        "unavailable" if ps is None else ("neutral" if ps == "neutral" else "signal"),
+        "unavailable" if ps is None or (ps == "neutral" and not ps_medida) else ("neutral" if ps == "neutral" else "signal"),
     )
     fp = (metrics.get("fr_avg") or {}).get("percentile")
     add(

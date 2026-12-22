@@ -22,6 +22,9 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 MAIN = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_lote3.json").read_text())
+# L33-R: /api/hypothesis recorre el libro del mercado pedido, asi que lee tambien orderbook_depth. La medida de main es
+# anterior; es la unica lectora que se anade, y con ella todo lo demas tiene que seguir igual.
+MAIN["lectoras"]["orderbook_depth"] = ["/api/hypothesis", *MAIN["lectoras"]["orderbook_depth"]]
 METRICAS = ["funding_rate", "oi_bybit", "open_interest", "predicted_funding_rate"]
 # Las unicas que cambian, y por codigo: en main el INSERT de upsert_ohlc_metric es un f-string ({table}) que el
 # generador no resuelve; PR 22 lo parte en 4 literales en app/datos/<metrica>.py y las 4 tablas aparecen en su k=0 y

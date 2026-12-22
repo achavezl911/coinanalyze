@@ -208,7 +208,7 @@ async def test_swing_intraday_and_daily_sources_stop_at_as_of() -> None:
             ) VALUES($1,$2,'1min',$3,$3,$3,$3,10,5,1,1)
             """,
             [
-                (cutoff - timedelta(minutes=5), SYMBOL, 100.0),
+                (cutoff - timedelta(minutes=1), SYMBOL, 100.0),  # la que CIERRA la barra de 5 min (L26)
                 (cutoff + timedelta(minutes=5), SYMBOL, 999.0),
             ],
         )

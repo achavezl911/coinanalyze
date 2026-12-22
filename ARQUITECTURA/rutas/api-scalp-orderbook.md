@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/rutas/scalp.py:182` (cuerpo hasta la 194) · decorador en la linea 181.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:199` (cuerpo hasta la 211) · decorador en la linea 198.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:182` (cuerpo hasta la 194) · d
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/rutas/scalp.py:193 |
-| `freshness.age_seconds` | literal en app/ai_context.py:700 |
-| `freshness.as_of` | literal en app/ai_context.py:699 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:701 |
-| `freshness.status` | literal en app/ai_context.py:698 |
-| `rows` | literal en app/rutas/scalp.py:192 |
-| `symbol` | literal en app/rutas/scalp.py:191 |
+| `freshness` | literal en app/rutas/scalp.py:210 |
+| `freshness.age_seconds` | literal en app/ai_context.py:711 |
+| `freshness.as_of` | literal en app/ai_context.py:710 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:712 |
+| `freshness.status` | literal en app/ai_context.py:709 |
+| `rows` | literal en app/rutas/scalp.py:209 |
+| `symbol` | literal en app/rutas/scalp.py:208 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:693`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:704`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
@@ -75,7 +75,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K13-vacio-o-rancio.sh:32`, `harness/checks/K13-vacio-o-rancio.sh:33`, `harness/checks/K13-vacio-o-rancio.sh:92`, `harness/checks/K13-vacio-o-rancio.sh:94` _(+4)_ | `harness/checks/K13-vacio-o-rancio.sh:2`, `harness/checks/K43-foto-unica.sh:45`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:71` |
+| **checks** | `harness/checks/K13-vacio-o-rancio.sh:32`, `harness/checks/K13-vacio-o-rancio.sh:33`, `harness/checks/K13-vacio-o-rancio.sh:92`, `harness/checks/K13-vacio-o-rancio.sh:94` _(+4)_ | `harness/checks/K13-vacio-o-rancio.sh:2`, `harness/checks/K43-foto-unica.sh:45` |
 | **panel-sobre** | `static/js/02-canal.js:76` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:138` | `tests/js/libro_vacio_o_rancio.test.js:4`, `tests/test_orderbook_frescura.py:1`, `tests/test_orderbook_frescura.py:121` |
 

@@ -38,6 +38,11 @@ from app.scalp_logic import (
 
 router = APIRouter()
 
+# El mercado del coste cuando la peticion no nombra ninguno: el operador opera en Bybit y de su libro se
+# guardan 50 niveles (de Binance, 10). Lo usan esta ruta y /api/hypothesis, y sale en `inputs.exchange`.
+MERCADO_POR_OMISION = "bybit"
+TAMANO_MAXIMO_USD = 5_000_000.0
+
 
 @router.get("/api/scalp/summary")
 async def scalp_summary(request: Request, symbol: str) -> dict[str, Any]:
@@ -85,7 +90,7 @@ async def scalp_execution_cost(
     entry: float | None = None,
     target: float | None = None,
     stop: float | None = None,
-    size_usd: float | None = None,
+    size_usd: float | str | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     exchange: str | None = None,
@@ -97,11 +102,13 @@ async def scalp_execution_cost(
     el mismo tamano, cada uno en su lado de la foto; que la salida cueste lo que cuesta HOY es un
     supuesto, porque el libro futuro no se conoce. El veredicto de si la operacion sale
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
-    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si no se
-    pide un mercado (`exchange`), si el pedido no tiene foto fresca, si `size_usd` no esta en
-    `sizes` o si el libro no cubre TODO ese tamano en la compra y en la venta.
+    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si el
+    mercado (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) no tiene foto fresca, si `size_usd` no
+    esta en `sizes` o si los niveles guardados no cubren TODO ese tamano en la compra y en la venta.
     """
+    exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)
+    size_usd = tamano_pedido(size_usd)
     if profile not in EXECUTION_PROFILES:
         raise HTTPException(
             status_code=422, detail=f"perfil debe ser uno de: {', '.join(EXECUTION_PROFILES)}"
@@ -110,7 +117,7 @@ async def scalp_execution_cost(
         parsed = [float(part) for part in sizes.split(",") if part.strip()]
     except ValueError:
         raise HTTPException(status_code=422, detail="sizes debe ser una lista de numeros") from None
-    if not parsed or len(parsed) > 8 or any(s <= 0 or s > 5_000_000 for s in parsed):
+    if not parsed or len(parsed) > 8 or any(not 0 < s <= TAMANO_MAXIMO_USD for s in parsed):
         raise HTTPException(
             status_code=422, detail="hasta 8 tamanios, cada uno entre 0 y 5.000.000 USD"
         )
@@ -139,12 +146,22 @@ async def scalp_execution_cost(
     return base
 
 
-def _foto_de(base: dict[str, Any], exchange: str | None) -> dict[str, Any]:
-    """La foto fresca del mercado PEDIDO, o {} si no se pidio, no esta o no es fresca.
+def tamano_pedido(size_usd: float | str | None) -> float | None:
+    """El `size_usd` de la peticion en USD; None si no viene. Lo que no es un tamaño (texto, nan, inf, <= 0 o
+    por encima del tope) es un 422 que lo dice. Las rutas lo reciben como texto para poder decirlo aqui."""
+    if size_usd is None:
+        return None
+    valor = as_float(size_usd)
+    if valor is None or not 0 < valor <= TAMANO_MAXIMO_USD:
+        raise HTTPException(
+            status_code=422, detail="size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000"
+        )
+    return valor
 
-    Sin `exchange` no se elige uno por el operador: el mas barato de cada pata puede ser de
-    mercados distintos, y una orden se ejecuta en uno solo.
-    """
+
+def _foto_de(base: dict[str, Any], exchange: str | None) -> dict[str, Any]:
+    """La foto fresca de ESE mercado, o {} si no esta o no es fresca. Nunca la de otro: una orden se
+    ejecuta en uno solo, y el mas barato de cada pata puede ser de mercados distintos."""
     for venue in base.get("venues", []):
         if exchange is not None and venue.get("exchange") == exchange and venue.get("status") == "VALID":
             return venue

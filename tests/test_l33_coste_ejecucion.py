@@ -22,6 +22,7 @@ from typing import Any
 import asyncpg
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 
 from app.rutas.scalp import scalp_execution_cost
 from app.scalp_logic import execution_assessment
@@ -127,13 +128,15 @@ async def test_una_foto_repetida_o_mas_nueva_sustituye_a_la_anterior(bd) -> None
     assert (await coste(bd, "bybit"))["assessment"]["total_cost_bps"] == 34.0
 
 
-async def test_sin_mercado_pedido_no_se_elige_uno(bd) -> None:
-    """Antes: el spread mas estrecho de uno y el slippage mas barato del otro."""
+async def test_sin_mercado_pedido_es_bybit_y_lo_dice(bd) -> None:
+    """Antes de L33: el spread mas estrecho de uno y el slippage mas barato del otro. L33 lo dejo SIN EVALUAR;
+    L33-R (decision del operador): bybit, el mismo en las dos patas, y `inputs` dice cual se uso."""
     await pon(bd, "binance", *UN_PB)
     await pon(bd, "bybit", *TREINTA_PB)
     r = await coste(bd, None)
-    assert veredicto(r) == SIN and "mercado" in r["assessment"]["missing_inputs"]
-    assert r["assessment"]["cost_components_bps"]["spread_bps"] is None
+    assert r == await coste(bd, "bybit") and r != await coste(bd, "binance")
+    assert r["assessment"]["inputs"]["exchange"] == "bybit"
+    assert (veredicto(r), r["assessment"]["total_cost_bps"]) == (("EVALUADO", "prohibitivo"), 34.0)
 
 
 @pytest.mark.parametrize(("bids", "asks"), [([], UN_PB[1]), (UN_PB[0], []), ([], [])])
@@ -168,11 +171,12 @@ async def test_sin_tamano_el_spread_del_mercado_se_sirve_y_no_hay_veredicto(bd) 
 
 
 async def test_lo_que_pide_el_panel_no_presta_el_spread_de_nadie(bd) -> None:
-    """El panel llama sin mercado ni plan: los libros salen igual y la evaluacion dice todo lo que falta."""
+    """El panel llama sin mercado ni plan: los libros salen igual y la evaluacion dice todo lo que falta.
+    El mercado ya no falta (L33-R: es bybit); su foto, si."""
     await pon(bd, "binance", *UN_PB)
     r = await coste(bd, None, size_usd=None, target=None, stop=None, fee_bps_per_side=None)
     assert r["venues"][0]["buy"][0]["avg_price"] == 100_005
-    assert r["assessment"]["missing_inputs"] == ["objetivo", "stop", "comision", "tamaño", "mercado", FALTA_FOTO]
+    assert r["assessment"]["missing_inputs"] == ["objetivo", "stop", "comision", "tamaño", FALTA_FOTO]
     assert r["assessment"]["total_cost_bps"] is None
 
 
@@ -201,7 +205,7 @@ async def test_el_veredicto_exige_todo_el_nominal_en_cada_lado(bd, fino, cubre) 
     await pon(bd, "bybit", *libro_de(corto if fino != "sell" else hondo, corto if fino != "buy" else hondo))
     r = await coste(bd, "bybit")
     a, v = r["assessment"], r["venues"][0]
-    faltan = [f"profundidad de {n} para todo el tamaño" for lado, n in (("buy", "compra"), ("sell", "venta"))
+    faltan = [f"profundidad de {n} para todo el tamaño (no cabe en los niveles guardados del libro: 1)" for lado, n in (("buy", "compra"), ("sell", "venta"))
               if cubre < 1 and fino in (lado, "los dos")]
     assert [v["buy"][0]["insufficient_depth"], v["sell"][0]["insufficient_depth"]] == [
         cubre < 1 and fino != "sell", cubre < 1 and fino != "buy"]
@@ -227,8 +231,9 @@ async def test_un_lado_vacio_no_suma_medio_slippage(bd) -> None:
     """Sin bids no hay venta que medir: el slippage entero falta, no vale el de la compra ni un cero."""
     await pon(bd, "bybit", [], [[100_005, 0.05], [100_100, 100]])
     a = (await coste(bd, "bybit"))["assessment"]
-    assert "profundidad de venta para todo el tamaño" in a["missing_inputs"]
-    assert "profundidad de compra para todo el tamaño" not in a["missing_inputs"]
+    assert a["missing_inputs"][-1] == (
+        "profundidad de venta para todo el tamaño (no cabe en los niveles guardados del libro: 0)")
+    assert not any("de compra" in f for f in a["missing_inputs"])
 
 
 async def test_un_tamano_que_no_se_recorrio_no_toma_el_coste_de_otro(bd) -> None:
@@ -342,8 +347,9 @@ async def test_contra_un_recorrido_independiente_del_libro(bd, simbolo, medio) -
             compra, venta = a_mano(libro["asks"], usd), a_mano(libro["bids"], usd)
             vistos[a["status"]] += 1
             assert (a["status"] == "EVALUADO") is (compra is not None and venta is not None), (usd, a)
-            assert ("profundidad de compra para todo el tamaño" in a["missing_inputs"]) is (compra is None)
-            assert ("profundidad de venta para todo el tamaño" in a["missing_inputs"]) is (venta is None)
+            corto = "profundidad de {} para todo el tamaño (no cabe en los niveles guardados del libro: 10)"
+            assert (corto.format("compra") in a["missing_inputs"]) is (compra is None)
+            assert (corto.format("venta") in a["missing_inputs"]) is (venta is None)
             if compra is None or venta is None:
                 continue
             total = float(4 + spread + compra + venta)
@@ -366,7 +372,32 @@ async def test_el_texto_declara_el_supuesto_de_la_salida(bd) -> None:
 
 
 def test_un_slippage_declarado_sigue_siendo_por_lado_y_solo_diagnostico() -> None:
-    """/api/hypothesis pasa el numero que escribe el operador: misma cifra que antes, sin veredicto."""
+    """Lo que escribe quien llama, sin libro que lo mida: misma cifra que antes, sin veredicto."""
     out = execution_assessment(**PLAN, slippage_bps=0.5)
     assert out["cost_components_bps"]["slippage_bps"] == 1.0 and out["total_cost_bps"] == 6.0
     assert (out["status"], out["verdict"]) == SIN
+
+
+# ---------------- L33-R · el tamaño de la peticion ----------------
+
+NO_ES_UN_TAMANO = [0, -1, -0.01, "0", "abc", "", "nan", "inf", "-inf", float("nan"), float("inf"), 5_000_000.01, "1e400"]
+
+
+@pytest.mark.parametrize("malo", NO_ES_UN_TAMANO)
+async def test_lo_que_no_es_un_tamano_es_un_422_que_lo_dice(bd, malo) -> None:
+    await pon(bd, "bybit", *UN_PB)
+    with pytest.raises(HTTPException) as e:
+        await coste(bd, "bybit", size_usd=malo)
+    assert (e.value.status_code, e.value.detail) == (
+        422, "size_usd debe ser un número de USD mayor que 0 y hasta 5.000.000")
+
+
+async def test_los_bordes_del_tamano_y_el_texto_de_la_url(bd) -> None:
+    await pon(bd, "bybit", *UN_PB)  # 10 millones por lado
+    for usd in (0.01, 5_000_000):
+        r = await coste(bd, "bybit", sizes=str(usd), size_usd=str(usd))
+        assert veredicto(r) == ("EVALUADO", "aceptable") and r["assessment"]["inputs"]["size_usd"] == float(usd)
+    # La misma regla en la lista: un nan pasaba las dos comparaciones y el libro se recorria con el.
+    with pytest.raises(HTTPException) as e:
+        await coste(bd, "bybit", sizes="1000,nan", size_usd=1_000)
+    assert e.value.status_code == 422

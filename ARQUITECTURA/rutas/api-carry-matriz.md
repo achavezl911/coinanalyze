@@ -47,8 +47,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 
 ## Funciones que la componen
 
@@ -66,8 +66,8 @@ Llamadas directas del handler:
 - `app.carry._pct` — `app/carry.py:64`
 - `app.carry.coste_de_carry` — `app/carry.py:72`
 - `app.carry.quien_paga` — `app/carry.py:89`
-- `app.daily_agg._coverage_complete` — `app/daily_agg.py:92`
-- `app.daily_agg._expected_session_samples` — `app/daily_agg.py:83`
+- `app.daily_agg._coverage_complete` — `app/daily_agg.py:118`
+- `app.daily_agg._expected_session_samples` — `app/daily_agg.py:109`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:67`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
@@ -143,7 +143,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg._coverage_complete` | 1 | **0** | 22 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg._expected_session_samples` | 1 | **0** | 22 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
