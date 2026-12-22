@@ -43,9 +43,9 @@ LEE:
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -66,7 +66,7 @@ Llamadas directas del handler:
 
 - `app.db.db_identity` — `app/db.py:121`
 - `app.db.healthz_required_max_ages` — `app/db.py:55`
-- `app.db.heartbeat` — `app/db.py:466`
+- `app.db.heartbeat` — `app/db.py:517`
 - `app.db.heartbeat_max_age` — `app/db.py:152`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`

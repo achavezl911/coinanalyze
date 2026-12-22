@@ -28,7 +28,7 @@ Tipo declarado en la firma: `Response`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -36,14 +36,14 @@ LEE:
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1639`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -92,9 +92,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | — | `tools/compara_rutas.py:221` |
-| **tests** | `tests/test_contrato_rutas.py:98`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:259`, `tests/test_rutas_mercado.py:52` _(+1)_ | `tests/test_compara_rutas.py:316`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
+| **tests** | `tests/test_contrato_rutas.py:98`, `tests/test_espacio_cabeceras.py:66`, `tests/test_metrics_endpoint.py:259`, `tests/test_ruta_a_ruta_operacion.py:36` _(+2)_ | `tests/test_compara_rutas.py:316`, `tests/test_contrato_rutas.py:94`, `tests/test_metrics_endpoint.py:3`, `tests/test_metrics_endpoint.py:4` _(+1)_ |
 
-**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
