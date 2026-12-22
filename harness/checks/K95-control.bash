@@ -37,9 +37,8 @@ caso() {  # <nombre> <rc esperado> <patron> <arbol>
 }
 
 arbol() {  # <destino>  copia minima con lo que K95 lee
-  mkdir -p "$1/app" "$1/harness/checks"
-  cp "$ORIG/app/api.py" "$1/app/api.py"
-  [ -d "$ORIG/app/rutas" ] && cp -r "$ORIG/app/rutas" "$1/app/"  # la ruta vive alli desde PR 26b2
+  mkdir -p "$1/harness/checks"
+  cp -r "$ORIG/app" "$1/app"  # entero: K95 EJECUTA app.signal_outcomes.outcome_rows_sql del arbol (L56-R)
   cp "$CHK" "$1/harness/checks/"
 }
 
@@ -70,6 +69,24 @@ p.write_text(cab + 'BASE_RATE_SQL = """' + sql + '"""' + cola, encoding="utf-8")
 PY
 caso "P1 el coste de entrada mal firmado: ROJO" 1 "NO coincide" "$ROTO"
 caso "P2 y NOMBRA el campo que difiere"         1 "coste_entrada" "$ROTO"
+
+echo
+echo "LA VERSION DEL RESULTADO · se mide una, y es la que se dice (L56-R)"
+# P5 · la tasa base vuelve a partir del precio guardado con la version 1, que es el ultimo cruce de cualquiera de los
+# dos mercados. El texto seguiria diciendo «version 2»; la recalculadora parte del libro por su cuenta y no cuadra.
+PARTE="$DIR/parte"; arbol "$PARTE"
+python3 - "$PARTE" <<'PY'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1], "app/signal_outcomes.py")
+t = p.read_text(encoding="utf-8")
+viejo = "WHEN sto.status='evaluated' AND falta.motivo IS NULL THEN libro.mid_px"
+assert t.count(viejo) == 1, "no encuentro de donde parte la version 2"
+p.write_text(t.replace(viejo, viejo.replace("libro.mid_px", "sto.entry_reference_price")), encoding="utf-8")
+PY
+caso "P5 parte del ultimo cruce y dice version 2: ROJO" 1 "NO coincide.*ventaja_bruta" "$PARTE"
+RARA="$DIR/rara"; arbol "$RARA"
+sed -i 's/^BASE_RATE_OUTCOME_VERSION = .*/BASE_RATE_OUTCOME_VERSION = 9/' "$RARA/app/rutas/contexto.py"
+caso "P6 una version que no existe: NOMED y lo dice" 2 "no existe la version 9" "$RARA"
 
 echo
 echo "LA n EFECTIVA SON BLOQUES · el caso que el operador tuvo que encontrar por nosotros"

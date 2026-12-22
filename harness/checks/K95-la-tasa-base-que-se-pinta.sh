@@ -17,6 +17,10 @@
 #     ventaja neta    la misma comparacion midiendo el retorno DESDE el precio medio del
 #                     bloque en vez de desde el precio de entrada.
 #     n efectiva      numero de BLOQUES con los dos lados. No es una formula: es un recuento.
+#   Y LA VERSION DEL RESULTADO (L56-R): se mide UNA, la que la ruta pide (BASE_RATE_OUTCOME_VERSION), y se dice cual y
+#   con cuantas filas. En la 2 el precio de entrada es el punto medio de Binance congelado con la observacion; las
+#   filas guardadas con la 1 se calculan al leer desde ese punto medio. La recalculadora de abajo lo hace por su
+#   cuenta, desde signal_execution_snapshot, para las filas de las dos versiones guardadas.
 #
 # LOS DOS BRAZOS, y por que son dos:
 #   A · la consulta que la ruta lleva dentro (`BASE_RATE_SQL`, extraida de app/api.py y no
@@ -59,6 +63,25 @@ SQLF=$(grep -l 'BASE_RATE_SQL = """' "$API" "$REPO"/app/rutas/*.py 2>/dev/null |
 # decimal exacto, no en coma flotante: los dos valores salen de un `ROUND(...,4)`, asi que son
 # decimales de cuatro cifras y `Decimal("-0.0531") == Decimal("-0.0531")` es una igualdad.
 
+# --- LA VERSION DEL RESULTADO QUE PIDE LA RUTA (L56-R) ---------------------------------
+VERSION=$(sed -n 's/^BASE_RATE_OUTCOME_VERSION = \([0-9][0-9]*\)$/\1/p' "$SQLF" | head -1)
+[ -n "$VERSION" ] || { echo "NO MEDIDO: $SQLF no dice que version del resultado pide (BASE_RATE_OUTCOME_VERSION)"; exit 2; }
+PY=${VENV_PY:-$REPO/.venv/bin/python}
+[ -x "$PY" ] || PY=/srv/coinanalyze/repo/.venv/bin/python
+[ -x "$PY" ] || { echo "NO MEDIDO: falta un python con las dependencias del repo (ni VENV_PY ni $REPO/.venv): sin el no se puede ejecutar outcome_rows_sql"; exit 2; }
+# EL ORIGEN DE LAS FILAS SE EJECUTA, no se copia: es la misma subconsulta que la ruta pone en su FROM.
+RESULTADOS=$(PYTHONDONTWRITEBYTECODE=1 "$PY" - "$REPO" "$VERSION" 2>&1 <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from app.signal_outcomes import outcome_rows_sql
+try:
+    print(outcome_rows_sql(int(sys.argv[2])))
+except ValueError as exc:
+    sys.exit(str(exc))
+PY
+) || { echo "NO MEDIDO: $(printf '%s\n' "$RESULTADOS" | tail -1)"; exit 2; }
+[ "$VERSION" = 2 ] || { echo "NO MEDIDO: la ruta pide la version $VERSION del resultado y la recalculadora de este check solo tiene escrita la regla de la 2"; exit 2; }
+
 # --- el arco. Se toma del payload si lo hay, y si no del reloj -------------------------
 # TODO=1 NO ES OPCIONAL AQUI, Y ME MORDIO: `bin/api` corta la salida a 8 KB y el payload de
 # /api/dashboard/state pasa de eso. Sin TODO=1 llega un JSON truncado, `json.load` revienta y
@@ -67,14 +90,16 @@ SQLF=$(grep -l 'BASE_RATE_SQL = """' "$API" "$REPO"/app/rutas/*.py 2>/dev/null |
 # exactamente lo que este arnes lleva una semana cazando, cometido aqui por mi.
 PAY=$(TODO=1 "$B/bin/api" "/api/dashboard/state?symbol=BTCUSDT_PERP.A" 2>/dev/null)
 LEIDO=$(printf '%s' "$PAY" | python3 -c "
-import json,sys
+import json,re,sys
 try: d=json.load(sys.stdin)
 except Exception: print('SIN_PAYLOAD'); raise SystemExit
 b=d.get('signal_base_rate')
 if not isinstance(b,dict): print('SIN_BLOQUE'); raise SystemExit
 if not b.get('available'): print('NO_DISPONIBLE|'+str(b.get('motivo'))); raise SystemExit
-print('|'.join(str(b.get(k)) for k in ('ventana_pedida_desde','ventana_pedida_hasta','horizonte_min',
-      'ventaja_bruta_pct','ventaja_neta_pct','coste_entrada_pct','n_efectiva','observaciones','as_of')))
+ver=re.search(r'resultado version (\d+)', str(b.get('lectura')))
+print('|'.join([str(b.get(k)) for k in ('ventana_pedida_desde','ventana_pedida_hasta','horizonte_min',
+      'ventaja_bruta_pct','ventaja_neta_pct','coste_entrada_pct','n_efectiva','observaciones','as_of')]
+      + [ver.group(1) if ver else 'ninguna']))
 " 2>/dev/null)
 
 case "$LEIDO" in
@@ -90,9 +115,12 @@ if [ "$LEIDO" = "SIN_BLOQUE" ]; then
   HOR=60
 else
   DESPLEGADO=si
-  IFS='|' read -r A_DESDE A_HASTA HOR P_BRUTA P_NETA P_ENTRADA P_NEF P_OBS CORTE <<EOF
+  IFS='|' read -r A_DESDE A_HASTA HOR P_BRUTA P_NETA P_ENTRADA P_NEF P_OBS CORTE P_VER <<EOF
 $LEIDO
 EOF
+  # EL PAYLOAD DICE CON QUE VERSION MIDIO. Si no es la del arbol, 140 corre todavia el codigo anterior: compararlo
+  # enrojeceria por no estar desplegado, que es lo que este check separa desde siempre del fallo.
+  [ "$P_VER" = "$VERSION" ] || DESPLEGADO=anterior
 fi
 
 # EL ESTADO DE EVALUACION SE CONGELA, Y ESTA ES LA MITAD DE ESTE REMATE.
@@ -127,15 +155,18 @@ fi
 CONGELA="AND o.finalized_at <= '$CORTE'::timestamptz"
 
 # --- BRAZO A · la consulta DE LA RUTA, extraida del repo -------------------------------
-SQL_RUTA=$(python3 - "$SQLF" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" <<'PY'
+SQL_RUTA=$(python3 - "$SQLF" "$A_DESDE" "$A_HASTA" "$HOR" "$CONGELA" "$RESULTADOS" <<'PY'
 import sys, pathlib
 t = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 sql = t.split('BASE_RATE_SQL = """')[1].split('"""')[0]
 # el congelado se inyecta JUNTO al filtro de estado, que es donde esta la fuga
-viejo = "AND o.status = 'evaluated'"
+viejo = "AND o.status <> 'pending'"
 if viejo not in sql:
     sys.exit("K95: no encuentro el filtro de estado en BASE_RATE_SQL")
 sql = sql.replace(viejo, viejo + " " + sys.argv[5], 1)
+if "{resultados}" not in sql:
+    sys.exit("K95: BASE_RATE_SQL no lee sus filas de outcome_rows_sql")
+sql = sql.replace("{resultados}", sys.argv[6])
 print(sql.replace("$1", "'BTCUSDT_PERP.A'")
          .replace("$2", f"'{sys.argv[2]}'::timestamptz")
          .replace("$3", f"'{sys.argv[3]}'::timestamptz")
@@ -154,15 +185,26 @@ esac
 # la definicion de arriba. LO QUE ESTE BRAZO NO PRUEBA, y lo digo: las dos consultas leen las
 # mismas columnas de las mismas tablas, asi que un error EN LA DEFINICION saldria igual en las
 # dos. Prueba la traduccion, no la eleccion.
+# EL LIBRO PROPIO, escrito aqui y no sacado del modulo: el de Binance, valido y con punto medio.
+LIBRO="b.exchange='binance' AND b.status='valid' AND b.mid_px > 0"
 SQL_MIA="
 WITH p AS (
-  SELECT s.direction, s.actionable, s.reference_price, o.end_price,
-         o.directional_return_pct, o.market_return_pct,
+  SELECT s.direction, s.actionable, b.mid_px AS reference_price, o.end_price, o.outcome_version,
+         CASE s.direction WHEN 'long' THEN 1 WHEN 'short' THEN -1 END
+           * 100.0*(o.end_price-b.mid_px)/b.mid_px AS directional_return_pct,
+         100.0*(o.end_price-b.mid_px)/b.mid_px AS market_return_pct,
          (EXTRACT(EPOCH FROM o.window_start)/60/$HOR)::bigint AS blk
   FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
+  JOIN signal_execution_snapshot b ON b.observation_id=o.observation_id AND $LIBRO
   WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND o.status='evaluated' $CONGELA
-    AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND s.reference_price IS NOT NULL
+    AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND o.outcome_version IN (1,2)
     AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
+), nolibro AS (
+  SELECT COUNT(*) n FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
+  WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE $CONGELA AND o.horizon_minutes=$HOR
+    AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
+    AND ((o.outcome_version=1 AND o.status='evaluated') OR (o.outcome_version=2 AND o.status='not_evaluable'))
+    AND NOT EXISTS (SELECT 1 FROM signal_execution_snapshot b WHERE b.observation_id=o.observation_id AND $LIBRO)
 ), pm AS (SELECT blk, AVG(reference_price) pm FROM p GROUP BY 1),
 l AS (SELECT p.blk, AVG(p.directional_return_pct) br,
              AVG(100.0*(p.end_price-m.pm)/m.pm) ne, AVG(100.0*(p.reference_price-m.pm)/m.pm) en,
@@ -188,7 +230,8 @@ u AS (SELECT l.blk, l.n, l.br-b.br AS d_br, l.ne-b.ne AS d_ne, l.en FROM l JOIN 
 -- pares, los recuentos dejarian de cuadrar.
 w AS (SELECT blk, SUM(n) n, AVG(d_br) d_br, AVG(d_ne) d_ne, AVG(en) en FROM u GROUP BY blk)
 SELECT COUNT(*), SUM(n), ROUND(AVG(d_br)::numeric,4), ROUND(AVG(d_ne)::numeric,4),
-       ROUND(AVG(en)::numeric,4)
+       ROUND(AVG(en)::numeric,4),
+       (SELECT COUNT(*) FROM p), (SELECT COUNT(*) FROM p WHERE outcome_version=1), (SELECT n FROM nolibro)
 FROM w"
 R_MIA=$(TODO=1 "$B/bin/prodsql" "$SQL_MIA" 2>/dev/null | head -1)
 case "$R_MIA" in
@@ -217,8 +260,8 @@ FALLOS=""
 # ventaja_bruta contra el recuento de bloques: publico «1191 != -0.0535», que es un ROJO
 # cierto por una razon falsa. Un check que lee por posicion tiene que verificar la posicion.
 N_COLS=$(printf '%s' "$R_RUTA" | tr '|' '\n' | grep -c .)
-[ "$N_COLS" -eq 10 ] || {
-  echo "NO MEDIDO: la consulta de la ruta devuelve $N_COLS columnas y este check espera 10 en un orden fijo (bloques, observaciones, pares, bruta, neta, entrada, entrada_obs, t, arco_desde, arco_hasta). Si el orden cambio, hay que actualizar el check y NO adivinar"
+[ "$N_COLS" -eq 13 ] || {
+  echo "NO MEDIDO: la consulta de la ruta devuelve $N_COLS columnas y este check espera 13 en un orden fijo (bloques, observaciones, pares, bruta, neta, entrada, entrada_obs, t, arco_desde, arco_hasta, filas, filas calculadas, filas sin libro). Si el orden cambio, hay que actualizar el check y NO adivinar"
   exit 2
 }
 RU_NEF=$(echo "$R_RUTA" | cut -d'|' -f1); RU_OBS=$(echo "$R_RUTA" | cut -d'|' -f2)
@@ -227,12 +270,18 @@ RU_EN=$(echo "$R_RUTA" | cut -d'|' -f6)
 MI_NEF=$(echo "$R_MIA" | cut -d'|' -f1);  MI_OBS=$(echo "$R_MIA" | cut -d'|' -f2)
 MI_BR=$(echo "$R_MIA" | cut -d'|' -f3);   MI_NE=$(echo "$R_MIA" | cut -d'|' -f4)
 MI_EN=$(echo "$R_MIA" | cut -d'|' -f5)
+RU_FIL=$(echo "$R_RUTA" | cut -d'|' -f11-13); MI_FIL=$(echo "$R_MIA" | cut -d'|' -f6-8)
+IFS='|' read -r N_FIL N_CAL N_SIN <<EOF
+$RU_FIL
+EOF
+CON_QUE="resultado version $VERSION: $N_FIL filas, $((N_FIL-N_CAL)) guardadas con ella y $N_CAL calculadas sobre filas de la 1; $N_SIN sin libro valido de Binance"
 
 [ "$RU_NEF" = "$MI_NEF" ] || FALLOS="$FALLOS n_efectiva($RU_NEF!=$MI_NEF)"
 [ "$RU_OBS" = "$MI_OBS" ] || FALLOS="$FALLOS observaciones($RU_OBS!=$MI_OBS)"
 cmp3 "$RU_BR" "$MI_BR" || FALLOS="$FALLOS ventaja_bruta($RU_BR!=$MI_BR)"
 cmp3 "$RU_NE" "$MI_NE" || FALLOS="$FALLOS ventaja_neta($RU_NE!=$MI_NE)"
 cmp3 "$RU_EN" "$MI_EN" || FALLOS="$FALLOS coste_entrada($RU_EN!=$MI_EN)"
+[ "$RU_FIL" = "$MI_FIL" ] || FALLOS="$FALLOS filas_calculadas_sin_libro($RU_FIL!=$MI_FIL)"
 
 # CERO BLOQUES NO ES CERO DEFECTOS: sin muestra, las dos consultas «coinciden» en nada.
 [ "${RU_NEF:-0}" -ge 100 ] || { echo "NO MEDIDO: solo $RU_NEF bloque(s) en el arco; con menos de 100 la comparacion no prueba nada"; exit 2; }
@@ -245,8 +294,9 @@ BLK=$(TODO=1 "$B/bin/prodsql" "
   SELECT COUNT(*) FROM (
     SELECT (EXTRACT(EPOCH FROM o.window_start)/60/$HOR)::bigint AS blk
     FROM signal_outcome o JOIN signal_observation s ON s.observation_id=o.observation_id
+    JOIN signal_execution_snapshot b ON b.observation_id=o.observation_id AND $LIBRO
     WHERE s.symbol='BTCUSDT_PERP.A' AND s.is_periodic IS TRUE AND o.status='evaluated' $CONGELA
-      AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND s.reference_price IS NOT NULL
+      AND o.horizon_minutes=$HOR AND o.end_price IS NOT NULL AND o.outcome_version IN (1,2)
       AND s.observed_at >= '$A_DESDE'::timestamptz AND s.observed_at < '$A_HASTA'::timestamptz
     GROUP BY 1
     HAVING BOOL_OR(s.actionable IS TRUE AND s.direction IN ('long','short'))
@@ -265,13 +315,15 @@ fi
 
 if [ -n "${FALLOS# }" ]; then
   echo "la cifra que se pinta NO coincide con la que sale de signal_outcome:$FALLOS"
-  echo "  arco comparado: $A_DESDE .. $A_HASTA · horizonte $HOR min · payload en 140: $DESPLEGADO"
+  echo "  arco comparado: $A_DESDE .. $A_HASTA · horizonte $HOR min · payload en 140: $DESPLEGADO · $CON_QUE"
   exit 1
 fi
 
 if [ "$DESPLEGADO" = si ]; then
-  echo "la tasa base publicada coincide con signal_outcome sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN), por los DOS caminos: la consulta de la ruta y una escrita aparte, y ademas contra el payload vivo de /api/dashboard/state"
+  echo "la tasa base publicada coincide con signal_outcome sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN), por los DOS caminos: la consulta de la ruta y una escrita aparte, y ademas contra el payload vivo de /api/dashboard/state · $CON_QUE"
+elif [ "$DESPLEGADO" = anterior ]; then
+  echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN) · $CON_QUE. El payload de 140 declara version '$P_VER' y no la $VERSION: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
 else
-  echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN). El payload de 140 AUN NO trae signal_base_rate: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
+  echo "la consulta de la ruta y una escrita aparte coinciden sobre $RU_NEF bloques y $RU_OBS observaciones (bruta $RU_BR, neta $RU_NE, entrada $RU_EN) · $CON_QUE. El payload de 140 AUN NO trae signal_base_rate: falta DESPLEGAR, y por eso el brazo del payload no tiene sujeto todavia (no es un fallo del arreglo)"
 fi
 exit 0

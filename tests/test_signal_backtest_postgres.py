@@ -352,6 +352,7 @@ async def test_backtest_uses_only_replayable_periodic_versioned_mature_rows() ->
         )
 
         options = BacktestOptions(
+            outcome_version=1,  # L56-R: las filas sembradas son de la version 1 y sin libro; la 2, en test_l56r_*
             lookback_days=30,
             horizons=(15,),
             group_by=("symbol", "state", "direction"),

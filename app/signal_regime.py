@@ -18,7 +18,13 @@ from app.signal_backtest import (
     UTC_NONOVERLAP,
 )
 from app.signal_ledger import SIGNAL_SAMPLING_VERSION
-from app.signal_outcomes import OUTCOME_HORIZONS_MINUTES, OUTCOME_VERSION
+from app.signal_outcomes import (
+    OUTCOME_HORIZONS_MINUTES,
+    OUTCOME_VERSION,
+    mature_outcome_rule_text,
+    outcome_rows_sql,
+    require_outcome_version,
+)
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
 REGIME_ANALYSIS_REPORT_VERSION = 1
@@ -95,6 +101,7 @@ def validate_regime_analysis_options(options: RegimeAnalysisOptions) -> None:
     ):
         if value <= 0:
             raise ValueError(f"{name} must be positive")
+    require_outcome_version(options.outcome_version)
 
     if not options.horizons:
         raise ValueError("at least one horizon is required")
@@ -226,7 +233,7 @@ def _regime_direction_sql(score_expr: str, status_expr: str) -> str:
     """
 
 
-def _base_cte() -> str:
+def _base_cte(outcome_version: int = OUTCOME_VERSION) -> str:
     status = _regime_status_sql("obs")
     score_band = _score_band_sql("raw.regime_score", "raw.regime_status")
     regime_direction = _regime_direction_sql(
@@ -268,7 +275,7 @@ def _base_cte() -> str:
       FROM signal_observation AS obs
       JOIN signal_replay_frame AS frame
         ON frame.observation_id=obs.observation_id
-      JOIN signal_outcome AS out
+      JOIN {outcome_rows_sql(outcome_version)} AS out
         ON out.observation_id=obs.observation_id
       WHERE obs.signal_family='scalp'
         AND obs.is_periodic
@@ -458,13 +465,15 @@ _BASELINE_AGG_SQL = """
 """
 
 
-def _signal_regime_query(mode: str, dimension: str) -> str:
+def _signal_regime_query(
+    mode: str, dimension: str, outcome_version: int = OUTCOME_VERSION
+) -> str:
     if dimension not in {"regime_label", "regime_score_band"}:
         raise ValueError("unsupported regime dimension")
     predicate = _sampling_predicate(mode)
 
     return (
-        _base_cte()
+        _base_cte(outcome_version)
         + f"""
     , sampled AS (
       SELECT *
@@ -508,10 +517,12 @@ def _signal_regime_query(mode: str, dimension: str) -> str:
     )
 
 
-def _alignment_query(mode: str) -> str:
+def _alignment_query(
+    mode: str, outcome_version: int = OUTCOME_VERSION
+) -> str:
     predicate = _sampling_predicate(mode)
     return (
-        _base_cte()
+        _base_cte(outcome_version)
         + f"""
     , sampled AS (
       SELECT
@@ -569,10 +580,12 @@ def _alignment_query(mode: str) -> str:
     )
 
 
-def _alignment_strength_query(mode: str) -> str:
+def _alignment_strength_query(
+    mode: str, outcome_version: int = OUTCOME_VERSION
+) -> str:
     predicate = _sampling_predicate(mode)
     return (
-        _base_cte()
+        _base_cte(outcome_version)
         + f"""
     , sampled AS (
       SELECT *
@@ -618,12 +631,14 @@ def _alignment_strength_query(mode: str) -> str:
     )
 
 
-def _component_regime_query(mode: str) -> str:
+def _component_regime_query(
+    mode: str, outcome_version: int = OUTCOME_VERSION
+) -> str:
     predicate = _sampling_predicate(mode)
     component_sql = _component_values_sql()
 
     return (
-        _base_cte()
+        _base_cte(outcome_version)
         + f"""
     , sampled AS (
       SELECT *
@@ -1007,7 +1022,7 @@ async def _fetch_outcome_summary(
     options: RegimeAnalysisOptions,
 ) -> dict[str, Any]:
     row = await conn.fetchrow(
-        """
+        f"""
         WITH compatible AS (
           SELECT obs.observation_id
           FROM signal_observation AS obs
@@ -1028,6 +1043,7 @@ async def _fetch_outcome_summary(
         )
         SELECT
           COUNT(out.outcome_id)::bigint AS requested_outcome_rows,
+          COUNT(out.outcome_id) FILTER (WHERE out.computed)::bigint AS computed_outcome_rows,
           COUNT(out.outcome_id) FILTER (
             WHERE out.due_at <= $2
           )::bigint AS mature_outcome_rows,
@@ -1041,7 +1057,7 @@ async def _fetch_outcome_summary(
             WHERE out.due_at <= $2 AND out.status='not_evaluable'
           )::bigint AS mature_not_evaluable_rows
         FROM compatible AS c
-        LEFT JOIN signal_outcome AS out
+        LEFT JOIN {outcome_rows_sql(options.outcome_version)} AS out
           ON out.observation_id=c.observation_id
          AND out.outcome_version=$7
          AND out.horizon_minutes=ANY($9::integer[])
@@ -1108,7 +1124,7 @@ async def _fetch_signal_rows(
     options: RegimeAnalysisOptions,
 ) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        _signal_regime_query(mode, dimension),
+        _signal_regime_query(mode, dimension, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -1131,7 +1147,7 @@ async def _fetch_alignment_rows(
     options: RegimeAnalysisOptions,
 ) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        _alignment_query(mode),
+        _alignment_query(mode, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -1154,7 +1170,7 @@ async def _fetch_alignment_strength_rows(
     options: RegimeAnalysisOptions,
 ) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        _alignment_strength_query(mode),
+        _alignment_strength_query(mode, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -1185,7 +1201,7 @@ async def _fetch_component_rows(
     options: RegimeAnalysisOptions,
 ) -> list[dict[str, Any]]:
     rows = await conn.fetch(
-        _component_regime_query(mode),
+        _component_regime_query(mode, options.outcome_version),
         window_start,
         snapshot_at,
         options.logic_version,
@@ -1251,6 +1267,11 @@ async def build_signal_regime_report(
     compatible = int(corpus.get("compatible_periodic_observations") or 0)
     expected_outcomes = compatible * len(opts.horizons)
     actual_outcomes = int(outcome_summary.get("requested_outcome_rows") or 0)
+    outcome_rule = mature_outcome_rule_text(
+        opts.outcome_version,
+        rows=actual_outcomes,
+        computed=int(outcome_summary.pop("computed_outcome_rows", 0) or 0),
+    )
     outcome_summary["expected_outcome_rows"] = expected_outcomes
     outcome_summary["missing_or_wrong_version_outcome_rows"] = max(
         0,
@@ -1361,7 +1382,7 @@ async def build_signal_regime_report(
             "primary_grid": "is_periodic=true only",
             "transition_only_rows_excluded": True,
             "replay_frame_required": True,
-            "mature_outcome_rule": "signal_outcome.due_at <= generated_at",
+            "mature_outcome_rule": outcome_rule,
             "signal_lift_baseline": (
                 "same symbol/horizon/sampling mode over all compatible mature "
                 "actionable observations, including unavailable regime rows"

@@ -591,6 +591,7 @@ async def test_regime_report_preserves_provenance_and_measures_alignment() -> No
         )
 
         options = RegimeAnalysisOptions(
+            outcome_version=1,  # L56-R: las filas sembradas son de la version 1 y sin libro; la 2, en test_l56r_*
             lookback_days=30,
             horizons=(15,),
             components=("book",),
