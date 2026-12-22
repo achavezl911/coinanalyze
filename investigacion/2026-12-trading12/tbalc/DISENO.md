@@ -53,11 +53,11 @@ empieza en 0, se corta en el percentil 99 de lo que se ve (97 en el volumen ejec
 
 | Id | Qué | Para qué | Tamaño al día |
 |---|---|---|---|
-| **CAP-1** | Por minuto, bolsa, moneda y lado, a menos de 10 pb del precio: monedas **añadidas** y **retiradas** del libro, número de cambios y segundos con libro válido. Sale de los cambios que `app/libro.py:360` y sus hermanas ya aplican en memoria; hoy se tiran | Única forma de ver reposición y cancelación. Con la cinta: retirado menos ejecutado = cancelado | 38.880 filas; unos 6 MB (estimado a 150 B por fila con índice), 2,4 GB a 400 días |
+| **CAP-1** | Por minuto, bolsa y moneda, con los dos lados en la misma fila, a menos de 10 pb del precio: monedas **añadidas** y **retiradas** del libro, número de cambios y segundos con libro válido. Sale de los cambios que `app/libro.py:360` y sus hermanas ya aplican en memoria; hoy se tiran | Única forma de ver reposición y cancelación. Con la cinta: retirado menos ejecutado = cancelado | 38.880 filas; de 6,0 a 7,3 MB con índice (contado sobre el 14-dic), de 2,4 a 2,9 GB a 400 días; con una fila por lado sería el doble |
 | **CAP-2** | La bolsa que calla, minuto a minuto, junto a la suma (`venues_mudas`) | Que una bolsa muda no parezca una ballena que se va | despreciable |
 
 Las **paredes lejanas que se quitan** no necesitan captura nueva: ya se ven con `libro_minuto`, minuto a minuto, donde el libro llega (unos 80 niveles de 10 USD en BTC spot). El 20 de diciembre
-cinco compras en espera de unos 7 M se fueron de Binance spot sin que el precio se acercara a menos de 290 USD (`E_ESCALERA_CASO.tsv`). CAP-1 es para lo que pasa pegado al precio,
+cinco compras en espera de unos 7 M se fueron de Binance spot sin que el precio llegara a ellas (lo más cerca, a unos 270 USD de media en un minuto) (`E_ESCALERA_CASO.tsv`). CAP-1 es para lo que pasa pegado al precio,
 donde en un minuto se ejecuta, se quita y se repone, y una foto no distingue las tres cosas.
 
 No hace falta capturar más: el libro por minuto (unos 9 MB comprimidos al día), el flujo y las liquidaciones ya se guardan. El libro de futuros de OKX llega a unos 10 pb y el de Binance a unos 27:

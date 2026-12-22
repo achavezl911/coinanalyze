@@ -1,12 +1,12 @@
 # TBALC · passive whale, heat maps, one definition of whale, micro range (T49, T48, T39)
 1. **Nothing here is an advantage.** 52 pre-registered contrasts in two samples, no CANDIDATA. The maps and the green dot show where money was, not where price goes.
 2. **One definition of «whale» is ready to build** (`BALLENA.md`): the top 10 % of the money of its kind in the last 7 closed days, per coin and market, recomputed daily.
-3. **Today's weekly rule** captures 11.5–12.0 % instead of 10 %, is backdated to Monday 00:00Z and rarely has its seven days. The new one captures 9.3–10.4 % in every regime.
+3. **Today's weekly rule** captures 11.5–12.7 % instead of 10 %, is backdated to Monday 00:00Z and rarely has its seven days. The new one captures 9.3–10.4 % in every regime.
 4. **The owner's example is ordinary**: 1 M USD absorbed inside 100 USD of BTC happens 21–33 times a day in futures. A passive whale is ~40 M USD net in 5 minutes.
 5. **Following the green dot does not pay.** In spot it is production's absorption signal under another name (88 / 84 %) and we stop there. In futures it mostly is not (42 / 40 %), so direction was measured: no effect at 4 h or 24 h, net −7 to −23 bp.
 6. **Its zone holds like a random one**: 62.1 % vs 61.3 % (futures, n = 3,083). The estimated inventory adds nothing, and OI at the dot changes sign between samples.
 7. **Nobody can be told apart**: block size, 1 ms groups, size with its cadence, and venue. None shows up after a purchase more than *before* it in both samples. The plain inventory stays.
-8. **A wall in the book is not a purchase**: on 2026-12-20, five of eight equal bids of ~7 M USD vanished from Binance spot; price never came closer than 290 USD. One case, SIN CALIBRAR.
+8. **A wall in the book is not a purchase**: on 2026-12-20, five of eight equal bids of ~7 M USD vanished from Binance spot before price reached them (closest minute average: 271 USD away; the minimum is not measured). One case, SIN CALIBRAR.
 9. **A mute venue looks like a whale leaving**: one silent venue of three hides 57–59 % of futures dots (Binance 71–73 %). The screen must name the missing venue.
 10. **The most loaded zone of the map holds like a random level** (60.2 % vs 59.0 %, n = 2,688), in the three coins; no age up to 14 days shows an effect in both samples.
 11. **Holes must be striped, never cold**: two lost hours change 8–9 % of the top zones of a one-day map and make 12 % of the prices visited meanwhile look cold.
@@ -84,7 +84,7 @@ n eff is given only where it is below n. **The plain inventory stays**, as a sub
 
 **The only trace of the passive side is in the book: ladders of equal orders** (exploratory, own book 2026-12-06..21, SIN CALIBRAR; `E_ESCALERAS.tsv`, `E_ESCALERA_CASO.tsv`). The dark stripes
 at the bottom of `mapas/1-libro.png` are eight bids of 150–157 BTC (~7 M USD each, 56 M in total), 30–50 USD apart, on Binance spot.
-- **They were withdrawn, not filled**: between 05:17Z and 05:52Z on 2026-12-20 five of the eight disappeared. The best bid had never gone below 46,270, 290 USD above the first one.
+- **They were withdrawn, not filled**: between 05:17Z and 05:52Z on 2026-12-20 five of the eight disappeared. In the book photos, one per minute, the best bid had never gone below 46,270; the average traded price of 03:08Z was 46,250.87, 271 USD above the first one. The minimum is not measured.
 - **But equal sizes are not a signature in general.** Five or more large levels within 8 % appear in 6.7 % of BTC spot snapshots against 5.1 % with sizes drawn at random from the same venue; in the
   other five groups, 0.2–17.5 % against 0.4–15.9 %. The random draw includes the ladders themselves, so it is a demanding control.
 - Of the 165 BTC spot ladders that lasted 30 minutes or more, price reached 132 and 28 went away first. A snapshot per minute cannot say how many of the 132 were filled.
@@ -190,3 +190,10 @@ Hit = breaks on the side of the label. Control = the 20 ranges with the most sim
 - The holding rule needs price to leave the zone and come back: about a fifth of the dots are not in A1 because it did not happen within 7 days or was not resolved. The random arm has the same rule.
 - The first session read the 80 % gate of plan A as passed in both markets. It was passed only in spot; plan E, written before measuring, covers what that left open in futures.
 - Two sessions. The first did D, A, C, B, the bank questions and the freeze. The second re-ran all of it from raw data into an empty folder (every table and map came out byte-identical), added E, the ladders, four tests and `HASHES.tsv`, and corrected the gate.
+
+## Notes of the operator's audit (2026-12-22)
+
+- **What «no effect» means here.** With the audit's placebo, a planted edge comes out CANDIDATA from about +30 bp at 4 h (+25 is missed) and +60 bp at 24 h (+50 is missed). A smaller edge would not be seen.
+- **A2 futures, 2024-25:** the published −0.039 depends on the draw of random controls; other seeds give −0.028 to +0.014. RUIDO in all of them.
+- **Whale inventory, missing consumer:** `daily_session_agg.inst_delta_usd` (`app/daily_agg.py:158`) stores use #1 per day.
+- `scripts/hipotesis.py:64` can never write CANDIDATA. Harmless in this run; fix it before reusing it.

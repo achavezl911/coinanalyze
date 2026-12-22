@@ -8,7 +8,7 @@ Medido con BTC, ETH y SOL desde enero de 2020 hasta junio de 2025, en dos period
 ## Mapas de calor
 
 **«¿La zona más cargada del mapa aguanta igual en ETH y SOL que en BTC?»**
-Sí, igual, pero porque en ninguna aguanta más que un nivel al azar. De 2020 a 2023 aguantó 61 de cada 100 veces en BTC (al azar 60; n = 944), 58 en ETH (al azar 58; n = 983) y 62 en SOL (al azar 58; n = 761).
+No vemos diferencia entre las tres, y en ninguna aguanta más que un nivel al azar. De 2020 a 2023 aguantó 61 de cada 100 veces en BTC (al azar 60; n = 944), 58 en ETH (al azar 58; n = 983) y 62 en SOL (al azar 58; n = 761).
 En 2024 y 2025 tampoco se separa del azar en ninguna de las tres (n = 1.107).
 
 **«Estoy dentro y se llena de volumen la zona donde está el precio: ¿me quedo o salgo?»**
@@ -16,13 +16,13 @@ Que se llene no da motivo ni para una cosa ni para la otra. En las 4 horas sigui
 Lo que sí se vio es que esas 4 horas fueron algo más tranquilas de lo normal; no era la prueba principal y falta confirmarlo.
 
 **«¿Cuánto tiempo sirve una zona de compra pintada en el mapa antes de caducar?»**
-No caduca, porque no llega a servir: ni en las primeras 24 horas aguanta más que un nivel al azar (59 contra 60 de cada 100, n = 752; en 2024 y 2025, 63 contra 60, n = 301).
+No caduca, porque no llega a servir: ni en las primeras 24 horas aguanta más que un nivel al azar (59 contra 60 de cada 100, n = 752; en 2024 y 2025, 62 contra 60, n = 301).
 Entre los 3 y los 14 días tampoco vimos una diferencia que se repita en los dos periodos.
 
 **«Entré en largo debajo de una resistencia del mapa: ¿qué tendría que ver para aceptar que esa resistencia no existe?»**
 Que el precio la cruce tan a menudo como cruza un nivel cualquiera, y eso es más o menos lo que pasa: 39 de cada 100 veces contra 42 al azar (n = 1.392) y, en 2024 y 2025, 42 contra 38 (n = 544).
 Antes de medir pusimos la condición: existe si frena al precio al menos 5 veces más de cada 100. En 2024 y 2025 queda descartado; con 2020 a 2023 no se puede descartar del todo.
-Una vez dentro, si una vela de un minuto cierra por encima, acaba pasando unas 70 de cada 100 veces, lo mismo que con un nivel al azar.
+Una vez dentro, si una vela de un minuto cierra por encima, acaba pasando unas 70 de cada 100 veces, lo mismo que con un nivel al azar (n = 823 y 360).
 
 **«Si faltan minutos del libro o de la cinta, ¿el mapa me enseña una zona fría que en realidad no se midió?»**
 Sí, si el hueco se pinta como cero. Con 2 horas perdidas en el mapa de un día cambian entre 8 y 9 de cada 100 zonas principales, y 12 de cada 100 precios por los que pasó en ese rato parecen fríos sin serlo; con 5 minutos es menos de 2 de cada 100 (n = 5.665 mapas).
@@ -39,7 +39,7 @@ Que después de un punto real el precio haga lo mismo que en un momento cualquie
 Contar puntos no sirve de prueba: sale cerca de uno al día por moneda, y barajando los movimientos del precio saldrían 12 o 13.
 
 **«Si una bolsa se queda muda, ¿la ballena se fue o solo dejamos de verla?»**
-Casi siempre es que dejamos de verla. En futuros, si se calla una sola de las tres bolsas se pierden cerca de 6 de cada 10 puntos, y 7 de cada 10 si la que se calla es Binance (n = 2.119).
+Solo con la pantalla no se puede saber, y es fácil que simplemente dejáramos de verla. En futuros, si se calla una sola de las tres bolsas se pierden cerca de 6 de cada 10 puntos, y 7 de cada 10 si la que se calla es Binance (n = 2.119 puntos, desde 2023).
 La pantalla debe decir: «Falta Binance; que no se vea no quiere decir que se haya ido».
 
 **«¿Qué probabilidad hay de que la ballena que compró abajo venda antes de que llegue mi objetivo?»**
@@ -53,7 +53,7 @@ En 2024 y 2025 sale igual: 4,0 % contra 5,3 % (n = 4.327 horas).
 ## Algo que vimos al revisar los mapas
 
 Una orden en espera no es una compra. La noche del 19 de diciembre había en Binance spot ocho compras iguales de unos 7 M USD cada una, entre 45.700 y 45.980. A partir de las 23:17 (hora de Ciudad de México)
-cinco desaparecieron, y el precio nunca estuvo a menos de 290 USD de ellas. Es un solo caso: enseña que una pared del mapa se puede quitar, no dice cada cuánto pasa.
+cinco desaparecieron sin que el precio llegara a ellas: lo más cerca que lo vimos fue a unos 270 USD de la más alta (media de un minuto; el mínimo exacto no lo tenemos). Es un solo caso: enseña que una pared del mapa se puede quitar, no dice cada cuánto pasa.
 
 ## Lo que no se puede medir todavía
 

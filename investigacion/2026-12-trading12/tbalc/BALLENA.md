@@ -55,7 +55,7 @@ only): −0.069 [−0.083, −0.053] perp, −0.044 [−0.060, −0.029] spot. C
 - **Regime.** With V3 the captured share stays between 9.3 % and 10.4 % in the calm, normal and moved terciles of forecast volatility, in the three
   coins, both types and the three stretches (54 cells, `D1_NIVELES.tsv`). The seven-day window already carries the regime; a separate volatility knob
   (V5) buys nothing and is not added.
-- **Ladder bias.** The production rule takes the *highest* half-log2 step whose tail reaches 10 %, so it always over-captures: 11.5–12.0 %.
+- **Ladder bias.** The production rule takes the *highest* half-log2 step whose tail reaches 10 %, so it always over-captures: 11.5–12.7 %.
 - **The number of whales still follows the day.** BTC perp, selection: 29 per hour in calm days, 44 in moved ones. That is a fact, not a defect.
 
 **The passive threshold behaves alike across coins, years and regimes** (2021–2026): 0.5–1.3 dots per day in every coin and type, except SOL
