@@ -209,6 +209,10 @@ RETRASO_TOLERADO = {
 # /api/oi pasa las horas de sus muestras y se cuentan esas, no las velas (Z4-09).
 CADENCIA_NATIVA = {"open_interest_5min": timedelta(minutes=5)}
 CADENCIA_LIQUIDACIONES = timedelta(minutes=5)
+# Un barrido no certifica los ultimos 5 min antes de su hora (LR5): el de las 14:00:19 daba por medido 13:55-14:00 antes de que
+# el proveedor lo entregase, y si la ingesta se paraba ahi la vela de las 13:00 se quedaba en 11.000 USD, y no en 911.000,
+# «clean» y completa para siempre. Ese cubo no se sabe hasta el barrido siguiente.
+ENTREGA_TARDIA = timedelta(minutes=5)
 
 
 def cubos_tolerados(feed: str, paso: timedelta) -> int | None:
@@ -260,9 +264,11 @@ def minutos_de_las_filas(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def tramo_certificado(barrido: dict[str, Any] | None) -> tuple[datetime, datetime] | None:
-    """[desde, hasta) que el ultimo barrido certifica, solo si acabo ok. Fuera de ahi, sin fila no es cero."""
+    """[desde, hasta) que el ultimo barrido certifica, solo si acabo ok y sin sus ultimos 5 min (ENTREGA_TARDIA). Fuera
+    de ahi, sin fila no es cero."""
     if barrido and barrido.get("estado") == "ok" and barrido.get("desde") and barrido.get("hasta"):
-        return barrido["desde"], barrido["hasta"]
+        hasta = barrido["hasta"] - ENTREGA_TARDIA
+        return (barrido["desde"], hasta) if barrido["desde"] < hasta else None
     return None
 
 
@@ -288,7 +294,8 @@ async def barridos_de_sesion(
     """Los barridos del historico de liquidaciones que certificaron una sesion y acaban despues de ``desde``.
 
     El latido solo guarda el ULTIMO barrido (74 h). El que cerro cada sesion queda en su fila de daily_session_agg
-    con su ventana entera, y es la misma prueba: dentro de ella, un cubo de 5 min sin fila es un cero medido.
+    con su ventana entera, y es la misma prueba, con el mismo margen al final (ENTREGA_TARDIA): dentro de ella, un cubo
+    de 5 min sin fila es un cero medido.
     """
     filas = await conn.fetch(
         """
@@ -300,7 +307,7 @@ async def barridos_de_sesion(
         symbol,
         desde,
     )
-    return [(fila["desde"], fila["hasta"]) for fila in filas]
+    return [(fila["desde"], hasta) for fila in filas if fila["desde"] < (hasta := fila["hasta"] - ENTREGA_TARDIA)]
 
 
 def anula_sin_barrido(

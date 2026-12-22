@@ -193,6 +193,44 @@ def test_d_dos_un_dia_rojo_nombrando_el_dia(tmp_path):
     assert "2 o más: 2 el 2026-12-12" in salida and "ROJO: cancelaciones" in salida, salida
 
 
+def _de(tmp_path, *quien):
+    """Cancelaciones de statement (dia, usuario o None sin usuario, cuantas) con el prefijo de 140."""
+    _siembra(tmp_path, (24, BASE))
+    _log(tmp_path, [(d, f"@@{usuario or ''}@@ {TIMEOUT}", n, 10 + i) for i, (d, usuario, n) in enumerate(quien)])
+    for f in (tmp_path / "logs" / LOG, tmp_path / "logs" / f"{LOG}.1"):  # el usuario de cada una, en el sitio del que pone `_log`
+        texto = re.sub(r"coinalyze@coinalyze @@(\S*)@@ ", lambda m: f"{m[1]} " if m[1] else "", f.read_text())
+        f.write_text(texto)
+    return _corre(tmp_path, _mas(100_000_000))
+
+
+def test_l76b_las_del_arnes_se_cuentan_aparte_y_no_deciden(tmp_path):
+    """MED-6 item 7. K68 se cancelaba cada noche y ponia rojo a K133: el arnes no es la base cancelando a sus servicios."""
+    rc, salida = _de(tmp_path, (-3, "coinalyze_ro@coinalyze", 4), (-1, "coinalyze_ro@coinalyze", 1),
+                     (-3, "coinalyze@coinalyze", 1))
+    assert rc == 0 and "cancelaciones max 1/dia en 7 dias" in salida.splitlines()[0], salida
+    assert "statement_timeout 1 en" in salida and "coinalyze_ro 5, máx 4/día (el arnés: aparte, no decide)" in salida, salida
+
+
+@pytest.mark.parametrize("quien", ["servicio_nuevo@coinalyze", "coinalyze@coinalyze", "postgres@coinalyze", None,
+                                   "coinalyze_rol@coinalyze", "x_coinalyze_ro@coinalyze"])
+def test_l76b_un_servicio_que_nadie_conoce_si_decide(tmp_path, quien):
+    """La falta que escaparia: una lista de «usuarios buenos» dejaria pasar a uno nuevo. Dos en un dia, de quien sea que
+    no sea EXACTAMENTE coinalyze_ro -o de nadie-, es ROJO; una, no."""
+    rc, salida = _de(tmp_path, (-3, quien, 2), (-3, "coinalyze_ro@coinalyze", 1))
+    assert rc == 1 and "ROJO: cancelaciones" in salida, salida
+    (tmp_path / "estado.tsv").unlink()
+    rc, salida = _de(tmp_path, (-3, quien, 1), (-3, "coinalyze_ro@coinalyze", 1))
+    assert rc == 0, salida
+
+
+def test_l76b_el_nombre_del_arnes_dentro_de_la_consulta_no_aparta(tmp_path):
+    """El usuario es el del PREFIJO: un servicio que nombra a coinalyze_ro en su SQL sigue decidiendo."""
+    _siembra(tmp_path, (24, BASE))
+    _log(tmp_path, [(-3, f"{TIMEOUT} [7] coinalyze_ro@coinalyze ERROR:  x", 2)])
+    rc, salida = _corre(tmp_path, _mas(100_000_000))
+    assert rc == 1 and "coinalyze_ro" not in salida, salida
+
+
 def test_d_cinco_de_lock_y_ninguna_de_timeout_verde(tmp_path):
     rc, salida = _cancelaciones(tmp_path, [(-3, LOCK, 5)])
     assert rc == 0 and "cancelaciones max 0/dia" in salida.splitlines()[0], salida

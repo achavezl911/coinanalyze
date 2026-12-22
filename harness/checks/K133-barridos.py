@@ -22,6 +22,11 @@ CANCELACIONES = (f"find {' '.join(FICHEROS)} -exec zgrep -H -e canceling.stateme
                  " -e canceling.statement.due.to.lock.timeout {} + -exec zgrep -H -n -m 1 -e ^20 {} +")
 FECHA = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?) (\S+) ")
 CANCELA = re.compile(r"ERROR:  canceling statement due to (statement|lock) timeout")
+# QUIEN la sufrio (log_line_prefix de 140: «%m [%p] %q%u@%d »). Solo se aparta al rol de lectura del arnes, porque sus
+# cancelaciones son las de los propios checks (MED-6: K68, una por noche); se cuentan y se dicen, pero no deciden. NO es
+# una lista de «usuarios buenos»: cualquier otro -un servicio nuevo, uno que nadie conoce, una linea sin usuario- decide.
+LECTOR = "coinalyze_ro"
+USUARIO = re.compile(FECHA.pattern + r"\[\d+\] ([^@\s]+)@\S+ ERROR:  ")
 HUECO_MAX = timedelta(days=1)
 
 
@@ -194,15 +199,20 @@ def cancelaciones(hoy):
                        f" {dias[0]}..{dias[-1]} entera")
 
     cuentas = {"statement": Counter(), "lock": Counter()}
+    aparte = Counter()
     for linea in lineas:
         dia = reloj.utc(linea).date()
         if dia in dias and (m := CANCELA.search(linea)):
-            cuentas[m.group(1)][dia] += 1
+            if m.group(1) == "statement" and (u := USUARIO.match(linea)) and u.group(3) == LECTOR:
+                aparte[dia] += 1
+            else:
+                cuentas[m.group(1)][dia] += 1
     maximo = max((cuentas["statement"][d] for d in dias), default=0)
     malos = [f"{cuentas['statement'][d]} el {d}" for d in dias if cuentas["statement"][d] >= TIMEOUTS_MAX]
     locks = sum(cuentas["lock"][d] for d in dias)
     detalle = (f"statement_timeout {sum(cuentas['statement'][d] for d in dias)} en {dias[0]}..{dias[-1]}"
                f"{' · 2 o más: ' + ', '.join(malos) if malos else ''} · lock_timeout {locks} (no decide)"
+               f"{f' · {LECTOR} {aparte.total()}, máx {max(aparte.values())}/día (el arnés: aparte, no decide)' if aparte else ''}"
                f"{f' · días UTC, log en {reloj.zona.key}' if reloj.zona else ''}")
     return ("ROJO" if malos else "VERDE"), maximo, detalle
 

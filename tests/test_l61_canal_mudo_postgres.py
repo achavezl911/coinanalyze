@@ -82,8 +82,12 @@ def test_solo_tapa_un_hueco_propio_y_dentro_de_la_hora(con_base, desde, hasta, t
     async def caso(b: Base) -> None:
         ahora, hora = await _hora_muda(b)
         await _hueco(b, BTC, hora + desde, hora + hasta)
+        # LR5: el agregado va entero en el primer cubo. Si el hueco no lo toca, tapa la hora y no el cubo, mudo por si solo
+        cubo = not (desde < mudo.CUBO and hasta > timedelta(0))
         assert await mudo.vuelta(b.conn, ahora=ahora, symbols=UNO) == (
-            {"bybit"} if tapa else {"binance", "bybit"})
+            {"bybit"} if tapa and not cubo else {"binance", "bybit"})
+        assert len(await b.conn.fetch("SELECT 1 FROM data_gap WHERE detection_source=$1 AND exchange='binance'"
+                                      " AND end_ts - start_ts = $2", mudo.FUENTE, HORA)) == (0 if tapa else 1)
         assert await mudo.vuelta(b.conn, ahora=ahora, symbols=DOS) == set(mudo.VENUES)  # el ajeno nunca tapa
     con_base(caso)
 
@@ -98,13 +102,16 @@ def test_un_solo_proceso_juzga_como_siempre(con_base):  # noqa: F811
     con_base(caso)
 
 
-def test_sin_agregado_certificado_no_se_juzga(con_base):  # noqa: F811
+def test_sin_agregado_certificado_no_se_juzga_la_hora(con_base):  # noqa: F811
+    """LR5: el cubo de 5 min de binance si: la fila que ya esta pasa del umbral, y lo que falte solo puede sumar."""
     async def caso(b: Base) -> None:
-        ahora, _ = await _hora_muda(b)
+        ahora, hora = await _hora_muda(b)
         await b.conn.execute("DELETE FROM pipeline_heartbeat")
+        assert await mudo.horas_mudas(b.conn, desde=hora, hasta=ahora, ahora=ahora, symbols=SIMBOLOS) == []
         for quien in (UNO, DOS):
-            assert await mudo.vuelta(b.conn, ahora=ahora, symbols=quien) == set()
-        assert await _mudos(b) == []
+            assert await mudo.vuelta(b.conn, ahora=ahora, symbols=quien) == {"binance"}
+        assert [tuple(f) for f in await b.conn.fetch("SELECT symbol, exchange, start_ts, end_ts FROM data_gap ORDER BY 1")] == [
+            (s, "binance", hora, hora + mudo.CUBO) for s in (BTC, ETH)]
     con_base(caso)
 
 

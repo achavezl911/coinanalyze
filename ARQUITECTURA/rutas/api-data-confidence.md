@@ -20,11 +20,11 @@ Handler `data_confidence` · `app/rutas/contexto.py:365` (cuerpo hasta la 369) �
 | campo | de donde sale |
 |---|---|
 | `rows` | literal en app/rutas/contexto.py:369 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:620 |
-| `rows.flow_8h_complete` | asignado en app/ai_context.py:597 |
-| `rows.quality_score` | asignado en app/ai_context.py:632 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:633 |
-| `rows.status` | asignado en app/ai_context.py:623 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:622 |
+| `rows.flow_8h_complete` | asignado en app/ai_context.py:599 |
+| `rows.quality_score` | asignado en app/ai_context.py:634 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:635 |
+| `rows.status` | asignado en app/ai_context.py:625 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,19 +34,19 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
-- `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
+- `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
-- `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
+- `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
 
@@ -62,12 +62,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:554`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:556`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:640`
+- `app.ai_context.quality_score` — `app/ai_context.py:642`
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`

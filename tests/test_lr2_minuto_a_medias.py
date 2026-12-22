@@ -19,6 +19,7 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     corre,
     cubre,
     dsn,
+    entero,
     fila,
     hueco,
     limpia,
@@ -45,18 +46,18 @@ async def cobertura(bd) -> dict:  # noqa: F811
         "SELECT * FROM orderflow_cobertura WHERE ts >= $1", INI)}
 
 
-ENTERO = [("a", ms(DIA), 100000, 1), ("b", ms(K, -60_000), 100001, 1), ("c", ms(K), 100002, 1), ("d", ms(K, 30_000), 100003, 1),
+ENTERO = [("a", ms(DIA), 100000, 1), ("antes", ms(INI, -30_000), 100000, 1), ("b", ms(K, -60_000), 100001, 1), ("c", ms(K), 100002, 1), ("d", ms(K, 30_000), 100003, 1),
           ("e", ms(K, 59_999), 100002, 2), ("f", ms(K, 60_000), 100004, 1), ("g", ms(FIN, -1), 100000, 1)]
 
 
 @pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
-@pytest.mark.parametrize(("traidas", "certifica"), [(3, 20), (4, 20), (5, 20), (6, 21)],
+@pytest.mark.parametrize(("traidas", "certifica"), [(4, 20), (5, 20), (6, 20), (7, 21)],
                          ids=["la primera del minuto", "medio minuto", "el minuto entero", "y la primera del siguiente"])
 async def test_1_el_fichero_entero_completa_el_dia(bd, v, traidas, certifica):  # noqa: F811
     """Cortado en cualquier punto del minuto, ese minuto queda pendiente: tampoco con todas sus operaciones, que en el
     fichero corto nada lo dice. El entero lo hace todo, y como si nunca se hubiera visto el corto."""
     async def planta():
-        await cubre(bd, v, INI - MIN, 60)
+        await entero(bd, v, INI - MIN)
         await hueco(bd, v, INI, FIN)
     await planta()
     await corre(bd, dia_de(v, ENTERO), v, INI, FIN)
@@ -81,7 +82,7 @@ async def test_1_el_minuto_a_medias_tampoco_vale_para_contrastar(bd):  # noqa: F
     for n, b, u, c in ((100002, 3, 300006, 2), (100003, 1, 100003, 1)):
         await bd.execute("INSERT INTO orderflow_celda VALUES ($1,$2,'BTC',$3,$4,0,$5,0,$6,0)", K, V, D(n), D(b), D(u), c)
     await hueco(bd, V, K + MIN, K + 3 * MIN)
-    inf, log = await corre(bd, dia_de(V, ENTERO[:4]), V, K + MIN, K + 3 * MIN)
+    inf, log = await corre(bd, dia_de(V, ENTERO[:5]), V, K + MIN, K + 3 * MIN)
     assert R.codigo(inf) == 2 and inf["cuenta"]["pendientes"] == 2 and "sin contraste, 2026-10-10: el fichero acaba" in log
     inf, _ = await corre(bd, dia_de(V, ENTERO), V, K + MIN, K + 3 * MIN)
     assert R.codigo(inf) == 0 and [x[1] for x in await como(bd)] == ["recovered"]
@@ -93,17 +94,18 @@ async def test_1_veinticinco_dias_cortados_en_cualquier_sitio(bd):  # noqa: F811
     azar = random.Random(531)
     for vuelta in range(25):
         t = sorted(azar.randrange(ms(INI), ms(FIN)) for _ in range(azar.choice((20, 60, 200))))
-        filas = [("a", ms(DIA), 100000, 1), *((str(i), x, 100000 + azar.randrange(3), 1 + azar.randrange(5))
+        filas = [("a", ms(DIA), 100000, 1), ("antes", ms(INI, -30_000), 100000, 1), *((str(i), x, 100000 + azar.randrange(3), 1 + azar.randrange(5))
                                               for i, x in enumerate(t)), ("z", ms(FIN, -1), 100000, 1)]
         # hasta 120 s de medianoche el fichero se da por entero (FIN_FICHERO_MS): ahi no hay corte que ver
-        corte = azar.randrange(1, 1 + sum(ms(FIN) - x[1] > R.FIN_FICHERO_MS for x in filas))
+        corte = azar.randrange(3, 1 + sum(ms(FIN) - x[1] > R.FIN_FICHERO_MS for x in filas))
         foto = []
         for ficheros in ([filas], [filas[:corte], filas]):
             await limpia(bd)
-            await cubre(bd, V, INI - MIN, 60)
+            await entero(bd, V, INI - MIN)
             await hueco(bd, V, INI, FIN)
             for x in ficheros:
-                inf, log = await corre(bd, dia_de(V, x), V, INI, FIN)
+                # el contraste, hasta el minuto de antes del hueco: los repuestos pueden estar vacios
+                inf, log = await corre(bd, dia_de(V, x), V, INI, FIN, n=1 + len(await cobertura(bd)))
                 if x is not filas:
                     assert max(await cobertura(bd), default=INI - MIN) < INI + (x[-1][1] - ms(INI)) // 60_000 * MIN, vuelta
             assert R.codigo(inf) == 0, (vuelta, log)

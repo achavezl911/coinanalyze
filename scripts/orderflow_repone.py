@@ -7,11 +7,18 @@ suyo):
         [--venue okx_swap --venue bitget_usdt ...] [--contraste 5] [--escribe]
   .venv/bin/python scripts/orderflow_repone.py [--dsn DSN] --deshace COPIA.jsonl.gz [--escribe]
 
-  sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y CONTRASTA si se le da
-                  --contraste N. No escribe nada.
+  sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y, con --contraste N >= 1, hace lo
+                  mismo que con --escribe, bajadas incluidas, menos escribir: de cada hueco dice como sale su contraste y que
+                  minutos se escribirian. Con la misma base y la misma fuente, --escribe escribe esos y ninguno mas.
   --contraste N   (por defecto 5) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
                   ENTEROS (60 s, definitivos; hasta 6 h antes) se reconstruyen desde la fuente y se comparan CELDA A
                   CELDA con orderflow_celda. Un venue en el que un solo minuto no cuadra NO se escribe y se dice.
+                  Ese es el primer hueco de cada activo. Ademas CADA hueco se contrasta con sus propios N minutos enteros de
+                  antes (los que haya; en Bybit, solo los del mismo dia, que son los de su fichero): la fuente tiene que
+                  contener lo que se oyo en todos y al menos uno tiene que salir exacto. Uno sin operaciones, ni oidas ni
+                  en la fuente, no prueba nada y no cuenta. Si no, ese hueco y los que le siguen de ese activo no se escriben
+                  y la salida es 1. En Bybit, lo que empieza a las 00:00 no tiene nada antes en su fichero: vale el primer
+                  contraste, si en el hubo alguna operacion.
   --desde, --hasta  [desde, hasta), en UTC. Si uno de los dos es una hora entera, AAAA-MM-DDTHH, el contraste solo mira
                   minutos de dentro de lo pedido: uno de fuera no cuenta ni a favor ni en contra, y si dentro no hay N antes
                   del hueco no se escribe. Lo de fuera de esas horas no se toca, y un hueco que sigue fuera de ellas no se
@@ -77,7 +84,8 @@ minuto de esa operacion (puede estar a medias) y los que le siguen quedan como h
 hora acaba el fichero.
 
 Salida: 0 hecho; 1 algun contraste no cuadra, la fuente trae menos que el vivo o un fichero no vale; 2 nada de eso, pero
-queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos. Sin copia no se escribe: 1.
+queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos. Sin copia no se escribe: 1. Sin
+--escribe, la salida es la que daria con el.
 Con --deshace: 0 todo como en la copia; 1 no se puede y no se ha tocado nada, o quedan minutos de la copia cambiados que
 esta corrida no apunto (los suyos si vuelven); 3 deshecho, pero la corrida se corto y .escrito no tiene cierre.
 """
@@ -128,6 +136,10 @@ PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
+# Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
+# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance,
+# OKX y Deribit no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
+MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 # Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
@@ -335,8 +347,8 @@ def binance(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
     inst, url, pausa = OF.MERCADOS[venue].instrumentos[activo], URL_BINANCE[venue], PAUSA_S[venue]
     t = ini
     while t < fin:
-        lote = red.json(url, {"symbol": inst, "startTime": t, "endTime": min(t + 3_600_000, fin) - 1, "limit": 1000},
-                        pausa)
+        lote = red.json(url, {"symbol": inst, "startTime": t, "endTime": min(t + 3_600_000, fin + MARGEN_MS) - 1,
+                              "limit": 1000}, pausa)
         if not lote:
             t += 3_600_000
             continue
@@ -363,7 +375,7 @@ def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op
     agresora, que es la clave del canal en vivo. El contraste falla por eso y OKX no se escribe."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
-        filas, params = [], {"instId": inst, "type": 2, "after": b, "limit": 100}
+        filas, params = [], {"instId": inst, "type": 2, "after": b + MARGEN_MS, "limit": 100}
         while True:
             r = red.json(URL_OKX, params, pausa)
             if r.get("code") != "0":
@@ -419,18 +431,19 @@ def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[
 
 def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """fills-history (USDT-FUTURES): de la mas nueva hacia atras dentro de [startTime, endTime], 1000 por peticion,
-    idLessThan para la siguiente. side llega 'Buy'/'Sell'; en vivo, en minusculas."""
+    idLessThan para la siguiente. side llega 'Buy'/'Sell'; en vivo, en minusculas. La ventana pasa MARGEN_MS del final de
+    lo que se quiere, y de ahi en adelante no sale nada."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
         filas: list[dict] = []
-        params = {"symbol": inst, "productType": "USDT-FUTURES", "startTime": a, "endTime": b - 1, "limit": 1000}
+        params = {"symbol": inst, "productType": "USDT-FUTURES", "startTime": a, "endTime": b - 1 + MARGEN_MS, "limit": 1000}
         while True:
             r = red.json(URL_BITGET, params, pausa)
             if r.get("code") != "00000":
                 raise RuntimeError(f"bitget {inst}: {str(r)[:200]}")
             if not r["data"]:
                 break
-            filas += r["data"]
+            filas += [x for x in r["data"] if int(x["ts"]) < b]
             params = {**params, "idLessThan": r["data"][-1]["tradeId"]}
         for x in sorted(filas, key=lambda x: (int(x["ts"]), int(x["tradeId"]))):
             yield from _vivo(venue, {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade",
@@ -444,11 +457,13 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     t, vistos = ini, set()
     while True:
-        r = red.json(URL_DERIBIT, {"instrument_name": inst, "start_timestamp": t, "end_timestamp": fin - 1,
+        r = red.json(URL_DERIBIT, {"instrument_name": inst, "start_timestamp": t, "end_timestamp": fin - 1 + MARGEN_MS,
                                    "count": 1000, "sorting": "asc"}, pausa)["result"]
         trades = r["trades"]
         nuevos = [x for x in trades if x["trade_id"] not in vistos]
         for x in nuevos:
+            if int(x["timestamp"]) >= fin:
+                return
             yield from _vivo(venue, {"jsonrpc": "2.0", "method": "subscription",
                                      "params": {"channel": f"trades.{inst}.100ms", "data": [x]}})
         if not r.get("has_more") or not trades:
@@ -935,8 +950,10 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[date
                     umbral: dict, suelo: datetime | None = None) -> dict:
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
     dar ahora los de un grupo (el dia, en Bybit), ese grupo queda en `aplazados` y se prueba con los anteriores al
-    siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el."""
-    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {}}
+    siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el. En `probados`, los
+    activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada."""
+    inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {},
+                           "probados": set()}
     for activo, minutos in sorted(elegidos.items()):
         grupos, espera = _grupos(venue, minutos), None
         while grupos:
@@ -951,7 +968,7 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[date
                     "en las 6 h anteriores" if suelo is None else
                     f"entre las {suelo:%Y-%m-%dT%H} pedidas y el hueco, que empieza a las {grupos[0][0]:%Y-%m-%dT%H:%M}"))
                 break
-            faltan = set(previos)
+            faltan, prueba = set(previos), False
             try:
                 for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo]):
                     if m not in faltan:
@@ -962,6 +979,9 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[date
                     if dif:
                         inf["cuadra"] = False
                         inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
+                    prueba |= not dif and acc.ops > 0
+                if prueba:
+                    inf["probados"].add(activo)
                 break
             except Pendiente as p:
                 espera = str(p)
@@ -1001,7 +1021,7 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
            for f in await db.fetch(COB_SQL, list(venues), desde, hasta)}
     elegidos = elige(gaps, cob, desde, hasta, ahora)
     inf: dict[str, Any] = {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [],
-                           "cerrados": [], "abiertos": {}, "invalidos": [], "escribe": escribe,
+                           "cerrados": [], "abiertos": {}, "invalidos": [], "tramos": [], "escribe": escribe,
                            "cuenta": Counter(hechos=0, por_escribir=0, pendientes=0, fallidos=0)}
     for (v, a), ms in sorted(elegidos.items()):
         inf["elegidos"][f"{v}/{a}"] = len(ms)
@@ -1028,14 +1048,17 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                 for activo, e in c["invalidos"].items():
                     await _rechaza(db, venue, activo, mios[activo], e, escribe, inf)
                 continue
-        if not escribe:
+        if not contraste_n:                             # solo la lista: sin contraste no se baja nada
             inf["cuenta"]["por_escribir"] += sum(map(len, mios.values()))
             continue
-        guardado = await _copia(db, copias, corrida, venue, mios, log) if copias else None
-        for activo, ms in sorted(mios.items()):
-            await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log, guardado)
-        for c in (guardado or {}).values():
-            c.cierra()
+        # antes de escribir el primero: lo que esta corrida va a reponer no puede contrastar lo que le sigue
+        tramos = {a: await _tramos_de(db, venue, a, ms, contraste_n, a in c["probados"])
+                  for a, ms in sorted(mios.items())}
+        guardado = await _copia(db, copias, corrida, venue, mios, log) if escribe and copias else None
+        for activo, grupos in tramos.items():
+            await _escribe(db, red, venue, activo, grupos, pasos[activo], umbral[activo], inf, log, escribe, guardado)
+        for g in (guardado or {}).values():
+            g.cierra()
     await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
@@ -1050,6 +1073,74 @@ def _contiene(acc: Acum, filas: list) -> str | None:
         if fuente is None or any(v > s for v, s in zip(vivo, fuente, strict=True)):
             return f"nivel {n}: vivo {vivo} fuente {fuente}"
     return None
+
+
+@dataclass
+class Tramo:
+    """Un hueco seguido (en Bybit, la parte de un dia: un fichero), los minutos enteros de antes que lo contrastan y como sale."""
+    venue: str
+    activo: str
+    minutos: list[datetime]
+    previos: list[datetime]
+    probado: bool                    # el contraste de la corrida, en este activo, comparo alguna operacion
+    exactos: int = 0
+    vacios: int = 0
+    menos: str = ""
+    entran: list[datetime] = field(default_factory=list)
+    dicho: bool = False
+
+    def __str__(self) -> str:
+        return f"{self.venue} {self.activo}: hueco {_rango(self.minutos[0], self.minutos[-1] + MINUTO)}"
+
+    def con_el_dia(self) -> bool:
+        """Lo que empieza a las 00:00 en Bybit: en su fichero no hay ningun minuto anterior con que compararlo."""
+        m = self.minutos[0]
+        return self.venue in URL_BYBIT and not (m.hour or m.minute)
+
+    def prueba(self, m: datetime, acc: Acum, filas: list) -> None:
+        """Uno de sus minutos enteros: lo que se oyo (`filas`) contra lo que trae la fuente."""
+        falta = _contiene(acc, filas)
+        if falta:
+            self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} la fuente trae MENOS que el vivo ({falta})"
+        elif not filas and not acc.ops:
+            self.vacios += 1
+        elif _cuadra(acc, filas) is None:
+            self.exactos += 1
+
+    def motivo(self) -> str | None:
+        """Por que no se escribe, o None. Vale cuando ya pasaron todos sus `previos`."""
+        n = len(self.previos)
+        if self.menos:
+            return self.menos
+        if self.exactos or self.con_el_dia() and self.probado:
+            return None
+        if self.con_el_dia():
+            return "empieza con el fichero del dia, y en el contraste de antes no hubo operaciones: no prueba nada"
+        if not n:
+            return "no hay ningun minuto entero en las 6 h anteriores" + (" de ese dia" if self.venue in URL_BYBIT else "") \
+                + " con que contrastarlo"
+        if self.vacios == n:
+            return f"en los {n} minutos enteros de antes no se oyo ninguna operacion y la fuente tampoco trae: no prueba nada"
+        return f"ninguno de los {n} minutos enteros de antes sale exacto"
+
+
+def _rango(a: datetime, b: datetime) -> str:
+    """[a, b) -> el primer minuto y el ultimo."""
+    return f"{a:%Y-%m-%dT%H:%M}" + (f" .. {b - MINUTO:%Y-%m-%dT%H:%M}" if b - a > MINUTO else "")
+
+
+async def _tramos_de(db: Any, venue: str, activo: str, minutos: list[datetime], n: int,
+                     probado: bool) -> list[list[Tramo]]:
+    """Los huecos de un activo, por grupos (_grupos), cada uno con sus N minutos enteros de antes: los que haya. Con --desde por
+    horas tampoco salen de lo pedido: `contrasta` ya encontro N dentro, delante del primero."""
+    out = []
+    for grupo in _grupos(venue, minutos):
+        out.append([])
+        for a, b in _tramos(grupo):
+            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n)
+                             if venue not in URL_BYBIT or f["ts"].date() == a.date())
+            out[-1].append(Tramo(venue, activo, [m for m in grupo if a <= m < b], previos, probado))
+    return out
 
 
 def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tuple[list[tuple], str | None]:
@@ -1157,6 +1248,23 @@ async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e:
                     await DG.repone(db, g["id"], json.dumps(k), False, FUENTE, RAZON)
 
 
+async def _juzga(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
+                 copia: Copia | None = None) -> tuple[list[tuple] | None, str | None]:
+    """Si un minuto se puede escribir: (las grandes que faltan, None); (None, motivo) si la fuente no contiene lo oido en vivo;
+    (None, None) si ya tiene 60 s. Lo mismo en el ensayo que, bajo el cerrojo, al escribir."""
+    cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
+    if cob and cob["segundos"] >= 60:
+        return None, None
+    if copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
+        raise Cambio
+    if cob and cob["operaciones"]:
+        falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+        if falta:
+            return None, f"la fuente trae MENOS que el vivo ({falta})"
+    grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
+    return (None, f"las grandes no cuadran ({falta})") if falta else (grandes, None)
+
+
 async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
                           copia: Copia | None = None) -> tuple[int | None, str | None]:
     """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
@@ -1167,18 +1275,9 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
     transaccion se deshace), y lo que deja se apunta justo antes de confirmar."""
     async with db.transaction():
         await db.execute(OF.HORA_CERROJO)
-        cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
-        if cob and cob["segundos"] >= 60:
-            return None, None
-        if copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
-            raise Cambio
-        if cob and cob["operaciones"]:
-            falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
-            if falta:
-                return None, f"la fuente trae MENOS que el vivo ({falta})"
-        grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
-        if falta:
-            return None, f"las grandes no cuadran ({falta})"
+        grandes, falta = await _juzga(db, venue, activo, m, acc, umbral, copia)
+        if grandes is None:
+            return None, falta
         await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
         filas = await _filas(db, venue, activo, m, m + MINUTO)
         if copia and not {g["id"] for g in filas} <= copia.huecos:
@@ -1196,41 +1295,82 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
     return len(grandes), None
 
 
-async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
-                   inf: dict, log: Callable[[str], None], copias: dict[date, Copia] | None = None) -> None:
+def _dice(t: Tramo, escribe: bool, inf: dict, log: Callable[[str], None]) -> None:
+    """La linea de un hueco: su contraste y los minutos que se escriben, los mismos en el ensayo."""
+    t.dicho = True
+    contraste = (f"{t.exactos} de {len(t.previos)} minutos exactos" if t.previos else
+                 "el de la corrida, porque empieza con el fichero del dia")
+    cuales = ", ".join(_rango(a, b) for a, b in _tramos(t.entran))
+    log(f"{t}: contraste cuadra ({contraste}); se {'escriben' if escribe else 'escribirian'} {len(t.entran)} minutos"
+        + (f": {cuales}" if cuales else ""))
+    inf["tramos"].append(t)
+
+
+async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list[Tramo]], paso: Decimal, umbral: Decimal,
+                   inf: dict, log: Callable[[str], None], escribe: bool, copias: dict[date, Copia] | None = None) -> None:
+    """Los huecos de un activo, en orden, cada uno detras de su contraste. Con el primero que no lo pasa se acaba el activo. Sin
+    `escribe`, el ensayo: lo mismo, sin escribir."""
     ajenos = 0
-    for grupo in _grupos(venue, minutos):
-        faltan = set(grupo)
+    for i, grupo in enumerate(grupos):
+        faltan = {m: t for t in grupo for m in t.minutos}
+        previos: dict[datetime, list[Tramo]] = {}
+        for t in grupo:
+            for m in t.previos:
+                previos.setdefault(m, []).append(t)
         try:
-            for m, acc in reconstruye(red, venue, activo, grupo, paso, umbral):
+            for m, acc in reconstruye(red, venue, activo, sorted(faltan.keys() | previos.keys()), paso, umbral):
+                if m in previos:
+                    filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
+                    for t in previos[m]:
+                        t.prueba(m, acc, filas)
                 if m not in faltan:
                     continue
-                faltan.discard(m)
+                t = faltan[m]
+                if m == t.minutos[0] and (motivo := t.motivo()):
+                    resto = len(faltan) + sum(len(x.minutos) for g in grupos[i + 1:] for x in g)
+                    inf["cuenta"]["fallidos"] += resto
+                    inf["menos"].append(f"{t}: {motivo}")
+                    log(f"{t}: contraste NO CUADRA, {motivo}; NO se escribe, ni lo que le sigue: {resto} minutos")
+                    inf["tramos"].append(t)
+                    return
+                del faltan[m]
                 try:
-                    grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral,
-                                                           *([copias[m.date()]] if copias else []))
+                    if escribe:
+                        grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral,
+                                                               *([copias[m.date()]] if copias else []))
+                    else:
+                        nuevas, falta = await _juzga(db, venue, activo, m, acc, umbral)
+                        grandes = None if nuevas is None else len(nuevas)
                 except Cambio:
                     _aplaza(inf, log, venue, activo, [m], "ha cambiado despues de la copia")
-                    continue
-                if falta:
-                    inf["cuenta"]["fallidos"] += 1
-                    inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
-                    log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
-                elif grandes is None:
-                    ajenos += 1
                 else:
-                    inf["cuenta"]["hechos"] += 1
-                    inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(), "operaciones": acc.ops,
-                                           "grandes": grandes, "escrito": True})
-                    if len(inf["minutos"]) % 60 == 0:
-                        log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+                    if falta:
+                        inf["cuenta"]["fallidos"] += 1
+                        inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
+                        log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
+                    elif grandes is None:
+                        ajenos += 1
+                    else:
+                        t.entran.append(m)
+                        inf["cuenta"]["hechos" if escribe else "por_escribir"] += 1
+                        if escribe:
+                            inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(),
+                                                   "operaciones": acc.ops, "grandes": grandes, "escrito": True})
+                            if len(inf["minutos"]) % 60 == 0:
+                                log(f"{venue} {activo}: repuesto hasta {m.isoformat()} ({acc.ops} operaciones en ese minuto)")
+                if m == t.minutos[-1]:
+                    _dice(t, escribe, inf, log)
         except Pendiente as p:                       # lo escrito de este grupo queda; lo que falta, para otra corrida
+            for t in grupo:
+                if t.entran and not t.dicho:
+                    _dice(t, escribe, inf, log)
             if faltan:
                 _aplaza(inf, log, venue, activo, sorted(faltan), str(p))
         except Invalido as e:
-            inf["cuenta"]["fallidos"] += len(grupo)
-            log(f"{venue} {activo}: {e}; NO se repone ninguno de sus {len(grupo)} minutos")
-            await _rechaza(db, venue, activo, grupo, e, True, inf)
+            suyos = sorted(faltan)
+            inf["cuenta"]["fallidos"] += len(suyos)
+            log(f"{venue} {activo}: {e}; NO se repone ninguno de sus {len(suyos)} minutos")
+            await _rechaza(db, venue, activo, suyos, e, escribe, inf)
     if ajenos:
         log(f"{venue} {activo}: {ajenos} minutos los cubrio otra corrida entre tanto; no se tocan")
 

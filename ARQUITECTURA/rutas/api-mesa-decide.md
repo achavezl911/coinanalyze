@@ -20,9 +20,9 @@ Handler `mesa_decide` · `app/rutas/operacion.py:456` (cuerpo hasta la 491) · d
 
 | campo | de donde sale |
 |---|---|
-| `build_finished_at` | asignado en app/ai_context.py:1971 |
-| `build_started_at` | asignado en app/ai_context.py:1970 |
-| `lectura_scalp` | asignado en app/ai_context.py:1950 |
+| `build_finished_at` | asignado en app/ai_context.py:1983 |
+| `build_started_at` | asignado en app/ai_context.py:1982 |
+| `lectura_scalp` | asignado en app/ai_context.py:1962 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -34,13 +34,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
-- `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
+- `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1821`
-- `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
@@ -63,7 +63,7 @@ LEE:
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
-- `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
+- `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
@@ -74,11 +74,11 @@ LEE:
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1643`
 - `signal_observation` — `sql/schema.sql:521`, 34 columnas
   - la llena `app.signal_ledger.persist_signal_observations` (INSERT) — `app/signal_ledger.py:371`
-- `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
+- `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
-- `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
+- `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
 
@@ -96,28 +96,28 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1620`
+- `app.ai_context.build_mesa_decide` — `app/ai_context.py:1632`
 - `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:475`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (59)</summary>
 
-- `app.ai_context._corte_unico` — `app/ai_context.py:894`
-- `app.ai_context._dura` — `app/ai_context.py:1473`
-- `app.ai_context._hora` — `app/ai_context.py:1469`
-- `app.ai_context._round_number` — `app/ai_context.py:229`
-- `app.ai_context._sin_lado` — `app/ai_context.py:1364`
-- `app.ai_context.build_operator_read` — `app/ai_context.py:783`
-- `app.ai_context.campo_mesa` — `app/ai_context.py:1324`
-- `app.ai_context.compact_dict` — `app/ai_context.py:256`
-- `app.ai_context.compact_value` — `app/ai_context.py:240`
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:554`
-- `app.ai_context.frase_del_instante` — `app/ai_context.py:1481`
-- `app.ai_context.latest_snapshot` — `app/ai_context.py:301`
-- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1255`
-- `app.ai_context.palabra_registrada` — `app/ai_context.py:1462`
-- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1488`
-- `app.ai_context.quality_score` — `app/ai_context.py:640`
+- `app.ai_context._corte_unico` — `app/ai_context.py:896`
+- `app.ai_context._dura` — `app/ai_context.py:1485`
+- `app.ai_context._hora` — `app/ai_context.py:1481`
+- `app.ai_context._round_number` — `app/ai_context.py:231`
+- `app.ai_context._sin_lado` — `app/ai_context.py:1376`
+- `app.ai_context.build_operator_read` — `app/ai_context.py:785`
+- `app.ai_context.campo_mesa` — `app/ai_context.py:1336`
+- `app.ai_context.compact_dict` — `app/ai_context.py:258`
+- `app.ai_context.compact_value` — `app/ai_context.py:242`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:556`
+- `app.ai_context.frase_del_instante` — `app/ai_context.py:1493`
+- `app.ai_context.latest_snapshot` — `app/ai_context.py:303`
+- `app.ai_context.palabra_de_la_decision` — `app/ai_context.py:1267`
+- `app.ai_context.palabra_registrada` — `app/ai_context.py:1474`
+- `app.ai_context.palabra_sostenida` — `app/ai_context.py:1500`
+- `app.ai_context.quality_score` — `app/ai_context.py:642`
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`

@@ -33,6 +33,7 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     cubre,
     de_una,
     dsn,
+    entero,
     fila,
     foto,
     hueco,
@@ -40,6 +41,7 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     ms,
     oye,
     parada,
+    repuestos,
     tres_dias,
     un_dia,
 )
@@ -141,7 +143,7 @@ async def test_4_treinta_dias_al_azar(base, tmp_path):
     azar = random.Random(4)
     for vuelta in range(30):
         await limpia(base)
-        await cubre(base, V, M - MIN, 60)
+        await entero(base, V, M - MIN)
         ops = [(str(i), ms(M, azar.randrange(12 * 60_000)), D(azar.randrange(9_999_000, 10_000_500)).scaleb(-2),
                 D(azar.randrange(1, 2_000_000)).scaleb(-5) * azar.choice((1, 1, 100)), azar.random() < .5)
                for i in range(azar.randrange(80))]
@@ -184,7 +186,7 @@ async def test_4_un_fichero_por_dia_y_cada_uno_se_deshace_solo(base, tmp_path):
         for j, k in enumerate(orden):
             await deshace(base, cs[k])
             quedan = {DIAS[1 + x].date() for x in orden[j + 1:]}
-            cubiertos = {f["ts"].date() for f in await base.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])}
+            cubiertos = {t.date() for t in await repuestos(base)}
             assert cubiertos == quedan
             for f in await base.fetch("SELECT start_ts, end_ts, status, recovery_metadata FROM data_gap"):
                 suyos = [m.date() in quedan for m in R.minutos_de(f)]
@@ -329,7 +331,7 @@ async def test_4_dos_corridas_del_mismo_dia(base, tmp_path, orden):
 async def test_4_la_fila_propia_de_un_minuto_suelto_es_de_quien_la_dejo(base, tmp_path, orden):
     """Tres minutos sueltos, sin fila de data_gap: una corrida repone el de en medio y deja la suya; la siguiente, los otros
     dos. La copia de la segunda la ve de paso: deshacer una no se lleva la fila de la otra, ni la echa de menos."""
-    await cubre(base, V, M - MIN, 60)
+    await entero(base, V, M - MIN)
     for i in range(3):
         await cubre(base, V, M + i * MIN, 30)
     antes = await todo(base)
@@ -363,7 +365,7 @@ async def test_4_el_motivo_de_un_fichero_que_no_valia_vuelve_con_la_copia(base, 
 # ----------------------------------------------------------------------------------- el vivo escribe ese mismo dia
 async def test_4_el_vivo_escribe_otro_minuto_del_dia(base, tmp_path):
     """Lo que el servicio escribio despues, en otro minuto, se queda; lo demas vuelve."""
-    await cubre(base, V, M - MIN, 60)
+    await entero(base, V, M - MIN)
     await hueco(base, V, M, M + 4 * MIN)
     red = un_dia(V, *(fila(V, i, ms(M + i * MIN, 7), 100000 + i, 1) for i in range(4)))
     antes = await foto(base)
@@ -379,7 +381,7 @@ async def test_4_el_vivo_escribe_otro_minuto_del_dia(base, tmp_path):
 
 async def test_4_el_vivo_alargo_el_hueco_entre_la_corrida_y_deshacer(base, tmp_path):
     """La fila sigue abierta tras la corrida (le falta un minuto) y el vivo la alarga: deshacer no la encoge."""
-    await cubre(base, V, M - MIN, 60)
+    await entero(base, V, M - MIN)
     await hueco(base, V, M, M + 4 * MIN)
     red = un_dia(V, *(fila(V, i, ms(M + i * MIN, 7), 100000 + i, 1) for i in range(5)))
     await corre(base, red, V, M, M + 3 * MIN, tmp_path)

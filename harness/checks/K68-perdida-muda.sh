@@ -74,35 +74,52 @@ RETENCION_DIAS=90
 BORDE=45
 SIMBOLOS="'BTCUSDT_PERP.A','ETHUSDT_PERP.A','SOLUSDT_PERP.A'"
 
+# LAS CTE DE LAS DOS CONSULTAS (L76-B, MED-6 item 6). PRIMERO LO QUE FALTA, DESPUES SI ESTA DECLARADO.
+# Antes se preguntaba a data_gap una vez POR BUCKET (un EXISTS por cada uno de los 388 575 de 1min): la consulta tocaba
+# el tope de 60 s de prodsql todas las noches, este check no media, y su propia cancelacion en el log de Postgres ponia
+# rojo a K133. La misma pregunta hecha en este orden, medida contra 140 el 2026-12-22 (MED-6): 1min 3 s, 5min < 1 s.
+# Restas de conjuntos (EXCEPT) y no NOT EXISTS: el planificador las hace por hash o por orden, nunca bucle contra bucle.
+#   todos      cada (simbolo, bucket) de la ventana        pres   los que ohlcv tiene
+#   aus        todos - pres                                cub    los que cubre alguna fila de data_gap, EN CUALQUIER ESTADO,
+#   mudos      aus - cub                                          falten o no en la serie (es lo que mira el control positivo)
+cte() {
+  local intervalo="$1" feed="$2" cadencia="$3" secs="$4"
+  cat <<SQL
+    WITH lim AS MATERIALIZED (
+      SELECT to_timestamp(floor(extract(epoch from greatest(
+               (SELECT min(ts) FROM ohlcv WHERE interval='$intervalo'),
+               now() - interval '$RETENCION_DIAS days'))/$secs)*$secs) AS ini,
+             to_timestamp(floor(extract(epoch from now() - interval '$BORDE minutes')/$secs)*$secs) AS fin),
+         todos AS MATERIALIZED (
+      SELECT s.symbol, v.ts
+      FROM unnest(ARRAY[$SIMBOLOS]) AS s(symbol)
+      CROSS JOIN (SELECT generate_series(ini, fin, interval '$cadencia') AS ts FROM lim) v),
+         pres AS MATERIALIZED (
+      SELECT o.symbol, o.ts FROM ohlcv o, lim
+      WHERE o.interval='$intervalo' AND o.symbol IN ($SIMBOLOS) AND o.ts >= lim.ini AND o.ts <= lim.fin
+        AND extract(epoch from o.ts)::numeric % $secs = 0),
+         cub AS MATERIALIZED (
+      SELECT DISTINCT g.symbol, b.ts
+      FROM lim, data_gap g CROSS JOIN LATERAL generate_series(
+             to_timestamp(ceil(extract(epoch from greatest(g.start_ts, lim.ini))/$secs)*$secs),
+             least(lim.fin, g.end_ts - interval '1 microsecond'), interval '$cadencia') AS b(ts)
+      WHERE g.feed='$feed' AND g.granularity='$intervalo' AND g.symbol IN ($SIMBOLOS)
+        AND g.start_ts <= lim.fin AND g.end_ts > lim.ini),
+         aus AS MATERIALIZED (SELECT symbol, ts FROM todos EXCEPT SELECT symbol, ts FROM pres),
+         mudos AS MATERIALIZED (SELECT symbol, ts FROM aus EXCEPT SELECT symbol, ts FROM cub)
+SQL
+}
+
 # Devuelve  juzgados|presentes|ausentes|cubiertos|mudos  para una serie de ohlcv.
 # La cobertura mira data_gap en CUALQUIER estado a proposito: se juzga si el sistema
 # vio el hueco, no si lo arreglo.
 serie() {
   local _crudo
-  local intervalo="$1" feed="$2" cadencia="$3" secs="$4"
-  _crudo=$("$B/bin/prodsql" "
-    WITH lim AS (
-      SELECT to_timestamp(floor(extract(epoch from greatest(
-               (SELECT min(ts) FROM ohlcv WHERE interval='$intervalo'),
-               now() - interval '$RETENCION_DIAS days'))/$secs)*$secs) AS ini,
-             to_timestamp(floor(extract(epoch from now() - interval '$BORDE minutes')/$secs)*$secs) AS fin),
-         ventana AS (
-      SELECT generate_series((SELECT ini FROM lim), (SELECT fin FROM lim),
-                             interval '$cadencia') AS ts),
-         sym AS (SELECT unnest(ARRAY[$SIMBOLOS]) AS symbol),
-         j AS (
-      SELECT (o.ts IS NULL) AS ausente,
-             EXISTS (SELECT 1 FROM data_gap g
-                     WHERE g.feed='$feed' AND g.granularity='$intervalo'
-                       AND g.symbol=s.symbol
-                       AND g.start_ts <= v.ts AND g.end_ts > v.ts) AS cubierto
-      FROM ventana v CROSS JOIN sym s
-      LEFT JOIN ohlcv o ON o.ts=v.ts AND o.symbol=s.symbol AND o.interval='$intervalo')
-    SELECT count(*) ||'|'|| count(*) FILTER (WHERE NOT ausente)
-        ||'|'|| count(*) FILTER (WHERE ausente)
-        ||'|'|| count(*) FILTER (WHERE cubierto)
-        ||'|'|| count(*) FILTER (WHERE ausente AND NOT cubierto)
-    FROM j" 2>/dev/null)
+  _crudo=$("$B/bin/prodsql" "$(cte "$@")
+    SELECT (SELECT count(*) FROM todos) ||'|'|| (SELECT count(*) FROM pres)
+        ||'|'|| (SELECT count(*) FROM aus)
+        ||'|'|| (SELECT count(*) FROM cub)
+        ||'|'|| (SELECT count(*) FROM mudos)" 2>/dev/null)
   # EL rc DEL CANAL MORIA EN ESTE FILTRO. `... | tr | grep | head` devuelve el rc del
   # ULTIMO mandato, asi que un canal caido y un `grep` que no casa daban lo mismo: 1.
   # Se captura crudo, se mira el rc del canal, y se filtra despues. Un solo sitio
@@ -132,6 +149,12 @@ juzga() {
 
   [ "$juzgados" -gt 0 ] || { echo "NO MEDIDO: cero buckets juzgados en ohlcv $intervalo" >&2; return 2; }
   [ "$presentes" -gt 0 ] || { echo "NO MEDIDO: ni un bucket presente en ohlcv $intervalo; el join no mide" >&2; return 2; }
+  # LO QUE FALTA SALE DE UNA RESTA, y una resta rota puede dar cero sin que falte nada por mirar: seria un VERDE sin
+  # sujeto. Los presentes se cuentan aparte, en ohlcv, y presentes + ausentes tiene que dar los juzgados.
+  [ "$((presentes + ausentes))" -eq "$juzgados" ] || {
+    echo "NO MEDIDO: en ohlcv $intervalo hay $presentes presentes y $ausentes ausentes, que no suman los $juzgados juzgados: la resta que busca lo que falta esta rota" >&2
+    return 2
+  }
 
   n_solapan=$(solapan "$intervalo" "$feed")
   [ -n "$n_solapan" ] || { echo "NO MEDIDO: no pude contar las filas de data_gap que solapan" >&2; return 2; }
@@ -165,23 +188,9 @@ fi
 # lo reconstruible no necesita proveedor ni tiene fecha; lo demas caduca a las 48 h.
 local_5=0
 if [ "$m5" -gt 0 ]; then
-  local_5=$("$B/bin/prodsql" "
-    WITH lim AS (
-      SELECT to_timestamp(floor(extract(epoch from greatest(
-               (SELECT min(ts) FROM ohlcv WHERE interval='5min'),
-               now() - interval '$RETENCION_DIAS days'))/300)*300) AS ini,
-             to_timestamp(floor(extract(epoch from now() - interval '$BORDE minutes')/300)*300) AS fin),
-         ventana AS (
-      SELECT generate_series((SELECT ini FROM lim), (SELECT fin FROM lim),
-                             interval '5 min') AS ts),
-         sym AS (SELECT unnest(ARRAY[$SIMBOLOS]) AS symbol)
-    SELECT count(*) FROM ventana v CROSS JOIN sym s
-    LEFT JOIN ohlcv o ON o.ts=v.ts AND o.symbol=s.symbol AND o.interval='5min'
-    WHERE o.ts IS NULL
-      AND NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed='ohlcv_5min'
-                        AND g.granularity='5min' AND g.symbol=s.symbol
-                        AND g.start_ts <= v.ts AND g.end_ts > v.ts)
-      AND (SELECT count(*) FROM ohlcv m WHERE m.symbol=s.symbol AND m.interval='1min'
+  local_5=$("$B/bin/prodsql" "$(cte 5min ohlcv_5min '5 min' 300)
+    SELECT count(*) FROM mudos v
+    WHERE (SELECT count(*) FROM ohlcv m WHERE m.symbol=v.symbol AND m.interval='1min'
              AND m.ts >= v.ts AND m.ts < v.ts + interval '5 min') = 5" 2>/dev/null \
     | tr -d ' ' | grep -E '^[0-9]+$' | head -1)
   [ -n "$local_5" ] || { echo "NO MEDIDO: no pude partir los mudos de 5min" >&2; exit 2; }

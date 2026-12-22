@@ -112,15 +112,27 @@ class Ficheros:
         return iter([x + "\n" for x in self.dias[d]]) if d in self.dias else None
 
 
-def un_dia(venue: str, *filas: str, dia: datetime = DIA) -> Ficheros:
-    """Un fichero entero: `filas` y la ultima operacion del dia. Uno que acaba antes no certifica el minuto en que acaba
-    (LR2; tests/test_l53r_ficheros.py)."""
-    return Ficheros({dia.date().isoformat(): [CAB[venue], *filas, fila(venue, "ultima", ms(dia, 86_399_999), 100000, 1)]})
+def la_de_antes(venue: str, t: datetime) -> str:
+    """La operacion de un minuto de contraste (`entero`), en el fichero."""
+    return fila(venue, f"testigo{t:%d%H%M}", ms(t, 30_000), 100000, 1)
+
+
+def un_dia(venue: str, *filas: str, dia: datetime = DIA, antes: datetime | None = M - MIN) -> Ficheros:
+    """Un fichero entero: la operacion del minuto de contraste (`antes`), `filas` y la ultima operacion del dia. Uno que acaba
+    antes no certifica el minuto en que acaba (LR2; tests/test_l53r_ficheros.py)."""
+    return Ficheros({dia.date().isoformat(): [CAB[venue], *([la_de_antes(venue, antes)] if antes else []), *filas,
+                                              fila(venue, "ultima", ms(dia, 86_399_999), 100000, 1)]})
 
 
 async def cubre(bd, venue: str, t: datetime, segundos: int, ops: int = 0) -> None:
     await bd.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo)"
                      " VALUES ($1,$2,'BTC',$3,$4,true)", t, venue, segundos, ops)
+
+
+async def entero(bd, venue: str, t: datetime) -> None:
+    """Un minuto de contraste: oido entero y con una operacion, la de `la_de_antes`. Dos vacios iguales no prueban nada (LR2-S)."""
+    await cubre(bd, venue, t, 60, 1)
+    await bd.execute("INSERT INTO orderflow_celda VALUES ($1,$2,'BTC',100000,1,0,100000,0,1,0)", t, venue)
 
 
 async def oye(bd, venue: str, t: datetime, ops: list[tuple], segundos: int = 30) -> None:
@@ -166,7 +178,7 @@ async def suma(bd, t: datetime) -> tuple[D, D]:
 async def test_grandes_iguales_cada_guardada_tapa_una_sola(bd, en_vivo, en_fichero):
     """N operaciones iguales (mismo ms, precio, base y lado) son N: la que ya estaba no oculta a las demas."""
     v, t = "bybit_spot", ms(M)
-    await cubre(bd, v, M - MIN, 60)
+    await entero(bd, v, M - MIN)
     await oye(bd, v, M, [(f"vivo{i}", t, 100000, 11, True) for i in range(en_vivo)])
     inf, _ = await corre(bd, un_dia(v, *(fila(v, i, t, 100000, 11) for i in range(1, en_fichero + 1))), v, M, M + MIN)
     assert inf["contraste"][v]["cuadra"] and len(inf["minutos"]) == 1
@@ -178,7 +190,7 @@ async def test_grandes_primero_por_id_y_luego_por_contenido(bd):
     """Guardadas: la 3 del fichero (por su id) y una del vivo (id de otra numeracion). De cuatro iguales, la 3 se casa
     consigo misma, la del vivo tapa UNA de las otras tres y entran dos."""
     v, t = "bybit_spot", ms(M)
-    await cubre(bd, v, M - MIN, 60)
+    await entero(bd, v, M - MIN)
     await oye(bd, v, M, [("fichero:2026-10-10:3", t, 100000, 11, True), ("2210000001", t, 100000, 11, True)])
     inf, _ = await corre(bd, un_dia(v, *(fila(v, i, t, 100000, 11) for i in (1, 2, 3, 4))), v, M, M + MIN)
     assert inf["minutos"][0]["grandes"] == 2 and await suma(bd, M) == (4400000, 4400000)
@@ -190,7 +202,7 @@ async def test_grandes_primero_por_id_y_luego_por_contenido(bd):
                                                       ("100000", "10.00000001", True)])
 async def test_grandes_el_umbral_exacto(bd, precio, base, esta):
     v = "bybit_spot"
-    await cubre(bd, v, M - MIN, 60)
+    await entero(bd, v, M - MIN)
     await cubre(bd, v, M, 0)
     await corre(bd, un_dia(v, fila(v, 1, ms(M), precio, base)), v, M, M + MIN)
     assert await suma(bd, M) == (D(precio) * D(base), D(precio) * D(base) if esta else 0)
@@ -205,7 +217,7 @@ async def test_grandes_una_del_vivo_que_la_fuente_no_trae_no_deja_escribir(bd, v
     suya = {"un ms despues": (t + 1, "100000", "11", True), "un centimo mas": (t, "100000.01", "11", True),
             "un satoshi mas": (t, "100000", "11.00000001", True), "el otro lado": (t, "100000", "11", False),
             "una de mas": (t, "100000", "11", True)}[cambio]
-    await cubre(bd, v, M - MIN, 60)
+    await entero(bd, v, M - MIN)
     oidas = [("vivo", *suya)] + ([("vivo2", *suya)] if cambio == "una de mas" else [])
     await oye(bd, v, M, oidas)
     await bd.execute("DELETE FROM orderflow_celda WHERE ts = $1", M)   # que no lo pare antes el suelo de las celdas
@@ -247,10 +259,10 @@ async def test_grandes_500_dias_al_azar_con_repetidas(bd, v):
         ops.sort(key=lambda o: o[0])
         lineas = [fila(v, f"{d}x{i}" if v == "bybit_linear" else i, *o) for i, o in enumerate(ops)]
         oidas = azar.sample(range(len(ops)), azar.randrange(0, len(ops) + 1))
-        await cubre(bd, v, m - MIN, 60)
+        await entero(bd, v, m - MIN)
         await oye(bd, v, m, [(f"{d}x{i}" if v == "bybit_linear" else f"vivo{d}x{i}", *ops[i]) for i in oidas])
         lineas.append(fila(v, "ultima", ms(dia, 86_399_999), 100000, 1))   # el minuto puede no traer nada; el dia, si
-        inf, log = await corre(bd, un_dia(v, *lineas, dia=dia), v, m, m + MIN)
+        inf, log = await corre(bd, un_dia(v, *lineas, dia=dia, antes=m - MIN), v, m, m + MIN)
         assert len(inf["minutos"]) == 1, log
         usd = [(o, D(o[1]) * D(o[2])) for o in ops]
         suyas = Counter((datetime.fromtimestamp(o[0] / 1000, UTC), D(o[1]), D(o[2]), o[3]) for o, u in usd if u >= UMBRAL)
@@ -277,7 +289,7 @@ async def hueco(bd, venue: str, desde: datetime, hasta: datetime, repone: dict |
 async def parada(bd, minutos: int = 4) -> Ficheros:
     """Un hueco de `minutos` desde M y, dentro, una desconexion de un minuto (el M+1 esta en DOS filas); fuera, un minuto
     parcial suelto (M+minutos) con una grande ya oida. Dos operaciones por minuto, una grande."""
-    await cubre(bd, V, M - MIN, 60)
+    await entero(bd, V, M - MIN)
     await hueco(bd, V, M, M + minutos * MIN)
     await hueco(bd, V, M + MIN + timedelta(seconds=20), M + MIN + timedelta(seconds=50))
     fin = M + minutos * MIN
@@ -487,7 +499,7 @@ async def test_un_hueco_de_cada_tipo_sobre_minutos_enteros(bd, tipo, escribe):
 @pytest.mark.parametrize("cobertura", CIERRAN)
 async def test_un_minuto_en_dos_huecos_de_tipos_distintos(bd, cobertura, tipo):
     """El de cobertura se repone y se cierra; el otro, mas ancho, igual o mas corto, queda identico byte a byte."""
-    await cubre(bd, V, M - MIN, 60)
+    await entero(bd, V, M - MIN)
     otros = [await hueco(bd, V, M + a * MIN, M + b * MIN, tipo=tipo) for a, b in ((-1, 3), (0, 2), (1, 2))]
     suyo = await hueco(bd, V, M, M + 2 * MIN, tipo=cobertura)
     antes = [await entera(bd, g) for g in otros]
@@ -503,7 +515,7 @@ async def test_un_minuto_en_dos_huecos_de_tipos_distintos(bd, cobertura, tipo):
 async def test_un_minuto_solo_en_un_hueco_de_otro_tipo(bd, tipo):
     """El minuto que se tiro entero (MINUTOS_TOPE: 0 s y queue_full): sus celdas y sus 60 s se reponen y la marca de origen
     va en una fila propia; la suya no se toca, porque su cinta sigue perdida. Repetirla no anade nada."""
-    await cubre(bd, V, M - MIN, 60)
+    await entero(bd, V, M - MIN)
     await cubre(bd, V, M, 0)
     gid = await hueco(bd, V, M, M + MIN, tipo=tipo)
     antes = await entera(bd, gid)
@@ -520,11 +532,11 @@ async def test_un_minuto_solo_en_un_hueco_de_otro_tipo(bd, tipo):
 
 @pytest.mark.parametrize("tipo", NO_CIERRAN)
 async def test_un_fichero_que_no_vale_tampoco_toca_un_hueco_de_otro_tipo(bd, tipo):
-    await cubre(bd, V, DIA - MIN, 60)
+    await entero(bd, V, DIA - MIN)
     gid = await hueco(bd, V, DIA, DIA + MIN, tipo=tipo)
     suyo = await hueco(bd, V, DIA, DIA + 2 * MIN)
     antes = await entera(bd, gid)
-    red = Ficheros({"2026-10-09": [CAB[V], fila(V, 1, ms(DIA, -61_000), 100000, 1)], "2026-10-10": ["no esta"]})
+    red = Ficheros({"2026-10-09": [CAB[V], la_de_antes(V, DIA - MIN)], "2026-10-10": ["no esta"]})
     inf, _ = await corre(bd, red, V, DIA, DIA + 2 * MIN)
     assert len(inf["invalidos"]) == 1 and R.codigo(inf) == 1 and await entera(bd, gid) == antes
     meta = json.loads(await bd.fetchval("SELECT recovery_metadata FROM data_gap WHERE id = $1", suyo))
@@ -558,10 +570,21 @@ DIAS = [DIA + timedelta(days=i) for i in range(-1, 3)]   # el del contraste (D-1
 
 
 def bueno(v: str, dia: datetime) -> list[str]:
-    """Un fichero entero: la primera y la ultima operacion en los dos bordes exactos del dia, y nada en 00:01, 09:01 ni
-    en casi todo lo demas (ahi el cero es verdad)."""
-    return [CAB[v], fila(v, f"{dia.day}a", ms(dia), 100000, 1), fila(v, f"{dia.day}b", ms(dia, 9 * 3_600_000 + 5), 100001, 12),
+    """Un fichero entero: la primera y la ultima operacion en los dos bordes exactos del dia, la de los minutos de contraste
+    (08:59 y 23:58) y nada en 00:01, 09:01 ni en casi todo lo demas (ahi el cero es verdad)."""
+    return [CAB[v], fila(v, f"{dia.day}a", ms(dia), 100000, 1), la_de_antes(v, dia.replace(hour=8, minute=59)),
+            fila(v, f"{dia.day}b", ms(dia, 9 * 3_600_000 + 5), 100001, 12), la_de_antes(v, dia.replace(hour=23, minute=58)),
             fila(v, f"{dia.day}c", ms(dia, 86_399_999), 100000, 2, False)]
+
+
+# los minutos enteros que contrastan los huecos de `tres_dias` que no empiezan con el dia
+CONTRASTES = [DIAS[1].replace(hour=23, minute=58), DIAS[2].replace(hour=23, minute=58), DIAS[3].replace(hour=8, minute=59)]
+
+
+async def repuestos(bd) -> dict[datetime, int]:
+    """{minuto: operaciones} de los tres dias, sin los de contraste."""
+    return dict(await bd.fetch("SELECT ts, operaciones FROM orderflow_cobertura WHERE ts >= $1 AND ts <> ALL($2::timestamptz[])"
+                               " AND segundos = 60", DIAS[1], CONTRASTES))
 
 
 def malo(v: str, clase: str, dia: datetime) -> list[str] | bytes:
@@ -594,6 +617,8 @@ async def tres_dias(bd, v: str) -> list[tuple[datetime, datetime]]:
     """Cuatro huecos de dos minutos: al empezar D, a caballo de D y D+1, a caballo de D+1 y D+2, y a las 09:00 de D+2."""
     d, d1, d2 = DIAS[1:]
     await oye(bd, v, d - MIN, [(f"{DIAS[0].day}c" if v == "bybit_linear" else "vivo", ms(d, -1), 100000, 2, False)], 60)
+    for t in CONTRASTES:
+        await entero(bd, v, t)
     huecos = [(d, d + 2 * MIN), (d1 - MIN, d1 + MIN), (d2 - MIN, d2 + MIN), (d2.replace(hour=9), d2 + timedelta(hours=9, minutes=2))]
     for a, b in huecos:
         await hueco(bd, v, a, b)
@@ -619,11 +644,12 @@ async def test_un_fichero_que_no_vale_no_certifica_nada_de_su_dia(bd, v, cual, c
     assert inf["contraste"][v]["cuadra"], log
     d = dia.date().isoformat()
     # nada de ese dia: ni cobertura, ni celdas, ni grandes; de los otros, todo
-    escritos = {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])}
+    escritos = set(await repuestos(bd))
     todos = {m for a, b in huecos for m in (a, b - MIN)}
     assert escritos == {m for m in todos if m.date() != dia.date()}
     for t in ("orderflow_celda", "orderflow_grande"):
-        assert not await bd.fetchval(f"SELECT count(*) FROM {t} WHERE ts >= $1 AND ts < $2", dia, dia + timedelta(days=1))
+        assert not await bd.fetchval(f"SELECT count(*) FROM {t} WHERE ts >= $1 AND ts < $2 AND ts <> ALL($3::timestamptz[])",
+                                     dia, dia + timedelta(days=1), CONTRASTES)
     # los huecos que tocan ese dia, abiertos y con el motivo; los demas, cerrados
     for (a, b), (ini, estado, n, rechazos) in zip(huecos, await como(bd), strict=True):
         suyos = [m for m in (a, b - MIN) if m.date() == dia.date()]
@@ -633,7 +659,7 @@ async def test_un_fichero_que_no_vale_no_certifica_nada_de_su_dia(bd, v, cual, c
     # con el fichero bueno, otra corrida lo completa y el motivo desaparece
     inf, _ = await corre(bd, Ficheros(dias), v, DIAS[1], DIAS[3] + timedelta(days=1))
     assert R.codigo(inf) == 0 and await como(bd) == [(a, "recovered", 2, None) for a, _ in huecos]
-    assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == todos
+    assert set(await repuestos(bd)) == todos
 
 
 @pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
@@ -642,7 +668,7 @@ async def test_un_fichero_valido_certifica_el_cero_y_sus_bordes(bd, v):
     red = Ficheros({x.date().isoformat(): bueno(v, x) for x in DIAS})
     inf, _ = await corre(bd, red, v, DIAS[1], DIAS[3] + timedelta(days=1))
     d, d1, d2 = DIAS[1:]
-    assert dict(await bd.fetch("SELECT ts, operaciones FROM orderflow_cobertura WHERE ts >= $1 AND segundos = 60", d)) == {
+    assert await repuestos(bd) == {
         d: 1, d + MIN: 0, d1 - MIN: 1, d1: 1, d2 - MIN: 1, d2: 1, d2.replace(hour=9): 1, d2.replace(hour=9, minute=1): 0}
     assert await como(bd) == [(a, "recovered", 2, None) for a, _ in huecos]
     assert red.pedidos == [x.date().isoformat() for x in DIAS]   # cada fichero, una sola vez aunque tenga dos huecos
@@ -657,7 +683,7 @@ async def test_un_dia_sin_publicar_deja_los_demas_enteros(bd, cual):
     inf, _ = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1))
     assert R.codigo(inf) == 2 and inf["invalidos"] == [] and len(inf["pendientes"]) == 1
     todos = {m for a, b in huecos for m in (a, b - MIN)}
-    assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == {
+    assert set(await repuestos(bd)) == {
         m for m in todos if m.date() != dia.date()}
 
 
@@ -675,7 +701,7 @@ async def test_el_fichero_del_contraste_que_no_vale_no_deja_escribir(bd, escribe
 
 
 async def test_el_fichero_de_otro_simbolo_no_vale(bd):
-    await cubre(bd, "bybit_linear", M - MIN, 60)
+    await entero(bd, "bybit_linear", M - MIN)
     await hueco(bd, "bybit_linear", M, M + MIN)
     red = un_dia("bybit_linear", fila("bybit_linear", "a", ms(M), 4000, 1).replace("BTCUSDT", "ETHUSDT"))
     inf, _ = await corre(bd, red, "bybit_linear", M, M + MIN)
@@ -693,7 +719,7 @@ async def test_lo_validado_pasa_por_disco_sin_cambiar(bd, monkeypatch):
 async def test_una_fila_tardia_del_minuto_pedido_cuenta(bd, v):
     """Fuera de orden pero dentro de lo que se pide y sin volver a un minuto cerrado: la del final del fichero tambien es
     del minuto (antes la lectura paraba en la primera posterior al tramo y ese minuto quedaba corto)."""
-    await cubre(bd, v, M - MIN, 60)
+    await entero(bd, v, M - MIN)
     await hueco(bd, v, M, M + MIN)
     red = un_dia(v, fila(v, "a", ms(M, 5), 100000, 11), fila(v, "b", ms(M, 3_600_000), 100000, 1),
                  fila(v, "c", ms(M, 59_999), 100000, 12), fila(v, "d", ms(M, 60_000), 100000, 13))

@@ -19,9 +19,9 @@ import asyncpg
 import pytest
 
 from app import daily_agg
+from app.data_gaps import ACUMULADOS_DIARIO, FUENTES_DIARIO
 from app.metrics import session_bounds
 from app.rutas import comun, estructura
-from app.rutas.estructura import ACUMULADOS_DIARIO, FUENTES_DIARIO
 
 SIMBOLO = "BTCUSDT_PERP.A"
 SESIONES = [date(2026, 12, d) for d in range(6, 12)]
@@ -303,10 +303,12 @@ async def test_borde_exacto_un_microsegundo_a_cada_lado(sesion):
             assert r["quick_read"]["available"] is (not toca)
 
 
-def test_quien_no_pide_mascara_sigue_igual():
-    """/api/setup y /api/dashboard/state llaman a daily_data sin mascara: su camino no cambia."""
-    raiz = Path(comun.__file__).parent
-    llamadas = re.findall(r"daily_data\(([^)]*)\)", "".join((raiz / f).read_text(encoding="utf-8")
-                                                          for f in ("estructura.py", "contexto.py")))
-    assert sorted(llamadas) == ["conn, selected, 60", "conn, selected, 730",
-                                "conn, selected, days, through_session_date, enmascara"]
+def test_nadie_lee_las_filas_diarias_sin_la_mascara():
+    """LR5 (AUD-LR3, 5): /api/setup, /api/dashboard/state y /api/ai/context las leian tal cual. Lo que cambia, en
+    tests/test_lr5_diario.py; aqui, que quien llame a daily_data la aplique antes de leer nada."""
+    raiz = Path(comun.__file__).parents[1]
+    codigo = {f: (raiz / f).read_text(encoding="utf-8") for f in ("rutas/estructura.py", "rutas/contexto.py", "ai_context.py")}
+    llamadas = {f: re.findall(r"= await daily_data\(([^)]*)\)", x) for f, x in codigo.items()}
+    assert llamadas == {"rutas/estructura.py": ["conn, selected, days, through_session_date, enmascara", "conn, selected, 60"],
+                        "rutas/contexto.py": ["conn, selected, 730"], "ai_context.py": ["conn, symbol, 730"]}
+    assert [len(re.findall(r"await enmascara_para_leer\(", x)) for x in codigo.values()] == [1, 1, 1]

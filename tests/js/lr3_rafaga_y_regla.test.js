@@ -42,13 +42,31 @@ test('sin escuchar · ninguna cifra, y el motivo que manda el backend', () => {
   assert.equal(p.filas['Ráfaga vs mediana'], 'no calculable');
 });
 
-test('escuchada en parte · lo oido va como minimo y el total sigue sin dato', () => {
+// LR5 (AUD-LR3, 2): el Total decia «sin dato» con lo oido delante
+test('escuchada en parte · lo oido va como minimo, y el total dice cual y que venue falta', () => {
   const p = rafaga({ ...SORDA, long_liq: 2500, events: 1, baseline_5m: 1000 });
   assert.equal(p.filas['Largos liquidados'], `al menos ${dinero(2500)}`);
   assert.equal(p.filas.Eventos, 'al menos 1');
-  assert.deepEqual([p.filas['Cortos liquidados'], p.filas.Total], ['sin dato', 'sin dato']);
+  assert.equal(p.filas['Cortos liquidados'], 'sin dato');
+  assert.equal(p.filas.Total, `al menos ${dinero(2500)} · no se escuchó entero: binance y bybit`);
+  assert.equal(p.filas['Ráfaga vs mediana'], 'no calculable', 'un minimo no se compara');
   assert.equal(p.filas['Mediana por 5 min en 3 h'], dinero(1000), 'la mediana es una medida, no un minimo');
   assert.equal(rafaga(ESCUCHADA).sub, 'ventana 5m', 'no queda rastro del motivo anterior');
+});
+
+test('el total minimo suma los dos lados, y nombra el venue tal como lo escribe el backend', () => {
+  const total = (lb, reason) => rafaga({ ...SORDA, reason, ...lb }).filas.Total;
+  const lados = { long_liq: 2500, short_liq: 700, events: 3 };
+  const cola = '; lo oido en los ultimos 5 min es un minimo: 3,200 USD en 3 eventos';
+  const corte = 'sin dato: el canal de liquidaciones no se escucho';
+  assert.equal(total(lados, `${corte} durante hasta 1.5 min (solo bybit)${cola}`), `al menos ${dinero(3200)} · no se escuchó entero: bybit`);
+  assert.equal(total(lados, `${corte} menos de 1 min (solo binance)${cola}`), `al menos ${dinero(3200)} · no se escuchó entero: binance`);
+  assert.equal(total({ short_liq: 700 }, `${corte} 3 min (binance y bybit)${cola}`), `al menos ${dinero(700)} · no se escuchó entero: binance y bybit`);
+  assert.equal(total(lados, null), `al menos ${dinero(3200)}`, 'sin motivo, el minimo solo');
+  // sin nada oido no hay minimo, y un cero no se inventa; y con el total delante, el total
+  assert.equal(total({}, `${corte} 8 min (solo bybit)`), 'sin dato');
+  assert.equal(rafaga({ ...ESCUCHADA, long_liq: 0, short_liq: 0, total: 0, events: 0 }).filas.Total, dinero(0));
+  assert.equal(rafaga({ ...ESCUCHADA, available: undefined, total: null }).filas.Total, 'nulo');
 });
 
 test('una respuesta sin `available` se pinta como hasta ahora', () => {

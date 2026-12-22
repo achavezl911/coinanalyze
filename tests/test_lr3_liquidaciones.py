@@ -106,8 +106,8 @@ async def test_un_hueco_del_canal_en_directo_no_calla_la_serie_del_historico(con
     (0, 3 * HORA, "ok", False),  # el barrido cubre todo
     (HORA + 15 * MIN, 3 * HORA, "ok", False),  # empieza justo en el punto que falta
     (HORA + 15 * MIN + SEG, 3 * HORA, "ok", True),  # un segundo despues
-    (0, HORA + 20 * MIN, "ok", False),  # acaba justo con el
-    (0, HORA + 20 * MIN - SEG, "ok", True),  # un segundo antes
+    (0, HORA + 25 * MIN, "ok", False),  # acaba 5 min despues que el: lo ultimo de un barrido no se sabe (LR5)
+    (0, HORA + 25 * MIN - SEG, "ok", True),  # un segundo antes
     (0, 3 * HORA, "degraded", True),  # un barrido que no acabo bien no certifica
 ])
 async def test_un_punto_sin_fila_es_cero_solo_si_lo_cubre_un_barrido(conn, reloj, desde, hasta, estado, callada) -> None:
@@ -135,8 +135,8 @@ async def test_sin_ningun_barrido_ni_una_cifra_a_medias(conn, reloj) -> None:
 
 async def test_el_barrido_que_llega_tarde_calla_la_vela_y_luego_la_devuelve(conn, reloj) -> None:
     """La vela en curso con el barrido al dia sirve lo que lleva; si el barrido se para, deja de saberse."""
-    await puntos(conn, *range(0, 28, 2))  # hasta las 14:10; el barrido acaba a las 14:20
-    await l34.barrido(conn, T, T + 2 * HORA + 20 * MIN)
+    await puntos(conn, *range(0, 28, 2))  # hasta las 14:10; el barrido acaba a las 14:25 y certifica hasta las 14:20
+    await l34.barrido(conn, T, T + 2 * HORA + 25 * MIN)
     reloj(T + 2 * HORA + 30 * MIN)  # el punto 14:20-14:25 cerro hace 300 s justos: aun no toca
     assert cifras(await pide(conn))[2] == (2000.0, 14.0)
     reloj(T + 2 * HORA + 30 * MIN + US)
@@ -153,11 +153,11 @@ async def test_el_barrido_que_cerro_una_sesion_vale_cuando_el_latido_ya_no_llega
     reloj(T + 100 * 24 * HORA)
     await puntos(conn, *range(0, 120, 3))
     assert set(cifras(await pide(conn)).values()) == {(None, None)}
-    await sesion_certificada(conn, T.date(), T - HORA, T + 4 * HORA)
+    await sesion_certificada(conn, T.date(), T - HORA, T + 4 * HORA + 5 * MIN)  # certifica hasta las 16:00
     r = await pide(conn)
     assert [h for h, (x, _) in cifras(r).items() if x is not None] == [0, 1, 2, 3]
     # dos barridos que se tocan son uno: la vela de 4 h a caballo de los dos se sirve
-    await sesion_certificada(conn, T.date() + timedelta(days=1), T + 4 * HORA, T + 10 * HORA)
+    await sesion_certificada(conn, T.date() + timedelta(days=1), T + 4 * HORA, T + 10 * HORA + 5 * MIN)
     assert cifras(await pide(conn, "4hour")) == {0: (16000.0, 112.0), 4: (16000.0, 112.0), 8: (None, None)}
     # y si entre los dos queda un segundo sin cubrir, la hora que lo contiene no
     await conn.execute("UPDATE daily_session_agg SET liquidation_source_start_at=$1 WHERE session_date=$2",

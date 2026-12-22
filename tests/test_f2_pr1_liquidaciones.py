@@ -86,6 +86,8 @@ async def _agregado(conn: asyncpg.Connection, hora: datetime, usd: float, cubos:
 
 
 async def _eventos(conn: asyncpg.Connection, hora: datetime, exchange: str, n: int) -> None:
+    """Uno cada 7 min desde el minuto 1. Con 9 no queda en la hora ningun cubo de 5 min callado: 25.000 USD de agregado en
+    un cubo sin eventos de binance ya es un canal mudo (LR5), y estas pruebas tratan de la hora."""
     for i in range(n):
         await conn.execute(
             "INSERT INTO liquidations_realtime(ts, symbol, exchange, side, notional_usd, price, qty, event_id) "
@@ -105,7 +107,7 @@ async def test_c2_agregado_300k_y_0_eventos_en_bybit_son_3_filas_de_bybit(conn) 
     recien = _hora_actual() - timedelta(hours=1)
     await _certifica(conn, _hora_actual())
     await _agregado(conn, recien, 300_000)
-    await _eventos(conn, recien, "binance", 3)
+    await _eventos(conn, recien, "binance", 9)
 
     reconectar = await mudo.vuelta(conn, ahora=ahora, symbols=SIMBOLOS)
 
@@ -131,7 +133,7 @@ async def test_c2_hora_ya_cubierta_por_un_collector_outage_no_escribe(conn) -> N
     recien = _hora_actual() - timedelta(hours=1)
     await _certifica(conn, _hora_actual())
     await _agregado(conn, recien, 300_000)
-    await _eventos(conn, recien, "binance", 3)
+    await _eventos(conn, recien, "binance", 9)
     await record_event_stream_loss(
         conn, feed="liquidations", exchange="bybit", market="perpetual", symbol=SIMBOLOS[0],
         start=recien - timedelta(minutes=30), end=recien + timedelta(minutes=20), evidence_type="collector_outage",
@@ -147,7 +149,7 @@ async def test_c2_hora_sin_certificar_no_se_juzga_y_se_juzga_al_completarse(conn
     recien = _hora_actual() - timedelta(hours=1)
     ahora = _hora_actual() + timedelta(minutes=10)
     await _agregado(conn, recien, 300_000, cubos=11)
-    await _eventos(conn, recien, "binance", 3)
+    await _eventos(conn, recien, "binance", 9)
     await _certifica(conn, recien + timedelta(minutes=55))  # el barrido aun no cubre el ultimo cubo de la hora
     assert await mudo.vuelta(conn, ahora=ahora, symbols=SIMBOLOS) == set()
     await _certifica(conn, _hora_actual(), status="degraded")  # cubre la hora pero el barrido no fue completo
@@ -163,7 +165,7 @@ async def test_c2_dos_vueltas_dan_las_mismas_filas_y_una_sola_reconexion(conn) -
     recien = _hora_actual() - timedelta(hours=1)
     await _certifica(conn, _hora_actual())
     await _agregado(conn, recien, 300_000)
-    await _eventos(conn, recien, "binance", 3)
+    await _eventos(conn, recien, "binance", 9)
     ahora = _hora_actual() + timedelta(minutes=10)
 
     assert await mudo.vuelta(conn, ahora=ahora, symbols=SIMBOLOS) == {"bybit"}
@@ -178,7 +180,7 @@ async def test_c2_la_reconexion_se_pide_solo_para_la_hora_recien_cerrada(conn) -
     await _certifica(conn, _hora_actual())
     await _eventos(conn, vieja - timedelta(hours=1), "bybit", 1)
     for h in (vieja, vieja + timedelta(hours=1), vieja + timedelta(hours=2)):
-        await _eventos(conn, h, "binance", 2)
+        await _eventos(conn, h, "binance", 9)
     await _agregado(conn, vieja, 300_000)  # bybit mudo hace 3 h; las dos horas siguientes sin agregado
 
     assert await mudo.vuelta(conn, ahora=_hora_actual() + timedelta(minutes=10), symbols=SIMBOLOS) == set()
@@ -206,7 +208,7 @@ async def test_c2_el_colector_cierra_el_websocket_de_bybit_y_no_el_de_binance(co
     recien = _hora_actual() - timedelta(hours=1)
     await _certifica(conn, _hora_actual())
     await _agregado(conn, recien, 300_000)
-    await _eventos(conn, recien, "binance", 3)
+    await _eventos(conn, recien, "binance", 9)
     ws = {"binance": _Ws(), "bybit": _Ws()}
     monkeypatch.setattr(scalp, "LIQ_WS", dict(ws))
 

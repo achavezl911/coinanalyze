@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`vuelta`](#vuelta) | 152 | 0 | **0** | 14 ↑ | **0** |
+| [`vuelta`](#vuelta) | 228 | 0 | **0** | 14 ↑ | **0** |
 
 ## vuelta
 
-`app/liq_canal_mudo.py:152` · clave completa `app.liq_canal_mudo.vuelta`
+`app/liq_canal_mudo.py:228` · clave completa `app.liq_canal_mudo.vuelta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 

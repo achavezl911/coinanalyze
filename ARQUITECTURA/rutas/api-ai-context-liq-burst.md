@@ -57,11 +57,11 @@ Llamadas directas del handler:
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.liq_escucha._lectura` — `app/liq_escucha.py:81`
-- `app.liq_escucha._silencios` — `app/liq_escucha.py:23`
-- `app.liq_escucha._une` — `app/liq_escucha.py:69`
-- `app.liq_escucha.rafaga` — `app/liq_escucha.py:99`
-- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:94`
+- `app.liq_escucha._lectura` — `app/liq_escucha.py:85`
+- `app.liq_escucha._silencios` — `app/liq_escucha.py:24`
+- `app.liq_escucha._une` — `app/liq_escucha.py:73`
+- `app.liq_escucha.rafaga` — `app/liq_escucha.py:111`
+- `app.liq_escucha.sin_oir` — `app/liq_escucha.py:103`
 
 </details>
 
@@ -95,9 +95,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:264`, `tests/test_bot_avliq.py:290` _(+2)_ | `tests/test_duenos_tabla_2.py:262`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
+| **tests** | `tests/test_bot_avliq.py:126`, `tests/test_bot_avliq.py:144`, `tests/test_bot_avliq.py:264`, `tests/test_bot_avliq.py:290` _(+3)_ | `tests/test_duenos_tabla_2.py:264`, `tests/test_duenos_tabla_2_r1.py:43`, `tests/test_duenos_tabla_2_r2.py:51`, `tests/test_rutas_mercado.py:56` |
 
-**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

@@ -267,6 +267,27 @@ def produccion():
     todas, desde, hasta = filas_sql(prodsql, c)
     if not desde:
         return dichos.append("produccion: la candidata aun no arranco en 140 (SIN JUZGAR)")
+    # EL RECALCULO NECESITA CINTA. La de 140 guarda hoy y ayer: con el cursor anterior a su primera fila no hay de donde
+    # rehacer nada, y eso son DOS cosas distintas. Retirada: su cursor se queda donde estaba y no se puede juzgar nunca
+    # mas (MED-6: 11-15 12:23Z, retirada el 11-14); se exige que no haya escrito nada despues. Activa: esta PARADA, y
+    # eso es un defecto aunque el bot y el recalculo coincidan en no tener filas.
+    r = prodsql(f"SELECT coalesce(floor(extract(epoch FROM min(ts)))::bigint::text, 'nada') FROM orderflow_cinta"
+                f" WHERE symbol = '{c.simbolo}'")
+    if not r or not (r[0][0] == "nada" or r[0][0].isdigit()):
+        return faltas.append(f"produccion: prodsql no dio la primera hora de la cinta ({r[:1]!r})")
+    if r[0][0] == "nada":
+        return faltas.append(f"produccion: orderflow_cinta no tiene ni una fila de {c.simbolo} en 140")
+    cinta = int(r[0][0])
+    if hasta < cinta:
+        despues = [f for f in todas if f["minuto"] > hasta]
+        if despues:
+            return condenas.append(f"produccion: {len(despues)} fila(s) de bot_sombra despues del cursor ({hm(hasta)}), "
+                                   f"la primera {hm(despues[0]['minuto'])}")
+        if c.retirada:
+            return dichos.append(f"produccion: candidata retirada el {c.retirada[0]}, no juzgada (cursor {hm(hasta)}, la "
+                                 f"cinta empieza {hm(cinta)}); ninguna fila despues del cursor")
+        return condenas.append(f"produccion: candidata ACTIVA y parada: su cursor quedo en {hm(hasta)} y la cinta de "
+                               f"{c.simbolo} empieza en {hm(cinta)}")
     ini = max(desde, (hasta - 24 * 3600) // MIN * MIN)
     previas = [f for f in todas if f["minuto"] < ini][-1:]
     bot = [f for f in todas if ini <= f["minuto"] <= hasta]

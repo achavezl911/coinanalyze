@@ -12,11 +12,13 @@ import http.server
 import json
 import threading
 from datetime import timedelta
+from decimal import Decimal as D
 
 import pytest
-from test_orderflow_repone import FILAS_OKX, TS, Base, RedOkx, _planta, _repone
+from test_orderflow_repone import FILAS_OKX, TS, Base, RedOkx, _okx, _planta, _repone
 from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     CAB,
+    CONTRASTES,
     DIA,
     DIAS,
     MIN,
@@ -27,13 +29,15 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     bueno,
     como,
     corre,
-    cubre,
     dsn,
+    entero,
     fila,
     foto,
     hueco,
+    la_de_antes,
     ms,
     oye,
+    repuestos,
     tres_dias,
     un_dia,
 )
@@ -48,7 +52,7 @@ FIN = DIA + timedelta(days=1)
 def acaba(v: str, antes_ms: int) -> Ficheros:
     """El fichero de DIA: una operacion a las 00:00, otra a las 23:46:10 y la ultima, `antes_ms` antes de medianoche."""
     return Ficheros({DIA.date().isoformat(): [
-        CAB[v], fila(v, "a", ms(DIA), 100000, 1), fila(v, "b", ms(NOCHE, 70_000), 100001, 1),
+        CAB[v], fila(v, "a", ms(DIA), 100000, 1), la_de_antes(v, NOCHE - MIN), fila(v, "b", ms(NOCHE, 70_000), 100001, 1),
         fila(v, "c", ms(FIN, -antes_ms), 100002, 1)]})
 
 
@@ -65,7 +69,7 @@ async def _enteros(bd) -> list[int]:  # noqa: F811
     pytest.param(120_000, None, None, id="120 s justos"), pytest.param(120_001, 12, "23:57:59", id="120 s y 1 ms"),
     pytest.param(600_000, 5, "23:50:00", id="600 s"), pytest.param(600_001, 4, "23:49:59", id="600 s y 1 ms")])
 async def test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica(bd, v, antes_ms, primero, hora):  # noqa: F811
-    await cubre(bd, v, NOCHE - MIN, 60)
+    await entero(bd, v, NOCHE - MIN)
     await hueco(bd, v, NOCHE, FIN)
     inf, log = await corre(bd, acaba(v, antes_ms), v, NOCHE, FIN)
     assert inf["invalidos"] == [] and inf["contraste"][v]["cuadra"]
@@ -83,7 +87,7 @@ async def test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica(bd, v, a
     assert await foto(bd) == antes
     red = acaba(v, antes_ms)
     red.dias[DIA.date().isoformat()] += [fila(v, "c2", ms(FIN, -antes_ms), 100002, 2), fila(v, "d", ms(FIN, -1), 100000, 1)]
-    inf, _ = await corre(bd, red, v, NOCHE, FIN)
+    inf, _ = await corre(bd, red, v, NOCHE, FIN, n=primero)      # hasta las 23:46: los que quedaron delante estan vacios
     assert R.codigo(inf) == 0 and await _enteros(bd) == list(range(15))
     assert await bd.fetchval("SELECT sum(compra_base) FROM orderflow_celda WHERE ts = $1", NOCHE + primero * MIN) == 3
     assert await como(bd) == [(NOCHE, "recovered", 15, None)]
@@ -91,9 +95,9 @@ async def test_2_desde_el_minuto_de_la_ultima_operacion_no_se_certifica(bd, v, a
 
 async def test_2_un_mercado_en_calma_se_repone_hasta_el_minuto_de_su_ultima_operacion(bd):  # noqa: F811
     """La ultima del dia es de las 09:03: lo anterior, ceros incluidos, se certifica sin mas y no se avisa de nada."""
-    await cubre(bd, V, M - MIN, 60)
+    await entero(bd, V, M - MIN)
     await hueco(bd, V, M, M + 3 * MIN)
-    red = Ficheros({DIA.date().isoformat(): [CAB[V], fila(V, 1, ms(M, 5), 100000, 1), fila(V, 2, ms(M + 3 * MIN), 100000, 1)]})
+    red = Ficheros({DIA.date().isoformat(): [CAB[V], la_de_antes(V, M - MIN), fila(V, 1, ms(M, 5), 100000, 1), fila(V, 2, ms(M + 3 * MIN), 100000, 1)]})
     inf, log = await corre(bd, red, V, M, M + 3 * MIN)
     assert R.codigo(inf) == 0 and "acaba" not in log and await como(bd) == [(M, "recovered", 3, None)]
     await hueco(bd, V, M + 3 * MIN, M + 5 * MIN)                  # ni el de la ultima ni el siguiente
@@ -104,7 +108,7 @@ async def test_2_un_mercado_en_calma_se_repone_hasta_el_minuto_de_su_ultima_oper
 
 async def test_2_el_contraste_no_compara_con_lo_que_el_fichero_no_trae(bd):  # noqa: F811
     """El minuto del contraste cae despues del final del fichero: sin comparar no se escribe, y no es un descuadre."""
-    await cubre(bd, V, FIN - MIN, 60)
+    await entero(bd, V, FIN - MIN)
     await hueco(bd, V, FIN, FIN + MIN)
     red = acaba(V, 600_000)
     red.dias |= {FIN.date().isoformat(): bueno(V, FIN)}
@@ -175,8 +179,9 @@ async def test_6_un_dia_que_ahora_no_se_puede_espera_y_los_demas_se_hacen(bd, fu
     todos = {m for a, b in huecos for m in (a, b - MIN)}
     suyos = {m for m in todos if m.date() == d}
     # un activo, tres dias: el que no se puede, entero sin tocar; los otros dos, enteros
-    assert {f["ts"] for f in await bd.fetch("SELECT ts FROM orderflow_cobertura WHERE ts >= $1", DIAS[1])} == todos - suyos
-    assert not await bd.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts >= $1 AND ts < $2", dia, dia + timedelta(days=1))
+    assert set(await repuestos(bd)) == todos - suyos
+    assert not await bd.fetchval("SELECT count(*) FROM orderflow_celda WHERE ts >= $1 AND ts < $2 AND ts <> ALL($3::timestamptz[])",
+                                 dia, dia + timedelta(days=1), CONTRASTES)
     assert inf["invalidos"] == [] and R.codigo(inf) == 2
     assert len(inf["pendientes"]) == 1 and f"{d}: {MOTIVOS[motivo][1]}" in inf["pendientes"][0] and "PENDIENTE" in log
     assert R.resumen(inf) == f"minutos hechos {len(todos - suyos)}, pendientes {len(suyos)}, fallidos 0"
@@ -199,8 +204,8 @@ async def test_6_el_fichero_del_contraste_que_no_esta_no_para_la_corrida(bd, fue
     sirve(que, V)
     clave = ("BTCUSDT", DIAS[0].date().isoformat())
     que[clave] = MOTIVOS[motivo][0](que[clave])
-    if propio:                                                    # D+1 00:00 tiene delante un minuto entero, de D
-        await cubre(bd, V, DIAS[2] - 2 * MIN, 60)
+    if not propio:                                                # si no, D+1 00:00 tiene delante un minuto entero, de D
+        await bd.execute("DELETE FROM orderflow_cobertura WHERE ts = ANY($1::timestamptz[])", CONTRASTES)
     antes = await foto(bd)
     inf, log = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1), escribe=escribe)
     hechos = {DIAS[2], DIAS[3] - MIN, DIAS[3], DIAS[3].replace(hour=9), DIAS[3].replace(hour=9, minute=1)} if propio else set()
@@ -257,22 +262,24 @@ async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falt
 
     class Cae(RedOkx):
         def json(self, url, params, pausa=0.0):
-            if params["type"] == 2 and params["after"] == ms(TS + 2 * MIN):
+            if params["type"] == 2 and params["after"] == ms(TS + 2 * MIN) + R.MARGEN_MS:
                 raise R.Pendiente("HTTP 500")
             return super().json(url, params, pausa)
 
     def base_():
         b = Base()
         _planta(b)
-        for i in (5, 6):                                           # con que contrastarlo: dos minutos oidos sin nada
-            b.cob["okx_swap", "BTC", TS - i * MIN] = [60, 0, True]
+        for i in (5, 6):                                           # con que contrastarlo: dos minutos oidos, uno sin nada
+            b.cob["okx_swap", "BTC", TS - i * MIN] = [60, 6 - i, True]
+        b.celdas["okx_swap", "BTC", TS - 5 * MIN] = {D(80000): [D("0.02"), D(0), D("1600"), D(0), 1, 0]}
         b.gaps.append({"id": 9, "venue": "okx_swap", "symbol": "BTC", "start_ts": lejos, "end_ts": lejos + MIN,
                        "status": "unrecoverable", "recovery_metadata": {}, "evidence_type": "disconnect"})
         return b
 
+    filas = [_okx(600, ms(TS - 5 * MIN, 30), "80000", "2", "buy"), *FILAS_OKX]
     base, entera = base_(), base_()
-    await _repone(entera, RedOkx(FILAS_OKX))
-    inf, log = await _repone(base, Cae(FILAS_OKX))
+    await _repone(entera, RedOkx(filas))
+    inf, log = await _repone(base, Cae(filas))
     assert R.codigo(inf) == 2 and "HTTP 500: 2 minutos" in log and ("okx_swap", "BTC", TS) not in base.cob
     assert {g["id"]: g["status"] for g in base.gaps} == {1: "unrecoverable", 9: "recovered"}
     assert base.cob["okx_swap", "BTC", lejos] == entera.cob["okx_swap", "BTC", lejos] == [60, 0, True]
@@ -311,10 +318,10 @@ async def test_con_los_ficheros_enteros_todo_queda_como_antes(bd, v):  # noqa: F
     """Diferencial: la foto de la base con dias completos, contra la que dejaba la version anterior (fijada aqui por sus
     totales; la comparacion con el codigo de la base esta en la entrega)."""
     huecos = await tres_dias(bd, v)
-    await oye(bd, v, DIAS[1] + 5 * MIN, [], 20)
+    await oye(bd, v, DIAS[1] + 2 * MIN, [], 20)
     red = un_dia(v, dia=DIA)
     red.dias = {x.date().isoformat(): bueno(v, x) for x in DIAS}
     inf, _ = await corre(bd, red, v, DIAS[1], DIAS[3] + timedelta(days=1))
     assert R.codigo(inf) == 0 and [m["ts"] for m in inf["minutos"]] == sorted(
-        {m.isoformat() for a, b in huecos for m in (a, b - MIN)} | {(DIAS[1] + 5 * MIN).isoformat()})
+        {m.isoformat() for a, b in huecos for m in (a, b - MIN)} | {(DIAS[1] + 2 * MIN).isoformat()})
     assert {e for _, e, _, _ in await como(bd)} == {"recovered"}
