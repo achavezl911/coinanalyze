@@ -84,7 +84,8 @@ async def test_zona_con_el_plan_generico_no_relee_la_ventana_por_cada_hora(conn,
     vara = await _bloques(conn, SIN_MARCAS_SQL, fin - horas * HORA, fin)
     marcas = await conn.fetchval("SELECT pg_relation_size('orderflow_orden_hecha') / 8192")
     zona = await _bloques(conn, lec.ZONA_SQL, fin - horas * HORA, fin)
-    assert vara > 50 and zona <= vara + marcas + 5, (vara, marcas, zona)
+    # EXPLAIN cuenta tambien lecturas del catalogo, que cambian de una conexion a otra: margen relativo. El defecto lee 1,6 veces.
+    assert vara > 50 and zona <= vara * 1.1 + marcas, (vara, marcas, zona)
 
 
 async def test_zona_300_ventanas_al_azar_con_tres_cambios_de_u(conn) -> None:  # noqa: F811

@@ -111,7 +111,8 @@ async def _con_freno(banco, tabla: str) -> dict:
 
 
 async def _frenado(banco, p) -> None:
-    while not await banco.conn.fetchval("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 5202 AND NOT granted"):
+    while not await banco.conn.fetchval("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 5202 AND NOT granted"
+                                          " AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"):
         assert p.poll() is None, (banco.barrera / "err").read_text()
         await asyncio.sleep(0.02)
 
