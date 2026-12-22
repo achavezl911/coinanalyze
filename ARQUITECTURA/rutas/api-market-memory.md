@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:538` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:415 |
 | `sessions` | literal en app/interpretation.py:414 |
 | `source` | literal en app/interpretation.py:519 |
-| `symbol` | literal en app/scalp_logic.py:1755 |
+| `symbol` | literal en app/scalp_logic.py:1754 |
 | `warning` | literal en app/interpretation.py:520 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -43,22 +43,23 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-5 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1739`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
 
-<details><summary>Alcanzables de forma indirecta (3)</summary>
+<details><summary>Alcanzables de forma indirecta (4)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation._memory_features` — `app/interpretation.py:375`
 - `app.interpretation.market_memory_read` — `app/interpretation.py:403`
 - `app.interpretation.number` — `app/interpretation.py:12`
@@ -123,6 +124,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation._memory_features` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.market_memory_read` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-interpretation.md) |

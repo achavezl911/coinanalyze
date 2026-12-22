@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:652` (cuerpo hasta la 655) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1204 |
-| `as_of` | literal en app/scalp_logic.py:1202 |
-| `bias_method` | literal en app/scalp_logic.py:1209 |
-| `distinct_from` | literal en app/scalp_logic.py:1213 |
-| `layers` | literal en app/scalp_logic.py:1203 |
-| `symbol` | literal en app/scalp_logic.py:1201 |
+| `alignment` | literal en app/scalp_logic.py:1205 |
+| `as_of` | literal en app/scalp_logic.py:1203 |
+| `bias_method` | literal en app/scalp_logic.py:1210 |
+| `distinct_from` | literal en app/scalp_logic.py:1214 |
+| `layers` | literal en app/scalp_logic.py:1204 |
+| `symbol` | literal en app/scalp_logic.py:1202 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,9 +47,9 @@ LEE:
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -67,21 +67,21 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1048`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1049`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:967`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:977`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1028`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:943`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:961`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:996`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1029`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4456`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:944`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:962`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:997`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
 
 </details>
 

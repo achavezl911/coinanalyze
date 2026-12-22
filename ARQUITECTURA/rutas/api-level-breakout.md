@@ -35,22 +35,22 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:371`
-- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1711`
+- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1710`
 
-<details><summary>Alcanzables de forma indirecta (13)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
 - `app.breakout._atr` — `app/breakout.py:67`
 - `app.breakout._by_time` — `app/breakout.py:61`
@@ -63,6 +63,7 @@ Llamadas directas del handler:
 - `app.breakout.classify_outcome` — `app/breakout.py:134`
 - `app.breakout.find_attempts` — `app/breakout.py:99`
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
@@ -132,6 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.breakout._atr` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |

@@ -52,7 +52,7 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1117`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -82,31 +82,31 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4668`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4667`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2616`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2601`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2609`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2646`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4463`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4640`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4560`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:149`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:173`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4456`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2615`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2600`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2608`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2645`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4462`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4426`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4438`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4639`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4559`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:150`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2931`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2872`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2852`
 
 </details>
 

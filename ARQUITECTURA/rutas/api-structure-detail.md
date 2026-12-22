@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:524` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2476 |
-| `canonical_for` | literal en app/scalp_logic.py:2502 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2485 |
-| `distinct_from` | literal en app/scalp_logic.py:2493 |
-| `horizons` | literal en app/scalp_logic.py:2477 |
-| `state_method` | literal en app/scalp_logic.py:2481 |
-| `symbol` | literal en app/scalp_logic.py:2475 |
+| `as_of` | literal en app/scalp_logic.py:2475 |
+| `canonical_for` | literal en app/scalp_logic.py:2501 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2484 |
+| `distinct_from` | literal en app/scalp_logic.py:2492 |
+| `horizons` | literal en app/scalp_logic.py:2476 |
+| `state_method` | literal en app/scalp_logic.py:2480 |
+| `symbol` | literal en app/scalp_logic.py:2474 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -40,9 +40,9 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -51,26 +51,28 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2426`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2425`
 
-<details><summary>Alcanzables de forma indirecta (10)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:977`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2418`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1235`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2376`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2362`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1304`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2417`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1236`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2375`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2361`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1307`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
 
 </details>
 
@@ -141,8 +143,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._contiguous_measured_suffix` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._structure_from_swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |

@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:468` (cuerpo hasta la 472
 | `method` | literal en app/wyckoff.py:509 |
 | `phase` | literal en app/wyckoff.py:487 |
 | `range` | literal en app/wyckoff.py:485 |
-| `symbol` | literal en app/scalp_logic.py:1708 |
+| `symbol` | literal en app/scalp_logic.py:1707 |
 | `trade_map` | literal en app/wyckoff.py:494 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -47,22 +47,23 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-22 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1685`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1684`
 
-<details><summary>Alcanzables de forma indirecta (20)</summary>
+<details><summary>Alcanzables de forma indirecta (21)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.wyckoff._atr_abs` — `app/wyckoff.py:183`
 - `app.wyckoff._bar_date` — `app/wyckoff.py:42`
@@ -150,6 +151,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |

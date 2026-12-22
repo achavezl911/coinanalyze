@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `macro_context_endpoint` · `app/rutas/contexto.py:344` (cuerpo hasta la 347) · decorador en la linea 343.
+Handler `macro_context_endpoint` · `app/rutas/contexto.py:345` (cuerpo hasta la 348) · decorador en la linea 344.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `macro_context_endpoint` · `app/rutas/contexto.py:344` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:1989 |
-| `conditional_note` | literal en app/scalp_logic.py:1994 |
-| `metrics` | literal en app/scalp_logic.py:1992 |
-| `session_date` | literal en app/scalp_logic.py:1991 |
-| `sessions` | literal en app/scalp_logic.py:1990 |
-| `symbol` | literal en app/scalp_logic.py:1988 |
-| `tension` | literal en app/scalp_logic.py:1993 |
+| `as_of` | literal en app/scalp_logic.py:1988 |
+| `conditional_note` | literal en app/scalp_logic.py:1993 |
+| `metrics` | literal en app/scalp_logic.py:1991 |
+| `session_date` | literal en app/scalp_logic.py:1990 |
+| `sessions` | literal en app/scalp_logic.py:1989 |
+| `symbol` | literal en app/scalp_logic.py:1987 |
+| `tension` | literal en app/scalp_logic.py:1992 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,18 +47,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1938`
+- `app.scalp_logic.macro_context` — `app/scalp_logic.py:1937`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
-- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1898`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1888`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic._conditional_outcome` — `app/scalp_logic.py:1897`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1887`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1859`
+- `app.scalp_logic._regime` — `app/scalp_logic.py:1868`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
 
 </details>
 

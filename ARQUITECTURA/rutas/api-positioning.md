@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `positioning` · `app/rutas/contexto.py:121` (cuerpo hasta la 125) · decorador en la linea 120.
+Handler `positioning` · `app/rutas/contexto.py:122` (cuerpo hasta la 126) · decorador en la linea 121.
 
 ## Parametros de entrada
 
@@ -19,23 +19,23 @@ Handler `positioning` · `app/rutas/contexto.py:121` (cuerpo hasta la 125) · de
 
 | campo | de donde sale |
 |---|---|
-| `age_seconds` | literal en app/scalp_logic.py:6064 |
-| `limitations` | literal en app/scalp_logic.py:6065 |
-| `long_pct` | literal en app/scalp_logic.py:6050 |
-| `median_sample` | literal en app/scalp_logic.py:6058 |
-| `percentile_sample` | literal en app/scalp_logic.py:6059 |
-| `ratio` | literal en app/scalp_logic.py:6052 |
-| `ratio_24h_ago` | literal en app/scalp_logic.py:6053 |
-| `ratio_change_24h` | literal en app/scalp_logic.py:6055 |
-| `reason` | literal en app/scalp_logic.py:6027 |
-| `sample_count` | literal en app/scalp_logic.py:6060 |
-| `sample_days` | literal en app/scalp_logic.py:6061 |
-| `sample_is_full_month` | literal en app/scalp_logic.py:6062 |
-| `short_pct` | literal en app/scalp_logic.py:6051 |
-| `status` | literal en app/scalp_logic.py:6048 |
-| `symbol` | literal en app/scalp_logic.py:6047 |
-| `ts` | literal en app/scalp_logic.py:6063 |
-| `unit` | literal en app/scalp_logic.py:6049 |
+| `age_seconds` | literal en app/scalp_logic.py:6063 |
+| `limitations` | literal en app/scalp_logic.py:6064 |
+| `long_pct` | literal en app/scalp_logic.py:6049 |
+| `median_sample` | literal en app/scalp_logic.py:6057 |
+| `percentile_sample` | literal en app/scalp_logic.py:6058 |
+| `ratio` | literal en app/scalp_logic.py:6051 |
+| `ratio_24h_ago` | literal en app/scalp_logic.py:6052 |
+| `ratio_change_24h` | literal en app/scalp_logic.py:6054 |
+| `reason` | literal en app/scalp_logic.py:6026 |
+| `sample_count` | literal en app/scalp_logic.py:6059 |
+| `sample_days` | literal en app/scalp_logic.py:6060 |
+| `sample_is_full_month` | literal en app/scalp_logic.py:6061 |
+| `short_pct` | literal en app/scalp_logic.py:6050 |
+| `status` | literal en app/scalp_logic.py:6047 |
+| `symbol` | literal en app/scalp_logic.py:6046 |
+| `ts` | literal en app/scalp_logic.py:6062 |
+| `unit` | literal en app/scalp_logic.py:6048 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,11 +63,11 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5990`
+- `app.scalp_logic.positioning_context` — `app/scalp_logic.py:5989`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:927`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
 </details>
 

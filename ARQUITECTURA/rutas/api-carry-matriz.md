@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/rutas/contexto.py:94` (cuerpo hasta la 109) · decorador en la linea 93.
+Handler `carry_matriz` · `app/rutas/contexto.py:95` (cuerpo hasta la 110) · decorador en la linea 94.
 
 ## Parametros de entrada
 
