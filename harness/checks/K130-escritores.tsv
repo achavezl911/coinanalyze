@@ -55,6 +55,8 @@ opciones_oi_foto	app/opciones_oi.py	2
 open_interest	app/datos/open_interest.py	2
 open_interest	tools/dato_sintetico.py	1
 open_interest_daily	app/daily_agg.py	1
+operacion_cierre	app/registro/escritor.py	1
+operacion_contexto	app/registro/escritor.py	1
 orderbook_depth	app/scalp_collector.py	1
 orderbook_snapshot	app/scalp_collector.py	2
 orderflow_celda	app/orderflow.py	6

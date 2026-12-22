@@ -43,6 +43,7 @@ from app.bot import sesgo as ses
 from app.bot import sombra as sb
 from app.bot.bybit import aperturas, posiciones_publicas
 from app.datos import bot as B
+from app.registro.escritor import Registro
 
 log = logging.getLogger("app.bot")
 SECRETOS = ("ANTHROPIC_API_KEY", "BYBIT_API_KEY", "BYBIT_API_SECRET", "TELEGRAM_BOT_TOKEN", "API_INTERNAL_TOKEN")
@@ -427,6 +428,7 @@ class Bot:
         self.validadas: set = set()
         self.validaciones: dict = {}  # B5: la ultima validacion de CADA simbolo (la tolerancia solo vale para el mismo)
         self.margen_cuenta: tuple = (0.0, None)  # MARGEN R1: (monotonic, la ultima account/info buena)
+        self.registro = Registro(self)  # T51: el contexto y el resultado de cada vida, en su bucle y aparte de todo
         self.tareas: set = set()  # lo que va fuera de los bucles (Opus): que el latido y las alertas no esperen
         self.turno = None  # la tarea de la ultima respuesta: la siguiente sale despues (en orden)
         self.clave_proxima = self.ops_leidas = 0.0
@@ -1968,13 +1970,14 @@ class Bot:
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
                              self.cada("reintentos", 1, self.tic_reintentos),
                              self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
-                             self.cada("seguimiento", 60, self.tic_seguimiento))
+                             self.cada("seguimiento", 60, self.tic_seguimiento), self.cada("registro", 60, self.registro.tic))
 
 
 async def principal():
     dsn = os.environ.get("BOT_PG_DSN") or "postgresql:///coinalyze?host=/var/run/postgresql&user=coinalyze-ai"
-    # 4: tres bucles y las tareas de Opus y de cada mensaje (remate 3, bug 6) comparten la base; el pool las pone en fila
-    db = await asyncpg.create_pool(dsn, min_size=1, max_size=4, server_settings={"application_name": "coinalyze-bot"})
+    # 4: tres bucles y las tareas de Opus y de cada mensaje (remate 3, bug 6) comparten la base; el pool las pone en fila.
+    # Y una mas, la que usa el registro de operaciones (T51): asi nunca le quita la suya a un aviso
+    db = await asyncpg.create_pool(dsn, min_size=1, max_size=5, server_settings={"application_name": "coinalyze-bot"})
     async with httpx.AsyncClient() as http:
         await Bot(dict(os.environ), db, http).corre()
 
