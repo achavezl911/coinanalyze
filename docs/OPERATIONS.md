@@ -74,7 +74,9 @@ Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que oc
 nueve se cumplen, 1 si alguna no y 2 si alguna no se puede contestar (una fuente que no contesta, viene cortada o no
 llega 72 h atrás no es un sí). La condición 4 saca de systemd si cada servicio corría al empezar y al acabar la ventana,
 también si se arrancó o se paró después; un arranque a más de 15 minutos de su parada no es un reinicio, aunque la parada
-fuera ordenada. `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
+fuera ordenada. Un minuto que se repuso con
+`coin-op repone-cinta` sigue contando como corte en las condiciones 1 y 2, porque en directo no se capturó; en la 3 su
+volumen ya está. La primera línea dice cuántos hay. `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
 mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventana, hasta donde lleguen las fuentes: la
 serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion;
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si

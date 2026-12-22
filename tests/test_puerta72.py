@@ -360,6 +360,121 @@ def test_cuatro_despliegues_en_un_dia_pasan_del_medio_por_ciento(corre, banco):
     solo_falla(d, 2)
 
 
+# ---------------------------------------------------------------- 1 a 3 · lo que se repuso despues
+def _volumen(d: dict) -> tuple[float, float]:
+    return d["condiciones"][2]["datos"]["pct"], d["condiciones"][2]["datos"]["pct_cinta"]
+
+
+@pytest.mark.parametrize("minutos,bien", [(3, True), (4, False)])
+@pytest.mark.parametrize("cerrado", [True, False])
+def test_repuesto_un_minuto_que_se_escribio_despues_es_un_corte(corre, texto, banco, minutos, bien, cerrado):
+    """La cobertura dice 60 de 60 y en directo nadie escucho: corte en 1 y 2, y en la 3 no falta nada. Tambien si la fila
+    sigue abierta porque a otro de sus minutos aun le falta algo: ese pesa en la 3, y los repuestos no."""
+    t = A + 6000
+    banco.repuesto("binance_usdm", "BTC", t, minutos, cerrado=cerrado)
+    if not cerrado:
+        banco.huecos[0]["hasta"] += 60
+        banco.faltas[("orderflow", "binance_usdm", "BTC", t + 60 * minutos)] = 1
+        banco.medido = [{"symbol": "BTC", "t": t + 60 * minutos, "parte": 59 / 60}]
+        minutos, bien = minutos + 1 / 60, False
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    s = round(60 * minutos)
+    assert d["condiciones"][0]["datos"]["segundos"] == s and d["condiciones"][1]["datos"]["pct"] == pytest.approx(100 * s / 27 / DIA)
+    assert _volumen(d) == (0 if cerrado else pytest.approx(100 / 27 / DIA), 0)
+    _, out = texto()
+    assert out[0].endswith(f"(CDMX). {int(minutos)} minutos repuestos después: cuentan como cortes.")
+
+
+def test_repuesto_medio_por_ciento_justo_y_un_minuto_mas(corre, texto, banco):
+    """194 minutos sueltos son 11,640 s de los 11,664 del tope de un dia; 195, 11,700. Sin Deribit, que callado no es de nadie."""
+    for i in range(194):
+        banco.repuesto(*TODAS[i % 24], A + 6000 + 120 * i, motivo="orderflow: minuto parcial de x repuesto", prueba="disconnect")
+    solo_falla(corre()[1], 0)
+    banco.repuesto("okx_spot", "SOL", A + 60_000, prueba="disconnect")
+    _, d = corre()
+    solo_falla(d, 2)
+    assert _volumen(d) == (0, 0) and "195 minutos repuestos" in texto()[1][0]
+
+
+def test_repuesto_los_segundos_que_se_saben_son_los_del_primer_minuto(corre, texto, banco):
+    t = A + 6000
+    sabe = "orderflow: minuto con {} s de 60 cubiertos por la conexion de okx_swap"
+    banco.repuesto("okx_swap", "BTC", t, 2, motivo=sabe.format(56), prueba="disconnect")
+    assert causas(corre()[1]) == {("nuestro", "sin clasificar"): 64}
+    banco.repuesto("okx_swap", "BTC", t - 60, 3)  # otra fila encima, una parada que no dice cuanto: el minuto cuenta una vez
+    _, d = corre()
+    assert causas(d) == {("nuestro", "servicio parado o arrancando"): 60 + 4 + 60} and "3 minutos" in texto()[1][0]
+    banco.repuesto("okx_swap", "BTC", t, 1, motivo=sabe.format(40), prueba="disconnect")  # dos cuentas: la peor
+    assert sum(causas(corre()[1]).values()) == 60 + 20 + 60
+
+
+def test_repuesto_los_bordes_de_la_ventana_repetido_y_desordenado(corre, texto, banco):
+    """La fila que cruza a o b cuenta solo lo de dentro; la que acaba en a o empieza en b, nada."""
+    banco.repuesto("okx_swap", "ETH", A - 120, 2)
+    banco.repuesto("okx_swap", "ETH", B, 2)
+    assert causas(corre()[1]) == {} and texto()[1][0].endswith("(CDMX).")
+    banco.repuesto("okx_swap", "BTC", A - 120, 3)
+    banco.repuesto("okx_swap", "BTC", B - 60, 3)
+    _, bien = corre()
+    assert causas(bien) == {("nuestro", "servicio parado o arrancando"): 120}
+    banco.huecos = banco.huecos[::-1] + banco.huecos
+    assert corre()[1] == bien
+
+
+def test_repuesto_el_minuto_de_los_27_vuelve_a_ser_de_los_27(corre, banco):
+    """12-22 10:02Z: con 12 series repuestas la puerta ensenaba 15."""
+    t = A + 6000
+    for i, (ve, a) in enumerate(TODAS):
+        for k in range(4):
+            if i < 12:
+                banco.repuesto(ve, a, t + 60 * k)
+            else:
+                banco.falta("orderflow", ve, a, t + 60 * k, 60, "collector_outage")
+    _, d = corre()
+    assert [(h["segundos"], len(h["series"])) for h in d["huecos_nuestros"]] == [(240, 27)]
+    assert _volumen(d)[0] == pytest.approx(100 * 15 * 240 / 27 / DIA)
+
+
+def test_repuesto_lo_que_corto_el_venue_sigue_siendo_del_venue(corre, banco):
+    banco.repuesto("binance_usdm", "ETH", A + 7200, 1, prueba="disconnect", motivo="orderflow: minuto con 20 s de 60 cubiertos por x")
+    banco.cae("orderflow", "binance_usdm", A + 7203)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert causas(d) == {("venue", "se corto (1006)"): 40} and _volumen(d) == (0, 0)
+
+
+def test_repuesto_una_cinta_llena_recuperada_ya_no_es_cinta_perdida(corre, texto, banco):
+    """Sin cerrar, la cinta falta (la reposicion no la escribe); cerrada, esta. Con sus 60 s en directo no es un corte."""
+    motivo = "orderflow: 900000 operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"
+    banco.hueco("orderflow", "okx_spot", "BTC", A + 6000, A + 6120, "queue_full", motivo, cola=900_000)
+    _, d = corre()
+    solo_falla(d, 3)
+    perdida = _volumen(d)[1]
+    banco.huecos[0]["repone"] = True  # con marca y sin cerrar: aun falta
+    assert _volumen(corre()[1])[1] == perdida
+    banco.huecos[0]["recuperado"] = True
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _volumen(d) == (0, 0) and causas(d) == {} and texto()[1][0].endswith("(CDMX).")
+
+
+def test_repuesto_un_corte_del_libro_en_el_mismo_minuto_no_lo_tapa(corre, texto, banco):
+    t = A + 6000
+    banco.repuesto("okx_spot", "BTC", t)
+    banco.falta("libro", "okx_spot", "BTC", t, 7, "collector_outage")
+    assert causas(corre()[1]) == {("nuestro", "servicio parado o arrancando"): 67}
+    assert texto()[1][0].endswith(" 1 minuto repuesto después: cuenta como corte.")
+
+
+def test_repuesto_el_minuto_que_no_cupo_en_la_memoria(corre, banco):
+    """La fila de cinta llena sigue abierta (falta la cinta) y el minuto deja una suya, cerrada: es memoria llena, 60 s."""
+    t = A + 6000
+    banco.hueco("orderflow", "okx_spot", "BTC", t, t + 60, "queue_full", "orderflow: el minuto no cupo en la memoria (MINUTOS_TOPE)", cola=0)
+    banco.repuesto("okx_spot", "BTC", t, prueba="disconnect", motivo="orderflow: minuto parcial de okx_spot repuesto")
+    assert causas(corre()[1]) == {("nuestro", "memoria llena (queue_full)"): 60}
+
+
 # ---------------------------------------------------------------- 4 · servicios
 def test_4_se_cayo_y_systemd_lo_rearranco(corre, banco):
     banco.unidades += ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-scalp", solo=True)
