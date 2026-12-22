@@ -6251,16 +6251,7 @@ async def passive_flow(
         atr = _atr(bars, 14)
         close = as_float(bars[-1]["close"]) if bars else px_now
         atr_pct = (atr / close * 100) if (atr and close) else None
-        px_ago = as_float(
-            await conn.fetchval(
-                "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-                "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
-                "ORDER BY ts DESC LIMIT 1",
-                symbol,
-                cutoff,
-                sec,
-            )
-        )
+        px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
         # Sin precio de referencia el movimiento es DESCONOCIDO, no cero: un 0.0 inventado
         # hace que _classify_passive lea "el precio aguanto" y dispare absorcion falsa.
         price_move_pct = ((px_now / px_ago - 1) * 100) if (px_now and px_ago) else None
@@ -6275,9 +6266,12 @@ async def passive_flow(
             absorbed, reading, conf, directional = _classify_passive(
                 fut_delta, fut_vol, price_move_pct, spot_delta, loc, atr_pct
             )
+            if absorbed and loc == "s/d":  # sin area de valor no se sabe si es acumular o repartir (como en swing_score)
+                reading = conf = None
         else:
-            absorbed, reading, conf, directional = None, "neutral", "baja", 0.0
-        counts[reading] += 1
+            absorbed = reading = conf = directional = None
+        if reading is not None:  # `counts` suma las ventanas medidas, no las cuatro
+            counts[reading] += 1
         confirm = flow_confirmation(spot_delta, fut_delta)
         out[lab] = {
             "fut_delta_usd": round(fut_delta) if fut_delta is not None else None,
@@ -6286,7 +6280,7 @@ async def passive_flow(
             "flow_state": confirm["state"],
             "legs_agree": confirm["agreement"],
             "price_move_pct": round(price_move_pct, 3) if price_move_pct is not None else None,
-            "absorption": absorbed or "ninguna",
+            "absorption": absorbed or (None if directional is None else "ninguna"),
             "absorbed_usd_per_pct": (
                 round(abs(fut_delta) / max(abs(price_move_pct), 0.02))
                 if fut_delta is not None
@@ -6303,7 +6297,7 @@ async def passive_flow(
             "spot_source": spot.get("source", "unavailable"),
         }
     dom = max(("reacumulacion_silenciosa", "redistribucion_silenciosa"), key=lambda k: counts[k])
-    summary = dom if counts[dom] >= 2 else "neutral"
+    summary = dom if counts[dom] >= 2 else ("neutral" if any(counts.values()) else None)
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
