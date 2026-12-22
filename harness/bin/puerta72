@@ -506,7 +506,7 @@ def es_sin_operaciones(c: Corte, x: Contexto) -> str | None:
 REGLAS = ((NUESTRO, es_parada), (NUESTRO, es_memoria_llena), (NUESTRO, es_proceso_tarde), (NUESTRO, es_todos_a_la_vez),
           (NADIE, es_sin_operaciones), (NUESTRO, es_rafaga), (LINEA_RED, es_linea), (NUESTRO, es_libro_invalido),
           (VENUE, es_venue))
-SIN_DIARIO = (es_parada, es_memoria_llena, es_rafaga)  # las que no necesitan saber que NO hubo un suceso
+SIN_DIARIO = (es_parada, es_memoria_llena)  # las que no necesitan saber que NO hubo un suceso
 
 
 def de_quien(c: Corte, x: Contexto) -> tuple[str, str]:

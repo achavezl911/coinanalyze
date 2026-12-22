@@ -841,6 +841,19 @@ def test_f3_sin_la_cobertura_del_libro_no_se_sabe_si_fue_la_rafaga(corre, banco)
     assert [v(d)[n] for n in (1, 2, 3)] == ["no se puede contestar"] * 3
 
 
+def test_f3_sin_el_diario_no_se_sabe_si_fue_la_rafaga_o_la_linea(corre, banco):
+    """La regla mira que NO se cayera el DNS ni otros tres venues: sin el diario no es un NO seguro, es que no se sabe."""
+    for i in range(4):
+        banco.ops[A + 7200 + 60 * i] = 160_000
+        banco.falta("orderflow", "okx_swap", "BTC", A + 7200 + 60 * i, 60)
+    banco.cae("orderflow", "okx_swap", A + 7203)
+    solo_falla(corre()[1], 1)
+    (banco.d / "caidas.rc").write_text("255")
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x == "no se puede contestar"} == {1, 2, 3} and "no" not in v(d).values()
+    assert causas(d) == {("sin saber", "falta la fuente que lo diria"): 240}
+
+
 def test_regla_libro_invalido_con_la_conexion_viva_siete_horas(corre, banco):
     """12-17 23:49:49Z, coinbase_spot ETH: fila 1123156 de 23:50 a 06:54, 0 s de 60; acaba cuando cae el socket."""
     t = A + 7200
