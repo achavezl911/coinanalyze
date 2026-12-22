@@ -180,6 +180,14 @@ def test_la_frecuencia_de_empate_deja_la_media_en_cero_y_la_diferencia_lleva_su_
         assert c["medida"] == p["frecuencias"]["objetivo"] and (c["n"], c["n_efectivo"]) == (100, 100) and k < 2
 
 
+def test_la_comision_pesa_entre_la_suma_de_las_dos_distancias_tambien_si_no_son_iguales():
+    for objetivo, stop in ((103.0, 98.5), (101.2, 97.5)):
+        sin, con = (T.mide("BTC", "largo", 100.0, objetivo, stop, 24, SIGMA, AHORA, c, tabla=TABLA)["periodos"][0]["coste"] for c in (0, 60))
+        pesa = 60 / (objetivo - stop) / 100
+        assert sin["diferencia"]["valor"] - con["diferencia"]["valor"] == pytest.approx(pesa, abs=1.1e-4)
+        assert con["frecuencia_empate"] - sin["frecuencia_empate"] == pytest.approx(pesa, abs=1.1e-4)
+
+
 def test_si_ninguna_venciera_es_la_de_anatomia_con_la_comision_del_dueno():
     from app.bot.calc import TAKER
     assert pytest.approx(11) == 2 * 1e4 * TAKER

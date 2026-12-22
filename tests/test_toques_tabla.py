@@ -135,7 +135,7 @@ def test_mas_lejos_el_objetivo_se_alcanza_menos_y_el_stop_mas(tabla):
 AJUSTE = 456                                                             # el 1 de abril de 2021: el dia que se reajusta
 
 
-@pytest.mark.parametrize("dia", [455])
+@pytest.mark.parametrize("dia", [455, AJUSTE, AJUSTE - 9])               # cualquiera, recien reajustado y 9 dias antes
 @pytest.mark.parametrize("h,fase", [(24, 6), (72, 0)])
 def test_cortar_o_cambiar_la_cinta_en_T_no_mueve_nada_anterior(cinta, h, fase, dia):
     assert (G.ORIGEN + G.timedelta(days=AJUSTE)).day == 1
@@ -164,6 +164,21 @@ def test_la_sigma_de_una_entrada_usa_solo_dias_cerrados(cinta):
     a, b = G.modelo(y, 0), G.modelo(z, 0)
     np.testing.assert_array_equal(a[:451], b[:451])
     assert (b[451] != a[451]).all()
+
+
+def test_el_reajuste_del_mes_usa_hasta_nueve_dias_antes_y_ni_uno_mas(cinta):
+    """Los pesos con los que se pronostica desde el dia 1: cambiar los ocho dias de la purga, o el propio, no los mueve."""
+    y = G.dias(G.varianza_5m(cinta["c"]), 0)
+    w = G.ajuste(*G.regresores(y), AJUSTE)
+    for desde, hasta, mueve in ((AJUSTE - 8, len(y), False), (AJUSTE, AJUSTE + 1, False), (AJUSTE - 9, AJUSTE - 8, True)):
+        z = y.copy()
+        z[desde:hasta] *= np.linspace(5, 50, hasta - desde)
+        assert (G.ajuste(*G.regresores(z), AJUSTE) != w).any() == mueve, (desde, hasta)
+    assert G.ajuste(*G.regresores(y), 403) is None and G.ajuste(*G.regresores(y), 404) is not None      # 365 filas justas
+    z = y.copy()
+    z[AJUSTE - 8:AJUSTE] *= 7                                            # y es ese ajuste el que usa la prevision del dia 1
+    a, b = G.modelo(z, 0)[AJUSTE], np.array(G.camino(np.log(z[AJUSTE - 30:AJUSTE]), w))
+    np.testing.assert_allclose(a, b, rtol=1e-12)
 
 
 # ---------------------------------------------------------------- el minuto que toca las dos, y el precio justo
