@@ -89,4 +89,4 @@ def test_el_signo_es_el_exacto_y_la_cifra_de_siempre_no_cambia():
 
 def test_sin_un_cierre_no_hay_fuerza_y_no_cuenta_como_medida():
     valor, parte = _fuerza((None, 3000.0), (90000.0, 90000.0))
-    assert valor is None and parte["status"] == "unavailable" and parte["contribution"] == 0
+    assert valor is None and parte["status"] == "unavailable" and parte["contribution"] is None  # L75
