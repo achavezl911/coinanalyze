@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 import pytest
 from fastapi import HTTPException
 
-from app.rutas.comun import declara_ventana, ventana_pedida
+from app.rutas.comun import declara_ventana, fin_servido, ventana_pedida
 
 # El caso de prueba: viernes 09:30Z -> domingo 17:00Z.
 VIERNES = "2026-09-04T09:30:00+00:00"
@@ -20,7 +20,7 @@ def test_ventana_con_fin_fijo_es_auditable():
     """El fin va fijo A PROPOSITO: una ventana que acaba en now() no se puede volver a pedir."""
     a, b = ventana_pedida(VIERNES, DOMINGO)
     sobre = {}
-    declara_ventana(sobre, a, b)
+    declara_ventana(sobre, a, b, fin_servido(a, b))
     sobre = sobre["ventana_servida"]
     assert sobre["fin_abierto"] is False
     assert sobre["auditable"] is True
@@ -34,7 +34,7 @@ def test_fin_abierto_ECHA_EL_INSTANTE_QUE_USO():
     a, b = ventana_pedida(VIERNES, None)
     antes = datetime.now(UTC)
     sobre = {}
-    declara_ventana(sobre, a, b)
+    declara_ventana(sobre, a, b, fin_servido(a, b))
     sobre = sobre["ventana_servida"]
     assert b is None and sobre["fin_abierto"] is True and sobre["auditable"] is False
     assert datetime.fromisoformat(sobre["hasta"]) >= antes
@@ -46,7 +46,7 @@ def test_sin_ventana_no_se_declara_ninguna():
     a, b = ventana_pedida(None, None)
     assert (a, b) == (None, None)
     sobre = {"rows": []}
-    declara_ventana(sobre, a, b)
+    declara_ventana(sobre, a, b, fin_servido(a, b))
     assert sobre == {"rows": []}
 
 

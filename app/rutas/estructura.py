@@ -23,6 +23,7 @@ from app.rutas.comun import (
     _utc_iso,
     daily_data,
     declara_ventana,
+    fin_servido,
     latest_snapshot,
     mask_gapped_series_rows,
     rechaza_parametros_desconocidos,
@@ -216,9 +217,10 @@ async def delta_profile_endpoint(
             detail=f"interval must be one of {sorted(DELTA_PROFILE_INTERVALS)}",
         )
     a, b = ventana_pedida(desde, hasta)
+    fin = fin_servido(a, b)
     async with request.app.state.pool.acquire() as conn:
-        payload = await delta_profile(conn, selected, interval, days, price, a, b)
-    declara_ventana(payload, a, b)
+        payload = await delta_profile(conn, selected, interval, days, price, a, fin)
+    declara_ventana(payload, a, b, fin)
     return payload
 
 
@@ -266,9 +268,10 @@ async def zone_analysis_endpoint(
     if high / low > 3:
         raise HTTPException(status_code=422, detail="zone spans more than 3x; narrow it")
     a, b = ventana_pedida(desde, hasta)
+    fin = fin_servido(a, b)
     async with request.app.state.pool.acquire() as conn:
-        payload = await zone_analysis(conn, selected, low, high, days, a, b)
-    declara_ventana(payload, a, b)
+        payload = await zone_analysis(conn, selected, low, high, days, a, fin)
+    declara_ventana(payload, a, b, fin)
     return sella_respuesta(payload)
 
 
