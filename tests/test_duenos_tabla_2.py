@@ -203,6 +203,7 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
 
 
 T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_health por ella
+LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 
 
 def _arbol(commit: str, destino: Path) -> Path:
@@ -227,10 +228,10 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

@@ -252,9 +252,12 @@ def test_d_cierre_de_imports(tmp_path):
     nuevos = {f"app/datos/{m}.py" for m in ("market_feed_health", "liquidations_realtime", "bot")}
     assert not any((base / f).exists() for f in nuevos)
     mfh = "app/datos/market_feed_health.py"  # quien importa app.db la arrastra
-    # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py
-    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py"}, "app.orderflow": {mfh},
-             "app.bot": {mfh, "app/datos/bot.py"}, "app.bot.vigia": {mfh, "app/datos/bot.py"}}
+    # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py. LR3: app/liq_escucha.py entra
+    # con app.scalp_logic, que el colector ya importaba; solo lee
+    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py"},
+             "app.orderflow": {mfh},
+             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
+             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

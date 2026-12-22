@@ -248,6 +248,11 @@ async def test_dos_instancias_con_lecturas_solapadas_una_sola_entrega(base):  # 
 @pytest.fixture
 async def lectura(base):  # noqa: F811
     await base.execute("CREATE TEMP TABLE liquidations_realtime(ts timestamptz, symbol text, side text, notional_usd float8)")
+    # LR3: sin latido de los dos venues no hay ceros; aqui el canal lleva un dia escuchando
+    await base.execute("CREATE TEMP TABLE market_feed_health(feed text, exchange text, status text, healthy_since timestamptz,"
+                       " updated_at timestamptz)")
+    await base.execute("INSERT INTO market_feed_health SELECT 'liquidations', x, 'ok', now() - interval '1 day', now()"
+                       " FROM unnest(ARRAY['binance','bybit']) x")
     app = FastAPI()
     app.include_router(operacion.router)
     app.state.pool = SimpleNamespace(acquire=lambda: nullcontext(base))
@@ -270,7 +275,8 @@ async def test_ruta_solo_rafagas_simbolos_validados_y_dato_tardio(base, lectura)
     assert datetime.fromisoformat(carga["generated_at"]).tzinfo == UTC
     btc, eth = carga["symbols"]
     assert btc == {"symbol": BTC, "liq_burst": {"total": 2300000, "long_liq": 0, "short_liq": 2300000,
-                                               "window": "5m", "events": 1, "baseline_5m": 200000}}
+                                               "window": "5m", "events": 1, "baseline_5m": 200000,
+                                               "available": True, "reason": None}}
     assert eth["symbol"] == "ETHUSDT_PERP.A" and eth["liq_burst"]["events"] == 0
     await base.execute("INSERT INTO liquidations_realtime VALUES (now() - interval '3 min', $1, 'long', 400000)", BTC)
     bot = sv.Bot({"BOT_ESTRUCTURA": "enviar", "SYMBOLS": BTC}, base, lectura)
