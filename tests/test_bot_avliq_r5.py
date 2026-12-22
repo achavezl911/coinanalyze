@@ -2,9 +2,11 @@
 plantadas (la misma cota que app/scalp_logic.py liquidation_burst) y el bot da un paso cada 15 s, como en produccion."""
 
 import inspect
+import logging
 import re
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from test_bot import base  # noqa: F401
 
@@ -225,3 +227,72 @@ async def test_reiniciar_dentro_del_silencio_no_repite(base, monkeypatch, pasa):
     m.s = 300.0
     await nuevo.tic_liquidaciones()
     assert len(m.enviados) == 2
+
+
+# ---------------------------------------------------------------- 2. la lectura ligera que falla
+def _cliente(respuesta):
+    def atiende(r):
+        x = respuesta(r)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    return httpx.AsyncClient(transport=httpx.MockTransport(atiende))
+
+
+SANA = {"generated_at": "2026-12-21T14:10:00+00:00", "symbols": []}
+
+
+async def _lecturas(monkeypatch, caplog, respuesta, segundos):
+    """Una lectura por segundo de la lista; `respuesta(s)` da un httpx.Response o la excepcion. Devuelve (bot, lineas)."""
+    reloj = [0.0]
+    monkeypatch.setattr(sv.time, "time", lambda: T0 + reloj[0])
+    caplog.set_level(logging.INFO, "app.bot")
+    async with _cliente(lambda r: respuesta(reloj[0])) as http:
+        bot, lineas = sv.Bot({"BOT_ESTRUCTURA": "enviar"}, Registro(), http), []
+        for reloj[0] in segundos:
+            caplog.clear()
+            await bot.tic_liquidaciones()
+            lineas += [(reloj[0], r.getMessage()) for r in caplog.records if r.name == "app.bot"]
+    return bot, lineas
+
+
+@pytest.mark.parametrize(("mala", "causa"), [
+    (lambda: httpx.ConnectError("x"), "no contesta: ConnectError"), (lambda: httpx.ReadTimeout("x"), "no contesta: ReadTimeout"),
+    (lambda: httpx.Response(503), "HTTP 503"), (lambda: httpx.Response(200, content=b"{"), "JSONDecodeError"),
+    (lambda: httpx.Response(200, json={}), "respuesta sin symbols"), (lambda: httpx.Response(200, json=[]), "respuesta sin symbols")])
+async def test_un_fallo_seguido_se_dice_al_empezar_y_al_recuperarse(monkeypatch, caplog, mala, causa):
+    bot, lineas = await _lecturas(monkeypatch, caplog, lambda s: httpx.Response(200, json=SANA) if s in (0, 615, 630) else mala(),
+                                  range(0, 631, 15))
+    assert len(lineas) == 2, lineas
+    empieza, acaba = lineas
+    assert empieza[0] == 15 and empieza[1].startswith("CAUSA=API_140 ") and est.RUTA_LIQ in empieza[1] and causa in empieza[1]
+    assert acaba == (615, f"API_140 {est.RUTA_LIQ} recuperada: fallo durante 10 min 0 s, 40 lecturas")
+    (error,) = bot.estado["errores"].values()
+    assert causa in error["texto"] and error["resuelto"]
+
+
+async def test_un_recordatorio_cada_30_min_con_el_ultimo_fallo(monkeypatch, caplog):
+    fallo = lambda s: httpx.Response(503 if s < 1000 else 502)  # noqa: E731
+    bot, lineas = await _lecturas(monkeypatch, caplog, fallo, [0, 15, 1799, 1800, 1815, 3599, 3600])
+    assert [s for s, _ in lineas] == [0, 1800, 3600]
+    assert "HTTP 502" in lineas[1][1] and lineas[1][1].endswith("sigue fallando: 4 lecturas en 30 min 0 s")
+    assert lineas[2][1].endswith("sigue fallando: 7 lecturas en 60 min 0 s")
+    (error,) = bot.estado["errores"].values()  # /estado lleva el fallo vivo aunque no se escriba en el journal
+    assert not error["resuelto"]
+
+
+async def test_cada_corte_se_dice_y_sin_fallo_no_se_dice_nada(monkeypatch, caplog):
+    malos = {15, 45, 60}
+    bot, lineas = await _lecturas(monkeypatch, caplog,
+                                  lambda s: httpx.Response(503) if s in malos else httpx.Response(200, json=SANA), range(0, 91, 15))
+    assert [s for s, _ in lineas] == [15, 30, 45, 75]
+    assert lineas[1][1].endswith("fallo durante 0 min 15 s, 1 lecturas") and lineas[3][1].endswith("0 min 30 s, 2 lecturas")
+
+
+async def test_el_contexto_entero_se_sigue_anotando_en_cada_fallo(monkeypatch, caplog):
+    async with _cliente(lambda r: httpx.Response(503)) as http:
+        bot = sv.Bot({"BOT_ESTRUCTURA": "enviar"}, Registro(), http)
+        for _ in range(3):
+            with pytest.raises(LookupError):
+                await bot.tic_estructura()
+    assert sum("CAUSA=API_140" in r.getMessage() for r in caplog.records) == 3 and bot.fallo_ligera is None

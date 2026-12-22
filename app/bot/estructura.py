@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 MODOS = ("apagado", "sombra", "enviar")
+RUTA_LIQ = "/api/ai/context/liq-burst"
 SIMBOLOS = ["BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"]  # config.py:148 del bridge
 # ESTRUCTURA R3: el pie del bridge remitia a dos ordenes suyas que el bot no tiene. El bot contesta preguntas libres
 # (AYUDA, servicio.py): el detalle se le pide asi. Es lo unico en que el texto difiere del bridge.
@@ -109,7 +110,7 @@ def ruta(u: Umbrales) -> str:
 
 
 def ruta_liquidaciones(u: Umbrales) -> str:
-    return f"/api/ai/context/liq-burst?symbols={','.join(u.simbolos)}"
+    return f"{RUTA_LIQ}?symbols={','.join(u.simbolos)}"
 
 
 def paquete(carga: dict, u: Umbrales, *, solo_liq: bool = False) -> tuple[str, list[dict]]:

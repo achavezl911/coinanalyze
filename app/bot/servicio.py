@@ -52,6 +52,7 @@ GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", 
             "clave_avisada", "estructura", "seguimiento")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
+RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
 MARGEN_CADA = 600  # s que vale la lectura buena de account/info (el modo de margen, MARGEN R1): cambia a mano, rara vez
 RUTAS = {"escala": "low", "pregunta": "medium", "evalua": "high"}  # de partida (Alejandro, 2026-10-24); se cambia por entorno
@@ -342,6 +343,10 @@ def errores_vigentes(errores: dict, ahora: datetime) -> str:
     return ", ".join(out) or "ninguno"
 
 
+def duracion(s: float) -> str:
+    return f"{int(max(s, 0)) // 60} min {int(max(s, 0)) % 60} s"
+
+
 class Telegram:
     def __init__(self, token: str, chat: str, http: httpx.AsyncClient):
         self.url, self.chat, self.http, self.offset, self.ajenos = f"https://api.telegram.org/bot{token}", str(chat), http, 0, 0
@@ -442,6 +447,7 @@ class Bot:
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()
         self.en_estructura = asyncio.Lock()
+        self.fallo_ligera: dict | None = None  # AV-LIQ R5: el fallo en curso de la lectura de cada 15 s {desde, dicho, n}
         # SEGUIMIENTO R1: con una posicion abierta, su activo en vivo (app/bot/seguimiento.py), BOT_SEGUIMIENTO=apagado|sombra|enviar
         self.seguimiento_c, sg = seg.Config.desde(e)
         self.seguimiento = self.estado["seguimiento"] = seg.nuevo()
@@ -450,12 +456,34 @@ class Bot:
         for a in avisos + av:
             self.anota("CONFIGURACION", a, "configuracion")
 
-    def anota(self, nombre: str, texto: str, op: str | None = None):
+    def anota(self, nombre: str, texto: str, op: str | None = None, *, al_journal: bool = True):
         """Un error con su causa nombrada y la OPERACION que fallo: al journal (CAUSA=...) y a /estado y al parte (el
         ultimo de cada causa y operacion: «BYBIT closed-pnl», «BASE registro llamada», «KEYERROR bucle bybit»)."""
         texto = limpia(texto)[:300]
-        log.warning("CAUSA=%s %s", nombre, texto)
+        if al_journal:
+            log.warning("CAUSA=%s %s", nombre, texto)
         self.estado["errores"][f"{nombre} {op}" if op else nombre] = {"ultima": ahora_iso(), "texto": texto, "resuelto": None, "op": op}
+
+    def anota_api(self, texto: str, op: str):
+        """AV-LIQ R5: la lectura ligera falla cada 15 s si la API cae. Al journal va cuando empieza y cada RECUERDA_FALLO_S;
+        /estado y el parte llevan siempre el ultimo fallo. Las demas lecturas, como estaban."""
+        if op != est.RUTA_LIQ:
+            return self.anota("API_140", texto, op)
+        ahora = time.time()
+        f = self.fallo_ligera = self.fallo_ligera or {"desde": ahora, "dicho": None, "n": 0}
+        f["n"] += 1
+        toca = f["dicho"] is None or ahora - f["dicho"] >= RECUERDA_FALLO_S
+        if toca:
+            if f["dicho"] is not None:
+                texto += f" · sigue fallando: {f['n']} lecturas en {duracion(ahora - f['desde'])}"
+            f["dicho"] = ahora
+        self.anota("API_140", texto, op, al_journal=toca)
+
+    def ligera_bien(self):
+        f, self.fallo_ligera = self.fallo_ligera, None
+        if f:
+            log.info("API_140 %s recuperada: fallo durante %s, %d lecturas", est.RUTA_LIQ, duracion(time.time() - f["desde"]), f["n"])
+        self.bien(est.RUTA_LIQ)
 
     def bien(self, *ops: str):
         """Esas operaciones volvieron a ir bien: SUS errores quedan «resueltos a las HH:MM» (remate 3, punto 14). Por la
@@ -655,11 +683,11 @@ class Bot:
             r = await self.http.get(self.api_base + ruta, headers={"X-Internal-Token": self.e.get("API_INTERNAL_TOKEN", "")}, timeout=60)
         except httpx.HTTPError as e:
             self.estado["api"] = f"no contesta ({type(e).__name__}) a las {ahora_iso()}"
-            self.anota("API_140", f"{op} no contesta: {type(e).__name__}", op)
+            self.anota_api(f"{op} no contesta: {type(e).__name__}", op)
             raise LookupError(f"no evaluable: la API del laboratorio no contesta ({type(e).__name__})") from e
         if r.status_code != 200:
             self.estado["api"] = f"HTTP {r.status_code} en {op} a las {ahora_iso()}"
-            self.anota("API_140", f"HTTP {r.status_code} en {op}" + (" (token interno?)" if r.status_code == 403 else ""), op)
+            self.anota_api(f"HTTP {r.status_code} en {op}" + (" (token interno?)" if r.status_code == 403 else ""), op)
             raise LookupError(f"no evaluable: la API del laboratorio da HTTP {r.status_code} en {op}")
         self.estado["api"] = "ok"
         self.bien(op)
@@ -1674,11 +1702,10 @@ class Bot:
         except LookupError:  # api ya anoto el fallo de red o HTTP
             return
         except (TimeoutError, ValueError) as e:
-            op = ruta.split("?")[0]
-            self.anota("API_140", f"{op}: {type(e).__name__}", op)
-            return
+            return self.anota_api(f"{est.RUTA_LIQ}: {type(e).__name__}", est.RUTA_LIQ)
         if not isinstance(carga, dict) or not isinstance(carga.get("symbols"), list):
-            return
+            return self.anota_api(f"{est.RUTA_LIQ}: respuesta sin symbols", est.RUTA_LIQ)
+        self.ligera_bien()
         await self._avisa_estructura(*est.paquete(carga, u, solo_liq=True), pedido)
 
     @asynccontextmanager
