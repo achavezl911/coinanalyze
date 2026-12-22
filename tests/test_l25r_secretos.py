@@ -30,10 +30,29 @@ def valor(n: int = 32, alfabeto: str = ALFA) -> str:
             return v
 
 
+SIN_LOCALE = {k: v for k, v in os.environ.items() if k not in ("LANG", "LANGUAGE") and not k.startswith("LC_")}
+LOCALES = {"C": {"LC_ALL": "C"}, "C.UTF-8": {"LANG": "C.UTF-8"}}  # el segundo es el del systemd de 143
+
+
 def busca(*rutas, tmp: Path | None = None) -> subprocess.CompletedProcess:
-    env = {**os.environ, **({"TMPDIR": str(tmp)} if tmp else {})}
-    return subprocess.run(["bash", str(BUSCA), *map(str, rutas)], capture_output=True, text=True, timeout=120, env=env,
-                          errors="replace")
+    """En los dos locales, que tienen que decir lo mismo: con uno solo, una clave ante una comilla de cierre se perdia."""
+    rs = {}
+    for k, loc in LOCALES.items():
+        env = {**SIN_LOCALE, **loc, **({"TMPDIR": str(tmp)} if tmp else {})}
+        rs[k] = subprocess.run(["bash", str(BUSCA), *map(str, rutas)], capture_output=True, text=True, timeout=120, env=env,
+                               errors="replace")
+    c, u = rs["C"], rs["C.UTF-8"]
+    solo = sorted(set(c.stdout.splitlines()) ^ set(u.stdout.splitlines()))
+    assert solo == [] and (c.returncode, c.stdout, c.stderr) == (u.returncode, u.stdout, u.stderr), "depende del locale"
+    return u
+
+
+def test_el_locale_de_143_existe_aqui():
+    """Si no existiera, bash seguiria en C y las pruebas de abajo mirarian dos veces lo mismo."""
+    for k, n in (("C", "2"), ("C.UTF-8", "1")):
+        r = subprocess.run(["bash", "-c", 'x=$1; echo "${#x}"', "x", "ñ"], capture_output=True, text=True,
+                           env={**SIN_LOCALE, **LOCALES[k]})
+        assert (r.stdout.strip(), r.stderr) == (n, "")
 
 
 def sin_rastro(texto: str, v: str) -> None:
@@ -127,6 +146,79 @@ def test_no_escribe_temporales(tmp_path):
     sin_rastro(r.stdout + r.stderr, v)
 
 
+# ---- signos de mas de un byte pegados al valor o al nombre ----
+SIGNOS = ("«", "»", "“", "”", "‘", "’", "…", "—", "–", "á", "Ñ", "€", "→", "🔑", "\u00a0", "\u2003", "\u200b", "\ufeff")
+
+
+def con_signos():
+    """(titulo, linea con {v}, {v35} o {id}) de cada forma con cada signo detras, delante, o abrazando valor y nombre."""
+    formas = {t: f("API_KEY", "") for t, f in FORMAS.items()} | {t: f("") for t, f in OTRAS.items()}
+    for (t, p), s in itertools.product(formas.items(), SIGNOS):
+        v = "{v35}" if "{v35}" in p else "{v}"
+        yield f"{t}: linea entre {s!a}", f"{s}{p}{s}"
+        if "url" not in t:
+            yield f"{t}: {s!a} tras el valor", p.replace(v, v + s)
+        if v == "{v}" and "url" not in t and t != "llave del modelo":
+            yield f"{t}: {s!a} ante el valor", p.replace(v, s + v)
+            yield f"{t}: valor entre {s!a}", p.replace(v, s + v + s)
+    for s in SIGNOS:
+        yield f"nombre entre {s!a}", f"{s}TOKEN{s}: {s}{{v}}{s}"
+        yield f"nombre y espacio {s!a}", f"TOKEN{s} ={s} {{v}}"
+        yield f"cabecera {s!a}", f"{AUT}:{s}Bearer{s}{{v}}{s}"
+        yield f"dentro de la contrasena de una URL {s!a}", f"://uno:{{v}}{s}{{v}}@maquina"
+
+
+def test_cada_forma_con_un_signo_de_varios_bytes_al_lado(tmp_path):
+    f, espera, valores = tmp_path / "x.md", {}, []
+    with f.open("w") as h:
+        for i, (titulo, p) in enumerate(con_signos()):
+            v, v35 = valor(), valor(35, ALFA + "_-")
+            h.write(p.replace("{v35}", v35).replace("{v}", v).replace("{id}", "9" * 9) + "\nlimpia\n")
+            espera[f"   {f}:{2 * i + 1}"] = titulo
+            valores.append(v35 if "{v35}" in p else v)
+    r = busca(f)
+    dichas = set(r.stdout.splitlines())
+    assert [t for k, t in espera.items() if k not in dichas] == [] and dichas - espera.keys() == set()
+    assert len(espera) > 800
+    for v in valores:
+        sin_rastro(r.stdout + r.stderr, v)
+
+
+@pytest.mark.parametrize("linea", ["API_KEY={v}\xbb", "\xabAPI_KEY={v}\xbb", "API_KEY=\xab{v}\xbb", "token={v}\xbb",
+                                   AUT + ": Bearer {v}\xbb", "ma\xf1ana {p}", "\xab{p}\xbb", "a\xf1o {pem}",
+                                   "password cla\xf1ve1", "://uno:{n}@m"])
+def test_en_latin_1(tmp_path, linea):
+    """Un byte que no es UTF-8 no casa con nada en C.UTF-8, y grep -I ni siquiera ensena esa linea."""
+    v = valor()
+    f = tmp_path / "x"
+    f.write_bytes(("uno\n" + linea.format(v=v, n="cla\xf1ve1", p="gh" + "p_" + v, pem="-----BEGIN PRIVATE" + " KEY-----")).encode("latin-1"))
+    r = busca(f)
+    assert (r.returncode, r.stdout) == (1, f"   {f}:2\n")
+    sin_rastro(r.stdout + r.stderr, v)
+
+
+def test_bordes_con_signos_de_varios_bytes(tmp_path):
+    """El signo no cuenta para el largo, y los limites de netrc y de la URL son de caracteres: en C no pasan a bytes."""
+    for p in ("API_KEY=«{v}»", "TOKEN: “{v}”", AUT + ": Bearer {v}…"):
+        assert not una(tmp_path, p.replace("{v}", valor(11)))
+        assert una(tmp_path, p.replace("{v}", valor(12)))
+        assert not una(tmp_path, p.replace("{v}", "Q" * 12))
+    for largo, sale in ((34, False), (35, True), (36, False)):
+        assert una(tmp_path, "«" + "9" * 9 + ":" + valor(largo) + "»") is sale
+    for cinco in ("según", "ñññññ", "€€€€€", "🔑🔑🔑🔑🔑"):
+        assert not una(tmp_path, f"password {cinco}") and una(tmp_path, f"password {cinco}s")
+        assert not una(tmp_path, f"password {cinco} el entorno")
+    for cinco in ("se1ñ2", "ñññA1"):
+        assert not una(tmp_path, f"://uno:{cinco}@m") and una(tmp_path, f"://uno:{cinco}3@m")
+    for s in ("\u1680", "\u2000", "\u2006", "\u2008", "\u200a", "\u2028", "\u205f", "\u3000"):  # en UTF-8 ya eran espacios
+        for p in ("token{s}={s}{q}", "{s}password{s}{q}", "machine h password{s}{q}"):
+            assert una(tmp_path, p.format(s=s, q="q" * 12))
+        assert not una(tmp_path, f"token:{s}" + "q" * 11) and not una(tmp_path, f"password{s}cinco")
+        assert not una(tmp_path, "token=" + "q" * 12 + f" X={s}$Y")  # el filtro de referencias, por linea, como siempre
+    v = valor(12)
+    assert una(tmp_path, f"API_KEY={v}ñ") and not una(tmp_path, f"API_KEY={v[:11]}ñ{v[:11]}")  # declarado en la cabecera
+
+
 # ---- las gemelas inofensivas ----
 def gemelas() -> list[str]:
     sha = hashlib.sha256(b"x").hexdigest()
@@ -155,6 +247,10 @@ def gemelas() -> list[str]:
            "TOKEN=prefijo-largo-2-${N}", "TOKEN=prefijo-largo-2-$N", 'f"TOKEN=prefijo_largo_2_{n}"', "TOKEN = tabla_de_v2[0]",
            "TOKEN_FILE=/run/coinalyze1/token", "API_KEY_FILE=~/.claves/bybit1", 'API_KEY = os.environ["API_KEY_2"]',
            "la prosa habla de PASSWORD, API_KEY y Authorization: Bearer sin dar ninguno"]
+    ls += ["«API_KEY=$CLAVE1234567890»", "API_KEY=«${CLAVE1234567890}»", "TOKEN: «$(cmd --con argumento1234)»", "API_KEY=…",
+           "«TOKEN»: «identificador»", "API_KEY=Ab3…", "TOKEN — identificador1234", "TOKEN: — sin valor", "API_KEY=«<la-tuya-de-32-letras>»",
+           "Authorization: «Bearer $TOKEN1234567890»", "TOKEN: «replace_with_long_token»", "TOKEN_FILE=«/run/coinalyze1/token»",
+           "«postgresql://uno:$CLAVE@maquina/base»", "TOKEN: «tabla_de_v2[0]»", "sesión: «Identificador1234567»"]
     return ls
 
 
@@ -226,7 +322,7 @@ def test_clave_privada_en_una_linea_ya_se_veia(tmp_path):
     assert una(tmp_path, '"private_key": "-----BEGIN PRIVATE' + f" KEY-----\\n{v}\\n-----END PRIVATE" + ' KEY-----\\n"')
 
 
-@pytest.mark.parametrize("nombre", ["API_KEY={v}.txt", '"TOKEN": "{v}"', "{id}:{v35}", "sk-ant-{v}"])
+@pytest.mark.parametrize("nombre", ["API_KEY={v}.txt", "«API_KEY={v}»", "TOKEN=“{v}”…", '"TOKEN": "{v}"', "{id}:{v35}", "sk-ant-{v}"])
 def test_en_el_nombre_del_fichero(tmp_path, nombre):
     v, v35 = valor(), valor(35)
     n = nombre.replace("{v35}", v35).replace("{v}", v).replace("{id}", "9" * 9)
