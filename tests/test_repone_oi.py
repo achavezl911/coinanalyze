@@ -178,6 +178,20 @@ def test_sin_medio_dia_de_vecinos_a_cada_lado_no_se_juzga(corre, tmp_path) -> No
         assert corre(csvs=csvs)[0] == rc
 
 
+def test_media_hora_de_una_sola_bolsa(corre, tmp_path) -> None:
+    """L77 · el hueco del 2026-10-27: seis barras, de 00:05 a 00:30, y solo de Binance. Cada una lleva el precio de su foto final,
+    que esta en el mismo fichero que los contratos: no hace falta ninguna vela."""
+    desde, hasta = (datetime(2026, 11, 17, 0, minuto, tzinfo=UTC) for minuto in (5, 35))
+    csvs = {"open_interest": vecinos(tmp_path / "v.csv", "open_interest", desde=desde - r.VECINDAD, hasta=hasta + r.VECINDAD,
+                                     falta=lambda ts: desde <= ts < hasta)}
+    rc, dicho, barras = corre(csvs=csvs, tramo=["--desde", "2026-11-17T00:05Z", "--hasta", "2026-11-17T00:35Z"])
+    assert rc == 0, dicho
+    assert [(b.tabla, b.symbol, b.ts) for b in barras] == [("open_interest", s, desde + i * CINCO) for s in (BTC, ETH, SOL) for i in range(6)]
+    for b in barras:
+        assert b.valores[0] == pytest.approx(contratos(b.ts, b.tabla) * precio(b.ts + CINCO), rel=1e-12)
+        assert b.valores[3] == pytest.approx(contratos(b.ts + CINCO, b.tabla) * precio(b.ts + CINCO), rel=1e-12)
+
+
 def test_lo_que_ya_esta_en_el_tramo_no_sale(corre, tmp_path) -> None:
     una = DESDE + 7 * CINCO
     csvs = {"open_interest": vecinos(tmp_path / "v.csv", "open_interest", falta=lambda ts: DESDE <= ts < HASTA and ts != una)}
