@@ -51594,21 +51594,21 @@
             "tests/js/panel_sobre.test.js:96",
             "tests/test_bot.py:342",
             "tests/test_bot_estructura.py:137",
-            "tests/test_compara_rutas.py:62",
-            "tests/test_compara_rutas.py:339",
-            "tests/test_compara_rutas.py:430",
-            "tests/test_compara_rutas.py:433",
-            "tests/test_compara_rutas.py:439",
-            "tests/test_compara_rutas.py:449",
-            "tests/test_compara_rutas.py:451",
+            "tests/test_compara_rutas.py:63",
+            "tests/test_compara_rutas.py:372",
+            "tests/test_compara_rutas.py:486",
+            "tests/test_compara_rutas.py:489",
+            "tests/test_compara_rutas.py:495",
+            "tests/test_compara_rutas.py:505",
+            "tests/test_compara_rutas.py:507",
             "tests/test_contrato_rutas.py:98",
             "tests/test_rutas_mercado.py:52"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:7",
-            "tests/test_compara_rutas.py:178",
-            "tests/test_compara_rutas.py:337",
-            "tests/test_compara_rutas.py:425",
+            "tests/test_compara_rutas.py:179",
+            "tests/test_compara_rutas.py:370",
+            "tests/test_compara_rutas.py:481",
             "tests/test_contrato_rutas.py:25",
             "tests/test_contrato_rutas.py:28",
             "tests/test_l35_diario_mascara.py:307",
@@ -52607,16 +52607,16 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:134",
-            "tests/test_compara_rutas.py:165",
-            "tests/test_compara_rutas.py:390",
-            "tests/test_compara_rutas.py:392",
+            "tests/test_compara_rutas.py:56",
+            "tests/test_compara_rutas.py:135",
+            "tests/test_compara_rutas.py:166",
+            "tests/test_compara_rutas.py:446",
+            "tests/test_compara_rutas.py:448",
             "tests/test_rutas_contexto.py:122"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:380",
-            "tests/test_l35_volcado_parada.py:23",
+            "tests/test_compara_rutas.py:436",
+            "tests/test_l35_volcado_parada.py:25",
             "tests/test_l35p_parada.py:31",
             "tests/test_rutas_contexto.py:98",
             "tests/test_slc_umbral.py:104"
@@ -52794,15 +52794,16 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:136",
-            "tests/test_compara_rutas.py:163",
+            "tests/test_compara_rutas.py:56",
+            "tests/test_compara_rutas.py:137",
+            "tests/test_compara_rutas.py:164",
             "tests/test_contrato_rutas.py:74",
             "tests/test_contrato_rutas.py:75",
             "tests/test_rutas_contexto.py:74"
           ],
           "menciones": [
             "tests/js/heatmap_celda.test.js:25",
+            "tests/test_compara_rutas.py:309",
             "tests/test_contrato_rutas.py:22"
           ]
         }
@@ -52810,7 +52811,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 12,
-        "n_menciones": 7,
+        "n_menciones": 8,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -53923,9 +53924,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:123",
-            "tests/test_compara_rutas.py:163",
+            "tests/test_compara_rutas.py:55",
+            "tests/test_compara_rutas.py:124",
+            "tests/test_compara_rutas.py:164",
             "tests/test_dashboard_presentation.py:87",
             "tests/test_duenos_tabla_2_r1.py:54"
           ],
@@ -54399,7 +54400,7 @@
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
             "tests/test_duenos_tabla_2_r1.py:51",
-            "tests/test_l8_estado_dashboard.py:128",
+            "tests/test_l8_estado_dashboard.py:131",
             "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:304",
             "tests/test_v121_hardening.py:35",
@@ -54908,7 +54909,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:58",
+            "tests/test_compara_rutas.py:59",
             "tests/test_derivados_vivo.py:319",
             "tests/test_derivados_vivo.py:327",
             "tests/test_derivados_vivo.py:332",
@@ -55720,17 +55721,17 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:139",
-            "tests/test_compara_rutas.py:157",
-            "tests/test_compara_rutas.py:167",
-            "tests/test_compara_rutas.py:175",
+            "tests/test_compara_rutas.py:56",
+            "tests/test_compara_rutas.py:140",
+            "tests/test_compara_rutas.py:158",
+            "tests/test_compara_rutas.py:168",
+            "tests/test_compara_rutas.py:176",
             "tests/test_entradas_ruta.py:78",
             "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:18",
-            "tests/test_compara_rutas.py:664",
+            "tests/test_compara_rutas.py:720",
             "tests/test_entradas_resultados_postgres.py:248",
             "tests/test_entradas_ruta.py:1",
             "tests/test_entradas_vista.py:10",
@@ -56170,12 +56171,12 @@
         "tests": {
           "llamadas": [
             "tests/js/mesa_f12a.test.js:174",
-            "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:127",
-            "tests/test_compara_rutas.py:155",
-            "tests/test_compara_rutas.py:165",
+            "tests/test_compara_rutas.py:56",
+            "tests/test_compara_rutas.py:128",
+            "tests/test_compara_rutas.py:156",
             "tests/test_compara_rutas.py:166",
-            "tests/test_compara_rutas.py:172",
+            "tests/test_compara_rutas.py:167",
+            "tests/test_compara_rutas.py:173",
             "tests/test_dashboard_layout.py:134",
             "tests/test_deploy_wrapper.py:310"
           ],
@@ -57562,10 +57563,10 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:56",
-            "tests/test_compara_rutas.py:142",
-            "tests/test_compara_rutas.py:157",
-            "tests/test_compara_rutas.py:595"
+            "tests/test_compara_rutas.py:57",
+            "tests/test_compara_rutas.py:143",
+            "tests/test_compara_rutas.py:158",
+            "tests/test_compara_rutas.py:651"
           ],
           "menciones": [
             "tests/test_l39_breakout_por_tiempo.py:1",
@@ -57862,11 +57863,11 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:756",
+            "tests/test_compara_rutas.py:812",
             "tests/test_k20_barrido.py:60",
             "tests/test_l19_libro_cada.py:73",
             "tests/test_l19_libro_cada.py:79",
-            "tests/test_libro.py:673"
+            "tests/test_libro.py:679"
           ],
           "menciones": [
             "tests/test_l19_libro_cada.py:1",
@@ -58158,10 +58159,10 @@
         "tests": {
           "llamadas": [
             "tests/js/terminal_vistas.test.js:19",
-            "tests/test_compara_rutas.py:756",
+            "tests/test_compara_rutas.py:812",
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
-            "tests/test_libro_mapa.py:22",
+            "tests/test_libro_mapa.py:29",
             "tests/test_rutas_mercado.py:131",
             "tests/test_rutas_mercado.py:304"
           ],
@@ -58316,7 +58317,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:745"
+            "tests/test_compara_rutas.py:801"
           ],
           "menciones": []
         }
@@ -58450,8 +58451,8 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:132",
             "tests/js/terminal_escalera.test.js:248",
-            "tests/test_compara_rutas.py:745",
-            "tests/test_libro.py:673",
+            "tests/test_compara_rutas.py:801",
+            "tests/test_libro.py:679",
             "tests/test_t19_convenio_simbolo.py:88"
           ],
           "menciones": [
@@ -58990,9 +58991,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:125",
-            "tests/test_compara_rutas.py:163"
+            "tests/test_compara_rutas.py:55",
+            "tests/test_compara_rutas.py:126",
+            "tests/test_compara_rutas.py:164"
           ],
           "menciones": []
         }
@@ -59992,8 +59993,8 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:61",
-            "tests/test_compara_rutas.py:63",
+            "tests/test_compara_rutas.py:62",
+            "tests/test_compara_rutas.py:64",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
@@ -60001,7 +60002,7 @@
             "tests/test_rutas_mercado.py:304"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:337",
+            "tests/test_compara_rutas.py:370",
             "tests/test_contrato_rutas.py:25",
             "tests/test_huecos_r1_apagon_postgres.py:38",
             "tests/test_huecos_r1_apagon_postgres.py:152",
@@ -60012,7 +60013,7 @@
             "tests/test_ohlcv_sin_precio.py:1",
             "tests/test_p1_timeframes_and_spot.py:55",
             "tests/test_recupera_r1_postgres.py:5",
-            "tests/test_recupera_r1_postgres.py:136",
+            "tests/test_recupera_r1_postgres.py:142",
             "tests/test_setups_r4.py:44"
           ]
         }
@@ -60834,12 +60835,12 @@
           "llamadas": [
             "tests/js/l76a_rechazos.test.js:100",
             "tests/js/libro_hueco_vivo.test.js:89",
-            "tests/test_compara_rutas.py:61",
-            "tests/test_compara_rutas.py:64",
-            "tests/test_compara_rutas.py:304",
-            "tests/test_compara_rutas.py:352",
-            "tests/test_compara_rutas.py:358",
-            "tests/test_compara_rutas.py:359",
+            "tests/test_compara_rutas.py:62",
+            "tests/test_compara_rutas.py:65",
+            "tests/test_compara_rutas.py:337",
+            "tests/test_compara_rutas.py:385",
+            "tests/test_compara_rutas.py:391",
+            "tests/test_compara_rutas.py:392",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_l76a_nginx_k123.py:90",
             "tests/test_rutas_mercado.py:125",
@@ -61963,7 +61964,7 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:134",
             "tests/js/terminal_escalera.test.js:248",
-            "tests/test_compara_rutas.py:61"
+            "tests/test_compara_rutas.py:62"
           ],
           "menciones": []
         }
@@ -62109,7 +62110,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:746",
+            "tests/test_compara_rutas.py:802",
             "tests/test_posicion.py:246"
           ],
           "menciones": []
@@ -62222,7 +62223,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:58",
+            "tests/test_compara_rutas.py:59",
             "tests/test_rutas_mercado.py:129"
           ],
           "menciones": []
@@ -62490,8 +62491,8 @@
         "tests": {
           "llamadas": [
             "tests/js/l76a_rechazos.test.js:159",
-            "tests/test_compara_rutas.py:58",
-            "tests/test_compara_rutas.py:61"
+            "tests/test_compara_rutas.py:59",
+            "tests/test_compara_rutas.py:62"
           ],
           "menciones": []
         }
@@ -62646,7 +62647,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:58"
+            "tests/test_compara_rutas.py:59"
           ],
           "menciones": []
         }
@@ -62988,7 +62989,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:58",
+            "tests/test_compara_rutas.py:59",
             "tests/test_posicion.py:27",
             "tests/test_rutas_mercado.py:54"
           ],
@@ -65735,9 +65736,9 @@
         "tests": {
           "llamadas": [
             "tests/js/mesa_f12a.test.js:117",
-            "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:117",
-            "tests/test_compara_rutas.py:162"
+            "tests/test_compara_rutas.py:55",
+            "tests/test_compara_rutas.py:118",
+            "tests/test_compara_rutas.py:163"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:160"
@@ -66290,10 +66291,10 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:107",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:161"
+            "tests/test_compara_rutas.py:54",
+            "tests/test_compara_rutas.py:108",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:162"
           ],
           "menciones": [
             "tests/test_signals_execution.py:1"
@@ -66501,9 +66502,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:101",
-            "tests/test_compara_rutas.py:153",
+            "tests/test_compara_rutas.py:54",
+            "tests/test_compara_rutas.py:102",
+            "tests/test_compara_rutas.py:154",
             "tests/test_rutas_senales.py:236"
           ],
           "menciones": [
@@ -66694,10 +66695,10 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:104",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:160"
+            "tests/test_compara_rutas.py:54",
+            "tests/test_compara_rutas.py:105",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:161"
           ],
           "menciones": [
             "tests/test_dashboard_layout.py:241",
@@ -66901,10 +66902,10 @@
         "tests": {
           "llamadas": [
             "tests/js/mesa_f12a.test.js:137",
-            "tests/test_compara_rutas.py:53",
-            "tests/test_compara_rutas.py:110",
-            "tests/test_compara_rutas.py:153",
-            "tests/test_compara_rutas.py:161"
+            "tests/test_compara_rutas.py:54",
+            "tests/test_compara_rutas.py:111",
+            "tests/test_compara_rutas.py:154",
+            "tests/test_compara_rutas.py:162"
           ],
           "menciones": [
             "tests/test_signals_replay.py:1"
@@ -67107,11 +67108,11 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:113",
-            "tests/test_compara_rutas.py:154",
-            "tests/test_compara_rutas.py:160",
-            "tests/test_compara_rutas.py:162"
+            "tests/test_compara_rutas.py:55",
+            "tests/test_compara_rutas.py:114",
+            "tests/test_compara_rutas.py:155",
+            "tests/test_compara_rutas.py:161",
+            "tests/test_compara_rutas.py:163"
           ],
           "menciones": [
             "tests/test_signals_visibility.py:1"
@@ -67944,9 +67945,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:55",
-            "tests/test_compara_rutas.py:130",
-            "tests/test_compara_rutas.py:155"
+            "tests/test_compara_rutas.py:56",
+            "tests/test_compara_rutas.py:131",
+            "tests/test_compara_rutas.py:156"
           ],
           "menciones": []
         }
@@ -68070,7 +68071,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:412",
+            "tests/test_compara_rutas.py:468",
             "tests/test_deploy_health_gate.py:174",
             "tests/test_deploy_wrapper.py:310",
             "tests/test_l35p_parada.py:104",
@@ -68398,10 +68399,10 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_compara_rutas.py:54",
-            "tests/test_compara_rutas.py:120",
-            "tests/test_compara_rutas.py:164",
-            "tests/test_compara_rutas.py:176",
+            "tests/test_compara_rutas.py:55",
+            "tests/test_compara_rutas.py:121",
+            "tests/test_compara_rutas.py:165",
+            "tests/test_compara_rutas.py:177",
             "tests/test_rutas_estructura.py:117"
           ],
           "menciones": [
@@ -69743,7 +69744,7 @@
           "llamadas": [
             "tests/js/liq_precio.test.js:99",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_libro.py:673",
+            "tests/test_libro.py:679",
             "tests/test_ruta_a_ruta_paginas.py:15",
             "tests/test_rutas_mercado.py:55",
             "tests/test_rutas_operacion.py:37",
@@ -69989,7 +69990,7 @@
             "tests/test_rutas_senales.py:54"
           ],
           "menciones": [
-            "tests/test_compara_rutas.py:316",
+            "tests/test_compara_rutas.py:349",
             "tests/test_contrato_rutas.py:94",
             "tests/test_metrics_endpoint.py:3",
             "tests/test_metrics_endpoint.py:4",

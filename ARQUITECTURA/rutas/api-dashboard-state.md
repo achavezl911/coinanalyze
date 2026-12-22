@@ -351,7 +351,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:228`, `harness/checks/K43-foto-unica.sh:229`, `harness/checks/K43-foto-unica.sh:230` _(+20)_ | `harness/checks/K43-foto-unica.sh:236`, `harness/checks/K44-control.bash:254`, `harness/checks/K44-control.bash:628`, `harness/checks/K44-control.bash:720` _(+7)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:342` | `static/js/07-decision-y-ciclos.js:113`, `static/js/07-decision-y-ciclos.js:120`, `static/js/07-decision-y-ciclos.js:334` |
-| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_duenos_tabla_2_r1.py:51`, `tests/test_l8_estado_dashboard.py:128`, `tests/test_metrics_endpoint.py:260` _(+3)_ | `tests/js/tasa_base_lectura.test.js:19`, `tests/test_duenos_tabla_2_r1.py:47`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1` _(+1)_ |
+| **tests** | `tests/test_deploy_wrapper.py:310`, `tests/test_duenos_tabla_2_r1.py:51`, `tests/test_l8_estado_dashboard.py:131`, `tests/test_metrics_endpoint.py:260` _(+3)_ | `tests/js/tasa_base_lectura.test.js:19`, `tests/test_duenos_tabla_2_r1.py:47`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
 
