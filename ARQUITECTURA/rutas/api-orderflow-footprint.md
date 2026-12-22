@@ -82,7 +82,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:889`, `harness/checks/K108-orderflow.py:891`, `harness/checks/K108-orderflow.py:927`, `harness/checks/K108-orderflow.py:929` _(+6)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
-| **herramientas** | `tools/compara_rutas.py:90` | — |
+| **herramientas** | `tools/compara_rutas.py:92` | — |
 | **tests** | `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:64`, `tests/test_compara_rutas.py:304` _(+6)_ | — |
 
 **No la llama el panel**, pero si 21 linea(s) de codigo fuera de el.
@@ -121,9 +121,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.ventana_por_defecto` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.orderflow.orderflow_footprint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |

@@ -8,27 +8,27 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_corre`](#-corre) | 803 | 0 | **0** | 20 ↑ | **0** |
-| [`_hasta`](#-hasta) | 654 | 0 | **0** | 20 ↑ | **0** |
-| [`_ts`](#-ts) | 605 | 0 | **0** | 20 ↑ | **0** |
-| [`cortador`](#cortador) | 667 | 0 | **0** | 20 ↑ | **0** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 627 | 0 | **19** | 20 ↑ | **19** |
-| [`escribe`](#escribe) | 609 | 0 | **20** | 20 | **20** |
-| [`escritor`](#escritor) | 672 | 0 | **0** | 20 ↑ | **0** |
-| [`estado`](#estado) | 703 | 0 | **0** | 20 ↑ | **0** |
-| [`estado_trimestrales`](#estado-trimestrales) | 714 | 0 | **0** | 20 ↑ | **0** |
-| [`guarda_trimestrales`](#guarda-trimestrales) | 645 | 0 | **0** | 20 ↑ | **0** |
-| [`latido`](#latido) | 759 | 0 | **0** | 20 ↑ | **0** |
-| [`poda`](#poda) | 772 | 0 | **0** | 20 ↑ | **0** |
-| [`relevo`](#relevo) | 688 | 0 | **0** | 20 ↑ | **0** |
-| [`sondeo`](#sondeo) | 661 | 0 | **0** | 20 ↑ | **0** |
-| [`trimestrales`](#trimestrales) | 736 | 0 | **0** | 20 ↑ | **0** |
+| [`_corre`](#-corre) | 803 | 0 | **0** | 21 ↑ | **0** |
+| [`_hasta`](#-hasta) | 654 | 0 | **0** | 21 ↑ | **0** |
+| [`_ts`](#-ts) | 605 | 0 | **0** | 21 ↑ | **0** |
+| [`cortador`](#cortador) | 667 | 0 | **0** | 21 ↑ | **0** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 627 | 0 | **19** | 21 ↑ | **19** |
+| [`escribe`](#escribe) | 609 | 0 | **21** | 21 | **21** |
+| [`escritor`](#escritor) | 672 | 0 | **0** | 21 ↑ | **0** |
+| [`estado`](#estado) | 703 | 0 | **0** | 21 ↑ | **0** |
+| [`estado_trimestrales`](#estado-trimestrales) | 714 | 0 | **0** | 21 ↑ | **0** |
+| [`guarda_trimestrales`](#guarda-trimestrales) | 645 | 0 | **0** | 21 ↑ | **0** |
+| [`latido`](#latido) | 759 | 0 | **0** | 21 ↑ | **0** |
+| [`poda`](#poda) | 772 | 0 | **0** | 21 ↑ | **0** |
+| [`relevo`](#relevo) | 688 | 0 | **0** | 21 ↑ | **0** |
+| [`sondeo`](#sondeo) | 661 | 0 | **0** | 21 ↑ | **0** |
+| [`trimestrales`](#trimestrales) | 736 | 0 | **0** | 21 ↑ | **0** |
 
 ## _corre
 
 `app/derivados.py:803` · clave completa `app.derivados._corre`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -41,9 +41,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -57,6 +57,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -76,11 +77,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -106,7 +108,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:654` · clave completa `app.derivados._hasta`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -119,9 +121,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -135,6 +137,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -154,11 +157,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -184,7 +188,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:605` · clave completa `app.derivados._ts`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -197,9 +201,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -213,6 +217,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -232,11 +237,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -262,7 +268,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:667` · clave completa `app.derivados.cortador`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -275,9 +281,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -291,6 +297,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -310,11 +317,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -340,7 +348,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:627` · clave completa `app.derivados.declara_parada_anterior`
 
-**Radio exacto: 19 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 19 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -374,9 +382,9 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 19). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 19). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -390,6 +398,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -409,11 +418,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -439,7 +449,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:609` · clave completa `app.derivados.escribe`
 
-**Radio exacto: 20 rutas** de 105 · **cota superior: 20** (igual al exacto)
+**Radio exacto: 21 rutas** de 106 · **cota superior: 21** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -447,7 +457,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 20 rutas · **exacto**
+### Por tabla · k=0 — 21 rutas · **exacto**
 
 Escribe **ella misma**: `data_gap`, `derivados_vivo`
 
@@ -455,6 +465,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -474,7 +485,7 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -486,6 +497,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -505,11 +517,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -535,7 +548,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:672` · clave completa `app.derivados.escritor`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -548,9 +561,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -564,6 +577,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -583,11 +597,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -613,7 +628,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:703` · clave completa `app.derivados.estado`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -626,9 +641,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -642,6 +657,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -661,11 +677,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -691,7 +708,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:714` · clave completa `app.derivados.estado_trimestrales`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -704,9 +721,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -720,6 +737,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -739,11 +757,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -769,7 +788,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:645` · clave completa `app.derivados.guarda_trimestrales`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -782,9 +801,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -798,6 +817,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -817,11 +837,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -847,7 +868,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:759` · clave completa `app.derivados.latido`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -860,9 +881,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -876,6 +897,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -895,11 +917,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -925,7 +948,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:772` · clave completa `app.derivados.poda`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -938,9 +961,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -954,6 +977,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -973,11 +997,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1003,7 +1028,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:688` · clave completa `app.derivados.relevo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1016,9 +1041,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1032,6 +1057,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1051,11 +1077,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1081,7 +1108,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:661` · clave completa `app.derivados.sondeo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1094,9 +1121,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1110,6 +1137,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1129,11 +1157,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1159,7 +1188,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/derivados.py:736` · clave completa `app.derivados.trimestrales`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1172,9 +1201,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1188,6 +1217,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -1207,11 +1237,12 @@ Y esas tablas las leen:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/calculadora`](../rutas/api-calculadora.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)

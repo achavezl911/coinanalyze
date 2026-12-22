@@ -86,7 +86,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K114-control.bash:125` | `harness/checks/K110-el-libro.sh:18`, `harness/checks/K111-banco.py:14`, `harness/checks/K111-banco.py:30`, `harness/checks/K111-banco.py:208` _(+4)_ |
-| **herramientas** | `tools/compara_rutas.py:101`, `tools/compara_rutas.py:112` | — |
+| **herramientas** | `tools/compara_rutas.py:103`, `tools/compara_rutas.py:114` | — |
 | **tests** | `tests/test_compara_rutas.py:756`, `tests/test_k20_barrido.py:60`, `tests/test_l19_libro_cada.py:73`, `tests/test_l19_libro_cada.py:79` _(+1)_ | `tests/test_l19_libro_cada.py:1`, `tests/test_t19_convenio_simbolo.py:8` |
 
 **No la llama el panel**, pero si 8 linea(s) de codigo fuera de el.
@@ -125,9 +125,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.ventana_por_defecto` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.libro_lectura.venues_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-libro_lectura.md) |

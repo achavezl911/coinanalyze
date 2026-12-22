@@ -22,7 +22,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
 | [`data_gap`](#data-gap) | 21 | 19 | 0 |
-| [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
+| [`derivados_vivo`](#derivados-vivo) | 1 | 2 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
@@ -352,8 +352,9 @@ La escriben:
 
 - `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
 
-**Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `derivados_vivo`, estas 2 rutas lo notan:**
 
+- [`/api/calculadora`](rutas/api-calculadora.md)
 - [`/api/derivados/vivo`](rutas/api-derivados-vivo.md)
 
 ### entrada_latido

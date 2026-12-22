@@ -72,7 +72,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K108-orderflow.py:896`, `harness/checks/K108-orderflow.py:898`, `harness/checks/K109-banco.py:84`, `harness/checks/K112-banco.py:156` | `harness/checks/K111-banco.py:271` |
-| **herramientas** | `tools/compara_rutas.py:91` | — |
+| **herramientas** | `tools/compara_rutas.py:93` | — |
 | **tests** | `tests/js/libro_perfil_borde.test.js:36`, `tests/js/libro_perfil_borde.test.js:45`, `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:134` _(+2)_ | — |
 
 **No la llama el panel**, pero si 11 linea(s) de codigo fuera de el.
@@ -111,9 +111,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.rutas.comun._orderflow` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.ventana_por_defecto` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.orderflow.orderflow_perfil` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-orderflow.md) |

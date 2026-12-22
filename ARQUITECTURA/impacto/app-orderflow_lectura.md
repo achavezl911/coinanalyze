@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/orderflow_lectura.py:1054` · clave completa `app.orderflow_lectura._barrido_liquidaciones`
 
-**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 106 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -45,7 +45,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:75` · clave completa `app.orderflow_lectura.activo_de`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -69,7 +69,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:100` · clave completa `app.orderflow_lectura.pasos`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -92,7 +92,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/orderflow_lectura.py:53` · clave completa `app.orderflow_lectura.texto`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

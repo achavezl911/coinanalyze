@@ -88,7 +88,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K20-cincoxx.sh:65`, `harness/checks/K20-rellena.py:99` |
-| **herramientas** | `tools/compara_rutas.py:113`, `tools/dato_sintetico.py:91` | — |
+| **herramientas** | `tools/compara_rutas.py:115`, `tools/dato_sintetico.py:91` | — |
 | **tests** | `tests/test_compara_rutas.py:58`, `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` _(+1)_ | `tests/test_k20_barrido.py:8` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
@@ -127,7 +127,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
+| `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.derivados_lectura._texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.derivados_vivo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |
 | `app.derivados_lectura.venue` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-derivados_lectura.md) |

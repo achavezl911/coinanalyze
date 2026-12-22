@@ -1050,6 +1050,61 @@
       "linea": 49,
       "sitio": "`app/breakout.py:49`"
     },
+    "app.calculadora._aviso_liquidacion": {
+      "fichero": "app/calculadora.py",
+      "linea": 275,
+      "sitio": "`app/calculadora.py:275`"
+    },
+    "app.calculadora._es": {
+      "fichero": "app/calculadora.py",
+      "linea": 120,
+      "sitio": "`app/calculadora.py:120`"
+    },
+    "app.calculadora._funding": {
+      "fichero": "app/calculadora.py",
+      "linea": 310,
+      "sitio": "`app/calculadora.py:310`"
+    },
+    "app.calculadora._sigmas": {
+      "fichero": "app/calculadora.py",
+      "linea": 302,
+      "sitio": "`app/calculadora.py:302`"
+    },
+    "app.calculadora.a_json": {
+      "fichero": "app/calculadora.py",
+      "linea": 422,
+      "sitio": "`app/calculadora.py:422`"
+    },
+    "app.calculadora.calcula": {
+      "fichero": "app/calculadora.py",
+      "linea": 329,
+      "sitio": "`app/calculadora.py:329`"
+    },
+    "app.calculadora.intervalo_medido": {
+      "fichero": "app/calculadora.py",
+      "linea": 169,
+      "sitio": "`app/calculadora.py:169`"
+    },
+    "app.calculadora.lado_pedido": {
+      "fichero": "app/calculadora.py",
+      "linea": 145,
+      "sitio": "`app/calculadora.py:145`"
+    },
+    "app.calculadora.numero": {
+      "fichero": "app/calculadora.py",
+      "linea": 128,
+      "sitio": "`app/calculadora.py:128`"
+    },
+    "app.calculadora.origenes": {
+      "fichero": "app/calculadora.py",
+      "linea": 401,
+      "sitio": "`app/calculadora.py:401`"
+    },
+    "app.calculadora.pagos_dentro": {
+      "fichero": "app/calculadora.py",
+      "linea": 158,
+      "sitio": "`app/calculadora.py:158`"
+    },
     "app.carry._iso": {
       "fichero": "app/carry.py",
       "linea": 68,
@@ -1974,6 +2029,16 @@
       "fichero": "app/rango.py",
       "linea": 331,
       "sitio": "`app/rango.py:331`"
+    },
+    "app.rutas.calculadora.calculadora": {
+      "fichero": "app/rutas/calculadora.py",
+      "linea": 61,
+      "sitio": "`app/rutas/calculadora.py:61`"
+    },
+    "app.rutas.calculadora.funding_de": {
+      "fichero": "app/rutas/calculadora.py",
+      "linea": 41,
+      "sitio": "`app/rutas/calculadora.py:41`"
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
@@ -4277,7 +4342,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:66",
+        "sitio": "app/api.py:67",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4326,7 +4391,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:45",
+        "sitio": "app/api.py:46",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4375,7 +4440,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:92",
+        "sitio": "app/api.py:93",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4422,7 +4487,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:108",
+        "sitio": "app/api.py:109",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6228,6 +6293,205 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.calculadora._aviso_liquidacion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:275",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora._es": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora._Cuenta.liquidacion",
+          "app.calculadora._aviso_liquidacion",
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:120",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora._funding": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:310",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora._sigmas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:302",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.a_json": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:422",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.calcula": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:329",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.intervalo_medido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.calculadora.calculadora",
+          "app.rutas.calculadora.funding_de"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:169",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.lado_pedido": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:145",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.numero": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora._sigmas",
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:128",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.origenes": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:401",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.pagos_dentro": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora._funding",
+          "app.calculadora.calcula"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:158",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.carry._iso": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -6376,6 +6640,7 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.derivados_lectura.derivados_vivo",
+          "app.rutas.calculadora.calculadora",
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.libro.libro_cobertura",
@@ -6402,6 +6667,7 @@
           "app.rutas.orderflow.orderflow_vwap"
         ],
         "por_llamada": [
+          "/api/calculadora",
           "/api/derivados/vivo",
           "/api/flujo/neto",
           "/api/libro/cobertura",
@@ -6433,8 +6699,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 24,
-        "total_exacto": 24
+        "total": 25,
+        "total_exacto": 25
       },
       "app.config.get_settings": {
         "cota_mas_ancha_que_k0": true,
@@ -6477,6 +6743,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -6532,6 +6799,7 @@
         "por_tabla_k0": [],
         "sitio": "app/config.py:452",
         "solo_por_tabla": [
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -6647,7 +6915,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 3
       },
       "app.config.realtime_leg_fresh": {
@@ -13419,6 +13687,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13463,6 +13732,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -13498,7 +13768,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 20,
+        "total": 21,
         "total_exacto": 19
       },
       "app.datos.data_gap.marca_irrecuperable": {
@@ -18036,6 +18306,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18080,6 +18351,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18153,7 +18425,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db._ingest_required_max_ages": {
@@ -18397,6 +18669,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18441,6 +18714,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18516,7 +18790,7 @@
         "tablas_k0": [
           "service_ownership"
         ],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.ai_context_required_max_ages": {
@@ -18603,6 +18877,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -18674,6 +18949,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -18919,7 +19195,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -18946,6 +19222,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -18990,6 +19267,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -19070,7 +19348,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.db_identity": {
@@ -19213,6 +19491,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19284,6 +19563,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19529,7 +19809,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -20048,6 +20328,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20107,6 +20388,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20204,7 +20486,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -20729,6 +21011,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20773,6 +21056,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20846,7 +21130,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.read_db_identity": {
@@ -20867,6 +21151,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20911,6 +21196,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -20991,7 +21277,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.required_heartbeat_failures": {
@@ -21066,6 +21352,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21110,6 +21397,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21193,7 +21481,7 @@
           "market_assets",
           "symbols"
         ],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.db.wait_for_stop_or_lock_loss": {
@@ -21216,6 +21504,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21252,6 +21541,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21309,7 +21599,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 32,
+        "total": 33,
         "total_exacto": 0
       },
       "app.delta_profile._floor_log10": {
@@ -21428,6 +21718,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21452,6 +21743,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21484,7 +21776,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados._hasta": {
@@ -21500,6 +21792,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21524,6 +21817,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21556,7 +21850,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados._ts": {
@@ -21572,6 +21866,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21596,6 +21891,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21629,7 +21925,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.cortador": {
@@ -21642,6 +21938,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21666,6 +21963,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21698,7 +21996,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.declara_parada_anterior": {
@@ -21713,6 +22011,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21757,6 +22056,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21792,7 +22092,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 20,
+        "total": 21,
         "total_exacto": 19
       },
       "app.derivados.escribe": {
@@ -21808,6 +22108,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21830,6 +22131,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21853,6 +22155,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21889,8 +22192,8 @@
           "data_gap",
           "derivados_vivo"
         ],
-        "total": 20,
-        "total_exacto": 20
+        "total": 21,
+        "total_exacto": 21
       },
       "app.derivados.escritor": {
         "cota_mas_ancha_que_k0": true,
@@ -21902,6 +22205,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21926,6 +22230,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21958,7 +22263,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.estado": {
@@ -21971,6 +22276,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -21995,6 +22301,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22027,7 +22334,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.estado_trimestrales": {
@@ -22040,6 +22347,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22064,6 +22372,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22096,7 +22405,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.guarda_trimestrales": {
@@ -22110,6 +22419,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22134,6 +22444,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22166,7 +22477,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.latido": {
@@ -22179,6 +22490,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22203,6 +22515,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22235,7 +22548,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.poda": {
@@ -22248,6 +22561,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22272,6 +22586,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22304,7 +22619,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.relevo": {
@@ -22317,6 +22632,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22341,6 +22657,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22373,7 +22690,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.sondeo": {
@@ -22386,6 +22703,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22410,6 +22728,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22442,7 +22761,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados.trimestrales": {
@@ -22455,6 +22774,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22479,6 +22799,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -22511,7 +22832,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 20,
+        "total": 21,
         "total_exacto": 0
       },
       "app.derivados_lectura._texto": {
@@ -28611,6 +28932,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -28653,6 +28975,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -28720,7 +29043,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 38,
+        "total": 39,
         "total_exacto": 0
       },
       "app.ingest._cobertura_de": {
@@ -35728,6 +36051,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -35791,6 +36115,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/calculadora",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -35940,7 +36265,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -35961,6 +36286,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36005,6 +36331,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/calculadora",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36085,7 +36412,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 40,
+        "total": 41,
         "total_exacto": 0
       },
       "app.posicion._fecha": {
@@ -36791,6 +37118,38 @@
         "total": 22,
         "total_exacto": 0
       },
+      "app.rutas.calculadora.calculadora": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/calculadora.py:61",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.calculadora.funding_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/calculadora.py:41",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.rutas.comun._orderflow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -37042,6 +37401,7 @@
       "app.rutas.comun.rechaza_parametros_desconocidos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.calculadora.calculadora",
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.carry_matriz",
           "app.rutas.contexto.flujo_neto_ruta",
@@ -37079,6 +37439,7 @@
           "app.rutas.senales.signals_visibility"
         ],
         "por_llamada": [
+          "/api/calculadora",
           "/api/carry/matriz",
           "/api/entradas",
           "/api/estructura/cerrada",
@@ -37120,8 +37481,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -50881,15 +51242,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 550,
-    "rutas": 105,
+    "funciones_alcanzables": 563,
+    "rutas": 106,
     "rutas_con_campos": 95,
-    "rutas_sin_campos": 10,
-    "sin_clave_temporal": 33,
+    "rutas_sin_campos": 11,
+    "sin_clave_temporal": 34,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
-    "sin_llamada": 13,
-    "solo_mencion": 8,
+    "sin_declarar": 38,
+    "sin_llamada": 14,
+    "solo_mencion": 9,
     "tablas_alcanzadas": 37,
     "tablas_catalogo": 76
   },
@@ -52110,7 +52471,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:143",
+            "harness/checks/K20-cincoxx.sh:146",
             "harness/checks/K31-eslabon5.sh:65"
           ],
           "menciones": []
@@ -52429,7 +52790,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:118"
+            "tools/compara_rutas.py:120"
           ],
           "menciones": []
         },
@@ -52619,6 +52980,214 @@
       "tipo_retorno": "dict[str, Any]"
     },
     {
+      "camino": "/api/calculadora",
+      "campos": {},
+      "campos_pendientes": [
+        "devuelve la variable 'v', cuyo contenido no se resuelve estaticamente",
+        "el valor devuelto es un DictComp, que no se analiza estaticamente",
+        "la respuesta pasa por a_json(), que no se puede seguir",
+        "devuelve la variable 'x', cuyo contenido no se resuelve estaticamente",
+        "la respuesta pasa por float(), que no se puede seguir",
+        "el valor devuelto es un JoinedStr, que no se analiza estaticamente",
+        "la respuesta la construye una llamada(), que no se resuelve en el arbol"
+      ],
+      "cierre": [
+        "app.calculadora._aviso_liquidacion",
+        "app.calculadora._es",
+        "app.calculadora._funding",
+        "app.calculadora._sigmas",
+        "app.calculadora.a_json",
+        "app.calculadora.calcula",
+        "app.calculadora.intervalo_medido",
+        "app.calculadora.lado_pedido",
+        "app.calculadora.numero",
+        "app.calculadora.origenes",
+        "app.calculadora.pagos_dentro",
+        "app.config.activo_pedido",
+        "app.rutas.calculadora.funding_de",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "cierre_indirecto": [
+        "app.calculadora._aviso_liquidacion",
+        "app.calculadora._es",
+        "app.calculadora._funding",
+        "app.calculadora._sigmas",
+        "app.calculadora.intervalo_medido",
+        "app.calculadora.lado_pedido",
+        "app.calculadora.numero",
+        "app.calculadora.origenes",
+        "app.calculadora.pagos_dentro"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/calculadora.py:69",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/calculadora.py:72",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/calculadora.py:78",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "checks": {
+          "llamadas": [],
+          "menciones": [
+            "harness/checks/K20-cincoxx.sh:123"
+          ]
+        },
+        "herramientas": {
+          "llamadas": [],
+          "menciones": [
+            "tools/compara_rutas.py:84"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 2,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-calculadora.md",
+        "secciones": []
+      },
+      "decorador_linea": 60,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['apalancamiento', 'entrada', 'horas', 'lado', 'riesgo', 'stop', 'symbol', 'tamano']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/calculadora.py",
+      "fin": 87,
+      "forma": [
+        "lista",
+        "lista de objetos"
+      ],
+      "handler": "app.rutas.calculadora.calculadora",
+      "impacto_del_handler": 1,
+      "linea": 61,
+      "llama_directo": [
+        "app.calculadora.a_json",
+        "app.calculadora.calcula",
+        "app.config.activo_pedido",
+        "app.rutas.calculadora.funding_de",
+        "app.rutas.comun.rechaza_parametros_desconocidos"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "LOGGER.warning",
+        "asyncio.timeout",
+        "datetime.now",
+        "len",
+        "request.app.state.pool.acquire",
+        "request.query_params.getlist",
+        "sorted",
+        "str",
+        "type"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "lado",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "entrada",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "stop",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "riesgo",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "apalancamiento",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "horas",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "tamano",
+          "obligatorio": false,
+          "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "derivados_vivo"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
       "camino": "/api/carry/matriz",
       "campos": {
         "as_of": "literal en app/carry.py:234",
@@ -52694,7 +53263,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:112",
+            "tools/compara_rutas.py:114",
             "tools/dato_sintetico.py:64"
           ],
           "menciones": []
@@ -54322,7 +54891,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -54822,7 +55391,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:113",
+            "tools/compara_rutas.py:115",
             "tools/dato_sintetico.py:91"
           ],
           "menciones": []
@@ -55162,7 +55731,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -55627,7 +56196,7 @@
             "tools/dato_sintetico.py:88"
           ],
           "menciones": [
-            "tools/compara_rutas.py:307",
+            "tools/compara_rutas.py:309",
             "tools/dato_sintetico.py:49",
             "tools/dato_sintetico.py:464"
           ]
@@ -56418,7 +56987,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:113"
+            "tools/compara_rutas.py:115"
           ],
           "menciones": []
         },
@@ -57620,7 +58189,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:104"
+            "tools/compara_rutas.py:106"
           ],
           "menciones": []
         },
@@ -57771,13 +58340,13 @@
             "harness/checks/K111-control.bash:13",
             "harness/checks/K111-el-libro-pintado-es-el-servido.sh:15",
             "harness/checks/K111-libro.py:31",
-            "harness/checks/K20-cincoxx.sh:129"
+            "harness/checks/K20-cincoxx.sh:132"
           ]
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:101",
-            "tools/compara_rutas.py:112"
+            "tools/compara_rutas.py:103",
+            "tools/compara_rutas.py:114"
           ],
           "menciones": []
         },
@@ -57946,7 +58515,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:103"
+            "tools/compara_rutas.py:105"
           ],
           "menciones": []
         }
@@ -58072,7 +58641,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:102"
+            "tools/compara_rutas.py:104"
           ],
           "menciones": []
         },
@@ -58083,8 +58652,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:134",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -58231,7 +58800,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:121"
+            "tools/compara_rutas.py:123"
           ],
           "menciones": []
         },
@@ -58362,7 +58931,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:122"
+            "tools/compara_rutas.py:124"
           ],
           "menciones": []
         },
@@ -58373,10 +58942,10 @@
             "tests/js/terminal_escalera.test.js:248",
             "tests/test_compara_rutas.py:745",
             "tests/test_libro.py:673",
-            "tests/test_t19_convenio_simbolo.py:88"
+            "tests/test_t19_convenio_simbolo.py:89"
           ],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:70"
+            "tests/test_t19_convenio_simbolo.py:71"
           ]
         }
       },
@@ -59918,8 +60487,8 @@
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:259",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -60593,7 +61162,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:96"
+            "tools/compara_rutas.py:98"
           ],
           "menciones": []
         }
@@ -60745,7 +61314,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:90"
+            "tools/compara_rutas.py:92"
           ],
           "menciones": []
         },
@@ -60759,8 +61328,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:128",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -60916,7 +61485,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:95"
+            "tools/compara_rutas.py:97"
           ],
           "menciones": []
         }
@@ -61162,7 +61731,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:100"
+            "tools/compara_rutas.py:102"
           ],
           "menciones": []
         },
@@ -61416,12 +61985,12 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:128"
+            "harness/checks/K20-cincoxx.sh:131"
           ]
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:99"
+            "tools/compara_rutas.py:101"
           ],
           "menciones": []
         },
@@ -61574,7 +62143,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:97"
+            "tools/compara_rutas.py:99"
           ],
           "menciones": []
         },
@@ -61716,7 +62285,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:98"
+            "tools/compara_rutas.py:100"
           ],
           "menciones": []
         }
@@ -61869,7 +62438,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:91"
+            "tools/compara_rutas.py:93"
           ],
           "menciones": []
         },
@@ -62020,7 +62589,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:120"
+            "tools/compara_rutas.py:122"
           ],
           "menciones": []
         },
@@ -62132,7 +62701,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:92",
+            "tools/compara_rutas.py:94",
             "tools/dato_sintetico.py:90"
           ],
           "menciones": []
@@ -62140,7 +62709,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:132"
           ],
           "menciones": []
         }
@@ -62399,7 +62968,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:93",
+            "tools/compara_rutas.py:95",
             "tools/dato_sintetico.py:90"
           ],
           "menciones": []
@@ -62555,7 +63124,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:94",
+            "tools/compara_rutas.py:96",
             "tools/dato_sintetico.py:90"
           ],
           "menciones": []
@@ -66035,7 +66604,7 @@
             "tests/test_k20_barrido.py:143",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_lr5_diario.py:1",
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -67220,7 +67789,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -67314,7 +67883,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:142",
+            "harness/checks/K20-cincoxx.sh:145",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],
@@ -67974,7 +68543,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:119"
+            "tools/compara_rutas.py:121"
           ],
           "menciones": []
         },
@@ -69310,7 +69879,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -69479,7 +70048,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -69628,7 +70197,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -69781,7 +70350,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -69875,7 +70444,7 @@
         "herramientas": {
           "llamadas": [],
           "menciones": [
-            "tools/compara_rutas.py:221"
+            "tools/compara_rutas.py:223"
           ]
         },
         "tests": {
@@ -70006,7 +70575,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -70706,9 +71275,20 @@
           "funcion": "app.derivados_lectura.derivados_vivo",
           "origen": "constante ULTIMO_SQL",
           "sitio": "app/derivados_lectura.py:18"
+        },
+        {
+          "funcion": "app.rutas.calculadora.funding_de",
+          "origen": "constante ULTIMO_SQL",
+          "sitio": "app/rutas/calculadora.py:27"
+        },
+        {
+          "funcion": "app.rutas.calculadora.funding_de",
+          "origen": "constante SONDAS_SQL",
+          "sitio": "app/rutas/calculadora.py:33"
         }
       ],
       "leida_por": [
+        "/api/calculadora",
         "/api/derivados/vivo"
       ]
     },

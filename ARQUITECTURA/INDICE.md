@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -13,6 +13,7 @@
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
+| `/api/calculadora` | GET | **0 · PENDIENTE** | 1 | 14 | [ficha](rutas/api-calculadora.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
@@ -115,9 +116,10 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+11 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
+- `/api/calculadora` — devuelve la variable 'v', cuyo contenido no se resuelve estaticamente
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
 - `/api/scalp/delta-matrix` — lista vacia en el literal: no se puede derivar el elemento
 - `/api/stream` — la respuesta pasa por StreamingResponse(), que no se puede seguir
@@ -137,7 +139,7 @@
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
 | `data_gap` | 19 | 0 |
-| `derivados_vivo` | 1 | 0 |
+| `derivados_vivo` | 2 | 0 |
 | `entrada_latido` | 2 | 0 |
 | `entrada_registro` | 2 | 0 |
 | `entrada_reglamento` | 2 | 0 |

@@ -51,7 +51,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K111-libro.py:488`, `harness/checks/K111-libro.py:1676`, `harness/checks/K111-libro.py:1681`, `harness/checks/K111-libro.py:1684` _(+15)_ | `harness/checks/K111-banco.py:11`, `harness/checks/K111-banco.py:31`, `harness/checks/K111-banco.py:33`, `harness/checks/K111-banco.py:197` _(+20)_ |
-| **herramientas** | `tools/compara_rutas.py:117` | — |
+| **herramientas** | `tools/compara_rutas.py:119` | — |
 | **readme** | — | `README.md:67`, `README.md:70` |
 | **tests** | `tests/js/liq_precio.test.js:99`, `tests/test_espacio_cabeceras.py:66`, `tests/test_libro.py:673`, `tests/test_ruta_a_ruta_paginas.py:15` _(+3)_ | `tests/js/libro_hueco_vivo.test.js:2`, `tests/js/libro_perfil_borde.test.js:2`, `tests/test_k122_esquema_lector.py:18`, `tests/test_rutas_operacion.py:5` |
 
