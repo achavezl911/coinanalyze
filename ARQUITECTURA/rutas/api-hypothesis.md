@@ -124,7 +124,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
@@ -149,10 +149,10 @@ LEE:
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
-- `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
+- `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1821`
-- `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
@@ -174,14 +174,14 @@ LEE:
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_depth` — `sql/schema.sql:430`, 6 columnas
   - la llena `app.scalp_collector._write_ladders` (INSERT) — `app/scalp_collector.py:1078`
-- `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
+- `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
-- `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
+- `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
   - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
-- `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
+- `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
 

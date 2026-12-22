@@ -72,14 +72,20 @@ Definiciones, escritas antes del recuento:
 | | de 76 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
-| de serie que DECLARAN cobertura cuantitativa | **1** |
-| de serie que NO declaran ninguna | **46** |
+| de serie que DECLARAN cobertura cuantitativa | **7** |
+| de serie que NO declaran ninguna | **40** |
 
 | tabla | columnas de cobertura |
 |---|---|
+| `daily_session_agg` | `cvd_fut_2v_minutes`, `session_expected_minutes`, `futures_ohlcv_minutes`, `spot_2v_minutes`, `session_expected_5m_samples`, `oi_5m_samples`, `funding_5m_samples` |
+| `futures_trades_agg` | `covered_seconds`, `venue_count` |
+| `futures_trades_realtime` | `venue_count` |
+| `orderbook_snapshot` | `venue_count` |
 | `signal_observation` | `evidence_coverage_pct` |
+| `spot_trades_agg` | `covered_seconds`, `venue_count` |
+| `spot_trades_realtime` | `venue_count` |
 
-**Las 46 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 40 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -90,14 +96,11 @@ distinguir un periodo vacio de uno no medido:
 - `bot_llamada`
 - `bot_operacion`
 - `bot_sombra_candidata`
-- `daily_session_agg`
 - `daily_verdict`
 - `daily_verdict_snapshot`
 - `derivados_vivo`
 - `external_api_rate_event`
 - `funding_rate`
-- `futures_trades_agg`
-- `futures_trades_realtime`
 - `libro_cobertura`
 - `libro_foto`
 - `libro_honda`
@@ -113,7 +116,6 @@ distinguir un periodo vacio de uno no medido:
 - `open_interest`
 - `open_interest_daily`
 - `orderbook_depth`
-- `orderbook_snapshot`
 - `orderflow_celda`
 - `orderflow_celda_hora`
 - `orderflow_cinta`
@@ -127,18 +129,22 @@ distinguir un periodo vacio de uno no medido:
 - `predicted_funding_rate`
 - `ratio_posiciones_grandes`
 - `scalp_signal_snapshot`
-- `spot_trades_agg`
-- `spot_trades_realtime`
 
 ### Columnas que NO estan en su `CREATE TABLE`
 
-**1 columnas en 1 tablas** se añaden con
+**32 columnas en 7 tablas** se añaden con
 `ALTER TABLE ... ADD COLUMN`. Un instrumento que lea solo los `CREATE` no las ve — y
 **este generador no las veia hasta F4**: `daily_session_agg` figuraba con 14 columnas
 y tiene 37, y entre las que faltaban estaba **`covered_seconds`**, que es justamente
 la columna con la que el sistema declara si un minuto se midio entero.
 
+- `daily_session_agg` — 23: `cvd_fut_2v_usd`, `cvd_fut_2v_minutes`, `cvd_diff_2v_usd`, `volume_usd`, `price_high`, `price_low` _(+17)_
+- `futures_trades_agg` — 2: `covered_seconds`, `venue_count`
+- `futures_trades_realtime` — 1: `venue_count`
+- `orderbook_snapshot` — 2: `venue_count`, `oldest_source_ts`
 - `pipeline_heartbeat` — 1: `release`
+- `spot_trades_agg` — 2: `covered_seconds`, `venue_count`
+- `spot_trades_realtime` — 1: `venue_count`
 
 ## LA CADENCIA · cada cuanto escribe quien escribe
 
@@ -186,6 +192,24 @@ Y que bucle duerme con cual:
 | `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:800` |
 | `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1585` |
 
+## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
+
+**El defecto que habia:** el minuto en que el colector PARA se escribia como completo. El
+2026-09-04T17:16 el de spot estuvo 55 s y su fila decia `covered_seconds = 60`. Un hueco que se ve
+es un hueco; un minuto que miente que esta completo no lo ve nadie.
+
+**Como se cerro (#158, 2026-09-06), en quien escribe la pata y no en el agregador:**
+`segundos_cubiertos` recibe `fin`, el instante de la parada, en `app/ws_collector.py` (spot) y en
+`app/scalp_collector.py` (futuros); el drenaje de apagado se lo pasa a cada fila que escribe. La
+fila `combined` (`_write_combined_minute` y `app/datos/spot_trades_agg.py`) toma el
+`MIN(covered_seconds)` de sus dos patas, y NULL si una no lo sabe.
+
+**Tablas que declaran cobertura por segundo (2):** `futures_trades_agg`, `spot_trades_agg`.
+
+**Quien lo vigila:** en `spot_trades_agg`, K92 (la parada contra su minuto) y K52 (ningun minuto que
+solape un reinicio pasa por completo), que leen las paradas del journal y no de la tabla. En
+`futures_trades_agg` no lo mira ningun check de produccion: solo las pruebas del arbol.
+
 ## Detalle · quien escribe cada una
 
 ### bot_estado
@@ -204,7 +228,7 @@ La escriben:
 
 ### daily_session_agg
 
-`sql/schema.sql:1237`, 14 columnas.
+`sql/schema.sql:1237`, 37 columnas.
 
 La escriben:
 
@@ -422,7 +446,7 @@ La escriben:
 
 ### futures_trades_agg
 
-`sql/schema.sql:374`, 9 columnas.
+`sql/schema.sql:374`, 11 columnas.
 
 La escriben:
 
@@ -441,7 +465,7 @@ La escriben:
 
 ### futures_trades_realtime
 
-`sql/schema.sql:357`, 10 columnas.
+`sql/schema.sql:357`, 11 columnas.
 
 La escriben:
 
@@ -733,7 +757,7 @@ La escriben:
 
 ### orderbook_snapshot
 
-`sql/schema.sql:388`, 18 columnas.
+`sql/schema.sql:388`, 20 columnas.
 
 La escriben:
 
@@ -903,7 +927,7 @@ La escriben:
 
 ### spot_trades_agg
 
-`sql/schema.sql:299`, 13 columnas.
+`sql/schema.sql:299`, 15 columnas.
 
 La escriben:
 
@@ -928,7 +952,7 @@ La escriben:
 
 ### spot_trades_realtime
 
-`sql/schema.sql:329`, 10 columnas.
+`sql/schema.sql:329`, 11 columnas.
 
 La escriben:
 
