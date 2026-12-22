@@ -708,14 +708,62 @@ def test_regla_rafaga_binance_solo_en_order_flow(corre, banco, ops, libro_entero
     assert {k[0] for k in causas(corre()[1])} == {dueno}
 
 
-@pytest.mark.parametrize("casa,dueno", [("binance_spot", "nuestro"), ("bybit_linear", "venue"), ("deribit_perp", "venue")])
-def test_regla_rafaga_solo_de_binance(corre, banco, casa, dueno):
-    """El lector lento se midio en Binance: en la misma rafaga, el 1006 de otra casa sigue siendo de esa casa."""
+@pytest.mark.parametrize("ops,dueno", [(92_000, "venue"), (92_001, "nuestro")])
+@pytest.mark.parametrize("casa", p72.VENUES)
+def test_f3_regla_rafaga_de_todos_los_venues(corre, banco, casa, ops, dueno):
+    """Antes esta prueba decia lo contrario (solo Binance). 14 dias de produccion, 206 minutos con mas de 92,000
+    operaciones, cortes 1006 vistos y esperados por azar: bitget_usdt 11 y 0.4, okx_swap 6 y 0.6, bybit 2 y 0.3
+    (AUD-LG2, F3): el lector lento es el nuestro en todos."""
     t = A + 7200
-    banco.ops[t] = 160_000
+    banco.ops[t] = ops
     banco.falta("orderflow", casa, "BTC", t, 20)
     banco.cae("orderflow", casa, t + 3)
     assert {k[0] for k in causas(corre()[1])} == {dueno}
+
+
+@pytest.mark.parametrize("segundo,dueno", [(99.9, "nuestro"), (100, "venue")])
+def test_f3_la_caida_que_llega_justo_detras_de_la_rafaga(corre, banco, segundo, dueno):
+    """Un lector que ya no lee cae por su ping: hasta 40 s despues (P6 de aud-alg2-test.py)."""
+    t = A + 7200
+    banco.ops[t] = 400_000
+    banco.falta("orderflow", "bitget_usdt", "BTC", t + 60, 20)
+    banco.cae("orderflow", "bitget_usdt", t + segundo)
+    assert {k[0] for k in causas(corre()[1])} == {dueno}
+    banco.caidas.clear()  # lo mismo, pero lo que paso no fue un corte sino que el venue se callo
+    banco.silencios = [(t + segundo, app(t + segundo, "orderflow", "orderflow_silencio venue=bitget_usdt sin una operacion en 60 s"))]
+    assert {k[0] for k in causas(corre()[1])} == {"venue"}
+
+
+@pytest.mark.parametrize("libro_pierde,dueno", [(False, "nuestro"), (True, "linea")])
+def test_f3_cuatro_venues_en_una_rafaga_son_la_linea_solo_si_el_libro_tambien_perdio(corre, banco, libro_pierde, dueno):
+    t = A + 7200
+    banco.ops[t] = 400_000
+    for ve in ("binance_usdm", "binance_spot", "bybit_linear", "okx_swap"):
+        banco.falta("orderflow", ve, "BTC", t, 40)
+        banco.cae("orderflow", ve, t + 10)
+    if libro_pierde:
+        banco.falta("libro", "okx_spot", "BTC", t + 60, 3, motivo="la conexion se cerro")
+        banco.cae("libro", "okx_spot", t + 58)
+    assert {k[0]: s for k, s in causas(corre()[1]).items()} == {dueno: 160 + 3 * libro_pierde}
+
+
+def test_f3_deribit_callado_en_una_rafaga_sigue_sin_ser_de_nadie(corre, banco):
+    """Sin ninguna caida, un activo de Deribit sin operaciones no es un lector lento; con ella, si."""
+    t = A + 7200
+    banco.ops[t] = 160_000
+    banco.falta("orderflow", "deribit_perp", "ETH", t, 60)
+    assert causas(corre()[1]) == {("nadie", "sin operaciones que oir"): 60}
+    banco.cae("orderflow", "deribit_perp", t + 5)
+    assert {k[0] for k in causas(corre()[1])} == {"nuestro"}
+
+
+def test_f3_sin_la_cobertura_del_libro_no_se_sabe_si_fue_la_rafaga(corre, banco):
+    banco.ops[A + 7200] = 160_000
+    banco.falta("orderflow", "okx_swap", "BTC", A + 7200, 20)
+    banco.cae("orderflow", "okx_swap", A + 7203)
+    banco.cambia["libro_cobertura"] = lambda _: ""
+    _, d = corre()
+    assert [v(d)[n] for n in (1, 2, 3)] == ["no se puede contestar"] * 3
 
 
 def test_regla_libro_invalido_con_la_conexion_viva_siete_horas(corre, banco):
@@ -791,8 +839,8 @@ def test_lo_que_nadie_sabe_explicar_es_nuestro(corre, banco):
 def test_las_reglas_son_estas_y_cada_una_trae_su_ejemplo():
     assert [(d, f.__name__) for d, f in p72.REGLAS] == [
         ("nuestro", "es_parada"), ("nuestro", "es_memoria_llena"), ("nuestro", "es_proceso_tarde"),
-        ("nuestro", "es_todos_a_la_vez"), ("linea", "es_linea"), ("nuestro", "es_rafaga_binance"),
-        ("nuestro", "es_libro_invalido"), ("venue", "es_venue"), ("nadie", "es_sin_operaciones")]
+        ("nuestro", "es_todos_a_la_vez"), ("nadie", "es_sin_operaciones"), ("nuestro", "es_rafaga"), ("linea", "es_linea"),
+        ("nuestro", "es_libro_invalido"), ("venue", "es_venue")]
     assert all(re.search(r"12-\d\d|\d+ de esos \d+", f.__doc__) for _, f in p72.REGLAS)
 
 
@@ -1101,6 +1149,7 @@ def test_los_numeros_y_nombres_que_son_de_otros():
     for modulo in (orderflow, libro):
         fuente = Path(modulo.__file__).read_text(encoding="utf-8")
         assert "open_timeout=30," in fuente and "min(60.0, 2.0 ** intento)" in fuente  # REINTENTO_S
+        assert "ping_interval=20, ping_timeout=20," in fuente and p72.REZAGO_S == 20 + 20
         for forma in ("_disconnected venue=%s error=%s code=%s", "_silencio venue=%s %s"):
             assert modulo.__name__.split(".")[1] + forma in fuente
     assert "libro_fotografo_tarde retraso=%.2fs" in fuente

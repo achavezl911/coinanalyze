@@ -339,6 +339,7 @@ class Hueco(NamedTuple):
 
 NUESTRO, VENUE, LINEA_RED, NADIE, DESCONOCIDO = "nuestro", "venue", "linea", "nadie", "sin saber"
 RAFAGA_OPS = 92_000  # operaciones en un minuto, los 27 venue-activos (MED-5, 5)
+REZAGO_S = 40  # ping_interval + ping_timeout de app/orderflow.py: lo que tarda en caer un lector que ya no lee
 VENUES_LINEA, LINEA_S = 4, 60
 REINTENTO_S = 90  # 60 s de espera entre intentos + 30 s de plazo para abrir (app/orderflow.py y app/libro.py, escucha)
 SILENCIO_S = 60  # el silencio se dice a los 30 s (libro) o 60 s (order flow) de la ultima operacion
@@ -444,10 +445,16 @@ def es_linea(c: Corte, x: Contexto) -> str | None:
     return _red(c, x)
 
 
-def es_rafaga_binance(c: Corte, x: Contexto) -> str | None:
-    """12-20 y otras 13 rafagas: Binance corta el order flow, que no lee a tiempo, y el libro la conserva."""
-    if ("libro" in x.feeds and c.feed == "orderflow" and c.venue.startswith("binance_") and x.operaciones.get(c.t, 0) > RAFAGA_OPS
-            and (c.venue, c.activo) not in x.cortes.get(("libro", c.t), {})):
+def es_rafaga(c: Corte, x: Contexto) -> str | None:
+    """12-20 y otras 13 rafagas: el venue corta el order flow, que no lee a tiempo, y el libro lo conserva. Vale para
+    todos: en 14 dias, 206 minutos de rafaga, cortes 1006 vistos y esperados por azar, binance_usdm 15 y 0.3, bitget_usdt
+    11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o el de la
+    caida que lo explica, con su REZAGO_S. Con cara de linea, solo si el libro, que sale por la misma, no perdio nada."""
+    if ("libro" not in x.feeds or c.feed != "orderflow" or (c.venue, c.activo) in x.cortes.get(("libro", c.t), {})
+            or (_red(c, x) and any(x.cortes.get(("libro", c.t + d)) for d in (-60, 0, 60)))):
+        return None
+    minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, REZAGO_S))}
+    if any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos):
         return f"lector lento con mas de {RAFAGA_OPS} operaciones en el minuto"
     return None
 
@@ -484,9 +491,9 @@ def es_sin_operaciones(c: Corte, x: Contexto) -> str | None:
 
 
 REGLAS = ((NUESTRO, es_parada), (NUESTRO, es_memoria_llena), (NUESTRO, es_proceso_tarde), (NUESTRO, es_todos_a_la_vez),
-          (LINEA_RED, es_linea), (NUESTRO, es_rafaga_binance), (NUESTRO, es_libro_invalido), (VENUE, es_venue),
-          (NADIE, es_sin_operaciones))
-SIN_DIARIO = (es_parada, es_memoria_llena, es_rafaga_binance)  # las que no necesitan saber que NO hubo un suceso
+          (NADIE, es_sin_operaciones), (NUESTRO, es_rafaga), (LINEA_RED, es_linea), (NUESTRO, es_libro_invalido),
+          (VENUE, es_venue))
+SIN_DIARIO = (es_parada, es_memoria_llena, es_rafaga)  # las que no necesitan saber que NO hubo un suceso
 
 
 def de_quien(c: Corte, x: Contexto) -> tuple[str, str]:
