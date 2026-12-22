@@ -41,16 +41,17 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-8 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5698`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5700`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (7)</summary>
 
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
@@ -84,7 +85,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:225` | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:341` | — |
-| **tests** | `tests/test_metrics_endpoint.py:236` | — |
+| **tests** | `tests/test_metrics_endpoint.py:238` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -130,6 +131,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_absorption` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_absorption` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |
 

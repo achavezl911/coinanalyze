@@ -199,7 +199,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-177 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+178 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -208,7 +208,7 @@ Llamadas directas del handler:
 - `app.ai_context.normalize_profile` — `app/ai_context.py:220`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (174)</summary>
+<details><summary>Alcanzables de forma indirecta (175)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:905`
 - `app.ai_context._corte_unico` — `app/ai_context.py:851`
@@ -280,6 +280,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1026`
 - `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2950`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2425`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._feed_status` — `app/scalp_logic.py:4243`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:500`
@@ -288,14 +289,14 @@ Llamadas directas del handler:
 - `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2616`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
 - `app.scalp_logic._forward_returns` — `app/scalp_logic.py:1888`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4470`
 - `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
 - `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2076`
 - `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4208`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:512`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:556`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4645`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4647`
 - `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3327`
 - `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3277`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
@@ -303,7 +304,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:941`
 - `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
 - `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3263`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4561`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4567`
 - `app.scalp_logic._regime` — `app/scalp_logic.py:1869`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2063`
@@ -326,11 +327,11 @@ Llamadas directas del handler:
 - `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3674`
 - `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3009`
 - `app.scalp_logic.data_quality` — `app/scalp_logic.py:4366`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4673`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4675`
 - `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2204`
 - `app.scalp_logic.feed_quality` — `app/scalp_logic.py:4083`
-- `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5655`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
+- `app.scalp_logic.feed_quality_view` — `app/scalp_logic.py:5657`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4811`
 - `app.scalp_logic.funding_context` — `app/scalp_logic.py:3717`
 - `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2931`
 - `app.scalp_logic.horizon_structure` — `app/scalp_logic.py:1757`
@@ -341,7 +342,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.market_impact` — `app/scalp_logic.py:5892`
 - `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
 - `app.scalp_logic.market_structure` — `app/scalp_logic.py:1046`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4517`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4523`
 - `app.scalp_logic.metric_quality` — `app/scalp_logic.py:4272`
 - `app.scalp_logic.oi_context` — `app/scalp_logic.py:3346`
 - `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6207`
@@ -349,7 +350,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1308`
 - `app.scalp_logic.reference_levels` — `app/scalp_logic.py:3524`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5698`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5700`
 - `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5854`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:289`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:322`
@@ -477,7 +478,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._first_present` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._liquidation_window_measured` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._measured_event_sum` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 153 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 154 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

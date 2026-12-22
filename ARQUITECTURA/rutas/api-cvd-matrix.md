@@ -85,7 +85,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-20 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -94,19 +94,20 @@ Llamadas directas del handler:
 - `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3009`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2596`
 
-<details><summary>Alcanzables de forma indirecta (17)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.config.get_settings` — `app/config.py:400`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
 - `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2950`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2590`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2623`
 - `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2608`
 - `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2616`
 - `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2653`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4470`
 - `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
 - `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
@@ -196,6 +197,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
+| `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._gap_and_baseline` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |

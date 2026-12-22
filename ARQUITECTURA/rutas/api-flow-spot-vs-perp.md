@@ -65,7 +65,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4809`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4811`
 
 </details>
 

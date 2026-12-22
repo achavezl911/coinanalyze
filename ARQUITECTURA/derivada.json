@@ -2425,8 +2425,8 @@
     },
     "app.scalp_logic._banda": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5420,
-      "sitio": "`app/scalp_logic.py:5420`"
+      "linea": 5422,
+      "sitio": "`app/scalp_logic.py:5422`"
     },
     "app.scalp_logic._beta": {
       "fichero": "app/scalp_logic.py",
@@ -2440,8 +2440,8 @@
     },
     "app.scalp_logic._bps": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5346,
-      "sitio": "`app/scalp_logic.py:5346`"
+      "linea": 5348,
+      "sitio": "`app/scalp_logic.py:5348`"
     },
     "app.scalp_logic._buckets_observados": {
       "fichero": "app/scalp_logic.py",
@@ -2503,6 +2503,11 @@
       "linea": 2425,
       "sitio": "`app/scalp_logic.py:2425`"
     },
+    "app.scalp_logic._evento_hasta": {
+      "fichero": "app/scalp_logic.py",
+      "linea": 4464,
+      "sitio": "`app/scalp_logic.py:4464`"
+    },
     "app.scalp_logic._explicit_as_of": {
       "fichero": "app/scalp_logic.py",
       "linea": 2590,
@@ -2520,8 +2525,8 @@
     },
     "app.scalp_logic._flow_bias": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4875,
-      "sitio": "`app/scalp_logic.py:4875`"
+      "linea": 4877,
+      "sitio": "`app/scalp_logic.py:4877`"
     },
     "app.scalp_logic._flow_coverage_reason": {
       "fichero": "app/scalp_logic.py",
@@ -2550,8 +2555,8 @@
     },
     "app.scalp_logic._gap_and_baseline": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4464,
-      "sitio": "`app/scalp_logic.py:4464`"
+      "linea": 4470,
+      "sitio": "`app/scalp_logic.py:4470`"
     },
     "app.scalp_logic._gap_threshold_seconds": {
       "fichero": "app/scalp_logic.py",
@@ -2585,8 +2590,8 @@
     },
     "app.scalp_logic._oi_change_pct": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4645,
-      "sitio": "`app/scalp_logic.py:4645`"
+      "linea": 4647,
+      "sitio": "`app/scalp_logic.py:4647`"
     },
     "app.scalp_logic._oi_coverage": {
       "fichero": "app/scalp_logic.py",
@@ -2625,8 +2630,8 @@
     },
     "app.scalp_logic._realtime_flow": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4561,
-      "sitio": "`app/scalp_logic.py:4561`"
+      "linea": 4567,
+      "sitio": "`app/scalp_logic.py:4567`"
     },
     "app.scalp_logic._regime": {
       "fichero": "app/scalp_logic.py",
@@ -2710,8 +2715,8 @@
     },
     "app.scalp_logic.coherencia_del_plan": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5353,
-      "sitio": "`app/scalp_logic.py:5353`"
+      "linea": 5355,
+      "sitio": "`app/scalp_logic.py:5355`"
     },
     "app.scalp_logic.compute_scalp_summary": {
       "fichero": "app/scalp_logic.py",
@@ -2745,8 +2750,8 @@
     },
     "app.scalp_logic.delta_matrix": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4673,
-      "sitio": "`app/scalp_logic.py:4673`"
+      "linea": 4675,
+      "sitio": "`app/scalp_logic.py:4675`"
     },
     "app.scalp_logic.divergence_scan": {
       "fichero": "app/scalp_logic.py",
@@ -2755,13 +2760,13 @@
     },
     "app.scalp_logic.execution_assessment": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5429,
-      "sitio": "`app/scalp_logic.py:5429`"
+      "linea": 5431,
+      "sitio": "`app/scalp_logic.py:5431`"
     },
     "app.scalp_logic.execution_cost": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5572,
-      "sitio": "`app/scalp_logic.py:5572`"
+      "linea": 5574,
+      "sitio": "`app/scalp_logic.py:5574`"
     },
     "app.scalp_logic.feed_quality": {
       "fichero": "app/scalp_logic.py",
@@ -2770,13 +2775,13 @@
     },
     "app.scalp_logic.feed_quality_view": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5655,
-      "sitio": "`app/scalp_logic.py:5655`"
+      "linea": 5657,
+      "sitio": "`app/scalp_logic.py:5657`"
     },
     "app.scalp_logic.flow_confirmation": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4809,
-      "sitio": "`app/scalp_logic.py:4809`"
+      "linea": 4811,
+      "sitio": "`app/scalp_logic.py:4811`"
     },
     "app.scalp_logic.funding_context": {
       "fichero": "app/scalp_logic.py",
@@ -2795,8 +2800,8 @@
     },
     "app.scalp_logic.hypothesis_evidence": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5080,
-      "sitio": "`app/scalp_logic.py:5080`"
+      "linea": 5085,
+      "sitio": "`app/scalp_logic.py:5085`"
     },
     "app.scalp_logic.level_breakout": {
       "fichero": "app/scalp_logic.py",
@@ -2840,8 +2845,8 @@
     },
     "app.scalp_logic.max_internal_gap": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4517,
-      "sitio": "`app/scalp_logic.py:4517`"
+      "linea": 4523,
+      "sitio": "`app/scalp_logic.py:4523`"
     },
     "app.scalp_logic.metric_quality": {
       "fichero": "app/scalp_logic.py",
@@ -2870,8 +2875,8 @@
     },
     "app.scalp_logic.profile_view": {
       "fichero": "app/scalp_logic.py",
-      "linea": 4888,
-      "sitio": "`app/scalp_logic.py:4888`"
+      "linea": 4890,
+      "sitio": "`app/scalp_logic.py:4890`"
     },
     "app.scalp_logic.range_validate": {
       "fichero": "app/scalp_logic.py",
@@ -2890,8 +2895,8 @@
     },
     "app.scalp_logic.scalp_absorption": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5698,
-      "sitio": "`app/scalp_logic.py:5698`"
+      "linea": 5700,
+      "sitio": "`app/scalp_logic.py:5700`"
     },
     "app.scalp_logic.scalp_basis": {
       "fichero": "app/scalp_logic.py",
@@ -2965,8 +2970,8 @@
     },
     "app.scalp_logic.walk_book": {
       "fichero": "app/scalp_logic.py",
-      "linea": 5268,
-      "sitio": "`app/scalp_logic.py:5268`"
+      "linea": 5270,
+      "sitio": "`app/scalp_logic.py:5270`"
     },
     "app.scalp_logic.wyckoff_context": {
       "fichero": "app/scalp_logic.py",
@@ -36745,7 +36750,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5420",
+        "sitio": "app/scalp_logic.py:5422",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36814,7 +36819,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5346",
+        "sitio": "app/scalp_logic.py:5348",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37212,6 +37217,50 @@
         "total": 8,
         "total_exacto": 8
       },
+      "app.scalp_logic._evento_hasta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.ai_context._armar_sobre",
+          "app.rutas.scalp.scalp_absorption",
+          "app.scalp_logic._cvd_fut_window",
+          "app.scalp_logic._cvd_src",
+          "app.scalp_logic._gap_and_baseline",
+          "app.scalp_logic._realtime_flow",
+          "app.scalp_logic.cvd_matrix",
+          "app.scalp_logic.delta_matrix",
+          "app.scalp_logic.feed_quality",
+          "app.scalp_logic.market_structure",
+          "app.scalp_logic.max_internal_gap",
+          "app.scalp_logic.passive_flow",
+          "app.scalp_logic.scalp_absorption",
+          "app.scalp_logic.spot_con_guarda",
+          "app.scalp_logic.trend_matrix"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd-matrix",
+          "/api/desk/state",
+          "/api/external-macro",
+          "/api/hypothesis",
+          "/api/passive-flow",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/scalp/absorption",
+          "/api/scalp/delta-matrix",
+          "/api/structure",
+          "/api/swing-score",
+          "/api/trend-matrix"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/scalp_logic.py:4464",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 14,
+        "total_exacto": 14
+      },
       "app.scalp_logic._explicit_as_of": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -37386,7 +37435,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4875",
+        "sitio": "app/scalp_logic.py:4877",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37571,7 +37620,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4464",
+        "sitio": "app/scalp_logic.py:4470",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37855,7 +37904,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4645",
+        "sitio": "app/scalp_logic.py:4647",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -38057,7 +38106,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4561",
+        "sitio": "app/scalp_logic.py:4567",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -38818,7 +38867,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5353",
+        "sitio": "app/scalp_logic.py:5355",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39091,7 +39140,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4673",
+        "sitio": "app/scalp_logic.py:4675",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39134,7 +39183,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5429",
+        "sitio": "app/scalp_logic.py:5431",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39151,7 +39200,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5572",
+        "sitio": "app/scalp_logic.py:5574",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39193,7 +39242,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5655",
+        "sitio": "app/scalp_logic.py:5657",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39231,7 +39280,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4809",
+        "sitio": "app/scalp_logic.py:4811",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39322,7 +39371,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5080",
+        "sitio": "app/scalp_logic.py:5085",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39582,7 +39631,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4517",
+        "sitio": "app/scalp_logic.py:4523",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39736,7 +39785,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:4888",
+        "sitio": "app/scalp_logic.py:4890",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -39926,7 +39975,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5698",
+        "sitio": "app/scalp_logic.py:5700",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -40603,7 +40652,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_logic.py:5268",
+        "sitio": "app/scalp_logic.py:5270",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -44496,7 +44545,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 497,
+    "funciones_alcanzables": 498,
     "rutas": 104,
     "rutas_con_campos": 94,
     "rutas_sin_campos": 10,
@@ -44697,6 +44746,7 @@
         "app.scalp_logic._cvd_fut_window",
         "app.scalp_logic._cvd_src",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -44873,6 +44923,7 @@
         "app.scalp_logic._cvd_fut_window",
         "app.scalp_logic._cvd_src",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -45317,6 +45368,7 @@
         "app.scalp_logic._cvd_fut_window",
         "app.scalp_logic._cvd_src",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -45494,6 +45546,7 @@
         "app.scalp_logic._cvd_fut_window",
         "app.scalp_logic._cvd_src",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -46576,6 +46629,7 @@
         "app.metrics.optional_finite",
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._cvd_src",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_imbalance",
@@ -46597,6 +46651,7 @@
         "app.metrics.cobertura_suficiente",
         "app.metrics.optional_finite",
         "app.scalp_logic._cvd_src",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_imbalance",
@@ -47617,7 +47672,7 @@
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
             "tests/test_l8_estado_dashboard.py:117",
-            "tests/test_metrics_endpoint.py:258",
+            "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:301",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
@@ -48249,6 +48304,7 @@
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._coverage_status",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._first_present",
         "app.scalp_logic._flow_bias",
@@ -48336,6 +48392,7 @@
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._coverage_status",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._first_present",
         "app.scalp_logic._flow_bias",
@@ -49207,6 +49264,7 @@
         "app.scalp_logic._conditional_outcome",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -49258,6 +49316,7 @@
         "app.scalp_logic._conditional_outcome",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -50057,50 +50116,50 @@
       "camino": "/api/hypothesis",
       "campos": {
         "as_of": "literal en app/rutas/estructura.py:140",
-        "context": "literal en app/scalp_logic.py:5240",
-        "counts": "literal en app/scalp_logic.py:5251",
-        "data_coverage_pct": "literal en app/scalp_logic.py:5242",
-        "direction": "literal en app/scalp_logic.py:5228",
-        "direction_label": "literal en app/scalp_logic.py:5229",
-        "evidence": "literal en app/scalp_logic.py:5250",
-        "evidence.a_favor": "literal en app/scalp_logic.py:5124",
-        "evidence.en_contra": "literal en app/scalp_logic.py:5125",
-        "evidence.neutral": "literal en app/scalp_logic.py:5126",
-        "evidence.no_evaluable": "literal en app/scalp_logic.py:5128",
-        "evidence.pendiente": "literal en app/scalp_logic.py:5127",
-        "execution": "literal en app/scalp_logic.py:5248",
-        "execution.bands_note": "literal en app/scalp_logic.py:5559",
-        "execution.cost_components_bps": "literal en app/scalp_logic.py:5528",
-        "execution.cost_components_missing": "literal en app/scalp_logic.py:5529",
-        "execution.cost_to_risk": "literal en app/scalp_logic.py:5533",
-        "execution.cost_to_risk_band": "literal en app/scalp_logic.py:5535",
-        "execution.cost_to_target": "literal en app/scalp_logic.py:5532",
-        "execution.cost_to_target_band": "literal en app/scalp_logic.py:5534",
-        "execution.horizon": "literal en app/scalp_logic.py:5524",
-        "execution.inputs": "literal en app/scalp_logic.py:5537",
-        "execution.missing_inputs": "literal en app/scalp_logic.py:5536",
-        "execution.note": "literal en app/scalp_logic.py:5565",
-        "execution.plan_coherence": "literal en app/scalp_logic.py:5556",
-        "execution.plan_incoherencias": "literal en app/scalp_logic.py:5557",
-        "execution.plan_warning": "literal en app/scalp_logic.py:5558",
-        "execution.profile": "literal en app/scalp_logic.py:5522",
-        "execution.profile_label": "literal en app/scalp_logic.py:5523",
-        "execution.risk_bps": "literal en app/scalp_logic.py:5531",
-        "execution.spread_warn_bps": "literal en app/scalp_logic.py:5549",
-        "execution.spread_warning": "literal en app/scalp_logic.py:5548",
-        "execution.status": "literal en app/scalp_logic.py:5525",
-        "execution.target_bps": "literal en app/scalp_logic.py:5530",
-        "execution.total_cost_bps": "literal en app/scalp_logic.py:5527",
-        "execution.verdict": "literal en app/scalp_logic.py:5526",
-        "hypothesis": "literal en app/scalp_logic.py:5227",
-        "invalidations": "literal en app/scalp_logic.py:5253",
-        "label": "literal en app/scalp_logic.py:5234",
-        "note": "literal en app/scalp_logic.py:5261",
-        "pending_conditions": "literal en app/scalp_logic.py:5252",
-        "profile": "literal en app/scalp_logic.py:5239",
-        "profile_coverage_pct": "literal en app/scalp_logic.py:5243",
-        "setup": "literal en app/scalp_logic.py:5230",
-        "setup_evaluation": "literal en app/scalp_logic.py:5233",
+        "context": "literal en app/scalp_logic.py:5242",
+        "counts": "literal en app/scalp_logic.py:5253",
+        "data_coverage_pct": "literal en app/scalp_logic.py:5244",
+        "direction": "literal en app/scalp_logic.py:5230",
+        "direction_label": "literal en app/scalp_logic.py:5231",
+        "evidence": "literal en app/scalp_logic.py:5252",
+        "evidence.a_favor": "literal en app/scalp_logic.py:5129",
+        "evidence.en_contra": "literal en app/scalp_logic.py:5130",
+        "evidence.neutral": "literal en app/scalp_logic.py:5131",
+        "evidence.no_evaluable": "literal en app/scalp_logic.py:5133",
+        "evidence.pendiente": "literal en app/scalp_logic.py:5132",
+        "execution": "literal en app/scalp_logic.py:5250",
+        "execution.bands_note": "literal en app/scalp_logic.py:5561",
+        "execution.cost_components_bps": "literal en app/scalp_logic.py:5530",
+        "execution.cost_components_missing": "literal en app/scalp_logic.py:5531",
+        "execution.cost_to_risk": "literal en app/scalp_logic.py:5535",
+        "execution.cost_to_risk_band": "literal en app/scalp_logic.py:5537",
+        "execution.cost_to_target": "literal en app/scalp_logic.py:5534",
+        "execution.cost_to_target_band": "literal en app/scalp_logic.py:5536",
+        "execution.horizon": "literal en app/scalp_logic.py:5526",
+        "execution.inputs": "literal en app/scalp_logic.py:5539",
+        "execution.missing_inputs": "literal en app/scalp_logic.py:5538",
+        "execution.note": "literal en app/scalp_logic.py:5567",
+        "execution.plan_coherence": "literal en app/scalp_logic.py:5558",
+        "execution.plan_incoherencias": "literal en app/scalp_logic.py:5559",
+        "execution.plan_warning": "literal en app/scalp_logic.py:5560",
+        "execution.profile": "literal en app/scalp_logic.py:5524",
+        "execution.profile_label": "literal en app/scalp_logic.py:5525",
+        "execution.risk_bps": "literal en app/scalp_logic.py:5533",
+        "execution.spread_warn_bps": "literal en app/scalp_logic.py:5551",
+        "execution.spread_warning": "literal en app/scalp_logic.py:5550",
+        "execution.status": "literal en app/scalp_logic.py:5527",
+        "execution.target_bps": "literal en app/scalp_logic.py:5532",
+        "execution.total_cost_bps": "literal en app/scalp_logic.py:5529",
+        "execution.verdict": "literal en app/scalp_logic.py:5528",
+        "hypothesis": "literal en app/scalp_logic.py:5229",
+        "invalidations": "literal en app/scalp_logic.py:5255",
+        "label": "literal en app/scalp_logic.py:5236",
+        "note": "literal en app/scalp_logic.py:5263",
+        "pending_conditions": "literal en app/scalp_logic.py:5254",
+        "profile": "literal en app/scalp_logic.py:5241",
+        "profile_coverage_pct": "literal en app/scalp_logic.py:5245",
+        "setup": "literal en app/scalp_logic.py:5232",
+        "setup_evaluation": "literal en app/scalp_logic.py:5235",
         "setup_evaluation.confirmation_evaluable": "literal en app/setups.py:1440",
         "setup_evaluation.confirmation_met": "literal en app/setups.py:1441",
         "setup_evaluation.confirmation_total": "literal en app/setups.py:1439",
@@ -50128,17 +50187,17 @@
         "setup_evaluation.setup": "literal en app/setups.py:1420",
         "setup_evaluation.state": "literal en app/setups.py:1425",
         "setup_evaluation.thesis": "literal en app/setups.py:1424",
-        "setup_label": "literal en app/scalp_logic.py:5231",
-        "setup_observables": "literal en app/scalp_logic.py:5254",
-        "setup_state": "literal en app/scalp_logic.py:5232",
-        "setup_zone": "literal en app/scalp_logic.py:5255",
-        "setup_zone.breakout_boundary": "literal en app/scalp_logic.py:5259",
-        "setup_zone.zone_center": "literal en app/scalp_logic.py:5258",
-        "setup_zone.zone_high": "literal en app/scalp_logic.py:5257",
-        "setup_zone.zone_low": "literal en app/scalp_logic.py:5256",
-        "spread_bps": "literal en app/scalp_logic.py:5249",
+        "setup_label": "literal en app/scalp_logic.py:5233",
+        "setup_observables": "literal en app/scalp_logic.py:5256",
+        "setup_state": "literal en app/scalp_logic.py:5234",
+        "setup_zone": "literal en app/scalp_logic.py:5257",
+        "setup_zone.breakout_boundary": "literal en app/scalp_logic.py:5261",
+        "setup_zone.zone_center": "literal en app/scalp_logic.py:5260",
+        "setup_zone.zone_high": "literal en app/scalp_logic.py:5259",
+        "setup_zone.zone_low": "literal en app/scalp_logic.py:5258",
+        "spread_bps": "literal en app/scalp_logic.py:5251",
         "symbol": "literal en app/rutas/estructura.py:139",
-        "timing": "literal en app/scalp_logic.py:5241"
+        "timing": "literal en app/scalp_logic.py:5243"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -50162,6 +50221,7 @@
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._coverage_status",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._first_present",
         "app.scalp_logic._flow_bias",
@@ -50247,6 +50307,7 @@
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._coverage_status",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._first_present",
         "app.scalp_logic._flow_bias",
@@ -55767,6 +55828,7 @@
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._atr",
         "app.scalp_logic._classify_passive",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -55791,6 +55853,7 @@
         "app.metrics.optional_finite",
         "app.scalp_logic._atr",
         "app.scalp_logic._classify_passive",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -56292,19 +56355,19 @@
       "camino": "/api/profile",
       "campos": {
         "as_of": "literal en app/rutas/estructura.py:183",
-        "bias": "literal en app/scalp_logic.py:5043",
-        "confidence": "literal en app/scalp_logic.py:5045",
-        "contradictions": "literal en app/scalp_logic.py:5049",
-        "coverage_pct": "literal en app/scalp_logic.py:5046",
-        "invalidation": "literal en app/scalp_logic.py:5055",
-        "layers": "literal en app/scalp_logic.py:5047",
-        "missing_data": "literal en app/scalp_logic.py:5050",
-        "net_score": "literal en app/scalp_logic.py:5044",
-        "profile": "literal en app/scalp_logic.py:5041",
-        "profile_label": "literal en app/scalp_logic.py:5042",
-        "reference_only": "literal en app/scalp_logic.py:5048",
+        "bias": "literal en app/scalp_logic.py:5045",
+        "confidence": "literal en app/scalp_logic.py:5047",
+        "contradictions": "literal en app/scalp_logic.py:5051",
+        "coverage_pct": "literal en app/scalp_logic.py:5048",
+        "invalidation": "literal en app/scalp_logic.py:5057",
+        "layers": "literal en app/scalp_logic.py:5049",
+        "missing_data": "literal en app/scalp_logic.py:5052",
+        "net_score": "literal en app/scalp_logic.py:5046",
+        "profile": "literal en app/scalp_logic.py:5043",
+        "profile_label": "literal en app/scalp_logic.py:5044",
+        "reference_only": "literal en app/scalp_logic.py:5050",
         "symbol": "literal en app/rutas/estructura.py:182",
-        "weights_note": "literal en app/scalp_logic.py:5051"
+        "weights_note": "literal en app/scalp_logic.py:5053"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -56315,6 +56378,7 @@
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_bias",
         "app.scalp_logic._flow_coverage_reason",
@@ -56348,6 +56412,7 @@
         "app.metrics.optional_finite",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_bias",
         "app.scalp_logic._flow_coverage_reason",
@@ -56514,11 +56579,11 @@
     {
       "camino": "/api/quality/feeds",
       "campos": {
-        "collectors": "literal en app/scalp_logic.py:5689",
-        "contexts": "literal en app/scalp_logic.py:5690",
-        "contexts.intraday": "literal en app/scalp_logic.py:5692",
-        "contexts.macro": "literal en app/scalp_logic.py:5693",
-        "contexts.scalp": "literal en app/scalp_logic.py:5691",
+        "collectors": "literal en app/scalp_logic.py:5691",
+        "contexts": "literal en app/scalp_logic.py:5692",
+        "contexts.intraday": "literal en app/scalp_logic.py:5694",
+        "contexts.macro": "literal en app/scalp_logic.py:5695",
+        "contexts.scalp": "literal en app/scalp_logic.py:5693",
         "metrics": "literal en app/scalp_logic.py:4357",
         "note": "literal en app/scalp_logic.py:4358"
       },
@@ -56536,6 +56601,7 @@
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
         "app.scalp_logic._coverage_status",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -56585,6 +56651,7 @@
         "app.scalp_logic._closed_5m_oi_bounds",
         "app.scalp_logic._closed_window_move_pct",
         "app.scalp_logic._coverage_status",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._feed_status",
         "app.scalp_logic._first_present",
@@ -57331,6 +57398,7 @@
       ],
       "cierre": [
         "app.rutas.comun.validate_symbol",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic.as_float",
         "app.scalp_logic.baseline_band",
@@ -57340,6 +57408,7 @@
         "app.scalp_logic.scalp_absorption"
       ],
       "cierre_indirecto": [
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic.as_float",
         "app.scalp_logic.baseline_band",
@@ -57372,7 +57441,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_metrics_endpoint.py:236"
+            "tests/test_metrics_endpoint.py:238"
           ],
           "menciones": []
         }
@@ -57738,6 +57807,7 @@
         "app.metrics.cobertura_suficiente",
         "app.metrics.optional_finite",
         "app.rutas.comun.validate_symbol",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_imbalance",
@@ -57761,6 +57831,7 @@
         "app.data_gaps.blocking_requirement_keys",
         "app.metrics.cobertura_suficiente",
         "app.metrics.optional_finite",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_imbalance",
@@ -57913,16 +57984,16 @@
     {
       "camino": "/api/scalp/execution-cost",
       "campos": {
-        "as_of": "literal en app/scalp_logic.py:5626",
+        "as_of": "literal en app/scalp_logic.py:5628",
         "assessment": "asignado en app/rutas/scalp.py:120",
-        "note": "literal en app/scalp_logic.py:5628",
+        "note": "literal en app/scalp_logic.py:5630",
         "profiles": "asignado en app/rutas/scalp.py:133",
-        "sizes_usd": "literal en app/scalp_logic.py:5625",
-        "stale_after_seconds": "literal en app/scalp_logic.py:5627",
-        "status": "literal en app/scalp_logic.py:5630",
-        "symbol": "literal en app/scalp_logic.py:5623",
-        "unit": "literal en app/scalp_logic.py:5624",
-        "venues": "literal en app/scalp_logic.py:5629"
+        "sizes_usd": "literal en app/scalp_logic.py:5627",
+        "stale_after_seconds": "literal en app/scalp_logic.py:5629",
+        "status": "literal en app/scalp_logic.py:5632",
+        "symbol": "literal en app/scalp_logic.py:5625",
+        "unit": "literal en app/scalp_logic.py:5626",
+        "venues": "literal en app/scalp_logic.py:5631"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -60398,6 +60469,7 @@
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._cvd_fut_window",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._pivot_structure",
         "app.scalp_logic._sign_vote",
@@ -60410,6 +60482,7 @@
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._cvd_fut_window",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._pivot_structure",
         "app.scalp_logic._sign_vote",
@@ -60697,6 +60770,7 @@
         "app.scalp_logic._conditional_outcome",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -60742,6 +60816,7 @@
         "app.scalp_logic._conditional_outcome",
         "app.scalp_logic._contiguous_measured_suffix",
         "app.scalp_logic._dsr",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -61015,6 +61090,7 @@
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -61039,6 +61115,7 @@
         "app.metrics.optional_finite",
         "app.scalp_logic._complete_tail_values",
         "app.scalp_logic._contiguous_measured_suffix",
+        "app.scalp_logic._evento_hasta",
         "app.scalp_logic._explicit_as_of",
         "app.scalp_logic._flow_coverage_reason",
         "app.scalp_logic._flow_windows",
@@ -62759,7 +62836,7 @@
           "llamadas": [
             "tests/test_contrato_rutas.py:98",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_metrics_endpoint.py:257",
+            "tests/test_metrics_endpoint.py:259",
             "tests/test_rutas_mercado.py:52",
             "tests/test_rutas_senales.py:54"
           ],
@@ -63875,6 +63952,11 @@
         },
         {
           "funcion": "app.scalp_logic._cvd_fut_window",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:1035"
+        },
+        {
+          "funcion": "app.scalp_logic._cvd_fut_window",
           "origen": "literal",
           "sitio": "app/scalp_logic.py:1035"
         },
@@ -63885,8 +63967,13 @@
         },
         {
           "funcion": "app.scalp_logic.scalp_absorption",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/scalp_logic.py:5717"
+        },
+        {
+          "funcion": "app.scalp_logic.scalp_absorption",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:5715"
+          "sitio": "app/scalp_logic.py:5717"
         },
         {
           "funcion": "app.scalp_logic.scalp_basis",
@@ -64807,7 +64894,7 @@
         {
           "funcion": "app.scalp_logic._oi_change_pct",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:4656"
+          "sitio": "app/scalp_logic.py:4658"
         }
       ],
       "leida_por": [
@@ -64847,7 +64934,7 @@
         {
           "funcion": "app.scalp_logic.execution_cost",
           "origen": "literal",
-          "sitio": "app/scalp_logic.py:5582"
+          "sitio": "app/scalp_logic.py:5584"
         },
         {
           "funcion": "app.signal_execution.load_signal_execution_inputs",
