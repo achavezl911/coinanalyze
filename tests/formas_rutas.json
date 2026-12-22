@@ -2559,6 +2559,139 @@
   },
   "vacia": {"fallback_min_ratio": 0.1, "metric,note,symbol": "texto", "windows": "{}"}
  },
+ "calculadora": {
+  "con_dato": {
+   "avisos": {"[]": {"apalancamiento_max,n,perdida_real_usd": "num", "clase,texto,tipo": "texto"}},
+   "cabe,stop_llega_primero": "bool",
+   "cantidad,cantidad_sin_redondear,distancia_stop_pct,margen_usd,nominal_usd,paso": "num",
+   "funding": {
+    "dice,hora,intervalo_origen,origen,proximo,venue": "texto",
+    "intervalo_h,n,pagos,tasa_pct": "num",
+    "motivo": "null"
+   },
+   "hora,lado,symbol,venue": "texto",
+   "liquidacion": {
+    "apalancamiento_max_con_margen,apalancamiento_max_stop_primero,cantidad,comision_entrada_usd,comision_salida_aparte_usd,distancia_entrada_pct,distancia_stop_pct,margen_seguridad_pct,margen_usd,mmr_pct,n,perdida_real_usd,precio": "num",
+    "clase,llega": "texto",
+    "motivo": "null"
+   },
+   "minimo": {"cantidad,nominal_usd,perdida_al_stop_usd": "num", "cuenta_el_funding": "bool"},
+   "motivo": "null",
+   "origenes": {
+    "comision,deslizamiento,diferencial": {"fuente,origen": "texto", "hora": "null", "n,pct": "num"},
+    "formula_liquidacion": {"clase,fuente,origen": "texto", "hora": "null", "n": "num"},
+    "funding,precio": {"fuente,hora,origen": "texto", "n": "num"},
+    "margen_mantenimiento,paso_minimo_y_maximo": {"fuente,hora,origen,version": "texto", "n": "num"},
+    "margen_seguridad": {"fuente,hora,origen": "texto", "n,pct": "num"}
+   },
+   "pedido": {"apalancamiento,entrada,horas,riesgo_usd,stop,tamano": "num"},
+   "perdida_al_stop": {
+    "comision_usd,deslizamiento_usd,diferencial_usd,funding_usd,precio_usd,total_sin_funding_usd,total_usd": "num",
+    "dice": "texto"
+   },
+   "riesgo": {"cuenta_el_funding": "bool", "pedido_usd,sin_usar_usd,tras_redondear_usd": "num"},
+   "sigmas": {"h1,h24,h4,sigma_dia_pct": "null", "motivo": "texto"},
+   "tamano_actual": {
+    "aviso": {"apalancamiento_max,n,perdida_real_usd": "num", "clase,texto,tipo": "texto"},
+    "cantidad,margen_usd,nominal_usd,veces_el_riesgo": "num",
+    "liquidacion": {
+     "apalancamiento_max_con_margen,apalancamiento_max_stop_primero,cantidad,comision_entrada_usd,comision_salida_aparte_usd,distancia_entrada_pct,distancia_stop_pct,margen_seguridad_pct,margen_usd,mmr_pct,n,perdida_real_usd,precio": "num",
+     "clase,llega": "texto",
+     "motivo": "null"
+    },
+    "perdida_al_stop": {
+     "comision_usd,deslizamiento_usd,diferencial_usd,funding_usd,precio_usd,total_sin_funding_usd,total_usd": "num",
+     "dice": "texto"
+    }
+   }
+  },
+  "vacia": {
+   "avisos": {"[]": {"apalancamiento_max": 32.26, "clase,texto,tipo": "texto", "n": 0, "perdida_real_usd": 4.11}},
+   "cabe,stop_llega_primero": "bool",
+   "cantidad": 0.004,
+   "cantidad_sin_redondear": 0.004708319601,
+   "distancia_stop_pct": 2.0,
+   "funding": {"hora,intervalo_h,intervalo_origen,origen,pagos,proximo,tasa_pct": "null", "motivo,venue": "texto", "n": 0},
+   "hora,lado,symbol,venue": "texto",
+   "liquidacion": {
+    "apalancamiento_max_con_margen": 32.26,
+    "apalancamiento_max_stop_primero": 42.91,
+    "cantidad": 0.004,
+    "clase,llega": "texto",
+    "comision_entrada_usd": 0.11,
+    "comision_salida_aparte_usd": 0.1078,
+    "distancia_entrada_pct": 1.67,
+    "distancia_stop_pct": -0.33,
+    "margen_seguridad_pct": 0.7689,
+    "margen_usd": 4.0,
+    "mmr_pct": 0.33,
+    "motivo": "null",
+    "n": 0,
+    "perdida_real_usd": 4.11,
+    "precio": 49165.0
+   },
+   "margen_usd": 4.0,
+   "minimo": {"cantidad": 0.001, "cuenta_el_funding": "bool", "nominal_usd": 50.0, "perdida_al_stop_usd": 1.06195},
+   "motivo": "null",
+   "nominal_usd": 200.0,
+   "origenes": {
+    "comision": {"fuente,origen": "texto", "hora": "null", "n": 1, "pct": 0.055},
+    "deslizamiento": {"fuente,origen": "texto", "hora": "null", "n": 0, "pct": 0.005},
+    "diferencial": {"fuente,origen": "texto", "hora": "null", "n": 0, "pct": 0.01},
+    "formula_liquidacion": {"clase,fuente,origen": "texto", "hora": "null", "n": 0},
+    "funding": {"fuente": "texto", "hora,origen": "null", "n": 0},
+    "margen_mantenimiento,paso_minimo_y_maximo": {"fuente,hora,origen,version": "texto", "n": 1},
+    "margen_seguridad": {"fuente,hora,origen": "texto", "n": 5216, "pct": 0.7689},
+    "precio": {"fuente,hora,origen": "texto", "n": 1}
+   },
+   "paso": 0.001,
+   "pedido": {"apalancamiento": 50.0, "entrada": 50000.0, "horas": 24.0, "riesgo_usd": 5.0, "stop": 49000.0, "tamano": 0.01},
+   "perdida_al_stop": {
+    "comision_usd": 0.2178,
+    "deslizamiento_usd": 0.01,
+    "dice": "texto",
+    "diferencial_usd": 0.02,
+    "funding_usd,total_usd": "null",
+    "precio_usd": 4.0,
+    "total_sin_funding_usd": 4.2478
+   },
+   "riesgo": {"cuenta_el_funding": "bool", "pedido_usd": 5.0, "sin_usar_usd": 0.7522, "tras_redondear_usd": 4.2478},
+   "sigmas": {"h1,h24,h4,sigma_dia_pct": "null", "motivo": "texto"},
+   "tamano_actual": {
+    "aviso": {"apalancamiento_max": 32.26, "clase,texto,tipo": "texto", "n": 0, "perdida_real_usd": 10.275},
+    "cantidad": 0.01,
+    "liquidacion": {
+     "apalancamiento_max_con_margen": 32.26,
+     "apalancamiento_max_stop_primero": 42.91,
+     "cantidad": 0.01,
+     "clase,llega": "texto",
+     "comision_entrada_usd": 0.275,
+     "comision_salida_aparte_usd": 0.2695,
+     "distancia_entrada_pct": 1.67,
+     "distancia_stop_pct": -0.33,
+     "margen_seguridad_pct": 0.7689,
+     "margen_usd": 10.0,
+     "mmr_pct": 0.33,
+     "motivo": "null",
+     "n": 0,
+     "perdida_real_usd": 10.275,
+     "precio": 49165.0
+    },
+    "margen_usd": 10.0,
+    "nominal_usd": 500.0,
+    "perdida_al_stop": {
+     "comision_usd": 0.5445,
+     "deslizamiento_usd": 0.025,
+     "dice": "texto",
+     "diferencial_usd": 0.05,
+     "funding_usd,total_usd": "null",
+     "precio_usd": 10.0,
+     "total_sin_funding_usd": 10.6195
+    },
+    "veces_el_riesgo": 2.1239
+   }
+  }
+ },
  "carry/matriz": {
   "con_dato": {
    "as_of,desde,hasta,unidades": "texto",

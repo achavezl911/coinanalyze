@@ -120,6 +120,9 @@ VALORES = {
     "level": "%.2f" % cierre,
     "low": "%.2f" % (cierre * 0.98),
     "high": "%.2f" % (cierre * 1.02),
+    # /api/calculadora (T53-A): un plan entero, con el stop a un 2 % del ultimo cierre
+    "lado": "largo", "entrada": "%.2f" % cierre, "stop": "%.2f" % (cierre * 0.98),
+    "riesgo": "5", "apalancamiento": "10", "horas": "8",
 }
 
 # Un parametro OPCIONAL que el manejador exige (k20_rellena.exigido: lo sigue hasta la funcion que lanza el 422 si

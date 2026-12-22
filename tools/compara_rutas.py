@@ -80,7 +80,9 @@ EXCLUIDAS = {
     "OTRA /static": "ficheros de static/: los compara el diff del arbol",
 }
 # Valor de muestra de los parametros OBLIGATORIOS; los opcionales van con su defecto. «desde» sale del reloj.
-MUESTRA = {"symbol": "BTCUSDT_PERP.A", "level": "50000", "low": "40000", "high": "60000"}
+MUESTRA = {"symbol": "BTCUSDT_PERP.A", "level": "50000", "low": "40000", "high": "60000",
+           # /api/calculadora (T53-A): un plan entero, que no se puede dejar por omision
+           "lado": "largo", "entrada": "50000", "stop": "49000", "riesgo": "5", "apalancamiento": "10", "horas": "8"}
 # Las de orderflow y libro piden el activo (app/orderflow_lectura.py, ACTIVOS), no el simbolo.
 MUESTRA_ACTIVO = ("/api/orderflow/", "/api/libro/")
 ACTIVO = "BTC"

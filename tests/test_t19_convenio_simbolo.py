@@ -37,6 +37,7 @@ FALTA = {
     "range/validate": (["low", "high"], "los bordes del rango de precio: los pone quien pregunta"),
     "zone/analysis": (["low", "high"], "los bordes de la zona de precio: los pone quien pregunta"),
     "rango/estructura": (["desde"], "el inicio del rango: una fecha concreta que elige quien pregunta"),
+    "calculadora": (["lado", "entrada", "stop", "riesgo", "apalancamiento", "horas"], "el plan entero lo pone quien pregunta"),
 }
 SOBRA = {
     "carry/matriz": "sin parametro de simbolo (la matriz es de todos): rechaza lo que no reconoce",

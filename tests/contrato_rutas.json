@@ -193,6 +193,96 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/calculadora": {
+  "atiende": "GET /api/calculadora",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "calculadora",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "lado",
+    "defecto": null,
+    "en": "query",
+    "nombre": "lado",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "entrada",
+    "defecto": null,
+    "en": "query",
+    "nombre": "entrada",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "stop",
+    "defecto": null,
+    "en": "query",
+    "nombre": "stop",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "riesgo",
+    "defecto": null,
+    "en": "query",
+    "nombre": "riesgo",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "apalancamiento",
+    "defecto": null,
+    "en": "query",
+    "nombre": "apalancamiento",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "horas",
+    "defecto": null,
+    "en": "query",
+    "nombre": "horas",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "tamano",
+    "defecto": null,
+    "en": "query",
+    "nombre": "tamano",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/carry/matriz": {
   "atiende": "GET /api/carry/matriz",
   "cabeceras": {
