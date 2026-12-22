@@ -218,7 +218,8 @@ def _oi_behaviour(oi_change_pct: float | None, price_move_pct: float | None) -> 
 
 
 def zone_character_read(visit: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any]:
-    """Veredicto de una visita a la zona. Nunca usa datos posteriores a la visita."""
+    """Veredicto de una visita a la zona. Nunca usa datos posteriores a la visita: sus sesiones y las referencias
+    (`baseline`) le llegan ya cortadas en el cierre de su última vela (zone_analysis, app/scalp_logic.py)."""
     bars = list(visit.get("bars") or [])
     if len(bars) < MIN_ZONE_BARS:
         return {
