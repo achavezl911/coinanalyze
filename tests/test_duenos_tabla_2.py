@@ -208,6 +208,8 @@ T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_
 LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 # Tren 7: app/orderflow.py paso de 2000 lineas y se partio; solo lo importan el y sus trozos, asi que el cierre es el de antes
 PARTIDO = {"app/orderflow_cobertura.py", "app/orderflow_juicio.py", "app/orderflow_poda.py"}
+# T24-A: solo app.daily_agg, que lanza la pasada de volatilidad; sus dos tablas las escribe el segundo
+T24A = {"app/volatilidad.py", "app/datos/volatilidad.py", "app/volatilidad_pasada.py"}
 
 
 def _arbol(commit: str, destino: Path) -> Path:
@@ -232,10 +234,13 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
+        if modulo == "app.daily_agg":
+            assert ganados >= T24A
+            ganados -= T24A
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | PARTIDO, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO | T24A
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

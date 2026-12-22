@@ -54,6 +54,7 @@ from app.metrics import (
 )
 from app.partitioning import apply_temporal_retention
 from app.scalp_logic import swing_score
+from app.volatilidad_pasada import lanza as lanza_volatilidad
 
 LOGGER = logging.getLogger(__name__)
 NY = ZoneInfo("America/New_York")
@@ -1318,6 +1319,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         monitor_service_lock(service_lock, "daily"),
         name="service-lock",
     )
+    volatilidad: asyncio.Task[None] | None = None  # T24-A: al lado del ciclo, ni dentro ni antes
     try:
         limiter = PostgresSlidingWindowRateLimiter(
             pool, settings.COINALYZE_RATE_LIMIT_UNITS, ownership=service_lock
@@ -1345,6 +1347,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     timeout=timeout,
                 ):
                     continue
+                volatilidad = lanza_volatilidad(volatilidad, pool, settings.SYMBOLS, service_lock)
                 cycle_task = asyncio.create_task(
                     cycle(pool, client, service_lock, aplicar_retencion=not primer_ciclo)
                 )
@@ -1382,6 +1385,9 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                         LOGGER.exception("daily_heartbeat_failed")
     finally:
         lock_monitor.cancel()
+        if volatilidad is not None:
+            volatilidad.cancel()
+            await asyncio.gather(volatilidad, return_exceptions=True)
         await asyncio.gather(lock_monitor, return_exceptions=True)
         await pool.close()
         await service_lock.close()

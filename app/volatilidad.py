@@ -30,6 +30,7 @@ HISTORIA = 30  # días de entrada
 PASOS = 9  # días del camino
 HORIZONTES = (1, 3, 9)
 EWMA_LAMBDA = 0.9  # sobre el log de la varianza
+PLAZO = timedelta(minutes=30)  # escrito después de las 00:30Z de su día: se guarda como tarde y no se puntúa
 
 
 @dataclass(frozen=True, slots=True)
