@@ -19,13 +19,13 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:321` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3511 |
-| `compression_score` | literal en app/scalp_logic.py:3514 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3513 |
-| `note` | literal en app/scalp_logic.py:3516 |
-| `range_expansion` | literal en app/scalp_logic.py:3515 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3512 |
-| `symbol` | literal en app/scalp_logic.py:3510 |
+| `atr` | literal en app/scalp_logic.py:3504 |
+| `compression_score` | literal en app/scalp_logic.py:3507 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3506 |
+| `note` | literal en app/scalp_logic.py:3509 |
+| `range_expansion` | literal en app/scalp_logic.py:3508 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3505 |
+| `symbol` | literal en app/scalp_logic.py:3503 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,16 +57,16 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3474`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3467`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3255`
-- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3234`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3248`
+- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3227`
 - `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1860`
-- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3263`
+- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3256`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3244`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3237`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
 </details>
