@@ -380,7 +380,7 @@ def suceso(t: float, linea: str) -> tuple[str, str, float, str] | None:
 @dataclass
 class Contexto:
     """Con lo que se juzga un corte. diario / con_huecos False: esa fuente no contesto, y sin ella no se sabe."""
-    cortes: dict = field(default_factory=dict)  # (feed, t) -> {(venue, activo): s}
+    cortes: dict = field(default_factory=dict)  # (feed, t) -> {(venue, activo): Corte}
     huecos: dict = field(default_factory=dict)  # (feed, venue, activo) -> [Hueco]
     sucesos: dict = field(default_factory=dict)  # (feed, venue) -> [(t, tipo)] en orden
     de_linea: set = field(default_factory=set)  # (feed, venue, t) de un suceso con otros tres venues a <= 60 s
@@ -462,20 +462,27 @@ def es_linea(c: Corte, x: Contexto) -> str | None:
     return _red(c, x)
 
 
+def libro_ajeno(x: Contexto, t: int, *series: tuple[str, str]) -> bool:
+    """En ese minuto el libro (de esas series, o de cualquiera) perdio algo que NO es nuestro: que nuestro proceso
+    despertara tarde no dice nada de la conexion (12-21 20:27Z, bitget_usdt, 9 s)."""
+    suyos = x.cortes.get(("libro", t), {})
+    return any(de_quien(suyos[s], x)[0] != NUESTRO for s in series or suyos if s in suyos)
+
+
 def es_rafaga(c: Corte, x: Contexto) -> str | None:
     """12-20 y otras 13 rafagas: el venue corta el order flow, que no lee a tiempo, y el libro lo conserva. Vale para
     todos: en 14 dias, 206 minutos de rafaga, cortes 1006 vistos y esperados por azar, binance_usdm 15 y 0.3, bitget_usdt
     11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o el de la
     caida que lo explica, con su REZAGO_S. Sin DNS es la linea; cuatro venues a la vez, solo si el libro, que sale por la
-    misma, tambien perdio algo."""
-    if "libro" not in x.feeds or c.feed != "orderflow" or (c.venue, c.activo) in x.cortes.get(("libro", c.t), {}):
-        return None
-    if _red(c, x) and (_sin_dns(c, x) or any(x.cortes.get(("libro", c.t + d)) for d in (-60, 0, 60))):
+    misma, tambien perdio algo. Del libro solo cuenta lo que no es nuestro."""
+    if "libro" not in x.feeds or c.feed != "orderflow":
         return None
     minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, REZAGO_S))}
-    if any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos):
-        return f"lector lento con mas de {RAFAGA_OPS} operaciones en el minuto"
-    return None
+    if not any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos) or libro_ajeno(x, c.t, (c.venue, c.activo)):
+        return None
+    if _red(c, x) and (_sin_dns(c, x) or any(libro_ajeno(x, c.t + d) for d in (-60, 0, 60))):
+        return None
+    return f"lector lento con mas de {RAFAGA_OPS} operaciones en el minuto"
 
 
 def es_libro_invalido(c: Corte, x: Contexto) -> str | None:
@@ -1204,7 +1211,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
                  operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=con_diario,
                  con_huecos=filas_hueco is not None, feeds=tuple(f for f in FEEDS if cob[f] is not None))
     for c in cortes:
-        x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c.s
+        x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c
     velas = {(VELA[f["symbol"]], t): v for f in velas_f or () for t, v in zip(f["t"], f["v"], strict=True)}
     medido = {(f["symbol"], f["t"]): f["parte"] for f in medido_f or () if f["parte"] is not None}
     m = mide(cortes, x, velas, medido, a)
