@@ -315,6 +315,11 @@ def _copia(m, nombre=COPIA):
     *((f"--desde 2026-12-20 --hasta 2026-12-21 --venue {v}", 0) for v in VENUES),
     ("--desde 2024-02-29 --hasta 2024-03-01 --venue bybit_spot --escribe", 2),
     ("--desde 2026-12-31 --hasta 2027-01-01 --venue okx_swap --escribe", 1),
+    ("--desde 2026-12-19T19 --hasta 2026-12-19T23 --venue bybit_spot --escribe", 0),
+    ("--desde 2026-12-19T00 --hasta 2026-12-19T01 --venue bybit_spot", 0),
+    ("--desde 2026-12-19 --hasta 2026-12-19T01 --venue bybit_spot", 0),
+    ("--desde 2026-12-19T23 --hasta 2026-12-20 --venue bybit_spot", 0),
+    ("--desde 2026-12-31T23 --hasta 2027-01-01T00 --venue bybit_spot", 0),
     (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
 ])
 def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
@@ -372,6 +377,17 @@ def test_repone_cinta_el_nombre_acaba_donde_acaba(m, cola):
     ("--hasta", "2026-12-21", "--desde", "2026-12-20", "--venue", "bybit_spot"),
     ("--desde", "2026-02-29", "--hasta", "2026-03-01", "--venue", "bybit_spot"),
     ("--desde", "2026-12-20T00:00Z", "--hasta", "2026-12-21", "--venue", "bybit_spot"),
+    # la misma hora, o al reves, escrita de cualquiera de las dos formas
+    *(("--desde", a, "--hasta", b, "--venue", "bybit_spot") for a, b in (
+        ("2026-12-20T05", "2026-12-20T05"), ("2026-12-20T05", "2026-12-20T04"), ("2026-12-20", "2026-12-20T00"),
+        ("2026-12-20T00", "2026-12-20"), ("2026-12-20T05", "2026-12-20"), ("2026-12-21T00", "2026-12-20T23"))),
+    # con minutos, espacios, otra ruta, hora local, o una hora que no existe
+    *((*(("--desde", x, "--hasta", "2026-12-21") if al == "desde" else ("--desde", "2026-12-19", "--hasta", x)), "--venue", "bybit_spot")
+      for al in ("desde", "hasta") for x in (
+        "2026-12-20T04:00", "2026-12-20T04:30", "2026-12-20T0400", "2026-12-20 04", " 2026-12-20T04", "2026-12-20T04 ", "2026-12-20T04\n",
+        "2026-12-20T0\n", "2026-12-20T", "2026-12-20T4", "2026-12-20t04", "2026-12-20T24", "2026-12-20T-1", "2026-12-20Tab", "2026-02-30T04",
+        "2026-12-20T04Z", "2026-12-20T04+01", "2026-12-20T04-05:00", "2026-12-20T04 CET", "2026-12-20T04T05", "../2026-12-20T04",
+        "2026-12-20T..", "2026-12-20T04/..", "T04", "04", "now", "yesterday", "", "$(id)T04")),
     ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit"),
     ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot|okx_spot"),
     ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--dsn"),

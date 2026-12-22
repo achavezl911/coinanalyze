@@ -12,6 +12,10 @@ suyo):
   --contraste N   (por defecto 5) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
                   ENTEROS (60 s, definitivos; hasta 6 h antes) se reconstruyen desde la fuente y se comparan CELDA A
                   CELDA con orderflow_celda. Un venue en el que un solo minuto no cuadra NO se escribe y se dice.
+  --desde, --hasta  [desde, hasta), en UTC. Si uno de los dos es una hora entera, AAAA-MM-DDTHH, el contraste solo mira
+                  minutos de dentro de lo pedido: uno de fuera no cuenta ni a favor ni en contra, y si dentro no hay N antes
+                  del hueco no se escribe. Lo de fuera de esas horas no se toca, y un hueco que sigue fuera de ellas no se
+                  cierra hasta que se reponga el resto.
   --escribe       contrasta primero (N >= 1), guarda la copia de lo que va a borrar y escribe solo los venues que cuadran.
   --deshace F     devuelve lo que habia antes de la corrida que dejo la copia F; sin --escribe solo dice lo que haria.
 
@@ -917,21 +921,24 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
 
 # ---------------------------------------------------------------------------------------------------- la corrida
 async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[datetime]], n: int, pasos: dict,
-                    umbral: dict) -> dict:
+                    umbral: dict, suelo: datetime | None = None) -> dict:
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
     dar ahora los de un grupo (el dia, en Bybit), ese grupo queda en `aplazados` y se prueba con los anteriores al
-    siguiente: en `listos` solo quedan minutos con un contraste hecho."""
+    siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el."""
     inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {}}
     for activo, minutos in sorted(elegidos.items()):
         grupos, espera = _grupos(venue, minutos), None
         while grupos:
-            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, grupos[0][0], n))
+            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, grupos[0][0], n)
+                             if suelo is None or f["ts"] >= suelo)
             if len(previos) < n:
                 if espera is not None:           # el de antes no se pudo hacer: sin minutos propios, este tampoco
                     inf["aplazados"].append((activo, grupos.pop(0), f"sin contraste, {espera}"))
                     continue
                 inf["cuadra"] = False
-                inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros en las 6 h anteriores")
+                inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros " + (
+                    "en las 6 h anteriores" if suelo is None else
+                    f"entre las {suelo:%Y-%m-%dT%H} pedidas y el hueco, que empieza a las {grupos[0][0]:%Y-%m-%dT%H:%M}"))
                 break
             faltan = set(previos)
             try:
@@ -967,8 +974,9 @@ def _aplaza(inf: dict, log: Callable[[str], None], venue: str, activo: str, minu
 
 async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, contraste_n: int,
                  escribe: bool, ahora: datetime | None = None, log: Callable[[str], None] = print,
-                 copias: Path | None = None) -> dict:
-    """`copias`: la carpeta de las copias. El mandato la da siempre que escribe; sin ella no se guarda ninguna."""
+                 copias: Path | None = None, por_horas: bool = False) -> dict:
+    """`copias`: la carpeta de las copias. El mandato la da siempre que escribe; sin ella no se guarda ninguna.
+    `por_horas`: el contraste no sale de [desde, hasta)."""
     venues = tuple(venues)
     corrida = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}"
     ahora = ahora or datetime.now(UTC)
@@ -994,7 +1002,7 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         if not mios:
             continue
         if contraste_n:
-            c = await contrasta(db, red, venue, mios, contraste_n, pasos, umbral)
+            c = await contrasta(db, red, venue, mios, contraste_n, pasos, umbral, desde if por_horas else None)
             for activo, ms, motivo in c["aplazados"]:
                 _aplaza(inf, log, venue, activo, ms, motivo)
             mios = c["listos"]
@@ -1229,6 +1237,9 @@ def resumen(inf: dict) -> str:
     return f"{ensayo}minutos hechos {c['hechos']}, pendientes {c['pendientes']}, fallidos {c['fallidos']}"
 
 
+HORA = re.compile(r"\d{4}-\d\d-\d\dT\d\d", re.ASCII)
+
+
 def _momento(texto: str) -> datetime:
     t = datetime.fromisoformat(texto.replace("Z", "+00:00"))
     return t if t.tzinfo else t.replace(tzinfo=UTC)
@@ -1264,7 +1275,8 @@ async def _main(args: argparse.Namespace) -> int:
         try:
             inf = await repone(conn, Red(), args.venue or OF.VENUES_CELDA, _momento(args.desde), _momento(args.hasta),
                                contraste_n=args.contraste, escribe=args.escribe,
-                               copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None)
+                               copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None,
+                               por_horas=any(map(HORA.fullmatch, (args.desde, args.hasta))))
         except SinCopia as e:
             print(f"NO se escribe: {e}")
             return 1
@@ -1282,8 +1294,8 @@ async def _main(args: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dsn", help="por defecto el del servicio: app.config.get_settings().pg_dsn (su EnvironmentFile)")
-    ap.add_argument("--desde")
-    ap.add_argument("--hasta")
+    ap.add_argument("--desde", help="AAAA-MM-DD, o AAAA-MM-DDTHH (UTC, hora entera); entra")
+    ap.add_argument("--hasta", help="igual; no entra")
     ap.add_argument("--venue", action="append", choices=sorted(FUENTES), help="uno o varios; por defecto los nueve")
     ap.add_argument("--contraste", type=int, default=5, metavar="N")
     ap.add_argument("--escribe", action="store_true")
