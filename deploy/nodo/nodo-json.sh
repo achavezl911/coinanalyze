@@ -4,7 +4,7 @@
 # EMPUJA un fichero sin secretos (pct push a .tmp + pct exec mv: atomico, 644 root). La lanza coinalyze-nodo-json.timer.
 # Lo que no puede medir lo deja en null, y el vigia lo da por SIN JUZGAR (P2); si este guion no llega, nodo_mudo a las 3 h.
 #   pool     lvs del pool fino            -> pool_nodo
-#   archivo  df del disco de archivo, el ultimo .enc y su sha256 contra su .sha256 (una vez por fichero que cuadra)
+#   archivo  df del disco de archivo, el ultimo .enc y su sha256 contra su .sha256 (una vez mientras ninguno de los dos cambie)
 #   fuera    null hasta PR 7
 # Variables (el valor por defecto de POOL es INFERIDO, diseno de la fase 1 seccion E: comprobar con `lvs` en el nodo).
 set -u
@@ -14,10 +14,12 @@ ARCHIVO=${ARCHIVO:-/mnt/archivo}
 COPIAS=${COPIAS:-$ARCHIVO/coinalyze-140}
 CT=${CT:-140}
 DESTINO=${DESTINO:-/var/lib/coinalyze-bot/nodo.json}
-ESTADO=${ESTADO:-/var/lib/coinalyze-nodo-json}  # recuerda el ultimo .enc cuyo sha256 cuadro
+ESTADO=${ESTADO:-/var/lib/coinalyze-nodo-json}  # recuerda la huella del ultimo .enc cuyo sha256 cuadro
 RECIENTE_S=${RECIENTE_S:-900}  # un .enc mas joven puede estar copiandose: no se comprueba aun
 
 num() { if [[ ${1:-} =~ ^[0-9]+([.][0-9]+)?$ ]]; then printf '%s' "$1"; else printf null; fi; }
+# Lo que ata una verificacion a ESE fichero y a ESA suma (Z5-28): nombre, tamano, inodo y fecha de los dos. Si falta uno, vacia.
+huella() { local a b; a=$(stat -L -c '%s:%i:%.9Y' "$1" 2>/dev/null) && b=$(stat -L -c '%s:%i:%.9Y' "$1.sha256" 2>/dev/null) && printf '%s %s %s' "$(basename "$1")" "$a" "$b"; }
 str() { if [[ ${1:-} =~ ^[A-Za-z0-9._:+/-]+$ ]]; then printf '"%s"' "$1"; else printf null; fi; }
 
 read -r _lv data meta < <(lvs --noheadings -o lv_name,data_percent,metadata_percent "$POOL" 2>/dev/null)
@@ -31,14 +33,15 @@ if [ -e "$ARCHIVO/.DISCO-ARCHIVO" ]; then  # el testigo del disco de archivo (co
     ultimo_enc=$(basename "$ultimo")
     mtime=$(stat -c %Y "$ultimo")
     ultimo_ts=$(date -u -d "@$mtime" +%Y-%m-%dT%H:%M:%SZ)
-    if [ "$(cat "$ESTADO/sha-ok" 2>/dev/null)" = "$ultimo_enc" ]; then
+    vista=$(huella "$ultimo")  # antes de leer: si cambia mientras se calcula, la hora siguiente se repite
+    if [ -n "$vista" ] && [ "$(cat "$ESTADO/sha-ok" 2>/dev/null)" = "$vista" ]; then
       sha_ok=true
     elif [ -f "$ultimo.sha256" ] && [ $(( $(date +%s) - mtime )) -ge "$RECIENTE_S" ]; then
       esperado=$(awk '{print $1; exit}' "$ultimo.sha256")
       if [[ $esperado =~ ^[0-9a-f]{64}$ ]]; then
         if [ "$(sha256sum "$ultimo" | awk '{print $1}')" = "$esperado" ]; then
           sha_ok=true
-          mkdir -p "$ESTADO" && printf '%s' "$ultimo_enc" > "$ESTADO/sha-ok"
+          mkdir -p "$ESTADO" && printf '%s' "$vista" > "$ESTADO/sha-ok"
         else
           sha_ok=false  # no se recuerda: se vuelve a comprobar en la siguiente hora
         fi
