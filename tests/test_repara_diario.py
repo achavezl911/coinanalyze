@@ -794,8 +794,8 @@ async def test_los_resultados_de_veredicto_se_anuncian_y_sin_precio_no_salta_nin
 
 
 def test_lo_que_pierde_la_lectura_de_medio_plazo_sin_ese_precio() -> None:
-    """cvd_swing_read pide 91 sesiones seguidas con spot, futuros y cierre: sin precio en la del 11-17 no hay lectura hasta la
-    del 2027-02-16; la del 08-29 ya queda fuera de esa ventana."""
+    """cvd_swing_read lee con hasta 3 de sus 91 sesiones sin cifra (LR7): la del 11-17 sin precio no la apaga, y va dicha
+    hasta la del 2027-02-15; solo la apaga los 4 dias en que entra en la cuenta de hoy. La del 08-29 ya queda fuera."""
     def lectura(hasta: date, huecos: set[date]) -> dict:
         dias = [hasta - timedelta(days=i) for i in range(CVD_LOOKBACK_SESSIONS + 40)]
         return cvd_swing_read([
@@ -804,11 +804,14 @@ def test_lo_que_pierde_la_lectura_de_medio_plazo_sin_ese_precio() -> None:
 
     noviembre, agosto = date(2026, 11, 17), date(2026, 8, 29)
     assert lectura(date(2026, 12, 22), set())["available"] and lectura(date(2026, 12, 22), {agosto})["available"]
-    for hasta in (date(2026, 12, 22), date(2027, 2, 15)):
+    for hasta in (date(2026, 11, 21), date(2026, 12, 22), date(2027, 2, 15)):
+        sin = lectura(hasta, {noviembre})
+        assert sin["available"] and "la peor es la 2026-11-17: sin cifra" in sin["warning"]
+    for hasta in (noviembre, date(2026, 11, 20)):
         sin = lectura(hasta, {noviembre})
         assert not sin["available"] and sin["reason"].startswith("La ventana contiene datos incompletos")
         assert "2026-11-17" in sin["reason"]
-    assert lectura(date(2027, 2, 16), {noviembre})["available"]
+    assert "Cobertura" not in lectura(date(2027, 2, 16), {noviembre})["warning"]
 
 
 # ----------------------------------------------------------------- lo que dice la tabla nueva y donde vive la escritura

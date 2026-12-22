@@ -77,7 +77,7 @@ test('todo medido y con lado · la tarjeta y su color', () => {
 
 test('mediano · una sesion sin medir en el CVD acumulado', () => {
   const p = pinta(e => { e.dashboard.cvd_swing = CVD.sin_una_sesion; });
-  esSinDato(p.medio, 'el CVD de 90 sesiones', 'falta el CVD spot de la sesión 2026-12-03');
+  esSinDato(p.medio, 'el CVD de 90 sesiones', 'falta el CVD spot de la sesión 2026-12-09');
   assert.match(p.medio.Evidencia, /^CVD90 sin dato · tendencia 4h·8h·1D mixto/);
   assert.equal(p.largo.accion, 'NEUTRAL', 'el CVD de 90 sesiones no decide la tarjeta larga');
   assert.equal(p.resumen, 'Sin dato en mediano plazo');
@@ -122,11 +122,11 @@ test('borde · un marco medido solo por una de sus tres cosas esta medido; por n
 test('una medida que decide sola se queda: datos degradados y evento a la vista', () => {
   const degradado = pinta(e => { e.confianza.rows[0].status = 'degraded'; e.dashboard.cvd_swing = CVD.sin_una_sesion; });
   assert.equal(degradado.medio.accion, 'NO OPERAR');
-  assert.match(degradado.medio.tesis, /^Falta: el CVD de 90 sesiones .*2026-12-03\)\.$/);
+  assert.match(degradado.medio.tesis, /^Falta: el CVD de 90 sesiones .*2026-12-09\)\.$/);
   assert.equal(degradado.resumen, 'Datos degradados · no operar');
   const evento = pinta(e => { e.macro.event_risk.level = 'alto'; e.dashboard.cvd_swing = CVD.sin_una_sesion; });
   assert.equal(evento.medio.accion, 'ESPERAR EVENTO');
-  assert.match(evento.medio.tesis, /2026-12-03/);
+  assert.match(evento.medio.tesis, /2026-12-09/);
   assert.equal(evento.resumen, 'Evento macro próximo · esperar');
 });
 

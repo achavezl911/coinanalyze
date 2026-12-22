@@ -752,7 +752,7 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
             tasa_base["motivo"] = f"sin dato: la consulta fallo ({type(exc).__name__})"
         if snap:
             daily_result = await daily_data(conn, selected, 730)
-            await enmascara_para_leer(conn, selected, daily_result["rows"])
+            await enmascara_para_leer(conn, selected, daily_result["rows"], lectura_90=True)
             setup_result = evaluate_setups(snap, daily_result["rows"][-60:])
             cvd_swing = cvd_swing_read(daily_result["rows"])
     return {
