@@ -495,7 +495,10 @@ def _direction(value: float | None, threshold: float, *, inverse: bool = False) 
     return -direction if inverse else direction
 
 
-def _state(votes: Sequence[int]) -> str:
+def _state(votes: Sequence[int | None]) -> str | None:
+    """El lado de los votos MEDIDOS. Un None es una serie sin cambio medido: no vota, y si lo son todas no hay estado."""
+    if all(vote is None for vote in votes):
+        return None
     active = [vote for vote in votes if vote]
     if not active:
         return "mixto"
@@ -532,7 +535,7 @@ def _metric(
                 change = (values[-1] - values[base]) * 100
             elif values[base] != 0:
                 change = (values[-1] / values[base] - 1) * 100
-    vote = _direction(change, threshold, inverse=inverse)
+    vote = None if change is None else _direction(change, threshold, inverse=inverse)
     return {
         "key": key,
         "label": label,
@@ -545,14 +548,18 @@ def _metric(
         "change_days": change_days,
         "change": change,
         "change_kind": change_kind,
-        "state": "favorable" if vote > 0 else "restrictivo" if vote < 0 else "mixto",
+        "state": _state([vote]),
         "vote": vote,
     }
 
 
 def _pillar(label: str, metrics: list[dict[str, Any]], narratives: Mapping[str, str]) -> dict[str, Any]:
-    state = _state([int(metric["vote"]) for metric in metrics])
-    return {"label": label, "state": state, "narrative": narratives[state], "metrics": metrics}
+    votes = [metric["vote"] for metric in metrics]
+    state, medidas = _state(votes), len(votes) - votes.count(None)
+    narrative = "Sin dato: ninguna de sus series tiene un cambio medido." if state is None else narratives[state]
+    if 0 < medidas < len(votes):
+        narrative += f" Medidas {medidas} de {len(votes)} series."
+    return {"label": label, "state": state, "narrative": narrative, "metrics": metrics}
 
 
 def build_external_macro_context(
@@ -639,7 +646,7 @@ def build_external_macro_context(
             },
         ),
     }
-    regime = _state([1 if p["state"] == "favorable" else -1 if p["state"] == "restrictivo" else 0 for p in pillars.values()])
+    regime = _state([{"favorable": 1, "restrictivo": -1, "mixto": 0}.get(p["state"]) for p in pillars.values()])
 
     etf_values, etf_dates = series("btc_etf_flow_usd")
     flow_1d = etf_values[-1] if etf_values else None
@@ -753,10 +760,11 @@ def build_external_macro_context(
             + "."
         )
 
+    regime = regime if regime and available_core >= 4 else "sin_datos"
     return {
         "available": available_core >= 4,
-        "regime": regime if available_core >= 4 else "sin_datos",
-        "regime_label": {"favorable": "Favorable", "restrictivo": "Restrictivo", "mixto": "Mixto", "sin_datos": "Datos insuficientes"}[regime if available_core >= 4 else "sin_datos"],
+        "regime": regime,
+        "regime_label": {"favorable": "Favorable", "restrictivo": "Restrictivo", "mixto": "Mixto", "sin_datos": "Datos insuficientes"}[regime],
         "coverage_pct": coverage,
         "data_confidence": confidence,
         "as_of": min(latest_dates).isoformat() if latest_dates else None,
@@ -791,7 +799,7 @@ def build_external_macro_context(
 
 def align_with_internal(context: dict[str, Any], swing: Mapping[str, Any]) -> dict[str, Any]:
     result = dict(context)
-    bias = str(swing.get("bias") or "NEUTRAL").upper()
+    bias = str(swing.get("bias") or "SIN_DATOS").upper()
     regime = str(context.get("regime") or "sin_datos")
     event_level = str((context.get("event_risk") or {}).get("level") or "normal")
     if event_level in {"alto", "elevado"}:
@@ -805,6 +813,9 @@ def align_with_internal(context: dict[str, Any], swing: Mapping[str, Any]) -> di
         state, reading = "conflicto", "Impulso interno LONG contra régimen restrictivo: tratarlo como táctico, con menor tamaño y salida rápida."
     elif regime == "favorable" and bias == "SHORT":
         state, reading = "conflicto", "Impulso interno SHORT contra régimen favorable: exige confirmación fuerte; aumenta el riesgo de rebote o trampa."
+    elif "sin_datos" in (regime, bias.lower()):
+        faltan = [x for x, falta in (("el filtro externo", regime == "sin_datos"), ("el sesgo interno", bias == "SIN_DATOS")) if falta]
+        state, reading = None, f"Sin dato en {' ni en '.join(faltan)}: no se sabe si están alineados."
     else:
         state, reading = "mixto", "El filtro externo no confirma el sesgo interno; esperar estructura y flujo antes de ampliar horizonte."
     if event_level == "sin dato":  # el regimen se alinea o no, pero sin calendario no se da por libre de eventos
