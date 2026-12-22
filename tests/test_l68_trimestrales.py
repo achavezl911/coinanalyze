@@ -773,7 +773,7 @@ async def test_los_huecos_que_declara_una_parada_los_reconoce_k04(base, tmp_path
 def test_el_control_de_k04():
     p = subprocess.run(["bash", str(ROOT / "harness/checks/K04-control.bash")], capture_output=True, text=True,
                        env={**os.environ, "K04_CTL_DSN": _dsn()})
-    assert p.returncode == 0 and "FALLA" not in p.stdout and p.stdout.count("  PASA  ") == 31, p.stdout + p.stderr
+    assert p.returncode == 0 and "FALLA" not in p.stdout and p.stdout.count("  PASA  ") == 37, p.stdout + p.stderr
 
 
 async def test_una_base_que_no_acepta_no_pierde_filas_hasta_el_tope(base):
