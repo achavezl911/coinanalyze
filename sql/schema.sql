@@ -1557,6 +1557,14 @@ SELECT esquema_ddl($ddl$ALTER TABLE spot_trades_realtime ADD COLUMN IF NOT EXIST
 SELECT esquema_ddl($ddl$ALTER TABLE futures_trades_agg ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE futures_trades_realtime ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE orderbook_snapshot ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
+-- L31 >>>
+-- Z2-08 · el libro combinado tiene DOS horas: cuando se conocio el conjunto (ts, con la que se corta) y la de su fuente
+-- mas lenta (esta, con la que se mide la edad). Sin DEFAULT: solo catalogo, ninguna fila se reescribe.
+SELECT esquema_ddl($ddl$ALTER TABLE orderbook_snapshot ADD COLUMN IF NOT EXISTS oldest_source_ts timestamptz$ddl$);
+SELECT esquema_ddl($ddl$COMMENT ON COLUMN orderbook_snapshot.oldest_source_ts IS
+    'Solo en combined: el ts de su fuente mas lenta; ts es el reloj del escritor al hacer la fila. La edad es '
+    'COALESCE(oldest_source_ts, ts). NULL=fila por venue, o combined de antes de L31, cuyo ts YA es el de esa fuente.'$ddl$);
+-- <<< L31
 
 DO $$
 DECLARE

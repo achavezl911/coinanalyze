@@ -1079,6 +1079,14 @@ async def _write_ladders(conn: asyncpg.Connection) -> None:
 
 
 async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats]) -> None:
+    """El libro de los dos venues, con sus dos horas (Z2-08): `ts` es cuando se conocio el conjunto (el reloj de la base al
+    hacer la fila) y `oldest_source_ts` el ts de su fuente mas lenta. Se corta por la primera; la edad sale de la segunda.
+
+    Una fila publicada no se toca: leer «lo ultimo hasta T» da lo mismo antes y despues de cualquier volcado posterior.
+    Por eso la fila nueva va siempre DETRAS de la ultima (si el reloj retrocede, espera a que la pase), y solo se escribe
+    si dice algo distinto: con los dos venues callados no nace una fila en cada volcado. Se compara con lo guardado y no
+    con memoria del proceso: un volcado deshecho o un reinicio no pierden ni repiten un cambio.
+    """
     touched = sorted({item.symbol for item in rows})
     for symbol in touched:
         await conn.execute(
@@ -1093,7 +1101,7 @@ async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats])
                 AND ts <= cutoff.as_of
               ORDER BY exchange,ts DESC
             ), totals AS (
-              SELECT MIN(ts) AS ts,$1::text AS symbol,'combined' AS exchange,2::smallint AS venue_count,
+              SELECT MIN(ts) AS oldest_source_ts,$1::text AS symbol,'combined' AS exchange,2::smallint AS venue_count,
                 SUM(bid_notional_l1) AS bid_notional_l1,SUM(ask_notional_l1) AS ask_notional_l1,
                 SUM(bid_notional_l5) AS bid_notional_l5,SUM(ask_notional_l5) AS ask_notional_l5,
                 SUM(bid_notional_l10) AS bid_notional_l10,SUM(ask_notional_l10) AS ask_notional_l10,
@@ -1109,28 +1117,32 @@ async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats])
               ORDER BY spread_bps NULLS LAST, ts DESC
               LIMIT 1
             ), agg AS (
-              SELECT totals.ts,totals.symbol,totals.exchange,totals.venue_count,
+              SELECT totals.symbol,totals.exchange,totals.venue_count,
                 best_venue.bid_px,best_venue.ask_px,best_venue.mid_px,best_venue.spread_bps,
                 totals.bid_notional_l1,totals.ask_notional_l1,totals.bid_notional_l5,totals.ask_notional_l5,
                 totals.bid_notional_l10,totals.ask_notional_l10,totals.imbalance_l1,totals.imbalance_l5,totals.imbalance_l10,
-                totals.wall_up_pct,totals.wall_down_pct
+                totals.wall_up_pct,totals.wall_down_pct,totals.oldest_source_ts
               FROM totals LEFT JOIN best_venue ON true
+            ), previa AS (
+              SELECT * FROM orderbook_snapshot
+              WHERE symbol=$1 AND exchange='combined'
+              ORDER BY ts DESC LIMIT 1
             )
             INSERT INTO orderbook_snapshot(
               ts,symbol,exchange,venue_count,bid_px,ask_px,mid_px,spread_bps,bid_notional_l1,ask_notional_l1,
               bid_notional_l5,ask_notional_l5,bid_notional_l10,ask_notional_l10,imbalance_l1,
-              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct
-            ) SELECT * FROM agg
-            ON CONFLICT(symbol,exchange,ts) DO UPDATE SET
-              venue_count=EXCLUDED.venue_count,
-              bid_px=EXCLUDED.bid_px,ask_px=EXCLUDED.ask_px,mid_px=EXCLUDED.mid_px,
-              spread_bps=EXCLUDED.spread_bps,
-              bid_notional_l1=EXCLUDED.bid_notional_l1,ask_notional_l1=EXCLUDED.ask_notional_l1,
-              bid_notional_l5=EXCLUDED.bid_notional_l5,ask_notional_l5=EXCLUDED.ask_notional_l5,
-              bid_notional_l10=EXCLUDED.bid_notional_l10,ask_notional_l10=EXCLUDED.ask_notional_l10,
-              imbalance_l1=EXCLUDED.imbalance_l1,imbalance_l5=EXCLUDED.imbalance_l5,
-              imbalance_l10=EXCLUDED.imbalance_l10,
-              wall_up_pct=EXCLUDED.wall_up_pct,wall_down_pct=EXCLUDED.wall_down_pct
+              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct,oldest_source_ts
+            )
+            SELECT cutoff.as_of,nueva.* FROM cutoff CROSS JOIN (
+              SELECT * FROM agg
+              EXCEPT
+              SELECT symbol,exchange,venue_count,bid_px,ask_px,mid_px,spread_bps,bid_notional_l1,ask_notional_l1,
+              bid_notional_l5,ask_notional_l5,bid_notional_l10,ask_notional_l10,imbalance_l1,
+              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct,COALESCE(oldest_source_ts,ts)
+              FROM previa
+            ) nueva
+            WHERE NOT EXISTS (SELECT 1 FROM previa WHERE previa.ts >= cutoff.as_of)
+            ON CONFLICT(symbol,exchange,ts) DO NOTHING
             """,
             symbol,
         )
