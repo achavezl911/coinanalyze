@@ -469,6 +469,24 @@ async def _cubierto_por_otro_detector(
     )
 
 
+_FILA_LEIDA = "SELECT id, status, recovered_by, recovered_at, recovery_attempts FROM data_gap"
+
+
+async def _apunta_y_reabre(conn: asyncpg.Connection, leidas: dict[int, asyncpg.Record], **hueco: Any) -> int:
+    """Apunta un tramo que falta y reabre su fila SOLO si sigue como la leyo el barrido (``leidas``, por id). Si entre medias
+    la cerro nuestro relleno, reabrirla le borraba recovered_by: acababa en present_in_table y el proveedor pisaba el valor
+    (AUD-L62, N2). La escritura de record_data_gap deja la fila cogida hasta el final de la transaccion: lo que se compara
+    aqui es lo que se reabre."""
+    async with conn.transaction():
+        gap_id = await record_data_gap(conn, **hueco)
+        ahora = await conn.fetchrow(f"{_FILA_LEIDA} WHERE id=$1", gap_id)  # noqa: S608 -- constante
+        if ahora["status"] != "recovered" or ahora == leidas.get(gap_id):
+            await DG.reabre(conn, gap_id)
+        else:
+            LOGGER.info("data_gap_cambiada_desde_la_lectura id=%d recovered_by=%s: no se reabre", gap_id, ahora["recovered_by"])
+    return gap_id
+
+
 async def reconcile_cadence_coverage(
     conn: asyncpg.Connection,
     *,
@@ -553,7 +571,14 @@ async def reconcile_cadence_coverage(
     tenidos, por_declarar = present, missing_windows
     serie = next((s for s in SERIES_CAPTURA.values()
                   if (s.feed, s.exchange, s.market, s.granularity) == (feed, exchange, market, granularity)), None)
+    leidas: dict[int, asyncpg.Record] = {}
     if missing_windows and serie is not None:
+        # Antes que los buckets propios: lo que se rellene despues de esta lectura, o sale en ellos o cambia su fila.
+        leidas = {f["id"]: f for f in await conn.fetch(
+            f"{_FILA_LEIDA} WHERE feed=$1 AND feed_class='cadence' AND exchange=$2 AND market=$3 AND symbol=$4"  # noqa: S608
+            " AND granularity=$5 AND evidence_type='missing_interval' AND detection_source=$6 AND status='recovered'"
+            " AND start_ts >= $7 AND end_ts <= $8",
+            feed, exchange, market, symbol, granularity, detection_source, start, end)}
         propios = (await buckets_de_captura(conn, serie, [symbol], start, end)).get(symbol, set())
         if propios:
             tenidos = present | propios
@@ -574,21 +599,16 @@ async def reconcile_cadence_coverage(
         ):
             omitidos += 1
             continue
-        gap_id = await record_data_gap(
-            conn,
-            feed=feed,
-            feed_class="cadence",
-            exchange=exchange,
-            market=market,
-            symbol=symbol,
-            granularity=granularity,
-            start=gap_start,
-            end=gap_end,
-            evidence_type="missing_interval",
-            detection_reason="cadence reconciliation is missing expected source buckets",
-            detection_source=detection_source,
-            expected_cadence=cadence,
-        )
+        hueco: dict[str, Any] = {
+            "feed": feed, "feed_class": "cadence", "exchange": exchange, "market": market, "symbol": symbol,
+            "granularity": granularity, "start": gap_start, "end": gap_end, "evidence_type": "missing_interval",
+            "detection_reason": "cadence reconciliation is missing expected source buckets",
+            "detection_source": detection_source, "expected_cadence": cadence,
+        }
+        if serie is not None:  # solo estas series las cierra otro (nuestro relleno) mientras el barrido mira
+            await _apunta_y_reabre(conn, leidas, **hueco)
+            continue
+        gap_id = await record_data_gap(conn, **hueco)
         # If the same evidence interval had previously recovered and disappears again,
         # it must block again. Explicitly unrecoverable rows remain immutable.
         await DG.reabre(conn, gap_id)
