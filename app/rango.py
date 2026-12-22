@@ -304,10 +304,17 @@ def _veredicto(pruebas: list[dict[str, Any]]) -> dict[str, Any]:
     elif traspaso and alta >= 2 and spot_lado == "alcista":
         nombre = "compatible_con_acumulacion"
         porque = _hechos(pruebas, {**alcista, "interes_abierto": "traspaso"}) + "."
+    elif not n and not any(p["no_vota_porque"].startswith(CERO_MEDIDO) for p in pruebas):
+        nombre = None  # L75: «ninguna» es haber mirado y no reconocerla; aqui no se miro nada
+        porque = f"sin dato: ninguna de las {len(pruebas)} pruebas se pudo medir en la ventana."
     else:
         nombre = "ninguna"
         porque = ("las pruebas no apuntan a la misma estructura. Un veredicto que siempre elige "
                   "alguna no es un veredicto.")
+        faltan = [sujeto for prueba, sujeto, _ in _PATAS
+                  if any(p["prueba"] == prueba and p["cifra"] == "N/D" for p in pruebas)]
+        if faltan:
+            porque += f" Sin dato: {', '.join(faltan)}."
     return {
         "estructura": nombre,
         "porque": porque,
