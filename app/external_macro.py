@@ -45,10 +45,11 @@ MAX_AGE_DAYS = {
     "vix": 7,
     "stablecoin_supply_usd": 3,
 }
-# L43-R: las fuentes del calendario, con el `source` que cada lector escribe en macro_event y como se nombran al decirlo.
-# Cada una publica hasta donde publica: mas alla de su ultimo evento no hay «sin eventos», hay «sin dato de calendario»,
-# y lo que publique una no cubre a la otra.
-FUENTES_CALENDARIO = {"BLS calendar": "BLS", "Federal Reserve": "FOMC"}
+# L43-R: el `source` que cada lector escribe en macro_event -> la fuente que lo publica, que es como se nombra y como se
+# cuenta. Una fuente puede tener varios lectores: el .ics de BLS y su pagina anual son la misma, y la cubre cualquiera de
+# los dos. Cada fuente publica hasta donde publica: mas alla de su ultimo evento no hay «sin eventos», hay «sin dato de
+# calendario», y lo que publique una no cubre a la otra. Un `source` que no este aqui no cubre a ninguna.
+FUENTES_CALENDARIO = {"BLS calendar": "BLS", "BLS schedule": "BLS", "Federal Reserve": "FOMC"}
 VENTANA_EVENTO = timedelta(hours=72)
 CALENDARIO_POR_ACABAR = timedelta(days=14)
 # Los nombres de BLS que se guardan, ENTEROS. Buscando el nombre dentro del titulo, «Employment Situation of Veterans» entraba como NFP.
@@ -231,10 +232,10 @@ def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
 
 def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
     """El ultimo evento publicado de cada fuente, pasado o futuro. None: de esa fuente no hay ninguno guardado."""
-    hasta: dict[str, datetime | None] = dict.fromkeys(FUENTES_CALENDARIO)
+    hasta: dict[str, datetime | None] = dict.fromkeys(FUENTES_CALENDARIO.values())
     for item in events:
-        fuente, event_at = item["source"], item["event_at"]
-        if fuente in hasta:
+        fuente, event_at = FUENTES_CALENDARIO.get(item["source"]), item["event_at"]
+        if fuente is not None:
             event_at = event_at if event_at.tzinfo else event_at.replace(tzinfo=UTC)
             hasta[fuente] = max(hasta[fuente] or event_at, event_at)
     return hasta
@@ -242,28 +243,29 @@ def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime
 
 def _acaban_antes(hasta: Mapping[str, datetime | None], limite: datetime) -> list[tuple[str, date | None]]:
     """(nombre, dia de su ultimo evento) de las fuentes sin ningun evento publicado en `limite` o despues."""
-    return [(FUENTES_CALENDARIO[fuente], ultimo and ultimo.astimezone(UTC).date())
+    return [(fuente, ultimo and ultimo.astimezone(UTC).date())
             for fuente, ultimo in hasta.items() if ultimo is None or ultimo < limite]
 
 
 async def con_fin_del_calendario(conn: asyncpg.Connection, detalle: str, now: datetime) -> str:
     """El detalle de ingest:metrics_5m -el ciclo que refresca el calendario, sin latido propio- con las fuentes a las
-    que les quedan menos de 14 dias publicados. Solo el texto: el estado no cambia. Va delante de coverage=, porque el
-    detalle roza el corte de 500, y detras de lo que alarma (muda=). Que no se pueda leer no tumba el latido."""
+    que les quedan menos de 14 dias publicados (`fin_cal=BLS`; el dia va en las limitaciones del contexto macro). Solo el
+    texto: el estado no cambia. La marca ocupa 17 caracteres como mucho porque el detalle real mide 482 de sus 500 y al
+    final lleva liquidations_history=: si aun asi no cabe, se queda fuera ella. Que no se pueda leer no tumba el latido."""
     try:
         filas = await conn.fetch(
             "SELECT source, max(event_at) AS event_at FROM macro_event WHERE source = ANY($1::text[]) GROUP BY source",
             list(FUENTES_CALENDARIO),
         )
-        acaban = [f"{nombre} {f'acaba {dia}' if dia else 'sin eventos'}"
-                  for nombre, dia in _acaban_antes(_calendario_hasta(filas), now + CALENDARIO_POR_ACABAR)]
+        acaban = [nombre for nombre, _ in _acaban_antes(_calendario_hasta(filas), now + CALENDARIO_POR_ACABAR)]
     except Exception:  # noqa: BLE001 - un calendario que no se lee no es una ingesta caida
         LOGGER.exception("calendario_no_leido")
-        acaban = ["no se pudo leer"]
+        acaban = ["ilegible"]
     if not acaban:
         return detalle
     antes, coverage, resto = detalle.partition("coverage=")
-    return f"{antes}calendario={'|'.join(acaban)},{coverage}{resto}"[:500]
+    con_marca = f"{antes}fin_cal={'+'.join(acaban)},{coverage}{resto}"
+    return con_marca if len(con_marca) <= 500 else detalle
 
 
 def _pct_change(values: Sequence[float], periods: int) -> float | None:
@@ -513,7 +515,7 @@ def build_external_macro_context(
         event_narrative = "Sin evento macro de alto impacto dentro de las próximas 72 horas."
     # Los seis primeros, con al menos el proximo de cada fuente: quien lee la lista tiene que poder ver hasta donde llega
     # cada una (A9 del auditor), y cuatro indicadores de BLS al mes dejaban fuera al FOMC.
-    de_cada_fuente = [e for f in FUENTES_CALENDARIO if (e := next((e for e in upcoming if e["source"] == f), None))]
+    de_cada_fuente = [e for f in hasta if (e := next((e for e in upcoming if FUENTES_CALENDARIO.get(e["source"]) == f), None))]
     resto = [e for e in upcoming if e not in de_cada_fuente]
     proximos = sorted(de_cada_fuente + resto[: 6 - len(de_cada_fuente)], key=lambda item: item["hours"])
 

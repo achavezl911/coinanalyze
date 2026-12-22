@@ -65,9 +65,10 @@ MAPA: dict[str, dict[str, str | None]] = {
     "daily_verdict_snapshot": {"/api/verdicts": _S},
     "daily_verdict_outcome": {"/api/verdicts": None},
     "metric_baseline": {"/api/baselines": f"{_S} AND metric = 'delta_ratio'"},
-    # app/external_macro.py: observed_on >= current_date - 800 (la fecha de la maquina) y 180 dias de eventos
+    # app/external_macro.py: observed_on >= current_date - 800 (la fecha de la maquina); y todos los eventos pasados
+    # (dicen hasta donde publico cada fuente del calendario) mas los de los 180 dias siguientes
     "external_macro_observation": {"/api/external-macro": "observed_on >= current_date - 800"},
-    "macro_event": {"/api/external-macro": "event_at >= $1 AND event_at < $1 + interval '180 days'"},
+    "macro_event": {"/api/external-macro": "event_at < $1::timestamptz + interval '180 days'"},
     "entrada_registro": {"/api/entradas": None},
     "entrada_reglamento": {"/api/entradas": None},
     "entrada_resultado": {"/api/entradas": None},

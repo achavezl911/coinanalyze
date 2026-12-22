@@ -19,7 +19,7 @@ Handler `external_macro_endpoint` · `app/rutas/contexto.py:350` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | asignado en app/external_macro.py:610 |
+| `alignment` | asignado en app/external_macro.py:612 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -56,11 +56,11 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `external_macro_observation` — `sql/schema.sql:1429`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:730`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:751`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:732`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:753`
 - `macro_event` — `sql/schema.sql:1440`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:741`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:754`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:743`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:756`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
@@ -95,8 +95,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.external_macro.align_with_internal` — `app/external_macro.py:590`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:614`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:592`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:616`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6660`
 
@@ -105,15 +105,15 @@ Llamadas directas del handler:
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
 - `app.data_gaps.align_down` — `app/data_gaps.py:236`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:243`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:275`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:232`
-- `app.external_macro._direction` — `app/external_macro.py:289`
-- `app.external_macro._metric` — `app/external_macro.py:304`
-- `app.external_macro._pct_change` — `app/external_macro.py:269`
-- `app.external_macro._pillar` — `app/external_macro.py:351`
-- `app.external_macro._state` — `app/external_macro.py:296`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:356`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:244`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:277`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:233`
+- `app.external_macro._direction` — `app/external_macro.py:291`
+- `app.external_macro._metric` — `app/external_macro.py:306`
+- `app.external_macro._pct_change` — `app/external_macro.py:271`
+- `app.external_macro._pillar` — `app/external_macro.py:353`
+- `app.external_macro._state` — `app/external_macro.py:298`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:358`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -183,7 +183,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:151`, `harness/checks/K43-foto-unica.sh:209` | `harness/checks/K20-cincoxx.sh:2` |
-| **herramientas** | `tools/dato_sintetico.py:69`, `tools/dato_sintetico.py:70` | `tools/dato_sintetico.py:46` |
+| **herramientas** | `tools/dato_sintetico.py:70`, `tools/dato_sintetico.py:71` | `tools/dato_sintetico.py:46` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:234`, `static/js/07-decision-y-ciclos.js:447` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:174`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:127`, `tests/test_compara_rutas.py:155` _(+5)_ | `tests/test_dashboard_layout.py:130` |
 
