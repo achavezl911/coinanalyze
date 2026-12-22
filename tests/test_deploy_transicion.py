@@ -7,11 +7,13 @@ cada llamada DEL ENVOLTORIO y hace que la n-esima falle, o que un kill -9 caiga 
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -34,14 +36,15 @@ INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psq
 
 INYECTOR = """#!/usr/bin/env bash
 real=REAL
-if [ -f "$SB/inyecta" ] && [ -z "${INY_NO:-}" ] && grep -qa deploy-coinalyze "/proc/$PPID/cmdline"; then
+[ -z "${INY_NO:-}" ] && [ -f "$SB/inyecta" ] && mapfile -d '' -t quien < "/proc/$PPID/cmdline"
+if [[ "${quien[*]}" == *deploy-coinalyze* ]]; then
   export INY_NO=1
   read -r modo k patron < "$SB/inyecta"
   # Por numero se cuenta desde que se abre la transicion: antes no hay nada que deshacer. Por patron, desde el principio.
   case "$*" in *transicion-en-curso.txt.nuevo*) : > "$SB/cuenta" ;; esac
   if [ -f "$SB/cuenta" ] || [ "$k" = casa ]; then
     linea="NOMBRE $*"; echo "${linea//$'\n'/ }" >> "$SB/pasos.log"
-    n=$(wc -l < "$SB/pasos.log")
+    mapfile -t pasos < "$SB/pasos.log"; n=${#pasos[@]}
     if [ "$n" = "$k" ] || { [ "$k" = casa ] && [[ "NOMBRE $*" == $patron ]]; }; then
       case "$modo" in
         falla) echo "NOMBRE: fallo inyectado" >&2; [ NOMBRE != cmp ] || exit 2; exit 1 ;;
@@ -55,6 +58,18 @@ if [ -f "$SB/inyecta" ] && [ -z "${INY_NO:-}" ] && grep -qa deploy-coinalyze "/p
   fi
 fi
 exec "$real" "$@"
+"""
+
+
+# En los barridos el humo no es lo que se prueba y es casi todo el tiempo (unos 20 curl por humo): uno que mira lo mismo
+# que decide aqui, que los servicios corran y la API sea la de current. Los demas casos usan el smoke_test.sh de verdad.
+HUMO = """#!/usr/bin/env bash
+# smoke-contract: 2 (el de los barridos)
+# smoke-captura: 1
+if [ "$1" = --captura ]; then echo '{}' > "$2"; exit 0; fi
+for u in $REQUIRED_SYSTEMD_SERVICES; do [ ! -e "$SB/parado-$u" ] || { echo "$u parada"; exit 86; }; done
+read -r pid < "$SB/pid-coinalyze-api"
+[ "$SB/proc/$pid/cwd/app" -ef "$SB/opt/current/app" ] || { echo "la API corre de otro release"; exit 86; }
 """
 
 
@@ -85,6 +100,8 @@ def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "",
     fuente = b["sb"] / "fuente"
     shutil.rmtree(fuente)
     _arbol(fuente, {"app/api.py": f"# {sha}\n", **({"sql/schema.sql": f"SELECT '{sha}';\n"} if completo else {})})
+    if "humo" in b:
+        (fuente / "scripts/smoke_test.sh").write_text(b["humo"], encoding="utf-8")
     lineas = []
     for i, (dst, texto) in enumerate(MANIF[sha].items()):
         (fuente / "deploy/140").mkdir(parents=True, exist_ok=True)
@@ -95,11 +112,42 @@ def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "",
     return _orden(b, "deploy", sha, GH_MAIN=sha, NUEVO_SHA=sha, **env)
 
 
-def _con_b(tmp_path: Path, **kw) -> dict:
-    """A -> B confirmado: el punto de partida de casi todo."""
-    b = _banco_abc(tmp_path, **kw)
-    r = _despliega(b, B)
-    assert r.returncode == 0, r.stderr[-3000:]
+_MOLDE: dict = {}
+
+
+def _molde() -> dict:
+    """El banco con A -> B confirmado, hecho una vez por proceso y sin tocar: cada caso trabaja en su copia."""
+    if not _MOLDE:
+        raiz = Path(tempfile.mkdtemp(prefix="l24-molde-"))
+        atexit.register(shutil.rmtree, raiz, ignore_errors=True)
+        b = _banco_abc(raiz / "sb")
+        r = _despliega(b, B)
+        assert r.returncode == 0, r.stderr[-3000:]
+        _coherente(b, B, A)
+        _MOLDE.update(b)
+    return _MOLDE
+
+
+def _con_b(tmp_path: Path, humo: str = "", *, smoke_max: int = 30) -> dict:
+    """A -> B confirmado: el punto de partida de casi todo. Copia del molde con sus rutas absolutas llevadas al sitio nuevo."""
+    m = _molde()
+    de, a = str(m["sb"]), str(tmp_path)
+    shutil.copytree(de, a, symlinks=True, dirs_exist_ok=True)
+    b = {"sb": tmp_path, "app": tmp_path / "opt", "wrapper": tmp_path / m["wrapper"].name,
+         "env": {k: v.replace(de, a) for k, v in m["env"].items()}}
+    for p in (b["wrapper"], *(tmp_path / "bin").iterdir(), *(tmp_path / "units").rglob("*")):
+        if p.is_file() and de in (texto := p.read_text(encoding="utf-8")):
+            p.write_text(texto.replace(de, a), encoding="utf-8")
+    for p in (tmp_path / "opt/current", *tmp_path.glob("proc/*/cwd")):
+        destino = os.readlink(p).replace(de, a)
+        p.unlink()
+        p.symlink_to(destino)
+    texto = b["wrapper"].read_text(encoding="utf-8")
+    assert texto.count("\nSMOKE_MAX_WAIT=30\n") == 1
+    b["wrapper"].write_text(texto.replace("\nSMOKE_MAX_WAIT=30\n", f"\nSMOKE_MAX_WAIT={smoke_max}\n"), encoding="utf-8")
+    if humo:
+        b["humo"] = humo
+        (tmp_path / "opt/releases" / B / "scripts/smoke_test.sh").write_text(humo, encoding="utf-8")
     _coherente(b, B, A)
     return b
 
@@ -163,6 +211,9 @@ def _elige(pasos: list[str], completo: bool) -> list[int]:
     return sorted(i for c, i in clases.items() if not completo or DEL_COMPLETO.match(c))
 
 
+_ENSAYO: dict[bool, list[str]] = {}  # los pasos de C por camino: se ensaya una vez por proceso
+
+
 def _para_cada_paso(b: dict, copia: Path, completo: bool, parte: int):
     """Ensaya C entero para enumerar los pasos y devuelve el banco como estaba antes de cada uno."""
     shutil.copytree(b["sb"], copia, symlinks=True)
@@ -171,10 +222,12 @@ def _para_cada_paso(b: dict, copia: Path, completo: bool, parte: int):
         shutil.rmtree(b["sb"])
         shutil.copytree(copia, b["sb"], symlinks=True)
 
-    r = _despliega(b, C, completo=completo, inyecta="falla 0")
-    assert r.returncode == 0, r.stderr[-3000:]
-    _coherente(b, C, B)
-    pasos = _pasos(b)
+    if completo not in _ENSAYO:
+        r = _despliega(b, C, completo=completo, inyecta="falla 0")
+        assert r.returncode == 0, r.stderr[-3000:]
+        _coherente(b, C, B)
+        _ENSAYO[completo] = _pasos(b)
+    pasos = _ENSAYO[completo]
     texto = "\n".join(pasos)
     for hito in ("transicion-en-curso", f"{OF}.prev-confirmada", f"{OF}.new", "daemon-reload", "mv -Tf", "deployment.json",
                  "unidades-cambiadas.txt", *(("stop ", "psql", "systemctl start") if completo else ("systemctl restart",))):
@@ -184,13 +237,13 @@ def _para_cada_paso(b: dict, copia: Path, completo: bool, parte: int):
         yield n, pasos[n - 1]
 
 
-PARTES = {False: 3, True: 3 if TODOS else 1}  # para repartirlos entre los obreros de xdist
+PARTES = {False: 6, True: 3}  # para repartirlos entre los obreros de xdist
 CASOS = [pytest.param(c, p, id=f"{'completo' if c else 'parcial'}-{p}") for c, n in PARTES.items() for p in range(n)]
 
 
 @pytest.mark.parametrize("completo,parte", CASOS)
 def test_c_falla_en_cada_paso_y_despues_un_rollback(tmp_path, completo, parte):
-    b = _con_b(tmp_path / "sb")
+    b = _con_b(tmp_path / "sb", HUMO)
     fallos = 0
     for n, paso in _para_cada_paso(b, tmp_path / "copia", completo, parte):
         r = _despliega(b, C, completo=completo, inyecta=f"falla {n}")
@@ -217,7 +270,7 @@ def test_c_falla_en_cada_paso_y_despues_un_rollback(tmp_path, completo, parte):
 @pytest.mark.parametrize("cuando", ["antes", "despues"] if TODOS else ["despues"])
 @pytest.mark.parametrize("completo,parte", CASOS)
 def test_kill_9_en_cada_paso_y_despues_otro_despliegue(tmp_path, completo, cuando, parte):
-    b = _con_b(tmp_path / "sb")
+    b = _con_b(tmp_path / "sb", HUMO)
     for n, paso in _para_cada_paso(b, tmp_path / "copia", completo, parte):
         r = _despliega(b, C, completo=completo, inyecta=f"{cuando} {n}")
         assert r.returncode == -9, (n, paso, r.returncode, r.stderr[-1500:])
