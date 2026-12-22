@@ -15,8 +15,7 @@ PERP = ("binance_usdm", "bybit_linear", "okx_swap")
 
 
 def huella() -> list[dict]:
-    con = duckdb.connect()
-    con.execute(f"SET memory_limit='5GB'; SET threads=5; SET temp_directory='{DATOS}/tmp'; SET TimeZone='UTC'")
+    con = conexion()
     base = int(T0.timestamp()) * 1000
     ms = {"ajuste": [f"{y}-{k:02d}" for y in (2021, 2022, 2023) for k in range(1, 13, 2)],
           "seleccion": [f"2024-{k:02d}" for k in range(1, 13, 2)] + ["2025-01", "2025-03", "2025-05"]}
@@ -60,44 +59,59 @@ def prof(precio: float, precios: np.ndarray, tam: np.ndarray, pb: float, lado: i
     return float(tam[(d >= -1) & (d <= pb)].sum())
 
 
+FLUJO = (f"read_csv('{LIBRO}/flujo-minuto/*.psv.gz', delim='|', header=false, auto_detect=false, quote='', escape='', "
+         "columns={'minuto':'TIMESTAMPTZ','venue':'VARCHAR','symbol':'VARCHAR','cu':'DOUBLE','vu':'DOUBLE','cb':'DOUBLE','vb':'DOUBLE',"
+         "'c':'BIGINT','v':'BIGINT','ce':'BIGINT'})")
+LIBROS = (f"read_csv('{LIBRO}/libro-minuto/*.psv.gz', delim='|', header=false, auto_detect=false, quote='', escape='', "
+          "columns={'ts':'TIMESTAMPTZ','venue':'VARCHAR','symbol':'VARCHAR','ts_libro':'VARCHAR','compra':'DOUBLE','venta':'DOUBLE','paso':'DOUBLE',"
+          "'cn':'DOUBLE','cs':'VARCHAR','vn':'DOUBLE','vs':'VARCHAR','ac':'DOUBLE','av':'DOUBLE'})")
+T1 = int(np.datetime64("2026-11-09").astype("datetime64[s]").astype(int)) // 60  # primer minuto del flujo propio
+NM = 44 * 1440
+
+
+def conexion() -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()
+    con.execute(f"SET memory_limit='5GB'; SET threads=5; SET temp_directory='{DATOS}/tmp'; SET TimeZone='UTC'")
+    return con
+
+
+def propio(con: duckdb.DuckDBPyConnection, a: str) -> dict:
+    """Las ventanas de puntos.py con el flujo propio de futuros (tres bolsas con los 5 minutos, o nada). El precio es el
+    medio de cada minuto en Binance: la captura por minuto no guarda maximo ni minimo."""
+    cu, ve, px, hay = np.zeros(NM), np.zeros(NM), np.full(NM, np.nan), np.zeros(NM, int)
+    for v in PERP:
+        r = con.execute(f"SELECT epoch(minuto)::BIGINT // 60 - {T1} AS i, sum(cu) AS c, sum(vu) AS v, sum(cu + vu) / nullif(sum(cb + vb), 0) AS p "
+                        f"FROM {FLUJO} WHERE venue = '{v}' AND symbol LIKE '{a}%' GROUP BY 1").fetchnumpy()
+        i = np.asarray(r["i"]).astype(int)
+        ok = (i >= 0) & (i < NM)
+        i = i[ok]
+        cu[i] += np.asarray(r["c"])[ok]
+        ve[i] += np.asarray(r["v"])[ok]
+        hay[i] += 1
+        if v == "binance_usdm":
+            px[i] = np.asarray(r["p"], float)[ok]
+    w = NM // 5
+    D = np.where((hay.reshape(w, 5) == 3).all(axis=1), (cu - ve).reshape(w, 5).sum(axis=1), np.nan)
+    r = np.concatenate([[np.nan], np.diff(np.log(px.reshape(w, 5)[:, -1]))])
+    ok = np.isfinite(D) & np.isfinite(r)
+    ab = np.where(ok & (D * np.nan_to_num(r) <= 0), np.abs(D), 0)
+    Q = np.full(w, np.nan)
+    for d in range(7, w // 288):  # como puntos.umbral_diario, pero basta el 60 % de los minutos por los huecos de la captura
+        s = slice((d - 7) * 288, d * 288)
+        if ok[s].mean() >= 0.6:
+            x = np.sort(ab[s][ab[s] > 0])[::-1]
+            Q[d * 288:(d + 1) * 288] = x[np.searchsorted(np.cumsum(x), 0.1 * x.sum())]
+    return {"D": D, "r": r, "ok": ok, "ab": ab, "Q": Q, "px": px, "hay": hay}
+
+
 def repone(pb: float = 10.0) -> list[dict]:
     """Ventanas de 5 min con |D| >= Q del flujo propio: absorbidas frente a las que movieron el precio. Profundidad a <= pb
     del precio del lado que recibe el golpe, sumando las tres bolsas de futuros, un minuto antes y al acabar."""
-    con = duckdb.connect()
-    con.execute(f"SET memory_limit='5GB'; SET threads=5; SET temp_directory='{DATOS}/tmp'; SET TimeZone='UTC'")
-    fl = (f"read_csv('{LIBRO}/flujo-minuto/*.psv.gz', delim='|', header=false, auto_detect=false, quote='', escape='', columns={{'minuto':'TIMESTAMPTZ','venue':'VARCHAR','symbol':'VARCHAR',"
-          "'cu':'DOUBLE','vu':'DOUBLE','cb':'DOUBLE','vb':'DOUBLE','c':'BIGINT','v':'BIGINT','ce':'BIGINT'})")
-    lb = (f"read_csv('{LIBRO}/libro-minuto/*.psv.gz', delim='|', header=false, auto_detect=false, quote='', escape='', columns={{'ts':'TIMESTAMPTZ','venue':'VARCHAR','symbol':'VARCHAR',"
-          "'ts_libro':'VARCHAR','compra':'DOUBLE','venta':'DOUBLE','paso':'DOUBLE','cn':'DOUBLE','cs':'VARCHAR','vn':'DOUBLE','vs':'VARCHAR','ac':'DOUBLE','av':'DOUBLE'})")
-    t0 = int(np.datetime64("2026-11-09").astype("datetime64[s]").astype(int)) // 60
-    nm = 44 * 1440
+    con = conexion()
     res = []
     for a in ACTIVOS:
-        cu, ve, px = np.zeros(nm), np.zeros(nm), np.full(nm, np.nan)
-        hay = np.zeros(nm, int)
-        for v in PERP:
-            r = con.execute(f"SELECT epoch(minuto)::BIGINT // 60 - {t0} AS i, sum(cu) AS c, sum(vu) AS v, sum(cu + vu) / nullif(sum(cb + vb), 0) AS p "
-                            f"FROM {fl} WHERE venue = '{v}' AND symbol LIKE '{a}%' GROUP BY 1").fetchnumpy()
-            i = np.asarray(r["i"]).astype(int)
-            ok = (i >= 0) & (i < nm)
-            i = i[ok]
-            cu[i] += np.asarray(r["c"])[ok]
-            ve[i] += np.asarray(r["v"])[ok]
-            hay[i] += 1
-            if v == "binance_usdm":
-                px[i] = np.asarray(r["p"], float)[ok]
-        w = nm // 5
-        D = np.where((hay.reshape(w, 5) == 3).all(axis=1), (cu - ve).reshape(w, 5).sum(axis=1), np.nan)
-        c = px.reshape(w, 5)[:, -1]
-        r = np.concatenate([[np.nan], np.diff(np.log(c))])
-        ok = np.isfinite(D) & np.isfinite(r)
-        ab = np.where(ok & (D * np.nan_to_num(r) <= 0), np.abs(D), 0)
-        Q = np.full(w, np.nan)
-        for d in range(7, w // 288):  # lo de lib.umbral_diario, con el 60 % de los dias por los huecos de la captura
-            s = slice((d - 7) * 288, d * 288)
-            if ok[s].mean() >= 0.6:
-                x = np.sort(ab[s][ab[s] > 0])[::-1]
-                Q[d * 288:(d + 1) * 288] = x[np.searchsorted(np.cumsum(x), 0.1 * x.sum())]
+        o = propio(con, a)
+        D, ok, ab, Q = o["D"], o["ok"], o["ab"], o["Q"]
         with np.errstate(invalid="ignore"):
             k = np.flatnonzero(ok & (np.abs(D) >= Q))
         k = k[k * 5 >= 27 * 1440 + 5]  # el libro empieza el 2026-12-06
@@ -107,7 +121,7 @@ def repone(pb: float = 10.0) -> list[dict]:
         con.register("pide", __import__("pyarrow").table({"i": np.array(pide)}))
         L = {}
         for i, v, p, cn, cs, vn, vs, paso, ac, av in con.execute(
-                f"SELECT i, venue, (compra + venta) / 2, cn, cs, vn, vs, paso, ac, av FROM (SELECT *, epoch(ts)::BIGINT // 60 - {t0} AS i FROM {lb} "
+                f"SELECT i, venue, (compra + venta) / 2, cn, cs, vn, vs, paso, ac, av FROM (SELECT *, epoch(ts)::BIGINT // 60 - {T1} AS i FROM {LIBROS} "
                 f"WHERE venue IN {PERP} AND symbol LIKE '{a}%') JOIN pide USING (i)").fetchall():
             L[i, v] = (p, cn, np.fromstring(cs.strip("{}"), sep=","), vn, np.fromstring(vs.strip("{}"), sep=","), paso, ac, av)
         for j in k:
