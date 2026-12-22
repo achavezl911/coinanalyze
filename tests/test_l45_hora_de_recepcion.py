@@ -131,17 +131,27 @@ def test_una_edad_negativa_no_es_fresca_y_los_bordes_son_0_y_75_s():
         assert lh.junta(lado, "b", D("10"), D("77510"), t0, ahora) == (None if fuera else lado), edad
 
 
-async def test_una_fila_antigua_fechada_en_el_instante_previsto_no_sirve_niveles_en_ese_instante(conn, previsto):
-    """Las guardadas antes de L45 (ts < ts_libro) no se reescriben. El rango juzga cada foto en su propia hora, y a esa
-    hora no existia: sale con su hora y su alcance, SIN niveles. La ultima foto a un corte posterior si los da."""
+async def test_una_fila_antigua_fechada_en_el_instante_previsto_conserva_sus_niveles(conn, previsto):
+    """Las guardadas antes de L45 (ts < ts_libro) no se reescriben. El rango las juzga en la hora de su libro, que viaja al
+    lado de ts. La ultima foto a un corte anterior a su libro sigue sin darlos."""
     f = lh.parsea(OKX, cuerpo((previsto * 1000) + 1003))
     await conn.execute(lh.HONDA_SQL, *lh.fila(OKX, f, previsto, (D(99900), D(100100)), D(100000), "x"))
     r = await lec.honda(conn, symbol="BTC", venues=None, desde=lec.iso(en(previsto, 0)), hasta=lec.iso(en(previsto, 60)))
     (o,) = r["fotos"]
-    assert (o["rancia"], o["edad_s"], o["compras"], o["ventas"]) == (True, -1.003, None, None)
+    assert (o["rancia"], o["edad_s"]) == (False, 0.0) and o["compras"] and o["ventas"]
+    assert o["ts"] < o["ts_libro"]  # se ve que es de las antiguas
     assert o["alcance"] == {"compra": "99880", "venta": "100120"}
     assert [x["compras"] is None for x in await ultima(conn, en(previsto, 1.002))] == [True]
     assert [x["compras"] is None for x in await ultima(conn, en(previsto, 1.003))] == [False]
+
+
+@pytest.mark.parametrize("adelanto", [0.5, 20, 600])
+async def test_un_venue_con_el_reloj_adelantado_no_sale_fresco(conn, monkeypatch, previsto, adelanto):
+    """Una foto nueva (al ms, fuera de la rejilla de 5 s) cuyo libro dice ser posterior a su llegada: rancia, sin niveles."""
+    await pide(conn, monkeypatch, previsto, 1.137 + adelanto, 1.137)
+    r = await lec.honda(conn, symbol="BTC", venues=None, desde=lec.iso(en(previsto, 0)), hasta=lec.iso(en(previsto, 60)))
+    (o,) = r["fotos"]
+    assert (o["rancia"], o["compras"], o["ventas"]) == (True, None, None) and o["edad_s"] == -adelanto
 
 
 async def test_con_la_misma_respuesta_solo_cambia_la_hora_de_la_fila(conn, monkeypatch, previsto):
