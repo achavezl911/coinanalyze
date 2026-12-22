@@ -17,11 +17,19 @@ command -v timeout >/dev/null 2>&1 || {
 }
 rojo=0; verde=0; nomed=0; vistos=0
 for c in "$B"/checks/*.sh; do
-  # GLOB SIN EXPANDIR: si no hay ningun .sh, el bucle recibe el patron literal. Se sale y se
+  # GLOB SIN EXPANDIR: si no hay ningun .sh, el bucle recibe el patron literal. Se sigue y se
   # dice abajo; callarlo seria "0 VERDE 0 ROJO 0 NOMED" con el arnes entero desaparecido.
-  [ -e "$c" ] || break
+  # UN ENLACE ROTO NO ES ESE CASO, y se confundian (Z5-26): `-e` falla en los dos y el `break` se
+  # llevaba todos los checks de detras, con rc=0 si los de delante estaban verdes. Se nombra, es
+  # NOMED como el check sin bit, y se sigue con el siguiente.
+  if [ ! -e "$c" ] && [ ! -L "$c" ]; then continue; fi
   vistos=$((vistos+1))
   id=$(basename "$c" .sh)
+  if [ ! -e "$c" ]; then
+    nomed=$((nomed+1))
+    printf '%-22s %-5s %s\n' "$id" NOMED "enlace roto (apunta a $(readlink "$c")): verify no lo corrio"
+    continue
+  fi
   # UN CHECK SIN BIT DE EJECUCION ES NOMED, NO UN CHECK QUE NO EXISTE.
   # Hasta el 2026-09-06 esta linea era `[ -x "$c" ] || continue` y el check DESAPARECIA de la
   # salida sin decir una palabra. Lo destapo K93, que entro en el indice como 100644 -el unico
@@ -100,7 +108,7 @@ huerfano() {  # <ruta> <motivo>
   printf '%-22s %-5s %s\n' "$(basename "$1")" NOMED "$2"
 }
 for c in "$B"/checks/*.sh.* "$B"/checks/*.sh~; do
-  [ -e "$c" ] || continue
+  [ -e "$c" ] || [ -L "$c" ] || continue
   huerfano "$c" "lleva .sh pero no termina en .sh: el glob checks/*.sh no lo ve y no se corrio"
 done
 # EL RESIDUO MAS ESTRECHO, cerrado el 2026-09-06: un fichero SIN EXTENSION NINGUNA -un
@@ -113,7 +121,7 @@ done
 # Lo que SI deja pasar, y se dice: un fichero sin punto que no empiece por K -un `README`-.
 # No parece un check y no se caza; si algun dia alguien llama a un check `deuda`, se perdera.
 for c in "$B"/checks/K*; do
-  [ -f "$c" ] || continue
+  [ -f "$c" ] || { [ -L "$c" ] && [ ! -e "$c" ]; } || continue
   n=$(basename "$c")
   case "$n" in *.*) continue ;; esac
   huerfano "$c" "empieza por K y no tiene extension: el glob checks/*.sh no lo ve y no se corrio"
