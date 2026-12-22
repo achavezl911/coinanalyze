@@ -173,9 +173,13 @@ ON CONFLICT DO NOTHING
 # lo pasa sin llegar a $6, se alarga. Se alarga UNA, la que mas lejos llega: dos filas pisadas que acababan a la vez y
 # empezaban igual chocaban con la clave unica, y con ella caian todos los volcados siguientes. El estado y los bordes van
 # tambien fuera del subselect: si la herramienta de reposicion cierra la fila entre tanto, no se alarga y se abre otra.
+# L76-A: $8 es el metodo, y dice QUE falta: orderflow_sin_cobertura (segundos) u orderflow_tope (el minuto tiene sus 60 s y
+# lo que se perdio es cinta, por CINTA_TOPE o GRANDES_TOPE). Los dos caben en queue_full, y una fila no puede decir las dos
+# cosas: ahi solo se alarga la del mismo metodo. Lo ya declarado (`ya`) lo esta con cualquiera.
 HUECO_ORDERFLOW_SQL = """
 WITH suyas AS (
-  SELECT id, end_ts, start_ts FROM data_gap
+  SELECT id, end_ts, start_ts, (evidence_type <> 'queue_full' OR recovery_metadata->>'method' = $8::text) AS suya
+    FROM data_gap
    WHERE feed='orderflow' AND exchange=$1 AND market=$2 AND symbol=$3 AND granularity='event'
      AND evidence_type=$4 AND detection_source='app.orderflow' AND status='unrecoverable'
      AND start_ts<=$5 AND end_ts>=$5
@@ -183,7 +187,7 @@ WITH suyas AS (
   SELECT 1 FROM suyas WHERE end_ts>=$6
 ), ext AS (
   UPDATE data_gap SET end_ts=$6
-   WHERE id=(SELECT id FROM suyas ORDER BY end_ts DESC, start_ts LIMIT 1) AND NOT EXISTS (SELECT 1 FROM ya)
+   WHERE id=(SELECT id FROM suyas WHERE suya ORDER BY end_ts DESC, start_ts LIMIT 1) AND NOT EXISTS (SELECT 1 FROM ya)
      AND status='unrecoverable' AND end_ts>=$5 AND end_ts<$6
   RETURNING id
 )
@@ -191,7 +195,7 @@ INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts
                      detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
 SELECT 'orderflow','event_stream',$1,$2,$3,'event',$5,$6,$4,$7,'app.orderflow','unrecoverable',now(),
        'decision OF-1: un flujo de operaciones no se rellena; el minuto queda declarado incompleto',
-       '{"method": "orderflow_sin_cobertura", "tabla": "orderflow_cobertura"}'::jsonb
+       jsonb_build_object('method', $8::text, 'tabla', 'orderflow_cobertura')
  WHERE NOT EXISTS (SELECT 1 FROM ext) AND NOT EXISTS (SELECT 1 FROM ya)
 ON CONFLICT DO NOTHING
 """
@@ -359,12 +363,13 @@ async def marca_recuperado(conn: asyncpg.Connection, gap_id: int, recovered_by: 
 
 
 async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado: str, activo: str, evidencia: str,
-                        desde: datetime, hasta: datetime, motivo: str) -> str:
-    """libro u orderflow: alarga la fila contigua de la misma evidencia o abre otra."""
+                        desde: datetime, hasta: datetime, motivo: str,
+                        metodo: str = "orderflow_sin_cobertura") -> str:
+    """libro u orderflow: alarga la fila contigua de la misma evidencia o abre otra. `metodo`, solo en orderflow."""
     if feed == "libro":
         return await conn.execute(HUECO_LIBRO_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo)
     if feed == "orderflow":
-        return await conn.execute(HUECO_ORDERFLOW_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo)
+        return await conn.execute(HUECO_ORDERFLOW_SQL, venue, mercado, activo, evidencia, desde, hasta, motivo, metodo)
     raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
 
 

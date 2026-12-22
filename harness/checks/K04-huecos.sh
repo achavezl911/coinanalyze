@@ -178,17 +178,48 @@ fi
 # cobertura tiene entero no se sostiene. La rama SOLO existe si la tabla existe: si no, la consulta entera no
 # compilaria y K04 saldria NO MEDIDO en una base que aun no tiene OF-1; y una fila con ese metodo sin la tabla
 # cae por el ELSE false, que es lo que tiene que pasar. LO QUE NO EXIGE, dicho: los minutos completos se podan a
-# los 30 dias (los incompletos no), asi que pasado ese plazo la rama ya no puede desmentir un archivado falso.
+# los ORDERFLOW_CELL_RETENTION_DAYS (120 dias; los incompletos no se podan), asi que pasado ese plazo la rama ya no
+# puede desmentir un archivado falso.
+#
+# v9, 2026-12-22 (L76-A): EL SEPTIMO CAMINO, la cinta que no cupo. Un minuto con sus 60 s y sus celdas enteras que perdio
+# operaciones de la cinta por CINTA_TOPE o GRANDES_TOPE no perdio cobertura: perdio cinta. Nace con su metodo:
+#   orderflow_tope   evidence_type queue_full, la ventana alineada a minuto, el motivo con su cuenta de operaciones (mas de
+#                    cero) y CADA minuto con 60 s y alguna operacion en orderflow_cobertura.
+# Las filas de antes del 2026-12-22 dicen orderflow_sin_cobertura y no se reescriben: se conocen por su evidence_type y se
+# les pide la misma prueba. En ellas un minuto corto tambien vale (una fila vieja juntaba los dos), porque eso es lo que
+# su metodo afirma. Un queue_full sin cuenta solo lo salva lo de siempre: que ningun minuto este completo.
+# UN MINUTO SIN FILA DE COBERTURA esta podado si es anterior al primer minuto completo que queda en la tabla (se poda por
+# hora, de golpe). Entonces la unica prueba es la cuenta que el hueco guarda: se acepta y esas filas se cuentan APARTE en
+# la salida, con cuantas son. Si el minuto NO es anterior a la poda, su fila no se escribio nunca y no se acepta. Y un
+# queue_full sin cuenta con un minuto podado se rechaza: los de 0 s no se podan, asi que lo que falta tenia 60.
 OF_RAMA=""
+OF_TOPE="g.evidence_type = 'queue_full' AND g.feed = 'orderflow' AND g.feed_class = 'event_stream'
+          AND g.detection_reason ~ '^orderflow: [1-9][0-9]* operaciones sin cinta o grande '
+          AND date_trunc('minute', g.start_ts) = g.start_ts
+          AND date_trunc('minute', g.end_ts) = g.end_ts"
+OF_MINUTOS="generate_series(g.start_ts, g.end_ts - interval '1 minute', interval '1 minute') AS m(ts)
+                             LEFT JOIN orderflow_cobertura c ON c.symbol = g.symbol AND c.venue = g.exchange AND c.ts = m.ts"
+OF_PODADO="m.ts < (SELECT min(ts) FROM orderflow_cobertura WHERE segundos = 60)"
 of_tabla=$(leer of_tabla "SELECT (to_regclass('orderflow_cobertura') IS NOT NULL)::int") || exit 2
 if [ "$of_tabla" -eq 1 ]; then
   OF_RAMA="WHEN 'orderflow_sin_cobertura' THEN
               g.feed = 'orderflow' AND g.feed_class = 'event_stream'
           AND date_trunc('minute', g.start_ts) = g.start_ts
           AND date_trunc('minute', g.end_ts) = g.end_ts
-          AND NOT EXISTS (SELECT 1 FROM orderflow_cobertura c
-                           WHERE c.venue = g.exchange AND c.symbol = g.symbol
-                             AND c.ts >= g.start_ts AND c.ts < g.end_ts AND c.segundos = 60)"
+          AND (   (    NOT EXISTS (SELECT 1 FROM orderflow_cobertura c
+                                    WHERE c.venue = g.exchange AND c.symbol = g.symbol
+                                      AND c.ts >= g.start_ts AND c.ts < g.end_ts AND c.segundos = 60)
+                   AND (g.evidence_type <> 'queue_full'
+                        OR NOT EXISTS (SELECT 1 FROM $OF_MINUTOS WHERE c.ts IS NULL)))
+               OR (    $OF_TOPE
+                   AND NOT EXISTS (SELECT 1 FROM $OF_MINUTOS
+                                    WHERE NOT coalesce(CASE WHEN c.ts IS NULL THEN $OF_PODADO
+                                                            ELSE c.segundos < 60 OR c.operaciones > 0 END, false))))
+        WHEN 'orderflow_tope' THEN
+              $OF_TOPE
+          AND NOT EXISTS (SELECT 1 FROM $OF_MINUTOS
+                           WHERE NOT coalesce(CASE WHEN c.ts IS NULL THEN $OF_PODADO
+                                                   ELSE c.segundos = 60 AND c.operaciones > 0 END, false))"
 fi
 # v7, 2026-10-17 (OF-4a, campana 144): EL QUINTO CAMINO, igual que el cuarto. app/libro.py declara cada minuto en que
 # un libro no fue VALIDO los 60 s (salto de numeracion, conexion caida, libro cruzado, arranque o parada) y no lo
@@ -316,10 +347,23 @@ sin_prueba=$(leer sin_prueba "SELECT count(*) FROM data_gap g
         ELSE false
       END, false)") || exit 2
 
+# v9: las que se sostienen solo por su cuenta, porque a algun minuto ya se le podo la cobertura
+aparte=""
+if [ "$of_tabla" -eq 1 ]; then
+  PODADAS="FROM data_gap g WHERE status='unrecoverable'
+             AND recovery_metadata->>'method' IN ('orderflow_sin_cobertura', 'orderflow_tope')
+             AND $OF_TOPE AND EXISTS (SELECT 1 FROM $OF_MINUTOS WHERE c.ts IS NULL AND $OF_PODADO)"
+  podadas=$(leer podadas "SELECT count(*) $PODADAS") || exit 2
+  if [ "$podadas" -gt 0 ]; then
+    perdidas=$(leer perdidas "SELECT sum(substring(g.detection_reason FROM '^orderflow: ([0-9]+)')::bigint) $PODADAS") || exit 2
+    aparte=" · aparte: $podadas fila(s) queue_full con la cobertura ya podada, juzgadas solo por la cuenta que guardan ($perdidas operaciones sin cinta, como poco)"
+  fi
+fi
+
 fallos=""
 [ "$viejos" -eq 0 ] || fallos="$viejos sin resolver de mas de 24 h"
 [ "$mudos" -eq 0 ] || fallos="${fallos:+$fallos; }$mudos archivados SIN motivo escrito"
 [ "$sin_prueba" -eq 0 ] || fallos="${fallos:+$fallos; }$sin_prueba archivados cuya prueba no se sostiene al re-derivarla"
 
-[ -z "$fallos" ] || { echo "sobre $total fila(s) de data_gap: $fallos"; exit 1; }
-echo "VERDE sobre $total fila(s) de data_gap: 0 sin resolver de mas de 24 h, 0 archivados mudos y 0 archivados sin prueba re-derivable"
+[ -z "$fallos" ] || { echo "sobre $total fila(s) de data_gap: $fallos$aparte"; exit 1; }
+echo "VERDE sobre $total fila(s) de data_gap: 0 sin resolver de mas de 24 h, 0 archivados mudos y 0 archivados sin prueba re-derivable$aparte"

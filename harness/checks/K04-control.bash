@@ -1,5 +1,6 @@
 #!/bin/bash
-# K04-control · la rama derivados_sin_muestra de K04 acepta los huecos que declara app/derivados.py y ninguno mas (L68-R).
+# K04-control · la rama derivados_sin_muestra de K04 acepta los huecos que declara app/derivados.py y ninguno mas (L68-R),
+# y las de orderflow (orderflow_sin_cobertura y orderflow_tope), los de app/orderflow.py y ninguno mas (L76-A).
 #
 # K04 corre ENTERO contra una base desechable k04_ctl_<pid> con sql/schema.sql del arbol: lo unico de mentira es el
 # prodsql, que pregunta a esa base. Cada caso deja en data_gap SOLO sus filas y mira el rc y la cifra que K04 da. Las horas
@@ -120,6 +121,52 @@ solo $BI BTCUSDT_270326 ${D}:20:31Z ${D}:25:31Z source_failure; bueno "el corte 
 solo $BI ETHUSDT_270326 ${D}:01:31Z ${D}:06:31Z queue_full; bueno "cola llena: la fila siguiente llega al acabar la cadencia" 1
 solo $BI ETHUSDT_270326 ${D}:01:31Z ${D}:06:31.1Z queue_full; malo "cola llena: una fila antes de la ultima cadencia" 1
 solo $BI BTCUSDT_260925 2026-09-01T10:00:31Z 2026-09-01T10:05:31Z; bueno "de antes de la poda, sin filas ya de ese contrato" 1
+echo "LA CINTA QUE NO CUPO (L76-A)"
+O=2026-12-20T10
+cob() {  # minuto(HH:MM con el dia de $O, o entero) segundos operaciones [venue] [simbolo]
+  sql "INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo)
+       VALUES ('$1','${4:-binance_usdm}','${5:-BTC}',$2,$3,true)"
+}
+tope() {  # metodo desde hasta motivo [evidencia]
+  sql "INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,
+                            detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+       VALUES ('orderflow','event_stream','binance_usdm','perp','BTC','event','$2','$3','${5:-queue_full}','$4',
+               'app.orderflow','unrecoverable',now(),'control',
+               jsonb_build_object('method','$1','tabla','orderflow_cobertura'))"
+}
+uno() { sql "TRUNCATE data_gap"; tope "$@"; }
+CUENTA="orderflow: 512 operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"
+TIRADO="orderflow: el minuto no cupo en la memoria (MINUTOS_TOPE)"
+OT=orderflow_tope; OS=orderflow_sin_cobertura
+cob ${O}:00:00Z 60 900; cob ${O}:01:00Z 60 1; cob ${O}:02:00Z 60 0; cob ${O}:03:00Z 59 700; cob ${O}:04:00Z 0 0
+for m in $OT $OS; do
+  uno $m ${O}:00:00Z ${O}:02:00Z "$CUENTA"; bueno "$m: dos minutos de 60 s con operaciones" 1
+  uno $m ${O}:01:00Z ${O}:03:00Z "$CUENTA"; malo "$m: uno de los dos no tuvo ninguna operacion" 1
+  uno $m ${O}:00:00Z ${O}:01:00Z "$TIRADO"; malo "$m: 60 s y sin cuenta" 1
+  uno $m ${O}:00:00Z ${O}:01:00Z "${CUENTA/512/0}"; malo "$m: 60 s y una cuenta de cero" 1
+  uno $m ${O}:00:00Z ${O}:01:00Z "$CUENTA" disconnect; malo "$m: 60 s y no es queue_full" 1
+  uno $m ${O}:00:00Z ${O}:00:30Z "$CUENTA"; malo "$m: sin alinear a minuto" 1
+  uno $m ${O}:05:00Z ${O}:06:00Z "$CUENTA"; malo "$m: un minuto de hoy sin fila de cobertura: no se escribio" 1
+done
+uno $OT ${O}:03:00Z ${O}:04:00Z "$CUENTA"; malo "$OT: con 59 s lo que falta es cobertura" 1
+uno $OS ${O}:03:00Z ${O}:04:00Z "$CUENTA"; bueno "$OS: con 59 s, el metodo de siempre" 1
+uno $OS ${O}:04:00Z ${O}:05:00Z "$TIRADO"; bueno "$OS: el minuto tirado entero, con 0 s y sin cuenta" 1
+uno $OS ${O}:03:00Z ${O}:05:00Z "$CUENTA" disconnect; bueno "$OS: un corte, como siempre" 1
+sql "DELETE FROM orderflow_cobertura WHERE segundos = 60 AND ts < '${O}:02:00Z'"  # la poda: los de 60 s, y solo esos
+for m in $OT $OS; do
+  uno $m ${O}:00:00Z ${O}:02:00Z "$CUENTA"
+  caso "$m: podada y con su cuenta, aparte" 0 "aparte: 1 fila(s) queue_full con la cobertura ya podada, juzgadas solo por la cuenta que guardan (512 "
+  uno $m ${O}:00:00Z ${O}:02:00Z "$TIRADO"; malo "$m: podada y sin cuenta" 1
+done
+tope $OT ${O}:01:00Z ${O}:02:00Z "$CUENTA"
+caso "una podada buena y otra sin cuenta: ROJO por una, y la buena aparte" 1 "1 archivados cuya prueba no se sostiene al re-derivarla · aparte: 1 fila(s)"
+sed "s/WHEN 'orderflow_tope' THEN/WHEN 'otro' THEN/" "$CHK" > "$T/sin-tope.sh"
+uno $OT ${O}:00:00Z ${O}:02:00Z "$CUENTA"
+caso "sin la rama, el metodo nuevo no pasa" 1 "1 archivados cuya prueba" "$T/sin-tope.sh"
+sql "DELETE FROM orderflow_cobertura"
+malo "con la tabla vacia no se sabe que se podo" 1
+sql "TRUNCATE data_gap"; hueco $BI BTCUSDT_260925 2026-09-01T10:00:31Z 2026-09-01T10:05:31Z
+
 sql "DROP TABLE derivados_vivo CASCADE"; malo "sin la tabla la rama no existe, y K04 mide igual" 1
 
 echo "K04-control: $pasan de $total pasan"

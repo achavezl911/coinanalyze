@@ -85,6 +85,8 @@ FUTURO_MAX_S = 3600  # una operacion fechada mas alla de esto es basura, no un r
 LOTE_FILAS = 2000  # filas por sentencia y por transaccion: ninguna crece con el atasco
 CINTA_TOPE = 60_000  # ~31 MB; lo que no cabe se cuenta (perdidas_cinta) y su minuto se declara queue_full
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
+# El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
+SIN_COBERTURA, TOPE = "orderflow_sin_cobertura", "orderflow_tope"
 MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
 VIVO_S = vivo_s(SERVICIO)  # 180 s sin una escritura confirmada: sale (70) y systemd lo rearranca (app/guardian.py)
 VIGILA_CADA_S = 5.0
@@ -851,11 +853,11 @@ def _ts(segundos: int) -> datetime:
 
 
 async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde: int, hasta: int,
-                        evidencia: str, motivo: str) -> None:
+                        evidencia: str, motivo: str, metodo: str = SIN_COBERTURA) -> None:
     """[desde, hasta) en segundos de epoch, alineado a minuto. Un hueco contiguo al anterior del mismo tipo lo
     alarga en vez de abrir otra fila: un venue caido un dia es UNA fila por activo, no 1440."""
     await DG.declara_hueco(conn, "orderflow", venue, MERCADOS[venue].mercado, activo, evidencia, _ts(desde),
-                           _ts(hasta), motivo[:500])
+                           _ts(hasta), motivo[:500], metodo)
 
 
 async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[int], ahora: float,
@@ -864,7 +866,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
     hay que declarar como huecos: (venue, activo, minuto, segundos). Cada sentencia lleva como mucho LOTE_FILAS
     filas; el llamante pone la transaccion (un grupo de minutos enteros: cada minuto, con sus celdas y su cobertura).
     Un minuto tirado por MINUTOS_TOPE sale con 0 segundos, sin celdas y declarado queue_full; uno al que le falto
-    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full.
+    cinta o grandes por su tope conserva sus celdas (estan enteras) y se declara queue_full; con sus 60 s, el metodo es TOPE.
     La copia de cada minuto se hace entera antes de la primera espera y deja en `enviada` que revision lleva: lo que
     entre mientras la base escribe o confirma sube la revision, y _escritos no lo da por guardado (L32, Z2-09)."""
     borrar, celdas, cobertura, huecos, llenos = [], [], [], [], []
@@ -889,14 +891,15 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                 if minuto in alm.cerrados:
                     continue
                 if final and perdido:
-                    llenos.append((venue, activo, minuto, "el minuto no cupo en la memoria (MINUTOS_TOPE)"))
+                    llenos.append((venue, activo, minuto, "el minuto no cupo en la memoria (MINUTOS_TOPE)", SIN_COBERTURA))
                     continue
                 if final and seg < 60:
                     huecos.append((venue, activo, minuto, seg))
                 rotas = alm.rota.get((venue, activo, minuto), 0)
                 if final and rotas:
                     llenos.append((venue, activo, minuto,
-                                   f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"))
+                                   f"{rotas} operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras",
+                                   TOPE if seg == 60 else SIN_COBERTURA))
     if borrar:
         # OF-1b: reescribir un minuto deja vieja la suma de su hora; se le quita la marca en esta misma transaccion,
         # y la suma no se cruza con ella (HORA_CERROJO): sin marca, el footprint lee esa hora de minutos.
@@ -925,8 +928,8 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
         evidencia = "collector_outage" if minuto < inicio else "disconnect"
         await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia,
                             f"orderflow: minuto con {seg} s de 60 cubiertos por la conexion de {venue}")
-    for venue, activo, minuto, motivo in llenos:
-        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full", f"orderflow: {motivo}")
+    for venue, activo, minuto, motivo, metodo in llenos:
+        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full", f"orderflow: {motivo}", metodo)
     return huecos
 
 
