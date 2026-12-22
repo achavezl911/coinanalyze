@@ -32,7 +32,8 @@ def caso() -> dict:
                   "orderbook": {"bybit": {"ts": hace(2), "spread_bps": 0.5, "ask_notional_l1": 500_000.0,
                                           "bid_notional_l1": 500_000.0}},
                   "external_macro_context": {"event_risk": {"upcoming": [
-                      {"title": "CPI", "event_at": en(60 * 30), "importance": 3}]}}},
+                      {"title": "CPI", "event_at": en(60 * 30), "importance": 3, "source": "BLS calendar"},
+                      {"title": "FOMC", "event_at": en(60 * 24 * 40), "importance": 3, "source": "Federal Reserve"}]}}},
         "veredicto_opus": "A FAVOR", "veredicto_decide": "A FAVOR", "ahora": AHORA,
     }
 
@@ -192,8 +193,10 @@ def test_a9_calendario_y_su_cobertura():
     c = caso()
     assert puerta(c, "A9").severidad == A.OK
     ev = c["sobre"]["external_macro_context"]["event_risk"]["upcoming"]
+    fomc = ev[1]
     ev[:] = [{"title": "PMI", "event_at": en(239), "importance": 2},  # borde: importancia por debajo
-             {"title": "CPI", "event_at": en(241), "importance": 3}]  # borde: justo fuera de la ventana
+             {"title": "CPI", "event_at": en(241), "importance": 3, "source": "BLS calendar"},  # borde: justo fuera
+             fomc]
     assert puerta(c, "A9").severidad == A.OK
     ev[1]["event_at"] = en(240)
     g = puerta(c, "A9")
@@ -202,6 +205,17 @@ def test_a9_calendario_y_su_cobertura():
     assert puerta(c, "A9").severidad == A.NO_EVALUABLE and "sin cubrir" in puerta(c, "A9").razon
     ev[:] = []
     assert puerta(c, "A9").severidad == A.NO_EVALUABLE
+    assert puerta(c, "A9").razon == "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min"
+    # L43-R: cada fuente cubre lo suyo. Con el calendario de BLS acabado, el FOMC de enero daba un OK.
+    ev[:] = [fomc]
+    assert (puerta(c, "A9").severidad, puerta(c, "A9").razon) == (
+        A.NO_EVALUABLE, "calendario sin cubrir: sin dato de BLS mas alla de 240 min")
+    assert audita(c).estado == "NO EVALUABLE"
+    ev[:] = [{"title": "CPI", "event_at": en(60 * 30), "importance": 3, "source": "BLS calendar"}]
+    assert puerta(c, "A9").razon == "calendario sin cubrir: sin dato de FOMC mas alla de 240 min"
+    # Un evento dentro de la ventana se avisa aunque a la otra fuente se le haya acabado el calendario.
+    ev[:] = [{"title": "CPI", "event_at": en(30), "importance": 3, "source": "BLS calendar"}]
+    assert puerta(c, "A9").severidad == A.AVISO
     del c["sobre"]["external_macro_context"]
     assert puerta(c, "A9").razon.startswith("falta el dato")
 

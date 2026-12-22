@@ -212,6 +212,17 @@ async def test_ciclo_sano_certifica_y_el_latido_sale_ok(monkeypatch):
     assert latidos[ingest.LIQUIDATION_HISTORY_HEARTBEAT][0] == "ok", latidos
 
 
+async def test_el_latido_del_ciclo_nombra_el_calendario_que_se_acaba_y_sigue_ok(monkeypatch):
+    """L43-R: el calendario macro no tiene latido propio; lo refresca este ciclo y este lo dice. Solo el texto."""
+    async def fetch(_self, _consulta, fuentes):
+        return [{"source": f, "event_at": T + timedelta(days=5 if f == "BLS calendar" else 300)} for f in fuentes]
+
+    monkeypatch.setattr(_Conexion, "fetch", fetch, raising=False)
+    latidos = await _ciclo_de_metricas(monkeypatch, _cuerpo(None))
+    estado, detalle = latidos["metrics_5m"]
+    assert estado == "ok" and f",calendario=BLS acaba {T + timedelta(days=5):%Y-%m-%d},coverage=" in detalle, detalle
+
+
 async def test_ciclo_con_una_fila_nula_en_financiacion_no_certifica(monkeypatch):
     latidos = await _ciclo_de_metricas(monkeypatch, _cuerpo("funding-rate-history"))
     estado, detalle = latidos["metrics_5m"]
