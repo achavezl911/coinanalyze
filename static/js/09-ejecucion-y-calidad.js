@@ -577,13 +577,22 @@ function renderMetricQuality(result) {
   }
 }
 
+// CON QUE REGLA SE DIO CADA VEREDICTO. La lista mezcla sesiones de dos versiones de la regla mientras la
+// nueva no llena los 90 dias. Sale de la `logic_version` de SU fila («daily-verdict-v5» -> «regla v5»).
+function reglaDelVeredicto(fila) {
+  const version = fila.logic_version;
+  if (!version) return 'regla no declarada';
+  const corta = /(?:^|-)(v\d+)$/.exec(version);
+  return `regla ${corta ? corta[1] : version}`;
+}
+
 function renderReplay(result) {
   const body = $('replay-body');
   if (!body) return;
   body.replaceChildren();
   for (const r of safeArray(result.rows)) {
     const tr = document.createElement('tr');
-    [[r.session_date, ''],
+    [[`${r.session_date} · ${reglaDelVeredicto(r)}`, ''],
      [r.swing_bias || '—', r.swing_bias === 'LONG' ? 'positive' : r.swing_bias === 'SHORT' ? 'negative' : 'neutral'],
      [r.swing_score == null ? '—' : number(r.swing_score, 1), 'neutral'],
      [r.swing_conviction || '—', 'neutral'],
