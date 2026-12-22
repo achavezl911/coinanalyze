@@ -9,7 +9,7 @@ NGINX_SITE="/etc/nginx/sites-available/coinalyze"
 DEFAULT_NGINX_ALLOWED_CIDRS='["127.0.0.1/32","::1/128","10.10.100.0/28"]'
 
 render_nginx_allowlist() {
-  local cidrs="${NGINX_ALLOWED_CIDRS:-$DEFAULT_NGINX_ALLOWED_CIDRS}"
+  local cidrs="${NGINX_ALLOWED_CIDRS-$DEFAULT_NGINX_ALLOWED_CIDRS}"  # sin definir, la de fabrica; definida y vacia, error
   python3 - "$cidrs" <<'PY_ALLOWLIST'
 import ipaddress
 import json
@@ -24,14 +24,17 @@ if not isinstance(values, list):
     raise SystemExit("NGINX_ALLOWED_CIDRS debe ser una lista JSON o CSV de CIDR")
 seen = set()
 lines = []
-for value in values:
+for posicion, value in enumerate(values, 1):
     text = str(value).strip().strip("'\"")
     if not text:
         continue
     try:
+        if "%" in text:  # el ambito de IPv6 (fe80::%loquesea) admite cualquier texto, y acabaria dentro de la directiva
+            raise ValueError
         network = ipaddress.ip_network(text, strict=False)
-    except ValueError as exc:
-        raise SystemExit(f"CIDR inválido para nginx: {text}: {exc}")
+    except ValueError:
+        # la posicion y no lo tecleado: un secreto pegado en la pregunta que no era no sale por pantalla
+        raise SystemExit(f"CIDR inválido para nginx: la entrada {posicion} de {len(values)} no es una red IPv4 o IPv6")
     cidr = str(network)
     if cidr not in seen:
         seen.add(cidr)
@@ -44,9 +47,19 @@ PY_ALLOWLIST
 }
 
 write_nginx_allowlist() {
+  # La lista nueva se escribe entera en un temporal de la misma carpeta y solo si TODOS los CIDR valen ocupa el sitio de la
+  # vigente (Z5-14). Una lista vacia o a medias dejaria pasar a cualquier IP en la siguiente recarga de nginx.
+  local lista=/etc/nginx/snippets/coinalyze-allowlist.conf tmp
   install -d -m 0755 /etc/nginx/snippets
-  render_nginx_allowlist > /etc/nginx/snippets/coinalyze-allowlist.conf
-  chmod 0644 /etc/nginx/snippets/coinalyze-allowlist.conf
+  tmp=$(mktemp "$lista.XXXXXX") || return 1  # no acaba en .conf: ningun include por patron lo carga
+  if render_nginx_allowlist > "$tmp" && chmod 0644 "$tmp" \
+     && { [[ ! -e "$lista" ]] || { chown --reference="$lista" "$tmp" && chmod --reference="$lista" "$tmp"; }; } \
+     && sync "$tmp" && mv -f "$tmp" "$lista"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  echo "La lista de acceso de nginx no se ha cambiado." >&2
+  return 1
 }
 
 
@@ -149,6 +162,8 @@ api_allowed_cidrs="${api_allowed_cidrs:-$ask_raw_json_default}"
 set_raw_kv "API_INTERNAL_ALLOWED_CIDRS" "'$api_allowed_cidrs'"
 read -rp "CIDR autorizados en nginx para acceder al dashboard [${ask_raw_json_default}]: " nginx_allowed_cidrs
 nginx_allowed_cidrs="${nginx_allowed_cidrs:-$ask_raw_json_default}"
+# se valida aqui, antes de guardarla: tampoco una lista mala se queda en $ENV_FILE
+NGINX_ALLOWED_CIDRS="$nginx_allowed_cidrs" render_nginx_allowlist > /dev/null
 set_raw_kv "NGINX_ALLOWED_CIDRS" "'$nginx_allowed_cidrs'"
 export NGINX_ALLOWED_CIDRS="$nginx_allowed_cidrs"
 
