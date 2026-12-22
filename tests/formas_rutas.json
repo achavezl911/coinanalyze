@@ -4283,7 +4283,12 @@
    "edad_s": "num",
    "fuentes": {"cobertura,flujo,precio": "texto"},
    "lambda": {
-    "conjunta": {"futuros,spot": "null", "motivo": "texto", "n_bloques": "num"},
+    "conjunta": {
+     "correlacion_flujos": {"motivo": "null", "n_bloques,r": "num"},
+     "futuros,spot": "null",
+     "motivo": "texto",
+     "n_bloques": "num"
+    },
     "futuros,spot": {
      "bloque_que_mas_pesa": {"bp_por_musd_sin_el,movimiento_bp,neto_musd": "num", "desde": "texto"},
      "bp_por_musd,error_robusto,n_bloques,ordenada_bp,r2": "num",
@@ -4295,7 +4300,7 @@
     }
    },
    "limitaciones": {"[]": "texto"},
-   "metodo": {"absorcion,bloque_que_mas_pesa,comparacion,ic95,lambda": "texto"},
+   "metodo": {"absorcion,bloque_que_mas_pesa,comparacion,correlacion_flujos,ic95,lambda": "texto"},
    "motivo": "null"
   },
   "vacia": {
@@ -4303,7 +4308,7 @@
    "as_of,motivo,symbol": "texto",
    "fuentes": {"cobertura,flujo,precio": "texto"},
    "limitaciones": {"[]": "texto"},
-   "metodo": {"absorcion,bloque_que_mas_pesa,comparacion,ic95,lambda": "texto"}
+   "metodo": {"absorcion,bloque_que_mas_pesa,comparacion,correlacion_flujos,ic95,lambda": "texto"}
   }
  },
  "level/breakout": {

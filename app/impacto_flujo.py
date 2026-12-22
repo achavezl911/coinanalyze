@@ -213,11 +213,39 @@ def _coeficiente(validos: dict[int, dict[str, Any]], ajuste: dict[str, Any], nom
 NO_EXPLICA = "el flujo no explica el movimiento: el intervalo del 95 % contiene el 0"
 
 
+def _intervalo(c: dict[str, Any]) -> str:
+    return f"intervalo del 95 %: {_coma(c['ic95'][0], 3, True)} a {_coma(c['ic95'][1], 3, True)}"
+
+
 def _lectura(nombre: str, c: dict[str, Any]) -> str:
     if c["contiene_cero"]:
         return f"{nombre}: {NO_EXPLICA}"
     return (f"{nombre}: por cada millon neto de compra el precio se movio {_coma(c['bp_por_musd'], 3, True)} pb en el mismo "
-            f"bloque (intervalo del 95 %: {_coma(c['ic95'][0], 3, True)} a {_coma(c['ic95'][1], 3, True)})")
+            f"bloque ({_intervalo(c)})")
+
+
+def _lectura_conjunta(nombre: str, c: dict[str, Any], solo: dict[str, Any]) -> str:
+    """Lo que anade un flujo cuando ya se cuenta el otro, y lo que explica el solo. Son dos preguntas: con los dos flujos
+    moviendose juntos, no anadir nada medible no es no explicar nada."""
+    if not c["contiene_cero"]:
+        return _lectura(nombre, c) + ("; por si solo no explica el movimiento" if solo["contiene_cero"] else "")
+    otro = next(k for k in NOMBRES if k != nombre)
+    texto = f"{nombre}: no anade nada medible a lo que ya cuenta el flujo de {otro} ({_intervalo(c)}, contiene el 0)"
+    if solo["contiene_cero"]:
+        return texto + ", y por si solo tampoco explica el movimiento"
+    return (texto + f"; por si solo si lo explica: {_coma(solo['bp_por_musd'], 3, True)} pb por cada millon neto de compra, "
+            f"R2 {_coma(solo['r2'])}")
+
+
+def correlacion(validos: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    """De Pearson, entre el flujo neto de futuros y el de spot de los mismos bloques."""
+    (a, saa, _), (b, sbb, _) = (_centra([v[k] for v in validos.values()]) for k in NOMBRES)
+    quietos = [k for k, s in zip(NOMBRES, (saa, sbb), strict=True)
+               if s <= 1e-20 * math.fsum(v[k] * v[k] for v in validos.values())]  # como en ajusta
+    if quietos:
+        return {"r": None, "n_bloques": len(a), "motivo": f"el flujo neto de {' y el de '.join(quietos)} no vario en la ventana"}
+    r = math.fsum(u * v for u, v in zip(a, b, strict=True)) / math.sqrt(saa * sbb)
+    return {"r": _r(max(-1.0, min(1.0, r))), "n_bloques": len(a), "motivo": None}
 
 
 def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -234,14 +262,16 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
         c = _coeficiente(validos, ajuste, nombre)
         fuera[nombre] = {**c, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
                          "motivo": None, "lectura": _lectura(nombre, c)}
-    ajuste = ajusta(y, flujos)
+    ajuste, corr = ajusta(y, flujos), correlacion(validos)
     if isinstance(ajuste, str):
-        fuera["conjunta"] = {"futuros": None, "spot": None, "n_bloques": len(y), "motivo": ajuste}
+        fuera["conjunta"] = {"futuros": None, "spot": None, "n_bloques": len(y), "motivo": ajuste, "correlacion_flujos": corr}
     else:
         cs = {k: _coeficiente(validos, ajuste, k) for k in NOMBRES}
         fuera["conjunta"] = {**cs, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
-                             "motivo": None, "lectura": "; ".join(_lectura(k, c) for k, c in cs.items())
-                             + ". Cada una, con el flujo del otro mercado ya descontado"}
+                             "motivo": None, "correlacion_flujos": corr,
+                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k]) for k, c in cs.items())
+                             + ". Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es "
+                             f"{_coma(corr['r'], 2, True)} en {len(y)} bloques"}
     return fuera, ajustes
 
 
@@ -401,6 +431,8 @@ FUENTES = {
 METODO = {
     "lambda": "pendiente de minimos cuadrados, con ordenada, del movimiento de 5 min (pb) sobre el flujo neto con signo de los "
               "mismos 5 min (millones de USD), en las 24 h que acaban en hasta; conjunta, con los dos flujos a la vez",
+    "correlacion_flujos": "de Pearson, entre el flujo neto de futuros y el de spot de los mismos bloques de 5 min: cuanto mas cerca "
+                          "de 1, menos le queda por anadir a cada uno en conjunta aunque por si solo explique el movimiento",
     "ic95": "Newey-West (nucleo de Bartlett, 4·(n/100)^(2/9) retardos de reloj): los residuos de bloques seguidos se parecen y "
             "su varianza cambia con la hora, y el error clasico saldria corto",
     "bloque_que_mas_pesa": "no se recorta ningun bloque: se dice el que mas mueve la pendiente y cuanto valdria sin el",

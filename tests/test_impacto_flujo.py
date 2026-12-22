@@ -156,6 +156,8 @@ def test_flujo_sin_variacion_no_da_pendiente(valor):
     f, s, bp = ruidosa(6)
     v = serie([valor] * N, s, bp)
     r, aj = I.lambdas(v)
+    assert r["conjunta"]["correlacion_flujos"] == {"r": None, "n_bloques": N, "motivo": "el flujo neto de futuros no vario en la ventana"}
+    assert "de futuros y el de spot no" in I.correlacion(serie([valor] * N, [0.0] * N, bp))["motivo"]
     assert r["futuros"]["bp_por_musd"] is None and "no vario" in r["futuros"]["motivo"]
     assert r["conjunta"]["futuros"] is None and r["conjunta"]["spot"] is None and "futuros" in r["conjunta"]["motivo"]
     assert r["spot"]["bp_por_musd"] is not None
@@ -168,6 +170,48 @@ def test_dos_flujos_a_la_par_no_se_reparten():
     f, _, bp = ruidosa(7)
     r, _ = I.lambdas(serie(f, [x / 10 for x in f], bp))
     assert "a la par" in r["conjunta"]["motivo"] and r["futuros"]["bp_por_musd"] and r["spot"]["bp_por_musd"]
+    assert r["conjunta"]["correlacion_flujos"] == {"r": 1.0, "n_bloques": N, "motivo": None}
+    assert I.correlacion(serie(f, [-x for x in f], bp))["r"] == -1
+
+
+def juntos(semilla, lam, lam_spot, parte=0.1, propio=1.0, fuera=()):
+    """El spot es una parte de los futuros mas algo propio: los dos flujos se mueven juntos."""
+    a = random.Random(semilla)
+    f = [a.gauss(0, 20) for _ in range(N)]
+    s = [parte * x + a.gauss(0, propio) for x in f]
+    return serie(f, s, [lam * x + lam_spot * y + a.gauss(0, 6) for x, y in zip(f, s, strict=True)], fuera)
+
+
+def test_la_conjunta_dice_lo_que_anade_cada_uno_y_lo_que_explica_solo():
+    """El precio solo sigue a los futuros y el spot va con ellos: solo explica, y a los futuros no les anade nada."""
+    v = juntos(3, 0.5, 0.0, fuera={5, 6, 90})
+    r, _ = I.lambdas(v)
+    j, solo = r["conjunta"], r["spot"]
+    assert j["spot"]["contiene_cero"] and not solo["contiene_cero"] and not j["futuros"]["contiene_cero"]
+    c = j["correlacion_flujos"]
+    x = np.corrcoef([b["futuros"] for b in v.values()], [b["spot"] for b in v.values()])[0, 1]
+    assert c == {"r": pytest.approx(x, abs=5.1e-5), "n_bloques": N - 3, "motivo": None} and 0.85 < x < 0.95
+    futuros, spot, cola = j["lectura"].split(". ")
+    assert futuros == I._lectura("futuros", j["futuros"])  # la que no contiene el 0 se lee como estaba
+    assert spot == (f"spot: no anade nada medible a lo que ya cuenta el flujo de futuros ({I._intervalo(j['spot'])}, contiene el 0); por si "
+                    f"solo si lo explica: {I._coma(solo['bp_por_musd'], 3, True)} pb por cada millon neto de compra, R2 {I._coma(solo['r2'])}")
+    assert cola == (f"Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es {I._coma(x, 2, True)} "
+                    f"en {N - 3} bloques")
+    assert I.NO_EXPLICA not in j["lectura"]
+
+
+def test_la_conjunta_al_reves_y_cuando_ninguno_explica():
+    v = juntos(4, 0.0, 5.0)  # el precio sigue al spot: los que no anaden son los futuros
+    r, _ = I.lambdas(v)
+    assert r["conjunta"]["lectura"].startswith("futuros: no anade nada medible a lo que ya cuenta el flujo de spot (")
+    assert "por si solo si lo explica: +0," in r["conjunta"]["lectura"].split(". ")[0]
+    r, _ = I.lambdas(juntos(4, 0.0, 0.0))
+    assert r["conjunta"]["lectura"].count(", y por si solo tampoco explica el movimiento") == 2
+    assert "si lo explica" not in r["conjunta"]["lectura"]
+    # lo contrario: el efecto del spot lo tapan los futuros, y solo sale con los dos a la vez
+    r, _ = I.lambdas(juntos(6, 0.5, -4.0))
+    assert r["spot"]["contiene_cero"] and not r["conjunta"]["spot"]["contiene_cero"]
+    assert r["conjunta"]["lectura"].split(". ")[1] == I._lectura("spot", r["conjunta"]["spot"]) + "; por si solo no explica el movimiento"
 
 
 def test_precio_quieto_no_es_un_r2():
