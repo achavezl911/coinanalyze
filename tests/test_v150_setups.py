@@ -264,12 +264,12 @@ def test_build_setup_context_elige_la_barrera_segun_direccion_y_setup() -> None:
     assert build_setup_context(*args, direction="short", setup="rechazo")["barrier_level"] == res["high"]
 
 
-def test_el_evento_de_estructura_sale_de_las_distancias_publicadas() -> None:
+def test_el_evento_de_estructura_sale_del_cierre_y_los_niveles_publicados() -> None:
     alcista = build_setup_context(
         {}, {"layers": {}}, {},
         {"available": True, "current_price": 100.0},
-        {"horizons": {"4h": {"state": "HH_HL", "distance_to_bos_pct": 1.2,
-                             "distance_to_invalidation_pct": 4.0}}},
+        {"horizons": {"4h": {"state": "HH_HL", "close": 101.2, "bos_level": 100.0,
+                             "invalidation_level": 97.3}}},
         direction="long", setup="reversion",
     )
     assert alcista["structure_event"] == "BOS"
@@ -279,8 +279,8 @@ def test_el_evento_de_estructura_sale_de_las_distancias_publicadas() -> None:
     sin_evento = build_setup_context(
         {}, {"layers": {}}, {},
         {"available": True, "current_price": 100.0},
-        {"horizons": {"4h": {"state": "HH_HL", "distance_to_bos_pct": -1.2,
-                             "distance_to_invalidation_pct": 4.0}}},
+        {"horizons": {"4h": {"state": "HH_HL", "close": 98.8, "bos_level": 100.0,
+                             "invalidation_level": 95.0}}},
         direction="long", setup="reversion",
     )
     assert sin_evento["structure_event"] is None
