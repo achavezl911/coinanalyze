@@ -136,14 +136,29 @@ function seriesSegments(rows, timeOf, valueOf) {
   };
 }
 
+// Cada hueco de `tramos`: de donde a donde va y cuantos minutos faltan. El minuto que falta en dos patas cuenta una vez.
+function minutosQueFaltan(tramos) {
+  return safeArray(tramos).map((tramo) => {
+    const rangos = safeArray(tramo.missing_minutes).map(r => [Date.parse(r.start), Date.parse(r.end)]).sort((a, b) => a[0] - b[0]);
+    let hasta = -Infinity;
+    let ms = 0;
+    for (const [a, b] of rangos) { ms += Math.max(0, b - Math.max(a, hasta)); hasta = Math.max(hasta, b); }
+    return rangos.length ? { desde: rangos[0][0], hasta, minutos: Math.round(ms / 60000) } : null;
+  }).filter(Boolean);
+}
+
 // Texto para el pie del panel: cuantos huecos, cuanto duran y donde. Sin esto el operador
 // ve la discontinuidad pero no sabe cuanto tiempo falta.
-function gapCaption(info) {
+//
+// Las filas solo dicen que CUBO falta: con ellas el hueco va del ultimo cubo bueno al siguiente. Si la respuesta trae
+// `tramos` (las series de CVD), los minutos y las horas son los que faltan de verdad.
+function gapCaption(info, tramos) {
   if (!info || !info.gaps.length) {
     return info && info.total ? `${info.total} muestras · sin huecos` : 'Sin datos';
   }
-  const minutos = Math.round(info.gap_seconds / 60);
-  const detalle = info.gaps.slice(0, 3).map(g => (
+  const cortes = minutosQueFaltan(tramos);
+  const minutos = cortes.length ? cortes.reduce((n, c) => n + c.minutos, 0) : Math.round(info.gap_seconds / 60);
+  const detalle = cortes.length ? cortes.slice(0, 3).map(c => `${dateTime(c.desde)}→${dateTime(c.hasta)}`).join(', ') : info.gaps.slice(0, 3).map(g => (
     g.from === null ? `inicio→${dateTime(g.to * 1000)}`
       : g.to === null ? `${dateTime(g.from * 1000)}→fin`
         : `${dateTime(g.from * 1000)}→${dateTime(g.to * 1000)}`

@@ -96,10 +96,10 @@ function setGappedLine(key, rows, timeOf, valueOf) {
   return info;
 }
 // Escribe el recuento de huecos bajo la grafica, y el detalle en el tooltip del elemento.
-function renderGapNote(id, info) {
+function renderGapNote(id, info, tramos) {
   const nodo = $(id);
   if (!nodo) return;
-  const texto = gapCaption(info);
+  const texto = gapCaption(info, tramos);
   nodo.textContent = info && info.too_fragmented
     ? `${texto} · demasiados tramos para dibujarla sin sugerir continuidad`
     : texto;

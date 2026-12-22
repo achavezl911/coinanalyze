@@ -395,7 +395,8 @@ function renderNotaTramosCvd(cvd, spot, fut, diff) {
   nodo.textContent += ` · Hay ${huecos === 1 ? '1 hueco' : `${huecos} huecos`} en la ventana${que ? `: ${que}` : ''}.`
     + (noEsLaResta ? ' Después de un hueco de un solo mercado, Diferencia ya no es Spot menos Futuros.' : '');
 }
-function renderFlowCharts(cvd, oi, whale) {
+function renderFlowCharts(sobreCvd, oi, whale) {
+  const cvd = filasDe(sobreCvd);
   // `Number(null)` es 0 y 0 SI es finito, asi que el filtro `Number.isFinite` de antes no
   // descartaba nada: los buckets sin CVD entraban como ceros y la linea volvia al eje.
   // Y quitarlos tampoco basta: hay que PARTIR la serie o el motor une los extremos.
@@ -403,7 +404,7 @@ function renderFlowCharts(cvd, oi, whale) {
   const fut = setGappedLine('cvdFut', cvd, r => ts(r.bucket), r => r.cvd_fut);
   // Se declara el de la diferencia: se corta donde se corta CUALQUIERA de las dos patas.
   const gapDiff = setGappedLine('cvdDiff', cvd, r => ts(r.bucket), r => r.cvd_diff);
-  renderGapNote('cvd-gaps', gapDiff);
+  renderGapNote('cvd-gaps', gapDiff, sobreCvd && sobreCvd.tramos);
   renderNotaTramosCvd(cvd, spot, fut, gapDiff);
   if (oi !== null) renderOiChart(oi);
   const whaleBars = seriesPoints(whale, r => ts(r.bucket), r => r.whale_delta)

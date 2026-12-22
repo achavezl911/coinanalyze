@@ -341,7 +341,7 @@ async function loadSection(id, force = false) {
       pedirSobre(q).then(() => delSobre('absorption', [])),
     ]);
     if (symbol !== state.symbol) return;
-    renderFlowCharts(filasDe(cvd), null, filasDe(whale));
+    renderFlowCharts(cvd, null, filasDe(whale));  // el sobre entero: el pie lee sus `tramos`
     renderDailyBars(daily);
     renderDeltaMatrix(delta);
     renderAbsorption(absorption);
