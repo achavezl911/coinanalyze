@@ -80,3 +80,36 @@ def funding_entre(pagos, a, b):
     """Suma de tasas con pago en (a, b]: lo que paga un largo abierto en a y cerrado en b."""
     i, ac = pagos
     return ac[np.searchsorted(i, b, side="right")] - ac[np.searchsorted(i, a, side="right")]
+
+
+def lectura_evento(z, tipo, t):
+    """Lo que un sistema en vivo podria decir de un evento, cada cosa con el instante en que ya se sabe.
+
+    referencia (en t - 60): mediana de |movimiento a 60 min| de los eventos anteriores del mismo tipo, con su n.
+    reaccion (en t + 15): movimiento de los primeros 15 min. ruptura (al cierre del minuto j): salida del maximo o minimo
+    de las 24 h previas. trampa (240 min despues): si el precio esta otra vez dentro.
+    """
+    c, n = z["c"], z["c"].size
+    out = {}
+
+    def px(i):
+        return float(precio_antes(c, i)[0]) if i <= n else np.nan
+
+    if t - 60 <= n:
+        ant = [e for e in EV[tipo] if e + 60 <= t - 60 and e > 0]
+        m = [abs(np.log(px(e + 60) / px(e))) for e in ant]
+        m = [x for x in m if np.isfinite(x)]
+        out["referencia"] = (int(t - 60), len(m), float(np.median(m)) if m else None)
+    if t + 15 <= n:
+        out["reaccion"] = (int(t + 15), round(float(np.log(px(t + 15) / px(t))), 12))
+    if t < n:
+        hi, lo = np.nanmax(z["h"][t - 1440:t]), np.nanmin(z["l"][t - 1440:t])
+        with np.errstate(invalid="ignore"):
+            fuera = np.flatnonzero((c[t:t + 60] > hi) | (c[t:t + 60] < lo))
+        if fuera.size:
+            j = int(t + fuera[0])
+            lado = 1 if c[j] > hi else -1
+            out["ruptura"] = (j + 1, lado)
+            if j + 241 <= n:
+                out["trampa"] = (j + 241, bool(lado * np.log(px(j + 241) / (hi if lado > 0 else lo)) < 0))
+    return out

@@ -228,6 +228,29 @@ CAB_FAMILIA = ["familia", "celda", "n_aj", "bloques_aj", "n_ef_aj", "est_aj", "l
                "n_ef_se", "est_se", "lo_se", "hi_se", "clase", "n_us", "est_us", "lo_us", "hi_us", "mantiene"]
 
 
+def dif_medias(filas):
+    """filas = (valor, 1 si es caso | 0 si es control): media de casos menos media de controles."""
+    q = filas[:, 1] > 0.5
+    return filas[q, 0].mean() - filas[~q, 0].mean() if q.any() and not q.all() else np.nan
+
+
+def dif_cola(filas, parte=0.05):
+    """Media del peor 5 % (con peso fraccional) de los casos menos la de los controles."""
+    out = []
+    for q in (filas[:, 1] > 0.5, filas[:, 1] < 0.5):
+        x = np.sort(filas[q, 0])
+        if x.size < 1 / parte:
+            return np.nan
+        k = parte * x.size
+        e = int(k)
+        out.append((x[:e].sum() + (k - e) * x[e]) / k)
+    return out[0] - out[1]
+
+
+for _f in (dif_medias, dif_cola):
+    _f.casos = lambda filas: (filas[:, 1] > 0.5).sum()
+
+
 def familia(nombre, celdas, purga=1440):
     """Contrasta una familia. celdas: clave -> (t, filas) para medias, o (t, filas, fun) para otro estadistico.
 
@@ -242,7 +265,12 @@ def familia(nombre, celdas, purga=1440):
 
         def mide(k, t=t, filas=filas, fun=fun, m=m):
             q = m == k
-            return boot_media(filas[q], mes(t[q])) if fun is None else boot_fun(filas[q], mes(t[q]), fun)
+            if fun is None:
+                return boot_media(filas[q], mes(t[q]))
+            r = boot_fun(filas[q], mes(t[q]), fun)
+            if hasattr(fun, "casos"):  # n = casos tratados, sin contar las filas de control
+                r["n"] = int(fun.casos(filas[q]))
+            return r
         res[clave] = (mide("ajuste"), mide("seleccion"), mide)
     claves = list(res)
     ph = holm([res[k][0]["p"] if res[k][0]["n"] >= 30 else np.nan for k in claves])

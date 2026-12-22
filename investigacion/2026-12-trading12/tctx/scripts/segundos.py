@@ -24,7 +24,7 @@ def una(tarea):
     mercado, s, mm = tarea
     pa.set_cpu_count(1)
     ini = np.datetime64(mm + "-01", "s")
-    n = int((np.datetime64(mm, "M") + 1).astype("datetime64[s]").astype(np.int64) - ini.astype(np.int64))
+    n = int((np.datetime64(mm, "M") + np.timedelta64(1, "M")).astype("datetime64[s]").astype(np.int64) - ini.astype(np.int64))
     ini = int(ini.astype(np.int64))
     p, v, d = np.full(n, np.nan, np.float32), np.zeros(n), np.zeros(n)
     cols = COLS + (["mejor"] if mercado == "spot" else [])

@@ -1,0 +1,9 @@
+nasdaq	dolar	ventana	dias	btc_medio_pb	lo	hi	fraccion_btc_baja
+Nasdaq baja	dolar baja	mismo dia	92	-82.4495	-142.702	-25.7483	0.652174
+Nasdaq baja	dolar baja	24 h despues	91	5.61156	-33.4065	47.6364	0.516484
+Nasdaq baja	dolar sube	mismo dia	149	-148.559	-195.911	-102.916	0.758389
+Nasdaq baja	dolar sube	24 h despues	149	-5.52531	-51.1677	39.8391	0.469799
+Nasdaq sube	dolar baja	mismo dia	170	116.646	80.9765	156.507	0.311765
+Nasdaq sube	dolar baja	24 h despues	170	-30.1559	-63.0432	-0.202244	0.576471
+Nasdaq sube	dolar sube	mismo dia	127	38.8866	-3.62168	80.8156	0.448819
+Nasdaq sube	dolar sube	24 h despues	127	-19.6807	-61.1939	20.92	0.496063
