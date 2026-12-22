@@ -1,0 +1,771 @@
+{
+ "que_es": "Generado por tools/genera_tendencia_medido.py --escribe desde las tablas del estudio T47. No se edita a mano.",
+ "monedas": "BTC, ETH y SOL juntas, perpetuos de Binance",
+ "fuentes": {
+  "investigacion/2026-12-trading12/tdivc/tablas/F7.tsv": "0de68940c8474202bf5cce3ea0668e3609fe3cca404a6315f4a6adef8cbfb1b2",
+  "investigacion/2026-12-trading12/tdivc/tablas/F7_descriptivo.tsv": "740a7babda42e71a000d3bd52fff04529841cd7c60c7aed22a7821e7d1c3462a",
+  "investigacion/2026-12-trading12/tdivc/HIPOTESIS.tsv": "7da0efc9175744dc483e621fbb556569ff4484ed27f3fa4996b0fcbad19f84a0"
+ },
+ "definiciones": {
+  "D": {
+   "3m": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 35,9 % de las veces en 2020-2023 y el 35,5 % en 2024-2025; por azar, el 39,7 % y el 39,7 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 13818 y 7912 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 35.9,
+      "por_azar_pct": 39.7,
+      "diferencia_ic95_puntos": [
+       -4.5,
+       -3.3
+      ],
+      "velas": 492653,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 23399,
+      "cambios_efectivos": 13818
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 35.5,
+      "por_azar_pct": 39.7,
+      "diferencia_ic95_puntos": [
+       -4.7,
+       -3.7
+      ],
+      "velas": 205168,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 13868,
+      "cambios_efectivos": 7912
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 0.7,
+     "por_moneda": {
+      "BTC": 0.5,
+      "ETH": 0.7,
+      "SOL": 1.0
+     }
+    }
+   },
+   "9m": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 37,6 % de las veces en 2020-2023 y el 36,4 % en 2024-2025; por azar, el 39,8 % y el 39,7 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 4574 y 2562 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 37.6,
+      "por_azar_pct": 39.8,
+      "diferencia_ic95_puntos": [
+       -2.8,
+       -1.6
+      ],
+      "velas": 167568,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 7707,
+      "cambios_efectivos": 4574
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 36.4,
+      "por_azar_pct": 39.7,
+      "diferencia_ic95_puntos": [
+       -4.3,
+       -2.4
+      ],
+      "velas": 68926,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 4501,
+      "cambios_efectivos": 2562
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 1.2,
+     "por_moneda": {
+      "BTC": 0.9,
+      "ETH": 1.2,
+      "SOL": 1.9
+     }
+    }
+   },
+   "15m": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 38,9 % de las veces en 2020-2023 y el 37,9 % en 2024-2025; por azar, el 39,9 % y el 39,8 %. Medido con 2624 y 1546 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 38.9,
+      "por_azar_pct": 39.9,
+      "diferencia_ic95_puntos": [
+       -1.7,
+       -0.2
+      ],
+      "velas": 103635,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 4461,
+      "cambios_efectivos": 2624
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 37.9,
+      "por_azar_pct": 39.8,
+      "diferencia_ic95_puntos": [
+       -2.9,
+       -1.0
+      ],
+      "velas": 42086,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 2655,
+      "cambios_efectivos": 1546
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 1.6,
+     "por_moneda": {
+      "BTC": 1.2,
+      "ETH": 1.6,
+      "SOL": 2.5
+     }
+    }
+   },
+   "1h": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 41,4 % de las veces en 2020-2023 y el 40,3 % en 2024-2025; por azar, el 40,3 % y el 40,2 %. Medido con 652 y 383 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 41.4,
+      "por_azar_pct": 40.3,
+      "diferencia_ic95_puntos": [
+       -0.0,
+       2.4
+      ],
+      "velas": 29278,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 1125,
+      "cambios_efectivos": 652
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 40.3,
+      "por_azar_pct": 40.2,
+      "diferencia_ic95_puntos": [
+       -1.7,
+       1.7
+      ],
+      "velas": 11260,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 663,
+      "cambios_efectivos": 383
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 3.8,
+     "por_moneda": {
+      "BTC": 2.9,
+      "ETH": 3.8,
+      "SOL": 5.7
+     }
+    }
+   },
+   "4h": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 43,2 % de las veces en 2020-2023 y el 41,5 % en 2024-2025; por azar, el 39,6 % y el 40,0 %. Medido con 161 y 93 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 43.2,
+      "por_azar_pct": 39.6,
+      "diferencia_ic95_puntos": [
+       0.6,
+       6.5
+      ],
+      "velas": 7545,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 283,
+      "cambios_efectivos": 161
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 41.5,
+      "por_azar_pct": 40.0,
+      "diferencia_ic95_puntos": [
+       -3.6,
+       7.0
+      ],
+      "velas": 3029,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 169,
+      "cambios_efectivos": 93
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 7.7,
+     "por_moneda": {
+      "BTC": 6.3,
+      "ETH": 7.7,
+      "SOL": 9.9
+     }
+    }
+   },
+   "8h": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 44,6 % de las veces en 2020-2023 y el 38,5 % en 2024-2025; por azar, el 39,9 % y el 39,8 %. Medido con 85 y 54 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 44.6,
+      "por_azar_pct": 39.9,
+      "diferencia_ic95_puntos": [
+       0.4,
+       9.0
+      ],
+      "velas": 3917,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 143,
+      "cambios_efectivos": 85
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 38.5,
+      "por_azar_pct": 39.8,
+      "diferencia_ic95_puntos": [
+       -8.5,
+       5.7
+      ],
+      "velas": 1560,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 93,
+      "cambios_efectivos": 54
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 11.1,
+     "por_moneda": {
+      "BTC": 7.5,
+      "ETH": 11.1,
+      "SOL": 14.6
+     }
+    }
+   },
+   "1d": {
+    "clase": "SIN CALIBRAR",
+    "clase_del_precio_tras_el_cambio": "SIN CALIBRAR",
+    "texto": "SIN CALIBRAR: solo hay 29 y 19 cambios que no se pisan (2021-2023 y 2024-2025); no alcanza para decir cuánto dura la etiqueta ni qué hace el precio después.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 47.2,
+      "por_azar_pct": 39.4,
+      "diferencia_ic95_puntos": [
+       0.9,
+       13.8
+      ],
+      "velas": 1320,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 52,
+      "cambios_efectivos": 29
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 44.2,
+      "por_azar_pct": 39.1,
+      "diferencia_ic95_puntos": [
+       -8.5,
+       16.8
+      ],
+      "velas": 520,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 31,
+      "cambios_efectivos": 19
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 20.3,
+     "por_moneda": {
+      "BTC": 18.2,
+      "ETH": 20.3,
+      "SOL": 24.4
+     }
+    }
+   },
+   "3d": {
+    "clase": "SIN CALIBRAR",
+    "clase_del_precio_tras_el_cambio": "SIN CALIBRAR",
+    "texto": "SIN CALIBRAR: solo hay 12 y 6 cambios que no se pisan (2021-2023 y 2024-2025); no alcanza para decir cuánto dura la etiqueta ni qué hace el precio después.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 50.8,
+      "por_azar_pct": 39.0,
+      "diferencia_ic95_puntos": [
+       -5.9,
+       27.0
+      ],
+      "velas": 419,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 20,
+      "cambios_efectivos": 12
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 42.8,
+      "por_azar_pct": 38.9,
+      "diferencia_ic95_puntos": [
+       -15.3,
+       13.6
+      ],
+      "velas": 194,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 9,
+      "cambios_efectivos": 6
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 34.9,
+     "por_moneda": {
+      "BTC": 28.9,
+      "ETH": 34.9,
+      "SOL": 40.6
+     }
+    }
+   },
+   "9d": {
+    "clase": "SIN CALIBRAR",
+    "clase_del_precio_tras_el_cambio": "SIN CALIBRAR",
+    "texto": "SIN CALIBRAR: solo hay 2 y 2 cambios que no se pisan (2021-2023 y 2024-2025); no alcanza para decir cuánto dura la etiqueta ni qué hace el precio después.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 23.7,
+      "por_azar_pct": 36.1,
+      "diferencia_ic95_puntos": [
+       -22.3,
+       -7.5
+      ],
+      "velas": 59,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 3,
+      "cambios_efectivos": 2
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 42.5,
+      "por_azar_pct": 39.3,
+      "diferencia_ic95_puntos": [
+       -43.1,
+       8.5
+      ],
+      "velas": 73,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 2,
+      "cambios_efectivos": 2
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 47.2,
+     "por_moneda": {
+      "BTC": 42.4,
+      "ETH": 52.0,
+      "SOL": null
+     }
+    }
+   }
+  },
+  "E": {
+   "3m": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 40,0 % de las veces en 2020-2023 y el 42,0 % en 2024-2025; por azar, el 44,4 % y el 45,3 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 25181 y 13602 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 40.0,
+      "por_azar_pct": 44.4,
+      "diferencia_ic95_puntos": [
+       -5.0,
+       -3.8
+      ],
+      "velas": 1022201,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 47782,
+      "cambios_efectivos": 25181
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 42.0,
+      "por_azar_pct": 45.3,
+      "diferencia_ic95_puntos": [
+       -3.7,
+       -2.8
+      ],
+      "velas": 414071,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 26774,
+      "cambios_efectivos": 13602
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 0.3,
+     "por_moneda": {
+      "BTC": 0.2,
+      "ETH": 0.3,
+      "SOL": 0.4
+     }
+    }
+   },
+   "9m": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 38,8 % de las veces en 2020-2023 y el 41,1 % en 2024-2025; por azar, el 43,6 % y el 44,5 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 8498 y 4555 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 38.8,
+      "por_azar_pct": 43.6,
+      "diferencia_ic95_puntos": [
+       -5.4,
+       -4.3
+      ],
+      "velas": 344152,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 16365,
+      "cambios_efectivos": 8498
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 41.1,
+      "por_azar_pct": 44.5,
+      "diferencia_ic95_puntos": [
+       -4.3,
+       -2.5
+      ],
+      "velas": 138234,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 8990,
+      "cambios_efectivos": 4555
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 0.5,
+     "por_moneda": {
+      "BTC": 0.4,
+      "ETH": 0.5,
+      "SOL": 0.8
+     }
+    }
+   },
+   "15m": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 38,4 % de las veces en 2020-2023 y el 39,9 % en 2024-2025; por azar, el 43,4 % y el 44,0 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 5115 y 2776 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 38.4,
+      "por_azar_pct": 43.4,
+      "diferencia_ic95_puntos": [
+       -5.6,
+       -4.3
+      ],
+      "velas": 206415,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 10002,
+      "cambios_efectivos": 5115
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 39.9,
+      "por_azar_pct": 44.0,
+      "diferencia_ic95_puntos": [
+       -5.1,
+       -2.9
+      ],
+      "velas": 81273,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 5445,
+      "cambios_efectivos": 2776
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 0.6,
+     "por_moneda": {
+      "BTC": 0.5,
+      "ETH": 0.6,
+      "SOL": 1.0
+     }
+    }
+   },
+   "1h": {
+    "clase": "DESCRIPTOR",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 38,8 % de las veces en 2020-2023 y el 39,3 % en 2024-2025; por azar, el 42,8 % y el 43,1 %. En los dos periodos dura menos de lo que duraría por azar. Medido con 1249 y 694 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 38.8,
+      "por_azar_pct": 42.8,
+      "diferencia_ic95_puntos": [
+       -5.3,
+       -2.6
+      ],
+      "velas": 51718,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 2409,
+      "cambios_efectivos": 1249
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 39.3,
+      "por_azar_pct": 43.1,
+      "diferencia_ic95_puntos": [
+       -6.1,
+       -1.5
+      ],
+      "velas": 20348,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 1384,
+      "cambios_efectivos": 694
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 1.4,
+     "por_moneda": {
+      "BTC": 1.0,
+      "ETH": 1.4,
+      "SOL": 2.3
+     }
+    }
+   },
+   "4h": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 37,3 % de las veces en 2020-2023 y el 38,7 % en 2024-2025; por azar, el 43,0 % y el 42,8 %. Medido con 318 y 164 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 37.3,
+      "por_azar_pct": 43.0,
+      "diferencia_ic95_puntos": [
+       -8.2,
+       -3.3
+      ],
+      "velas": 12229,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 597,
+      "cambios_efectivos": 318
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 38.7,
+      "por_azar_pct": 42.8,
+      "diferencia_ic95_puntos": [
+       -7.8,
+       -0.0
+      ],
+      "velas": 5089,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 354,
+      "cambios_efectivos": 164
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 2.8,
+     "por_moneda": {
+      "BTC": 2.3,
+      "ETH": 2.8,
+      "SOL": 4.7
+     }
+    }
+   },
+   "8h": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 42,2 % de las veces en 2020-2023 y el 36,5 % en 2024-2025; por azar, el 43,4 % y el 43,2 %. Medido con 159 y 83 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 42.2,
+      "por_azar_pct": 43.4,
+      "diferencia_ic95_puntos": [
+       -5.5,
+       3.0
+      ],
+      "velas": 6493,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 301,
+      "cambios_efectivos": 159
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 36.5,
+      "por_azar_pct": 43.2,
+      "diferencia_ic95_puntos": [
+       -14.2,
+       0.1
+      ],
+      "velas": 2366,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 165,
+      "cambios_efectivos": 83
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 4.4,
+     "por_moneda": {
+      "BTC": 3.3,
+      "ETH": 4.4,
+      "SOL": 6.2
+     }
+    }
+   },
+   "1d": {
+    "clase": "RUIDO",
+    "clase_del_precio_tras_el_cambio": "RUIDO",
+    "texto": "10 velas después la etiqueta era la misma el 42,5 % de las veces en 2020-2023 y el 34,2 % en 2024-2025; por azar, el 43,7 % y el 43,5 %. Medido con 48 y 31 cambios que no se pisan (2021-2023 y 2024-2025): no hay prueba de que el precio siga después del cambio.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 42.5,
+      "por_azar_pct": 43.7,
+      "diferencia_ic95_puntos": [
+       -9.0,
+       6.1
+      ],
+      "velas": 2083,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 91,
+      "cambios_efectivos": 48
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 34.2,
+      "por_azar_pct": 43.5,
+      "diferencia_ic95_puntos": [
+       -19.3,
+       -0.2
+      ],
+      "velas": 814,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 55,
+      "cambios_efectivos": 31
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 6.7,
+     "por_moneda": {
+      "BTC": 6.7,
+      "ETH": 6.0,
+      "SOL": 12.5
+     }
+    }
+   },
+   "3d": {
+    "clase": "SIN CALIBRAR",
+    "clase_del_precio_tras_el_cambio": "SIN CALIBRAR",
+    "texto": "SIN CALIBRAR: solo hay 17 y 10 cambios que no se pisan (2021-2023 y 2024-2025); no alcanza para decir cuánto dura la etiqueta ni qué hace el precio después.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 44.8,
+      "por_azar_pct": 44.0,
+      "diferencia_ic95_puntos": [
+       -15.3,
+       15.8
+      ],
+      "velas": 605,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 30,
+      "cambios_efectivos": 17
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 41.9,
+      "por_azar_pct": 45.8,
+      "diferencia_ic95_puntos": [
+       -23.7,
+       12.2
+      ],
+      "velas": 258,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 16,
+      "cambios_efectivos": 10
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 16.6,
+     "por_moneda": {
+      "BTC": 16.6,
+      "ETH": 13.9,
+      "SOL": 19.1
+     }
+    }
+   },
+   "9d": {
+    "clase": "SIN CALIBRAR",
+    "clase_del_precio_tras_el_cambio": "SIN CALIBRAR",
+    "texto": "SIN CALIBRAR: solo hay 4 y 3 cambios que no se pisan (2021-2023 y 2024-2025); no alcanza para decir cuánto dura la etiqueta ni qué hace el precio después.",
+    "tramos": {
+     "ajuste": {
+      "periodo": "2020-01-01..2023-12-31",
+      "sigue_igual_10_velas_pct": 56.5,
+      "por_azar_pct": 46.1,
+      "diferencia_ic95_puntos": [
+       -23.2,
+       40.6
+      ],
+      "velas": 214,
+      "periodo_cambios": "2021-02..2023-12 (SOL, desde 2021-10)",
+      "cambios": 8,
+      "cambios_efectivos": 4
+     },
+     "seleccion": {
+      "periodo": "2024-01-01..2025-06-30",
+      "sigue_igual_10_velas_pct": 32.9,
+      "por_azar_pct": 43.7,
+      "diferencia_ic95_puntos": [
+       -37.7,
+       -4.0
+      ],
+      "velas": 85,
+      "periodo_cambios": "2024-01..2025-06",
+      "cambios": 5,
+      "cambios_efectivos": 3
+     }
+    },
+    "recorrido_ln_pct_al_saberse": {
+     "periodo": "los dos juntos",
+     "mediana_de_las_monedas": 29.3,
+     "por_moneda": {
+      "BTC": 23.2,
+      "ETH": 35.9,
+      "SOL": 29.3
+     }
+    }
+   }
+  }
+ }
+}
