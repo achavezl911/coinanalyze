@@ -66129,19 +66129,19 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:319",
+          "sitio": "app/bot/sombra.py:318",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/bot/sombra.py:325",
+          "sitio": "app/bot/sombra.py:324",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:325",
+          "sitio": "app/bot/sombra.py:324",
           "verbo": "INSERT"
         }
       ],
@@ -66149,17 +66149,17 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:280"
+          "sitio": "app/bot/sombra.py:279"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:282"
+          "sitio": "app/bot/sombra.py:281"
         },
         {
           "funcion": "app.bot.sombra.cuenta",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:346"
+          "sitio": "app/bot/sombra.py:345"
         }
       ]
     },
@@ -66168,13 +66168,13 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:274",
+          "sitio": "app/bot/sombra.py:273",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:328",
+          "sitio": "app/bot/sombra.py:327",
           "verbo": "UPDATE"
         }
       ],
@@ -66182,12 +66182,12 @@
         {
           "funcion": "app.bot.sombra.Sombra.tic_candidata",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:270"
+          "sitio": "app/bot/sombra.py:269"
         },
         {
           "funcion": "app.bot.sombra.cuenta",
           "origen": "literal",
-          "sitio": "app/bot/sombra.py:346"
+          "sitio": "app/bot/sombra.py:345"
         }
       ]
     },
