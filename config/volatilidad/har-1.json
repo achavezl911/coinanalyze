@@ -1,0 +1,87 @@
+{
+  "version": "har-1",
+  "metodo": "HAR por mínimos cuadrados sobre el log de la varianza realizada diaria (retornos de 5 min, día UTC)",
+  "programa": {
+    "ruta": "scripts/volatilidad_congela.py",
+    "sha256": "38b0fb02d3c2d571ae4c9d560ed43992cff9c09c1d2698206e427e7ed7915e61"
+  },
+  "fuente_ajuste": "cinta pública v2, velas de 1 min del perpetuo de Binance",
+  "fuente_estudio": {
+    "ruta": "investigacion/2026-12-revision/M1.tsv",
+    "sha256": "5bc6a05180f2dd89494d813788554db92ac4e64c9cfc14f087099843b99cb48b"
+  },
+  "activos": {
+    "BTC": {
+      "pesos": {
+        "constante": -0.668032936007,
+        "ayer": 0.392302790006,
+        "media_7": 0.429830358484,
+        "media_30": 0.0888305742722
+      },
+      "ajuste": {
+        "desde": "2020-02-01",
+        "hasta": "2026-10-26",
+        "filas": 1965
+      },
+      "estudio": {
+        "desde": "2025-07-01",
+        "hasta": "2026-10-26",
+        "n": 452,
+        "meses": 16,
+        "qlike": {
+          "har": 0.3018794778,
+          "ayer": 0.4440860845,
+          "ewma": 0.4311450053
+        }
+      }
+    },
+    "ETH": {
+      "pesos": {
+        "constante": -0.542495867948,
+        "ayer": 0.410849230885,
+        "media_7": 0.36764752468,
+        "media_30": 0.143469480927
+      },
+      "ajuste": {
+        "desde": "2020-03-30",
+        "hasta": "2026-10-26",
+        "filas": 2049
+      },
+      "estudio": {
+        "desde": "2025-07-01",
+        "hasta": "2026-10-26",
+        "n": 452,
+        "meses": 16,
+        "qlike": {
+          "har": 0.2735726194,
+          "ayer": 0.3870457053,
+          "ewma": 0.3714607401
+        }
+      }
+    },
+    "SOL": {
+      "pesos": {
+        "constante": -0.498775171921,
+        "ayer": 0.478904151008,
+        "media_7": 0.301661946606,
+        "media_30": 0.140548735993
+      },
+      "ajuste": {
+        "desde": "2021-01-26",
+        "hasta": "2026-10-26",
+        "filas": 1778
+      },
+      "estudio": {
+        "desde": "2025-07-01",
+        "hasta": "2026-10-26",
+        "n": 452,
+        "meses": 16,
+        "qlike": {
+          "har": 0.3445209528,
+          "ayer": 0.4179586843,
+          "ewma": 0.4885505145
+        }
+      }
+    }
+  }
+}
