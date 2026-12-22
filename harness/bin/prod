@@ -27,6 +27,50 @@ case "$_limpio" in
 esac
 
 enc=$(printf '%s' "$cmd" | base64 | tr -d '\n')
-ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
-  -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
-  "$PROD_SSH_USER@$PROD_HOST" "printf %s $enc | base64 -d | sh" 2>&1 | "$(dirname "$(readlink -f "$0")")/_corta"
+
+# LA RESPUESTA ESTA ENTERA SOLO SI LLEGA SU MARCA DE FIN (Z5-23). La tuberia devolvia el rc de _corta, que es 0: una
+# lista cortada por la red se leia igual que una lista corta. Ahora 140 imprime, DESPUES de la orden, una marca con el
+# rc de la orden; aqui se quita de la salida y se mira. La llave es al azar: ninguna salida puede traerla escrita
+# (y solo cifras: pegado a un trozo de marca, el aviso de ssh «client_loop: ...» no se confunde con ella).
+#   · sin marca (ssh no entro, se corto o vencio su plazo): rc el de ssh, o 6 si ssh dio 0, y se dice por stderr;
+#   · rc de la orden 129-192 = la mato una senal (128+n; tambien si murio el propio shell): lo mismo, rc 6;
+#   · con marca y cualquier otro rc, incluido 255: la respuesta esta ENTERA y prod sale 0, como siempre. El rc de la
+#     orden NO se pasa al que llama: un grep sin coincidencias da 1, es una respuesta, y varios checks leen
+#     «rc != 0» de prod como «no hay canal» (K133, K115, K85, K40).
+# La orden une alli su stderr a su stdout: por un solo tubo la marca va siempre detras de todo lo que escribio.
+rs=$(printf '\036')
+marca="fin-prod:$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n' | tr a-f 0-5):"
+fin=$(mktemp -d) || exit 2
+trap 'rm -rf "$fin"' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+# quita la marca entera y apunta su rc; y si la conexion se corto DENTRO de la marca, quita el trozo que llego.
+{
+  printf '%s\n' "/$rs$marca[0-9][0-9]*$rs/{" h "s/.*$rs$marca\\([0-9][0-9]*\\)$rs.*/\\1/w $fin/rc" g \
+    "s/$rs$marca[0-9]*$rs//" b '}' '$!b' "s/$rs$marca[0-9]*//" t
+  p=$marca
+  while [ -n "$p" ]; do p=${p%?}; printf 's/%s//\nt\n' "$rs$p"; done
+} > "$fin/quita.sed"
+
+rc=0
+{
+  ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
+    -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
+    "$PROD_SSH_USER@$PROD_HOST" "{ printf %s $enc | base64 -d | sh; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
+    || echo "$?" > "$fin/ssh"
+} | LC_ALL=C sed -f "$fin/quita.sed" | "$(dirname "$(readlink -f "$0")")/_corta" || rc=$?
+[ "$rc" = 0 ] || { echo "prod: el filtro de corte fallo (rc=$rc): respuesta INCOMPLETA" >&2; exit "$rc"; }
+
+rc_orden=$(cat "$fin/rc" 2>/dev/null) || rc_orden=
+rc_ssh=$(cat "$fin/ssh" 2>/dev/null) || rc_ssh=0
+if [ -z "$rc_orden" ]; then
+  echo "prod: respuesta INCOMPLETA: la conexion acabo sin la marca de fin de la orden (ssh rc=$rc_ssh)" >&2
+  [ "$rc_ssh" != 0 ] || rc_ssh=6
+  exit "$rc_ssh"
+fi
+if [ "$rc_orden" -gt 128 ] && [ "$rc_orden" -le 192 ]; then
+  echo "prod: respuesta INCOMPLETA: la orden murio en 140 antes de acabar (senal $((rc_orden - 128)))" >&2
+  exit 6
+fi
+exit 0
