@@ -17,6 +17,12 @@ LOS BRAZOS (cualquiera pone ROJO; uno sin canal es NO MEDIDO y un ROJO de otro m
                   vela (abierta, hueco, incompleta con cuantos le faltan, vacia, completa) recalculado de la cobertura
   (D) los desequilibrios pintados == los recalculados con la regla de la campana (diagonal, x3, minimo la media por
                   nivel de la vela, apilado de 3), que la pagina tiene que declarar igual
+
+LAS VISTAS. En PRODUCCION se CALCULAN de la base en cada corrida (MED-6 item 14; vistas_de_la_base): nueve moldes puestos
+sobre el final del ultimo corte que los llena, y cada vista tiene que traer su HUECO (una vela entera sin fila de
+cobertura), su MINUTO CORTO y su USD, o sus brazos no tendrian que juzgar. Sin ninguna asi en los ultimos VENTANA_DIAS
+dias, esa vista es NO MEDIDO y dice que le falta. En el BANCO (K109_BASE) son las fijas de VISTAS_BANCO: sus celdas estan
+congeladas en K109-celdas.tsv.gz.
 Uso: K109-footprint.py juzga (el entorno lo pone K109-lo-pintado-es-lo-servido.sh)
 """
 
@@ -47,16 +53,15 @@ H = os.environ.get("K109_HARNESS", "/srv/coinanalyze/harness")
 BASE = os.environ.get("K109_BASE", "")  # sin ella: PRODUCCION
 DB = os.environ.get("K109_DB", "")  # con K109_BASE: la base de las celdas del banco
 RUTA = "/api" + "/orderflow/footprint"
-# LAS VISTAS FIJAS, del pasado para que sean reproducibles. Las celdas se guardan 30 dias: en produccion estas caducan
-# hacia el 2026-11-16 (desde entonces, NO MEDIDO «sin dato»; se mueven cambiando estas tres lineas).
-VISTAS = [
+# LAS VISTAS DEL BANCO, fijas: las celdas de K109-celdas.tsv.gz son del 2026-10-17 y no caducan. Hasta el 2026-12-22 eran
+# tambien las de produccion, donde caducaron el 2026-11-16 y el check llevaba un mes sin mirar la pagina.
+VISTAS_BANCO = [
     # OF-6a (campana 148): 18 velas y no 20: con la fila fija de 12 px (fuente de 10 px) y la semicelda de F-09
     # (el texto + 4 px), «0.123» cabe con 18 velas a 1920 px y no con 20; y la de las 11:13 sigue a la vista
     "#BTC/1m/perp/5/hasta=2026-10-17T11:30:00Z/ver=18",  # paso fijado y numeros; la 11:13 sin un minuto entero
     "#ETH/1m/deribit/hasta=2026-10-17T11:50:00Z/ver=40",  # paso automatico; minutos vacios e incompletos
     "#SOL/5m/spot/unidad=usd/hasta=2026-10-17T12:00:00Z/ver=60",  # en USD; huecos de antes del servicio
-    # OF-3 (campana 143): una vista fija MAS por capa, del 2026-10-17 como las de arriba: caducan con ellas, hacia el
-    # 2026-11-16 (las celdas se guardan 30 dias), y se mueven igual.
+    # OF-3 (campana 143): una vista fija MAS por capa, del 2026-10-17 como las de arriba.
     "#BTC/5m/perp/hasta=2026-10-17T11:30:00Z/ver=60/capas=perfil,vwap",  # la sesion del dia en curso y sin su noche
     "#BTC/15m/perp/hasta=2026-10-17T11:30:00Z/sesion=12:00-11:00/compuesto=2",  # cruza la medianoche; una sin dato
     "#SOL/5m/spot/unidad=usd/hasta=2026-10-17T12:00:00Z/ver=60/capas=dinamico",  # lo visible, en USD
@@ -64,6 +69,23 @@ VISTAS = [
     "#BTC/1m/perp/hasta=2026-10-17T14:00:00Z/modo=tpo/sesiones=1",  # el TPO del dia: letras de la P a la b
     "#BTC/1m/perp/hasta=2026-10-17T12:00:00Z/sesion=08:00-12:00/modo=tpo/sesiones=2",  # balance inicial; una hueca
 ]
+# LOS MOLDES DE PRODUCCION, las mismas nueve vistas sin fecha. {b} es el primer minuto CON fila tras un corte de esa familia
+# y `hasta` cae `tras` minutos despues, redondeado a su vela: la vista tiene a la izquierda el corte (el hueco) y a la
+# derecha la vuelta (el minuto corto). `ver` siempre escrito: es lo que se comprueba y lo que la pagina pinta.
+MOLDES = [
+    {"hash": "#BTC/1m/perp/5/hasta={h}/ver=18", "tras": 9},
+    {"hash": "#ETH/1m/deribit/hasta={h}/ver=40", "tras": 20},
+    {"hash": "#SOL/5m/spot/unidad=usd/hasta={h}/ver=60", "tras": 150},
+    {"hash": "#BTC/5m/perp/hasta={h}/ver=60/capas=perfil,vwap", "tras": 150},
+    {"hash": "#BTC/15m/perp/hasta={h}/ver=20/sesion=12:00-11:00/compuesto=2", "tras": 150},
+    {"hash": "#SOL/5m/spot/unidad=usd/hasta={h}/ver=60/capas=dinamico", "tras": 150},
+    {"hash": "#ETH/1m/deribit/hasta={h}/ver=120/fijo={f0},{f1}", "tras": 60},
+    {"hash": "#BTC/1m/perp/hasta={h}/modo=tpo/sesiones=1", "tras": 150},
+    {"hash": "#BTC/1m/perp/hasta={h}/sesion={s0}-{s1}/modo=tpo/sesiones=2", "tras": 120},
+]
+VENTANA_DIAS = 30  # hasta donde se buscan cortes: muy por debajo de los 120 dias que se guardan las celdas
+CORTES_MAXIMO = 12  # los mas recientes de cada familia
+REPOSO_S = 1800  # `hasta` acabo hace media hora: nada de lo que se juzga sigue escribiendose
 ANCHO, ALTO = 1920, 1080
 # Lo DECIDIDO por el encargo y por P2/P3 de la campana, escrito aqui y no leido de la pagina:
 FAMILIAS = {"perp": {"binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt"},
@@ -730,6 +752,87 @@ def juzga_tpo(e: dict, vio: dict, rojos: list, info: list) -> None:
                 f"filas, {letras} letras releidas del lienzo (paso {sv['paso']}, {e.get('sesion', 'dia')})")
 
 
+def cortes(activo: str, familia: str, ahora: int) -> list[tuple[int, int]]:
+    """[(primer minuto sin fila de NINGUN venue de la familia, primer minuto que vuelve a tenerla)], el ultimo primero."""
+    vs = ",".join(f"'{v}'" for v in sorted(FAMILIAS[familia]))
+    return [(int(a), int(b)) for a, b in sql(
+        "SELECT extract(epoch FROM ts)::bigint + 60, extract(epoch FROM sig)::bigint FROM ("
+        "SELECT ts, lead(ts) OVER (ORDER BY ts) AS sig FROM (SELECT DISTINCT ts FROM orderflow_cobertura "
+        f"WHERE symbol='{activo}' AND venue IN ({vs}) AND ts >= '{iso_s(ahora - VENTANA_DIAS * DIA_S)}') x) y "
+        f"WHERE sig > ts + interval '1 minute' ORDER BY ts DESC LIMIT {CORTES_MAXIMO}")]
+
+
+def candidatas(molde: dict, los_cortes: list, ahora: int) -> list[tuple[str, int, int]]:
+    """[(vista, desde, hasta)] del molde sobre cada corte; [desde, hasta) es lo que la vista pinta (la ultima sesion en el
+    TPO). Tras el corte se prueba la distancia del molde, su mitad y su cuarto: a uno corto le basta con menos."""
+    e = lee_vista(molde["hash"])
+    m, salida = MARCOS[e["marco"]] * 60, []
+    ver = int((re.search(r"/ver=(\d+)", molde["hash"]) or [0, 0])[1])
+    for _, b in los_cortes:
+        for tras in (molde["tras"], molde["tras"] // 2, molde["tras"] // 4):
+            h = -(-(b + tras * 60) // m) * m
+            s0 = b // 3600 * 3600 - 2 * 3600  # la sesion a medida: cuatro horas con la vuelta en medio
+            if "{s0}" in molde["hash"]:
+                h = s0 + 4 * 3600
+            if h > ahora - REPOSO_S:
+                continue
+            vista = molde["hash"].format(h=iso_s(h), f0=iso_s(b - 3000), f1=iso_s(b + 600), s0=iso_s(s0)[11:16],
+                                         s1=iso_s(s0 + 4 * 3600)[11:16])
+            e = lee_vista(vista)
+            desde = inicio_n(h, e.get("sesion", "dia"), 1) if e.get("modo") == "tpo" else h - ver * m
+            if (vista, desde, h) not in salida:
+                salida.append((vista, desde, h))
+    return salida
+
+
+def que_le_falta(activo: str, familia: str, marco: str, ventanas: list[tuple[int, int]]) -> list[list[str]]:
+    """Por ventana, lo que NO tiene de lo que sus brazos juzgan: su hueco, su minuto corto y su USD. Contado en la base."""
+    if not ventanas:
+        return []
+    vs = ",".join(f"'{v}'" for v in sorted(FAMILIAS[familia]))
+    w = f"symbol='{activo}' AND venue IN ({vs}) AND ts >="
+    m = MARCOS[marco] * 60
+    filas = sql(
+        "SELECT v.i, EXISTS (SELECT 1 FROM generate_series(v.a, v.b - 1, " + str(m) + ") g WHERE NOT EXISTS (SELECT 1 FROM "
+        f"orderflow_cobertura WHERE {w} to_timestamp(g) AND ts < to_timestamp(g + {m})))::int, "
+        f"EXISTS (SELECT 1 FROM orderflow_cobertura WHERE {w} to_timestamp(v.a) AND ts < to_timestamp(v.b) "
+        "AND segundos < 60)::int, "
+        f"EXISTS (SELECT 1 FROM orderflow_celda WHERE {w} to_timestamp(v.a) AND ts < to_timestamp(v.b) "
+        "AND compra_usd + venta_usd > 0)::int FROM (VALUES "
+        + ",".join(f"({i},{a}::bigint,{b}::bigint)" for i, (a, b) in enumerate(ventanas)) + ") v(i, a, b) ORDER BY v.i")
+    if len(filas) != len(ventanas):
+        raise Canal(f"la base contesto {len(filas)} de {len(ventanas)} ventanas")
+    nombres = (f"una vela de {marco} entera sin fila de cobertura", "un minuto de menos de 60 s", "USD")
+    return [[n for n, hay in zip(nombres, f[1:], strict=True) if hay != "1"] for f in filas]
+
+
+def vistas_de_la_base(nomed: list, info: list) -> list[str]:
+    """Las vistas de produccion: por molde, la mas reciente que trae su hueco, su minuto corto y su USD. Un molde sin
+    ninguna es NO MEDIDO con lo que le falta: mirar una vista sin hueco aprobaria un brazo que no juzgo nada."""
+    ahora = int(sql("SELECT extract(epoch FROM now())::bigint")[0][0])
+    vistas, de_familia = [], {}
+    for molde in MOLDES:
+        e = lee_vista(molde["hash"])
+        k = (e["activo"], e["familia"])
+        pref = f"[{e['activo']} {'TPO' if e.get('modo') == 'tpo' else e['marco']} {e['familia']}]"
+        if k not in de_familia:
+            de_familia[k] = cortes(*k, ahora)
+        cands = candidatas(molde, de_familia[k], ahora)
+        faltan = que_le_falta(*k, e["marco"], [(a, b) for _, a, b in cands])
+        buena = next((v for (v, _, _), falta in zip(cands, faltan, strict=True) if not falta), None)
+        if buena:
+            vistas.append(buena)
+            info.append(f"(vista) {pref} {buena}")
+        elif cands:
+            v, falta = min(zip((c[0] for c in cands), faltan, strict=True), key=lambda x: len(x[1]))
+            nomed.append(f"(vista) {pref} SIN VISTA: ninguna de las {len(cands)} probadas sobre los cortes de los ultimos "
+                         f"{VENTANA_DIAS} dias lo trae todo; a la mejor le falta {' y '.join(falta)} ({v})")
+        else:
+            nomed.append(f"(vista) {pref} SIN VISTA: la cobertura no tiene ningun corte acabado en los ultimos "
+                         f"{VENTANA_DIAS} dias, y sin hueco no hay que juzgar")
+    return vistas
+
+
 def juzga_celdas(x: dict, rojos: list, nomed: list, info: list) -> None:
     """(S) lo servido == lo recalculado desde las celdas del sujeto, para la peticion que hizo la pagina."""
     e, q, sv = x["e"], x["q"], x["sv"]
@@ -742,7 +845,8 @@ def juzga_celdas(x: dict, rojos: list, nomed: list, info: list) -> None:
     cob = sql(f"SELECT extract(epoch FROM ts)::bigint, segundos FROM orderflow_cobertura WHERE {w}")
     base = D(sql(f"SELECT paso FROM orderflow_paso WHERE symbol='{e['activo']}'")[0][0])
     if not celdas:
-        nomed.append(f"(S) {pref} sin dato en la ventana fija {a} - {b}: ni una celda (se guardan 30 dias)")
+        de_que = "fija " if BASE else ""
+        nomed.append(f"(S) {pref} sin dato en la ventana {de_que}{a} - {b}: ni una celda")
         return
     m = MARCOS[e["marco"]] * 60
     malos = []
@@ -839,12 +943,17 @@ def juzga() -> int:
     except OSError as exc:
         print(f"NO MEDIDO (CANAL): no se pudo preguntar por {RUTAS_OF3['sesiones']} · sujeto: {sujeto} · {str(exc)[:120]}")
         return 2
-    saltadas = [v for v in VISTAS if not de_of3 and any(k in lee_vista(v) for k in ("capas", "compuesto", "fijo", "modo"))]
+    try:
+        vistas = VISTAS_BANCO if BASE else vistas_de_la_base(nomed, info)
+    except (Canal, subprocess.TimeoutExpired, IndexError, ValueError) as exc:
+        print(f"NO MEDIDO (CANAL): no se pudieron calcular las vistas desde la base · sujeto: {sujeto} · {str(exc)[:160]}")
+        return 2
+    saltadas = [v for v in vistas if not de_of3 and any(k in lee_vista(v) for k in ("capas", "compuesto", "fijo", "modo"))]
     if saltadas:
         info.append(f"OF-3 SIN JUZGAR: el sujeto no sirve {RUTAS_OF3['sesiones']} (404: anterior a OF-3, FALTA "
                     f"DESPLEGAR), asi que sus {len(saltadas)} vistas de capas y de TPO no se miran")
         huella.update(json.dumps(saltadas).encode())
-    for vista in VISTAS:
+    for vista in vistas:
         if vista in saltadas:
             continue
         try:
