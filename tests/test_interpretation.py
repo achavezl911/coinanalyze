@@ -94,8 +94,7 @@ def test_distribution_setup_becomes_primary_and_active():
 
 def test_empty_daily_context_is_supported():
     result = evaluate_setups({}, [])
-    assert result["daily_streak"] == 0
-    assert result["daily_slope"] == 0
+    assert result["daily_streak"] is None and result["daily_slope"] is None  # LR7: sin sesiones no es «plano»
     assert len(result["setups"]) == 5
     assert all(setup["confidence"] == 0 for setup in result["setups"])
 
