@@ -68,6 +68,21 @@ hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
 
+`binance_usdm` tiene dos fuentes, y la salida dice de cuál sale cada hueco. Su API solo contesta a lo de las últimas
+48 h; un hueco más viejo (o cuyo contraste lo es) sale del fichero público de cada día, que Binance publica al día
+siguiente en `data.binance.vision`. Si la API falla, el hueco queda PENDIENTE: no se cambia de fuente. El fichero se
+baja a `/var/tmp` (158 MB el de BTC del 2026-12-05; como mucho uno por activo a la vez, si queda 1 GB libre) y se
+borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila que falta o de otro día) no se
+repone nada de ese día y la salida es 1. Para los dos cortes de diciembre, primero así y, si cada hueco dice
+`contraste cuadra`, otra vez con `--escribe` al final:
+
+```bash
+coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
+```
+
+Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
