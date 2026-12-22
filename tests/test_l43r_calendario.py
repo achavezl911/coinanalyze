@@ -92,7 +92,7 @@ def test_con_bls_acabado_no_se_dice_que_no_hay_eventos():
     c = contexto(eventos)
     assert "Calendario de BLS: su último evento publicado es del 2026-12-15." in c["limitations"]
     assert not any("FOMC" in x for x in c["limitations"])
-    assert a9(eventos) == (auditor.NO_EVALUABLE, "calendario sin cubrir: sin dato de BLS mas alla de 240 min")
+    assert a9(eventos) == (auditor.AVISO, "calendario sin cubrir: sin dato de BLS mas alla de 240 min")
 
 
 def test_con_las_dos_fuentes_cubriendo_la_ventana_el_texto_es_el_de_siempre():
@@ -119,14 +119,14 @@ def test_un_calendario_que_acaba_hoy():
     assert a9(eventos)[0] == auditor.OK                          # las 4 h de A9 si las cubre
     assert a9(eventos, ultimo - timedelta(hours=1))[0] == auditor.AVISO
     luego = ultimo + timedelta(minutes=1)
-    assert riesgo(eventos, luego)["level"] == "sin dato" and a9(eventos, luego)[0] == auditor.NO_EVALUABLE
+    assert riesgo(eventos, luego)["level"] == "sin dato" and a9(eventos, luego)[0] == auditor.AVISO
 
 
 def test_un_calendario_vacio():
     r = riesgo([])
     assert (r["level"], r["next_event"], r["upcoming"]) == ("sin dato", None, [])
     assert r["narrative"].startswith("Sin dato de calendario: BLS no tiene ningún evento guardado; FOMC no tiene ningún evento guardado.")
-    assert a9([]) == (auditor.NO_EVALUABLE, "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min")
+    assert a9([]) == (auditor.AVISO, "calendario sin cubrir: sin dato de BLS ni de FOMC mas alla de 240 min")
 
 
 def test_un_calendario_de_dos_anos_no_dice_sin_dato_hasta_que_se_acaba():

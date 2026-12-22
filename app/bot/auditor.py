@@ -356,7 +356,8 @@ def a9_calendario(c: _Caso) -> Compuerta:
     if not isinstance(eventos, list):
         raise DatoFaltante(f"sobre.external_macro_context.event_risk.upcoming (no es una lista: {eventos!r})")
     # Un evento mas alla de la ventana dice que SU fuente la cubre, y solo la suya (L43-R): con el calendario de BLS
-    # acabado el 2026-12-15, el FOMC de enero bastaba para un OK «sin eventos».
+    # acabado el 2026-12-15, el FOMC de enero bastaba para un OK «sin eventos». Que falte es AVISO y no NO_EVALUABLE: dura
+    # semanas (hasta que la fuente publique el ano siguiente) y no puede tapar la FALLA de otra compuerta.
     limite, cubren = ahora + timedelta(minutes=ventana), set()
     for i, ev in enumerate(eventos):
         t = _instante(_dato(ev, "ev.event_at"), f"upcoming[{i}].event_at")
@@ -367,8 +368,8 @@ def a9_calendario(c: _Caso) -> Compuerta:
             return Compuerta("A9", AVISO, f"evento de importancia {ev['importance']} en {minutos:.0f} min:"
                                           f" {str(ev.get('title') or '?')[:60]}", minutos, [imp_min, ventana])
     if faltan := [nombre for fuente, nombre in fuentes.items() if fuente not in cubren]:
-        return Compuerta("A9", NO_EVALUABLE, f"calendario sin cubrir: sin dato de {' ni de '.join(faltan)} mas alla de"
-                                             f" {ventana:g} min", umbral=[imp_min, ventana])
+        return Compuerta("A9", AVISO, f"calendario sin cubrir: sin dato de {' ni de '.join(faltan)} mas alla de"
+                                      f" {ventana:g} min", umbral=[imp_min, ventana])
     return Compuerta("A9", OK, f"sin eventos de importancia >= {imp_min} en {ventana:g} min",
                      umbral=[imp_min, ventana])
 
