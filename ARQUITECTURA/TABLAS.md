@@ -190,7 +190,7 @@ Y que bucle duerme con cual:
 
 ### bot_estado
 
-`sql/schema.sql:3829`, 3 columnas.
+`sql/schema.sql:3845`, 3 columnas.
 
 La escriben:
 
@@ -316,11 +316,11 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3437`, 10 columnas.
+`sql/schema.sql:3440`, 10 columnas.
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:317`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
