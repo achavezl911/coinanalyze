@@ -13,7 +13,14 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import orderflow_lectura
 from app.config import WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP
-from app.data_gaps import align_down, coverage_entry, declared_gap_windows, expected_buckets
+from app.data_gaps import (
+    GapRequirement,
+    align_down,
+    blocking_requirement_keys,
+    coverage_entry,
+    declared_gap_windows,
+    expected_buckets,
+)
 from app.rutas.comun import (
     GAP_STATUS_CLEAN,
     GAP_STATUS_DECLARED,
@@ -656,30 +663,90 @@ async def cvd_spot(
         )
 
 
-# Lo que deja de saberse en /api/cvd/divergence cuando a una pata le falta algo: su acumulado y la diferencia. Es la
-# misma lista para el hueco declarado en data_gap y para el minuto ausente que nadie apunto.
-ACUMULADOS_FUT = ("cvd_fut", "cvd_diff")
-ACUMULADOS_SPOT = ("cvd_spot", "cvd_diff")
+MINUTO = timedelta(minutes=1)
 
 
-def anula_desde_el_minuto_ausente(rows: list[dict[str, Any]], bucket: timedelta) -> dict[str, int]:
-    """El minuto que falta en una pata se trata como un hueco declarado, este o no en data_gap (Z4-08).
+def minutos_que_faltan(
+    inicio: datetime,
+    cuantos: int,
+    presentes: list[datetime] | None,
+    huecos: list[tuple[datetime, datetime]],
+) -> list[datetime]:
+    """Los minutos de un cubo que una pata no tiene o que caen en un hueco declarado: es la misma falta.
 
-    Un acumulado al que le falta un minuto no se recupera: vale null desde el cubo del minuto ausente hasta el final
-    de lo servido, igual que hace mask_gapped_series_rows con ``cumulative_keys``. Cada fila trae cuantos minutos
-    vio cada pata desde el principio de la ventana (`fut_vistos`, `spot_vistos`); si son menos que los que caben,
-    falta alguno. Las dos cuentas se quitan de la fila -no salen en la respuesta- y se devuelven las de la ventana
-    entera, que son los minutos observados de `coverage`.
+    ``presentes`` None es que estan todos. ``huecos`` son los [desde, hasta) de data_gap que bloquean.
     """
-    vistos = {"fut_vistos": 0, "spot_vistos": 0}
-    for row in rows:
-        esperados = expected_buckets(rows[0]["bucket"], row["bucket"] + bucket, timedelta(minutes=1))
-        for cuenta, acumulados in (("fut_vistos", ACUMULADOS_FUT), ("spot_vistos", ACUMULADOS_SPOT)):
-            vistos[cuenta] = int(row.pop(cuenta))
-            if vistos[cuenta] < esperados:
-                for clave in acumulados:
-                    row[clave] = None
-    return vistos
+    tocan = [(a, b) for a, b in huecos if a < inicio + cuantos * MINUTO and b > inicio]
+    if presentes is None and not tocan:
+        return []
+    estan = None if presentes is None else set(presentes)
+    minutos = (inicio + k * MINUTO for k in range(cuantos))
+    return [
+        m
+        for m in minutos
+        if (estan is not None and m not in estan) or any(a < m + MINUTO and b > m for a, b in tocan)
+    ]
+
+
+def divergencia_por_tramos(
+    cubos: list[dict[str, Any]],
+    bucket: timedelta,
+    huecos: dict[str, list[tuple[datetime, datetime]]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Las filas y los tramos de /api/cvd/divergence. Un minuto que falta CORTA la suma, no borra lo que sigue.
+
+    La regla, una sola para el minuto ausente y para el hueco declarado (L34-R1): el cubo al que le falta un
+    minuto en una pata vale null en el acumulado de esa pata y en `cvd_diff`, y el siguiente cubo completo
+    empieza otra suma desde 0. Cada pata corta solo por lo suyo; la diferencia corta por las dos y resta dos
+    sumas que empiezan en el mismo cubo, asi que detras de un corte NO es `cvd_spot - cvd_fut` de la fila.
+
+    `tramo` numera los de la diferencia desde 0, y todas las filas lo llevan: la que vale null lleva el del
+    tramo que abre su hueco. Si el hueco llega al final, ese tramo sale con 0 cubos y sin `start` ni `end`:
+    asi todo minuto que falta esta una vez en `tramos`, en rangos [start, end) con su pata.
+    """
+    filas: list[dict[str, Any]] = []
+    tramos: list[dict[str, Any]] = []
+    propia: dict[str, float | None] = {"fut": None, "spot": None}  # la suma de cada pata, en sus tramos
+    pareja = dict(propia)  # las dos sumas de la diferencia, que empiezan a la vez
+    for cubo in cubos:
+        inicio = cubo["bucket"]
+        faltan = {
+            pata: minutos_que_faltan(inicio, bucket // MINUTO, cubo[f"{pata}_presentes"], huecos[pata])
+            for pata in propia
+        }
+        corte = any(faltan.values())
+        if not tramos or (corte and tramos[-1]["bars"]):
+            tramos.append({"start": None, "end": None, "bars": 0, "missing_minutes": []})
+            pareja = dict.fromkeys(pareja)
+        tramo = tramos[-1]
+        for pata, minutos in faltan.items():
+            valor = cubo[pata]
+            propia[pata] = None if minutos else valor if propia[pata] is None else propia[pata] + valor
+            if not corte:
+                pareja[pata] = valor if pareja[pata] is None else pareja[pata] + valor
+            for minuto in minutos:
+                ultimo = next((r for r in reversed(tramo["missing_minutes"]) if r["leg"] == pata), None)
+                if ultimo and ultimo["end"] == minuto:
+                    ultimo["end"] += MINUTO
+                    ultimo["minutes"] += 1
+                else:
+                    tramo["missing_minutes"].append(
+                        {"leg": pata, "start": minuto, "end": minuto + MINUTO, "minutes": 1}
+                    )
+        if not corte:
+            tramo["start"] = tramo["start"] or inicio
+            tramo["end"] = inicio + bucket
+            tramo["bars"] += 1
+        filas.append(
+            {
+                "bucket": inicio,
+                "cvd_fut": propia["fut"],
+                "cvd_spot": propia["spot"],
+                "cvd_diff": None if corte else pareja["spot"] - pareja["fut"],
+                "tramo": len(tramos) - 1,
+            }
+        )
+    return filas, tramos
 
 
 @router.get("/api/cvd/divergence")
@@ -705,7 +772,7 @@ async def cvd_divergence(
             ), fut AS (
               -- count(*) son MINUTOS: la clave primaria deja una sola fila de 1min por instante
               SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(delta*close) AS value, count(*) AS minutos
+                     SUM(delta*close) AS value, count(*) AS minutos, array_agg(ts) AS instantes
               FROM ohlcv WHERE symbol=$1 AND interval='1min'
               GROUP BY 1
             ), spot AS (
@@ -713,60 +780,62 @@ async def cvd_divergence(
               -- ('BTC'), no el de derivados ('BTCUSDT_PERP.A'). Con el de derivados da 0 filas y la pata
               -- parece muerta cuando esta sana.
               SELECT date_bin($3::interval, ts, '1970-01-01'::timestamptz) AS bucket,
-                     SUM(buy_vol_usd-sell_vol_usd) AS value, count(*) AS minutos
+                     SUM(buy_vol_usd-sell_vol_usd) AS value, count(*) AS minutos, array_agg(ts) AS instantes
               FROM spot_trades_agg
               WHERE symbol=$2 AND exchange='combined' AND venue_count=2 AND interval='1min'
               GROUP BY 1
-            ), joined AS (
+            ), comunes AS (
               SELECT bucket
               FROM fut JOIN spot USING(bucket),bounds
               WHERE bucket+$3::interval <= bounds.complete_until
-              ORDER BY bucket DESC LIMIT $4
             ), ventana AS (
-              SELECT min(bucket) AS ini,max(bucket) AS fin FROM joined
-            ), fut_acumulado AS (
-              -- cada pata acumula TODOS sus cubos de la ventana, tambien el que no llega a ser fila porque le
-              -- falta entero a la otra: ni su volumen ni sus minutos se pierden en los cubos de detras. Los
-              -- minutos van en esta misma consulta para que uno que llega entre dos lecturas no salga ausente
-              -- en la suma y presente en la cobertura.
-              SELECT bucket,SUM(value) OVER (ORDER BY bucket) AS cvd_fut,
-                     SUM(minutos) OVER (ORDER BY bucket) AS fut_vistos
-              FROM fut,ventana WHERE bucket BETWEEN ini AND fin
-            ), spot_acumulado AS (
-              SELECT bucket,SUM(value) OVER (ORDER BY bucket) AS cvd_spot,
-                     SUM(minutos) OVER (ORDER BY bucket) AS spot_vistos
-              FROM spot,ventana WHERE bucket BETWEEN ini AND fin
+              -- los $4 ultimos cubos CERRADOS de la rejilla, sin pasar del primero que tienen las dos patas
+              SELECT GREATEST(min(bucket), fin-($4::int-1)*$3::interval) AS ini, fin
+              FROM comunes,bounds,date_bin($3::interval, complete_until-$3::interval, '1970-01-01'::timestamptz) AS fin
+              GROUP BY fin
             )
-            SELECT bucket,cvd_fut,cvd_spot,cvd_spot-cvd_fut AS cvd_diff,fut_vistos,spot_vistos
-            FROM joined JOIN fut_acumulado USING(bucket) JOIN spot_acumulado USING(bucket) ORDER BY bucket
+            -- La rejilla y no el JOIN: el cubo que le falta ENTERO a una pata (a 1min, cada minuto ausente) es una
+            -- fila con su null; sin ella la grafica uniria con una recta dos sumas que no se pueden comparar.
+            -- `_presentes` son los minutos de un cubo incompleto; NULL, que tiene los $5. Va en esta consulta, y no en
+            -- otra, para que un minuto que llega entre dos lecturas no falte en la suma y este en la cuenta.
+            SELECT malla.bucket,fut.value AS fut,spot.value AS spot,
+                   COALESCE(fut.minutos,0) AS fut_minutos,COALESCE(spot.minutos,0) AS spot_minutos,
+                   CASE WHEN fut.minutos IS DISTINCT FROM $5 THEN COALESCE(fut.instantes,'{}') END AS fut_presentes,
+                   CASE WHEN spot.minutos IS DISTINCT FROM $5 THEN COALESCE(spot.instantes,'{}') END AS spot_presentes
+            FROM ventana CROSS JOIN LATERAL generate_series(ini,fin,$3::interval) AS malla(bucket)
+            LEFT JOIN fut USING(bucket) LEFT JOIN spot USING(bucket) ORDER BY malla.bucket
             """,
             selected,
             ws_symbol,
             bucket,
             limit,
+            bucket // MINUTO,
         )
-        result = records(rows)
-        vistos = anula_desde_el_minuto_ausente(result, bucket)
-        await mask_gapped_series_rows(
-            conn,
-            result,
-            bucket=bucket,
-            feed="ohlcv_1min",
-            exchanges=("binance",),
-            market="perpetual",
-            symbol=selected,
-            cumulative_keys=ACUMULADOS_FUT,
-        )
-        await mask_gapped_series_rows(
-            conn,
-            result,
-            bucket=bucket,
-            feed="spot_trades",
-            exchanges=("binance", "bybit", "combined"),
-            market="spot",
-            symbol=ws_symbol,
-            cumulative_keys=ACUMULADOS_SPOT,
-        )
+        huecos: dict[str, list[tuple[datetime, datetime]]] = {"fut": [], "spot": []}
+        if rows:
+            ini, fin = rows[0]["bucket"], rows[-1]["bucket"] + bucket
+            patas = (
+                ("fut", "ohlcv_1min", ("binance",), "perpetual", selected),
+                ("spot", "spot_trades", ("binance", "bybit", "combined"), "spot", ws_symbol),
+            )
+            # Una pregunta para las dos patas; las ventanas, solo de la que tenga algun hueco.
+            con_hueco = await blocking_requirement_keys(
+                conn,
+                [
+                    GapRequirement(pata, feed, exchange, market, identidad, ini, fin)
+                    for pata, feed, exchanges, market, identidad in patas
+                    for exchange in exchanges
+                ],
+            )
+            for pata, feed, exchanges, market, identidad in patas:
+                if pata in con_hueco:
+                    declarados = await declared_gap_windows(
+                        conn, feed=feed, exchanges=exchanges, market=market, symbol=identidad, start=ini, end=fin
+                    )
+                    huecos[pata] = [
+                        (datetime.fromisoformat(h["start"]), datetime.fromisoformat(h["end"])) for h in declarados
+                    ]
+        result, tramos = divergencia_por_tramos(records(rows), bucket, huecos)
         # K43 · esta ruta servia un ARRAY PELADO: no tenia donde declarar su ventana, que es
         # justo lo que la familia SERIE promete. Ahora va en sobre. La cobertura lleva las DOS
         # patas por separado porque la serie es un JOIN de futuros y contado: un minuto falta
@@ -779,19 +848,23 @@ async def cvd_divergence(
         if result:
             ventana_ini = result[0]["bucket"]
             ventana_fin = result[-1]["bucket"] + bucket
-            esperados = expected_buckets(ventana_ini, ventana_fin, timedelta(minutes=1))
+            esperados = expected_buckets(ventana_ini, ventana_fin, MINUTO)
             cobertura = coverage_entry(
                 ventana_ini,
                 ventana_fin,
                 sources=(
-                    ("ohlcv_1min", esperados, vistos["fut_vistos"]),
-                    ("spot_trades", esperados, vistos["spot_vistos"]),
+                    ("ohlcv_1min", esperados, sum(row["fut_minutos"] for row in rows)),
+                    ("spot_trades", esperados, sum(row["spot_minutos"] for row in rows)),
                 ),
             )
+            # El hueco declarado cuyos minutos si estan en la tabla no baja la cuenta, pero corta: tampoco es completa.
+            if any(tramo["missing_minutes"] for tramo in tramos):
+                cobertura["complete"] = False
     return {
         "symbol": selected,
         "interval": interval,
         "rows": result,
+        "tramos": tramos,
         "coverage": {"served_window": cobertura, "status": None if result else "no_data"},
     }
 

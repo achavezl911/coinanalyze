@@ -106,8 +106,6 @@ def reloj(monkeypatch):
 # 1000 USD por minuto en cada pata, de 11:50 a 13:01: con limit=12 y 5min se sirven 12:00..12:55 (60 minutos); los
 # dos cubos de delante quedan fuera por el limite y el de 13:00 todavia no ha cerrado.
 MINUTOS = range(-10, 62)
-FUT = ("cvd_fut", "cvd_diff")
-SPOT = ("cvd_spot", "cvd_diff")
 
 
 async def futuro(conn, minutos):
@@ -150,33 +148,59 @@ async def test_divergencia_con_todo_presente_es_la_de_siempre(conn) -> None:
     await contado(conn, MINUTOS)
     r = await divergencia(conn)
     assert r["rows"] == [
-        {"bucket": T + 5 * i * MIN, "cvd_fut": 5000.0 * (i + 1), "cvd_spot": 5000.0 * (i + 1), "cvd_diff": 0.0}
+        {"bucket": T + 5 * i * MIN, "cvd_fut": 5000.0 * (i + 1), "cvd_spot": 5000.0 * (i + 1), "cvd_diff": 0.0,
+         "tramo": 0}
         for i in range(12)
     ]
+    assert r["tramos"] == [{"start": T, "end": T + 60 * MIN, "bars": 12, "missing_minutes": []}]
     # Minutos nativos, no cubos de 5 min: 60 por pata.
     assert cuentas(r) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 60)}, True)
     assert r["coverage"]["served_window"]["expected_buckets"] == 120
-    assert set(r) == {"symbol", "interval", "rows", "coverage"}
+    assert set(r) == {"symbol", "interval", "rows", "tramos", "coverage"}
+
+
+def falta(pata, desde, minutos=1):
+    """Un rango de `missing_minutes`, en minutos desde las 12:00."""
+    return {"leg": pata, "start": T + desde * MIN, "end": T + (desde + minutos) * MIN, "minutes": minutos}
+
+
+def tramo(desde, hasta, *faltas):
+    """Un tramo [desde, hasta) en minutos, de cubos de 5; sin cubos si desde es None."""
+    if desde is None:
+        return {"start": None, "end": None, "bars": 0, "missing_minutes": list(faltas)}
+    return {"start": T + desde * MIN, "end": T + hasta * MIN, "bars": (hasta - desde) // 5,
+            "missing_minutes": list(faltas)}
 
 
 @pytest.mark.parametrize("minuto", [0, 32, 59], ids=["primero", "interior", "ultimo"])
 @pytest.mark.parametrize("patas", [("fut",), ("spot",), ("fut", "spot")], ids=["futuros", "contado", "las-dos"])
 async def test_divergencia_con_un_minuto_ausente(conn, patas, minuto) -> None:
-    """Desde el cubo del minuto ausente hasta el final no se sabe el acumulado; la otra pata sigue sirviendose."""
+    """El cubo del minuto ausente vale null y el siguiente empieza la suma en 0; la otra pata sigue entera."""
     await futuro(conn, MINUTOS)
     await contado(conn, MINUTOS)
-    entero = (await divergencia(conn))["rows"]
-    nulas = set()
     if "fut" in patas:
         await quita(conn, "ohlcv", minuto)
-        nulas |= set(FUT)
     if "spot" in patas:
         await quita(conn, "spot_trades_agg", minuto)
-        nulas |= set(SPOT)
     r = await divergencia(conn)
     roto = minuto // 5
-    assert r["rows"][:roto] == entero[:roto]
-    assert r["rows"][roto:] == [{k: None if k in nulas else v for k, v in f.items()} for f in entero[roto:]]
+
+    def acumulado(pata, i):
+        if pata not in patas or i < roto:
+            return 5000.0 * (i + 1)
+        return None if i == roto else 5000.0 * (i - roto)
+
+    assert r["rows"] == [
+        {"bucket": T + 5 * i * MIN, "cvd_fut": acumulado("fut", i), "cvd_spot": acumulado("spot", i),
+         "cvd_diff": None if i == roto else 0.0, "tramo": int(0 < roto <= i)}
+        for i in range(12)
+    ]
+    faltas = [falta(p, minuto) for p in patas]
+    assert r["tramos"] == {
+        0: [tramo(5, 60, *faltas)],
+        6: [tramo(0, 30), tramo(35, 60, *faltas)],
+        11: [tramo(0, 55), tramo(None, None, *faltas)],
+    }[roto]
     assert cuentas(r) == (
         {"ohlcv_1min": (60, 60 - ("fut" in patas)), "spot_trades": (60, 60 - ("spot" in patas))}, False,
     )
@@ -199,11 +223,14 @@ async def test_divergencia_da_lo_mismo_con_y_sin_fila_en_data_gap(conn, pata) ->
         await contado(conn, [32])
         # El enmascarado de referencia: el de un hueco declarado con los minutos en la tabla.
         await hueco(conn, *identidad, T + 32 * MIN, T + 33 * MIN)
-        assert (await divergencia(conn))["rows"] == sin_declarar["rows"]
+        con_minutos = await divergencia(conn)
+        assert (con_minutos["rows"], con_minutos["tramos"]) == (sin_declarar["rows"], sin_declarar["tramos"])
+        # Los minutos estan y se cuentan; la respuesta corta, asi que tampoco se declara completa.
+        assert cuentas(con_minutos) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 60)}, False)
 
 
 async def test_divergencia_borde_de_la_ventana(conn) -> None:
-    """Un minuto a cada lado: el 11:59 queda fuera de lo servido y no anula nada; el 12:00 lo anula todo."""
+    """Un minuto a cada lado: el 11:59 queda fuera de lo servido y no corta; el 12:00 corta el primer cubo."""
     await futuro(conn, MINUTOS)
     await contado(conn, MINUTOS)
     entero = await divergencia(conn)
@@ -213,7 +240,7 @@ async def test_divergencia_borde_de_la_ventana(conn) -> None:
     await quita(conn, "spot_trades_agg", 60)
     assert await divergencia(conn) == entero
     await quita(conn, "spot_trades_agg", 0)
-    assert all(f["cvd_spot"] is None and f["cvd_diff"] is None for f in (await divergencia(conn))["rows"])
+    assert [f["cvd_spot"] for f in (await divergencia(conn))["rows"]] == [None] + [5000.0 * i for i in range(1, 12)]
 
 
 async def test_divergencia_la_cola_que_no_ha_llegado_no_es_un_hueco(conn) -> None:
@@ -233,46 +260,238 @@ async def test_divergencia_tarde_repetido_y_desordenado(conn) -> None:
     entero = await divergencia(conn)
     assert entero["coverage"]["served_window"]["complete"] is True and entero["rows"][-1]["cvd_spot"] == 60000
     await quita(conn, "spot_trades_agg", 32)
-    assert (await divergencia(conn))["rows"][-1]["cvd_diff"] is None
+    assert (await divergencia(conn))["rows"][6]["cvd_diff"] is None
     await contado(conn, [32])  # llega tarde: la serie vuelve entera
     assert await divergencia(conn) == entero
     await contado(conn, [32, 32, 33])  # repetido: ni suma dos veces ni tapa el que falta
     assert await divergencia(conn) == entero
     await quita(conn, "spot_trades_agg", 40)
     await contado(conn, [32, 33])
-    assert [f["cvd_diff"] is None for f in (await divergencia(conn))["rows"]] == [False] * 8 + [True] * 4
+    assert [f["cvd_diff"] is None for f in (await divergencia(conn))["rows"]] == [i == 8 for i in range(12)]
 
 
-@pytest.mark.parametrize("interval,limit,filas", [("1min", 60, 59), ("3min", 20, 19), ("15min", 4, 4)])
-async def test_divergencia_a_otras_escalas(conn, interval, limit, filas) -> None:
-    """La cobertura son minutos a cualquier escala; a 1min el minuto ausente ni siquiera tiene fila."""
+@pytest.mark.parametrize("interval,limit", [("1min", 60), ("5min", 12), ("15min", 4)])
+async def test_divergencia_a_otras_escalas(conn, interval, limit) -> None:
+    """La cobertura son minutos a cualquier escala; a 1min el minuto ausente es una fila con su null."""
     await futuro(conn, range(0, 62))
     await contado(conn, range(0, 62))
-    await quita(conn, "spot_trades_agg", 0 if interval == "15min" else 30)
+    await quita(conn, "spot_trades_agg", 30)
     r = await divergencia(conn, interval, limit)
-    ventana = r["coverage"]["served_window"]
-    esperados = (datetime.fromisoformat(ventana["window_end"])
-                 - datetime.fromisoformat(ventana["window_start"])) / MIN
-    assert cuentas(r) == ({"ohlcv_1min": (esperados, esperados), "spot_trades": (esperados, esperados - 1)}, False)
-    desde = T if interval == "15min" else T + 30 * MIN
-    assert all((f["cvd_diff"] is None) == (f["bucket"] >= desde) for f in r["rows"])
+    paso = int(interval[:-3])
+    ini = (r["rows"][0]["bucket"] - T) // MIN
+    assert [f["bucket"] for f in r["rows"]] == [T + (ini + i * paso) * MIN for i in range(limit)]
+    assert cuentas(r) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 59)}, False)
+    for f in r["rows"]:
+        m = (f["bucket"] - T) // MIN
+        assert f["cvd_fut"] == 1000 * (m - ini + paso)
+        assert f["cvd_spot"] == (None if m == 30 else 1000 * (m - (ini if m < 30 else 30 + paso) + paso))
+        assert f["cvd_diff"] == (None if m == 30 else 0) and f["tramo"] == int(m >= 30)
+    assert [(t["start"], t["end"], t["bars"], t["missing_minutes"]) for t in r["tramos"]] == [
+        (T + ini * MIN, T + 30 * MIN, (30 - ini) // paso, []),
+        (T + (30 + paso) * MIN, T + (ini + 60) * MIN, (30 + ini) // paso - 1, [falta("spot", 30)]),
+    ]
 
 
 async def test_divergencia_cubo_entero_sin_una_pata(conn) -> None:
-    """El cubo sin fila en una pata se cae del JOIN: lo que viene detras no puede seguir como si nada."""
+    """El cubo sin fila en una pata tambien es una fila: null en la pata que falta y la otra sigue."""
     await futuro(conn, MINUTOS)
     await contado(conn, MINUTOS)
     await quita(conn, "spot_trades_agg", *range(30, 35))
-    r = await divergencia(conn, limit=11)
-    assert T + 30 * MIN not in [f["bucket"] for f in r["rows"]]
-    assert all((f["cvd_spot"] is None) == (f["bucket"] > T + 30 * MIN) for f in r["rows"])
-    assert r["rows"][-1]["cvd_fut"] == 60000, "la pata sana acumula tambien el cubo que no llega a ser fila"
+    r = await divergencia(conn)
+    assert r["rows"][6] == {"bucket": T + 30 * MIN, "cvd_fut": 35000.0, "cvd_spot": None, "cvd_diff": None, "tramo": 1}
+    assert r["rows"][-1]["cvd_fut"] == 60000 and r["rows"][-1]["cvd_spot"] == 25000
+    assert r["tramos"] == [tramo(0, 30), tramo(35, 60, falta("spot", 30, 5))]
     assert cuentas(r) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 55)}, False)
+
+
+async def diferencias(conn):
+    """El tramo de cada cubo (None si su cvd_diff vale null), los tramos y la respuesta."""
+    r = await divergencia(conn)
+    return [None if f["cvd_diff"] is None else f["tramo"] for f in r["rows"]], r["tramos"], r
+
+
+async def test_divergencia_dos_cubos_seguidos_son_un_solo_corte(conn) -> None:
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS)
+    await quita(conn, "spot_trades_agg", 34, 35)  # el ultimo de un cubo y el primero del siguiente
+    marcas, tramos, _ = await diferencias(conn)
+    assert marcas == [0] * 6 + [None] * 2 + [1] * 4
+    assert tramos == [tramo(0, 30), tramo(40, 60, falta("spot", 34, 2))]
+
+
+async def test_divergencia_las_dos_patas_en_el_mismo_cubo_a_distinto_minuto(conn) -> None:
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS)
+    await quita(conn, "ohlcv", 31)
+    await quita(conn, "spot_trades_agg", 33)
+    marcas, tramos, r = await diferencias(conn)
+    assert marcas == [0] * 6 + [None] + [1] * 5
+    assert tramos == [tramo(0, 30), tramo(35, 60, falta("fut", 31), falta("spot", 33))]
+    assert r["rows"][6]["cvd_fut"] is None and r["rows"][6]["cvd_spot"] is None
+
+
+async def test_divergencia_las_dos_patas_en_cubos_distintos(conn) -> None:
+    """Cada pata corta por lo suyo; la diferencia, por las dos, y sus dos sumas arrancan en el mismo cubo."""
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS, venta=400.0)  # 600 netos por minuto: la diferencia es -400 por minuto
+    await quita(conn, "ohlcv", 11)
+    await quita(conn, "spot_trades_agg", 27)
+    marcas, tramos, r = await diferencias(conn)
+    assert marcas == [0, 0, None, 1, 1, None, 2, 2, 2, 2, 2, 2]
+    # el corte del contado no toca los futuros, y al reves
+    assert tramos == [tramo(0, 10), tramo(15, 25, falta("fut", 11)), tramo(30, 60, falta("spot", 27))]
+    assert [f["cvd_fut"] for f in r["rows"]] == [5e3, 1e4, None] + [5e3 * i for i in range(1, 10)]
+    assert [f["cvd_spot"] for f in r["rows"]] == [3e3 * i for i in range(1, 6)] + [None] + [3e3 * i for i in range(1, 7)]
+    assert [f["cvd_diff"] for f in r["rows"]] == [-2e3, -4e3, None, -2e3, -4e3, None] + [-2e3 * i for i in range(1, 7)]
+    # detras de un corte la diferencia NO es la resta de los dos acumulados de la fila
+    assert r["rows"][6]["cvd_spot"] - r["rows"][6]["cvd_fut"] != r["rows"][6]["cvd_diff"]
+
+
+async def test_divergencia_tramo_de_un_solo_cubo(conn) -> None:
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS)
+    await quita(conn, "spot_trades_agg", 29, 35)
+    marcas, tramos, r = await diferencias(conn)
+    assert marcas == [0] * 5 + [None, 1, None] + [2] * 4
+    assert tramos[1] == tramo(30, 35, falta("spot", 29)) and tramos[1]["bars"] == 1
+    assert r["rows"][6]["cvd_spot"] == 5000 and r["rows"][6]["cvd_diff"] == 0
+
+
+async def test_divergencia_declarado_y_sin_declarar_en_la_misma_ventana(conn) -> None:
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS)
+    await hueco(conn, "ohlcv_1min", "binance", "perpetual", PERP, T + 10 * MIN, T + 13 * MIN)  # los minutos estan
+    await quita(conn, "spot_trades_agg", 40)
+    marcas, tramos, r = await diferencias(conn)
+    assert marcas == [0, 0, None] + [1] * 5 + [None] + [2] * 3
+    assert tramos == [tramo(0, 10), tramo(15, 40, falta("fut", 10, 3)), tramo(45, 60, falta("spot", 40))]
+    assert cuentas(r) == ({"ohlcv_1min": (60, 60), "spot_trades": (60, 59)}, False)
+
+
+@pytest.mark.parametrize("desde,hasta,rotos", [
+    (30, 35, [6]), (30 - 1 / 60, 35, [5, 6]), (30, 35 + 1 / 60, [6, 7]), (-9, 0, []), (60, 61, []), (-9, 99, range(12)),
+], ids=["justo", "un-segundo-antes", "un-segundo-despues", "acaba-al-empezar", "empieza-al-acabar", "toda-la-ventana"])
+async def test_divergencia_bordes_del_hueco_declarado(conn, desde, hasta, rotos) -> None:
+    await futuro(conn, MINUTOS)
+    await contado(conn, MINUTOS)
+    await hueco(conn, "spot_trades", "bybit", "spot", ACTIVO, T + desde * MIN, T + hasta * MIN)
+    marcas, tramos, r = await diferencias(conn)
+    assert [i for i, m in enumerate(marcas) if m is None] == list(rotos)
+    assert r["coverage"]["served_window"]["complete"] is (not rotos)
+    if len(rotos) == 12:
+        assert tramos == [tramo(None, None, falta("spot", 0, 60))]
+        assert r["rows"][-1]["cvd_fut"] == 60000
+
+
+async def test_divergencia_la_regresion_del_hallazgo(conn) -> None:
+    """Los datos de Z4-08: sin el minuto 12:12 la base servia -1000 USD hasta el final y se decia completa.
+
+    La prueba original pide null en la ULTIMA fila; la decision del dueno (L34-R1) la cambia por un tramo nuevo.
+    """
+    await futuro(conn, range(50))
+    await contado(conn, range(50))
+    await quita(conn, "spot_trades_agg", 12)
+    r = await divergencia(conn, limit=10)
+    assert [f["cvd_diff"] for f in r["rows"]] == [0, 0, None] + [0] * 7
+    assert r["coverage"]["served_window"]["complete"] is False
+
+
+def oraculo(fut, spot, declarados, paso, limite):
+    """La respuesta calculada desde los minutos, sin SQL y sin el codigo de la ruta: por cada cubo se busca hacia
+    atras el ultimo cortado y se suma todo desde el siguiente. ``fut``/``spot`` son {minuto: USD}."""
+    fin = min(max(fut), max(spot)) + 1
+    fin -= fin % paso
+    comunes = {m // paso for m in fut} & {m // paso for m in spot}
+    comunes = [c * paso for c in comunes if (c + 1) * paso <= fin]
+    if not comunes:
+        return None
+    ini = max(min(comunes), fin - limite * paso)
+    malos = {
+        "fut": {m for m in range(ini, fin) if m not in fut or m in declarados["fut"]},
+        "spot": {m for m in range(ini, fin) if m not in spot or m in declarados["spot"]},
+    }
+
+    def suma(datos, malas, cubo):
+        desde = cubo + paso
+        while desde > ini and not any(m in malas for m in range(desde - paso, desde)):
+            desde -= paso
+        return None if desde == cubo + paso else sum(datos[m] for m in range(desde, cubo + paso))
+
+    todos = malos["fut"] | malos["spot"]
+    filas = []
+    for cubo in range(ini, fin, paso):
+        s, f = suma(spot, todos, cubo), suma(fut, todos, cubo)
+        filas.append((cubo, suma(fut, malos["fut"], cubo), suma(spot, malos["spot"], cubo), None if s is None else s - f))
+    return filas, malos
+
+
+def ventana_al_azar(azar, paso):
+    """Dos patas con minutos sueltos y trozos seguidos ausentes: {pata: {minuto: USD}}."""
+    largo = azar.randint(paso + 1, 200)
+    datos = {}
+    for pata in ("fut", "spot"):
+        quitar = set(azar.sample(range(largo), min(largo - 1, azar.choice([0, 0, 1, 2, 5, 20]))))
+        if azar.random() < 0.3:  # un trozo que se lleva cubos enteros
+            a = azar.randrange(largo)
+            quitar |= set(range(a, a + azar.randint(1, 40)))
+        datos[pata] = {m: float(azar.randint(-9, 9)) for m in range(largo) if m not in quitar} or {0: 1.0}
+    return datos, largo
+
+
+async def test_divergencia_contra_un_oraculo_en_300_ventanas_al_azar(conn) -> None:
+    azar = random.Random(341)
+    nulas = cortadas = 0
+    for n in range(300):
+        paso, limite = azar.choice([1, 3, 5, 15]), azar.randint(10, 40)
+        for tabla in ("ohlcv", "spot_trades_agg", "data_gap"):
+            await conn.execute(f"DELETE FROM {tabla}")
+        datos, largo = ventana_al_azar(azar, paso)
+        declarados = {"fut": set(), "spot": set()}
+        for pata, ident in (("fut", ("ohlcv_1min", "binance", "perpetual", PERP)),
+                            ("spot", ("spot_trades", azar.choice(["binance", "bybit", "combined"]), "spot", ACTIVO))):
+            if azar.random() < 0.3:
+                a = azar.randint(-5, largo)
+                b = a + azar.randint(1, 12)
+                await hueco(conn, *ident, T + a * MIN, T + b * MIN)
+                declarados[pata] = set(range(a, b))
+        await conn.executemany(
+            "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+            " VALUES($1,$2,'1min',1,1,1,1,9,$3,1,1)",
+            [(T + m * MIN, PERP, (9 + v) / 2) for m, v in datos["fut"].items()],
+        )
+        await conn.executemany(
+            "INSERT INTO spot_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,inst_buy_usd,"
+            "inst_sell_usd,mid_buy_usd,mid_sell_usd,retail_buy_usd,retail_sell_usd,trade_count,covered_seconds)"
+            " VALUES($1,$2,'combined',2,'1min',$3,$4,0,0,0,0,0,0,1,60)",
+            [(T + m * MIN, ACTIVO, max(v, 0.0), max(-v, 0.0)) for m, v in datos["spot"].items()],
+        )
+        r = await divergencia(conn, f"{paso}min", limite)
+        esperado = oraculo(datos["fut"], datos["spot"], declarados, paso, limite)
+        if esperado is None:
+            assert (r["rows"], r["tramos"]) == ([], []), n
+            continue
+        filas, malos = esperado
+        assert [((f["bucket"] - T) // MIN, f["cvd_fut"], f["cvd_spot"], f["cvd_diff"]) for f in r["rows"]] == filas, n
+        # los tramos: sus cubos son los que no valen null, y cada minuto que falta sale una sola vez, en su pata
+        for k, t in enumerate(r["tramos"]):
+            suyas = [f["bucket"] for f in r["rows"] if f["tramo"] == k and f["cvd_diff"] is not None]
+            assert (t["start"], t["end"]) == ((suyas[0], suyas[-1] + paso * MIN) if suyas else (None, None)), n
+            assert t["bars"] == len(suyas) and (k == 0 or t["missing_minutes"]), n
+            assert not suyas or suyas == [suyas[0] + i * paso * MIN for i in range(len(suyas))], n
+        assert {f["tramo"] for f in r["rows"]} == set(range(len(r["tramos"]))), n
+        for pata in ("fut", "spot"):
+            rangos = [x for t in r["tramos"] for x in t["missing_minutes"] if x["leg"] == pata]
+            minutos = [(x["start"] - T) // MIN + i for x in rangos for i in range(x["minutes"])]
+            assert minutos == sorted(malos[pata]) and all(x["end"] - x["start"] == x["minutes"] * MIN for x in rangos), n
+        assert r["coverage"]["served_window"]["complete"] is not bool(malos["fut"] | malos["spot"]), n
+        nulas += sum(f["cvd_diff"] is None for f in r["rows"])
+        cortadas += len(r["tramos"]) > 1
+    assert nulas > 500 and cortadas > 100, "el azar tiene que haber cortado de verdad"
 
 
 async def test_divergencia_sin_filas(conn) -> None:
     r = await divergencia(conn)
-    assert (r["rows"], r["coverage"]) == ([], {"served_window": None, "status": "no_data"})
+    assert (r["rows"], r["tramos"], r["coverage"]) == ([], [], {"served_window": None, "status": "no_data"})
 
 
 # --- Z4-17 · /api/liquidations ---------------------------------------------------------------------------------------
