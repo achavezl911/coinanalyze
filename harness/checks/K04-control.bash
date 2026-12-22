@@ -1,6 +1,7 @@
 #!/bin/bash
 # K04-control · la rama derivados_sin_muestra de K04 acepta los huecos que declara app/derivados.py y ninguno mas (L68-R),
-# y las de orderflow (orderflow_sin_cobertura y orderflow_tope), los de app/orderflow.py y ninguno mas (L76-A).
+# las de orderflow (orderflow_sin_cobertura y orderflow_tope), los de app/orderflow.py y ninguno mas, y
+# liquidaciones_sin_eventos, los que cierra scripts/recupera_huecos.py y ninguno mas (L76-A).
 #
 # K04 corre ENTERO contra una base desechable k04_ctl_<pid> con sql/schema.sql del arbol: lo unico de mentira es el
 # prodsql, que pregunta a esa base. Cada caso deja en data_gap SOLO sus filas y mira el rc y la cifra que K04 da. Las horas
@@ -165,8 +166,50 @@ uno $OT ${O}:00:00Z ${O}:02:00Z "$CUENTA"
 caso "sin la rama, el metodo nuevo no pasa" 1 "1 archivados cuya prueba" "$T/sin-tope.sh"
 sql "DELETE FROM orderflow_cobertura"
 malo "con la tabla vacia no se sabe que se podo" 1
-sql "TRUNCATE data_gap"; hueco $BI BTCUSDT_260925 2026-09-01T10:00:31Z 2026-09-01T10:05:31Z
 
+echo "LAS LIQUIDACIONES EN QUE NO HUBO NADA QUE PERDER (L76-A)"
+S=BTCUSDT_PERP.A
+sql "INSERT INTO market_assets(base_asset) VALUES('BTC'),('ETH') ON CONFLICT DO NOTHING;
+     INSERT INTO symbols(symbol,base_asset) VALUES('$S','BTC'),('ETHUSDT_PERP.A','ETH') ON CONFLICT DO NOTHING;
+     CREATE TABLE IF NOT EXISTS k04_ctl_liq PARTITION OF liquidations_realtime DEFAULT"
+evento() {  # hora [venue] [simbolo]
+  sql "INSERT INTO liquidations_realtime(ts,symbol,exchange,side,notional_usd,price,qty,event_id)
+       VALUES ('$1','${3:-$S}','${2:-binance}','long',500,100,5,'ev-$1-${2:-binance}-${3:-$S}')"
+}
+cubo() { sql "INSERT INTO liquidations(ts,symbol,interval,long_liq,short_liq) VALUES ('$1','${3:-$S}','5min',$2,0)"; }  # hora usd [simbolo]
+PRUEBA='{"method":"liquidaciones_sin_eventos","eventos":0,"agregado_usd":0,"evento_antes":"2026-12-20T09:58:00Z",
+         "evento_despues":"2026-12-20T10:41:00Z","agregado_antes":"2026-12-20T09:55:00Z","agregado_despues":"2026-12-20T10:40:00Z"}'
+liq() {  # [prueba] [evidencia] [feed] · el hueco es siempre [10:02, 10:38)
+  sql "TRUNCATE data_gap;
+       INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,detection_reason,
+                            detection_source,status,resolved_at,resolution_reason,recovery_metadata)
+       VALUES ('${3:-liquidations}','event_stream','binance','perpetual','$S','event','${O}:02:00Z','${O}:38:00Z',
+               '${2:-collector_outage}','control','control','unrecoverable',now(),'control',\$j\$${1:-$PRUEBA}\$j\$)"
+}
+evento 2026-12-20T09:58:00Z; evento ${O}:41:00Z; cubo 2026-12-20T09:55:00Z 500; cubo ${O}:40:00Z 500
+liq; bueno "cero eventos y cero agregado, con filas a los dos lados" 1
+evento ${O}:20:00Z bybit; cubo ${O}:20:00Z 900 ETHUSDT_PERP.A
+liq; bueno "lo de otro venue y el agregado de otro simbolo no lo desmienten" 1
+evento ${O}:38:00Z; evento 2026-12-20T10:01:59Z; cubo ${O}:15:00Z 0
+liq; bueno "el borde: un evento en el fin y otro un segundo antes del inicio; un cubo de cero" 1
+sql "BEGIN; DELETE FROM liquidations_realtime WHERE ts='${O}:38:00Z'; COMMIT"
+liq "$PRUEBA" queue_full; malo "un evento tirado por la cola no se cierra nunca asi" 1
+liq "$PRUEBA" collector_outage orderflow; malo "otro feed" 1
+liq "${PRUEBA/\"eventos\":0/\"eventos\":3}"; malo "la fila misma dice que hubo eventos" 1
+liq "${PRUEBA/\"agregado_usd\":0/\"agregado_usd\":1}"; malo "la fila misma dice que hubo liquidaciones" 1
+liq "${PRUEBA/evento_antes/nada}"; malo "sin la marca de antes: la tabla podia no llegar ahi" 1
+liq "${PRUEBA/09:55:00/09:58:00}"; malo "el cubo de antes toca el hueco" 1
+liq "${PRUEBA/10:40:00/10:35:00}"; malo "el cubo de despues empieza dentro" 1
+liq '{"method":"liquidaciones_sin_eventos"}'; malo "el metodo solo, sin prueba" 1
+sed "s/WHEN 'liquidaciones_sin_eventos' THEN/WHEN 'otro' THEN/" "$CHK" > "$T/sin-liq.sh"
+liq; caso "sin la rama, el metodo nuevo no pasa" 1 "1 archivados cuya prueba" "$T/sin-liq.sh"
+cubo ${O}:35:00Z 1; liq; malo "el agregado, 1 USD en el ultimo cubo que lo toca" 1
+sql "DELETE FROM liquidations WHERE ts='${O}:35:00Z'"; cubo ${O}:00:00Z 1; liq; malo "y en el primero" 1
+sql "DELETE FROM liquidations WHERE ts='${O}:00:00Z'"; liq; bueno "quitado, vuelve a sostenerse" 1
+evento ${O}:02:00Z binance ETHUSDT_PERP.A; liq; malo "un evento del venue en el primer instante, de otro simbolo" 1
+sql "TRUNCATE liquidations_realtime, liquidations"; liq; bueno "podadas las dos tablas, vale lo que la fila guarda" 1
+
+sql "TRUNCATE data_gap"; hueco $BI BTCUSDT_260925 2026-09-01T10:00:31Z 2026-09-01T10:05:31Z
 sql "DROP TABLE derivados_vivo CASCADE"; malo "sin la tabla la rama no existe, y K04 mide igual" 1
 
 echo "K04-control: $pasan de $total pasan"
