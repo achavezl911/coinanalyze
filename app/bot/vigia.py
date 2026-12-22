@@ -87,6 +87,7 @@ ORDERFLOW_SQL = "SELECT max(ts) FROM orderflow_cinta WHERE symbol = 'BTC' AND ts
 # min: no miraba ni healthz, ni las demas unidades, ni la memoria, ni el resultado de un despliegue. Umbrales (P5: aqui,
 # una vez):
 #   healthz       status distinto de ok MAS de HEALTHZ_MIN min seguidos (el «desde», en estado.json)
+#   proveedor     el latido informativo `proveedor` con una respuesta corta MAS de HEALTHZ_MIN min seguidos (L5b-R2)
 #   api           sin respuesta HTTP en API_PASADAS pasadas seguidas
 #   unidad:<u>    failed, o inactive INACTIVA_MIN min seguidos: el despliegue para las unidades solo mientras aplica el
 #                 esquema (deploy/140/deploy-coinalyze stop_services .. start_services). coinalyze-bot ya lo dice «unidad»
@@ -187,6 +188,17 @@ def _muestras(x) -> list:
         if isinstance(x, list) else []
 
 
+def respuesta_corta(h) -> str | None:
+    """Lo que el latido `proveedor` de healthz dice de una respuesta a medias, o None: sin fila (release anterior), en ok,
+    o degraded sin que ningun componente traiga una (primer arranque: aun falta uno de los dos)."""
+    filas = h.get("services") or [] if isinstance(h, dict) else []
+    fila = next((s for s in filas if isinstance(s, dict) and s.get("service") == "proveedor"), {})
+    if fila.get("status") != "degraded":
+        return None
+    partes = str(fila.get("detail") or "").split(";")
+    return "; ".join(p.split("=degraded:", 1)[1] for p in partes if "=degraded:" in p) or None
+
+
 def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
     """Las rachas de los ojos tras esta pasada (va a estado.json como «ojos»). Pura. Lo que no se pudo leer ni empieza
     ni corta una racha: se queda como estaba."""
@@ -195,6 +207,8 @@ def recuerda(ahora: datetime, ojos: dict, previa: dict | None) -> dict:
     h = ojos.get("healthz")
     m["healthz_desde"] = (None if h.get("status") == "ok" else p.get("healthz_desde") or ahora.isoformat()) \
         if isinstance(h, dict) else p.get("healthz_desde")
+    m["proveedor_desde"] = ((p.get("proveedor_desde") or ahora.isoformat()) if respuesta_corta(h) else None) \
+        if isinstance(h, dict) else p.get("proveedor_desde")
     previos = p.get("api_fallos") if isinstance(p.get("api_fallos"), int) else 0
     m["api_fallos"] = {True: 0, False: previos + 1}.get(ojos.get("api"), previos)
     inactiva = dict(p["inactiva_desde"]) if isinstance(p.get("inactiva_desde"), dict) else {}
@@ -230,6 +244,10 @@ def _ojos(ahora: datetime, o: dict, m: dict) -> dict:
     if isinstance(h, dict) and h.get("status") != "ok" and desde and ahora - desde > timedelta(minutes=HEALTHZ_MIN):
         out["healthz"] = (f"healthz {h.get('status')} desde hace {int((ahora - desde).total_seconds() // 60)} min ({desde:%H:%MZ}):"
                           f" falla {', '.join(fallan_healthz(h)) or 'sin detalle'}")
+    corta, desde = respuesta_corta(h), _hora(m.get("proveedor_desde"))
+    if corta and desde and ahora - desde > timedelta(minutes=HEALTHZ_MIN):
+        out["proveedor"] = (f"el proveedor de datos contesta a medias desde hace {int((ahora - desde).total_seconds() // 60)} min"
+                            f" ({desde:%H:%MZ}): {limpia(corta)[:300]}")
     if o.get("api") is False and (m.get("api_fallos") or 0) >= API_PASADAS:
         out["api"] = f"la API de 140 no contesta en {m['api_fallos']} pasadas seguidas ({o.get('causa_api')})"
     for u, d in (o.get("unidades") or {}).items():
@@ -276,6 +294,7 @@ def sin_leer_ojos(o: dict | None) -> dict:
         out["api"] = f"api: {o.get('causa_api')}"
     if not isinstance(o.get("healthz"), dict):
         out["healthz"] = f"healthz: {o.get('causa_api')}"
+        out["proveedor"] = f"proveedor: {o.get('causa_api')}"
     for u, d in (o.get("unidades") or {}).items():
         if not isinstance(d, dict):
             for k in ("unidad", "reinicios", "memoria"):
