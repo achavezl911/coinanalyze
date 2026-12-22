@@ -26,6 +26,7 @@ from app.entradas import resultados as entradas_resultados
 from app.logging_setup import configure_logging
 from app.rutas import contexto as rutas_contexto
 from app.rutas import estructura as rutas_estructura
+from app.rutas import funding as rutas_funding
 from app.rutas import libro as rutas_libro
 from app.rutas import operacion as rutas_operacion
 from app.rutas import orderflow as rutas_orderflow
@@ -211,6 +212,7 @@ app.include_router(rutas_estructura.router)
 
 app.include_router(rutas_senales.router)
 app.include_router(rutas_contexto.router)
+app.include_router(rutas_funding.router)  # T57: funding, base y carry por bolsa
 app.include_router(rutas_operacion.router)  # PR 27: operacion, salud, ia y mesa
 app.include_router(rutas_paginas.router)  # PR 27: las paginas
 
