@@ -35,7 +35,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/contexto.py:93` · clave completa `app.rutas.contexto.carry_matriz`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -58,7 +58,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:300` · clave completa `app.rutas.contexto.context_metadata_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -81,7 +81,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:307` · clave completa `app.rutas.contexto.cross_asset_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -104,7 +104,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:335` · clave completa `app.rutas.contexto.cvd_matrix_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -127,7 +127,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:697` · clave completa `app.rutas.contexto.dashboard_state`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -150,7 +150,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:360` · clave completa `app.rutas.contexto.data_confidence`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -173,7 +173,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:128` · clave completa `app.rutas.contexto.desk_state`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -196,7 +196,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:350` · clave completa `app.rutas.contexto.external_macro_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -219,7 +219,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:258` · clave completa `app.rutas.contexto.flow_spot_vs_perp`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -242,7 +242,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:737` · clave completa `app.rutas.contexto.flujo_neto_ruta`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -265,7 +265,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:286` · clave completa `app.rutas.contexto.funding_context_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -288,7 +288,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:554` · clave completa `app.rutas.contexto.lectura_codigo_tasa_base`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -311,7 +311,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:293` · clave completa `app.rutas.contexto.liquidation_map_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -334,7 +334,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:343` · clave completa `app.rutas.contexto.macro_context_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -357,7 +357,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:112` · clave completa `app.rutas.contexto.market_impact_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -380,7 +380,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:240` · clave completa `app.rutas.contexto.metric_baselines`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -403,7 +403,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:314` · clave completa `app.rutas.contexto.oi_context_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -426,7 +426,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:328` · clave completa `app.rutas.contexto.passive_flow_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -449,7 +449,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:120` · clave completa `app.rutas.contexto.positioning`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -472,7 +472,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:570` · clave completa `app.rutas.contexto.signal_base_rate`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -495,7 +495,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:72` · clave completa `app.rutas.contexto.snapshot`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -518,7 +518,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/contexto.py:321` · clave completa `app.rutas.contexto.volatility_endpoint`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

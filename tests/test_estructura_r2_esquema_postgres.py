@@ -46,6 +46,8 @@ MAIN_SQL = re.sub(r"-- T14A >>>\n.*?-- <<< T14A\n", "", MAIN_SQL, flags=re.S)
 MAIN_SQL = re.sub(r"-- T30A >>>\n.*?-- <<< T30A\n\n", "", MAIN_SQL, flags=re.S).replace("        'derivados_vivo',\n", "")
 # Y sin el uso de las rutas marcadas (T20): no particionada, solo su bloque.
 MAIN_SQL = re.sub(r"-- T20 >>>\n.*?-- <<< T20\n\n", "", MAIN_SQL, flags=re.S)
+# Y sin la segunda hora del libro combinado (L31): una columna, solo su bloque.
+MAIN_SQL = re.sub(r"-- L31 >>>\n.*?-- <<< L31\n", "", MAIN_SQL, flags=re.S)
 # PR 28: b460c4c aun creaba los tres indices de senales.
 INDICES_ANTERIORES = {
     "signal_outcome_horizon_status_idx": """SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS signal_outcome_horizon_status_idx
@@ -67,6 +69,10 @@ def repone_indices(sql):
 MAIN_SQL = repone_indices(MAIN_SQL)
 MAIN_SQL = re.sub(r"-- T11b >>>.*?-- <<< T11b\n\n", "", MAIN_SQL, flags=re.S)
 MAIN_SQL = re.sub(r"-- T11b guarda >>>.*?-- <<< T11b guarda\n", "", MAIN_SQL, flags=re.S)
+# Y sin la regla del cierre de la vela en el disparador de entrada_registro (L51, Z2-22).
+MAIN_SQL = re.sub(r" {4}-- L51 cierre >>>\n.*?-- <<< L51 cierre\n", "", MAIN_SQL, flags=re.S)
+# Y sin la cadencia positiva de data_gap (L51, Z2-23).
+MAIN_SQL = re.sub(r"-- L51 cadencia >>>\n.*?-- <<< L51 cadencia\n\n", "", MAIN_SQL, flags=re.S)
 VIEJOS = ("rafaga", "clase", "stop", "liquidacion", "sin_stop", "bybit", "arranque", "parte", "informe", "validacion",
           "vigia")
 # La sentencia de app/bot/servicio.py (evento), tal cual

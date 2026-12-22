@@ -50,7 +50,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:567` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1063`, `harness/checks/K102-decide-lo-primero.sh:122` _(+14)_ |
+| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:630` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1126`, `harness/checks/K102-decide-lo-primero.sh:122` _(+14)_ |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **readme** | — | `README.md:60` |
 | **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:43`, `tests/test_la_puerta.py:130` _(+3)_ | `tests/test_la_puerta.py:3`, `tests/test_rutas_operacion.py:5` |

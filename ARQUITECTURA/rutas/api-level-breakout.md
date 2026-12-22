@@ -63,7 +63,7 @@ Llamadas directas del handler:
 - `app.breakout.classify_outcome` — `app/breakout.py:134`
 - `app.breakout.find_attempts` — `app/breakout.py:99`
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
 </details>
@@ -130,7 +130,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |

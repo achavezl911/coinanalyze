@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, timedelta
 from statistics import median, pstdev
 from typing import Any
 
@@ -518,9 +520,41 @@ def market_memory_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _cvd_observation(rows: list[dict[str, Any]], index: int) -> dict[str, float] | None:
+def _session_days(rows: list[dict[str, Any]]) -> list[date | None]:
+    """La fecha de cada fila; None si no se lee o si la llevan dos filas (dos cierres no son uno)."""
+    days: list[date | None] = []
+    for row in rows:
+        try:
+            days.append(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+        except ValueError:
+            days.append(None)
+    times = Counter(days)
+    return [day if times[day] == 1 else None for day in days]
+
+
+def _consecutive_run(days: list[date | None]) -> list[int]:
+    """Cuantas sesiones de calendario seguidas acaban en cada fila, contandola.
+
+    Cada fecha tiene UNA sesion, fines de semana incluidos (app/metrics.py, `session_bounds`): una
+    fecha ausente, repetida o ilegible corta la cuenta.
+    """
+    run: list[int] = []
+    for index, day in enumerate(days):
+        previous = days[index - 1] if index else None
+        follows = day is not None and previous is not None and day - previous == timedelta(days=1)
+        run.append(run[-1] + 1 if follows else 1)
+    return run
+
+
+def _cvd_observation(
+    rows: list[dict[str, Any]], index: int, run: list[int]
+) -> dict[str, float] | None:
     history = rows[index - CVD_LOOKBACK_SESSIONS : index]
     if len(history) < CVD_LOOKBACK_SESSIONS or index < CVD_SIGNAL_WINDOW:
+        return None
+    # La base de 90, el flujo de 3 y el cierre previo caben en estas 91 filas: si a una le falta la
+    # fecha anterior, «3 sesiones» serian 4 dias y la observacion no existe.
+    if run[index] <= CVD_LOOKBACK_SESSIONS:
         return None
     spot_history = [number(row.get("cvd_spot_usd")) for row in history]
     fut_history = [number(row.get("cvd_fut_usd")) for row in history]
@@ -582,6 +616,9 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
     USD crudos. El backtest es walk-forward: cada observación solo ve sus 90 sesiones
     anteriores. Las señales se solapan y no incluyen costes, por lo que la tasa de acierto
     es contexto histórico, no una probabilidad futura.
+
+    La salida es la sesión con la fecha EXACTA del vencimiento. Sin ella (ausente o repetida) esa
+    entrada no tiene resultado y no cuenta en la muestra: la siguiente fila disponible es otro plazo.
     """
     ordered = sorted(rows, key=lambda row: str(row.get("session_date") or ""))
     minimum = CVD_LOOKBACK_SESSIONS + CVD_SIGNAL_WINDOW
@@ -591,21 +628,28 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "reason": f"Se necesitan al menos {minimum} sesiones completas.",
             "sessions": len(ordered),
         }
-    latest = _cvd_observation(ordered, len(ordered) - 1)
+    days = _session_days(ordered)
+    run = _consecutive_run(days)
+    latest = _cvd_observation(ordered, len(ordered) - 1, run)
     if latest is None:
         return {"available": False, "reason": "La ventana contiene datos incompletos."}
 
     signed_returns: list[float] = []
     longs = shorts = 0
-    for index in range(CVD_LOOKBACK_SESSIONS, len(ordered) - CVD_HORIZON_SESSIONS):
-        observation = _cvd_observation(ordered, index)
+    by_day = {day: row for day, row in zip(days, ordered, strict=True) if day is not None}
+    for index in range(CVD_LOOKBACK_SESSIONS, len(ordered)):
+        day = days[index]
+        exit_row = by_day.get(day + timedelta(days=CVD_HORIZON_SESSIONS)) if day else None
+        if exit_row is None:
+            continue
+        observation = _cvd_observation(ordered, index, run)
         if observation is None:
             continue
         side = _cvd_side(observation["score"])
         if side == "ESPERAR":
             continue
         close_now = number(ordered[index].get("price_close"))
-        close_future = number(ordered[index + CVD_HORIZON_SESSIONS].get("price_close"))
+        close_future = number(exit_row.get("price_close"))
         if not (math.isfinite(close_now) and math.isfinite(close_future) and close_now > 0):
             continue
         raw_return = (close_future / close_now - 1) * 100

@@ -49,7 +49,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+- `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -144,7 +144,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K20-cincoxx.sh:100`, `harness/checks/K20-cincoxx.sh:115` _(+8)_ | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K03-hueco-declarado.sh:7`, `harness/checks/K20-control.bash:12`, `harness/checks/K20-control.bash:14` _(+2)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:258` | — |
-| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:253` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
+| **tests** | `tests/test_compara_rutas.py:61`, `tests/test_compara_rutas.py:63`, `tests/test_rutas_mercado.py:42`, `tests/test_rutas_mercado.py:256` _(+1)_ | `tests/test_compara_rutas.py:337`, `tests/test_contrato_rutas.py:25`, `tests/test_huecos_r1_apagon_postgres.py:38`, `tests/test_huecos_r1_apagon_postgres.py:152` _(+8)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -181,7 +181,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._aware_utc` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |

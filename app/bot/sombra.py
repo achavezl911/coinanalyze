@@ -30,6 +30,7 @@ import os
 import pathlib
 import re
 from datetime import UTC, datetime
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from app import anatomia as A
 
@@ -183,7 +184,7 @@ def pliega(filas_cinta, minutos: dict) -> None:
     asyncpg o el texto de psql ('2026-10-21 04:00:00.123+00'); todas del mismo tipo."""
     bordes = {}
     for ts, venue, precio, usd, compra in filas_cinta:
-        m = int(ts.timestamp()) // MIN * MIN if isinstance(ts, datetime) else A._ts(ts[:19]) // MIN * MIN
+        m = A.minuto(ts) * MIN  # el mismo suelo que HORA_SQL: cobertura y flujo hablan del mismo minuto
         if m not in minutos:
             minutos[m] = A.minuto_vacio()
         A.cinta_fila(minutos[m], bordes.setdefault(m, {}), ts, venue, float(precio), float(usd), bool(compra))
@@ -213,8 +214,9 @@ FLUJO_SQL = ("SELECT ts, venue, precio, usd, compra FROM orderflow_cinta WHERE s
              " AND venue = ANY($4::text[]) AND usd >= $5 ORDER BY ts, id COLLATE \"C\"")
 PRECIO_SQL = ("SELECT ts, venue, precio, usd, compra FROM orderflow_cinta WHERE symbol = $1 AND ts >= $2 AND ts < $3"
               " AND venue = $4 ORDER BY ts, id COLLATE \"C\"")
+# el minuto, con A.MINUTO_SQL (literal, como en seguimiento.py), el mismo suelo que pliega()
 # B3: los minutos con alguna fila del simbolo en los venues de la candidata (antes: ¿hay ALGUNA fila en la hora?)
-HORA_SQL = ("SELECT DISTINCT extract(epoch FROM ts)::bigint / 60 * 60 FROM orderflow_cinta WHERE symbol = $1"
+HORA_SQL = ("SELECT DISTINCT floor(extract(epoch FROM ts) / 60)::bigint * 60 FROM orderflow_cinta WHERE symbol = $1"
             " AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4")
 COLUMNAS = ("candidata", "indice", "minuto", "simbolo", "lado", "valor", "umbral", "entrada", "estado", "exito", "neto",
             "salida", "motivo")
@@ -364,13 +366,25 @@ def texto_cuenta(c: Candidata, k: dict, corto: bool = False) -> str:
 NO_MEDIDA = ("No es una ventaja medida: es la cuenta en sombra de una hipotesis del estudio (regla del 10-20: entradas"
              " apagadas mientras no haya ventaja MEDIDA con n >= 30).")
 APALANCAMIENTO = 10
+# La unidad minima de precio (tickSize) del perpetuo, por simbolo. Solo para ESCRIBIR la orden: lo que se cuenta se juzga
+# con los niveles exactos (A.niveles).
+UNIDAD = {"BTC": Decimal("0.1"), "ETH": Decimal("0.01"), "SOL": Decimal("0.01")}
+
+
+def _escribe(x: Decimal) -> str:
+    """Todas las cifras de x, sin exponente ni ceros de cola: con 6 cifras, un nivel de BTC de 100000 o mas perdia el decimal."""
+    return f"{x.normalize():f}"
 
 
 def orden_calc(c: Candidata, f: dict) -> str:
     """El /calc del disparo: el precio de referencia (apertura del minuto siguiente), el stop y el objetivo de la
-    candidata, y 1 USD de riesgo al stop con la comision de los dos lados (B5: /calc saca el tamano de ese riesgo)."""
-    obj, stop = A.niveles(f["entrada"], c.lado, c.esquema)
-    return (f"/calc {c.simbolo.lower()} {f['entrada']:.6g} {stop:.6g} {obj:.6g} 1$ {APALANCAMIENTO}x"
+    candidata, y 1 USD de riesgo al stop con la comision de los dos lados (B5: /calc saca el tamano de ese riesgo, desde
+    el stop aqui escrito). Se cuenta con los niveles exactos; los escritos van en la unidad minima, los dos ALEJANDOSE de
+    la entrada: el stop no se toca antes que el exacto y el objetivo no se llena con menos recorrido que el exacto."""
+    e, unidad = A._d(f["entrada"]), UNIDAD[c.simbolo]
+    obj, stop = ((x / unidad).to_integral_value(ROUND_CEILING if x > e else ROUND_FLOOR) * unidad
+                 for x in A.niveles(e, c.lado, c.esquema))
+    return (f"/calc {c.simbolo.lower()} {_escribe(e)} {_escribe(stop)} {_escribe(obj)} 1$ {APALANCAMIENTO}x"
             f" {'largo' if c.lado > 0 else 'corto'}")
 
 

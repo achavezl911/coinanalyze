@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/oi_bybit.py:33` · clave completa `app.datos.oi_bybit.retencion`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 57** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 57** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -180,7 +180,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/oi_bybit.py:29` · clave completa `app.datos.oi_bybit.upsert`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 

@@ -114,6 +114,15 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
     return price, qty, ts_ms
 
 
+def admite_desde_ms() -> int:
+    """El primer event_ms que el tiempo real admite ahora mismo.
+
+    Es la UNICA frontera del plazo de llegada: `add` la usa para admitir y `_retira_cerradas_locked` para soltar el
+    acumulador. Con dos cifras distintas volveria Z2-07: una operacion admitida sobre una ventana ya olvidada.
+    """
+    return int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000)
+
+
 @dataclass
 class TradeBucket:
     buy_vol_usd: float = 0.0
@@ -124,6 +133,7 @@ class TradeBucket:
     last_px: float = 0.0
     last_event_ms: int = 0
     revision: int = 0
+    confirmada: int = -1  # la ultima revision que la base confirmo; -1: ninguna
 
     def add(self, usd_value: float, is_buy: bool, price: float, event_ms: int, large_threshold: float) -> None:
         if is_buy:
@@ -145,6 +155,7 @@ class TradeStore:
     def __init__(self) -> None:
         self.realtime: dict[tuple[str, str, int], TradeBucket] = {}
         self.minute: dict[tuple[str, str, int], TradeBucket] = {}
+        self._mas_vieja = math.inf  # el inicio mas antiguo de las dos memorias en la ultima `_prune_locked`
         self.lock = asyncio.Lock()
 
     async def add(self, symbol: str, exchange: str, event_ms: int, price: float, qty: float, is_buy: bool) -> None:
@@ -152,16 +163,45 @@ class TradeStore:
         rt_ts = floor_ts_seconds(event_ms, 5)
         minute_ts = floor_ts_seconds(event_ms, 60)
         async with self.lock:
-            self.minute.setdefault((symbol, exchange, minute_ts), TradeBucket()).add(
-                usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
-            )
-            if event_ms >= int((time.time() - REALTIME_MAX_EVENT_AGE_SECONDS) * 1000):
-                self.realtime.setdefault((symbol, exchange, rt_ts), TradeBucket()).add(
-                    usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
-                )
-            self._prune_locked()
+            abre = False
+            minuto = self.minute.get((symbol, exchange, minute_ts))
+            if minuto is None:
+                abre = True
+                minuto = self.minute[(symbol, exchange, minute_ts)] = TradeBucket()
+            minuto.add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
+            if event_ms >= admite_desde_ms():
+                ventana = self.realtime.get((symbol, exchange, rt_ts))
+                if ventana is None:
+                    abre = True
+                    self._retira_cerradas_locked()
+                    ventana = self.realtime[(symbol, exchange, rt_ts)] = TradeBucket()
+                ventana.add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
+            if abre or self._mas_vieja < int(time.time()) - SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60:
+                self._prune_locked()
+
+    def _retira_cerradas_locked(self) -> None:
+        """Suelta las ventanas de 5 s a las que ya no puede llegarles nada y cuya ultima revision esta confirmada.
+
+        Mientras una operacion suya siga siendo admisible, el acumulador se queda aunque ya este escrito: la siguiente
+        se suma al total y no a un acumulador vacio (Z2-07). Por (simbolo, venue) hay a lo sumo 4 ventanas dentro del
+        plazo, las que empiezan en (ahora-20 s, ahora], y las cerradas que esperan su ultimo volcado; si la base no
+        contesta, estas llegan al tope de siempre (TRADESTORE_MAX_BUCKET_MINUTES y TRADESTORE_MAX_BUCKETS_PER_KEY).
+        Se llama al abrir una ventana, que es cuando la memoria crece, y en cada volcado; no en cada operacion.
+        """
+        admite = admite_desde_ms()
+        for key in [
+            k for k, b in self.realtime.items() if (k[2] + 5) * 1000 <= admite and b.revision == b.confirmada
+        ]:
+            del self.realtime[key]
 
     def _prune_locked(self) -> None:
+        """Olvida lo que pasa de los dos topes: la edad (TRADESTORE_MAX_BUCKET_MINUTES) y las ventanas por clave.
+
+        Recorre las ventanas abiertas, asi que `add` no la llama en cada operacion (L31): solo cuando puede quitar algo.
+        El tope por clave no se pasa sin abrir una ventana, y la edad no se cumple antes que la de la mas vieja, que se
+        apunta aqui. Entre dos llamadas las ventanas solo se van: `_mas_vieja` puede quedarse corta (una llamada de mas,
+        que no quita nada) y nunca larga. Lo que se olvida, y cuando, es lo mismo que recorriendolas en cada operacion.
+        """
         global TRADESTORE_DROPPED_BUCKETS, TRADESTORE_DROPPED_TRADES
         now_sec = int(time.time())
         ttl_cutoff = now_sec - (SETTINGS.TRADESTORE_MAX_BUCKET_MINUTES * 60)
@@ -187,16 +227,23 @@ class TradeStore:
                     "tradestore_pruned_stale store=%s buckets=%d dropped_buckets_total=%d dropped_trades_total=%d",
                     store_name, len(stale_keys), TRADESTORE_DROPPED_BUCKETS, TRADESTORE_DROPPED_TRADES,
                 )
+        self._mas_vieja = min((key[2] for store in (self.minute, self.realtime) for key in store), default=math.inf)
 
     async def prune(self) -> None:
         async with self.lock:
             self._prune_locked()
 
     async def realtime_snapshot(self) -> list[tuple[tuple[str, str, int], TradeBucket]]:
+        """Las ventanas de 5 s cerradas que cambiaron desde la ultima revision confirmada, cada una con su total."""
         cutoff = time.time() - 3.0
         async with self.lock:
             self._prune_locked()
-            return [(k, replace(v)) for k, v in self.realtime.items() if k[2] + 5 <= cutoff]
+            self._retira_cerradas_locked()
+            return [
+                (k, replace(v))
+                for k, v in self.realtime.items()
+                if k[2] + 5 <= cutoff and v.revision != v.confirmada
+            ]
 
     async def minute_snapshot(
         self, grace: float = LATE_TRADE_GRACE_SECONDS
@@ -216,11 +263,14 @@ class TradeStore:
             return [(k, replace(v)) for k, v in self.minute.items() if k[2] + 60 <= cutoff]
 
     async def ack_realtime(self, snapshots: list[tuple[tuple[str, str, int], TradeBucket]]) -> None:
+        """Confirma la revision ENVIADA, no la que haya en memoria al volver: lo que entro mientras la base escribia
+        deja la ventana pendiente y sale entera en el volcado siguiente."""
         async with self.lock:
             for key, snap in snapshots:
                 current = self.realtime.get(key)
-                if current and current.revision == snap.revision:
-                    self.realtime.pop(key, None)
+                if current:
+                    current.confirmada = max(current.confirmada, snap.revision)
+            self._retira_cerradas_locked()
 
     async def ack_minute(self, snapshots: list[tuple[tuple[str, str, int], TradeBucket]]) -> None:
         async with self.lock:
@@ -833,6 +883,13 @@ async def _write_trade_rows(
     realtime: bool,
     fin: float | None = None,
 ) -> None:
+    """Las filas por venue, cada una con el total de su ventana.
+
+    El WHERE del conflicto es la regla «una fila guardada no encoge». Dentro de un proceso cada revision suma, asi que
+    una nueva siempre es mayor y entra. Tras un reinicio la memoria vuelve vacia: si llega una operacion de una ventana
+    que escribio el proceso anterior, el trozo es menor y la fila se queda como estaba, con SU covered_seconds. En los
+    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho.
+    """
     if realtime:
         records = [
             (
@@ -854,6 +911,9 @@ async def _write_trade_rows(
               trade_count=EXCLUDED.trade_count,
               last_px=EXCLUDED.last_px,
               last_event_ms=EXCLUDED.last_event_ms
+            WHERE {table}.trade_count < EXCLUDED.trade_count
+              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
             """,
             records,
         )
@@ -877,6 +937,10 @@ async def _write_trade_rows(
               large_sell_usd=EXCLUDED.large_sell_usd,
               trade_count=EXCLUDED.trade_count,
               covered_seconds=EXCLUDED.covered_seconds
+            WHERE {table}.trade_count <= EXCLUDED.trade_count
+              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
+              AND COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
             """,
             records,
         )
@@ -915,11 +979,13 @@ async def _write_combined_minute(
     conn: asyncpg.Connection,
     snapshots: list[tuple[tuple[str, str, int], TradeBucket]],
 ) -> None:
+    """La fila combinada exige los dos venues, y su covered_seconds es NULL si alguno de los dos no lo sabe."""
     touched = sorted({(symbol, ts) for (symbol, _, ts), _ in snapshots})
     await conn.executemany(
         """
         INSERT INTO futures_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,large_buy_usd,large_sell_usd,trade_count,covered_seconds)
-        SELECT ts,symbol,'combined',2,'1min',SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(large_buy_usd),SUM(large_sell_usd),SUM(trade_count)::integer,MIN(covered_seconds)
+        SELECT ts,symbol,'combined',2,'1min',SUM(buy_vol_usd),SUM(sell_vol_usd),SUM(large_buy_usd),SUM(large_sell_usd),SUM(trade_count)::integer,
+               CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END
         FROM futures_trades_agg
         WHERE symbol=$1 AND ts=$2 AND exchange IN ('binance','bybit')
         GROUP BY ts,symbol
@@ -1013,6 +1079,14 @@ async def _write_ladders(conn: asyncpg.Connection) -> None:
 
 
 async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats]) -> None:
+    """El libro de los dos venues, con sus dos horas (Z2-08): `ts` es cuando se conocio el conjunto (el reloj de la base al
+    hacer la fila) y `oldest_source_ts` el ts de su fuente mas lenta. Se corta por la primera; la edad sale de la segunda.
+
+    Una fila publicada no se toca: leer «lo ultimo hasta T» da lo mismo antes y despues de cualquier volcado posterior.
+    Por eso la fila nueva va siempre DETRAS de la ultima (si el reloj retrocede, espera a que la pase), y solo se escribe
+    si dice algo distinto: con los dos venues callados no nace una fila en cada volcado. Se compara con lo guardado y no
+    con memoria del proceso: un volcado deshecho o un reinicio no pierden ni repiten un cambio.
+    """
     touched = sorted({item.symbol for item in rows})
     for symbol in touched:
         await conn.execute(
@@ -1027,7 +1101,7 @@ async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats])
                 AND ts <= cutoff.as_of
               ORDER BY exchange,ts DESC
             ), totals AS (
-              SELECT MIN(ts) AS ts,$1::text AS symbol,'combined' AS exchange,2::smallint AS venue_count,
+              SELECT MIN(ts) AS oldest_source_ts,$1::text AS symbol,'combined' AS exchange,2::smallint AS venue_count,
                 SUM(bid_notional_l1) AS bid_notional_l1,SUM(ask_notional_l1) AS ask_notional_l1,
                 SUM(bid_notional_l5) AS bid_notional_l5,SUM(ask_notional_l5) AS ask_notional_l5,
                 SUM(bid_notional_l10) AS bid_notional_l10,SUM(ask_notional_l10) AS ask_notional_l10,
@@ -1043,28 +1117,32 @@ async def _write_combined_books(conn: asyncpg.Connection, rows: list[BookStats])
               ORDER BY spread_bps NULLS LAST, ts DESC
               LIMIT 1
             ), agg AS (
-              SELECT totals.ts,totals.symbol,totals.exchange,totals.venue_count,
+              SELECT totals.symbol,totals.exchange,totals.venue_count,
                 best_venue.bid_px,best_venue.ask_px,best_venue.mid_px,best_venue.spread_bps,
                 totals.bid_notional_l1,totals.ask_notional_l1,totals.bid_notional_l5,totals.ask_notional_l5,
                 totals.bid_notional_l10,totals.ask_notional_l10,totals.imbalance_l1,totals.imbalance_l5,totals.imbalance_l10,
-                totals.wall_up_pct,totals.wall_down_pct
+                totals.wall_up_pct,totals.wall_down_pct,totals.oldest_source_ts
               FROM totals LEFT JOIN best_venue ON true
+            ), previa AS (
+              SELECT * FROM orderbook_snapshot
+              WHERE symbol=$1 AND exchange='combined'
+              ORDER BY ts DESC LIMIT 1
             )
             INSERT INTO orderbook_snapshot(
               ts,symbol,exchange,venue_count,bid_px,ask_px,mid_px,spread_bps,bid_notional_l1,ask_notional_l1,
               bid_notional_l5,ask_notional_l5,bid_notional_l10,ask_notional_l10,imbalance_l1,
-              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct
-            ) SELECT * FROM agg
-            ON CONFLICT(symbol,exchange,ts) DO UPDATE SET
-              venue_count=EXCLUDED.venue_count,
-              bid_px=EXCLUDED.bid_px,ask_px=EXCLUDED.ask_px,mid_px=EXCLUDED.mid_px,
-              spread_bps=EXCLUDED.spread_bps,
-              bid_notional_l1=EXCLUDED.bid_notional_l1,ask_notional_l1=EXCLUDED.ask_notional_l1,
-              bid_notional_l5=EXCLUDED.bid_notional_l5,ask_notional_l5=EXCLUDED.ask_notional_l5,
-              bid_notional_l10=EXCLUDED.bid_notional_l10,ask_notional_l10=EXCLUDED.ask_notional_l10,
-              imbalance_l1=EXCLUDED.imbalance_l1,imbalance_l5=EXCLUDED.imbalance_l5,
-              imbalance_l10=EXCLUDED.imbalance_l10,
-              wall_up_pct=EXCLUDED.wall_up_pct,wall_down_pct=EXCLUDED.wall_down_pct
+              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct,oldest_source_ts
+            )
+            SELECT cutoff.as_of,nueva.* FROM cutoff CROSS JOIN (
+              SELECT * FROM agg
+              EXCEPT
+              SELECT symbol,exchange,venue_count,bid_px,ask_px,mid_px,spread_bps,bid_notional_l1,ask_notional_l1,
+              bid_notional_l5,ask_notional_l5,bid_notional_l10,ask_notional_l10,imbalance_l1,
+              imbalance_l5,imbalance_l10,wall_up_pct,wall_down_pct,COALESCE(oldest_source_ts,ts)
+              FROM previa
+            ) nueva
+            WHERE NOT EXISTS (SELECT 1 FROM previa WHERE previa.ts >= cutoff.as_of)
+            ON CONFLICT(symbol,exchange,ts) DO NOTHING
             """,
             symbol,
         )

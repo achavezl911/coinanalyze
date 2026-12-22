@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_signals` · `app/rutas/scalp.py:294` (cuerpo hasta la 333) · decorador en la linea 293.
+Handler `scalp_signals` · `app/rutas/scalp.py:320` (cuerpo hasta la 359) · decorador en la linea 319.
 
 ## Parametros de entrada
 
@@ -20,15 +20,15 @@ Handler `scalp_signals` · `app/rutas/scalp.py:294` (cuerpo hasta la 333) · dec
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:331 |
-| `count` | literal en app/rutas/scalp.py:326 |
-| `limit` | literal en app/rutas/scalp.py:325 |
-| `rows` | literal en app/rutas/scalp.py:332 |
-| `servida_desde` | literal en app/rutas/scalp.py:328 |
-| `servida_hasta` | literal en app/rutas/scalp.py:329 |
-| `symbol` | literal en app/rutas/scalp.py:324 |
-| `truncated` | literal en app/rutas/scalp.py:327 |
-| `ventana_maxima_h` | literal en app/rutas/scalp.py:330 |
+| `as_of` | literal en app/rutas/scalp.py:357 |
+| `count` | literal en app/rutas/scalp.py:352 |
+| `limit` | literal en app/rutas/scalp.py:351 |
+| `rows` | literal en app/rutas/scalp.py:358 |
+| `servida_desde` | literal en app/rutas/scalp.py:354 |
+| `servida_hasta` | literal en app/rutas/scalp.py:355 |
+| `symbol` | literal en app/rutas/scalp.py:350 |
+| `truncated` | literal en app/rutas/scalp.py:353 |
+| `ventana_maxima_h` | literal en app/rutas/scalp.py:356 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -39,7 +39,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1545`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
 
 ## Funciones que la componen
 
@@ -115,7 +115,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.scalp.scalp_signals` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |

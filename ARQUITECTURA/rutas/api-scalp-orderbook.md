@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_orderbook` · `app/rutas/scalp.py:156` (cuerpo hasta la 168) · decorador en la linea 155.
+Handler `scalp_orderbook` · `app/rutas/scalp.py:182` (cuerpo hasta la 194) · decorador en la linea 181.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `scalp_orderbook` · `app/rutas/scalp.py:156` (cuerpo hasta la 168) · d
 
 | campo | de donde sale |
 |---|---|
-| `freshness` | literal en app/rutas/scalp.py:167 |
-| `freshness.age_seconds` | literal en app/ai_context.py:671 |
-| `freshness.as_of` | literal en app/ai_context.py:670 |
-| `freshness.max_age_seconds` | literal en app/ai_context.py:672 |
-| `freshness.status` | literal en app/ai_context.py:669 |
-| `rows` | literal en app/rutas/scalp.py:166 |
-| `symbol` | literal en app/rutas/scalp.py:165 |
+| `freshness` | literal en app/rutas/scalp.py:193 |
+| `freshness.age_seconds` | literal en app/ai_context.py:700 |
+| `freshness.as_of` | literal en app/ai_context.py:699 |
+| `freshness.max_age_seconds` | literal en app/ai_context.py:701 |
+| `freshness.status` | literal en app/ai_context.py:698 |
+| `rows` | literal en app/rutas/scalp.py:192 |
+| `symbol` | literal en app/rutas/scalp.py:191 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,8 +36,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 
 ## Funciones que la componen
 
@@ -46,7 +46,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.orderbook_freshness` — `app/ai_context.py:664`
+- `app.ai_context.orderbook_freshness` — `app/ai_context.py:693`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
@@ -116,7 +116,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.ai_context.orderbook_freshness` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-ai_context.md) |
 | `app.rutas.scalp.scalp_orderbook` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |

@@ -1085,6 +1085,7 @@ def _snapshot(
     insufficient_depth: bool = False,
 ) -> dict:
     return {
+        "exchange": "binance",
         "status": status,
         "cost_curve": {
             "1000": {
@@ -1128,9 +1129,9 @@ def test_execution_math_uses_venue_fill_not_gross_minus_cost() -> None:
     assert measure["symmetric_market_net_bps"] != pytest.approx(
         old_wrong_formula
     )
-    assert measure["entry_implementation_shortfall_bps"] == pytest.approx(
-        (100.05 / 99.0 - 1.0) * 10_000.0
-    )
+    # L56 (Z3-18): la referencia es el punto medio del mismo libro, no los 99.0 de la senal, que son el ultimo
+    # cruce de cualquiera de los dos mercados. Antes salian 106 pb: 5 de coste y 101 de diferencia de precio.
+    assert measure["entry_implementation_shortfall_bps"] == pytest.approx(5.0)
 
 
 def test_frozen_fee_is_applied_only_when_present() -> None:

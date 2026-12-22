@@ -63,7 +63,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.wyckoff._atr_abs` — `app/wyckoff.py:183`
 - `app.wyckoff._bar_date` — `app/wyckoff.py:42`
 - `app.wyckoff._bias_read` — `app/wyckoff.py:266`
@@ -149,7 +149,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |

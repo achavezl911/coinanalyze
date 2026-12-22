@@ -32,7 +32,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
-| [`liquidations_realtime`](#liquidations-realtime) | 2 | 15 | 0 |
+| [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 11 | 0 |
@@ -182,15 +182,15 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:945` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:734` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1491` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1011` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:784` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1569` |
 
 ## Detalle · quien escribe cada una
 
 ### bot_estado
 
-`sql/schema.sql:3829`, 3 columnas.
+`sql/schema.sql:3910`, 3 columnas.
 
 La escriben:
 
@@ -238,7 +238,7 @@ La escriben:
 
 ### daily_verdict_outcome
 
-`sql/schema.sql:2502`, 10 columnas.
+`sql/schema.sql:2557`, 10 columnas.
 
 La escriben:
 
@@ -266,7 +266,7 @@ La escriben:
 
 ### data_gap
 
-`sql/schema.sql:1610`, 22 columnas.
+`sql/schema.sql:1618`, 22 columnas.
 
 La escriben:
 
@@ -316,11 +316,11 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3437`, 10 columnas.
+`sql/schema.sql:3505`, 10 columnas.
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:317`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
@@ -328,7 +328,7 @@ La escriben:
 
 ### entrada_latido
 
-`sql/schema.sql:2910`, 8 columnas.
+`sql/schema.sql:2965`, 8 columnas.
 
 La escriben:
 
@@ -341,7 +341,7 @@ La escriben:
 
 ### entrada_registro
 
-`sql/schema.sql:2873`, 26 columnas.
+`sql/schema.sql:2928`, 26 columnas.
 
 La escriben:
 
@@ -354,7 +354,7 @@ La escriben:
 
 ### entrada_reglamento
 
-`sql/schema.sql:2863`, 6 columnas.
+`sql/schema.sql:2918`, 6 columnas.
 
 La escriben:
 
@@ -367,7 +367,7 @@ La escriben:
 
 ### entrada_resultado
 
-`sql/schema.sql:3042`, 12 columnas.
+`sql/schema.sql:3107`, 12 columnas.
 
 La escriben:
 
@@ -420,8 +420,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1723`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:921`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1801`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:986`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -439,7 +439,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:892`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:956`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -487,10 +487,11 @@ La escriben:
 - `app.datos.liquidations_realtime.inserta` — **INSERT** en `app/datos/liquidations_realtime.py:17`
 - `app.datos.liquidations_realtime.restaura` — **INSERT** en `app/datos/liquidations_realtime.py:26`
 
-**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `liquidations_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
@@ -716,7 +717,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:996`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1062`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 1 rutas lo notan:**
 
@@ -728,8 +729,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1020`
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:964`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1030`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1094`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -751,7 +752,7 @@ La escriben:
 
 ### orderflow_paso
 
-`sql/schema.sql:3124`, 2 columnas.
+`sql/schema.sql:3189`, 2 columnas.
 
 **PENDIENTE · ninguna funcion de `app/` la escribe con SQL literal.** O la llena
 algo fuera del paquete analizado, o el SQL se arma en ejecucion.
@@ -810,7 +811,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1545`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1623`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -826,7 +827,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:452`
+- `app.signal_execution.persist_signal_execution_snapshots` — **INSERT** en `app/signal_execution.py:479`
 
 **Si cambia el contenido o el esquema de `signal_execution_snapshot`, estas 1 rutas lo notan:**
 
@@ -856,10 +857,10 @@ La escriben:
 
 La escriben:
 
-- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:169`
-- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:199`
-- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:226`
-- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:252`
+- `app.signal_outcomes.schedule_signal_outcomes` — **INSERT** en `app/signal_outcomes.py:184`
+- `app.signal_outcomes._finalize_not_evaluable` — **UPDATE** en `app/signal_outcomes.py:214`
+- `app.signal_outcomes._defer_missing_path` — **UPDATE** en `app/signal_outcomes.py:241`
+- `app.signal_outcomes._finalize_evaluated` — **UPDATE** en `app/signal_outcomes.py:267`
 
 **Si cambia el contenido o el esquema de `signal_outcome`, estas 3 rutas lo notan:**
 
@@ -869,7 +870,7 @@ La escriben:
 
 ### signal_outcome_final_visibility
 
-`sql/schema.sql:2684`, 8 columnas.
+`sql/schema.sql:2739`, 8 columnas.
 
 La escriben:
 
@@ -897,9 +898,9 @@ La escriben:
 
 La escriben:
 
-- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:17`
-- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:37`
-- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:66`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:19`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:45`
+- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:74`
 
 **Si cambia el contenido o el esquema de `spot_trades_agg`, estas 12 rutas lo notan:**
 
@@ -922,8 +923,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:380`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:397`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -948,13 +949,13 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1059`, `app/bot/servicio.py:1067`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1236`, `app/bot/servicio.py:1294`, `app/bot/servicio.py:1347`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1114`, `app/bot/servicio.py:1122`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1291`, `app/bot/servicio.py:1349`, `app/bot/servicio.py:1402`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:686`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1140`
-- `bot_sombra` — la escriben 3: `app/bot/sombra.py:316`, `app/bot/sombra.py:322`, `app/bot/sombra.py:322`
-- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:271`, `app/bot/sombra.py:325`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:741`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1195`
+- `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
+- `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:622`, `app/daily_agg.py:920`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:74`, `app/coinalyze.py:93`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1043`, `app/libro.py:806`
@@ -982,6 +983,6 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 1: `app/db.py:340`
 - `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:290`
-- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:596`
+- `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:601`
 - `symbols` — la escriben 1: `app/db.py:309`
 

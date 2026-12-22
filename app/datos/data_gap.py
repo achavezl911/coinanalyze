@@ -189,13 +189,13 @@ ON CONFLICT DO NOTHING
 HUECO_DERIVADOS_SQL = """
 WITH ext AS (
   UPDATE data_gap SET end_ts=greatest(end_ts, $5)
-   WHERE feed='derivados' AND exchange=$1 AND market='perp' AND symbol=$2 AND granularity='5s'
+   WHERE feed='derivados' AND exchange=$1 AND market=$7 AND symbol=$2 AND granularity=$8
      AND evidence_type=$3 AND detection_source='app.derivados' AND start_ts=$4
   RETURNING id
 )
 INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
                      detection_reason,detection_source,status,resolved_at,resolution_reason,recovery_metadata)
-SELECT 'derivados','event_stream',$1,'perp',$2,'5s',$4,$5,$3,$6,'app.derivados','unrecoverable',now(),
+SELECT 'derivados','event_stream',$1,$7,$2,$8,$4,$5,$3,$6,'app.derivados','unrecoverable',now(),
        'decision T30a: un derivado en vivo que no se leyo no se rellena (el REST solo da el valor de ahora)',
        '{"method": "derivados_sin_muestra", "tabla": "derivados_vivo"}'::jsonb
  WHERE NOT EXISTS (SELECT 1 FROM ext) AND $4 < $5
@@ -358,9 +358,12 @@ async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado
 
 
 async def declara_hueco_derivados(conn: asyncpg.Connection, venue: str, activo: str, evidencia: str, desde: datetime,
-                                  hasta: datetime, motivo: str) -> str:
-    """derivados: alarga la fila abierta que empieza en `desde` o abre otra."""
-    return await conn.execute(HUECO_DERIVADOS_SQL, venue, activo, evidencia, desde, hasta, motivo)
+                                  hasta: datetime, motivo: str, mercado: str = "perp",
+                                  granularidad: str = "5s") -> str:
+    """derivados: alarga la fila abierta que empieza en `desde` o abre otra. L68: los trimestrales, con su mercado y su
+    cadencia ('trimestral', '1min')."""
+    return await conn.execute(HUECO_DERIVADOS_SQL, venue, activo, evidencia, desde, hasta, motivo, mercado,
+                              granularidad)
 
 async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str, desde: datetime, hasta: datetime,
                                         simbolos: list[str]) -> Any:

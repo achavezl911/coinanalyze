@@ -19,21 +19,21 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:273` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `active_zone` | literal en app/interpretation.py:1001 |
-| `available` | literal en app/interpretation.py:998 |
-| `current_price` | literal en app/interpretation.py:999 |
-| `decision` | literal en app/interpretation.py:1000 |
+| `active_zone` | literal en app/interpretation.py:1045 |
+| `available` | literal en app/interpretation.py:1042 |
+| `current_price` | literal en app/interpretation.py:1043 |
+| `decision` | literal en app/interpretation.py:1044 |
 | `intraday_source_interval` | literal en app/scalp_logic.py:1427 |
-| `live_pressure` | literal en app/interpretation.py:1004 |
-| `long_case` | literal en app/interpretation.py:1021 |
-| `method` | literal en app/interpretation.py:1035 |
-| `nearest_resistance` | literal en app/interpretation.py:1003 |
-| `nearest_support` | literal en app/interpretation.py:1002 |
-| `reason` | literal en app/interpretation.py:886 |
-| `short_case` | literal en app/interpretation.py:1028 |
+| `live_pressure` | literal en app/interpretation.py:1048 |
+| `long_case` | literal en app/interpretation.py:1065 |
+| `method` | literal en app/interpretation.py:1079 |
+| `nearest_resistance` | literal en app/interpretation.py:1047 |
+| `nearest_support` | literal en app/interpretation.py:1046 |
+| `reason` | literal en app/interpretation.py:930 |
+| `short_case` | literal en app/interpretation.py:1072 |
 | `symbol` | literal en app/scalp_logic.py:1426 |
-| `warning` | literal en app/interpretation.py:1057 |
-| `warnings` | literal en app/interpretation.py:1048 |
+| `warning` | literal en app/interpretation.py:1101 |
+| `warnings` | literal en app/interpretation.py:1092 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -47,20 +47,20 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -79,10 +79,10 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1233`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
@@ -145,8 +145,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.interpretation._barrier_candidates` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-interpretation.md) |

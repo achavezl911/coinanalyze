@@ -31,14 +31,19 @@ from app.signal_execution import (
     EXECUTION_EXCHANGES,
     EXECUTION_SIZES_USD,
     EXECUTION_SNAPSHOT_VERSION,
+    NO_SAME_MARKET_CLOSE,
+    ROUND_TRIP_MARKET_MODEL,
     SAMPLING_MODES,
     UTC_NONOVERLAP,
+    cross_market_difference_bps,
 )
 from app.signal_outcomes import (
     OUTCOME_HORIZONS_MINUTES,
+    OUTCOME_PRICE_EXCHANGE,
     OUTCOME_SETTLEMENT_LAG,
     OUTCOME_VERSION,
     outcome_window,
+    outside_cutoff_excess,
 )
 from app.signal_replay import REPLAY_CONTEXT_VERSION, SCALP_SIGNAL_LOGIC_VERSION
 
@@ -830,9 +835,14 @@ FOLD_STATES = (
     "test_collecting",
     "test_settling",
     "ready_by_clock",
+    "ready_with_outside_cutoff_excess",
     "outcome_recovery_pending",
     "integrity_blocked",
 )
+# Z3-01: los dos estados que emiten veredicto. El segundo es el de un periodo con mas FUERA del corte que
+# MAX_OUTSIDE_CUTOFF_PCT: sus etiquetas llevan el sufijo y no cuentan como puerta pasada ni fallada.
+READY_FOLD_STATES = ("ready_by_clock", "ready_with_outside_cutoff_excess")
+OUTSIDE_EXCESS_LABEL_SUFFIX = "_with_outside_cutoff_excess"
 
 GENERALIZATION_LABELS = (
     "positive_generalization_observed",
@@ -851,6 +861,7 @@ EXECUTION_GENERALIZATION_LABELS = (
     "non_positive_after_market_cost_both",
     "not_ready",
     "insufficient_execution_sample",
+    "no_same_market_close",
     "integrity_blocked",
 )
 
@@ -1213,7 +1224,10 @@ def _integrity_counters(
     *,
     period_end: datetime,
     expected_outcome_version: int,
+    cut_closed: bool = False,
 ) -> dict[str, Any]:
+    """Z3-01: ``cut_closed`` = el corte del periodo ya paso y no se mueve. Lo vencido cuyo resultado no se conocia
+    entonces no se puede recuperar: queda FUERA, contado aparte, y deja de figurar como pendiente."""
     periodic_ids = {row["observation_id"] for row in grid}
     expected = len(grid)
     requested = sum(1 for row in grid if row["status"] is not None)
@@ -1241,23 +1255,16 @@ def _integrity_counters(
         and not row["usable"]
     )
     knowledge_eligible = sum(1 for row in grid if row["usable"])
-    evaluated = sum(
-        1 for row in grid if row["usable"] and row["status"] == "evaluated"
-    )
-    pending = sum(
-        1 for row in grid if row["usable"] and row["status"] == "pending"
-    )
-    not_evaluable = sum(
-        1 for row in grid if row["usable"] and row["status"] == "not_evaluable"
-    )
+    evaluated = sum(1 for row in grid if row["usable"] and row["status"] == "evaluated")
+    pending = sum(1 for row in grid if row["usable"] and row["status"] == "pending")
+    outside = pending if cut_closed else 0
+    not_evaluable = sum(1 for row in grid if row["usable"] and row["status"] == "not_evaluable")
 
     directional_metric_anomalies = 0
     for row in grid:
         if not (row["usable"] and row["status"] == "evaluated"):
             continue
-        directional = bool(
-            row["actionable"] and row["direction"] in ("long", "short")
-        )
+        directional = bool(row["actionable"] and row["direction"] in ("long", "short"))
         metrics_present = (
             row["directional_return_pct"] is not None
             and row["mfe_pct"] is not None
@@ -1275,7 +1282,8 @@ def _integrity_counters(
         "not_yet_knowledge_eligible_outcome_rows": not_yet_eligible,
         "knowledge_eligible_outcome_rows": knowledge_eligible,
         "evaluated_outcome_rows": evaluated,
-        "pending_outcome_rows": pending,
+        "pending_outcome_rows": pending - outside,
+        "outside_cutoff_outcome_rows": outside,
         "not_evaluable_outcome_rows": not_evaluable,
         "directional_metric_anomalies": directional_metric_anomalies,
     }
@@ -1685,20 +1693,20 @@ def _fold_state_summary(
             final_state = "integrity_blocked"
         elif outcome_recovery_pending:
             final_state = "outcome_recovery_pending"
+        elif outside_cutoff_excess(discovery_integrity) or outside_cutoff_excess(test_integrity):
+            final_state = "ready_with_outside_cutoff_excess"
 
     # EL RELOJ NO ES EL DATO. Un fold puede estar maduro y no tener ni una
     # observacion en la ventana de prueba -pasa hoy contra produccion: el
     # manifiesto congela evidence_version=1 y esa ventana es 100% v6-. Declararlo
     # "listo para evaluar" hace que el resumen publique un 0 de puertas que se lee
     # como "evaluado, sin ventaja" cuando lo que hubo fue nada que evaluar.
-    test_periodic_observations = int(
-        test_integrity.get("periodic_observations") or 0
-    )
+    test_periodic_observations = int(test_integrity.get("periodic_observations") or 0)
     not_evaluable_reason: str | None = None
-    if final_state == "ready_by_clock" and test_periodic_observations == 0:
-        not_evaluable_reason = "test_window_has_no_periodic_observations"
-    elif final_state != "ready_by_clock":
+    if final_state not in READY_FOLD_STATES:
         not_evaluable_reason = final_state
+    elif test_periodic_observations == 0:
+        not_evaluable_reason = "test_window_has_no_periodic_observations"
 
     return {
         "fold_index": fold["fold_index"],
@@ -1709,9 +1717,7 @@ def _fold_state_summary(
         "test_maturity_at": fold["test_maturity_at"],
         "clock_state": clock_state,
         "state": final_state,
-        "evaluation_ready": (
-            final_state == "ready_by_clock" and not_evaluable_reason is None
-        ),
+        "evaluation_ready": not_evaluable_reason is None,
         "not_evaluable_reason": not_evaluable_reason,
         "integrity_blocked": integrity_blocked,
         "outcome_recovery_pending": outcome_recovery_pending,
@@ -1885,6 +1891,14 @@ def _group_stats(
     }
 
 
+def _verdict_at_cut(label: str, gate: bool | None, fold_state: str) -> tuple[str, bool | None]:
+    """Z3-01: el veredicto se emite, pero si el periodo pasa del limite de FUERA lo dice la propia etiqueta y su
+    puerta no se da por pasada ni por fallada: no se cuenta con los periodos limpios."""
+    if gate is None or fold_state == "ready_by_clock":
+        return label, gate
+    return label + OUTSIDE_EXCESS_LABEL_SUFFIX, None
+
+
 def _classify_generalization(
     *,
     discovery: dict[str, Any],
@@ -1895,7 +1909,7 @@ def _classify_generalization(
     del min_group_n
     if fold_state == "integrity_blocked":
         return "integrity_blocked", None
-    if fold_state != "ready_by_clock":
+    if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
         return "insufficient_sample", None
@@ -2150,6 +2164,7 @@ def _build_gross_views(
                 min_group_n=min_group_n,
                 fold_state=fold_state,
             )
+            label, positive_gate = _verdict_at_cut(label, positive_gate, fold_state)
 
             discovery_expectancy = discovery_stats["expectancy_gross_pct"]
             test_expectancy = test_stats["expectancy_gross_pct"]
@@ -2298,15 +2313,11 @@ def _execution_measure(
 
     entry_fill = leg.get("avg_price")
     entry_cost = leg.get("market_cost_bps_vs_mid")
-    reference_price = row.get("reference_price")
     end_price = row.get("end_price")
 
     try:
         entry_fill = None if entry_fill is None else float(entry_fill)
         entry_cost = None if entry_cost is None else float(entry_cost)
-        reference_price = (
-            None if reference_price is None else float(reference_price)
-        )
         end_price = None if end_price is None else float(end_price)
     except (TypeError, ValueError, OverflowError):
         return result
@@ -2323,16 +2334,11 @@ def _execution_measure(
 
     result["entry_market_cost_bps"] = entry_cost
     result["cost_evaluable"] = True
-
-    if reference_price is not None and reference_price > 0:
-        if row["direction"] == "long":
-            result["entry_implementation_shortfall_bps"] = (
-                entry_fill / reference_price - 1.0
-            ) * 10_000.0
-        else:
-            result["entry_implementation_shortfall_bps"] = (
-                reference_price - entry_fill
-            ) / reference_price * 10_000.0
+    # Z3-18: la referencia es el punto medio congelado del mismo libro. reference_price no vale: es el ultimo
+    # cruce de cualquiera de los dos mercados (futures_realtime_combined) y la fila no dice de cual.
+    result["entry_implementation_shortfall_bps"] = entry_cost
+    if snapshot.get("exchange") != OUTCOME_PRICE_EXCHANGE:
+        return result  # Sin cierre del mismo mercado no hay neto: end_price es de otro.
 
     if row["direction"] == "long":
         result["entry_only_market_net_bps"] = (
@@ -2373,6 +2379,7 @@ def _execution_bucket_summary(
             "gross_expectancy_bps": None,
             "entry_market_cost_mean_bps": None,
             "entry_implementation_shortfall_mean_bps": None,
+            "cross_market_difference_mean_bps": None,
             "entry_only_market_net_expectancy_bps": None,
             "symmetric_market_net_expectancy_bps": None,
             "symmetric_market_net_std_error_bps": None,
@@ -2419,6 +2426,11 @@ def _execution_bucket_summary(
             if bucket["entry_implementation_shortfall_bps"]
             else None
         ),
+        "cross_market_difference_mean_bps": (
+            statistics.fmean(bucket["cross_market_difference_bps"])
+            if bucket["cross_market_difference_bps"]
+            else None
+        ),
         "entry_only_market_net_expectancy_bps": (
             statistics.fmean(bucket["entry_only_market_net_bps"])
             if bucket["entry_only_market_net_bps"]
@@ -2457,7 +2469,7 @@ def _classify_execution_generalization(
 ) -> tuple[str, bool | None]:
     if fold_state == "integrity_blocked":
         return "integrity_blocked", None
-    if fold_state != "ready_by_clock":
+    if fold_state not in READY_FOLD_STATES:
         return "not_ready", None
     if not discovery["meets_min_group_n"] or not test["meets_min_group_n"]:
         return "insufficient_execution_sample", None
@@ -2497,13 +2509,9 @@ def _build_execution_views(
             snapshot_by_exchange = snapshots.get(row["observation_id"], {})
             for exchange in options.exchanges:
                 snapshot = snapshot_by_exchange.get(exchange)
+                difference = cross_market_difference_bps(snapshot_by_exchange, exchange)
                 for size_usd in options.sizes_usd:
-                    key = (
-                        row["symbol"],
-                        exchange,
-                        size_usd,
-                        row["horizon_minutes"],
-                    )
+                    key = (row["symbol"], exchange, size_usd, row["horizon_minutes"])
                     bucket = groups.setdefault(
                         key,
                         {
@@ -2514,6 +2522,7 @@ def _build_execution_views(
                             "gross_bps": [],
                             "entry_market_cost_bps": [],
                             "entry_implementation_shortfall_bps": [],
+                            "cross_market_difference_bps": [],
                             "entry_only_market_net_bps": [],
                             "symmetric_market_net_bps": [],
                             "modeled_net_after_fees_bps": [],
@@ -2543,7 +2552,8 @@ def _build_execution_views(
                         bucket["insufficient_depth_n"] += 1
                     if not measure["cost_evaluable"]:
                         continue
-
+                    if difference is not None:
+                        bucket["cross_market_difference_bps"].append(difference)
                     for field in (
                         "entry_market_cost_bps",
                         "entry_implementation_shortfall_bps",
@@ -2568,23 +2578,16 @@ def _build_execution_views(
     result: list[dict[str, Any]] = []
     for key in keys:
         symbol, exchange, size_usd, horizon = key
-        discovery_stats = _execution_bucket_summary(
-            discovery_groups.get(key),
-            min_group_n=options.min_group_n,
-        )
-        test_stats = _execution_bucket_summary(
-            test_groups.get(key),
-            min_group_n=options.min_group_n,
-        )
+        discovery_stats = _execution_bucket_summary(discovery_groups.get(key), min_group_n=options.min_group_n)
+        test_stats = _execution_bucket_summary(test_groups.get(key), min_group_n=options.min_group_n)
         label, positive_gate = _classify_execution_generalization(
             discovery=discovery_stats,
             test=test_stats,
             fold_state=fold_state,
         )
+        label, positive_gate = _verdict_at_cut(label, positive_gate, fold_state)
 
-        discovery_net = discovery_stats[
-            "symmetric_market_net_expectancy_bps"
-        ]
+        discovery_net = discovery_stats["symmetric_market_net_expectancy_bps"]
         test_net = test_stats["symmetric_market_net_expectancy_bps"]
         net_diff = None
         retention_ratio = None
@@ -2592,6 +2595,11 @@ def _build_execution_views(
             discovery_net,
             discovery_stats["symmetric_market_net_std_error_bps"],
         )
+        if exchange != OUTCOME_PRICE_EXCHANGE:
+            # Z3-18: su neto no existe. No es que falte muestra: sin su cierre no puede haberla.
+            base_inconclusive_reason = NO_SAME_MARKET_CLOSE
+            if label == "insufficient_execution_sample":
+                label = "no_same_market_close"
         if discovery_net is not None and test_net is not None:
             net_diff = test_net - discovery_net
             if base_inconclusive_reason is None and discovery_net != 0:
@@ -2648,6 +2656,8 @@ async def _evaluate_fold(
         discovery_grid,
         period_end=discovery_end,
         expected_outcome_version=options.outcome_version,
+        # El corte de la prueba es el reloj del informe: se mueve, y lo vencido alli aun puede entrar.
+        cut_closed=generated_at >= discovery_end,
     )
     test_integrity = _integrity_counters(
         test_grid,
@@ -2680,18 +2690,8 @@ async def _evaluate_fold(
         execution_integrity=execution_integrity,
     )
 
-    all_discovery_ids = list(
-        {
-            int(row["observation_id"])
-            for row in _actionable_evaluated(discovery_grid)
-        }
-    )
-    all_test_ids = list(
-        {
-            int(row["observation_id"])
-            for row in _actionable_evaluated(test_grid)
-        }
-    )
+    all_discovery_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(discovery_grid)})
+    all_test_ids = list({int(row["observation_id"]) for row in _actionable_evaluated(test_grid)})
     discovery_snapshots = await _fetch_execution_snapshots(
         conn,
         all_discovery_ids,
@@ -3374,7 +3374,7 @@ async def evaluate_walk_forward(
         "execution_contract": {
             "source": "signal_execution_snapshot (PR10 immutable)",
             "reads_current_orderbook_depth": False,
-            "round_trip_market_model": "symmetric_entry_book_v1",
+            "round_trip_market_model": ROUND_TRIP_MARKET_MODEL,
             "funding_modeled": False,
             "min_execution_coverage_pct": None,
         },

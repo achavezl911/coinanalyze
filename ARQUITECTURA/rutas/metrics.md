@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `prometheus_metrics` · `app/rutas/operacion.py:185` (cuerpo hasta la 263) · decorador en la linea 184.
+Handler `prometheus_metrics` · `app/rutas/operacion.py:199` (cuerpo hasta la 277) · decorador en la linea 198.
 
 ## Parametros de entrada
 
@@ -28,7 +28,7 @@ Tipo declarado en la firma: `Response`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -36,14 +36,14 @@ LEE:
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
-  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1545`
+  - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1623`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -57,7 +57,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.operacion._parse_heartbeat_detail` — `app/rutas/operacion.py:167`
+- `app.rutas.operacion._parse_heartbeat_detail` — `app/rutas/operacion.py:181`
 
 <details><summary>Llamadas que salen del arbol o no se resuelven (11)</summary>
 
@@ -81,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Metrics disabled | `app/rutas/operacion.py:187` | el propio handler |
+| 404 | Metrics disabled | `app/rutas/operacion.py:201` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

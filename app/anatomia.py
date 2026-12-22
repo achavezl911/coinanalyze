@@ -2,20 +2,24 @@
 (app/bot/sombra.py) usan para decidir y etiquetar UNA candidata, escrito UNA vez. Biblioteca estandar y sin imports de
 app/: anatomia_extrae corre en el nodo y anatomia_comun lo reexporta tal cual.
 
+  minuto          el minuto de un instante: su SUELO; MINUTO_SQL es la misma regla en SQL
   cinta_fila      una fila de orderflow_cinta -> el minuto de la base (flujos por venue y tamano, precio de VENUE_REF)
   es_decision     la rejilla: decision al cierre del minuto t con (t+1) multiplo de REJILLA
   suma_ventana    la suma de los ultimos w minutos (incluido t), None con menos de cob*w validos (= rsum del estudio)
   cumple          la cola: bajo x <= u (x < u si estricto), alto x >= u (x > u)
+  niveles         objetivo y stop EXACTOS, en Decimal: con ellos se juzga, sin redondear a la unidad del mercado
   recorre         el camino desde la entrada o[t+1]: primer toque, el stop gana si un minuto toca ambos
   etiqueta_entera la etiqueta del estudio vectorizado: exige los HORIZONTE minutos del camino, aunque toque antes
   sin_solape      una abierta a la vez
 
 El estudio conserva sus gemelos numpy (rsum, etiquetas, la capa B) porque calcula cien variables a la vez; los fija a
-estas funciones tests/test_anatomia.py, y a la sombra, K119.
+estas funciones tests/test_anatomia.py, y a la sombra, K119. El gemelo `etiquetas` compara con flotantes: con los mismos
+niveles exactos, solo puede separarse en un toque exacto que el flotante deja a un lado; aqui ese toque cuenta (Z3-17).
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 # ---------------------------------------------------------------- universo
 VENUES_PERP = ("binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt", "deribit_perp")
@@ -27,6 +31,18 @@ PERP, SPOT = frozenset(VENUES_PERP), frozenset(VENUES_SPOT)
 
 def _ts(s: str) -> int:
     return int(datetime.fromisoformat(s).replace(tzinfo=UTC).timestamp())
+
+
+# EL MINUTO DE UN INSTANTE es su suelo, en SQL y en Python (Z1-15). `extract(epoch FROM ts)::bigint / 60` REDONDEA el
+# segundo antes de dividir: lo ocurrido en el ultimo medio segundo de un minuto caia en el siguiente. Las consultas de
+# app/bot/sombra.py y app/bot/seguimiento.py la llevan escrita literal; una prueba exige que sea esta.
+MINUTO_SQL = "floor(extract(epoch FROM ts) / 60)::bigint"  # de la columna `ts`: minutos desde 1970, como minuto()
+_EPOCA, _UN_MINUTO = datetime(1970, 1, 1, tzinfo=UTC), timedelta(minutes=1)
+
+
+def minuto(ts) -> int:
+    """Minutos desde 1970 del minuto que contiene `ts`: un datetime con zona o el texto UTC de psql."""
+    return (ts - _EPOCA) // _UN_MINUTO if isinstance(ts, datetime) else _ts(ts[:19]) // 60
 
 
 CAPA_B_DESDE = _ts("2026-10-18")
@@ -143,15 +159,21 @@ def cumple(x, cola: str, u, estricto: bool = False) -> bool:
 
 
 # ---------------------------------------------------------------- el camino
-def niveles(e: float, lado: int, esquema: str):
+def _d(x) -> Decimal:
+    """El decimal que se escribio: str() de un flotante da el mas corto que lo identifica (1003.94, no 1003.9400000000001)."""
+    return x if isinstance(x, Decimal) else Decimal(str(float(x)))
+
+
+def niveles(e, lado: int, esquema: str):
+    """(objetivo, stop) exactos, en Decimal. No se redondean a la unidad del mercado: acercar el stop a la entrada
+    cambiaba la etiqueta de una de cada diez operaciones de SOL. La orden que se escribe la redondea sombra.orden_calc."""
     tp, sl = ESQUEMAS[esquema]
-    obj = e * (1 + tp) if lado > 0 else e * (1 - tp)
-    stop = e * (1 - sl) if lado > 0 else e * (1 + sl)
-    return obj, stop
+    return _d(e) * (1 + lado * _d(tp)), _d(e) * (1 - lado * _d(sl))
 
 
-def toque(h: float, lo: float, obj: float, stop: float, lado: int):
-    """(exito, neto) si el minuto toca; el stop gana si toca ambos. None si no toca."""
+def toque(h, lo, obj, stop, lado: int):
+    """0 si el minuto toca el stop (gana si toca ambos), 1 si toca el objetivo, None si no toca. Un toque exacto cuenta."""
+    h, lo, obj, stop = _d(h), _d(lo), _d(obj), _d(stop)
     toca_stop = lo <= stop if lado > 0 else h >= stop
     toca_obj = h >= obj if lado > 0 else lo <= obj
     if toca_stop:

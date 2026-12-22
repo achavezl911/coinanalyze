@@ -23,14 +23,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`retencion_senales`](#retencion-senales) | 846 | 0 | **0** | 50 ↑ | **0** |
 | [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 745 | 0 | **0** | 50 ↑ | **0** |
 | [`ventana_barrido_5m`](#ventana-barrido-5m) | 804 | 0 | **0** | 50 ↑ | **0** |
-| [`_coverage_complete`](#-coverage-complete) | 92 | 0 | **0** | 22 ↑ | **0** |
-| [`_expected_session_samples`](#-expected-session-samples) | 83 | 0 | **0** | 22 ↑ | **0** |
+| [`_coverage_complete`](#-coverage-complete) | 92 | 1 | **0** | 22 ↑ | **1** |
+| [`_expected_session_samples`](#-expected-session-samples) | 83 | 1 | **0** | 22 ↑ | **1** |
 
 ## apply_retention
 
 `app/daily_agg.py:896` · clave completa `app.daily_agg.apply_retention`
 
-**Radio exacto: 57 rutas** de 104 · **cota superior: 58** (mas ancha)
+**Radio exacto: 57 rutas** de 105 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -255,7 +255,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:926` · clave completa `app.daily_agg.retencion_o_aplazar`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 58** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -422,7 +422,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:414` · clave completa `app.daily_agg._cierre_por_corregir`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -572,7 +572,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:436` · clave completa `app.daily_agg.backfill`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -723,7 +723,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:175` · clave completa `app.daily_agg.compute_session`
 
-**Radio exacto: 22 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 22 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -897,7 +897,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:61` · clave completa `app.daily_agg.latest_closed_session_date`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1047,7 +1047,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:96` · clave completa `app.daily_agg.vela_de_cierre`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1197,7 +1197,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:999` · clave completa `app.daily_agg._store_baseline`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 53** (mas ancha)
+**Radio exacto: 15 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1362,7 +1362,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:985` · clave completa `app.daily_agg.refresh_baselines`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1511,7 +1511,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:1071` · clave completa `app.daily_agg.cycle`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1653,7 +1653,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:666` · clave completa `app.daily_agg.materialize_daily_verdict_outcomes`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1800,7 +1800,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:498` · clave completa `app.daily_agg.persist_verdicts`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1947,7 +1947,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:846` · clave completa `app.daily_agg.retencion_senales`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2089,7 +2089,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:745` · clave completa `app.daily_agg.rollup_open_interest_daily`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2234,7 +2234,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:804` · clave completa `app.daily_agg.ventana_barrido_5m`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2376,13 +2376,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:92` · clave completa `app.daily_agg._coverage_complete`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 22** (mas ancha)
 
-### Por llamada — 0 rutas
+### Por llamada — 1 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
-_ninguna ruta la ejecuta._
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2424,12 +2424,11 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-**22 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2450,19 +2449,19 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _expected_session_samples
 
 `app/daily_agg.py:83` · clave completa `app.daily_agg._expected_session_samples`
 
-**Radio exacto: 0 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 22** (mas ancha)
 
-### Por llamada — 0 rutas
+### Por llamada — 1 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
-_ninguna ruta la ejecuta._
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -2504,12 +2503,11 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-**22 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
 - [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -2530,5 +2528,5 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

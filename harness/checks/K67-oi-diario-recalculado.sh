@@ -17,15 +17,25 @@
 #   1 · NINGUN DIA CERRADO SE QUEDA SIN RESUMIR. Por cada simbolo y fuente, todos los dias
 #       UTC cerrados que siguen en los 5min tienen su fila. Un dia que se pierde aqui se
 #       pierde para siempre en cuanto el purgado muerda.
-#   2 · RECALCULO EXACTO. Se rehacen open/high/low/close y samples desde los 5min vivos y
-#       tienen que cuadrar AL BIT. open y close son el PRIMER y el ULTIMO bucket del dia,
+#   2 · RECALCULO EXACTO, DE LOS DIAS QUE CONSERVAN SU FUENTE ENTERA. Se rehacen
+#       open/high/low/close y samples desde los 5min vivos y tienen que cuadrar AL BIT. open y close son el PRIMER y el ULTIMO bucket del dia,
 #       no el minimo ni el maximo: un min(oi_open) daria un numero que nunca existio, y ese
 #       es justo el error que un recalculo perezoso no veria.
 #   3 · EL DIA EN CURSO NO PUEDE ESTAR ESCRITO. Su oi_close todavia va a cambiar; una fila
 #       que se reescribe sola no es un resumen.
-#   NOMED, no VERDE, si no queda NI UN dia con las dos cosas -resumen y 5min-: sin
+#   NOMED, no VERDE, si no queda NI UN dia que juzgar -resumen y todos sus 5min-: sin
 #       solapamiento no hay nada que recalcular, y un check que no pudo comparar no ha
 #       comprobado nada. Es la regla de K60 aplicada a este check.
+#
+# «ENTERA» SE CUENTA, NO SE SUPONE (L25, L1-K67). La purga ya muerde: borra por ts cada hora, asi que
+# el dia mas viejo de cada serie esta a medias casi siempre y los anteriores no tienen ni una fila.
+# Recalcularlos desde lo que queda da otro open y menos samples, y el check salia ROJO con el resumen
+# BIEN. La fuente de un dia esta entera si quedan vivas al menos las filas con las que se resumio
+# (`samples`): ni 288 fijas -un dia con huecos de recogida se resumio con menos y sigue entero- ni la
+# fecha que diga HARD_DATA_RETENTION_DAYS. Si quedan MAS que `samples`, tambien se juzga, y no cuadra:
+# el resumen se quedo corto.
+# Los demas dias van como SIN JUZGAR, con su numero, y no cuentan como buenos.
+# LO QUE ESTO NO VE: un `samples` mayor que lo que hubo nunca se confunde con un dia purgado.
 #
 # Y DECLARA EL HORIZONTE aunque no lo juzgue: imprime el dia mas viejo del resumen contra el
 # mas viejo de los 5min. Mientras el purgado no muerda son casi el mismo; el dia que muerda,
@@ -72,7 +82,7 @@ rehecho AS (
    GROUP BY 1,2,3
 ),
 cotejo AS (
-  SELECT r.day, r.symbol, r.source, d.day AS resumido,
+  SELECT r.day, r.symbol, r.source, d.day AS resumido, (r.samples >= d.samples) AS entero,
          (d.oi_open IS NOT DISTINCT FROM r.oi_open
           AND d.oi_high IS NOT DISTINCT FROM r.oi_high
           AND d.oi_low  IS NOT DISTINCT FROM r.oi_low
@@ -81,11 +91,19 @@ cotejo AS (
     FROM rehecho r
     LEFT JOIN open_interest_daily d
       ON d.day=r.day AND d.symbol=r.symbol AND d.source=r.source
+),
+purgados AS (  -- el resumen de un dia cerrado del que no queda ni un 5min
+  SELECT 1 FROM open_interest_daily d
+   WHERE d.day < (now() AT TIME ZONE 'UTC')::date
+     AND NOT EXISTS (SELECT 1 FROM rehecho r
+                      WHERE r.day=d.day AND r.symbol=d.symbol AND r.source=d.source)
 )
 SELECT
-  (SELECT count(*) FROM cotejo)                                            AS comparables,
+  (SELECT count(*) FROM cotejo WHERE entero)                               AS juzgados,
   (SELECT count(*) FROM cotejo WHERE resumido IS NULL)                     AS sin_resumir,
-  (SELECT count(*) FROM cotejo WHERE resumido IS NOT NULL AND NOT cuadra)  AS no_cuadran,
+  (SELECT count(*) FROM cotejo WHERE entero AND NOT cuadra)                AS no_cuadran,
+  (SELECT count(*) FROM cotejo WHERE NOT entero)                           AS a_medias,
+  (SELECT count(*) FROM purgados)                                          AS sin_fuente,
   (SELECT count(*) FROM open_interest_daily
      WHERE day >= (now() AT TIME ZONE 'UTC')::date)                        AS dia_en_curso,
   (SELECT count(*) FROM open_interest_daily)                               AS filas_resumen,
@@ -95,21 +113,25 @@ SELECT
 
 [ -n "$SALIDA" ] || { echo "NO MEDIDO: el recalculo contra 140 no devolvio nada"; exit 2; }
 
-IFS='|' read -r comparables sin_resumir no_cuadran dia_en_curso filas desde_resumen desde_5min <<< "$(printf '%s' "$SALIDA" | tr -d ' ')"
-case "${comparables:-}${sin_resumir:-}${no_cuadran:-}" in
-  ''|*[!0-9]*) echo "NO MEDIDO: el recalculo devolvio algo que no son numeros: $(printf '%s' "$SALIDA" | head -c 120)"; exit 2 ;;
-esac
+IFS='|' read -r juzgados sin_resumir no_cuadran a_medias sin_fuente dia_en_curso filas desde_resumen desde_5min <<< "$(printf '%s' "$SALIDA" | tr -d ' ')"
+for n in "${juzgados:-}" "${sin_resumir:-}" "${no_cuadran:-}" "${a_medias:-}" "${sin_fuente:-}" "${dia_en_curso:-}"; do
+  case "$n" in
+    ''|*[!0-9]*) echo "NO MEDIDO: el recalculo devolvio algo que no son numeros: $(printf '%s' "$SALIDA" | head -c 120)"; exit 2 ;;
+  esac
+done
+sin_juzgar=$((a_medias + sin_fuente))
+resto="SIN JUZGAR $sin_juzgar: $a_medias con parte de sus 5min ya borrada y $sin_fuente sin ninguno"
 
-if [ "$comparables" -eq 0 ]; then
-  echo "NO MEDIDO: no queda ningun dia cerrado con 5min vivos contra el que recalcular; sin solapamiento no hay nada que comprobar"
-  exit 2
-fi
 if [ "$sin_resumir" -gt 0 ]; then
-  echo "$sin_resumir dias cerrados con 5min vivos NO tienen resumen (de $comparables comparables): lo que no se consolide antes de que el purgado muerda se pierde entero, y en silencio"
+  echo "$sin_resumir dias cerrados con 5min vivos NO tienen resumen ($juzgados juzgados; $resto): lo que no se consolide antes de que el purgado muerda se pierde entero, y en silencio"
   exit 1
 fi
+if [ "$juzgados" -eq 0 ]; then
+  echo "NO MEDIDO: no queda ningun dia cerrado con todos sus 5min vivos contra los que recalcular ($resto); sin solapamiento no hay nada que comprobar"
+  exit 2
+fi
 if [ "$no_cuadran" -gt 0 ]; then
-  echo "$no_cuadran resumenes NO cuadran al recalcularlos desde sus 5min (de $comparables comparables): el resumen diverge de la fuente y ninguna consulta lo notaria"
+  echo "$no_cuadran resumenes NO cuadran al recalcularlos desde sus 5min (de $juzgados juzgados; $resto): el resumen diverge de la fuente y ninguna consulta lo notaria"
   exit 1
 fi
 if [ "$dia_en_curso" -gt 0 ]; then
@@ -117,4 +139,7 @@ if [ "$dia_en_curso" -gt 0 ]; then
   exit 1
 fi
 
-echo "los $comparables dias-simbolo-fuente cerrados con 5min vivos estan resumidos y los $comparables RECALCULADOS cuadran al bit -open y close por primer y ultimo bucket, no por minimo-, 0 filas del dia en curso. El resumen tiene $filas filas desde $desde_resumen y los 5min desde $desde_5min: cuando el purgado de 90 dias muerda el 2026-10-21, esa distancia es lo que esta tabla salva"
+# verify ensena solo los 70 primeros caracteres: las dos cifras van delante
+echo "$juzgados dias-simbolo-fuente recalculados cuadran; $sin_juzgar SIN JUZGAR"
+echo "  los $juzgados conservan todos los 5min con los que se resumieron y cuadran al bit -open y close por primer y ultimo bucket, no por minimo-, 0 filas del dia en curso"
+echo "  $resto. El resumen tiene $filas filas desde $desde_resumen y los 5min desde $desde_5min: esa distancia es lo que esta tabla salva"

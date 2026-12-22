@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`inserta`](#inserta) | 35 | 0 | **15** | 20 ↑ | **15** |
-| [`restaura`](#restaura) | 39 | 0 | **15** | 15 | **15** |
+| [`inserta`](#inserta) | 35 | 0 | **16** | 21 ↑ | **16** |
+| [`restaura`](#restaura) | 39 | 0 | **16** | 16 | **16** |
 
 ## inserta
 
 `app/datos/liquidations_realtime.py:35` · clave completa `app.datos.liquidations_realtime.inserta`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 20** (mas ancha)
+**Radio exacto: 16 rutas** de 105 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -23,7 +23,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 15 rutas · **exacto**
+### Por tabla · k=0 — 16 rutas · **exacto**
 
 Escribe **ella misma**: `liquidations_realtime`
 
@@ -31,6 +31,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
@@ -45,9 +46,9 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 20 rutas · **cota superior**
+### Por tabla · k<=2 — 21 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (20 contra 15). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (21 contra 16). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -62,6 +63,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -81,11 +83,12 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**20 rutas se enteran SOLO por el dato**, sin
+**21 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -111,7 +114,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/liquidations_realtime.py:39` · clave completa `app.datos.liquidations_realtime.restaura`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 15** (igual al exacto)
+**Radio exacto: 16 rutas** de 105 · **cota superior: 16** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -119,7 +122,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 15 rutas · **exacto**
+### Por tabla · k=0 — 16 rutas · **exacto**
 
 Escribe **ella misma**: `liquidations_realtime`
 
@@ -127,6 +130,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
@@ -141,7 +145,7 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 15 rutas · **cota superior**
+### Por tabla · k<=2 — 16 rutas · **cota superior**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
@@ -151,6 +155,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)
@@ -165,11 +170,12 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**15 rutas se enteran SOLO por el dato**, sin
+**16 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/hypothesis`](../rutas/api-hypothesis.md)

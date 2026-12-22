@@ -52,9 +52,23 @@ VIEJO = {colapsa(getattr(F, n)): n for n in NOMBRES}
 # de app/datos/ohlcv.py; (b) sigue comparando sus filas y su retorno con los del texto de 7da53970.
 # L54 (Z2-19): los dos textos de rollup_5m leen solo marcas en punto de minuto; con marcas en punto, (b) da lo mismo.
 CAMBIADOS = {"OHLCV_ROLLUP_SOLO_FALTAN_SQL": True, "OHLCV_ROLLUP_ACTUALIZA_SQL": False}  # nombre -> only_missing
+# L30: el texto de spot_trades_agg cambia A PROPOSITO, y solo en esto: un minuto guardado no encoge (Z2-07) y la
+# cobertura combinada es NULL si la de un venue lo es (Z2-24). (c) lo fija; (b) sigue comparando sus filas y su
+# retorno con los del texto de 7da53970.
+CAMBIADOS_L30 = {
+    "SPOT_TRADES_AGG_MINUTO_SQL": lambda viejo: viejo + (
+        " WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count"
+        " AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd"
+        " AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd"
+        " AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)"),
+    "SPOT_TRADES_AGG_COMBINADA_SQL": lambda viejo: viejo.replace(
+        "MIN(covered_seconds)", "CASE WHEN COUNT(covered_seconds)=COUNT(*) THEN MIN(covered_seconds) END"),
+}
 
 
 def texto_de(nombre: str) -> str:
+    if nombre in CAMBIADOS_L30:
+        return CAMBIADOS_L30[nombre](getattr(F, nombre))
     if nombre not in CAMBIADOS:
         return getattr(F, nombre)
     g = Graba()
@@ -64,7 +78,7 @@ def texto_de(nombre: str) -> str:
 
 
 def lanzados() -> dict[str, str]:
-    return {**VIEJO, **{colapsa(texto_de(n)): n for n in CAMBIADOS}}
+    return {**VIEJO, **{colapsa(texto_de(n)): n for n in (*CAMBIADOS, *CAMBIADOS_L30)}}
 
 
 def tabla_de(nombre: str) -> str:
@@ -239,7 +253,8 @@ def test_e_arquitectura_controles():
     assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
     # las mismas lectoras que en la base; desde PR 23 (T15d) sus escritores viven en app/datos/liquidations_realtime.py
     lr, lb = c["liquidations_realtime"], cb["liquidations_realtime"]
-    assert lr["rutas_lectoras"] == lb["rutas_lectoras"]
+    # 2026-12-21 (AV-LIQ): a las lectoras de la base se suma GET /api/ai/context/liq-burst.
+    assert lr["rutas_lectoras"] == lb["rutas_lectoras"] + 1
     assert lr["cuadra"] is True
 
 

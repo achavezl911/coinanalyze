@@ -19,14 +19,14 @@ Handler `setup` · `app/rutas/estructura.py:635` (cuerpo hasta la 646) · decora
 
 | campo | de donde sale |
 |---|---|
-| `daily_flow_source` | literal en app/interpretation.py:201 |
-| `daily_slope` | literal en app/interpretation.py:200 |
-| `daily_streak` | literal en app/interpretation.py:199 |
-| `primary` | literal en app/interpretation.py:202 |
-| `setups` | literal en app/interpretation.py:203 |
+| `daily_flow_source` | literal en app/interpretation.py:203 |
+| `daily_slope` | literal en app/interpretation.py:202 |
+| `daily_streak` | literal en app/interpretation.py:201 |
+| `primary` | literal en app/interpretation.py:204 |
+| `setups` | literal en app/interpretation.py:205 |
 | `snapshot_ts` | literal en app/rutas/estructura.py:644 |
 | `symbol` | literal en app/rutas/estructura.py:643 |
-| `warning` | literal en app/interpretation.py:204 |
+| `warning` | literal en app/interpretation.py:206 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,15 +50,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.evaluate_setups` — `app/interpretation.py:139`
+- `app.interpretation.evaluate_setups` — `app/interpretation.py:141`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:208`
-- `app.interpretation.number` — `app/interpretation.py:10`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:210`
+- `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
 
@@ -88,7 +88,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:173`, `harness/checks/K88-control.bash:174`, `harness/checks/K88-control.bash:495` |
+| **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
 | **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_t19_convenio_simbolo.py:128` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
@@ -124,9 +124,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |

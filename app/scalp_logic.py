@@ -444,11 +444,11 @@ async def scalp_context(
                book.spread_bps,book.imbalance_l1,book.imbalance_l5,book.imbalance_l10,book.wall_up_pct,book.wall_down_pct,
                CASE
                  WHEN book.ts IS NULL THEN 'missing'
-                 WHEN EXTRACT(EPOCH FROM $8::timestamptz-book.ts)::float8
+                 WHEN EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8
                         BETWEEN 0 AND 10 THEN 'ok'
                  ELSE 'stale'
                END AS book_status,
-               EXTRACT(EPOCH FROM $8::timestamptz-book.ts)::float8 AS book_lag_seconds,
+               EXTRACT(EPOCH FROM $8::timestamptz-COALESCE(book.oldest_source_ts,book.ts))::float8 AS book_lag_seconds,
                liq.long_liq,liq.short_liq,oi.oi_now,oi.oi_start,vwap.session_vwap,
                $5::timestamptz AS oi_window_start,
                $6::timestamptz AS oi_window_end,
@@ -1395,7 +1395,7 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
           WHERE symbol=$1 AND interval='1min' AND ts >= now()-interval '15 minutes'
         ), book AS (
           SELECT imbalance_l5,
-                 CASE WHEN ts >= now()-interval '10 seconds' THEN 'ok' ELSE 'stale' END AS status
+                 CASE WHEN COALESCE(oldest_source_ts,ts) >= now()-interval '10 seconds' THEN 'ok' ELSE 'stale' END AS status
           FROM orderbook_snapshot
           WHERE symbol=$1 AND exchange='combined' AND venue_count=2 ORDER BY ts DESC LIMIT 1
         )
@@ -5430,7 +5430,7 @@ def execution_assessment(
     *,
     profile: str,
     spread_bps: float | None = None,
-    slippage_bps: float | None = None,
+    slippage_bps: float | dict[str, Any] | None = None,
     fee_bps_per_side: float | None = None,
     order_type: str | None = None,
     size_usd: float | None = None,
@@ -5449,28 +5449,37 @@ def execution_assessment(
     cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
     vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
-    Fail-closed: si falta objetivo, stop, comision o tamano, el veredicto es SIN EVALUAR y se
-    enumera lo que falta. No se inventan comisiones "tipicas" ni un objetivo por defecto.
+    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
+    enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
     """
     spec = EXECUTION_PROFILES.get(profile) or EXECUTION_PROFILES["intradia"]
-    faltan: list[str] = []
-    if entry is None:
-        faltan.append("entrada")
-    if target is None:
-        faltan.append("objetivo")
-    if stop is None:
-        faltan.append("stop")
-    if fee_bps_per_side is None:
-        faltan.append("comision")
-    if size_usd is None:
-        faltan.append("tamaño")
+    plan = (("entrada", entry), ("objetivo", target), ("stop", stop),
+            ("comision", fee_bps_per_side), ("tamaño", size_usd))
+    faltan = [nombre for nombre, valor in plan if valor is None]
+    # El coste es el de UN mercado: sin mercado, o sin el spread de su foto, no hay coste.
+    if exchange is None and (size_usd is not None or spread_bps is None):
+        faltan.append("mercado")
+    if spread_bps is None:
+        faltan.append("spread de una foto fresca del mercado")
+    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada
+    # lado de ese mercado. Un slippage suelto (bps por lado) no lo prueba: vale solo de diagnostico.
+    patas = slippage_bps if isinstance(slippage_bps, dict) else {}
+    for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
+        pata = patas.get(lado) or {}
+        if (patas.get("exchange") != exchange or pata.get("size_usd") != size_usd or pata.get("slippage_bps") is None
+                or pata.get("insufficient_depth") is not False or pata.get("shortfall_usd") != 0):
+            faltan.append(f"profundidad de {nombre} para todo el tamaño")
+    # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
+    completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
-    # Coste de IDA Y VUELTA. El spread se cruza una vez (entrar a mercado) y el slippage se
-    # paga en las dos patas; la comision, en las dos. El funding solo aplica si se declara.
+    # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
+    # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
+    lados = ([(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
+             if isinstance(slippage_bps, dict) else [slippage_bps] * 2)
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
         "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
-        "slippage_bps": None if slippage_bps is None else slippage_bps * 2,
+        "slippage_bps": None if None in lados else sum(lados),
         "funding_bps": funding_bps,
     }
     medidos = [v for v in componentes.values() if v is not None]
@@ -5479,18 +5488,10 @@ def execution_assessment(
 
     target_bps = _bps(entry, target)
     risk_bps = _bps(entry, stop)
-    cost_to_target = (
-        total_cost_bps / target_bps
-        if total_cost_bps is not None and target_bps is not None and target_bps > 0
-        else None
-    )
-    cost_to_risk = (
-        total_cost_bps / risk_bps
-        if total_cost_bps is not None and risk_bps is not None and risk_bps > 0
-        else None
-    )
-    banda_objetivo = _banda(cost_to_target, COST_TO_TARGET_BANDS)
-    banda_riesgo = _banda(cost_to_risk, COST_TO_RISK_BANDS)
+    cost_to_target = total_cost_bps / target_bps if total_cost_bps is not None and (target_bps or 0) > 0 else None
+    cost_to_risk = total_cost_bps / risk_bps if total_cost_bps is not None and (risk_bps or 0) > 0 else None
+    banda_objetivo = _banda(cost_to_target if completo else None, COST_TO_TARGET_BANDS)
+    banda_riesgo = _banda(cost_to_risk if completo else None, COST_TO_RISK_BANDS)
 
     if faltan or cost_to_target is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
@@ -5498,10 +5499,7 @@ def execution_assessment(
         # Manda la peor de las dos lecturas: una operacion cuyo coste se come el objetivo no
         # se salva porque el stop este lejos.
         orden = ("aceptable", "ajustado", "prohibitivo")
-        peor = max(
-            (b for b in (banda_objetivo, banda_riesgo) if b is not None),
-            key=orden.index,
-        )
+        peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
         status, verdict = "EVALUADO", peor
 
     # LA COHERENCIA DEL PLAN NO TOCA NADA DE ARRIBA. Se calcula despues de los bps a
@@ -5563,8 +5561,10 @@ def execution_assessment(
             "backtesteado, y por eso viajan en la respuesta."
         ),
         "note": (
-            "Coste de ida y vuelta contra el objetivo de ESTA operacion. Sin objetivo, stop, "
-            "comision o tamano no hay veredicto: SIN EVALUAR."
+            "Coste de ida y vuelta contra el objetivo de ESTA operacion: slippage de comprar mas el de vender, el "
+            "spread una vez y las dos comisiones. La salida se mide sobre el libro de HOY: es un supuesto, el "
+            "libro futuro no se conoce. Sin objetivo, stop, comision, tamano, mercado con foto fresca y "
+            "profundidad para todo el tamano en los dos lados no hay veredicto: SIN EVALUAR."
         ),
     }
 

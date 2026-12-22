@@ -13,6 +13,8 @@ from app.data_gaps import GapRequirement, blocking_requirement_keys
 
 OUTCOME_HORIZONS_MINUTES = (1, 3, 5, 15, 30, 60, 120, 240)
 OUTCOME_VERSION = 1
+# El mercado del que sale end_price: ohlcv solo guarda velas de un minuto de los contratos de Binance.
+OUTCOME_PRICE_EXCHANGE = "binance"
 # ohlcv-history is re-fetched/upserted for the previous 40 minutes. Final
 # outcome rows are immutable, so settle only after that source revision
 # window has closed, plus the existing 2-minute ingest-delivery buffer.
@@ -22,6 +24,11 @@ OUTCOME_SETTLEMENT_LAG = timedelta(
 MISSING_DATA_FINAL_GRACE = timedelta(days=7)
 MISSING_DATA_RETRY = timedelta(minutes=15)
 DEFAULT_BATCH_LIMIT = 128
+# Z3-01: por encima de este tanto por ciento de resultados vencidos al corte y no conocidos entonces (FUERA), el
+# periodo no se presenta como limpio. Es un CONVENIO: aqui no hay filas de signal_outcome con que medirlo. La escala
+# que lo situa: vencen 24 resultados por minuto (3 simbolos x 8 horizontes), asi que un minuto de retraso al corte
+# deja fuera 1 de cada 10.080 de un descubrimiento de 7 dias (0,01 %), y pasar del 10 % exige unas 17 h paradas.
+MAX_OUTSIDE_CUTOFF_PCT = 10.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +91,14 @@ def outcome_window(observed_at: datetime, horizon_minutes: int) -> OutcomeWindow
         horizon_minutes=horizon_minutes,
         start_delay_seconds=(start - observed_at).total_seconds(),
     )
+
+
+def outside_cutoff_excess(counters: dict[str, Any]) -> bool:
+    """Z3-01: True si, de lo vencido al corte, lo que quedo FUERA pasa del limite (el 10 % justo no pasa)."""
+
+    outside = int(counters.get("outside_cutoff_outcome_rows") or 0)
+    matured = int(counters.get("knowledge_eligible_outcome_rows") or 0)
+    return outside * 100.0 > MAX_OUTSIDE_CUTOFF_PCT * matured
 
 
 def expected_bar_timestamps(start: datetime, horizon_minutes: int) -> tuple[datetime, ...]:
@@ -384,7 +399,7 @@ async def materialize_due_signal_outcomes(
                     GapRequirement(
                         key=f"outcome:{outcome_id}",
                         feed="ohlcv_1min",
-                        exchange="binance",
+                        exchange=OUTCOME_PRICE_EXCHANGE,
                         market="perpetual",
                         symbol=str(job["symbol"]),
                         start=start,

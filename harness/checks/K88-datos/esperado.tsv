@@ -1,0 +1,11 @@
+# que	tabla o ruta	verbo	fichero:linea · contado a mano sobre los ficheros de al lado
+# (el FROM de un DELETE cuenta tambien como lectura: es el convenio del generador)
+escribe	aviso_fijo	DELETE	app/colector.py:25
+escribe	aviso_fijo	INSERT	app/sentencias.py:7
+escribe	vela_fija	DELETE	app/colector.py:22
+escribe	vela_fija	INSERT	app/sentencias.py:4
+escribe	vela_fija	UPDATE	app/colector.py:14
+lee	aviso_fijo	-	app/colector.py:25
+lee	vela_fija	-	app/api.py:12
+lee	vela_fija	-	app/colector.py:22
+ruta	/fijo/velas	GET	app/api.py:7

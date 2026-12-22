@@ -331,7 +331,7 @@ esac
 # Por eso el generador mide en cada corrida tres preguntas de respuesta conocida:
 #   compute_snapshot      -> 0 rutas por llamada, 8 por tabla (las de metrics_snapshot)
 #   spot_trades_agg       -> 2 INSERT de ws_collector + 1 DELETE de daily_agg
-#   liquidations_realtime -> 2 INSERT de app/datos/liquidations_realtime.py (colector y restaura_liq) y 15 lectoras
+#   liquidations_realtime -> 2 INSERT de app/datos/liquidations_realtime.py (colector y restaura_liq) y 16 lectoras
 # Las tres tienen respuesta verificada FUERA de este programa -dos contra el codigo por el
 # operador, una contra la base de 140, 3241 filas el 2026-09-04-. La tercera es la que
 # nacio de un fallo real: en F1 daba CERO escritores porque el generador no resolvia SQL
@@ -356,6 +356,48 @@ case "$cuadran" in
     echo "el grafo de impacto no cuadra con su respuesta conocida: $cuadran"
     echo "  no es una diferencia de formato: el generador esta atribuyendo mal"
     exit 1 ;;
+esac
+
+# LA RESPUESTA CONOCIDA, CON SUS LINEAS (L25, K88-I4). Los controles de arriba dejaron de mirar la linea el 2026-12-15
+# -la del arbol vivo baja con cada import nuevo-, y desde entonces un generador que cita la comilla que abre el SQL en
+# vez del verbo (la regresion de F1) cambiaba 73 ficheros del mapa y este check seguia VERDE. Aqui la pregunta se hace
+# sobre un arbol FIJO, K88-datos/, que viaja con el check y no cambia con el repo; la respuesta, contada a mano, es
+# K88-datos/esperado.tsv. Lo corre el generador del arbol MEDIDO, no el lector del check: es el que se juzga.
+FIJO="$(dirname "${BASH_SOURCE[0]}")/K88-datos"
+[ -r "$FIJO/esperado.tsv" ] || { echo "NO MEDIDO: falta $FIJO/esperado.tsv, la respuesta conocida con sus lineas"; exit 2; }
+lineas=$(python3 -B - "$GEN" "$FIJO" 2>&1 <<'PY'
+import json, subprocess, sys
+gen, fijo = sys.argv[1:3]
+r = subprocess.run([sys.executable, "-B", gen, "--repo", fijo, "--json"], capture_output=True, text=True, timeout=120)
+if r.returncode != 0:
+    print((r.stderr.strip().splitlines() or ["sin mensaje"])[-1][:160]); sys.exit(3)
+d = json.loads(r.stdout)
+dio = {("ruta", x["camino"], ",".join(x["metodos"]), f"{x['fichero']}:{x['decorador_linea']}") for x in d["rutas"]}
+arbol = {t: (v["escritores_del_arbol"], v["lectores_del_arbol"]) for t, v in d["tablas"].items()}
+arbol.update({t: (v["escritores"], v["lectores"]) for t, v in d["tablas_sin_ruta"].items()})
+for t, (escritores, lectores) in arbol.items():
+    dio |= {("escribe", t, e["verbo"], e["sitio"]) for e in escritores}
+    dio |= {("lee", t, "-", e["sitio"]) for e in lectores}
+with open(fijo + "/esperado.tsv", encoding="utf-8") as f:
+    espera = {tuple(x.rstrip("\n").split("\t")) for x in f if x.strip() and not x.startswith("#")}
+if not espera:
+    print("esperado.tsv no tiene ninguna fila"); sys.exit(3)
+if dio == espera:
+    print(len(espera)); sys.exit(0)
+corto = lambda filas: "; ".join(" ".join(x) for x in sorted(filas)[:3]) or "nada"
+print(f"{len(espera - dio)} de {len(espera)} citas; esperaba {corto(espera - dio)}; dio {corto(dio - espera)}")
+sys.exit(1)
+PY
+); rc_l=$?
+case "$rc_l:$lineas" in
+  0:*) ;;
+  1:*" citas; esperaba "*)
+    echo "el grafo de impacto no cuadra con su respuesta conocida: lineas del arbol fijo: $lineas"
+    echo "  el generador cita otro sitio del que tiene la sentencia en $FIJO"
+    exit 1 ;;
+  *)
+    echo "NO MEDIDO: no se pudo correr el generador sobre el arbol fijo (rc=$rc_l): $(printf '%s' "$lineas" | tail -1 | cut -c1-140)"
+    exit 2 ;;
 esac
 
 # --- BRAZO 4 · LA CAPA DECLARADA · CUENTA, NO ENROJECE (todavia) -----------------------
@@ -599,6 +641,7 @@ m_sin=$(printf '%s\n' "$marca" | awk '/^SINREVISAR/{print $2}')
 
 echo "ARQUITECTURA/ describe las $n_doc rutas del codigo, coincide con la regeneracion fresca"
 echo "  y los cuatro controles de impacto cuadran con su respuesta conocida"
+echo "  y las $lineas citas fichero:linea del arbol fijo (K88-datos) son las contadas a mano"
 echo "  VERDAD DE CAMPO: la aplicacion importada sirve $n_cam_serv caminos ($n_serv pares metodo-camino), los mismos que lee el lector y describe el documento; fuera, como en el generador: $fuera_v"
 echo "  NO MIDE: sin arrancar la aplicacion: lo anadido en el arranque (lifespan, eventos) no se ve; websocket y ficheros estaticos se cuentan y no se comparan; un hijo que se va a otra sesion (setsid) puede quedar vivo"
 printf '  capa DECLARADA: %s completas · %s incompletas · %s sin declarar (de %s). No es ROJO: se cuenta.\n' \

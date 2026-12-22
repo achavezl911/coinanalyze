@@ -2,17 +2,18 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-104 rutas descubiertas en el arbol. Para trabajar sobre una,
+105 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 178 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 179 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 180 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 181 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context/liq-burst` | GET | 4 | 1 | 3 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
-| `/api/carry/matriz` | GET | 18 | 1 | 10 | [ficha](rutas/api-carry-matriz.md) |
+| `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 9 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd.md) |
@@ -20,7 +21,7 @@
 | `/api/cvd/divergence` | GET | 12 | 3 | 9 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 19 | 3 | 16 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 2 | 14 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 14 | 46 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/dashboard/state` | GET | 168 | 14 | 48 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 14 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -80,7 +81,7 @@
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
 | `/api/scalp/basis` | GET | 1 | 2 | 4 | [ficha](rutas/api-scalp-basis.md) |
 | `/api/scalp/delta-matrix` | GET | **0 · PENDIENTE** | 3 | 22 | [ficha](rutas/api-scalp-delta-matrix.md) |
-| `/api/scalp/execution-cost` | GET | 10 | 9 | 32 | [ficha](rutas/api-scalp-execution-cost.md) |
+| `/api/scalp/execution-cost` | GET | 10 | 9 | 34 | [ficha](rutas/api-scalp-execution-cost.md) |
 | `/api/scalp/liquidation-levels` | GET | 7 | 3 | 2 | [ficha](rutas/api-scalp-liquidation-levels.md) |
 | `/api/scalp/liquidations` | GET | 3 | 1 | 2 | [ficha](rutas/api-scalp-liquidations.md) |
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
@@ -114,7 +115,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 104. Cada una con su motivo en la ficha.
+10 de 105. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -146,7 +147,7 @@
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
 | `liquidations` | 5 | 0 |
-| `liquidations_realtime` | 15 | 0 |
+| `liquidations_realtime` | 16 | 0 |
 | `long_short_ratio` | 3 | 0 |
 | `macro_event` | 3 | 0 |
 | `market_feed_health` | 11 | 0 |

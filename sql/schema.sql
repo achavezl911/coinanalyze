@@ -1557,6 +1557,14 @@ SELECT esquema_ddl($ddl$ALTER TABLE spot_trades_realtime ADD COLUMN IF NOT EXIST
 SELECT esquema_ddl($ddl$ALTER TABLE futures_trades_agg ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE futures_trades_realtime ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE orderbook_snapshot ADD COLUMN IF NOT EXISTS venue_count smallint$ddl$);
+-- L31 >>>
+-- Z2-08 · el libro combinado tiene DOS horas: cuando se conocio el conjunto (ts, con la que se corta) y la de su fuente
+-- mas lenta (esta, con la que se mide la edad). Sin DEFAULT: solo catalogo, ninguna fila se reescribe.
+SELECT esquema_ddl($ddl$ALTER TABLE orderbook_snapshot ADD COLUMN IF NOT EXISTS oldest_source_ts timestamptz$ddl$);
+SELECT esquema_ddl($ddl$COMMENT ON COLUMN orderbook_snapshot.oldest_source_ts IS
+    'Solo en combined: el ts de su fuente mas lenta; ts es el reloj del escritor al hacer la fila. La edad es '
+    'COALESCE(oldest_source_ts, ts). NULL=fila por venue, o combined de antes de L31, cuyo ts YA es el de esa fuente.'$ddl$);
+-- <<< L31
 
 DO $$
 DECLARE
@@ -1835,6 +1843,53 @@ $$;
 SELECT ensure_temporal_partitions();
 
 COMMIT;
+
+-- L51 cadencia >>>
+-- Z2-23 · un hueco de cadencia (missing_interval) exige su cadencia, y positiva. El CHECK de clase de data_gap da
+-- NULL si la cadencia falta, y un CHECK que da NULL deja pasar la fila. Este no puede dar NULL. Se suma al viejo.
+-- Dos transacciones, para que el AccessExclusive del ADD no dure lo que dura leer la tabla: el ADD va NOT VALID (no
+-- lee filas) y VALIDATE lee con ShareUpdateExclusive (se sigue leyendo y escribiendo). Con filas viejas que no
+-- cumplen no falla: las cuenta, avisa y la deja NOT VALID; el siguiente despliegue lo intenta de nuevo. Una fila
+-- vieja mala no admite ningun UPDATE hasta corregirla. No va por esquema_ddl(): compararia «NOT VALID» con la ya
+-- validada, y la quitaria y pondria en cada despliegue. Validada, solo se mira el catalogo.
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'data_gap'::regclass
+                   AND conname = 'data_gap_cadencia_positiva_check') THEN
+        ALTER TABLE data_gap ADD CONSTRAINT data_gap_cadencia_positiva_check CHECK (
+            feed_class <> 'cadence' OR evidence_type <> 'missing_interval'
+            OR (expected_cadence IS NOT NULL AND expected_cadence > interval '0 seconds')
+        ) NOT VALID;
+    END IF;
+END
+$$;
+COMMIT;
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+DO $$
+DECLARE
+    malas bigint;
+    primeras bigint[];
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'data_gap'::regclass
+               AND conname = 'data_gap_cadencia_positiva_check' AND convalidated) THEN
+        RETURN;
+    END IF;
+    SELECT count(*), (array_agg(id ORDER BY id))[1:10] INTO malas, primeras FROM data_gap
+    WHERE feed_class = 'cadence' AND evidence_type = 'missing_interval'
+      AND (expected_cadence IS NULL OR expected_cadence <= interval '0 seconds');
+    IF malas > 0 THEN
+        RAISE WARNING 'L51: % huecos de cadencia sin cadencia positiva en data_gap (primeros id: %); '
+            'data_gap_cadencia_positiva_check queda NOT VALID', malas, primeras;
+        RETURN;
+    END IF;
+    ALTER TABLE data_gap VALIDATE CONSTRAINT data_gap_cadencia_positiva_check;
+END
+$$;
+COMMIT;
+-- <<< L51 cadencia
 
 -- psql deployment entry point: CREATE TABLE IF NOT EXISTS cannot convert legacy
 -- ordinary tables. This include executes the verified transactional conversion.
@@ -2938,6 +2993,16 @@ DECLARE
 BEGIN
     -- El reloj de la BASE, no el del cliente: lo que el cliente mande en registered_at se pisa.
     NEW.registered_at := clock_timestamp();
+    -- L51 cierre >>>
+    -- Z2-22: ningun estado se registra antes de que cierre su vela; el instante igual vale. Se compara SIN
+    -- redondear: retraso_s va a milisegundos y un adelanto de 0,4 ms se guardaria como 0. No es EN001: el
+    -- cliente lo convertiria en una SOMBRA «tardio», y un adelanto no es un retraso.
+    IF NEW.vela_cierre > NEW.registered_at THEN
+        RAISE EXCEPTION 'entrada_registro: % antes del cierre de su vela: cierra %, registrado %',
+            NEW.estado, NEW.vela_cierre, NEW.registered_at
+            USING ERRCODE = '23514';
+    END IF;
+    -- <<< L51 cierre
     NEW.retraso_s := round(extract(epoch FROM (NEW.registered_at - NEW.vela_cierre))::numeric, 3);
     PERFORM pg_advisory_xact_lock(hashtext(
         'entrada_registro|' || NEW.version || '|' || NEW.symbol || '|' || NEW.familia || '|'
@@ -3434,19 +3499,35 @@ $$;
 -- del exchange (Binance: la hora mas reciente del OI y de la marca; Bybit: la de la respuesta, no da otra); recibido, el
 -- del colector. oi_base en monedas del activo; oi_usd = oi_base x marca. Lo que no se leyo va a data_gap (feed
 -- 'derivados') y no se rellena. Retencion DERIVADOS_RETENTION_DAYS (90).
+-- L68 · tambien los futuros trimestrales (el contrato vigente y el siguiente), una fila por contrato y minuto como mucho,
+-- con el simbolo del venue (BTCUSDT_260327): nunca BTC, ETH ni SOL, que son los perpetuos. Un trimestral no tiene funding:
+-- sus dos columnas van a NULL (no a 0), y en un perpetuo siguen siendo obligatorias (derivados_vivo_funding_check).
 CREATE TABLE IF NOT EXISTS derivados_vivo (
     ts timestamptz NOT NULL,
     recibido timestamptz NOT NULL,
-    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear')),
-    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse')),
+    symbol text NOT NULL CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$'),
     oi_base numeric NOT NULL CHECK (oi_base >= 0),
     oi_usd numeric NOT NULL CHECK (oi_usd >= 0),
     marca numeric NOT NULL CHECK (marca > 0),
     indice numeric NOT NULL CHECK (indice > 0),
-    funding_previsto numeric NOT NULL,
-    funding_proximo timestamptz NOT NULL,
+    funding_previsto numeric,
+    funding_proximo timestamptz,
+    CONSTRAINT derivados_vivo_funding_check
+        CHECK ((symbol IN ('BTC', 'ETH', 'SOL')) = (funding_previsto IS NOT NULL)
+           AND (symbol IN ('BTC', 'ETH', 'SOL')) = (funding_proximo IS NOT NULL)),
     PRIMARY KEY (symbol, ts, venue)
 ) PARTITION BY RANGE (ts);
+-- La base que ya tenia la tabla sin los trimestrales. El CHECK del funding entra ANTES de quitar los NOT NULL.
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_funding_check
+    CHECK ((symbol IN ('BTC', 'ETH', 'SOL')) = (funding_previsto IS NOT NULL)
+       AND (symbol IN ('BTC', 'ETH', 'SOL')) = (funding_proximo IS NOT NULL))$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_previsto DROP NOT NULL$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_proximo DROP NOT NULL$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check
+    CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse'))$ddl$);
+SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_symbol_check
+    CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$')$ddl$);
 -- <<< T30A
 
 CREATE OR REPLACE FUNCTION ensure_temporal_partitions(

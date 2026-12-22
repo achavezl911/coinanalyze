@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import asyncpg
@@ -42,7 +42,7 @@ from app.rutas.comun import (
     scalp_persistence,
     validate_symbol,
 )
-from app.scalp_logic import feed_quality_view
+from app.scalp_logic import feed_quality_view, liquidation_burst
 
 # el logger de app/api.py, donde vivia /api/stream: la linea de sse_iteration_failed sale con el mismo nombre
 LOGGER = logging.getLogger("app.api")
@@ -138,6 +138,20 @@ async def ai_context_bundle(
         return await build_ai_context(
             conn, selected_symbols, profile=selected_profile, bucket_bps=bucket_bps
         )
+
+
+@router.get("/api/ai/context/liq-burst")
+async def ai_context_liq_burst(request: Request, symbols: str | None = None) -> dict[str, Any]:
+    """Solo las liquidaciones masivas, con la misma lectura que el contexto completo."""
+    pedidos = [s.strip() for s in symbols.split(",") if s.strip()] if symbols else SETTINGS.SYMBOLS
+    seleccion = list(dict.fromkeys(validate_symbol(s) for s in pedidos))
+    async with request.app.state.pool.acquire() as conn, conn.transaction(isolation="repeatable_read", readonly=True):
+        # La suma de 5 min solo tiene cota inferior. Si hay fechas futuras, no publicar esa suma.
+        # La comprobacion y las dos consultas por activo ven la misma foto y el mismo now().
+        futuros = {r[0] for r in await conn.fetch(
+            "SELECT DISTINCT symbol FROM liquidations_realtime WHERE symbol = ANY($1::text[]) AND ts > now()", seleccion)}
+        filas = [{"symbol": s, "liq_burst": None if s in futuros else await liquidation_burst(conn, s)} for s in seleccion]
+    return {"generated_at": datetime.now(UTC).isoformat(), "symbols": filas}
 
 
 @router.get("/api/ai/profiles")
@@ -401,10 +415,11 @@ async def stream_generator(request: Request) -> AsyncIterator[bytes]:
                 )
                 books = await conn.fetch(
                     """
-                    SELECT DISTINCT ON (symbol) symbol,ts,spread_bps,imbalance_l5
-                    FROM orderbook_snapshot
-                    WHERE exchange='combined' AND venue_count=2 AND ts >= now()-interval '30 seconds'
-                    ORDER BY symbol,ts DESC
+                    SELECT DISTINCT ON (o.symbol) o.symbol,COALESCE(o.oldest_source_ts,o.ts) AS ts,o.spread_bps,o.imbalance_l5
+                    FROM orderbook_snapshot o  -- ts servido y 30 s: la hora de la fuente mas lenta (Z2-08)
+                    WHERE o.exchange='combined' AND venue_count=2 AND o.ts >= now()-interval '30 seconds'
+                      AND COALESCE(o.oldest_source_ts,o.ts) >= now()-interval '30 seconds'
+                    ORDER BY o.symbol,o.ts DESC
                     """
                 )
                 payload = {

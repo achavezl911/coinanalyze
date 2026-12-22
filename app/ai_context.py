@@ -352,15 +352,22 @@ WITH spot_hist AS (
 ), selected AS (
   SELECT * FROM daily_session_agg WHERE symbol=$1
   ORDER BY session_date DESC LIMIT $2
-), segmented AS (
+), dated AS (
+  -- Cada fecha tiene su sesion, fines de semana incluidos: una fecha SIN FILA es lo mismo que una
+  -- fila sin medida, y el acumulado reinicia tras ella igual que tras un NULL.
   SELECT selected.*,
-         SUM(CASE WHEN cvd_spot_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS spot_gap_group,
-         SUM(CASE WHEN cvd_fut_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS fut_gap_group,
-         SUM(CASE WHEN cvd_diff_usd IS NULL THEN 1 ELSE 0 END)
-           OVER (ORDER BY session_date) AS diff_gap_group
+         COALESCE(session_date - lag(session_date) OVER (ORDER BY session_date) > 1, false)
+           AS after_absent
   FROM selected
+), segmented AS (
+  SELECT dated.*,
+         SUM(CASE WHEN cvd_spot_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS spot_gap_group,
+         SUM(CASE WHEN cvd_fut_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS fut_gap_group,
+         SUM(CASE WHEN cvd_diff_usd IS NULL OR after_absent THEN 1 ELSE 0 END)
+           OVER (ORDER BY session_date) AS diff_gap_group
+  FROM dated
 )
 SELECT s.session_date,s.price_open,s.price_close,s.price_chg_pct,
        s.cvd_spot_usd,s.cvd_fut_usd,s.cvd_diff_usd,s.cvd_fut_2v_usd,s.cvd_diff_2v_usd,
@@ -407,10 +414,14 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
         {key: compact_value(value) for key, value in dict(row).items()}
         for row in rows
     ]
-    spot = [as_float(r["cvd_spot_usd"]) for r in rows]
-    fut = [as_float(r["cvd_fut_usd"]) for r in rows]
-    diff = [as_float(r["cvd_diff_usd"]) for r in rows]
-    price_changes = [as_float(r["price_chg_pct"]) for r in rows]
+    # Una fecha sin fila entre la primera y la ultima cuenta como una fila sin medida: total null y
+    # una sesion mas en *_unmeasured. No se anade a `series`: no hay fila que servir.
+    dates = {r["session_date"] for r in rows}
+    absent: list[float | None] = [None] * ((max(dates) - min(dates)).days + 1 - len(dates))
+    spot = [as_float(r["cvd_spot_usd"]) for r in rows] + absent
+    fut = [as_float(r["cvd_fut_usd"]) for r in rows] + absent
+    diff = [as_float(r["cvd_diff_usd"]) for r in rows] + absent
+    price_changes = [as_float(r["price_chg_pct"]) for r in rows] + absent
     closes = [as_float(r["price_close"]) for r in rows]
 
     def total_or_none(values: list[float | None]) -> float | None:
@@ -442,7 +453,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "cvd_diff_usd": total_or_none(diff),
             "price_change_pct": (
                 round((last_close / first_close - 1) * 100, 3)
-                if not any(value is None for value in closes)
+                if not any(value is None for value in closes + absent)
                 and first_close
                 and last_close
                 else None
@@ -450,17 +461,17 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "sessions_price_up": price_up,
             "sessions_price_down": price_down,
             "sessions_price_neutral": price_neutral,
-            "sessions_price_measured": len(rows) - price_unmeasured,
+            "sessions_price_measured": len(price_changes) - price_unmeasured,
             "sessions_price_unmeasured": price_unmeasured,
             "sessions_spot_buying": spot_up,
             "sessions_spot_selling": spot_down,
             "sessions_spot_neutral": spot_neutral,
-            "sessions_spot_measured": len(rows) - spot_unmeasured,
+            "sessions_spot_measured": len(spot) - spot_unmeasured,
             "sessions_spot_unmeasured": spot_unmeasured,
             "sessions_futures_buying": fut_up,
             "sessions_futures_selling": fut_down,
             "sessions_futures_neutral": fut_neutral,
-            "sessions_futures_measured": len(rows) - fut_unmeasured,
+            "sessions_futures_measured": len(fut) - fut_unmeasured,
             "sessions_futures_unmeasured": fut_unmeasured,
         },
         "field_notes": {
@@ -542,14 +553,17 @@ async def data_confidence_row(conn: asyncpg.Connection, symbol: str) -> dict[str
           WHERE symbol=$1 AND exchange IN ('binance','bybit') GROUP BY exchange
         ), book AS (
           SELECT exchange,MAX(ts) AS ts FROM orderbook_snapshot
-          WHERE symbol=$1 AND exchange IN ('binance','bybit','combined') GROUP BY exchange
+          WHERE symbol=$1 AND exchange IN ('binance','bybit') GROUP BY exchange
+        ), combinado AS (  -- la edad del combinado es la de su fuente mas lenta (Z2-08)
+          SELECT COALESCE(oldest_source_ts,ts) AS ts FROM orderbook_snapshot
+          WHERE symbol=$1 AND exchange='combined' ORDER BY orderbook_snapshot.ts DESC LIMIT 1
         )
         SELECT $1::text AS symbol,
           EXTRACT(EPOCH FROM now()-(SELECT ts FROM snap))::float8 AS snapshot_lag_seconds,
           (SELECT COUNT(*) FROM spot WHERE ts >= now()-interval '30 seconds') AS spot_venues_live,
           (SELECT COUNT(*) FROM fut WHERE ts >= now()-interval '30 seconds') AS futures_venues_live,
-          (SELECT COUNT(*) FROM book WHERE exchange IN ('binance','bybit') AND ts >= now()-interval '30 seconds') AS book_venues_live,
-          EXTRACT(EPOCH FROM now()-(SELECT ts FROM book WHERE exchange='combined'))::float8 AS combined_book_lag_seconds
+          (SELECT COUNT(*) FROM book WHERE ts >= now()-interval '30 seconds') AS book_venues_live,
+          EXTRACT(EPOCH FROM now()-(SELECT ts FROM combinado))::float8 AS combined_book_lag_seconds
         """,
         symbol,
         WS_SYMBOL_MAP[symbol],
@@ -643,21 +657,36 @@ def quality_score(confidence: dict[str, Any]) -> int:
 # cambiar de fuente. Los predicados viven aqui y los usan los dos; tenerlos duplicados es
 # como se separaron la primera vez.
 ORDERBOOK_MAX_AGE_SECONDS = 30
+# Z2-08 · en la tabla, el `ts` de la fila combinada es cuando se CONOCIO el conjunto; lo que se sirve como `ts`, y lo que
+# se compara con los 30 s, sigue siendo la hora del DATO: la de su fuente mas lenta. Se ordena por el ts de la tabla.
+# Las columnas van por su nombre: una nueva en la tabla no es una clave nueva en la respuesta.
 ORDERBOOK_FRESCAS_SQL = """
-    SELECT DISTINCT ON (exchange) * FROM orderbook_snapshot
-    WHERE symbol=$1 AND ts >= now()-make_interval(secs => $2)
-      AND (exchange <> 'combined' OR venue_count=2)
-    ORDER BY exchange,ts DESC
+    SELECT DISTINCT ON (o.exchange) COALESCE(o.oldest_source_ts,o.ts) AS ts,o.symbol,o.exchange,
+      o.bid_px,o.ask_px,o.mid_px,o.spread_bps,o.bid_notional_l1,o.ask_notional_l1,o.bid_notional_l5,o.ask_notional_l5,
+      o.bid_notional_l10,o.ask_notional_l10,o.imbalance_l1,o.imbalance_l5,o.imbalance_l10,
+      o.wall_up_pct,o.wall_down_pct,o.venue_count
+    FROM orderbook_snapshot o
+    WHERE o.symbol=$1 AND o.ts >= now()-make_interval(secs => $2)
+      AND COALESCE(o.oldest_source_ts,o.ts) >= now()-make_interval(secs => $2)
+      AND (o.exchange <> 'combined' OR o.venue_count=2)
+    ORDER BY o.exchange,o.ts DESC
 """
 # La edad se pregunta SIN el filtro de 30 s, que es justo lo que el filtro esconde. Va en su
 # propia consulta y no quitando el filtro de la de arriba: medido en 140 el 2026-08-26, un
 # DISTINCT ON sin acotar tarda 97.8 ms sobre esta tabla y este LIMIT 1 tarda 0.165 ms. El
 # predicado de venue es el mismo, o sea que "lo mas nuevo que serviria" y no "lo mas nuevo
-# que hay".
+# que hay". En dos mitades desde Z2-08: la ultima fila de la tabla seria siempre la combinada, y su dato es el del
+# venue mas lento; lo mas nuevo es lo mayor de las dos, cada una con su LIMIT 1.
 ORDERBOOK_EDAD_SQL = """
-    SELECT ts FROM orderbook_snapshot
-    WHERE symbol=$1 AND (exchange <> 'combined' OR venue_count=2)
-    ORDER BY ts DESC LIMIT 1
+    SELECT max(ts) FROM (
+      (SELECT ts FROM orderbook_snapshot
+       WHERE symbol=$1 AND exchange <> 'combined'
+       ORDER BY ts DESC LIMIT 1)
+      UNION ALL
+      (SELECT COALESCE(o.oldest_source_ts,o.ts) FROM orderbook_snapshot o
+       WHERE o.symbol=$1 AND o.exchange = 'combined' AND o.venue_count=2
+       ORDER BY o.ts DESC LIMIT 1)
+    ) x
 """
 
 
@@ -1390,12 +1419,15 @@ MEMORIA_REGLA = {
     "frescura_s": MEMORIA_FRESCURA_S,
     "busqueda_s": MEMORIA_BUSQUEDA_S,
     "texto": (
-        "La palabra grande es LONG (o SHORT) si al menos el 60 % de las evaluaciones que el colector "
-        "registro en los 5 min que acaban en la ultima son LONG (o SHORT); si no, NO OPERAR. Antes "
+        f"La palabra grande es LONG (o SHORT) si al menos el {MEMORIA_UMBRAL * 100:g} % de las evaluaciones que el "
+        f"colector registro en los {MEMORIA_VENTANA_S / 60:g} min que acaban en la ultima son LONG (o SHORT); si no, "
+        "NO OPERAR. Antes "
         "mandan tres puertas, y cualquiera da NO EVALUABLE: la del instante (la palabra de esta "
-        "peticion es NO EVALUABLE), la del colector (su ultima evaluacion tiene mas de 60 s) y la de "
-        "la ventana (menos de 10 evaluaciones, o la ultima no evaluable). Cada evaluacion registrada "
-        "se clasifica como la del instante, por su estado y su libro"
+        f"peticion es NO EVALUABLE), la del colector (su ultima evaluacion tiene mas de {MEMORIA_FRESCURA_S:g} s) y "
+        f"la de la ventana (menos de {MEMORIA_MINIMO} evaluaciones, o la ultima no evaluable). Cada evaluacion "
+        "registrada se clasifica como la del instante, por su estado y su libro. La edad es la de la palabra sin "
+        f"interrupcion: un hueco de mas de {MEMORIA_FRESCURA_S:g} s sin evaluaciones la reinicia, y cuenta desde la "
+        "primera evaluacion tras el hueco"
     ),
 }
 
@@ -1530,17 +1562,24 @@ def palabra_sostenida(
             motivo = f"el registro no evaluo la ultima evaluacion ({_hora(ts[-1])})"
         else:
             motivo = f"solo {n} evaluaciones en 5 min (minimo {MEMORIA_MINIMO}): la memoria no ve lo bastante"
+        # LA RACHA NO CRUZA UN HUECO: entre dos filas mas separadas que la frescura, esta misma
+        # funcion dijo NO EVALUABLE (la puerta del colector, arriba, con el mismo «mas de»). La edad
+        # cuenta desde la primera fila tras el corte, y ese principio se sabe: no es «al menos».
+        def tras_hueco(k: int) -> bool:
+            return k > 0 and (ts[k] - ts[k - 1]).total_seconds() > MEMORIA_FRESCURA_S
+
         j = len(ts) - 1
-        while j > 0 and grande[j - 1] == value:
+        while j > 0 and grande[j - 1] == value and not tras_hueco(j):
             j -= 1
-        al_menos = j == 0 or grande[j - 1] is None
+        al_menos = not tras_hueco(j) and (j == 0 or grande[j - 1] is None)
+        antes = None if al_menos else grande[j - 1]
         s = (as_of - ts[j]).total_seconds()
         edad = {
             "source_key": f"{MEMORIA_FUENTE}.edad",
             "desde": ts[j].isoformat(),
             "s": round(s, 1),
             "al_menos": al_menos,
-            "antes": None if al_menos else {"ts": ts[j - 1].isoformat(), "palabra": grande[j - 1]},
+            "antes": None if antes is None else {"ts": ts[j - 1].isoformat(), "palabra": antes},
             "frase": (f"desde antes de las {_hora(ts[j])} (mas de {_dura(s)})"
                       if al_menos else f"desde las {_hora(ts[j])} ({_dura(s)})"),
         }

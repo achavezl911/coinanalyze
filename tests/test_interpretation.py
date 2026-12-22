@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from app.interpretation import (
     cvd_swing_read,
     daily_flow_read,
@@ -101,7 +103,7 @@ def test_empty_daily_context_is_supported():
 def _daily_rows(last_spot: float, falling_price: bool) -> list[dict]:
     rows = [
         {
-            "session_date": f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}",
+            "session_date": str(date(2026, 1, 1) + timedelta(days=i)),
             "cvd_spot_usd": float((i % 11) - 5) * 1_000_000,
             "cvd_fut_usd": float((i % 13) - 6) * 2_000_000,
             "price_close": 100.0 + i * 0.1,

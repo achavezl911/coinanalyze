@@ -53,6 +53,7 @@ OPERACION_27 = ("/api/symbols", "/api/quality/feeds", "/api/healthz", "/api/stre
                 "/api/ai/context/bundle", "/api/ai/profiles", "/api/mesa/decide", "/api/mesa/entradas", "/api/entradas",
                 "/api/posicion")
 PAGINAS_27 = ("/mesa", "/panel", "/flujo", "/espacio", "/libro", "/")
+OPERACION_TRAS_27 = ("/api/ai/context/liq-burst",)  # AV-LIQ, 2026-12-21
 
 
 def _modulo_esperado(clave: str) -> str:
@@ -75,6 +76,8 @@ def _modulo_esperado(clave: str) -> str:
         return "app.rutas.operacion"
     if metodo == "GET" and camino in PAGINAS_27:  # PR 27
         return "app.rutas.paginas"
+    if metodo == "GET" and camino in OPERACION_TRAS_27:
+        return "app.rutas.operacion"
     if camino.startswith("/api/derivados/"):
         return "app.derivados_lectura"
     return "app.api"

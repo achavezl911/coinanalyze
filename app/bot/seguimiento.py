@@ -58,8 +58,10 @@ VELAS_LEIDAS = 1500  # 24 h + la hora que el nivel de 24 h deja fuera + el ATR
 AVISAN = ("LIQ", "GRA", "OI", "RUPTURA", "DIV")
 NIVELES = ("7 dias", "24 h", "ayer")  # del mas ancho al mas estrecho
 
+# El minuto de una fila es su SUELO: app.anatomia.MINUTO_SQL, escrita literal en cada consulta (el generador de
+# ARQUITECTURA solo lee literales); tests/test_minuto_suelo_postgres.py exige que sea la misma en todas.
 SQL_VELAS = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, high, low, close, buy_volume, volume
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, high, low, close, buy_volume, volume
   FROM ohlcv
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
@@ -72,46 +74,46 @@ SELECT max(high), min(low)
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
 """
 SQL_CIERRES5 = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, close
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, close
   FROM ohlcv
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
-   AND extract(epoch FROM ts)::bigint / 60 % 5 = 4
+   AND floor(extract(epoch FROM ts) / 60)::bigint % 5 = 4
 """
 SQL_DELTA_OHLCV = """
-SELECT (extract(epoch FROM ts)::bigint / 300 * 5)::int, sum((2 * buy_volume - volume) * close)
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, sum((2 * buy_volume - volume) * close)
   FROM ohlcv
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
  GROUP BY 1
 """
 SQL_LIQ5 = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, long_liq, short_liq
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, long_liq, short_liq
   FROM liquidations
  WHERE interval = '5min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
 """
 SQL_OI = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, oi_close
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, oi_close
   FROM open_interest
  WHERE interval = '5min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
 """
 SQL_GRANDES = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, venue, compra, usd::float8
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, venue, compra, usd::float8
   FROM orderflow_grande
  WHERE symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
 """
 SQL_GRANDES_COLA = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, compra, sum(usd)::float8
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, compra, sum(usd)::float8
   FROM orderflow_grande
  WHERE symbol = $1 AND right(venue, 5) <> '_spot'
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
  GROUP BY 1, 2
 """
 SQL_GRANDES_COLA_CONT = """
-SELECT (extract(epoch FROM ts)::bigint / 60)::int, compra, sum(usd)::float8
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint)::int, compra, sum(usd)::float8
   FROM orderflow_grande
  WHERE symbol = $1 AND right(venue, 5) = '_spot'
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
@@ -119,14 +121,14 @@ SELECT (extract(epoch FROM ts)::bigint / 60)::int, compra, sum(usd)::float8
 """
 # por bloque de 5 min y exchange: el `combined` se descarta en Python (_por_bloque), donde lo ve la prueba
 SQL_FLUJO_PERP = """
-SELECT (extract(epoch FROM ts)::bigint / 300 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
   FROM futures_trades_agg
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)
  GROUP BY 1, 2
 """
 SQL_FLUJO_CONT = """
-SELECT (extract(epoch FROM ts)::bigint / 300 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
+SELECT (floor(extract(epoch FROM ts) / 60)::bigint / 5 * 5)::int, exchange, sum(buy_vol_usd - sell_vol_usd)
   FROM spot_trades_agg
  WHERE interval = '1min' AND symbol = $1
    AND ts >= to_timestamp($2::bigint * 60) AND ts < to_timestamp($3::bigint * 60)

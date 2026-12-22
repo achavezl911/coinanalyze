@@ -45,29 +45,29 @@ Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · d
 | `evidence.no_evaluable` | literal en app/scalp_logic.py:5128 |
 | `evidence.pendiente` | literal en app/scalp_logic.py:5127 |
 | `execution` | literal en app/scalp_logic.py:5248 |
-| `execution.bands_note` | literal en app/scalp_logic.py:5559 |
-| `execution.cost_components_bps` | literal en app/scalp_logic.py:5528 |
-| `execution.cost_components_missing` | literal en app/scalp_logic.py:5529 |
-| `execution.cost_to_risk` | literal en app/scalp_logic.py:5533 |
-| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5535 |
-| `execution.cost_to_target` | literal en app/scalp_logic.py:5532 |
-| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5534 |
-| `execution.horizon` | literal en app/scalp_logic.py:5524 |
-| `execution.inputs` | literal en app/scalp_logic.py:5537 |
-| `execution.missing_inputs` | literal en app/scalp_logic.py:5536 |
-| `execution.note` | literal en app/scalp_logic.py:5565 |
-| `execution.plan_coherence` | literal en app/scalp_logic.py:5556 |
-| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5557 |
-| `execution.plan_warning` | literal en app/scalp_logic.py:5558 |
-| `execution.profile` | literal en app/scalp_logic.py:5522 |
-| `execution.profile_label` | literal en app/scalp_logic.py:5523 |
-| `execution.risk_bps` | literal en app/scalp_logic.py:5531 |
-| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5549 |
-| `execution.spread_warning` | literal en app/scalp_logic.py:5548 |
-| `execution.status` | literal en app/scalp_logic.py:5525 |
-| `execution.target_bps` | literal en app/scalp_logic.py:5530 |
-| `execution.total_cost_bps` | literal en app/scalp_logic.py:5527 |
-| `execution.verdict` | literal en app/scalp_logic.py:5526 |
+| `execution.bands_note` | literal en app/scalp_logic.py:5557 |
+| `execution.cost_components_bps` | literal en app/scalp_logic.py:5526 |
+| `execution.cost_components_missing` | literal en app/scalp_logic.py:5527 |
+| `execution.cost_to_risk` | literal en app/scalp_logic.py:5531 |
+| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5533 |
+| `execution.cost_to_target` | literal en app/scalp_logic.py:5530 |
+| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5532 |
+| `execution.horizon` | literal en app/scalp_logic.py:5522 |
+| `execution.inputs` | literal en app/scalp_logic.py:5535 |
+| `execution.missing_inputs` | literal en app/scalp_logic.py:5534 |
+| `execution.note` | literal en app/scalp_logic.py:5563 |
+| `execution.plan_coherence` | literal en app/scalp_logic.py:5554 |
+| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5555 |
+| `execution.plan_warning` | literal en app/scalp_logic.py:5556 |
+| `execution.profile` | literal en app/scalp_logic.py:5520 |
+| `execution.profile_label` | literal en app/scalp_logic.py:5521 |
+| `execution.risk_bps` | literal en app/scalp_logic.py:5529 |
+| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5547 |
+| `execution.spread_warning` | literal en app/scalp_logic.py:5546 |
+| `execution.status` | literal en app/scalp_logic.py:5523 |
+| `execution.target_bps` | literal en app/scalp_logic.py:5528 |
+| `execution.total_cost_bps` | literal en app/scalp_logic.py:5525 |
+| `execution.verdict` | literal en app/scalp_logic.py:5524 |
 | `hypothesis` | literal en app/scalp_logic.py:5227 |
 | `invalidations` | literal en app/scalp_logic.py:5253 |
 | `label` | literal en app/scalp_logic.py:5234 |
@@ -77,33 +77,33 @@ Handler `hypothesis` · `app/rutas/estructura.py:133` (cuerpo hasta la 211) · d
 | `profile_coverage_pct` | literal en app/scalp_logic.py:5243 |
 | `setup` | literal en app/scalp_logic.py:5230 |
 | `setup_evaluation` | literal en app/scalp_logic.py:5233 |
-| `setup_evaluation.confirmation_evaluable` | literal en app/setups.py:1440 |
-| `setup_evaluation.confirmation_met` | literal en app/setups.py:1441 |
-| `setup_evaluation.confirmation_total` | literal en app/setups.py:1439 |
-| `setup_evaluation.coverage_pct` | literal en app/setups.py:1435 |
-| `setup_evaluation.critical_evaluable` | literal en app/setups.py:1437 |
-| `setup_evaluation.critical_met` | literal en app/setups.py:1438 |
-| `setup_evaluation.critical_total` | literal en app/setups.py:1436 |
-| `setup_evaluation.cumplidos` | literal en app/setups.py:1430 |
-| `setup_evaluation.direction` | literal en app/setups.py:1422 |
-| `setup_evaluation.direction_label` | literal en app/setups.py:1423 |
-| `setup_evaluation.episodio` | literal en app/setups.py:1447 |
-| `setup_evaluation.faltantes` | literal en app/setups.py:1431 |
-| `setup_evaluation.invalidaciones` | literal en app/setups.py:1428 |
-| `setup_evaluation.label` | literal en app/setups.py:1421 |
-| `setup_evaluation.min_confirmations` | literal en app/setups.py:1444 |
-| `setup_evaluation.min_coverage_pct` | literal en app/setups.py:1445 |
-| `setup_evaluation.missing_confirmation` | literal en app/setups.py:1443 |
-| `setup_evaluation.missing_critical` | literal en app/setups.py:1442 |
-| `setup_evaluation.no_evaluables` | literal en app/setups.py:1429 |
-| `setup_evaluation.note` | literal en app/setups.py:1448 |
-| `setup_evaluation.pendientes` | literal en app/setups.py:1427 |
-| `setup_evaluation.requisitos` | literal en app/setups.py:1426 |
-| `setup_evaluation.requisitos_evaluables` | literal en app/setups.py:1433 |
-| `setup_evaluation.requisitos_totales` | literal en app/setups.py:1432 |
-| `setup_evaluation.setup` | literal en app/setups.py:1420 |
-| `setup_evaluation.state` | literal en app/setups.py:1425 |
-| `setup_evaluation.thesis` | literal en app/setups.py:1424 |
+| `setup_evaluation.confirmation_evaluable` | literal en app/setups.py:1448 |
+| `setup_evaluation.confirmation_met` | literal en app/setups.py:1449 |
+| `setup_evaluation.confirmation_total` | literal en app/setups.py:1447 |
+| `setup_evaluation.coverage_pct` | literal en app/setups.py:1443 |
+| `setup_evaluation.critical_evaluable` | literal en app/setups.py:1445 |
+| `setup_evaluation.critical_met` | literal en app/setups.py:1446 |
+| `setup_evaluation.critical_total` | literal en app/setups.py:1444 |
+| `setup_evaluation.cumplidos` | literal en app/setups.py:1438 |
+| `setup_evaluation.direction` | literal en app/setups.py:1430 |
+| `setup_evaluation.direction_label` | literal en app/setups.py:1431 |
+| `setup_evaluation.episodio` | literal en app/setups.py:1455 |
+| `setup_evaluation.faltantes` | literal en app/setups.py:1439 |
+| `setup_evaluation.invalidaciones` | literal en app/setups.py:1436 |
+| `setup_evaluation.label` | literal en app/setups.py:1429 |
+| `setup_evaluation.min_confirmations` | literal en app/setups.py:1452 |
+| `setup_evaluation.min_coverage_pct` | literal en app/setups.py:1453 |
+| `setup_evaluation.missing_confirmation` | literal en app/setups.py:1451 |
+| `setup_evaluation.missing_critical` | literal en app/setups.py:1450 |
+| `setup_evaluation.no_evaluables` | literal en app/setups.py:1437 |
+| `setup_evaluation.note` | literal en app/setups.py:1456 |
+| `setup_evaluation.pendientes` | literal en app/setups.py:1435 |
+| `setup_evaluation.requisitos` | literal en app/setups.py:1434 |
+| `setup_evaluation.requisitos_evaluables` | literal en app/setups.py:1441 |
+| `setup_evaluation.requisitos_totales` | literal en app/setups.py:1440 |
+| `setup_evaluation.setup` | literal en app/setups.py:1428 |
+| `setup_evaluation.state` | literal en app/setups.py:1433 |
+| `setup_evaluation.thesis` | literal en app/setups.py:1432 |
 | `setup_label` | literal en app/scalp_logic.py:5231 |
 | `setup_observables` | literal en app/scalp_logic.py:5254 |
 | `setup_state` | literal en app/scalp_logic.py:5232 |
@@ -127,7 +127,7 @@ LEE:
 - `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:241`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:916`
-- `data_gap` — `sql/schema.sql:1610`, 22 columnas
+- `data_gap` — `sql/schema.sql:1618`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
   - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
@@ -148,10 +148,10 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `futures_trades_agg` — `sql/schema.sql:374`, 9 columnas
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1723`
-  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:921`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1801`
+  - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:986`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:892`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:956`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas
   - la llena `app.datos.liquidations_realtime.inserta` (INSERT) — `app/datos/liquidations_realtime.py:17`
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
@@ -171,15 +171,15 @@ LEE:
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 18 columnas
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1030`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1094`
 - `spot_trades_agg` — `sql/schema.sql:299`, 13 columnas
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:17`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:37`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:66`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 10 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:380`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:397`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -217,17 +217,17 @@ Llamadas directas del handler:
 - `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2522`
 - `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2433`
 - `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6335`
-- `app.setups.build_setup_context` — `app/setups.py:1192`
+- `app.setups.build_setup_context` — `app/setups.py:1200`
 - `app.setups.split_hypothesis` — `app/setups.py:88`
 
 <details><summary>Alcanzables de forma indirecta (71)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:684`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:779`
-- `app.interpretation.number` — `app/interpretation.py:10`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:877`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:728`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:823`
+- `app.interpretation.number` — `app/interpretation.py:12`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:921`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
@@ -274,25 +274,25 @@ Llamadas directas del handler:
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:314`
 - `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2870`
 - `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2860`
-- `app.setups._apertura` — `app/setups.py:815`
-- `app.setups._bars_closed_beyond` — `app/setups.py:877`
-- `app.setups._breakout_frontier` — `app/setups.py:758`
-- `app.setups._gap_in` — `app/setups.py:870`
-- `app.setups._last_pivots` — `app/setups.py:996`
-- `app.setups._level_defended` — `app/setups.py:1079`
-- `app.setups._norm_bars` — `app/setups.py:794`
-- `app.setups._obs` — `app/setups.py:733`
-- `app.setups._pullback` — `app/setups.py:1003`
-- `app.setups._retest_done` — `app/setups.py:960`
-- `app.setups._returned_inside` — `app/setups.py:916`
+- `app.setups._apertura` — `app/setups.py:823`
+- `app.setups._bars_closed_beyond` — `app/setups.py:885`
+- `app.setups._breakout_frontier` — `app/setups.py:766`
+- `app.setups._gap_in` — `app/setups.py:878`
+- `app.setups._last_pivots` — `app/setups.py:1004`
+- `app.setups._level_defended` — `app/setups.py:1087`
+- `app.setups._norm_bars` — `app/setups.py:802`
+- `app.setups._obs` — `app/setups.py:741`
+- `app.setups._pullback` — `app/setups.py:1011`
+- `app.setups._retest_done` — `app/setups.py:968`
+- `app.setups._returned_inside` — `app/setups.py:924`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups._structure_event` — `app/setups.py:675`
-- `app.setups._tolerance` — `app/setups.py:779`
+- `app.setups._tolerance` — `app/setups.py:787`
 - `app.setups.classify_oi` — `app/setups.py:162`
-- `app.setups.episodio` — `app/setups.py:843`
-- `app.setups.evaluate_setup` — `app/setups.py:1330`
+- `app.setups.episodio` — `app/setups.py:851`
+- `app.setups.evaluate_setup` — `app/setups.py:1338`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
-- `app.setups.setup_observables` — `app/setups.py:1148`
+- `app.setups.setup_observables` — `app/setups.py:1156`
 
 </details>
 
@@ -326,7 +326,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:113`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:124`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:144` | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:5` |
-| **tests** | `tests/test_v150_desk_snapshot.py:140` | `tests/test_pr22_cvd_semantics.py:746` |
+| **tests** | `tests/test_v150_desk_snapshot.py:140` | `tests/test_l33_coste_ejecucion.py:369`, `tests/test_pr22_cvd_semantics.py:746` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -365,14 +365,14 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 67 | **0** | 0 | **67** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic.scalp_context` | 10 | **0** | 25 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |

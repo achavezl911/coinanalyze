@@ -9,11 +9,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`swing_score`](#swing-score) | 6660 | 2 | **0** | 50 ↑ | **2** |
-| [`as_float`](#as-float) | 925 | 38 | **0** | 11 ↑ | **38** |
+| [`as_float`](#as-float) | 925 | 39 | **0** | 11 ↑ | **39** |
 | [`resolve_matrix_as_of`](#resolve-matrix-as-of) | 2596 | 25 | **0** | 12 ↑ | **25** |
 | [`_explicit_as_of`](#-explicit-as-of) | 2590 | 26 | **0** | 0 | **26** |
-| [`compute_scalp_summary`](#compute-scalp-summary) | 626 | 10 | **0** | 25 ↑ | **10** |
-| [`scalp_context`](#scalp-context) | 322 | 10 | **0** | 25 ↑ | **10** |
+| [`compute_scalp_summary`](#compute-scalp-summary) | 626 | 10 | **0** | 26 ↑ | **10** |
+| [`scalp_context`](#scalp-context) | 322 | 10 | **0** | 26 ↑ | **10** |
 | [`load_baselines`](#load-baselines) | 171 | 15 | **0** | 11 ↑ | **15** |
 | [`baseline_band`](#baseline-band) | 147 | 14 | **0** | 11 ↑ | **14** |
 | [`basis_quality`](#basis-quality) | 228 | 11 | **0** | 11 ↑ | **11** |
@@ -99,6 +99,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`feed_quality`](#feed-quality) | 4083 | 3 | **0** | 0 | **3** |
 | [`feed_quality_view`](#feed-quality-view) | 5655 | 3 | **0** | 0 | **3** |
 | [`funding_context`](#funding-context) | 3717 | 3 | **0** | 0 | **3** |
+| [`liquidation_burst`](#liquidation-burst) | 1814 | 3 | **0** | 0 | **3** |
 | [`liquidation_map`](#liquidation-map) | 3790 | 3 | **0** | 0 | **3** |
 | [`market_structure`](#market-structure) | 1046 | 3 | **0** | 0 | **3** |
 | [`max_internal_gap`](#max-internal-gap) | 4517 | 3 | **0** | 0 | **3** |
@@ -113,7 +114,6 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`wyckoff_context`](#wyckoff-context) | 1684 | 3 | **0** | 0 | **3** |
 | [`horizon_structure`](#horizon-structure) | 1757 | 2 | **0** | 0 | **2** |
 | [`hypothesis_evidence`](#hypothesis-evidence) | 5080 | 2 | **0** | 0 | **2** |
-| [`liquidation_burst`](#liquidation-burst) | 1814 | 2 | **0** | 0 | **2** |
 | [`setup_confirmation_bundle`](#setup-confirmation-bundle) | 2522 | 2 | **0** | 0 | **2** |
 | [`execution_cost`](#execution-cost) | 5572 | 1 | **0** | 0 | **1** |
 | [`level_breakout`](#level-breakout) | 1710 | 1 | **0** | 0 | **1** |
@@ -126,7 +126,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/scalp_logic.py:6660` · clave completa `app.scalp_logic.swing_score`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 50** (mas ancha)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 50** (mas ancha)
 
 ### Por llamada — 2 rutas
 
@@ -266,14 +266,15 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:925` · clave completa `app.scalp_logic.as_float`
 
-**Radio exacto: 38 rutas** de 104 · **cota superior: 45** (mas ancha)
+**Radio exacto: 39 rutas** de 105 · **cota superior: 46** (mas ancha)
 
-### Por llamada — 38 rutas
+### Por llamada — 39 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/daily`](../rutas/api-daily.md)
@@ -352,13 +353,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 112 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 117 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## resolve_matrix_as_of
 
 `app/scalp_logic.py:2596` · clave completa `app.scalp_logic.resolve_matrix_as_of`
 
-**Radio exacto: 25 rutas** de 104 · **cota superior: 33** (mas ancha)
+**Radio exacto: 25 rutas** de 105 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 25 rutas
 
@@ -441,7 +442,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:2590` · clave completa `app.scalp_logic._explicit_as_of`
 
-**Radio exacto: 26 rutas** de 104 · **cota superior: 26** (igual al exacto)
+**Radio exacto: 26 rutas** de 105 · **cota superior: 26** (igual al exacto)
 
 ### Por llamada — 26 rutas
 
@@ -489,7 +490,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:626` · clave completa `app.scalp_logic.compute_scalp_summary`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 25** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -511,9 +512,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 25 rutas · **cota superior**
+### Por tabla · k<=2 — 26 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (25 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -529,6 +530,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -553,9 +555,10 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**15 rutas se enteran SOLO por el dato**, sin
+**16 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
@@ -578,7 +581,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:322` · clave completa `app.scalp_logic.scalp_context`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 25** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 26** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -600,9 +603,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 25 rutas · **cota superior**
+### Por tabla · k<=2 — 26 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (25 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (26 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -618,6 +621,7 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -642,9 +646,10 @@ Y esas tablas las leen:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**15 rutas se enteran SOLO por el dato**, sin
+**16 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/liquidation-map`](../rutas/api-liquidation-map.md)
 - [`/api/price-barriers`](../rutas/api-price-barriers.md)
@@ -667,7 +672,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:171` · clave completa `app.scalp_logic.load_baselines`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 22** (mas ancha)
+**Radio exacto: 15 rutas** de 105 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 15 rutas
 
@@ -736,7 +741,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:147` · clave completa `app.scalp_logic.baseline_band`
 
-**Radio exacto: 14 rutas** de 104 · **cota superior: 21** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 14 rutas
 
@@ -804,7 +809,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:228` · clave completa `app.scalp_logic.basis_quality`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 18** (mas ancha)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 11 rutas
 
@@ -869,7 +874,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:190` · clave completa `app.scalp_logic.classify_absorption`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 18** (mas ancha)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 18** (mas ancha)
 
 ### Por llamada — 11 rutas
 
@@ -934,7 +939,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:107` · clave completa `app.scalp_logic._closed_5m_oi_bounds`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -998,7 +1003,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:588` · clave completa `app.scalp_logic._closed_window_move_pct`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1062,7 +1067,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:500` · clave completa `app.scalp_logic._first_present`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1126,7 +1131,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:512` · clave completa `app.scalp_logic._liquidation_window_measured`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1190,7 +1195,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:556` · clave completa `app.scalp_logic._measured_event_sum`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1254,7 +1259,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:289` · clave completa `app.scalp_logic.scalp_bias_label`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1318,7 +1323,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:314` · clave completa `app.scalp_logic.score_component`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 17** (mas ancha)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 17** (mas ancha)
 
 ### Por llamada — 10 rutas
 
@@ -1382,7 +1387,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:1233` · clave completa `app.scalp_logic._resample_highs_lows`
 
-**Radio exacto: 15 rutas** de 104 · **cota superior: 15** (igual al exacto)
+**Radio exacto: 15 rutas** de 105 · **cota superior: 15** (igual al exacto)
 
 ### Por llamada — 15 rutas
 
@@ -1419,7 +1424,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2623` · clave completa `app.scalp_logic._flow_coverage_reason`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1453,7 +1458,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2653` · clave completa `app.scalp_logic._flow_windows`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1487,7 +1492,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4464` · clave completa `app.scalp_logic._gap_and_baseline`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1521,7 +1526,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4434` · clave completa `app.scalp_logic._gap_threshold_seconds`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1555,7 +1560,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4446` · clave completa `app.scalp_logic._gap_too_large`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1589,7 +1594,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2860` · clave completa `app.scalp_logic.spot_flow_windows`
 
-**Radio exacto: 12 rutas** de 104 · **cota superior: 12** (igual al exacto)
+**Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
 ### Por llamada — 12 rutas
 
@@ -1623,7 +1628,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:541` · clave completa `app.scalp_logic._as_utc_datetime`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 11 rutas
 
@@ -1656,7 +1661,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:975` · clave completa `app.scalp_logic._contiguous_measured_suffix`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 11 rutas
 
@@ -1689,7 +1694,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4645` · clave completa `app.scalp_logic._oi_change_pct`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 11 rutas
 
@@ -1722,7 +1727,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4561` · clave completa `app.scalp_logic._realtime_flow`
 
-**Radio exacto: 11 rutas** de 104 · **cota superior: 11** (igual al exacto)
+**Radio exacto: 11 rutas** de 105 · **cota superior: 11** (igual al exacto)
 
 ### Por llamada — 11 rutas
 
@@ -1755,7 +1760,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:965` · clave completa `app.scalp_logic._complete_tail_values`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1787,7 +1792,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:564` · clave completa `app.scalp_logic._coverage_status`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1819,7 +1824,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2376` · clave completa `app.scalp_logic._structure_from_swings`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1851,7 +1856,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2362` · clave completa `app.scalp_logic._swings`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1883,7 +1888,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:81` · clave completa `app.scalp_logic._utc_now`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1915,7 +1920,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4809` · clave completa `app.scalp_logic.flow_confirmation`
 
-**Radio exacto: 10 rutas** de 104 · **cota superior: 10** (igual al exacto)
+**Radio exacto: 10 rutas** de 105 · **cota superior: 10** (igual al exacto)
 
 ### Por llamada — 10 rutas
 
@@ -1947,7 +1952,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3255` · clave completa `app.scalp_logic._atr`
 
-**Radio exacto: 9 rutas** de 104 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 9 rutas
 
@@ -1978,7 +1983,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3244` · clave completa `app.scalp_logic._tr_series`
 
-**Radio exacto: 9 rutas** de 104 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 9 rutas
 
@@ -2009,7 +2014,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2433` · clave completa `app.scalp_logic.structure_detail`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 9** (mas ancha)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 8 rutas
 
@@ -2057,7 +2062,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:6335` · clave completa `app.scalp_logic.trend_matrix`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 9** (mas ancha)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 8 rutas
 
@@ -2105,7 +2110,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:2425` · clave completa `app.scalp_logic._dsr`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2135,7 +2140,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2608` · clave completa `app.scalp_logic._flow_imbalance`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2165,7 +2170,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2616` · clave completa `app.scalp_logic._flow_rate`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2195,7 +2200,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1302` · clave completa `app.scalp_logic.bars_incomplete_inside`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2225,7 +2230,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2931` · clave completa `app.scalp_logic.futures_flow_windows`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2255,7 +2260,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2870` · clave completa `app.scalp_logic.spot_con_guarda`
 
-**Radio exacto: 8 rutas** de 104 · **cota superior: 8** (igual al exacto)
+**Radio exacto: 8 rutas** de 105 · **cota superior: 8** (igual al exacto)
 
 ### Por llamada — 8 rutas
 
@@ -2285,7 +2290,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1860` · clave completa `app.scalp_logic._pct_rank`
 
-**Radio exacto: 7 rutas** de 104 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -2314,7 +2319,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4673` · clave completa `app.scalp_logic.delta_matrix`
 
-**Radio exacto: 7 rutas** de 104 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -2343,7 +2348,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1308` · clave completa `app.scalp_logic.price_barriers`
 
-**Radio exacto: 7 rutas** de 104 · **cota superior: 7** (igual al exacto)
+**Radio exacto: 7 rutas** de 105 · **cota superior: 7** (igual al exacto)
 
 ### Por llamada — 7 rutas
 
@@ -2372,7 +2377,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3895` · clave completa `app.scalp_logic._profile`
 
-**Radio exacto: 6 rutas** de 104 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -2400,7 +2405,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3674` · clave completa `app.scalp_logic.cross_asset`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 6** (mas ancha)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 6** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2445,7 +2450,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:1938` · clave completa `app.scalp_logic.macro_context`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 6** (mas ancha)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 6** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2490,7 +2495,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:6207` · clave completa `app.scalp_logic.passive_flow`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 6** (mas ancha)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 6** (mas ancha)
 
 ### Por llamada — 5 rutas
 
@@ -2535,7 +2540,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:3932` · clave completa `app.scalp_logic.volume_profile`
 
-**Radio exacto: 6 rutas** de 104 · **cota superior: 6** (igual al exacto)
+**Radio exacto: 6 rutas** de 105 · **cota superior: 6** (igual al exacto)
 
 ### Por llamada — 6 rutas
 
@@ -2563,7 +2568,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3639` · clave completa `app.scalp_logic._beta`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2590,7 +2595,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3653` · clave completa `app.scalp_logic._binned`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2617,7 +2622,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:6174` · clave completa `app.scalp_logic._classify_passive`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2644,7 +2649,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1898` · clave completa `app.scalp_logic._conditional_outcome`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2671,7 +2676,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1888` · clave completa `app.scalp_logic._forward_returns`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2698,7 +2703,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3626` · clave completa `app.scalp_logic._pearson`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2725,7 +2730,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1869` · clave completa `app.scalp_logic._regime`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2752,7 +2757,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3618` · clave completa `app.scalp_logic._returns`
 
-**Radio exacto: 5 rutas** de 104 · **cota superior: 5** (igual al exacto)
+**Radio exacto: 5 rutas** de 105 · **cota superior: 5** (igual al exacto)
 
 ### Por llamada — 5 rutas
 
@@ -2779,7 +2784,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:6509` · clave completa `app.scalp_logic.compute_swing_score`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 5** (mas ancha)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 5** (mas ancha)
 
 ### Por llamada — 4 rutas
 
@@ -2823,7 +2828,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/scalp_logic.py:4208` · clave completa `app.scalp_logic._liquidation_feed_quality_status`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -2849,7 +2854,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4366` · clave completa `app.scalp_logic.data_quality`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -2875,7 +2880,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5892` · clave completa `app.scalp_logic.market_impact`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -2901,7 +2906,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1738` · clave completa `app.scalp_logic.market_memory`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -2927,7 +2932,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3524` · clave completa `app.scalp_logic.reference_levels`
 
-**Radio exacto: 4 rutas** de 104 · **cota superior: 4** (igual al exacto)
+**Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 
 ### Por llamada — 4 rutas
 
@@ -2953,7 +2958,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5420` · clave completa `app.scalp_logic._banda`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -2978,7 +2983,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5346` · clave completa `app.scalp_logic._bps`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3003,7 +3008,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3315` · clave completa `app.scalp_logic._buckets_observados`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3028,7 +3033,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3234` · clave completa `app.scalp_logic._closes_1min`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3053,7 +3058,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1026` · clave completa `app.scalp_logic._cvd_fut_window`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3078,7 +3083,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2950` · clave completa `app.scalp_logic._cvd_src`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3103,7 +3108,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4243` · clave completa `app.scalp_logic._feed_status`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3128,7 +3133,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4875` · clave completa `app.scalp_logic._flow_bias`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3153,7 +3158,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2076` · clave completa `app.scalp_logic._intraday_divergences`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3178,7 +3183,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3327` · clave completa `app.scalp_logic._oi_coverage`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3203,7 +3208,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3277` · clave completa `app.scalp_logic._oi_quadrant`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3228,7 +3233,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:941` · clave completa `app.scalp_logic._pivot_structure`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3253,7 +3258,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3263` · clave completa `app.scalp_logic._realized_vol`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3278,7 +3283,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2063` · clave completa `app.scalp_logic._return_stdev_pct`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3303,7 +3308,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:959` · clave completa `app.scalp_logic._sign_vote`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3328,7 +3333,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2031` · clave completa `app.scalp_logic._slope_pct`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3353,7 +3358,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:994` · clave completa `app.scalp_logic._structure_layer`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3378,7 +3383,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5353` · clave completa `app.scalp_logic.coherencia_del_plan`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3403,7 +3408,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3992` · clave completa `app.scalp_logic.context_metadata`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3428,7 +3433,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3009` · clave completa `app.scalp_logic.cvd_matrix`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3453,7 +3458,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:2204` · clave completa `app.scalp_logic.divergence_scan`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3478,7 +3483,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5429` · clave completa `app.scalp_logic.execution_assessment`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3503,7 +3508,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4083` · clave completa `app.scalp_logic.feed_quality`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3528,7 +3533,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5655` · clave completa `app.scalp_logic.feed_quality_view`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3553,7 +3558,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3717` · clave completa `app.scalp_logic.funding_context`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3574,11 +3579,36 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## liquidation_burst
+
+`app/scalp_logic.py:1814` · clave completa `app.scalp_logic.liquidation_burst`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## liquidation_map
 
 `app/scalp_logic.py:3790` · clave completa `app.scalp_logic.liquidation_map`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3603,7 +3633,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1046` · clave completa `app.scalp_logic.market_structure`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3628,7 +3658,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4517` · clave completa `app.scalp_logic.max_internal_gap`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3653,7 +3683,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4272` · clave completa `app.scalp_logic.metric_quality`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3678,7 +3708,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3346` · clave completa `app.scalp_logic.oi_context`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3703,7 +3733,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5997` · clave completa `app.scalp_logic.positioning_context`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3728,7 +3758,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:4888` · clave completa `app.scalp_logic.profile_view`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3753,7 +3783,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5698` · clave completa `app.scalp_logic.scalp_absorption`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3778,7 +3808,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5854` · clave completa `app.scalp_logic.scalp_basis`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3803,7 +3833,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5793` · clave completa `app.scalp_logic.scalp_liquidations`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3828,7 +3858,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:3474` · clave completa `app.scalp_logic.volatility_context`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3853,7 +3883,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1684` · clave completa `app.scalp_logic.wyckoff_context`
 
-**Radio exacto: 3 rutas** de 104 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -3878,7 +3908,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1757` · clave completa `app.scalp_logic.horizon_structure`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -3902,7 +3932,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5080` · clave completa `app.scalp_logic.hypothesis_evidence`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -3922,35 +3952,11 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## liquidation_burst
-
-`app/scalp_logic.py:1814` · clave completa `app.scalp_logic.liquidation_burst`
-
-**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
-
-### Por llamada — 2 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 0 rutas · **cota superior**
-
-_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
-
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
 ## setup_confirmation_bundle
 
 `app/scalp_logic.py:2522` · clave completa `app.scalp_logic.setup_confirmation_bundle`
 
-**Radio exacto: 2 rutas** de 104 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -3974,7 +3980,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5572` · clave completa `app.scalp_logic.execution_cost`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -3997,7 +4003,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1710` · clave completa `app.scalp_logic.level_breakout`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -4020,7 +4026,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1585` · clave completa `app.scalp_logic.range_validate`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -4043,7 +4049,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:6076` · clave completa `app.scalp_logic.spot_perp_flow`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -4066,7 +4072,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:5268` · clave completa `app.scalp_logic.walk_book`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -4089,7 +4095,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/scalp_logic.py:1437` · clave completa `app.scalp_logic.zone_analysis`
 
-**Radio exacto: 1 rutas** de 104 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

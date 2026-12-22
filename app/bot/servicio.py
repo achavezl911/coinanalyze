@@ -52,6 +52,7 @@ GUARDADO = ("libro", "cursor_cierres", "errores_cierres", "cierres_pendientes", 
             "clave_avisada", "estructura", "seguimiento")
 UMBRALES_CLAVE = (14, 7, 3, 1)  # dias que le quedan a la clave de Bybit: Telegram avisa una vez al cruzar cada uno (R10)
 RETRASO_AVISO = 10  # min de retraso de las velas de un activo a partir de los que se avisa (BOT-SEGURIDAD B2)
+RECUERDA_FALLO_S = 1800  # s entre dos lineas del journal de un fallo seguido de la lectura ligera (AV-LIQ R5)
 CLAVE_VALE_S = 7200  # sin una lectura buena de query-api en 2 h, «solo lectura» deja de valer (BOT-SEGURIDAD B4)
 MARGEN_CADA = 600  # s que vale la lectura buena de account/info (el modo de margen, MARGEN R1): cambia a mano, rara vez
 RUTAS = {"escala": "low", "pregunta": "medium", "evalua": "high"}  # de partida (Alejandro, 2026-10-24); se cambia por entorno
@@ -342,7 +343,27 @@ def errores_vigentes(errores: dict, ahora: datetime) -> str:
     return ", ".join(out) or "ninguno"
 
 
+def duracion(s: float) -> str:
+    return f"{int(max(s, 0)) // 60} min {int(max(s, 0)) % 60} s"
+
+
+# la peticion no llego a salir (DNS, conexion rechazada, sin hueco en el pool): seguro que Telegram no la tiene. Lo demas de
+# httpx (se agoto la espera de la respuesta, se corto a medias) no dice si el mensaje llego
+NO_SALIO = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.ProxyError, httpx.UnsupportedProtocol)
+
+
+def espera_429(r: httpx.Response) -> float:
+    """Los segundos de parameters.retry_after de un 429; si no viene o no se entiende, 0 (quedan las pausas de siempre)."""
+    try:
+        s = float(r.json()["parameters"]["retry_after"])
+    except (ValueError, KeyError, TypeError, OverflowError):
+        return 0.0
+    return s if 0 < s < float("inf") else 0.0
+
+
 class Telegram:
+    no_antes = 0.0  # hasta cuando pidio Telegram no mandar nada (429)
+
     def __init__(self, token: str, chat: str, http: httpx.AsyncClient):
         self.url, self.chat, self.http, self.offset, self.ajenos = f"https://api.telegram.org/bot{token}", str(chat), http, 0, 0
 
@@ -355,6 +376,8 @@ class Telegram:
                 log.warning("CAUSA=TELEGRAM_%s sendMessage no entrego%s", r.status_code,
                             " (token invalido)" if r.status_code == 401 else "")
                 ok = False
+                if r.status_code == 429:
+                    self.no_antes = max(self.no_antes, time.time() + espera_429(r))
         return ok
 
     async def recibe(self) -> list[str]:
@@ -441,6 +464,10 @@ class Bot:
         # ESTRUCTURA R1: los avisos del bridge (app/bot/estructura.py), con BOT_ESTRUCTURA=apagado|sombra|enviar
         self.estructura_u, av = est.Umbrales.desde(e)
         self.estructura = self.estado["estructura"] = est.nuevo()
+        self.en_estructura = asyncio.Lock()
+        self.aplazados: list = []  # AV-LIQ R5: avisos de rafagas que Telegram no recibio (est.aplazado); reiniciar los recalcula
+        self.sin_confirmar = False  # si el ultimo manda() se quedo sin saber si llego
+        self.fallo_ligera: dict | None = None  # AV-LIQ R5: el fallo en curso de la lectura de cada 15 s {desde, dicho, n}
         # SEGUIMIENTO R1: con una posicion abierta, su activo en vivo (app/bot/seguimiento.py), BOT_SEGUIMIENTO=apagado|sombra|enviar
         self.seguimiento_c, sg = seg.Config.desde(e)
         self.seguimiento = self.estado["seguimiento"] = seg.nuevo()
@@ -449,12 +476,34 @@ class Bot:
         for a in avisos + av:
             self.anota("CONFIGURACION", a, "configuracion")
 
-    def anota(self, nombre: str, texto: str, op: str | None = None):
+    def anota(self, nombre: str, texto: str, op: str | None = None, *, al_journal: bool = True):
         """Un error con su causa nombrada y la OPERACION que fallo: al journal (CAUSA=...) y a /estado y al parte (el
         ultimo de cada causa y operacion: «BYBIT closed-pnl», «BASE registro llamada», «KEYERROR bucle bybit»)."""
         texto = limpia(texto)[:300]
-        log.warning("CAUSA=%s %s", nombre, texto)
+        if al_journal:
+            log.warning("CAUSA=%s %s", nombre, texto)
         self.estado["errores"][f"{nombre} {op}" if op else nombre] = {"ultima": ahora_iso(), "texto": texto, "resuelto": None, "op": op}
+
+    def anota_api(self, texto: str, op: str):
+        """AV-LIQ R5: la lectura ligera falla cada 15 s si la API cae. Al journal va cuando empieza y cada RECUERDA_FALLO_S;
+        /estado y el parte llevan siempre el ultimo fallo. Las demas lecturas, como estaban."""
+        if op != est.RUTA_LIQ:
+            return self.anota("API_140", texto, op)
+        ahora = time.time()
+        f = self.fallo_ligera = self.fallo_ligera or {"desde": ahora, "dicho": None, "n": 0}
+        f["n"] += 1
+        toca = f["dicho"] is None or ahora - f["dicho"] >= RECUERDA_FALLO_S
+        if toca:
+            if f["dicho"] is not None:
+                texto += f" · sigue fallando: {f['n']} lecturas en {duracion(ahora - f['desde'])}"
+            f["dicho"] = ahora
+        self.anota("API_140", texto, op, al_journal=toca)
+
+    def ligera_bien(self):
+        f, self.fallo_ligera = self.fallo_ligera, None
+        if f:
+            log.info("API_140 %s recuperada: fallo durante %s, %d lecturas", est.RUTA_LIQ, duracion(time.time() - f["desde"]), f["n"])
+        self.bien(est.RUTA_LIQ)
 
     def bien(self, *ops: str):
         """Esas operaciones volvieron a ir bien: SUS errores quedan «resueltos a las HH:MM» (remate 3, punto 14). Por la
@@ -481,11 +530,11 @@ class Bot:
         return t
 
     # ---------- registro ----------
-    async def evento(self, tipo: str, activo: str | None, minuto: int | None, enviada: bool, *, lado=None, clase=None, detalle=None):
+    async def evento(self, tipo: str, activo: str | None, minuto: int | None, enviada: bool, *, lado=None, clase=None, detalle=None, conn=None):
         """Al registro. Si la base no lo apunta se dice (CAUSA=BASE) y no tumba el bucle: quien llama ya marco en memoria
         lo que aviso, y no se repite (remate 3, bug 4)."""
         try:
-            await B.evento(self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
+            await B.evento(conn if conn is not None else self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             self.anota("BASE", f"no registro el evento {tipo}: {type(e).__name__} {str(e)[:120]}", f"registro {tipo}")
         else:
@@ -636,13 +685,19 @@ class Bot:
         self.bien("latido")
 
     async def manda(self, texto: str) -> bool:
+        """True si Telegram lo confirmo. Un False puede ser «no llego» o «no se sabe»: lo dice self.sin_confirmar, que hay que
+        leer nada mas volver (antes de otro await, que podria ser el envio de otra tarea). Quien no lo mira repite, como antes."""
         if not self.tg:
+            self.sin_confirmar = False
             return False
         try:
             ok = await self.tg.manda(texto)
         except httpx.HTTPError as e:
-            self.anota("TELEGRAM", f"no envia: {type(e).__name__}", "sendMessage")
+            incierto = not isinstance(e, NO_SALIO)
+            self.anota("TELEGRAM", f"{'sin confirmar' if incierto else 'no envia'}: {type(e).__name__}", "sendMessage")
+            self.sin_confirmar = incierto
             return False
+        self.sin_confirmar = False
         if ok:
             self.bien("sendMessage")
         return ok
@@ -654,11 +709,11 @@ class Bot:
             r = await self.http.get(self.api_base + ruta, headers={"X-Internal-Token": self.e.get("API_INTERNAL_TOKEN", "")}, timeout=60)
         except httpx.HTTPError as e:
             self.estado["api"] = f"no contesta ({type(e).__name__}) a las {ahora_iso()}"
-            self.anota("API_140", f"{op} no contesta: {type(e).__name__}", op)
+            self.anota_api(f"{op} no contesta: {type(e).__name__}", op)
             raise LookupError(f"no evaluable: la API del laboratorio no contesta ({type(e).__name__})") from e
         if r.status_code != 200:
             self.estado["api"] = f"HTTP {r.status_code} en {op} a las {ahora_iso()}"
-            self.anota("API_140", f"HTTP {r.status_code} en {op}" + (" (token interno?)" if r.status_code == 403 else ""), op)
+            self.anota_api(f"HTTP {r.status_code} en {op}" + (" (token interno?)" if r.status_code == 403 else ""), op)
             raise LookupError(f"no evaluable: la API del laboratorio da HTTP {r.status_code} en {op}")
         self.estado["api"] = "ok"
         self.bien(op)
@@ -1511,13 +1566,14 @@ class Bot:
         s = await self.salud()
         texto = self.texto_salud(s, f"PARTE {n:%Y-%m-%d}") + "\n" + await self.texto_sombra(corto=True)
         texto += "\n" + await self.texto_sesgo(corto=True) + "\n" + self.cabeza_diario()
-        enviada = await self.manda(texto)
+        enviada, nota = await self._manda_sin_repetir(texto)  # si no se sabe si llego, cuenta como enviado (manda lo anota)
         if not enviada and self.tg:
             return  # se reintenta al minuto siguiente; el interruptor avisa si a las 13:30Z no ha salido
         # marcado SOLO despues de enviarlo (remate 4, R5: marcado antes, una base que tropezaba en salud() dejaba el dia
         # sin parte) y ANTES de registrarlo (si la base no lo apunta, no se repite cada minuto: remate 3, bug 4)
         self.parte_hoy = n.date()
-        await self.evento("parte", None, None, enviada, detalle={"texto": texto, "salud": s})
+        await self.evento("parte", None, None, enviada,
+                          detalle={"texto": texto, "salud": s} | ({"entrega": nota} if nota else {}))
 
     # ---------- BOT-5: la candidata en sombra ----------
     async def tic_sombra(self):
@@ -1657,17 +1713,134 @@ class Bot:
         u = self.estructura_u
         if u.modo == "apagado":
             return
+        pedido = time.time()
         generado, filas = est.paquete(await self.api(est.ruta(u)), u)
-        ahora, s = time.time(), self.estructura
-        texto = est.construye(generado, filas, s, u, ahora)
+        await self._avisa_estructura(generado, filas, pedido)
+
+    async def tic_liquidaciones(self):
+        """La rafaga entre dos lecturas del contexto. Un fallo deja libre el siguiente tic."""
+        u = self.estructura_u
+        if u.modo == "apagado":
+            return
+        await self.tic_reintentos()
+        ruta, pedido = est.ruta_liquidaciones(u), time.time()
+        try:
+            async with asyncio.timeout(min(10, u.intervalo_liq * 0.8)):
+                carga = await self.api(ruta)
+        except LookupError:  # api ya anoto el fallo de red o HTTP
+            return
+        except (TimeoutError, ValueError) as e:
+            return self.anota_api(f"{est.RUTA_LIQ}: {type(e).__name__}", est.RUTA_LIQ)
+        if not isinstance(carga, dict) or not isinstance(carga.get("symbols"), list):
+            return self.anota_api(f"{est.RUTA_LIQ}: respuesta sin symbols", est.RUTA_LIQ)
+        self.ligera_bien()
+        await self._avisa_estructura(*est.paquete(carga, u, solo_liq=True), pedido)
+
+    @asynccontextmanager
+    async def _reserva_rafagas(self, rafagas, edad):
+        """Una entrega puede incluir varios simbolos. Reservar el lote hasta registrar el resultado
+        evita que otra instancia repita la rafaga antes de que el latido guarde la marca."""
+        u = self.estructura_u
+        if not isinstance(self.db, (asyncpg.Pool, asyncpg.Connection)) or not rafagas:
+            yield self.db
+            return
+        # de sobra: que marca calla y cual no, lo decide est.pendientes con su instante
+        atras = edad + 2 * max(u.enfriamiento, *(est.segundos(r["ventana"]) for r in rafagas))
+        conexion = self.db.acquire() if isinstance(self.db, asyncpg.Pool) else nullcontext(self.db)
+        async with conexion as db, db.transaction():
+            await db.execute("SELECT pg_advisory_xact_lock(hashtextextended('bot:liqburst', 0))")
+            marcas = await db.fetch(
+                "SELECT detalle->'liqburst' FROM bot_evento WHERE tipo='estructura' AND detalle ? 'liqburst'"
+                " AND ts >= now() - $1::float8 * interval '1 second'", atras)
+            t = self.estructura["t"]
+            for fila in marcas:
+                for k, instante in json.loads(fila[0]).items():
+                    t[k] = max(t.get(k, instante), instante)
+            yield db
+
+    async def _avisa_estructura(self, generado, filas, pedido=None):
+        # Las lecturas van en paralelo. La decision, el envio y su marca son indivisibles entre los dos tics.
+        async with self.en_estructura:
+            ahora = time.time()
+            edad = max(0.0, ahora - (ahora if pedido is None else pedido))  # la lectura mas lo que espero al otro tic
+            cuando = (ahora, edad, [r["clave"] for p in self.aplazados for r in p["rafagas"] if ahora <= p["caduca"]])
+            async with self._reserva_rafagas(est.pendientes(filas, self.estructura_u, self.estructura["t"], *cuando), edad) as conn:
+                await self._entrega_estructura(generado, filas, cuando, conn)
+
+    async def _entrega_estructura(self, generado, filas, cuando, conn):
+        s, u, ahora = self.estructura, self.estructura_u, cuando[0]
+        nuevas = est.pendientes(filas, u, s["t"], *cuando)
+        texto = est.construye(generado, filas, s, u, *cuando)
         if not texto:
             return est.registra(filas, s)
-        enviada = await self.manda(texto) if u.modo == "enviar" else False
-        if enviada or u.modo == "sombra":  # el bridge marca solo si Telegram no fallo
-            est.marca(filas, s, u, ahora)
-        s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [[ahora, enviada]]
-        log.info("ESTRUCTURA modo=%s enviada=%s %s", u.modo, enviada, texto.replace("\n", " | "))
-        await self.evento("estructura", None, None, enviada, detalle={"modo": u.modo, "generated_at": generado, "texto": texto})
+        espera = self._pide_esperar(ahora)
+        enviada, nota = await self._manda_sin_repetir(texto) if u.modo == "enviar" and not espera else (False, None)
+        # Solo se marca si se entrego (o no se sabe) o se simulo la entrega.
+        marcas = est.marca(filas, s, u, *cuando) if enviada or u.modo == "sombra" else {}
+        aviso = [ahora, enviada]
+        s["avisos"] = [x for x in s["avisos"] if ahora - x[0] < 86400] + [aviso]
+        if nuevas and u.modo == "enviar" and not enviada:
+            p = est.aplazado(generado, nuevas, ahora, aviso)
+            if not espera:
+                est.aplaza(p, ahora)
+            self.aplazados.append(p)
+        await self._apunta_estructura(generado, texto, enviada, nota, marcas, conn)
+
+    def _pide_esperar(self, ahora) -> bool:
+        return self.tg is not None and ahora < self.tg.no_antes
+
+    async def _manda_sin_repetir(self, texto) -> tuple[bool, str | None]:
+        """AV-LIQ R5: (cuenta como enviada, nota). Si Telegram pudo recibirlo, no se repite."""
+        self.sin_confirmar = False
+        if await self.manda(texto):
+            return True, None
+        return (True, "sin confirmar") if self.sin_confirmar else (False, None)
+
+    async def _apunta_estructura(self, generado, texto, enviada, nota, marcas, conn):
+        u = self.estructura_u
+        detalle = {"modo": u.modo, "generated_at": generado, "texto": texto}
+        if marcas:
+            detalle["liqburst"] = marcas
+        if nota:
+            detalle["entrega"] = nota
+        log.info("ESTRUCTURA modo=%s enviada=%s %s", u.modo, nota or enviada, texto.replace("\n", " | "))
+        await self.evento("estructura", None, None, enviada, detalle=detalle, conn=conn)
+
+    async def tic_reintentos(self):
+        """AV-LIQ R5: el mismo aviso de rafaga, con las pausas de est.PAUSAS y el retry_after de un 429, hasta que Telegram lo
+        recibe o pasa la ventana de su suma. Al registro van el primer fallo y la entrega, no cada intento."""
+        if not self.aplazados:
+            return
+        async with self.en_estructura:
+            for p in list(self.aplazados):
+                ahora = time.time()
+                quien = "+".join(r["clave"].removeprefix("liqburst:") for r in p["rafagas"])
+                if ahora > p["caduca"]:
+                    self.aplazados.remove(p)
+                    log.warning("ESTRUCTURA aviso de rafaga abandonado (%s, de hace %s, %d intentos)", quien,
+                                duracion(ahora - p["creado"]), p["intentos"])
+                elif ahora >= p["proximo"] and not self._pide_esperar(ahora):
+                    est.aplaza(p, ahora)  # antes de tocar la base: si falla, tambien espera su pausa
+                    async with self._reserva_rafagas(p["rafagas"], 0.0) as conn:
+                        await self._reintenta_rafaga(p, quien, conn)
+
+    async def _reintenta_rafaga(self, p, quien, conn):
+        s = self.estructura
+        vivas = est.vivas(p, s["t"])
+        if not vivas:
+            self.aplazados.remove(p)
+            return log.info("ESTRUCTURA aviso de rafaga ya entregado por otra instancia (%s)", quien)
+        texto = est.mensaje(p["generado"], [est.linea_rafaga(r) for r in vivas])
+        enviada, nota = await self._manda_sin_repetir(texto)
+        if not enviada:
+            return
+        self.aplazados.remove(p)
+        p["aviso"][1] = True
+        # El silencio cuenta desde el PRIMER intento, que es hasta donde llega la suma del aviso: contado desde la entrega, la
+        # rafaga que cae mientras Telegram falla sale de la ventana sin avisarse.
+        marcas = {r["clave"]: float(p["creado"]) for r in vivas}
+        s["t"].update(marcas)
+        await self._apunta_estructura(p["generado"], texto, enviada, nota, marcas, conn)
 
     def texto_estructura(self) -> str:
         u, ahora = self.estructura_u, time.time()
@@ -1675,7 +1848,7 @@ class Bot:
             return "estructura (avisos del bridge): apagado (BOT_ESTRUCTURA)"
         av = [x for x in self.estructura["avisos"] if ahora - x[0] < 86400]
         return (f"estructura (avisos del bridge): {u.modo} · {len(av)} en 24 h, {sum(1 for x in av if x[1])} enviados"
-                f" · cada {int(u.intervalo)} s, {len(u.simbolos)} activos")
+                f" · cada {int(u.intervalo)} s, liquidaciones cada {u.intervalo_liq:g} s, {len(u.simbolos)} activos")
 
     async def tic_seguimiento(self):
         """SEGUIMIENTO R2 (Fable I18): con una posicion abierta (la ultima lectura buena de position/list), un mensaje por
@@ -1784,6 +1957,8 @@ class Bot:
         await asyncio.gather(self.cada("centinela", 60, self.tic_minuto), self.cada("bybit", 60, self.tic_bybit),
                              self.cada("telegram", 1, self.tic_telegram),
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
+                             self.cada("reintentos", 1, self.tic_reintentos),
+                             self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
                              self.cada("seguimiento", 60, self.tic_seguimiento))
 
 
