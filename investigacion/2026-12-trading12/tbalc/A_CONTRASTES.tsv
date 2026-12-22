@@ -12,7 +12,7 @@ A	seleccion	perpetuo	A1	la zona aguanta - AZAR (proporcion)	1001	835.412	39	0.62
 A	seleccion	perpetuo	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	833	783.142	39	0.00739314	0.0206836	-0.0132904	-0.129825	0.0934135	0.816318	1	aguante 0.636 con inventario (n 833) y 0.589 sin el (n 168)
 A	seleccion	perpetuo	A3	magnitud 4 h - FLUJO igual (sigmas)	1258	638.316	39	0.100622	nan	0.100622	0.0183367	0.185114	0.0182982	0.128087	
 A	seleccion	perpetuo	A4m	magnitud 4 h - AZAR (sigmas)	1258	645.696	39	0.173219	nan	0.173219	0.0962517	0.253081	9.999e-05	0.00109989	
-A	seleccion	perpetuo	A5	cambio de OI en contratos en la ventana - FLUJO igual (%)	1256	1256	39	0.103251	nan	0.103251	0.0170427	0.193841	0.020498	0.128087	venta pasiva sobre un inventario vivo: OI +0.212 % (n 27), baja en el 30 %; sin inventario debajo: +0.021 % (n 456), baja en el 48 %
+A	seleccion	perpetuo	A5	cambio de OI en contratos en la ventana - FLUJO igual (%)	1256	1035.86	39	-0.0241268	nan	-0.0241268	-0.0685089	0.0208487	0.287371	1	venta pasiva sobre un inventario vivo: OI +0.212 % (n 27), baja en el 30 %; sin inventario debajo: +0.021 % (n 456), baja en el 48 %; PRIMERA VERSION, con los OI a 0 leidos como dato: efecto +0.103 [+0.017, +0.194], n 1256, Holm 0.13
 A	seleccion	spot	A1	la zona aguanta - AZAR (proporcion)	1115	1115	39	0.617937	0.613212	0.00472475	-0.0201842	0.0306465	0.710329	1	
 A	seleccion	spot	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	898	563.291	39	-0.00204635	0.042369	-0.0444154	-0.149833	0.0637823	0.415658	1	aguante 0.615 con inventario (n 898) y 0.631 sin el (n 217)
 A	seleccion	spot	A3	magnitud 4 h - FLUJO igual (sigmas)	1400	612.471	39	0.0459296	nan	0.0459296	-0.0366447	0.133323	0.288871	1	

@@ -4,7 +4,7 @@
 3. **Today's weekly rule** captures 11.5–12.7 % instead of 10 %, is backdated to Monday 00:00Z and rarely has its seven days. The new one captures 9.3–10.4 % in every regime.
 4. **The owner's example is ordinary**: 1 M USD absorbed inside 100 USD of BTC happens 21–33 times a day in futures. A passive whale is ~40 M USD net in 5 minutes.
 5. **Following the green dot does not pay.** In spot it is production's absorption signal under another name (88 / 84 %) and we stop there. In futures it mostly is not (42 / 40 %), so direction was measured: no effect at 4 h or 24 h, net −7 to −23 bp.
-6. **Its zone holds like a random one**: 62.1 % vs 61.3 % (futures, n = 3,083). The estimated inventory adds nothing, and OI at the dot changes sign between samples.
+6. **Its zone holds like a random one**: 62.1 % vs 61.3 % (futures, n = 3,083). The estimated inventory adds nothing, and OI falls slightly more at a dot than at equal flow in both samples, distinguishable from zero only in 2020-23.
 7. **Nobody can be told apart**: block size, 1 ms groups, size with its cadence, and venue. None shows up after a purchase more than *before* it in both samples. The plain inventory stays.
 8. **A wall in the book is not a purchase**: on 2026-12-20, five of eight equal bids of ~7 M USD vanished from Binance spot before price reached them (closest minute average: 271 USD away; the minimum is not measured). One case, SIN CALIBRAR.
 9. **A mute venue looks like a whale leaving**: one silent venue of three hides 57–59 % of futures dots (Binance 71–73 %). The screen must name the missing venue.
@@ -52,7 +52,7 @@ Inventory of the 17 places that use some «whale» or «large», with file:line,
 | | spot | +0.009 [−0.066, +0.092] · 3,674 / 1,005 | +0.046 [−0.037, +0.133] · 1,400 / 613 | 1 / 1 | RUIDO |
 | A4m 4 h magnitude − random hour (s) | perp | +0.202 [+0.133, +0.273] · 3,879 / 967 | +0.173 [+0.096, +0.253] · 1,258 / 646 | 0.001 / 0.001 | DESCRIPTOR |
 | | spot | +0.216 [+0.138, +0.300] · 3,674 / 825 | +0.182 [+0.096, +0.272] · 1,400 / 536 | 0.001 / 0.001 | DESCRIPTOR |
-| A5 OI change in contracts − equal flow (%) | perp | −0.084 [−0.138, −0.032] · 1,878 / 1,589 | +0.103 [+0.017, +0.194] · 1,256 / 1,256 | 0.013 / 0.13 | RUIDO, sign flips |
+| A5 OI change in contracts − equal flow (%) | perp | −0.084 [−0.138, −0.032] · 1,878 / 1,589 | −0.024 [−0.069, +0.021] · 1,256 / 1,036 *(first version, OI zeros read as data: +0.103 [+0.017, +0.194], n eff 1,256)* | 0.013 / 1 *(first: 0.13)* | RUIDO: negative in both, only the fit differs from 0 |
 | A6 repeated buy size returns in sells − yesterday's size | perp | +0.140 [+0.096, +0.184] · 4,236 / 1,886 | +0.136 [+0.079, +0.189] · 2,142 / 1,226 | 0.001 / 0.001 | DESCRIPTOR, not identity |
 | | spot | +0.285 [+0.156, +0.410] · 776 / 192 | +0.143 [+0.066, +0.225] · 1,160 / 516 | 0.001 / 0.005 | DESCRIPTOR, not identity |
 
@@ -148,10 +148,10 @@ Hit = breaks on the side of the label. Control = the 20 ranges with the most sim
 | B1 spot flow | −0.016 [−0.041, +0.011] · 1,227 | +0.010 [−0.030, +0.048] · 503 | 1 / 1 | −22.0 / −13.2 | RUIDO |
 | B2 futures flow | −0.003 [−0.032, +0.025] · 1,227 | +0.025 [−0.008, +0.062] · 503 | 1 / 1 | −10.0 / −6.2 | RUIDO |
 | B3 passive buys − sells | −0.004 [−0.040, +0.032] · 700 | −0.031 [−0.083, +0.024] · 282 | 1 / 1 | −16.9 / −18.1 | RUIDO |
-| B4 OI in contracts × futures flow | +0.001 [−0.029, +0.032] · 828 | −0.010 [−0.063, +0.044] · 503 | 1 / 1 | −10.4 / −15.0 | RUIDO |
+| B4 OI in contracts × futures flow | +0.001 [−0.029, +0.032] · 825 *(first version: 828)* | −0.010 [−0.063, +0.044] · 503 | 1 / 1 | −10.4 / −15.0 | RUIDO |
 | B5 funding against the crowd | −0.001 [−0.039, +0.036] · 1,005 | +0.020 [−0.016, +0.056] · 448 | 1 / 1 | −16.4 / −7.5 | RUIDO |
 | B6 inventory inside the range | +0.020 [−0.010, +0.051] · 1,029 | +0.020 [−0.023, +0.059] · 422 | 1 / 1 | −2.1 [−21, +16] / +2.4 [−17, +22] | RUIDO |
-| B7 vote of the six, micro | −0.003 [−0.036, +0.031] · 922 | +0.014 [−0.032, +0.056] · 390 | 1 / 1 | −16.5 / −6.3 | RUIDO |
+| B7 vote of the six, micro | −0.003 [−0.037, +0.031] · 921 *(first version: [−0.036, +0.031] · 922)* | +0.014 [−0.032, +0.056] · 390 | 1 / 1 | −16.7 / −6.3 *(first: −16.5)* | RUIDO |
 | B8 vote of the six, 7 days | −0.012 [−0.093, +0.063] · 140 | −0.093 [−0.283, +0.106] · 52 | 1 / 1 | +80 [−64, +234] / −185 [−403, +50] | RUIDO |
 | B9 micro range lasts longer − random band (ln hours) | +0.155 [+0.074, +0.240] · 1,228 (6.8 vs 5.8 h) | +0.209 [+0.098, +0.323] · 504 (6.5 vs 5.3 h) | 0.001 / 0.002 | — | DESCRIPTOR |
 | B10 7-day range lasts longer | +0.024 [−0.165, +0.201] · 183 | +0.050 [−0.383, +0.381] · 73 | 1 / 1 | — | RUIDO |
@@ -196,4 +196,17 @@ Hit = breaks on the side of the label. Control = the 20 ranges with the most sim
 - **What «no effect» means here.** With the audit's placebo, a planted edge comes out CANDIDATA from about +30 bp at 4 h (+25 is missed) and +60 bp at 24 h (+50 is missed). A smaller edge would not be seen.
 - **A2 futures, 2024-25:** the published −0.039 depends on the draw of random controls; other seeds give −0.028 to +0.014. RUIDO in all of them.
 - **Whale inventory, missing consumer:** `daily_session_agg.inst_delta_usd` (`app/daily_agg.py:158`) stores use #1 per day.
-- `scripts/hipotesis.py:64` can never write CANDIDATA. Harmless in this run; fix it before reusing it.
+- `scripts/hipotesis.py` could never write CANDIDATA. Fixed: it now does when Holm passes with a positive effect in both samples and the net CI stays above 0 in both. No class of the published table changes.
+
+## Correction of 2026-12-22: open interest read as 0
+
+The public tape holds OI = 0 in 481 BTC, 215 ETH and 201 SOL readings (Binance futures, one every 5 minutes; none negative). That is a failure of the source, and the first version read it as data:
+a window ending on a zero counted as −100 %, and a range could take a zero as its last known OI.
+- **What is done now.** `scripts/rejilla.py` drops every OI ≤ 0 when the series is born and never fills it; an instant without OI is «no datum». A5 and the range label also refuse a non-positive OI.
+  As before, the label takes the last reading within the previous hour; with none in that hour there is no label.
+- **Five partial readings** (BTC, 2021-05-22 05:19–05:39Z: 2,772 to 25,848 against about 28,000), right after ten zeros, are the source coming back piece by piece. They are dropped too, by their date and
+  not by a threshold, because a threshold would be a new definition. No published figure touches them: with or without them every dot, control and range is the same.
+- **Left as they are:** the ETH readings 15–19 % low on 2026-10-15. They fall after both samples and nothing here reads OI there.
+- **What moved** (`OI_CORREGIDO.tsv`, both versions side by side): three rows of 104, A5 in selection, B4 in fit and B7 in fit. No class changes. In A5 no dot was wrong: one false −100 % among the controls of 8 dots (the audit's count) carried the whole +0.103.
+- **What rests on OI and did not move:** A5 in fit, B4 and B7 in selection, B8 in both, the passive sales above a live inventory, and the share of dots with OI rising (passive buys 39 % and 43 %, passive sales 46 % and 53 %, fit and selection).
+- Every other published table and the five maps, redone from the raw tape in an empty folder, came out byte for byte the same.

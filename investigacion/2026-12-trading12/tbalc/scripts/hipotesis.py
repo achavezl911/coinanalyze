@@ -24,13 +24,29 @@ def lee(nombre: str) -> list[dict]:
         return list(csv.DictReader(f, delimiter="\t"))
 
 
+def num(v) -> float:
+    return float(v) if v not in ("", None) else np.nan
+
+
+def clase(xs: list[dict]) -> str:
+    """La clase de un contraste con sus dos tramos. CANDIDATA (preregistro/B.md y E.md): pasa Holm con efecto a favor en ajuste Y
+    seleccion, y ademas el neto de costes es > 0 con un IC que no toca el 0 en los dos. Sin neto medido no puede serlo."""
+    if min(num(x["n"]) for x in xs) < 30:
+        return "SIN CALIBRAR"
+    ef = [num(x["efecto"]) for x in xs]
+    if not (all(num(x["p_holm"]) < 0.05 for x in xs) and np.sign(ef[0]) == np.sign(ef[1])):
+        return "RUIDO"
+    gana = min(ef) > 0 and all(num(x["neto_pb"]) > 0 and num(x.get("neto_lo")) > 0 for x in xs)
+    return "CANDIDATA" if gana else "DESCRIPTOR"
+
+
 def filas() -> list[dict]:
     out = []
 
     def pon(i, origen, plan, tipo, hip, control, x, prim=True, **mas):
         out.append({"id": i, "origen": origen, "plan": plan, "tipo": tipo, "hipotesis": hip, "control": control, "tramo": x["tramo"], "n": x.get("n", x.get("n_dias", "")),
                     "n_ef": x.get("n_ef", ""), "efecto": x.get("efecto", x.get("efecto_L", "")), "lo": x["lo"], "hi": x["hi"], "p": x["p"], "p_holm": x.get("p_holm", "") if prim else "",
-                    "neto_pb": x.get("neto_pb", ""), "clase": "" if prim else "EXPLORATORIO", "nota": "", **mas})
+                    "neto_pb": x.get("neto_pb", ""), "neto_lo": x.get("neto_lo", ""), "clase": "" if prim else "EXPLORATORIO", "nota": "", **mas})
 
     for x in lee("D1_CONTRASTES.tsv"):
         pon(f"D1 {x['contraste']}", "D1_CONTRASTES.tsv", "D.md", x["tipo"], f"umbral de orden grande: {x['contraste']}, error de la cuota", CONTROL["D1"], x)
@@ -60,10 +76,14 @@ def filas() -> list[dict]:
             g.setdefault((x["id"], x["tipo"], x["hipotesis"]), []).append(x)
     for (i, _, _), xs in g.items():
         assert len(xs) == 2, (i, len(xs))
-        pasa = all(float(x["p_holm"]) < 0.05 for x in xs) and np.sign(float(xs[0]["efecto"])) == np.sign(float(xs[1]["efecto"]))
-        clase = "SIN CALIBRAR" if min(float(x["n"]) for x in xs) < 30 else "DESCRIPTOR" if pasa else "RUIDO"
+        k = clase(xs)
         for x in xs:
-            x["clase"], x["nota"] = clase, PERO.get(i, "") if pasa else ""
+            x["clase"], x["nota"] = k, PERO.get(i, "") if k in ("DESCRIPTOR", "CANDIDATA") else ""
+    # las filas que cambiaron al quitar los OI a 0 llevan al lado su primera version (corrige_oi.py)
+    antes = {(x["contraste"], x["tramo"]): x["primera_version"] for x in lee("OI_CORREGIDO.tsv") if x["cambia"] == "si"}
+    for x in out:
+        if x["origen"] in ("A_CONTRASTES.tsv", "T39_RANGOS.tsv") and (x["id"], x["tramo"]) in antes:
+            x["nota"] = antes[x["id"], x["tramo"]]
     for x in out:
         if x["tramo"] == "usado":
             x["clase"], x["nota"] = "DESCRIPTOR", "tramo ya usado: no decide"

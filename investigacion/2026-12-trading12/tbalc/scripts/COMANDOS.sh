@@ -29,6 +29,8 @@ nice -n 10 "${PY_CAIRO:-/usr/bin/python3}" "$AQUI/mapas_png.py"  # mapas/*.png (
 $PY "$AQUI/t39.py"                     # T39_RANGOS.tsv
 $PY "$AQUI/b_ejemplo.py"               # B_EXPLORATORIO.tsv, B_EJEMPLO.tsv
 
+$PY "$AQUI/corrige_oi.py"              # OI_CORREGIDO.tsv, y la primera version en la nota de las filas de A y B que cambiaron
+
 # E · lo que A dejo abierto: direccion en futuros, tres huellas mas y las escaleras del libro
 $PY "$AQUI/e_continua.py"              # E_CONTRASTES.tsv
 $PY "$AQUI/e_escaleras.py"             # E_ESCALERAS.tsv, E_ESCALERAS_MAYORES.tsv, E_ESCALERA_CASO.tsv

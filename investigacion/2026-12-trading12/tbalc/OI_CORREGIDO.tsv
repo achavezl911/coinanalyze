@@ -1,0 +1,13 @@
+tabla	contraste	tramo	cambia	n_primera	n_corregida	n_ef_primera	n_ef_corregida	efecto_primera	efecto_corregida	lo_primera	lo_corregida	hi_primera	hi_corregida	p_primera	p_corregida	p_holm_primera	p_holm_corregida	neto_pb_primera	neto_pb_corregida	neto_lo_primera	neto_lo_corregida	neto_hi_primera	neto_hi_corregida	primera_version
+A_CONTRASTES.tsv	A5	ajuste	no	1878	1878	1589.44	1589.44	-0.0837496	-0.0837496	-0.137753	-0.137753	-0.0324463	-0.0324463	0.00189981	0.00189981	0.0132987	0.0132987							
+A_CONTRASTES.tsv	A5	seleccion	si	1256	1256	1256	1035.86	0.103251	-0.0241268	0.0170427	-0.0685089	0.193841	0.0208487	0.020498	0.287371	0.128087	1							PRIMERA VERSION, con los OI a 0 leidos como dato: efecto +0.103 [+0.017, +0.194], n 1256, Holm 0.13
+T39_RANGOS.tsv	B4	ajuste	si	828	825	828	825	0.00138889	0.00127273	-0.028662	-0.0288094	0.0321516	0.0322329	0.930707	0.936006	1	1	-10.43	-10.4133	-27.1646	-27.253	6.93433	6.98254	PRIMERA VERSION, con los OI a 0 leidos como dato: efecto +0.001 [-0.029, +0.032], n 828, Holm 1, neto -10.4 pb
+T39_RANGOS.tsv	B7	ajuste	si	922	921	782.36	781.304	-0.0032538	-0.0034202	-0.0363915	-0.036645	0.0311623	0.0311223	0.849015	0.839916	1	1	-16.4606	-16.6789	-37.5833	-37.7867	4.25168	4.01595	PRIMERA VERSION, con los OI a 0 leidos como dato: efecto -0.003 [-0.036, +0.031], n 922, Holm 1, neto -16.5 pb
+T39_RANGOS.tsv	B8	ajuste	no	140	140	140	140	-0.0121429	-0.0121429	-0.0925011	-0.0925011	0.0634146	0.0634146	0.761624	0.761624	1	1	79.6103	79.6103	-63.6336	-63.6336	234.276	234.276	
+T39_RANGOS.tsv	B4	seleccion	no	503	503	320.138	320.138	-0.00974155	-0.00974155	-0.0625723	-0.0625723	0.0435271	0.0435271	0.715428	0.715428	1	1	-14.9789	-14.9789	-41.7672	-41.7672	11.0507	11.0507	
+T39_RANGOS.tsv	B7	seleccion	no	390	390	390	390	0.0144872	0.0144872	-0.0315853	-0.0315853	0.0563733	0.0563733	0.507149	0.507149	1	1	-6.25494	-6.25494	-28.7099	-28.7099	14.3019	14.3019	
+T39_RANGOS.tsv	B8	seleccion	no	52	52	26.571	26.571	-0.0932692	-0.0932692	-0.283342	-0.283342	0.105835	0.105835	0.355964	0.355964	1	1	-185.242	-185.242	-402.976	-402.976	50.45	50.45	
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (compra pasiva)	ajuste	no	1027	1027			39.3379	39.3379															
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (venta pasiva)	ajuste	no	852	852			45.7746	45.7746															
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (compra pasiva)	seleccion	no	773	773			43.0789	43.0789															
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (venta pasiva)	seleccion	no	483	483			52.588	52.588															

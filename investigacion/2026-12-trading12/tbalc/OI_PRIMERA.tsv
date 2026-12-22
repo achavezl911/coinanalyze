@@ -1,0 +1,13 @@
+tabla	contraste	tramo	n	n_ef	efecto	lo	hi	p	p_holm	neto_pb	neto_lo	neto_hi	nota
+A_CONTRASTES.tsv	A5	ajuste	1878	1589.44	-0.0837496	-0.137753	-0.0324463	0.00189981	0.0132987				venta pasiva sobre un inventario vivo: OI +0.118 % (n 35), baja en el 40 %; sin inventario debajo: -0.128 % (n 817), baja en el 55 %
+A_CONTRASTES.tsv	A5	seleccion	1256	1256	0.103251	0.0170427	0.193841	0.020498	0.128087				venta pasiva sobre un inventario vivo: OI +0.212 % (n 27), baja en el 30 %; sin inventario debajo: +0.021 % (n 456), baja en el 48 %
+T39_RANGOS.tsv	B4	ajuste	828	828	0.00138889	-0.028662	0.0321516	0.930707	1	-10.43	-27.1646	6.93433	etiqueta de compra en el 54 %
+T39_RANGOS.tsv	B7	ajuste	922	782.36	-0.0032538	-0.0363915	0.0311623	0.849015	1	-16.4606	-37.5833	4.25168	etiqueta de compra en el 43 %
+T39_RANGOS.tsv	B8	ajuste	140	140	-0.0121429	-0.0925011	0.0634146	0.761624	1	79.6103	-63.6336	234.276	etiqueta de compra en el 41 %
+T39_RANGOS.tsv	B4	seleccion	503	320.138	-0.00974155	-0.0625723	0.0435271	0.715428	1	-14.9789	-41.7672	11.0507	etiqueta de compra en el 55 %
+T39_RANGOS.tsv	B7	seleccion	390	390	0.0144872	-0.0315853	0.0563733	0.507149	1	-6.25494	-28.7099	14.3019	etiqueta de compra en el 46 %
+T39_RANGOS.tsv	B8	seleccion	52	26.571	-0.0932692	-0.283342	0.105835	0.355964	1	-185.242	-402.976	50.45	etiqueta de compra en el 46 %
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (compra pasiva)	ajuste	1027		39.3379								
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (venta pasiva)	ajuste	852		45.7746								
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (compra pasiva)	seleccion	773		43.0789								
+OI_CORREGIDO.tsv	% de puntos con el OI al alza (venta pasiva)	seleccion	483		52.588								
