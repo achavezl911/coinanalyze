@@ -3578,11 +3578,19 @@ SELECT a.symbol, a.tipo, a.nivel, round(power(2::float8, a.escalon / 2.0))::nume
                     WHERE u.symbol = a.symbol AND u.tipo = a.tipo AND u.nivel = a.nivel AND u.origen = 'arranque');
 
 -- El umbral vigente en un instante (PR-3): la fila cuya vigencia [desde, hasta) contiene ts; ninguna antes del arranque.
+-- L75 (Z2-10): y que ya se conocia en ts. El semanal rige desde el lunes 00:00Z pero se calcula minutos despues (`creada`):
+-- hasta entonces sigue el anterior, y lo que se dijo el lunes a las 00:02 se reconstruye igual despues. El de arranque es
+-- una constante del esquema: vale desde su `desde`, sea cual sea el dia en que se creo la fila.
 CREATE OR REPLACE FUNCTION umbral_vigente(p_symbol text, p_tipo text, p_nivel text, p_ts timestamptz DEFAULT now())
 RETURNS SETOF orderflow_umbral
 LANGUAGE sql STABLE AS $$
-    SELECT * FROM orderflow_umbral
-     WHERE symbol = p_symbol AND tipo = p_tipo AND nivel = p_nivel AND desde <= p_ts AND (hasta IS NULL OR p_ts < hasta)
+    SELECT * FROM orderflow_umbral u
+     WHERE symbol = p_symbol AND tipo = p_tipo AND nivel = p_nivel AND desde <= p_ts
+       AND (origen = 'arranque' OR creada <= p_ts)
+       AND (hasta IS NULL OR p_ts < hasta OR NOT EXISTS (
+            SELECT 1 FROM orderflow_umbral s
+             WHERE s.symbol = p_symbol AND s.tipo = p_tipo AND s.nivel = p_nivel AND s.desde = u.hasta
+               AND (s.origen = 'arranque' OR s.creada <= p_ts)))
 $$;
 -- <<< T41PR2
 
