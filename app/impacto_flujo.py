@@ -10,6 +10,7 @@ Un minuto oido entero (60 s) y sin operaciones si es flujo 0: eso esta medido.""
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -18,7 +19,7 @@ import asyncpg
 from app.config import get_settings
 from app.data_gaps import declared_gap_windows
 from app.orderflow import VENUES_CELDA, VENUES_SPOT
-from app.orderflow_lectura import COINALYZE
+from app.orderflow_lectura import COINALYZE, iso
 
 BLOQUE = timedelta(minutes=5)
 MINUTOS = 5
@@ -26,6 +27,8 @@ DIA = timedelta(days=1)
 HORA = timedelta(hours=1)
 BLOQUES_DIA = 288
 MIN_PCT = 70  # de los bloques de 24 h; con menos no hay lambda, ni hoy ni en un dia de la comparacion
+Z95 = 1.959964
+NOMBRES = ("futuros", "spot")
 
 
 # Una fila por bloque de 5 min. `sanos`: los venues con sus cinco minutos oidos enteros. La poda borra de orderflow_cobertura
@@ -103,24 +106,127 @@ def basta(validos: int, esperados: int) -> bool:
     return esperados > 0 and validos * 100 >= esperados * MIN_PCT
 
 
+def _centra(x: list[float]) -> tuple[list[float], float, float]:
+    media = math.fsum(x) / len(x)
+    c = [v - media for v in x]
+    return c, math.fsum(v * v for v in c), media
 
 
+def ajusta(y: list[float], xs: dict[str, list[float]]) -> dict[str, Any] | str:
+    """Minimos cuadrados con ordenada en el origen y una o dos variables, o el motivo por el que no hay pendiente.
+
+    Cada pendiente sale de su variable con lo comun a la otra ya quitado (Frisch-Waugh): `limpia` es esa parte propia, y con
+    ella salen tambien el error robusto y lo que mueve cada bloque, sin invertir matrices."""
+    if len(y) < len(xs) + 2:
+        return "muy pocos bloques para una pendiente"
+    yc, syy, ymedia = _centra(y)
+    cent, medias = {}, {}
+    for nombre, x in xs.items():
+        cent[nombre], sxx, medias[nombre] = _centra(x)
+        # por debajo de 1e-20 de su tamano, la variacion es redondeo
+        if sxx <= 1e-20 * math.fsum(v * v for v in x):
+            return f"el flujo neto de {nombre} no vario en la ventana: no hay pendiente que medir"
+    limpia = dict(cent)
+    if len(cent) == 2:
+        (a, xa), (b, xb) = cent.items()
+        saa, sbb = math.fsum(v * v for v in xa), math.fsum(v * v for v in xb)
+        sab = math.fsum(u * v for u, v in zip(xa, xb, strict=True))
+        if saa * sbb - sab * sab <= 1e-10 * saa * sbb:
+            return "los dos flujos se movieron a la par: no se puede repartir el movimiento entre ellos"
+        limpia = {a: [u - sab / sbb * v for u, v in zip(xa, xb, strict=True)],
+                  b: [v - sab / saa * u for u, v in zip(xa, xb, strict=True)]}
+    propia = {k: math.fsum(v * v for v in x) for k, x in limpia.items()}
+    pend = {k: math.fsum(u * v for u, v in zip(limpia[k], yc, strict=True)) / propia[k] for k in xs}
+    resid = [v - math.fsum(pend[k] * cent[k][i] for k in xs) for i, v in enumerate(yc)]
+    ssr = math.fsum(e * e for e in resid)
+    if ssr <= 1e-20 * syy:
+        ssr = 0.0
+    # peso de cada bloque en su propio ajuste (diagonal de la matriz sombrero)
+    primero, *otro = xs
+    peso = [1 / len(y) + u * u / propia[primero] for u in limpia[primero]]
+    if otro:
+        s = math.fsum(v * v for v in cent[otro[0]])
+        peso = [p + v * v / s for p, v in zip(peso, cent[otro[0]], strict=True)]
+    return {"pendientes": pend, "ordenada": ymedia - math.fsum(pend[k] * medias[k] for k in xs), "residuos": resid,
+            "limpia": limpia, "propia": propia, "peso": peso, "ssr": ssr,
+            "r2": 1 - ssr / syy if syy > 0 else None, "sigma": math.sqrt(ssr / (len(y) - len(xs) - 1))}
 
 
+def retardos(n: int) -> int:
+    """El ancho de Newey-West de siempre, 4·(n/100)^(2/9): 5 bloques (25 min) con 24 h enteras."""
+    return int(4 * (n / 100) ** (2 / 9))
 
 
+def error_robusto(indices: list[int], ajuste: dict[str, Any], nombre: str) -> float:
+    """Error de la pendiente de Newey-West (nucleo de Bartlett): aguanta residuos con autocorrelacion y con varianza que
+    cambia, que son los de bloques seguidos. La distancia entre bloques es la del RELOJ: tras un bloque que falta, los dos
+    de sus lados no pasan por seguidos (el que falta aporta 0 a la suma, y la varianza no puede salir negativa)."""
+    n, k = len(indices), len(ajuste["pendientes"]) + 1
+    u = {i: x * e for i, x, e in zip(indices, ajuste["limpia"][nombre], ajuste["residuos"], strict=True)}
+    ancho = retardos(n)
+    s = math.fsum(v * v for v in u.values())
+    for lag in range(1, ancho + 1):
+        s += 2 * (1 - lag / (ancho + 1)) * math.fsum(v * u[i - lag] for i, v in u.items() if i - lag in u)
+    return math.sqrt(max(s, 0.0) * n / (n - k)) / ajuste["propia"][nombre]
 
 
+def _r(x: float | None, cifras: int = 4) -> float | None:
+    return None if x is None else round(x, cifras) + 0.0  # + 0.0: sin «-0.0»
 
 
+def _coma(x: float, cifras: int = 2, signo: bool = False) -> str:
+    t = f"{x + 0.0:{'+' if signo else ''}.{cifras}f}"
+    return ("0" + t[2:] if signo and not float(t) else t).replace(".", ",")
 
 
+def _coeficiente(validos: dict[int, dict[str, Any]], ajuste: dict[str, Any], nombre: str) -> dict[str, Any]:
+    pend, error = ajuste["pendientes"][nombre], error_robusto(list(validos), ajuste, nombre)
+    bajo, alto = pend - Z95 * error, pend + Z95 * error
+    # Lo que seria la pendiente sin cada bloque, exacto y sin repetir el ajuste. Con peso 1 el bloque es toda la variacion.
+    cambios = [(x * e / ajuste["propia"][nombre] / (1 - h) if 1 - h > 1e-9 else math.inf, ts)
+               for x, e, h, ts in zip(ajuste["limpia"][nombre], ajuste["residuos"], ajuste["peso"],
+                                      (b["ts"] for b in validos.values()), strict=True)]
+    cambio, ts = max(cambios, key=lambda c: abs(c[0]))
+    mayor = next(b for b in validos.values() if b["ts"] == ts)
+    return {"bp_por_musd": _r(pend), "ic95": [_r(bajo), _r(alto)], "error_robusto": _r(error),
+            "contiene_cero": bajo <= 0 <= alto,
+            "bloque_que_mas_pesa": {"desde": iso(ts), "neto_musd": _r(mayor[nombre], 3), "movimiento_bp": _r(mayor["bp"], 2),
+                                    "bp_por_musd_sin_el": None if math.isinf(cambio) else _r(pend - cambio)}}
 
 
+NO_EXPLICA = "el flujo no explica el movimiento: el intervalo del 95 % contiene el 0"
 
 
+def _lectura(nombre: str, c: dict[str, Any]) -> str:
+    if c["contiene_cero"]:
+        return f"{nombre}: {NO_EXPLICA}"
+    return (f"{nombre}: por cada millon neto de compra el precio se movio {_coma(c['bp_por_musd'], 3, True)} pb en el mismo "
+            f"bloque (intervalo del 95 %: {_coma(c['ic95'][0], 3, True)} a {_coma(c['ic95'][1], 3, True)})")
 
 
+def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Las tres regresiones servidas y los ajustes de las dos sueltas (los usa la absorcion)."""
+    y = [b["bp"] for b in validos.values()]
+    flujos = {k: [b[k] for b in validos.values()] for k in NOMBRES}
+    fuera: dict[str, Any] = {}
+    ajustes: dict[str, Any] = {}
+    for nombre in NOMBRES:
+        ajuste = ajustes[nombre] = ajusta(y, {nombre: flujos[nombre]})
+        if isinstance(ajuste, str):
+            fuera[nombre] = {"bp_por_musd": None, "n_bloques": len(y), "motivo": ajuste}
+            continue
+        c = _coeficiente(validos, ajuste, nombre)
+        fuera[nombre] = {**c, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
+                         "motivo": None, "lectura": _lectura(nombre, c)}
+    ajuste = ajusta(y, flujos)
+    if isinstance(ajuste, str):
+        fuera["conjunta"] = {"futuros": None, "spot": None, "n_bloques": len(y), "motivo": ajuste}
+    else:
+        cs = {k: _coeficiente(validos, ajuste, k) for k in NOMBRES}
+        fuera["conjunta"] = {**cs, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
+                             "motivo": None, "lectura": "; ".join(_lectura(k, c) for k, c in cs.items())
+                             + ". Cada una, con el flujo del otro mercado ya descontado"}
+    return fuera, ajustes
 
 
 

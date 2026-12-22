@@ -8,6 +8,7 @@ import random
 from datetime import UTC, datetime, timedelta
 
 import asyncpg
+import numpy as np
 import pytest
 
 from app import impacto_flujo as I
@@ -22,6 +23,10 @@ PERP = "BTCUSDT_PERP.A"
 N = I.BLOQUES_DIA
 
 
+def serie(futuros, spot, bp, fuera=(), inicio=FIN - I.DIA):
+    """Bloques validos con esos flujos (millones) y esos movimientos (pb)."""
+    return {i: {"ts": inicio + i * I.BLOQUE, "abre": 100.0, "cierra": 100 * (1 + m / 1e4), "bp": m, "futuros": f, "spot": s}
+            for i, (f, s, m) in enumerate(zip(futuros, spot, bp, strict=True)) if i not in fuera}
 
 
 def ruidosa(semilla, lam=0.5, lam_spot=3.0, ordenada=0.0, n=N, rho=0.4):
@@ -36,22 +41,104 @@ def ruidosa(semilla, lam=0.5, lam_spot=3.0, ordenada=0.0, n=N, rho=0.4):
 
 
 # ---------------------------------------------------------------------------------------------- la regresion
+def test_recupera_la_lambda_conocida_y_su_ordenada():
+    f, s, bp = ruidosa(1, ordenada=0)
+    sin, _ = I.lambdas(serie(f, s, bp))
+    con, _ = I.lambdas(serie(f, s, [m + 7 for m in bp]))
+    j = sin["conjunta"]
+    assert j["futuros"]["ic95"][0] < 0.5 < j["futuros"]["ic95"][1] and j["spot"]["ic95"][0] < 3 < j["spot"]["ic95"][1]
+    assert sin["futuros"]["ic95"][0] < 0.5 < sin["futuros"]["ic95"][1]
+    assert not sin["futuros"]["contiene_cero"] and sin["futuros"]["n_bloques"] == N
+    # una deriva de 7 pb por bloque va a la ordenada y a nada mas
+    assert con["futuros"]["bp_por_musd"] == sin["futuros"]["bp_por_musd"] and con["futuros"]["r2"] == sin["futuros"]["r2"]
+    assert con["futuros"]["ordenada_bp"] - sin["futuros"]["ordenada_bp"] == pytest.approx(7, abs=2e-4)
+
+
+def test_el_intervalo_cubre_la_verdad_las_veces_que_dice():
+    """200 series con flujo y ruido con memoria: el robusto cubre cerca del 95 %; el clasico se queda corto."""
+    robusto = clasico = 0
+    for semilla in range(200):
+        a = random.Random(semilla)
+        f, e, xs, ys = 0.0, 0.0, [], []
+        for _ in range(N):
+            f, e = 0.7 * f + a.gauss(0, 10), 0.7 * e + a.gauss(0, 5)
+            xs.append(f)
+            ys.append(0.5 * f + e)
+        aj = I.ajusta(ys, {"futuros": xs})
+        aparte = abs(aj["pendientes"]["futuros"] - 0.5)
+        robusto += aparte <= I.Z95 * I.error_robusto(list(range(N)), aj, "futuros")
+        clasico += aparte <= I.Z95 * aj["sigma"] / aj["propia"]["futuros"] ** 0.5
+    assert robusto >= 176, robusto  # 88 %: Newey-West cubre algo menos que lo nominal con esta memoria
+    assert clasico <= robusto - 15, (clasico, robusto)
+
+
+@pytest.mark.parametrize("dos", [False, True])
+def test_igual_que_la_formula_de_matrices(dos):
+    """La pendiente, el error de Newey-West con bloques que faltan y la pendiente sin cada bloque, contra algebra directa."""
+    f, s, bp = ruidosa(3)
+    v = serie(f, s, bp, fuera={0, 10, 11, 57, 200, 287})
+    ind, y = list(v), np.array([b["bp"] for b in v.values()])
+    xs = {k: [b[k] for b in v.values()] for k in (("futuros", "spot") if dos else ("spot",))}
+    X = np.column_stack([np.ones(len(y)), *xs.values()])
+    inv = np.linalg.inv(X.T @ X)
+    beta = inv @ X.T @ y
+    e = y - X @ beta
+    G = np.zeros((N, X.shape[1]))  # los que faltan aportan 0, en su sitio del reloj
+    G[ind] = X * e[:, None]
+    S = G.T @ G
+    ancho = I.retardos(len(y))
+    for lag in range(1, ancho + 1):
+        C = G[lag:].T @ G[:-lag]
+        S += (1 - lag / (ancho + 1)) * (C + C.T)
+    V = inv @ S @ inv * len(y) / (len(y) - X.shape[1])
+    aj = I.ajusta(list(y), xs)
+    assert aj["ordenada"] == pytest.approx(beta[0]) and aj["r2"] == pytest.approx(1 - e @ e / ((y - y.mean()) ** 2).sum())
+    servidas, _ = I.lambdas(v)
+    for j, k in enumerate(xs, 1):
+        assert aj["pendientes"][k] == pytest.approx(beta[j])
+        assert I.error_robusto(ind, aj, k) == pytest.approx(V[j, j] ** 0.5)
+        sin = [np.linalg.lstsq(np.delete(X, i, 0), np.delete(y, i), rcond=None)[0][j] for i in range(len(y))]
+        peor = max(range(len(y)), key=lambda i: abs(sin[i] - beta[j]))  # noqa: B023
+        d = (servidas["conjunta"][k] if dos else servidas[k])["bloque_que_mas_pesa"]
+        assert d["desde"] == I.iso(list(v.values())[peor]["ts"])
+        assert d["bp_por_musd_sin_el"] == pytest.approx(sin[peor], abs=1e-4)
+
+
+def test_un_bloque_enorme_se_dice_y_no_se_recorta():
+    """600 M en un bloque que no movio el precio, contra bloques de 20 M: tumba la pendiente de 0,5 a menos de 0,1. No se recorta;
+    la respuesta senala el bloque y lo que valdria sin el."""
+    f, s, bp = ruidosa(5, lam_spot=0)
+    limpio, _ = I.lambdas(serie(f, s, bp, fuera={100}))
+    f[100], bp[100] = 600.0, 0.0
+    r, _ = I.lambdas(serie(f, s, bp))
+    c = r["futuros"]
+    assert limpio["futuros"]["bp_por_musd"] == pytest.approx(0.5, abs=0.06) and 0 < c["bp_por_musd"] < 0.15
+    assert c["bloque_que_mas_pesa"] == {"desde": I.iso(FIN - I.DIA + 100 * I.BLOQUE), "neto_musd": 600.0, "movimiento_bp": 0.0,
+                                        "bp_por_musd_sin_el": limpio["futuros"]["bp_por_musd"]}
+
+
+def test_si_un_solo_bloque_trae_todo_el_flujo_sin_el_no_hay_pendiente():
+    f = [0.0] * N
+    f[7] = 50.0
+    r, _ = I.lambdas(serie(f, [0.0] * N, [1.0, -1.0] * (N // 2)))
+    assert r["futuros"]["bloque_que_mas_pesa"]["bp_por_musd_sin_el"] is None
 
 
 
 
+def test_dos_flujos_a_la_par_no_se_reparten():
+    f, _, bp = ruidosa(7)
+    r, _ = I.lambdas(serie(f, [x / 10 for x in f], bp))
+    assert "a la par" in r["conjunta"]["motivo"] and r["futuros"]["bp_por_musd"] and r["spot"]["bp_por_musd"]
 
 
 
 
-
-
-
-
-
-
-
-
+def test_un_flujo_que_no_explica_lo_dice():
+    f, s, bp = ruidosa(9, lam=0.0, lam_spot=3)
+    r, _ = I.lambdas(serie(f, s, bp))
+    assert r["futuros"]["contiene_cero"] and r["futuros"]["lectura"] == "futuros: " + I.NO_EXPLICA
+    assert not r["spot"]["contiene_cero"] and "por cada millon neto" in r["spot"]["lectura"]
 
 
 # ------------------------------------------------------------------------------------------- umbrales y comparacion
