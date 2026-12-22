@@ -11,3 +11,6 @@ utc	fichero	sha256	nota
 2026-12-22T14:02:50Z	scripts/universo.py	05a7c8402e2c3095dbc7036280fd0c6108cec3fa6aa057b0b698c9992a4cad8b	antes de medir F7 y F1-F6
 2026-12-22T14:02:50Z	scripts/mide.py	4018e15f329351be59d67d822a1cc16c0737bf6382a7f6f9350909e586ec60dc	antes de medir F7 y F1-F6
 2026-12-22T14:02:50Z	scripts/mide_f7.py	6c4c9a63009739b4dfe478c7924ce72bef44a37bf0c895c1a4a1c747fb9146e7	antes de medir F7 y F1-F6
+2026-12-22T14:08:43Z	scripts/mide_f56.py	2516ef5f9c4d2c4c7bbfdaea46556074f5ceb77b62771c4b15489662fecd89b5	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)
+2026-12-22T14:08:43Z	scripts/mide_banco.py	582c34f9cefe09946620ccca27a67571df762e5540ce8ac8a71cac455f91ac8e	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)
+2026-12-22T14:08:43Z	scripts/mide_f7.py	c2df181f02dd8c1d45e93e4bd5116e6320a242bd46bc4e62259d5127e425966e	codigo de F5, F6 y banco, antes de medirlos (F7 quito una escritura sin uso)

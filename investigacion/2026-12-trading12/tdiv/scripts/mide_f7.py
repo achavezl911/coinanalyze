@@ -211,7 +211,6 @@ def main() -> None:
     escribe(c, "F7_confluencia")
     escribe(pd.DataFrame(desc), "F7_descriptivo")
     escribe(anclas(), "F7_anclas")
-    pd.concat([a.assign(marco=k) for k, a in e_bajo.items()]).to_parquet(L.SALIDA / "eventos" / "F7_E.parquet")
 
 
 if __name__ == "__main__":
