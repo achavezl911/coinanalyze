@@ -18,3 +18,6 @@ F2 (2) y F3 (1), Holm de 3. Se rotula «tramo ya usado». No decide nada y no se
 - Datos: la misma cinta publica por minuto de las tres bolsas, con la rejilla de `rejilla.py` (TBAL_FIN = dia siguiente a la fecha). Cobertura minima: 95 % de los minutos.
 - Se confirma si el signo es el dicho y la p de Holm (5 contrastes: F1 x 2, F2 x 2, F3) es < 0,05. Si no, se retira la frase de la pantalla. No hay segunda oportunidad ni otro umbral.
 - Lo que salio RUIDO no se vuelve a mirar en futuro.
+
+## Vuelto a congelar
+- 2026-12-22T18:25Z, antes de que empiecen los datos de confirmacion: las lecturas de OI <= 0 (fallo de la fuente) dejan de entrar en la rejilla y `hipotesis.py` ya puede escribir CANDIDATA; F1, F2 y F3 no usan el OI (comprobado: corren sin abrir esa columna y dan las cifras publicadas), y no cambia ninguna definicion, umbral, fecha ni regla de este protocolo.

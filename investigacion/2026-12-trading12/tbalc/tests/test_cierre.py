@@ -54,7 +54,7 @@ def test_lo_congelado_es_lo_que_se_midio(monkeypatch):
 def test_planes_intactos_y_antes_de_medir():
     with open(lib.AQUI / "PREREGISTROS.tsv", encoding="utf-8") as f:
         filas = list(csv.DictReader(f, delimiter="\t"))
-    assert [x["fichero"] for x in filas] == [f"preregistro/{p}.md" for p in ("D", "A", "C", "B", "CONGELADO", "E")]
+    assert [x["fichero"] for x in filas] == [f"preregistro/{p}.md" for p in ("D", "A", "C", "B", "CONGELADO", "E", "CONGELADO")]  # el ultimo: vuelto a congelar sin los OI a 0
     for x in filas:
         lib.exige_preregistro(x["fichero"].split("/")[1])
 
