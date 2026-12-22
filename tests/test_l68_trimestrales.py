@@ -742,6 +742,40 @@ async def test_guarda_filas_huecos_y_la_parada_antes_de_la_primera_fila(base):
     assert await base.fetchval("SELECT count(*) FROM derivados_vivo WHERE symbol = $1", C1) == 7
 
 
+async def test_los_huecos_que_declara_una_parada_los_reconoce_k04(base, tmp_path):
+    """Los 13 contratos y las 6 series de los perpetuos, declarados por el codigo y juzgados por K04 contra la tabla. A la
+    hora de la grabacion, no a la de hoy: de ahi la particion por defecto."""
+    ahora = REAL["hora_ms"] / 1000
+    contratos = [(v, s) for v in d.VENUES_TRIM for s in (await una_vuelta_real(v))[0]]
+    await base.execute("CREATE TABLE l68_resto PARTITION OF derivados_vivo DEFAULT")
+    await base.executemany(d.FILA_SQL, [fila(v, s, ahora) for v, s in contratos]
+                           + [fila(v, a, ahora, True) for v in d.VENUES for a in d.ACTIVOS])
+    prodsql = tmp_path / "bin/prodsql"
+    prodsql.parent.mkdir()
+    prodsql.write_text('#!/bin/sh\nexec psql -X -q -At -v ON_ERROR_STOP=1 -d "$TEST_DATABASE_URL" -c "$1"\n')
+    prodsql.chmod(0o755)
+    esq = await base.fetchval("SELECT current_schema()")
+
+    def k04() -> tuple[int, str]:
+        p = subprocess.run(["bash", str(ROOT / "harness/checks/K04-huecos.sh")], capture_output=True, text=True, env={
+            **os.environ, "K04_HARNESS": str(tmp_path), "PGOPTIONS": f"-c search_path={esq},public -c timezone=UTC"})
+        return p.returncode, p.stdout + p.stderr
+
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150, contratos, d.Trimestrales) == 0
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150.1, contratos, d.Trimestrales) == 13
+    assert await d.declara_parada_anterior(Pool(base), None, ahora + 150.1) == 6
+    rc, texto = k04()
+    assert (rc, texto.split(":")[0]) == (0, "VERDE sobre 19 fila(s) de data_gap"), texto
+    await base.execute(d.FILA_SQL, *fila(BI, C1, ahora + 60))  # alguien si leyo ese contrato: su hueco es falso
+    assert k04() == (1, "sobre 19 fila(s) de data_gap: 1 archivados cuya prueba no se sostiene al re-derivarla\n")
+
+
+def test_el_control_de_k04():
+    p = subprocess.run(["bash", str(ROOT / "harness/checks/K04-control.bash")], capture_output=True, text=True,
+                       env={**os.environ, "K04_CTL_DSN": _dsn()})
+    assert p.returncode == 0 and "FALLA" not in p.stdout and p.stdout.count("  PASA  ") == 31, p.stdout + p.stderr
+
+
 async def test_una_base_que_no_acepta_no_pierde_filas_hasta_el_tope(base):
     class Caida:
         @asynccontextmanager
