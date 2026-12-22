@@ -128,6 +128,9 @@ PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
+# Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
+# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado.
+MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 # Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
@@ -419,18 +422,19 @@ def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[
 
 def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """fills-history (USDT-FUTURES): de la mas nueva hacia atras dentro de [startTime, endTime], 1000 por peticion,
-    idLessThan para la siguiente. side llega 'Buy'/'Sell'; en vivo, en minusculas."""
+    idLessThan para la siguiente. side llega 'Buy'/'Sell'; en vivo, en minusculas. La ventana pasa MARGEN_MS del final de
+    lo que se quiere, y de ahi en adelante no sale nada."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
         filas: list[dict] = []
-        params = {"symbol": inst, "productType": "USDT-FUTURES", "startTime": a, "endTime": b - 1, "limit": 1000}
+        params = {"symbol": inst, "productType": "USDT-FUTURES", "startTime": a, "endTime": b - 1 + MARGEN_MS, "limit": 1000}
         while True:
             r = red.json(URL_BITGET, params, pausa)
             if r.get("code") != "00000":
                 raise RuntimeError(f"bitget {inst}: {str(r)[:200]}")
             if not r["data"]:
                 break
-            filas += r["data"]
+            filas += [x for x in r["data"] if int(x["ts"]) < b]
             params = {**params, "idLessThan": r["data"][-1]["tradeId"]}
         for x in sorted(filas, key=lambda x: (int(x["ts"]), int(x["tradeId"]))):
             yield from _vivo(venue, {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade",
