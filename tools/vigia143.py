@@ -46,7 +46,8 @@ CONTRATO (P1)
                    se juzga como siempre. Si hubo corridas que el vigia no vio acabar, los textos lo dicen
                    L17-R4: tras un arranque de 143 systemd no guarda nada de las corridas anteriores, y alguna pudo acabar
                    sin verse: los textos dicen que pudo haberla. Sin ningun resultado visto desde el arranque, la edad de
-                   unidad_fallo y unidad_vieja (y la de los 2 x tope) cuenta desde el arranque, con el mismo tope; hasta
+                   unidad_fallo (y la de los 2 x tope) cuenta desde el arranque, con el mismo tope, y unidad_vieja salta
+                   con la ultima buena a mas del tope y el arranque a mas de TRAS_ARRANQUE (o del tope, si es menor); hasta
                    entonces, sin_juzgar. El arranque se reconoce por su identidad (lee_arranque), no por la hora
                    Lectura (L17-R1): el vigia NO llama a systemctl (en 143 el bus del sistema rechaza el uid dinamico,
                    medido). La FOTO la saca el ExecStartPre=-+ de deploy/143/coinalyze-vigia143.service: root, sin bus
@@ -140,6 +141,9 @@ _TOPE_SALIDA = 1 << 20  # bytes de la foto
 _FRESCA, _ADELANTO = timedelta(minutes=2), timedelta(minutes=1)  # foto: edad maxima y adelanto maximo de su mtime
 _EN_CURSO = ("activating", "deactivating", "reloading", "refreshing")
 EN_CURSO_MAX = timedelta(minutes=10)  # L17-R3: hasta aqui una corrida en curso calla unidad_vieja (el 10 min justo, tambien)
+# Lo mas que espera unidad_vieja tras un arranque sin ver ningun resultado. La que mas puede tardar sana es verify-noche (sin
+# Persistent): 24 h + 1 min + TimeoutStartSec=2h45min; k01b, de 7 d, es Persistent y recupera al arrancar la que se perdio
+TRAS_ARRANQUE = timedelta(hours=27)
 DE_140 = ("140_mudo", "vigia_parado", "healthz_largo")
 TELEGRAM = "https://api.telegram.org"
 _T = re.compile(rb'^\{"t":"([0-9TZ:.+-]+)"')
@@ -447,6 +451,10 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
     elif fd is not None and ahora - fd > UMBRALES["unidad_fallo"]:
         sj[fk] = espera  # ni salta ni se da por resuelta
     tope = 2 * periodo + margen
+
+    def vieja(t: datetime) -> bool:
+        return ahora - t > tope and (mudo is None or ahora - mudo > min(tope, TRAS_ARRANQUE))
+
     ciega = None  # L17-R3: en curso y sin ver el resultado de ninguna pasada en 2 x tope
     if en_curso and visto is not None and edad(visto) > 2 * tope:
         ciega = (f"{vk}: no se ha podido ver el resultado de ninguna pasada de {u} desde {visto:%Y-%m-%dT%H:%M:%SZ}, hace "
@@ -458,7 +466,7 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
             sj[vk] = f"{u}: pasada en curso desde {inicio:%Y-%m-%dT%H:%M:%SZ}: su resultado aun no se puede ver"
         return out, sj, m
     if exito is not None:
-        if edad(exito) > tope:
+        if vieja(exito):
             vio, hueco = ((" que vio este vigia", f"; no vio el resultado de todas las posteriores{pudo}")
                           if sin_ver and sin_ver > exito else ("", ""))
             out[vk] = (f"{vk}: la ultima pasada buena de {u}{vio} acabo {exito:%Y-%m-%dT%H:%M:%SZ}, hace "
@@ -471,7 +479,7 @@ def _unidad(ahora: datetime, u: str, periodo: timedelta, margen: timedelta, srv:
         cota = min(corridas or [fin])
         hueco = sin_ver is not None and sin_ver > cota  # hubo corridas tras cota que nadie vio acabar
         todas = f"; no se vio el resultado de todas{' las' + pudo if pudo else ''}" if hueco else ""
-        if edad(cota) > tope:
+        if vieja(cota):
             out[vk] = (f"{vk}: ninguna pasada buena {'vista ' if hueco else ''}de {u} desde antes de "
                        f"{cota:%Y-%m-%dT%H:%M:%SZ}, hace {_dura(ahora - cota)} (tope {_dura(tope)} = 2 x {_dura(periodo)} + "
                        f"{_dura(margen)}){todas}{tras}")

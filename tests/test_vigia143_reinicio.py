@@ -25,6 +25,7 @@ CUARTO, COPIA, DIA, K01B, VERIFY = ("coinalyze-diario-cuarto", "coinalyze-copia-
                                     "coinalyze-k01b", "coinalyze-verify-noche")
 S, MIN, H = timedelta(seconds=1), timedelta(minutes=1), timedelta(hours=1)
 TOPE = {u: 2 * p + m for u, (p, m, _) in v.UNIDADES.items()}
+TRAS = {u: min(t, timedelta(hours=27)) for u, t in TOPE.items()}  # lo que espera tras un arranque sin ver nada
 _CON_ARRANQUE = "arranque" in inspect.signature(v.unidades).parameters  # la base (1be507fa) no sabe de arranques
 
 
@@ -243,6 +244,20 @@ def test_2_main_reconoce_el_arranque_por_su_identidad_y_no_por_la_hora(tmp_path,
         assert enviados[0].count("sin haber visto") == dice and e["arranque"] == f"aaaa-1/{una.split()[-3]}"
 
 
+@pytest.mark.parametrize(("guardada", "leida"), [(None, "aaaa-1/7"), ("aaaa-1/7", None), (None, None)])
+def test_2_sin_identidad_en_el_estado_o_sin_poder_leerla_se_duda(tmp_path, monkeypatch, guardada, leida):
+    """No consta que sea el mismo arranque: pudo haber corridas que nadie vio. Con la misma identidad en los dos, no."""
+    f = l17.AHORA - MIN
+    texto = respuesta(coinalyze_libretas=_srv("failed", "exit-code", f, f - S))
+    mem = {LIB: {"exito": _iso(f - 15 * MIN), "fallo_desde": _iso(f - 10 * MIN), "visto": _iso(f - 5 * MIN)}}
+    for g, x, dice in ((guardada, leida, True), ("aaaa-1/7", "aaaa-1/7", False)):
+        monkeypatch.setattr(v, "lee_arranque", lambda _a, i=x: (i, l17.AHORA - 9 * H))
+        viejo = {"notificados": {}, "unidades": mem, **({"arranque": g} if g else {})}
+        e, enviados = _main(tmp_path, monkeypatch, l17.AHORA, texto, viejo)
+        assert len(enviados) == 1 and enviados[0].count("que pudo haber") == (2 if dice else 0), enviados
+        assert e.get("arranque") == x
+
+
 def test_d_racha_de_fallos_con_estado_de_r3_y_sin_arranque_solo_cambia_el_texto():
     """Sin arranque en medio (la ultima vista es posterior a el): salta lo mismo y en la misma pasada; dice «pudo»."""
     f = l17.AHORA - 2 * MIN
@@ -261,7 +276,7 @@ def test_3_borde_la_edad_cuenta_desde_el_arranque(u):
     clave, k = f"unidad_vieja:{u}", u.replace("-", "_")
     exito = ARRANQUE - 3 * TOPE[u]
     for dt, salta in ((-1, False), (0, False), (1, True)):
-        ahora = ARRANQUE + TOPE[u] + dt * S
+        ahora = ARRANQUE + TRAS[u] + dt * S
         for memoria in ({"exito": _iso(exito)}, {"fallo_desde": _iso(exito)}):
             for srv in (_srv(), _srv("activating", "success", None, ahora - 11 * MIN)):
                 s = Vigia({u: memoria}, "uno")
@@ -269,11 +284,21 @@ def test_3_borde_la_edad_cuenta_desde_el_arranque(u):
                 p, sj = s.pasa(ahora, _vista(ahora, ARRANQUE, **{k: srv}), "dos", ARRANQUE)
                 assert (clave in p, clave in sj, s.resueltos) == (salta, not salta, []), (dt, memoria, srv)
     # un resultado visto justo en el arranque o despues: manda la memoria, como siempre
-    ahora = ARRANQUE + TOPE[u]
+    ahora = ARRANQUE + TRAS[u]
     for dt, desde_arranque in ((-1, True), (0, False)):
         s = Vigia({u: {"exito": _iso(exito), "fallo_desde": _iso(ARRANQUE + dt * S)}}, "uno")
         p, _ = s.pasa(ahora, _vista(ahora, ARRANQUE), "dos", ARRANQUE)
         assert (clave not in p) is desde_arranque
+
+
+def test_3_k01b_tras_un_arranque_no_espera_dos_semanas_mas_ni_salta_con_la_del_domingo():
+    """Las dos condiciones a la vez: la ultima buena a mas de su tope y el arranque a mas de 27 h."""
+    clave = f"unidad_vieja:{K01B}"
+    for tras in (27 * H, 27 * H + S):
+        for hace in (timedelta(days=2), TOPE[K01B], TOPE[K01B] + S):
+            ahora = ARRANQUE + tras
+            p, _ = Vigia({K01B: {"exito": _iso(ahora - hace)}}, "uno").pasa(ahora, _vista(ahora, ARRANQUE), "dos", ARRANQUE)
+            assert (clave in p) is (tras > 27 * H and hace > TOPE[K01B]), (tras, hace)
 
 
 def test_3_unidad_fallo_tambien_cuenta_desde_el_arranque():
@@ -349,7 +374,7 @@ class Nodo:
                     libre = t + rnd.choice(duran)
                     cs.append((t, libre if libre <= off else None, rnd.random() >= p_fallo, n))
             buena = max((f for _, f, bien, _ in cs if bien and f and u in para), default=0)
-            self.cotas[u] = max(buena, ultimo) + int(TOPE[u].total_seconds())
+            self.cotas[u] = max(buena + int(TOPE[u].total_seconds()), ultimo + int(TRAS[u].total_seconds()))
 
     def foto(self, t: int) -> tuple[int, dict, dict]:
         """-> (tramo, vista de systemctl, {u: indice de la corrida cuyo resultado se ve})."""
@@ -498,8 +523,9 @@ def test_b_una_unidad_parada_de_verdad_avisa_a_su_tope(tanda):
         sale = int(s.avisos[0][0].timestamp())
         buena = max(f for _, f, bien, _ in nodo.corridas[u] if bien and f)
         if sale > ultimo:
-            cota = max(buena, ultimo) + tope
-            assert cota < sale <= cota + 300, (u, sale - cota)
+            tras = ultimo + int(TRAS[u].total_seconds())
+            vista = int(_t(re.search(r" acabo (\S+Z)", s.avisos[0][2])[1]).timestamp())  # la ultima buena que vio el vigia
+            assert max(vista + tope, tras) < sale <= max(buena + tope, tras) + 300, (u, sale - tras)
             desde_arranque += buena < ultimo
         else:  # salio antes del ultimo arranque: ya llevaba un tope entero, con 143 encendido en ese momento
             assert sale > buena + tope
