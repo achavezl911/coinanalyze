@@ -332,7 +332,8 @@ def _cabecera(que: str, activo: str, paso: Decimal, base: Decimal, venues: list[
 
 def _instantanea(conn: Any) -> Any:
     """Las marcas y las celdas, de la misma foto: REPEATABLE READ de solo lectura. Dentro de una transaccion ya
-    abierta (un test), manda esa."""
+    abierta (un test), manda esa. L41 (Z4-14): va con ella toda lectura que junta lo de dos consultas; si no, una
+    escritura confirmada entre las dos da un total de antes con una cobertura de despues."""
     if conn.is_in_transaction():
         return contextlib.nullcontext()
     return conn.transaction(isolation="repeatable_read", readonly=True)
@@ -441,10 +442,11 @@ async def perfil(conn: Any, *, symbol: str, desde: str | None, hasta: str | None
     ventana(a, b, RANGO_MAXIMO)
     base = (await pasos(conn))[activo]
     p, vs, u = paso_de(paso, base), venues_de(venues), unidad_de(unidad)
-    filas = await conn.fetch(CELDAS_SQL.format(vela="0", tope=TOPE_NIVELES + 1), activo, vs, a, b, p)
-    if len(filas) > TOPE_NIVELES:
-        raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
-    cob = await conn.fetchrow(COBERTURA_SQL.format(vela="0"), activo, vs, a, b)
+    async with _instantanea(conn):
+        filas = await conn.fetch(CELDAS_SQL.format(vela="0", tope=TOPE_NIVELES + 1), activo, vs, a, b, p)
+        if len(filas) > TOPE_NIVELES:
+            raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
+        cob = await conn.fetchrow(COBERTURA_SQL.format(vela="0"), activo, vs, a, b)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     totales = {f["n"]: f[c] + f[v] for f in filas}
     va = value_area(totales)
@@ -487,12 +489,13 @@ async def cinta(conn: Any, *, symbol: str, venues: str | None, min_usd: str | No
         raise Peticion(f"min_usd no es un numero: {min_usd!r}") from exc
     if not minimo.is_finite() or minimo < 0:
         raise Peticion("min_usd tiene que ser >= 0")
-    desde = await conn.fetchval(DISPONIBLE_SQL, activo)
-    filas = await conn.fetch(
-        """SELECT ts, venue, precio, base, usd, compra, id FROM orderflow_cinta
-            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= greatest(now() - make_interval(mins => $3), $6)
-              AND usd >= $4
-            ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1, desde)
+    async with _instantanea(conn):
+        desde = await conn.fetchval(DISPONIBLE_SQL, activo)
+        filas = await conn.fetch(
+            """SELECT ts, venue, precio, base, usd, compra, id FROM orderflow_cinta
+                WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= greatest(now() - make_interval(mins => $3), $6)
+                  AND usd >= $4
+                ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, minutos, minimo, limit + 1, desde)
     return {"que": "la cinta: cada operacion, la mas reciente primero", "symbol": activo, "venues": vs,
             "min_usd": texto(minimo), "minutos": minutos, "limit": limit, "truncada": len(filas) > limit,
             "retencion": RETENCION_CINTA, "disponible_desde": iso(desde),
@@ -523,23 +526,24 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
     ventana(a, b, RANGO_MAXIMO)
     vs = venues_de(venues)
     esperados = int((b - a) // timedelta(minutes=1))
-    filas = {f["venue"]: f for f in await conn.fetch(
-        """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
-                  sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
-                  sum(tardias)::bigint AS tardias, sum(fuera)::bigint AS fuera,
-                  sum(reconexiones)::bigint AS reconexiones
-             FROM orderflow_cobertura
-            WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
-            GROUP BY venue""", activo, vs, a, b)}
-    huecos: dict[str, list[dict[str, Any]]] = {}
-    for f in await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])
-              AND start_ts < $4 AND end_ts > $3
-            ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
-        huecos.setdefault(f["exchange"], []).append({
-            "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
-            "estado": f["status"]})
+    async with _instantanea(conn):
+        filas = {f["venue"]: f for f in await conn.fetch(
+            """SELECT venue, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
+                      sum(segundos)::bigint AS segundos, sum(operaciones)::bigint AS operaciones,
+                      sum(tardias)::bigint AS tardias, sum(fuera)::bigint AS fuera,
+                      sum(reconexiones)::bigint AS reconexiones
+                 FROM orderflow_cobertura
+                WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
+                GROUP BY venue""", activo, vs, a, b)}
+        huecos: dict[str, list[dict[str, Any]]] = {}
+        for f in await conn.fetch(
+            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                WHERE feed = 'orderflow' AND symbol = $1 AND exchange = ANY($2::text[])
+                  AND start_ts < $4 AND end_ts > $3
+                ORDER BY exchange, start_ts LIMIT $5""", activo, vs, a, b, TOPE_HUECOS + 1):
+            huecos.setdefault(f["exchange"], []).append({
+                "desde": iso(f["start_ts"]), "hasta": iso(f["end_ts"]), "evidencia": f["evidence_type"],
+                "estado": f["status"]})
     por_venue = []
     for venue in vs:
         f = filas.get(venue)
@@ -753,12 +757,14 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
     activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     p, u = paso_de(paso, base), unidad_de(unidad)
-    filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
-                             p) if inst else []
-    if len(filas) > TOPE_NIVELES:
-        raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos sesiones")
-    cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+    cerrado = _cerrado(datetime.now(UTC))  # antes de la foto: ningun minuto se da por cerrado despues de ella
+    async with _instantanea(conn):
+        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
+                                 p) if inst else []
+        if len(filas) > TOPE_NIVELES:
+            raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos "
+                           "sesiones")
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     por_sesion: dict[datetime, dict[Decimal, list]] = {}
     for f in filas:
@@ -790,7 +796,10 @@ async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, s
               paso: str | None, venues: str | None) -> dict[str, Any]:
     activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
-    filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
+    cerrado = _cerrado(datetime.now(UTC))
+    async with _instantanea(conn):
+        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
     auto = None
     if paso in (None, "auto"):
         p, mediana = paso_automatico([(f["lo"], f["hi"]) for f in filas], base)
@@ -802,8 +811,6 @@ async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, s
                  for f in filas)
     if toques > TOPE_CELDAS:
         raise Peticion(f"{toques} TPO pasan el tope de {TOPE_CELDAS}: pide un paso mayor o menos sesiones")
-    cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
     por_periodo = {f["p"]: f for f in filas}
     salida = []
     for s, e in inst:
@@ -874,9 +881,11 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     if n_velas > TOPE_VELAS:
         raise Peticion(f"{n_velas} velas pasan el tope de {TOPE_VELAS}: pide un marco mayor o un rango menor")
     q = base / 100
-    filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen, dur) if inst else []
     cerrado = _cerrado(datetime.now(UTC))
-    cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+    async with _instantanea(conn):
+        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen,
+                                 dur) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
     por_sesion: dict[datetime, list] = {}
     for f in filas:
         por_sesion.setdefault(f["s"], []).append(f)
@@ -1094,31 +1103,31 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
     inicios = [primero + cubo * k for k in range((b - primero + cubo - timedelta(microseconds=1)) // cubo)]
     ahora = _ahora()
     simbolo = COINALYZE[activo]
-    barrido = await _barrido_liquidaciones(conn)
-    series = {}
-    for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
-        lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
-        filas = await conn.fetch(
-            f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts <= $3",
-            simbolo, primero, b - CADENCIA)
-        por_ts = {f["ts"]: f for f in filas}
-        series[clave] = {"fuente": fuente, "tabla": tabla, "unidad": unidad, "como": COMO_CUBO[como],
-                         "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora, b) for t in inicios]}
-    retencion = timedelta(days=get_settings().LIQ_REALTIME_RETENTION_DAYS)
-    borde = max(a, ahora - retencion)
-    sueltas = []
-    if borde < b:
-        async with conn.transaction():
+    async with _instantanea(conn):
+        barrido = await _barrido_liquidaciones(conn)
+        series = {}
+        for clave, tabla, columnas, fuente, unidad, como in SERIES_5M:
+            lista = ", ".join(f"{c} AS {n}" for n, c in columnas.items())
+            filas = await conn.fetch(
+                f"SELECT ts, {lista} FROM {tabla} WHERE symbol = $1 AND interval = '5min' AND ts >= $2 AND ts <= $3",
+                simbolo, primero, b - CADENCIA)
+            por_ts = {f["ts"]: f for f in filas}
+            series[clave] = {"fuente": fuente, "tabla": tabla, "unidad": unidad, "como": COMO_CUBO[como],
+                             "cubos": [_cubo(t, cubo, por_ts, columnas, como, barrido, ahora, b) for t in inicios]}
+        retencion = timedelta(days=get_settings().LIQ_REALTIME_RETENTION_DAYS)
+        borde = max(a, ahora - retencion)
+        sueltas = []
+        if borde < b:
             # el planificador estima ~10 k impresiones por ventana de 2 s (son ~600) y 140 compila la consulta con JIT:
             # ~1 s en vez de 77-125 ms (EXPLAIN ANALYZE en 140, BTC 4 h y 3 d, remate 1). Sin JIT en su transaccion.
             await conn.execute("SET LOCAL jit = off")
             sueltas = await conn.fetch(
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
-    huecos = await conn.fetch(
-        """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
-            WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
-            ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
+        huecos = await conn.fetch(
+            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+                WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
+                ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
     return {
         "que": "los indicadores de la ventana del footprint: las series de 5 min de Coinalyze y las liquidaciones "
                "sueltas", "symbol": activo, "simbolo_coinalyze": simbolo, "desde": iso(a), "hasta": iso(b),
@@ -1460,10 +1469,11 @@ async def tamanos(conn: Any, *, symbol: str, dias: int) -> dict[str, Any]:
         raise Peticion(f"dias tiene que ir de 1 a {TOPE_DIAS_TAMANOS}")
     hoy = ahora.date()
     a = hoy - timedelta(days=dias)
-    marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
-    sumados = [f["dia"] for f in marcas if f["perdida"] is False]
-    filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
-    u = await _vigentes(conn, activo, ahora)
+    async with _instantanea(conn):
+        marcas = await conn.fetch(DIAS_TAMANO_SQL, activo, a, hoy)
+        sumados = [f["dia"] for f in marcas if f["perdida"] is False]
+        filas = await conn.fetch(TAMANOS_SQL, activo, a, hoy)
+        u = await _vigentes(conn, activo, ahora)
     vol: dict[tuple[str, bool], Decimal] = {}
     for f in filas:
         vol[f["venue"], f["compra"]] = vol.get((f["venue"], f["compra"]), Decimal(0)) + f["usd"]
@@ -1498,11 +1508,12 @@ async def grandes_spot(conn: Any, *, symbol: str, horas: int) -> dict[str, Any]:
         raise Peticion(f"horas tiene que ir de 1 a {TOPE_HORAS_SPOT}")
     b = ahora.replace(minute=0, second=0, microsecond=0)
     a = b - horas * HORA
-    marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
-    filas = await conn.fetch(SPOT_SQL, activo, a, b)
-    por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
-    usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
-    n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
+    async with _instantanea(conn):
+        marcas = await conn.fetch(HORAS_ORDEN_SQL, activo, a, b)
+        filas = await conn.fetch(SPOT_SQL, activo, a, b)
+        por = {(f["hora"], f["venue"], f["compra"]): f for f in filas}
+        usados = await conn.fetch(UMBRALES_RANGO_SQL, activo, ["spot"], a, b)
+        n_dias = await conn.fetchval(DIAS_ORDEN_SQL, activo)
     tabla = []
     for m in marcas:
         if m["perdida"] is not False:
