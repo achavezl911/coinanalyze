@@ -118,9 +118,9 @@ LEE:
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1020`
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:964`
 - `pipeline_heartbeat` — `sql/schema.sql:1479`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:478`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:534`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:607`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:475`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:531`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:604`
 - `predicted_funding_rate` — `sql/schema.sql:261`, 7 columnas
   - la llena `app.datos.predicted_funding_rate.upsert` (INSERT) — `app/datos/predicted_funding_rate.py:16`
   - la llena `app.datos.predicted_funding_rate.retencion` (DELETE) — `app/datos/predicted_funding_rate.py:26`
@@ -196,9 +196,9 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.db._ingest_required_max_ages` — `app/db.py:51`
-- `app.db.ai_context_required_max_ages` — `app/db.py:67`
-- `app.db.required_heartbeat_failures` — `app/db.py:170`
+- `app.db._ingest_required_max_ages` — `app/db.py:48`
+- `app.db.ai_context_required_max_ages` — `app/db.py:64`
+- `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.external_macro._btc_return_5d` — `app/external_macro.py:231`
 - `app.external_macro._direction` — `app/external_macro.py:245`
 - `app.external_macro._metric` — `app/external_macro.py:260`
