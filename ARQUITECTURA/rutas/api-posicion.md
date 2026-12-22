@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `posicion_abierta` · `app/rutas/operacion.py:283` (cuerpo hasta la 286) · decorador en la linea 282.
+Handler `posicion_abierta` · `app/rutas/operacion.py:291` (cuerpo hasta la 294) · decorador en la linea 290.
 
 ## Parametros de entrada
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:4004`, 3 columnas
+- `bot_estado` — `sql/schema.sql:4012`, 3 columnas
   - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
   - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas

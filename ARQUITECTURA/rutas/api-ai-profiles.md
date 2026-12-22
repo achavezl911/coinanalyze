@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_profiles` · `app/rutas/operacion.py:158` (cuerpo hasta la 178) · decorador en la linea 157.
+Handler `ai_profiles` · `app/rutas/operacion.py:166` (cuerpo hasta la 186) · decorador en la linea 165.
 
 ## Parametros de entrada
 
@@ -16,20 +16,20 @@ _ninguno_
 
 | campo | de donde sale |
 |---|---|
-| `endpoints` | literal en app/rutas/operacion.py:174 |
-| `profiles` | literal en app/rutas/operacion.py:160 |
-| `profiles.default` | literal en app/rutas/operacion.py:162 |
-| `profiles.default.purpose` | literal en app/rutas/operacion.py:162 |
-| `profiles.default.recommended_for` | literal en app/rutas/operacion.py:162 |
-| `profiles.lite` | literal en app/rutas/operacion.py:161 |
-| `profiles.lite.purpose` | literal en app/rutas/operacion.py:161 |
-| `profiles.lite.recommended_for` | literal en app/rutas/operacion.py:161 |
-| `profiles.max` | literal en app/rutas/operacion.py:167 |
-| `profiles.max.purpose` | literal en app/rutas/operacion.py:168 |
-| `profiles.max.recommended_for` | literal en app/rutas/operacion.py:171 |
-| `profiles.pro` | literal en app/rutas/operacion.py:163 |
-| `profiles.pro.purpose` | literal en app/rutas/operacion.py:164 |
-| `profiles.pro.recommended_for` | literal en app/rutas/operacion.py:165 |
+| `endpoints` | literal en app/rutas/operacion.py:182 |
+| `profiles` | literal en app/rutas/operacion.py:168 |
+| `profiles.default` | literal en app/rutas/operacion.py:170 |
+| `profiles.default.purpose` | literal en app/rutas/operacion.py:170 |
+| `profiles.default.recommended_for` | literal en app/rutas/operacion.py:170 |
+| `profiles.lite` | literal en app/rutas/operacion.py:169 |
+| `profiles.lite.purpose` | literal en app/rutas/operacion.py:169 |
+| `profiles.lite.recommended_for` | literal en app/rutas/operacion.py:169 |
+| `profiles.max` | literal en app/rutas/operacion.py:175 |
+| `profiles.max.purpose` | literal en app/rutas/operacion.py:176 |
+| `profiles.max.recommended_for` | literal en app/rutas/operacion.py:179 |
+| `profiles.pro` | literal en app/rutas/operacion.py:171 |
+| `profiles.pro.purpose` | literal en app/rutas/operacion.py:172 |
+| `profiles.pro.recommended_for` | literal en app/rutas/operacion.py:173 |
 
 Forma de la respuesta segun el AST: objeto.
 

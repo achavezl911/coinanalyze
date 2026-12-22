@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `wyckoff_endpoint` · `app/rutas/estructura.py:468` (cuerpo hasta la 472) · decorador en la linea 467.
+Handler `wyckoff_endpoint` · `app/rutas/estructura.py:477` (cuerpo hasta la 481) · decorador en la linea 476.
 
 ## Parametros de entrada
 
@@ -27,7 +27,7 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:468` (cuerpo hasta la 472
 | `method` | literal en app/wyckoff.py:509 |
 | `phase` | literal en app/wyckoff.py:487 |
 | `range` | literal en app/wyckoff.py:485 |
-| `symbol` | literal en app/scalp_logic.py:1707 |
+| `symbol` | literal en app/scalp_logic.py:1722 |
 | `trade_map` | literal en app/wyckoff.py:494 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
@@ -59,7 +59,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1684`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1699`
 
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 

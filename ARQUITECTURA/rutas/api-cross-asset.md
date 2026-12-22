@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cross_asset_endpoint` · `app/rutas/contexto.py:309` (cuerpo hasta la 312) · decorador en la linea 308.
+Handler `cross_asset_endpoint` · `app/rutas/contexto.py:312` (cuerpo hasta la 315) · decorador en la linea 311.
 
 ## Parametros de entrada
 
@@ -19,14 +19,14 @@ Handler `cross_asset_endpoint` · `app/rutas/contexto.py:309` (cuerpo hasta la 3
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3697 |
-| `available` | literal en app/scalp_logic.py:3699 |
-| `base` | literal en app/scalp_logic.py:3698 |
-| `beta_vs_base` | literal en app/scalp_logic.py:3701 |
-| `correlation` | literal en app/scalp_logic.py:3700 |
-| `note` | literal en app/scalp_logic.py:3703 |
-| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3702 |
-| `symbol` | literal en app/scalp_logic.py:3696 |
+| `as_of` | literal en app/scalp_logic.py:3706 |
+| `available` | literal en app/scalp_logic.py:3708 |
+| `base` | literal en app/scalp_logic.py:3707 |
+| `beta_vs_base` | literal en app/scalp_logic.py:3710 |
+| `correlation` | literal en app/scalp_logic.py:3709 |
+| `note` | literal en app/scalp_logic.py:3712 |
+| `relative_strength_vs_base_pct` | literal en app/scalp_logic.py:3711 |
+| `symbol` | literal en app/scalp_logic.py:3705 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,19 +55,19 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3666`
+- `app.scalp_logic.cross_asset` — `app/scalp_logic.py:3675`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.scalp_logic._beta` — `app/scalp_logic.py:3631`
-- `app.scalp_logic._binned` — `app/scalp_logic.py:3645`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
-- `app.scalp_logic._pearson` — `app/scalp_logic.py:3618`
-- `app.scalp_logic._returns` — `app/scalp_logic.py:3610`
+- `app.scalp_logic._beta` — `app/scalp_logic.py:3640`
+- `app.scalp_logic._binned` — `app/scalp_logic.py:3654`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._pearson` — `app/scalp_logic.py:3627`
+- `app.scalp_logic._returns` — `app/scalp_logic.py:3619`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
 

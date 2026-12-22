@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `structure_detail_endpoint` · `app/rutas/estructura.py:524` (cuerpo hasta la 527) · decorador en la linea 523.
+Handler `structure_detail_endpoint` · `app/rutas/estructura.py:533` (cuerpo hasta la 536) · decorador en la linea 532.
 
 ## Parametros de entrada
 
@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:524` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2475 |
-| `canonical_for` | literal en app/scalp_logic.py:2501 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2484 |
-| `distinct_from` | literal en app/scalp_logic.py:2492 |
-| `horizons` | literal en app/scalp_logic.py:2476 |
-| `state_method` | literal en app/scalp_logic.py:2480 |
-| `symbol` | literal en app/scalp_logic.py:2474 |
+| `as_of` | literal en app/scalp_logic.py:2484 |
+| `canonical_for` | literal en app/scalp_logic.py:2510 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2493 |
+| `distinct_from` | literal en app/scalp_logic.py:2501 |
+| `horizons` | literal en app/scalp_logic.py:2485 |
+| `state_method` | literal en app/scalp_logic.py:2489 |
+| `symbol` | literal en app/scalp_logic.py:2483 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,7 +57,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2425`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2434`
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
@@ -65,14 +65,14 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2417`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1236`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2375`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2361`
+- `app.scalp_logic._dsr` — `app/scalp_logic.py:2426`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2384`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1307`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1322`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
 

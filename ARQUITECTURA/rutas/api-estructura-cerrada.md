@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `estructura_cerrada_endpoint` · `app/rutas/estructura.py:744` (cuerpo hasta la 751) · decorador en la linea 743.
+Handler `estructura_cerrada_endpoint` · `app/rutas/estructura.py:758` (cuerpo hasta la 765) · decorador en la linea 757.
 
 ## Parametros de entrada
 
@@ -48,11 +48,11 @@ Llamadas directas del handler:
 - `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:20`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 
 </details>
 

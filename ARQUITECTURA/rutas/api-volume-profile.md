@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volume_profile_endpoint` · `app/rutas/estructura.py:327` (cuerpo hasta la 330) · decorador en la linea 326.
+Handler `volume_profile_endpoint` · `app/rutas/estructura.py:336` (cuerpo hasta la 339) · decorador en la linea 335.
 
 ## Parametros de entrada
 
@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:327` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3969 |
-| `available` | literal en app/scalp_logic.py:3970 |
-| `note` | literal en app/scalp_logic.py:3980 |
-| `session` | literal en app/scalp_logic.py:3971 |
-| `session.hvn` | literal en app/scalp_logic.py:3919 |
-| `session.lvn` | literal en app/scalp_logic.py:3920 |
-| `session.poc` | literal en app/scalp_logic.py:3916 |
-| `session.vah` | literal en app/scalp_logic.py:3917 |
-| `session.val` | literal en app/scalp_logic.py:3918 |
-| `symbol` | literal en app/scalp_logic.py:3968 |
-| `vwap` | literal en app/scalp_logic.py:3972 |
-| `vwap.bands` | literal en app/scalp_logic.py:3975 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3978 |
-| `vwap.market` | literal en app/scalp_logic.py:3976 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3977 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3973 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3974 |
+| `as_of` | literal en app/scalp_logic.py:3977 |
+| `available` | literal en app/scalp_logic.py:3978 |
+| `note` | literal en app/scalp_logic.py:3988 |
+| `session` | literal en app/scalp_logic.py:3979 |
+| `session.hvn` | literal en app/scalp_logic.py:3927 |
+| `session.lvn` | literal en app/scalp_logic.py:3928 |
+| `session.poc` | literal en app/scalp_logic.py:3924 |
+| `session.vah` | literal en app/scalp_logic.py:3925 |
+| `session.val` | literal en app/scalp_logic.py:3926 |
+| `symbol` | literal en app/scalp_logic.py:3976 |
+| `vwap` | literal en app/scalp_logic.py:3980 |
+| `vwap.bands` | literal en app/scalp_logic.py:3983 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3986 |
+| `vwap.market` | literal en app/scalp_logic.py:3984 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3985 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3981 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3982 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -59,14 +59,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3924`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3932`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3887`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3895`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
 

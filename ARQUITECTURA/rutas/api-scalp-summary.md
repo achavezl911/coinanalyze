@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_summary` · `app/rutas/scalp.py:48` (cuerpo hasta la 52) · decorador en la linea 47.
+Handler `scalp_summary` · `app/rutas/scalp.py:50` (cuerpo hasta la 54) · decorador en la linea 49.
 
 ## Parametros de entrada
 
@@ -84,7 +84,7 @@ Handler `scalp_summary` · `app/rutas/scalp.py:48` (cuerpo hasta la 52) · decor
 | `spot_price` | literal en app/scalp_logic.py:872 |
 | `spread_bps` | literal en app/scalp_logic.py:880 |
 | `state` | literal en app/scalp_logic.py:852 |
-| `symbol` | literal en app/rutas/scalp.py:52 |
+| `symbol` | literal en app/rutas/scalp.py:54 |
 | `vwap_dist_pct` | literal en app/scalp_logic.py:921 |
 | `wall_down_pct` | literal en app/scalp_logic.py:885 |
 | `wall_up_pct` | literal en app/scalp_logic.py:884 |
@@ -143,7 +143,7 @@ Llamadas directas del handler:
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:110`
 - `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:591`
 - `app.scalp_logic._coverage_status` — `app/scalp_logic.py:567`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 - `app.scalp_logic._first_present` — `app/scalp_logic.py:503`
 - `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:515`
 - `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:559`
@@ -153,7 +153,7 @@ Llamadas directas del handler:
 - `app.scalp_logic.basis_quality` — `app/scalp_logic.py:231`
 - `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:193`
 - `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 - `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:292`
 - `app.scalp_logic.score_component` — `app/scalp_logic.py:317`
 - `app.setups._sign` — `app/setups.py:95`

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:517` (cuerpo hasta la 520) · decorador en la linea 516.
+Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:526` (cuerpo hasta la 529) · decorador en la linea 525.
 
 ## Parametros de entrada
 
@@ -19,14 +19,14 @@ Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:517` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6472 |
-| `bias_method` | literal en app/scalp_logic.py:6481 |
-| `distinct_from` | literal en app/scalp_logic.py:6490 |
-| `medium_term_alignment` | literal en app/scalp_logic.py:6474 |
-| `note` | literal en app/scalp_logic.py:6475 |
-| `structure_method` | literal en app/scalp_logic.py:6486 |
-| `symbol` | literal en app/scalp_logic.py:6471 |
-| `timeframes` | literal en app/scalp_logic.py:6473 |
+| `as_of` | literal en app/scalp_logic.py:6470 |
+| `bias_method` | literal en app/scalp_logic.py:6479 |
+| `distinct_from` | literal en app/scalp_logic.py:6488 |
+| `medium_term_alignment` | literal en app/scalp_logic.py:6472 |
+| `note` | literal en app/scalp_logic.py:6473 |
+| `structure_method` | literal en app/scalp_logic.py:6484 |
+| `symbol` | literal en app/scalp_logic.py:6469 |
+| `timeframes` | literal en app/scalp_logic.py:6471 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -90,15 +90,15 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+28 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6328`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6342`
 
-<details><summary>Alcanzables de forma indirecta (24)</summary>
+<details><summary>Alcanzables de forma indirecta (26)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
@@ -106,24 +106,26 @@ Llamadas directas del handler:
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4456`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2645`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4462`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4426`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4438`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4639`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4559`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1236`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2375`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2361`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2624`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2654`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4470`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4647`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6327`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4567`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1251`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2384`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2370`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4803`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2852`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4811`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2861`
 
 </details>
 
@@ -216,7 +218,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._structure_from_swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._swings` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 4 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

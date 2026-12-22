@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `entradas` · `app/rutas/operacion.py:58` (cuerpo hasta la 84) · decorador en la linea 57.
+Handler `entradas` · `app/rutas/operacion.py:59` (cuerpo hasta la 92) · decorador en la linea 58.
 
 ## Parametros de entrada
 
@@ -107,11 +107,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
+- `app.entradas.reglamento.cargar_valido` — `app/entradas/reglamento.py:387`
 - `app.entradas.ruta.construir` — `app/entradas/ruta.py:209`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (50)</summary>
+<details><summary>Alcanzables de forma indirecta (49)</summary>
 
 - `app.entradas.papel._libera` — `app/entradas/papel.py:94`
 - `app.entradas.papel._pendiente` — `app/entradas/papel.py:70`
@@ -126,7 +127,6 @@ Llamadas directas del handler:
 - `app.entradas.reglamento.apuestas` — `app/entradas/reglamento.py:340`
 - `app.entradas.reglamento.canonico` — `app/entradas/reglamento.py:57`
 - `app.entradas.reglamento.cargar` — `app/entradas/reglamento.py:383`
-- `app.entradas.reglamento.cargar_valido` — `app/entradas/reglamento.py:387`
 - `app.entradas.reglamento.celdas` — `app/entradas/reglamento.py:302`
 - `app.entradas.reglamento.contenido_bloque` — `app/entradas/reglamento.py:75`
 - `app.entradas.reglamento.contenido_revision` — `app/entradas/reglamento.py:92`
@@ -166,10 +166,12 @@ Llamadas directas del handler:
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (4)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `<llamada dinamica>`
+- `HTTPException`
 - `Query`
 - `request.app.state.pool.acquire`
 
@@ -181,6 +183,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
+| 422 | — | `app/rutas/operacion.py:87` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

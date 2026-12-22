@@ -8,36 +8,36 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`sella_respuesta`](#sella-respuesta) | 371 | 3 | **0** | 0 | **3** |
-| [`_session_window`](#-session-window) | 195 | 2 | **0** | 0 | **2** |
-| [`_anula_diario`](#-anula-diario) | 158 | 1 | **0** | 0 | **1** |
-| [`_hueco_declarado`](#-hueco-declarado) | 178 | 1 | **0** | 0 | **1** |
-| [`_huecos_diarios`](#-huecos-diarios) | 142 | 1 | **0** | 0 | **1** |
-| [`daily`](#daily) | 659 | 1 | **0** | 0 | **1** |
-| [`delta_profile_endpoint`](#delta-profile-endpoint) | 334 | 1 | **0** | 0 | **1** |
-| [`divergences_endpoint`](#divergences-endpoint) | 531 | 1 | **0** | 0 | **1** |
-| [`estructura_cerrada_endpoint`](#estructura-cerrada-endpoint) | 744 | 1 | **0** | 0 | **1** |
-| [`hypothesis`](#hypothesis) | 215 | 1 | **0** | 0 | **1** |
-| [`level_breakout_endpoint`](#level-breakout-endpoint) | 451 | 1 | **0** | 0 | **1** |
-| [`market_memory_endpoint`](#market-memory-endpoint) | 538 | 1 | **0** | 0 | **1** |
-| [`price_barriers_endpoint`](#price-barriers-endpoint) | 365 | 1 | **0** | 0 | **1** |
-| [`range_validate_endpoint`](#range-validate-endpoint) | 416 | 1 | **0** | 0 | **1** |
-| [`rango_estructura`](#rango-estructura) | 476 | 1 | **0** | 0 | **1** |
-| [`reference_levels_endpoint`](#reference-levels-endpoint) | 503 | 1 | **0** | 0 | **1** |
-| [`setup`](#setup) | 728 | 1 | **0** | 0 | **1** |
-| [`structure`](#structure) | 652 | 1 | **0** | 0 | **1** |
-| [`structure_detail_endpoint`](#structure-detail-endpoint) | 524 | 1 | **0** | 0 | **1** |
-| [`swing_score_endpoint`](#swing-score-endpoint) | 510 | 1 | **0** | 0 | **1** |
-| [`trading_profile`](#trading-profile) | 307 | 1 | **0** | 0 | **1** |
-| [`trend_matrix_endpoint`](#trend-matrix-endpoint) | 517 | 1 | **0** | 0 | **1** |
-| [`verdicts`](#verdicts) | 545 | 1 | **0** | 0 | **1** |
-| [`volume_profile_endpoint`](#volume-profile-endpoint) | 327 | 1 | **0** | 0 | **1** |
-| [`wyckoff_endpoint`](#wyckoff-endpoint) | 468 | 1 | **0** | 0 | **1** |
-| [`zone_analysis_endpoint`](#zone-analysis-endpoint) | 388 | 1 | **0** | 0 | **1** |
+| [`sella_respuesta`](#sella-respuesta) | 380 | 3 | **0** | 0 | **3** |
+| [`_session_window`](#-session-window) | 201 | 2 | **0** | 0 | **2** |
+| [`_anula_diario`](#-anula-diario) | 164 | 1 | **0** | 0 | **1** |
+| [`_hueco_declarado`](#-hueco-declarado) | 184 | 1 | **0** | 0 | **1** |
+| [`_huecos_diarios`](#-huecos-diarios) | 148 | 1 | **0** | 0 | **1** |
+| [`daily`](#daily) | 673 | 1 | **0** | 0 | **1** |
+| [`delta_profile_endpoint`](#delta-profile-endpoint) | 343 | 1 | **0** | 0 | **1** |
+| [`divergences_endpoint`](#divergences-endpoint) | 540 | 1 | **0** | 0 | **1** |
+| [`estructura_cerrada_endpoint`](#estructura-cerrada-endpoint) | 758 | 1 | **0** | 0 | **1** |
+| [`hypothesis`](#hypothesis) | 221 | 1 | **0** | 0 | **1** |
+| [`level_breakout_endpoint`](#level-breakout-endpoint) | 460 | 1 | **0** | 0 | **1** |
+| [`market_memory_endpoint`](#market-memory-endpoint) | 547 | 1 | **0** | 0 | **1** |
+| [`price_barriers_endpoint`](#price-barriers-endpoint) | 374 | 1 | **0** | 0 | **1** |
+| [`range_validate_endpoint`](#range-validate-endpoint) | 425 | 1 | **0** | 0 | **1** |
+| [`rango_estructura`](#rango-estructura) | 485 | 1 | **0** | 0 | **1** |
+| [`reference_levels_endpoint`](#reference-levels-endpoint) | 512 | 1 | **0** | 0 | **1** |
+| [`setup`](#setup) | 742 | 1 | **0** | 0 | **1** |
+| [`structure`](#structure) | 666 | 1 | **0** | 0 | **1** |
+| [`structure_detail_endpoint`](#structure-detail-endpoint) | 533 | 1 | **0** | 0 | **1** |
+| [`swing_score_endpoint`](#swing-score-endpoint) | 519 | 1 | **0** | 0 | **1** |
+| [`trading_profile`](#trading-profile) | 316 | 1 | **0** | 0 | **1** |
+| [`trend_matrix_endpoint`](#trend-matrix-endpoint) | 526 | 1 | **0** | 0 | **1** |
+| [`verdicts`](#verdicts) | 554 | 1 | **0** | 0 | **1** |
+| [`volume_profile_endpoint`](#volume-profile-endpoint) | 336 | 1 | **0** | 0 | **1** |
+| [`wyckoff_endpoint`](#wyckoff-endpoint) | 477 | 1 | **0** | 0 | **1** |
+| [`zone_analysis_endpoint`](#zone-analysis-endpoint) | 397 | 1 | **0** | 0 | **1** |
 
 ## sella_respuesta
 
-`app/rutas/estructura.py:371` · clave completa `app.rutas.estructura.sella_respuesta`
+`app/rutas/estructura.py:380` · clave completa `app.rutas.estructura.sella_respuesta`
 
 **Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
 
@@ -62,7 +62,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _session_window
 
-`app/rutas/estructura.py:195` · clave completa `app.rutas.estructura._session_window`
+`app/rutas/estructura.py:201` · clave completa `app.rutas.estructura._session_window`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -86,7 +86,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _anula_diario
 
-`app/rutas/estructura.py:158` · clave completa `app.rutas.estructura._anula_diario`
+`app/rutas/estructura.py:164` · clave completa `app.rutas.estructura._anula_diario`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -109,7 +109,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _hueco_declarado
 
-`app/rutas/estructura.py:178` · clave completa `app.rutas.estructura._hueco_declarado`
+`app/rutas/estructura.py:184` · clave completa `app.rutas.estructura._hueco_declarado`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -132,7 +132,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _huecos_diarios
 
-`app/rutas/estructura.py:142` · clave completa `app.rutas.estructura._huecos_diarios`
+`app/rutas/estructura.py:148` · clave completa `app.rutas.estructura._huecos_diarios`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -155,7 +155,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## daily
 
-`app/rutas/estructura.py:659` · clave completa `app.rutas.estructura.daily`
+`app/rutas/estructura.py:673` · clave completa `app.rutas.estructura.daily`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -178,7 +178,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## delta_profile_endpoint
 
-`app/rutas/estructura.py:334` · clave completa `app.rutas.estructura.delta_profile_endpoint`
+`app/rutas/estructura.py:343` · clave completa `app.rutas.estructura.delta_profile_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -201,7 +201,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## divergences_endpoint
 
-`app/rutas/estructura.py:531` · clave completa `app.rutas.estructura.divergences_endpoint`
+`app/rutas/estructura.py:540` · clave completa `app.rutas.estructura.divergences_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -224,7 +224,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## estructura_cerrada_endpoint
 
-`app/rutas/estructura.py:744` · clave completa `app.rutas.estructura.estructura_cerrada_endpoint`
+`app/rutas/estructura.py:758` · clave completa `app.rutas.estructura.estructura_cerrada_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -247,7 +247,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## hypothesis
 
-`app/rutas/estructura.py:215` · clave completa `app.rutas.estructura.hypothesis`
+`app/rutas/estructura.py:221` · clave completa `app.rutas.estructura.hypothesis`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -270,7 +270,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## level_breakout_endpoint
 
-`app/rutas/estructura.py:451` · clave completa `app.rutas.estructura.level_breakout_endpoint`
+`app/rutas/estructura.py:460` · clave completa `app.rutas.estructura.level_breakout_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -293,7 +293,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## market_memory_endpoint
 
-`app/rutas/estructura.py:538` · clave completa `app.rutas.estructura.market_memory_endpoint`
+`app/rutas/estructura.py:547` · clave completa `app.rutas.estructura.market_memory_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -316,7 +316,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## price_barriers_endpoint
 
-`app/rutas/estructura.py:365` · clave completa `app.rutas.estructura.price_barriers_endpoint`
+`app/rutas/estructura.py:374` · clave completa `app.rutas.estructura.price_barriers_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -339,7 +339,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## range_validate_endpoint
 
-`app/rutas/estructura.py:416` · clave completa `app.rutas.estructura.range_validate_endpoint`
+`app/rutas/estructura.py:425` · clave completa `app.rutas.estructura.range_validate_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -362,7 +362,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## rango_estructura
 
-`app/rutas/estructura.py:476` · clave completa `app.rutas.estructura.rango_estructura`
+`app/rutas/estructura.py:485` · clave completa `app.rutas.estructura.rango_estructura`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -385,7 +385,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## reference_levels_endpoint
 
-`app/rutas/estructura.py:503` · clave completa `app.rutas.estructura.reference_levels_endpoint`
+`app/rutas/estructura.py:512` · clave completa `app.rutas.estructura.reference_levels_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -408,7 +408,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## setup
 
-`app/rutas/estructura.py:728` · clave completa `app.rutas.estructura.setup`
+`app/rutas/estructura.py:742` · clave completa `app.rutas.estructura.setup`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -431,7 +431,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## structure
 
-`app/rutas/estructura.py:652` · clave completa `app.rutas.estructura.structure`
+`app/rutas/estructura.py:666` · clave completa `app.rutas.estructura.structure`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -454,7 +454,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## structure_detail_endpoint
 
-`app/rutas/estructura.py:524` · clave completa `app.rutas.estructura.structure_detail_endpoint`
+`app/rutas/estructura.py:533` · clave completa `app.rutas.estructura.structure_detail_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -477,7 +477,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## swing_score_endpoint
 
-`app/rutas/estructura.py:510` · clave completa `app.rutas.estructura.swing_score_endpoint`
+`app/rutas/estructura.py:519` · clave completa `app.rutas.estructura.swing_score_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -500,7 +500,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## trading_profile
 
-`app/rutas/estructura.py:307` · clave completa `app.rutas.estructura.trading_profile`
+`app/rutas/estructura.py:316` · clave completa `app.rutas.estructura.trading_profile`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -523,7 +523,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## trend_matrix_endpoint
 
-`app/rutas/estructura.py:517` · clave completa `app.rutas.estructura.trend_matrix_endpoint`
+`app/rutas/estructura.py:526` · clave completa `app.rutas.estructura.trend_matrix_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -546,7 +546,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## verdicts
 
-`app/rutas/estructura.py:545` · clave completa `app.rutas.estructura.verdicts`
+`app/rutas/estructura.py:554` · clave completa `app.rutas.estructura.verdicts`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -569,7 +569,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## volume_profile_endpoint
 
-`app/rutas/estructura.py:327` · clave completa `app.rutas.estructura.volume_profile_endpoint`
+`app/rutas/estructura.py:336` · clave completa `app.rutas.estructura.volume_profile_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -592,7 +592,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## wyckoff_endpoint
 
-`app/rutas/estructura.py:468` · clave completa `app.rutas.estructura.wyckoff_endpoint`
+`app/rutas/estructura.py:477` · clave completa `app.rutas.estructura.wyckoff_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -615,7 +615,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## zone_analysis_endpoint
 
-`app/rutas/estructura.py:388` · clave completa `app.rutas.estructura.zone_analysis_endpoint`
+`app/rutas/estructura.py:397` · clave completa `app.rutas.estructura.zone_analysis_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

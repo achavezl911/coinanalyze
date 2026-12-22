@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ai_context_liq_burst` · `app/rutas/operacion.py:144` (cuerpo hasta la 154) · decorador en la linea 143.
+Handler `ai_context_liq_burst` · `app/rutas/operacion.py:152` (cuerpo hasta la 162) · decorador en la linea 151.
 
 ## Parametros de entrada
 
@@ -19,10 +19,10 @@ Handler `ai_context_liq_burst` · `app/rutas/operacion.py:144` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `generated_at` | literal en app/rutas/operacion.py:154 |
-| `symbols` | literal en app/rutas/operacion.py:154 |
-| `symbols.liq_burst` | literal en app/rutas/operacion.py:153 |
-| `symbols.symbol` | literal en app/rutas/operacion.py:153 |
+| `generated_at` | literal en app/rutas/operacion.py:162 |
+| `symbols` | literal en app/rutas/operacion.py:162 |
+| `symbols.liq_burst` | literal en app/rutas/operacion.py:161 |
+| `symbols.symbol` | literal en app/rutas/operacion.py:161 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1814`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1829`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 

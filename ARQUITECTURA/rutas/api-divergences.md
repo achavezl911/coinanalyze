@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `divergences_endpoint` · `app/rutas/estructura.py:531` (cuerpo hasta la 534) · decorador en la linea 530.
+Handler `divergences_endpoint` · `app/rutas/estructura.py:540` (cuerpo hasta la 543) · decorador en la linea 539.
 
 ## Parametros de entrada
 
@@ -19,21 +19,21 @@ Handler `divergences_endpoint` · `app/rutas/estructura.py:531` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:2325 |
-| `distinct_from` | literal en app/scalp_logic.py:2351 |
-| `divergence_method` | literal en app/scalp_logic.py:2347 |
-| `intraday` | literal en app/scalp_logic.py:2331 |
-| `intraday.available` | literal en app/scalp_logic.py:2216 |
-| `intraday.omitted` | literal en app/scalp_logic.py:2216 |
-| `intraday.windows` | literal en app/scalp_logic.py:2216 |
-| `note` | literal en app/scalp_logic.py:2332 |
-| `sessions` | literal en app/scalp_logic.py:2326 |
-| `summary` | literal en app/scalp_logic.py:2328 |
-| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2330 |
-| `symbol` | literal en app/scalp_logic.py:2324 |
-| `window_label_note` | literal en app/scalp_logic.py:2343 |
-| `windows` | literal en app/scalp_logic.py:2327 |
-| `windows_confirming` | literal en app/scalp_logic.py:2329 |
+| `available` | literal en app/scalp_logic.py:2334 |
+| `distinct_from` | literal en app/scalp_logic.py:2360 |
+| `divergence_method` | literal en app/scalp_logic.py:2356 |
+| `intraday` | literal en app/scalp_logic.py:2340 |
+| `intraday.available` | literal en app/scalp_logic.py:2225 |
+| `intraday.omitted` | literal en app/scalp_logic.py:2225 |
+| `intraday.windows` | literal en app/scalp_logic.py:2225 |
+| `note` | literal en app/scalp_logic.py:2341 |
+| `sessions` | literal en app/scalp_logic.py:2335 |
+| `summary` | literal en app/scalp_logic.py:2337 |
+| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2339 |
+| `symbol` | literal en app/scalp_logic.py:2333 |
+| `window_label_note` | literal en app/scalp_logic.py:2352 |
+| `windows` | literal en app/scalp_logic.py:2336 |
+| `windows_confirming` | literal en app/scalp_logic.py:2338 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -69,14 +69,14 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2203`
+- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2212`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
-- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2075`
-- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2062`
-- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2030`
+- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2084`
+- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2071`
+- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2039`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
 </details>

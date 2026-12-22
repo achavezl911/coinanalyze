@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_redondea`](#-redondea) | 52 | 1 | **0** | 0 | **1** |
 | [`_ventana`](#-ventana) | 64 | 1 | **0** | 0 | **1** |
 | [`_veredicto`](#-veredicto) | 276 | 1 | **0** | 0 | **1** |
-| [`estructura_de_rango`](#estructura-de-rango) | 324 | 1 | **0** | 0 | **1** |
+| [`estructura_de_rango`](#estructura-de-rango) | 331 | 1 | **0** | 0 | **1** |
 
 ## _hechos
 
@@ -156,7 +156,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## estructura_de_rango
 
-`app/rango.py:324` · clave completa `app.rango.estructura_de_rango`
+`app/rango.py:331` · clave completa `app.rango.estructura_de_rango`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

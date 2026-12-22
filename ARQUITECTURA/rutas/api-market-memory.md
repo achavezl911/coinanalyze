@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `market_memory_endpoint` · `app/rutas/estructura.py:538` (cuerpo hasta la 541) · decorador en la linea 537.
+Handler `market_memory_endpoint` · `app/rutas/estructura.py:547` (cuerpo hasta la 550) · decorador en la linea 546.
 
 ## Parametros de entrada
 
@@ -30,7 +30,7 @@ Handler `market_memory_endpoint` · `app/rutas/estructura.py:538` (cuerpo hasta 
 | `reason` | literal en app/interpretation.py:415 |
 | `sessions` | literal en app/interpretation.py:414 |
 | `source` | literal en app/interpretation.py:519 |
-| `symbol` | literal en app/scalp_logic.py:1754 |
+| `symbol` | literal en app/scalp_logic.py:1769 |
 | `warning` | literal en app/interpretation.py:520 |
 
 Forma de la respuesta segun el AST: objeto.
@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1738`
+- `app.scalp_logic.market_memory` — `app/scalp_logic.py:1753`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 

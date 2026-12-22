@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:242` (cuerpo hasta la 256) · decorador en la linea 241.
+Handler `metric_baselines` · `app/rutas/contexto.py:243` (cuerpo hasta la 259) · decorador en la linea 242.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:242` (cuerpo hasta la 256) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:250 |
-| `metric` | literal en app/rutas/contexto.py:249 |
-| `note` | literal en app/rutas/contexto.py:251 |
-| `symbol` | literal en app/rutas/contexto.py:248 |
-| `windows` | literal en app/rutas/contexto.py:255 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:253 |
+| `metric` | literal en app/rutas/contexto.py:252 |
+| `note` | literal en app/rutas/contexto.py:254 |
+| `symbol` | literal en app/rutas/contexto.py:251 |
+| `windows` | literal en app/rutas/contexto.py:258 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -49,14 +49,16 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (3)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `<llamada dinamica>`
+- `HTTPException`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -66,6 +68,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 422 | — | `app/rutas/contexto.py:247` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 

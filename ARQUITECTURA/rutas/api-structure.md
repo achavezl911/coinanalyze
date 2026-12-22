@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `structure` · `app/rutas/estructura.py:652` (cuerpo hasta la 655) · decorador en la linea 651.
+Handler `structure` · `app/rutas/estructura.py:666` (cuerpo hasta la 669) · decorador en la linea 665.
 
 ## Parametros de entrada
 
@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:652` (cuerpo hasta la 655) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1205 |
-| `as_of` | literal en app/scalp_logic.py:1203 |
-| `bias_method` | literal en app/scalp_logic.py:1210 |
-| `distinct_from` | literal en app/scalp_logic.py:1214 |
-| `layers` | literal en app/scalp_logic.py:1204 |
-| `symbol` | literal en app/scalp_logic.py:1202 |
+| `alignment` | literal en app/scalp_logic.py:1220 |
+| `as_of` | literal en app/scalp_logic.py:1218 |
+| `bias_method` | literal en app/scalp_logic.py:1225 |
+| `distinct_from` | literal en app/scalp_logic.py:1229 |
+| `layers` | literal en app/scalp_logic.py:1219 |
+| `symbol` | literal en app/scalp_logic.py:1217 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -61,27 +61,28 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1049`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1061`
 
-<details><summary>Alcanzables de forma indirecta (11)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:968`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1029`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4456`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2582`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1041`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 - `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:944`
 - `app.scalp_logic._sign_vote` — `app/scalp_logic.py:962`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:997`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1006`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2588`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
 
@@ -157,6 +158,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._evento_hasta` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._contiguous_measured_suffix` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic._acuerdo` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._cvd_fut_window` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._pivot_structure` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._sign_vote` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |

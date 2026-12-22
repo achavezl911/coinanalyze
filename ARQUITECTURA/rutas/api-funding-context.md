@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `funding_context_endpoint` · `app/rutas/contexto.py:288` (cuerpo hasta la 291) · decorador en la linea 287.
+Handler `funding_context_endpoint` · `app/rutas/contexto.py:291` (cuerpo hasta la 294) · decorador en la linea 290.
 
 ## Parametros de entrada
 
@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:288` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3767 |
-| `coverage` | literal en app/scalp_logic.py:3769 |
-| `current_pct` | literal en app/scalp_logic.py:3762 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3764 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3768 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3770 |
-| `note` | literal en app/scalp_logic.py:3778 |
-| `predicted_pct` | literal en app/scalp_logic.py:3763 |
-| `regime` | literal en app/scalp_logic.py:3771 |
-| `symbol` | literal en app/scalp_logic.py:3761 |
+| `annualized_pct` | literal en app/scalp_logic.py:3776 |
+| `coverage` | literal en app/scalp_logic.py:3778 |
+| `current_pct` | literal en app/scalp_logic.py:3771 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3773 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3777 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3779 |
+| `note` | literal en app/scalp_logic.py:3786 |
+| `predicted_pct` | literal en app/scalp_logic.py:3772 |
+| `regime` | literal en app/scalp_logic.py:3780 |
+| `symbol` | literal en app/scalp_logic.py:3770 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3709`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3718`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
