@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `metric_baselines` · `app/rutas/contexto.py:240` (cuerpo hasta la 254) · decorador en la linea 239.
+Handler `metric_baselines` · `app/rutas/contexto.py:241` (cuerpo hasta la 255) · decorador en la linea 240.
 
 ## Parametros de entrada
 
@@ -20,11 +20,11 @@ Handler `metric_baselines` · `app/rutas/contexto.py:240` (cuerpo hasta la 254) 
 
 | campo | de donde sale |
 |---|---|
-| `fallback_min_ratio` | literal en app/rutas/contexto.py:248 |
-| `metric` | literal en app/rutas/contexto.py:247 |
-| `note` | literal en app/rutas/contexto.py:249 |
-| `symbol` | literal en app/rutas/contexto.py:246 |
-| `windows` | literal en app/rutas/contexto.py:253 |
+| `fallback_min_ratio` | literal en app/rutas/contexto.py:249 |
+| `metric` | literal en app/rutas/contexto.py:248 |
+| `note` | literal en app/rutas/contexto.py:250 |
+| `symbol` | literal en app/rutas/contexto.py:247 |
+| `windows` | literal en app/rutas/contexto.py:254 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `metric_baseline` — `sql/schema.sql:1460`, 14 columnas
+- `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
   - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
 
 ## Funciones que la componen
@@ -76,7 +76,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:67` | — |
-| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+2)_ | `tests/test_compara_rutas.py:380`, `tests/test_l35_volcado_parada.py:23`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:97` _(+1)_ |
+| **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:134`, `tests/test_compara_rutas.py:165`, `tests/test_compara_rutas.py:390` _(+2)_ | `tests/test_compara_rutas.py:380`, `tests/test_l35_volcado_parada.py:23`, `tests/test_l35p_parada.py:31`, `tests/test_rutas_contexto.py:98` _(+1)_ |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

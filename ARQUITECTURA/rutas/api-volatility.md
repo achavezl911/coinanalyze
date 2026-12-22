@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `volatility_endpoint` · `app/rutas/contexto.py:321` (cuerpo hasta la 324) · decorador en la linea 320.
+Handler `volatility_endpoint` · `app/rutas/contexto.py:322` (cuerpo hasta la 325) · decorador en la linea 321.
 
 ## Parametros de entrada
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `daily_session_agg` — `sql/schema.sql:1232`, 14 columnas
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
