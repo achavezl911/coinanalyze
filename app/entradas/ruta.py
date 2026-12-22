@@ -252,17 +252,6 @@ async def construir(conn, *, lado: str, desde: datetime | None, hasta: datetime 
                    "($3::text = 'ambos' OR lado = $3)"]
     donde = " AND ".join(filtros_sql)
     args = (version, symbol, lado)
-    vivos = await conn.fetch(
-        f"""
-        SELECT *, foto::text AS foto FROM (
-          SELECT DISTINCT ON (episodio) * FROM entrada_registro
-          WHERE {donde} ORDER BY episodio, vela_cierre DESC, registro_id DESC
-        ) u
-        WHERE (estado = 'VIGILANDO') OR (estado = 'DISPARADO' AND caduca_en > $4)
-        ORDER BY vela_cierre DESC, registro_id DESC LIMIT $5
-        """,
-        *args, as_of, limite,
-    )
     ventana = await conn.fetch(
         f"""
         SELECT *, foto::text AS foto FROM entrada_registro
@@ -274,7 +263,7 @@ async def construir(conn, *, lado: str, desde: datetime | None, hasta: datetime 
     )
     cuentas = await conn.fetch(
         """
-        SELECT familia, perfil, lado, version, estado, count(*)::int AS n
+        SELECT familia, perfil, lado, version, estado, count(*)::int AS n, max(registro_id) AS ultimo
         FROM entrada_registro GROUP BY 1, 2, 3, 4, 5 ORDER BY 1, 2, 3, 4, 5
         """
     )
@@ -286,8 +275,24 @@ async def construir(conn, *, lado: str, desde: datetime | None, hasta: datetime 
     # entera, pida lo que pida la peticion-: el guardado si es FINAL; si no, recalculado AHORA.
     todos = [dict(f) for f in await conn.fetch(_DISPARADOS)]
     resultados = await RS.de_filas(conn, todos, as_of)
-    vivos = [f for f in vivos if f["estado"] != "DISPARADO"
-             or (resultados.get(f["registro_id"]) or {}).get("estado") == RES.ABIERTO]
+    # LOS VIVOS (L42, Z1-17): el limite va DESPUES de saber cuales siguen vivos, asi que un DISPARADO que ya acabo no
+    # ocupa la plaza de otro. Se leen como mucho `limite` filas, y si salen `limite` puede haber mas antiguos que no
+    # se ven. `ultimo` corta el registro donde estaba al contarlo, antes de `todos`: un DISPARADO llegado despues no
+    # tiene aqui resultado, y sin el corte se llevaria consigo su episodio.
+    ultimo = max((c["ultimo"] for c in cuentas), default=0)
+    abiertos = [rid for rid, r in resultados.items() if r.get("estado") == RES.ABIERTO]
+    vivos = await conn.fetch(
+        f"""
+        SELECT *, foto::text AS foto FROM (
+          SELECT DISTINCT ON (episodio) * FROM entrada_registro
+          WHERE {donde} AND registro_id <= $7 ORDER BY episodio, vela_cierre DESC, registro_id DESC
+        ) u
+        WHERE (estado = 'VIGILANDO')
+           OR (estado = 'DISPARADO' AND caduca_en > $4 AND registro_id = ANY($6::bigint[]))
+        ORDER BY vela_cierre DESC, registro_id DESC LIMIT $5
+        """,
+        *args, as_of, limite, abiertos, ultimo,
+    )
     resueltos = {(c["familia"], c["perfil"], c["lado"], c["version"]): c
                  for c in await conn.fetch(RS.CUENTAS_SQL, RES.RESOLUTOR_VERSION)}
     barrido = await RS.barrido(conn, todos, resultados, as_of)
