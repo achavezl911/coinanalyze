@@ -4,6 +4,7 @@ import json
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -814,3 +815,156 @@ async def sesiones_con_hueco(
     marcas: list[dict[str, Any]] = [{"session_date": f, **dict.fromkeys(campo.values(), True)} for f in sorted(fechas)]
     await enmascara_diario(conn, symbol, WS_SYMBOL_MAP[symbol], marcas, session_bounds, acumulados=())
     return {feed: [m["session_date"] for m in marcas if m[c] is None] for feed, c in campo.items()}
+
+
+async def enmascara_para_leer(
+    conn: asyncpg.Connection, symbol: str, filas: list[dict[str, Any]], *, lectura_90: bool = False
+) -> None:
+    """La regla de /api/daily (enmascara_diario) para quien solo LEE las filas (evaluate_setups, cvd_swing_read).
+
+    Cambia una cosa: el acumulado calla en la sesion del hueco y no en las siguientes. Ahi solo se usa la pendiente de las
+    ultimas 5 sesiones, una resta que no depende de donde empezo la suma; callando tambien las siguientes, un hueco de
+    hace un ano dejaba la pendiente sin medir. Con ``lectura_90``, cada sesion a la que le falta algo lleva ademas lo que
+    necesita cvd_swing_read para decidir si cuenta (cobertura_para_leer)."""
+    enteras = [dict(fila) for fila in filas] if lectura_90 else []
+    vistas = await enmascara_diario(conn, symbol, WS_SYMBOL_MAP[symbol], filas, session_bounds, acumulados=())
+    if lectura_90:
+        await cobertura_para_leer(conn, symbol, WS_SYMBOL_MAP[symbol], filas, enteras, *vistas)
+
+
+# CUANTO LE PUEDE FALTAR A UNA SESION Y SEGUIR CONTANDO EN LA LECTURA DE CVD DE 90 SESIONES. Decision del dueno (LR7, 2026-12-22):
+# un 0,5 % de sus minutos (7 de 1440), el mismo limite que aprobo para la puerta de las 72 h: un dia normal llega a 0,28 % y
+# los malos empiezan en 0,51 %. Y que ninguno de ellos este entre los 5 de mas volumen de su hora, donde se sepa: ahi esta el
+# flujo que decide el signo. Pedir ni un hueco apagaba la lectura 91 dias por una vela.
+FALTA_MAXIMA_DE_SESION = Decimal("0.005")
+MINUTOS_FUERTES_DE_LA_HORA = 5
+SESIONES_DE_LA_LECTURA = 91  # la de hoy y las 90 de su base: solo a estas se les mide la cota
+MINUTO = timedelta(minutes=1)
+# De que feed sale cada cifra que usa la lectura, y con que cuenta guardada se sabe cuantos minutos tuvo la sesion.
+PATAS_DE_LA_LECTURA = {
+    "spot_trades": (("cvd_spot_usd",), "spot_2v_minutes"),
+    "ohlcv_1min": (("cvd_fut_usd", "price_close"), "futures_ohlcv_minutes"),
+}
+
+# El volumen de un minuto que falta en el contado es el de su vela, y el de una vela que falta, el del contado; si faltan los
+# dos no se sabe. Con empate en el quinto puesto, el minuto cuenta como fuerte.
+MINUTOS_FUERTES_SQL = """
+WITH pedidos AS (
+  SELECT * FROM unnest($3::timestamptz[], $4::timestamptz[], $5::boolean[]) AS p(minuto, hora, con_velas)
+), volumen AS (
+  SELECT p.minuto, o.ts, o.volume * o.close AS usd
+  FROM pedidos p JOIN ohlcv o ON o.symbol = $1 AND o.interval = '1min' AND o.ts >= p.hora AND o.ts < p.hora + interval '1 hour'
+  WHERE p.con_velas
+  UNION ALL
+  SELECT p.minuto, s.ts, s.buy_vol_usd + s.sell_vol_usd
+  FROM pedidos p JOIN spot_trades_agg s ON s.symbol = $2 AND exchange = 'combined' AND venue_count = 2
+   AND s.interval = '1min' AND s.ts >= p.hora AND s.ts < p.hora + interval '1 hour'
+  WHERE NOT p.con_velas
+), orden AS (
+  SELECT minuto, ts, rank() OVER (PARTITION BY minuto ORDER BY usd DESC) AS puesto FROM volumen WHERE usd IS NOT NULL
+)
+SELECT minuto FROM orden WHERE ts = minuto AND puesto <= $6
+"""
+
+# Lo mas que movio un minuto de cada sesion: su flujo de contado mas vendedor y mas comprador, el recorrido de su vela mas
+# ancha, y cual es su ultima vela.
+EXTREMOS_DE_SESION_SQL = """
+SELECT v.n, c.vendedor, c.comprador, p.recorrido, p.ultima
+FROM unnest($3::int[], $4::timestamptz[], $5::timestamptz[]) AS v(n, desde, hasta)
+CROSS JOIN LATERAL (
+  SELECT MIN(buy_vol_usd - sell_vol_usd) AS vendedor, MAX(buy_vol_usd - sell_vol_usd) AS comprador
+  FROM spot_trades_agg WHERE symbol = $2 AND exchange = 'combined' AND venue_count = 2 AND interval = '1min'
+   AND ts >= v.desde AND ts < v.hasta) c
+CROSS JOIN LATERAL (
+  SELECT MAX(high / NULLIF(low, 0)) AS recorrido, MAX(ts) AS ultima
+  FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts >= v.desde AND ts < v.hasta) p
+"""
+
+
+def minutos_que_pueden_faltar(esperados: int) -> int:
+    """7 de los 1440 de una sesion normal; 6 en la de 23 h y 7 en la de 25 h."""
+    return int(esperados * FALTA_MAXIMA_DE_SESION)
+
+
+def _minutos_tocados(inicio: datetime, fin: datetime, ventana: tuple[datetime, datetime]) -> set[datetime]:
+    """Los minutos de la sesion que toca [inicio, fin): medio minuto perdido es un minuto que falta."""
+    desde, hasta = align_down(max(inicio, ventana[0]), MINUTO), min(fin, ventana[1])
+    return {desde + k * MINUTO for k in range(-((desde - hasta) // MINUTO))} if desde < hasta else set()
+
+
+async def cobertura_para_leer(
+    conn: asyncpg.Connection, symbol: str, activo: str, filas: list[dict[str, Any]], enteras: list[dict[str, Any]],
+    ventanas: list[tuple[datetime, datetime] | None], huecos: list[asyncpg.Record],
+) -> None:
+    """Le pone a cada sesion a la que le falta algo su ``cobertura_90``, que solo lee cvd_swing_read.
+
+    ``filas`` vienen ya calladas y ``enteras`` son las de antes. Lleva cuantos minutos faltan (``faltan`` de ``esperados``),
+    cuantos ``caben``, si con eso la sesion ``cuenta``, las cifras que recupera si cuenta (``valores``), las que calla si no (``calla``) y, en
+    las 91 de la lectura, entre que dos valores estaria cada una si esos minutos hubieran sido los mas extremos de su dia
+    (``cota``; None donde ya no quedan los minutos para saberlo). Faltan los minutos que toca un hueco declarado o, si son
+    mas, los que dice la cuenta guardada en la fila. De una sesion a la que no le falta nada no se dice nada.
+    """
+    tocados: dict[int, dict[str, set[datetime]]] = {}
+    for hueco in huecos:
+        if hueco["feed"] in PATAS_DE_LA_LECTURA:
+            for n, ventana in enumerate(ventanas):
+                if ventana and hueco["start_ts"] < ventana[1] and hueco["end_ts"] > ventana[0]:
+                    de_la_sesion = tocados.setdefault(n, {feed: set() for feed in PATAS_DE_LA_LECTURA})
+                    de_la_sesion[hueco["feed"]] |= _minutos_tocados(hueco["start_ts"], hueco["end_ts"], ventana)
+    vistas: dict[int, dict[str, Any]] = {}
+    for n, ventana in enumerate(ventanas):
+        if ventana is None:
+            continue
+        esperados = (ventana[1] - ventana[0]) // MINUTO
+        donde = tocados.get(n, {feed: set() for feed in PATAS_DE_LA_LECTURA})
+        por_feed = {feed: max(len(donde[feed]), 0 if (hay := enteras[n][cuenta]) is None else esperados - hay)
+                    for feed, (_, cuenta) in PATAS_DE_LA_LECTURA.items()}
+        faltan = max(len(set().union(*donde.values())), *por_feed.values())
+        if faltan > 0:
+            vistas[n] = {"faltan": faltan, "esperados": esperados, "por_feed": por_feed, "donde": donde,
+                         "cuenta": faltan <= minutos_que_pueden_faltar(esperados)}
+    pide = [(n, minuto, minuto in v["donde"]["spot_trades"]) for n, v in vistas.items() if v["cuenta"]
+            for minuto in v["donde"]["spot_trades"] ^ v["donde"]["ohlcv_1min"]]
+    if pide:
+        fuertes = {f["minuto"] for f in await conn.fetch(
+            MINUTOS_FUERTES_SQL, symbol, activo, [m for _, m, _ in pide], [align_down(m, 60 * MINUTO) for _, m, _ in pide],
+            [con_velas for _, _, con_velas in pide], MINUTOS_FUERTES_DE_LA_HORA)}
+        for n, minuto, _ in pide:
+            vistas[n]["cuenta"] = vistas[n]["cuenta"] and minuto not in fuertes
+    mide = [n for n, v in vistas.items() if v["cuenta"] and n >= len(filas) - SESIONES_DE_LA_LECTURA]
+    extremos = {f["n"]: f for f in await conn.fetch(
+        EXTREMOS_DE_SESION_SQL, symbol, activo, mide, [ventanas[n][0] for n in mide], [ventanas[n][1] for n in mide],
+    )} if mide else {}
+    for n, v in vistas.items():
+        faltan_de = v["por_feed"]
+        filas[n]["cobertura_90"] = {
+            "faltan": v["faltan"], "esperados": v["esperados"], "cuenta": v["cuenta"],
+            "caben": minutos_que_pueden_faltar(v["esperados"]),
+            "valores": {c: enteras[n][c] for campos, _ in PATAS_DE_LA_LECTURA.values() for c in campos},
+            "calla": [c for feed, (campos, _) in PATAS_DE_LA_LECTURA.items() if faltan_de[feed] > 0 for c in campos],
+            "cota": _cota_de_sesion(enteras[n], v, extremos[n], ventanas[n]) if n in extremos else {},
+        }
+
+
+def _cota_de_sesion(
+    fila: dict[str, Any], vista: dict[str, Any], extremo: asyncpg.Record, ventana: tuple[datetime, datetime]
+) -> dict[str, tuple[float, float] | None]:
+    """Entre que dos valores estarian el CVD spot y el cierre con cada minuto que falta en el mas extremo de su dia."""
+    cota: dict[str, tuple[float, float] | None] = {}
+    spot, cierre = fila["cvd_spot_usd"], fila["price_close"]
+    if (n := vista["por_feed"]["spot_trades"]) > 0 and spot is not None:
+        cota["cvd_spot_usd"] = None if extremo["vendedor"] is None else (
+            spot + n * min(extremo["vendedor"], 0.0), spot + n * max(extremo["comprador"], 0.0))
+    if vista["por_feed"]["ohlcv_1min"] > 0 and cierre is not None:
+        # el cierre es el de la ultima vela: solo se mueve si lo que falta son las del final
+        minuto, al_final = ventana[1] - MINUTO, 0
+        while extremo["ultima"] and minuto >= ventana[0] and (
+            minuto in vista["donde"]["ohlcv_1min"] or minuto > extremo["ultima"]
+        ):
+            minuto, al_final = minuto - MINUTO, al_final + 1
+        if not extremo["recorrido"]:
+            cota["price_close"] = None
+        elif al_final:
+            mueve = float(extremo["recorrido"]) ** al_final
+            cota["price_close"] = (cierre / mueve, cierre * mueve)
+    return cota

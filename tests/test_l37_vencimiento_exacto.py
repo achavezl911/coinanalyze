@@ -43,6 +43,27 @@ def _resultados(filas: list[dict]) -> dict[date, tuple[str, float]]:
     return salen
 
 
+def _con_ausentes(filas: list[dict], *ausentes: date) -> dict[date, tuple[str, float]]:
+    """Lo mismo cuando faltan sesiones (LR7), con la regla escrita por fechas: hasta 3 de las 91 pueden faltar y ninguna de
+    las 4 ultimas; en la base, una ventana de 3 dias o un cambio de precio que use una ausente no entra en la muestra."""
+    hay = {f["session_date"]: f for f in _sin(filas, *ausentes)}
+    pct = lambda v, muestra: 100 * sum(m <= v for m in muestra) / len(muestra)  # noqa: E731
+    flujo = lambda d: sum(hay[d - k * DIA]["cvd_spot_usd"] for k in (2, 1, 0))  # noqa: E731
+    cambio = lambda d: (hay[d]["price_close"] / hay[d - 3 * DIA]["price_close"] - 1) * 100  # noqa: E731
+    salen = {}
+    for d in hay:
+        ventana = [d - k * DIA for k in range(91)]
+        if ventana[-1] < INICIO or sum(v not in hay for v in ventana) > 3 or any(v not in hay for v in ventana[:4]):
+            continue
+        flujos = [flujo(v) for v in ventana[1:-2] if all(v - k * DIA in hay for k in (0, 1, 2))]
+        cambios = [cambio(v) for v in ventana[1:-3] if v in hay and v - 3 * DIA in hay]
+        score = pct(flujo(d), flujos) - pct(cambio(d), cambios)
+        if abs(score) >= 30 and d + 2 * DIA in hay:
+            r = (hay[d + 2 * DIA]["price_close"] / hay[d]["price_close"] - 1) * 100
+            salen[d] = ("LONG", r) if score > 0 else ("SHORT", -r)
+    return salen
+
+
 def _coincide(leido: dict, esperado: dict[date, tuple[str, float]]) -> None:
     b = leido["backtest"]
     assert b["trades"] == len(esperado)
@@ -66,18 +87,19 @@ def test_con_la_serie_completa_el_retro_es_el_del_calendario(serie):
     filas, todos = serie
     assert len(todos) > 60 and {lado for lado, _ in todos.values()} == {"LONG", "SHORT"}
     _coincide(cvd_swing_read(filas), todos)
+    assert _con_ausentes(filas) == todos
 
 
 @pytest.mark.parametrize("falta,la_entrada_cuenta", [(0, False), (1, True), (2, False)],
                          ids=["entrada", "en-medio", "salida"])
 def test_una_fecha_ausente_quita_solo_lo_que_no_se_puede_medir(serie, falta, la_entrada_cuenta):
-    """Sin el dia X no hay entrada con X en sus 91 filas, ni resultado que venza en X. Nada mas cambia."""
+    """Sin el dia X no hay entrada con X entre sus 4 ultimas, ni resultado que venza en X (LR7: X en la base ya no la apaga)."""
     filas, todos = serie
     entrada = next(d for d in todos if d >= INICIO + 130 * DIA)
     x = entrada + falta * DIA
-    esperado = {d: v for d, v in todos.items() if (d < x or d > x + 90 * DIA) and d + 2 * DIA != x}
+    esperado = _con_ausentes(filas, x)
     assert (entrada in esperado) is la_entrada_cuenta
-    assert 0 < len(esperado) < len(todos)
+    assert not {x, x + DIA, x + 2 * DIA, x + 3 * DIA, x - 2 * DIA} & set(esperado) and len(esperado) > 60
     _coincide(cvd_swing_read(_sin(filas, x)), esperado)
 
 
@@ -100,28 +122,31 @@ def test_el_cierre_de_salida_sin_medir_tampoco_da_resultado(serie):
     assert cvd_swing_read(nula)["backtest"] == cvd_swing_read(_sin(filas, entrada + 2 * DIA))["backtest"]
 
 
-@pytest.mark.parametrize("atras,disponible", [(1, False), (2, False), (3, False), (89, False),
-                                              (90, False), (91, True), (92, True)])
+@pytest.mark.parametrize("atras,disponible", [(1, False), (2, False), (3, False), (4, True), (89, True),
+                                              (90, True), (91, True), (92, True)])
 def test_la_lectura_de_hoy_exige_sus_91_fechas_y_ni_una_mas(serie, atras, disponible):
     filas, _ = serie
     leido = cvd_swing_read(_sin(filas, filas[-1]["session_date"] - atras * DIA))
     assert leido["available"] is disponible
-    if disponible:
+    assert ("Cobertura" in leido.get("warning", "")) is (disponible and atras <= 90)  # LR7: dentro de las 91, se dice
+    if disponible and atras > 90:
         entera = cvd_swing_read(filas)
         assert {k: leido[k] for k in ("signal", "score", "evidence", "reference_levels")} == {
             k: entera[k] for k in ("signal", "score", "evidence", "reference_levels")}
-    else:
+    elif not disponible:
         falta = filas[-1]["session_date"] - atras * DIA  # L37-P: el motivo dice que sesion falta
         assert leido == {"available": False,
                          "reason": f"La ventana contiene datos incompletos: falta la fila de la sesión {falta}."}
 
 
 def test_dos_fechas_ausentes_seguidas_y_separadas(serie):
-    filas, todos = serie
+    filas, _ = serie
     for xs in ((INICIO + 140 * DIA, INICIO + 141 * DIA), (INICIO + 120 * DIA, INICIO + 150 * DIA)):
-        esperado = {d: v for d, v in todos.items()
-                    if all((d < x or d > x + 90 * DIA) and d + 2 * DIA != x for x in xs)}
-        _coincide(cvd_swing_read(_sin(filas, *xs)), esperado)
+        _coincide(cvd_swing_read(_sin(filas, *xs)), _con_ausentes(filas, *xs))
+    cuatro = [INICIO + k * DIA for k in (140, 150, 160, 170)]  # y con 4 no hay entrada que las tenga dentro
+    esperado = _con_ausentes(filas, *cuatro)
+    assert not [d for d in esperado if cuatro[-1] <= d <= cuatro[0] + 90 * DIA]
+    _coincide(cvd_swing_read(_sin(filas, *cuatro)), esperado)
 
 
 def test_la_fecha_que_llega_tarde_y_el_desorden_dan_lo_mismo_que_la_serie_en_orden(serie):
