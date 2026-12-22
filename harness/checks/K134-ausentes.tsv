@@ -2,8 +2,6 @@
 # fichero<TAB>funcion<TAB>expresion normalizada<TAB>veces<TAB>«0 es verdad» o «por revisar»<TAB>razon. Sin numeros de linea.
 # «0 es verdad»: una cuenta o una suma de lo que hay. «por revisar»: lo ausente puede votar, sumar o verse como 0.
 # Los sitios con su linea: python3 harness/checks/K134-ausentes.py --halla
-app/ai_context.py	build_operator_read	as_float(summary.get('long_score')) or 0.0	1	por revisar	puntuacion ausente = 0: la otra decide el sesgo
-app/ai_context.py	build_operator_read	as_float(summary.get('short_score')) or 0.0	1	por revisar	puntuacion ausente = 0: la otra decide el sesgo
 app/ai_context.py	build_operator_read	confidence.get('quality_score') or 0	1	por revisar	calidad ausente se sirve como 0
 app/ai_context.py	data_confidence_row	item.get('book_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	data_confidence_row	item.get('futures_venues_live') or 0	1	0 es verdad	cuenta
@@ -128,6 +126,7 @@ app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0
@@ -153,6 +152,7 @@ app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	por revisar	sin m
 app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	compute_scalp_summary	ctx.get('oi_window_samples') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	compute_swing_score	c['contribution'] or 0	1	0 es verdad	solo el orden de la lista: la componente sin medir va la ultima y se sirve null
 app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
 app/scalp_logic.py	cvd_matrix.get	c.get('n') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	cvd_matrix.get	c.get('source_rows') or 0	1	0 es verdad	cuenta
@@ -160,7 +160,6 @@ app/scalp_logic.py	execution_assessment	d or 0	1	por revisar	guarda de la divisi
 app/scalp_logic.py	execution_assessment	pata.get('levels_available') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	execution_assessment	pata.get('levels_discarded') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	feed_quality	fila['muestras'] or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	funding_context	cur or 0	2	por revisar	funding ausente se rotula neutro
 app/scalp_logic.py	liquidation_burst	coalesce(percentile_cont(0.5) within group(order by tot), 0)	1	0 es verdad	de los cubos escuchados, ninguno con eventos (LR3)
 app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
 app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
