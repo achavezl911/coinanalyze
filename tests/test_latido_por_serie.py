@@ -176,6 +176,10 @@ async def _ciclo_de_metricas(monkeypatch, cuerpo_de):
     async def nada(*_a, **_k):
         return None
 
+    async def sin_guardados(*_a, **_k):
+        return {}
+
+    monkeypatch.setattr(ingest, "_guardados_en_ventana", sin_guardados)
     for nombre in ("upsert_ohlc_metric", "upsert_liquidations", "upsert_long_short"):
         monkeypatch.setattr(ingest, nombre, acepta_todo)
     monkeypatch.setattr(ingest, "_reconcile_response_cadence", completa)
