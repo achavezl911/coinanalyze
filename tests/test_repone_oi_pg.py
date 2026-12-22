@@ -149,6 +149,20 @@ async def test_llena_el_hueco_y_nada_mas(c, capsys) -> None:
     assert await c.fetchval("SELECT max(lote) FROM reparacion_diaria") == 1
 
 
+async def test_seis_barras_de_una_bolsa_y_nada_de_la_otra(c, capsys) -> None:
+    """L77 · la forma del 2026-10-27: 282 de 288 en el dia y en la sesion, que ya tenia su OI; Bybit, entero."""
+    media, fin = datetime(2026, 11, 17, 0, 5, tzinfo=UTC), datetime(2026, 11, 17, 0, 35, tzinfo=UTC)
+    barras = [b for b in await _planta(c, desde=media, hasta=fin) if b.tabla == "open_interest"]
+    antes, sesion = await _foto(c), await _sesion(c, date(2026, 11, 17))
+    assert (await _dia(c, f"{BTC}/coinalyze/2026-11-17"))["samples"] == sesion["oi_5m_samples"] == 282 and sesion["oi_close"]
+    assert await _repone(c, barras) == 0 and "repuestas: 6 filas" in capsys.readouterr().out
+    ahora, despues = await _foto(c), await _sesion(c, date(2026, 11, 17))
+    assert (await _dia(c, f"{BTC}/coinalyze/2026-11-17"))["samples"] == despues["oi_5m_samples"] == 288
+    assert {k for k in despues if despues[k] != sesion[k]} <= {"oi_5m_samples", "oi_high", "oi_low"}  # abre y cierra donde abria
+    assert ahora["oi_bybit"] == antes["oi_bybit"]
+    assert await r.deshace(c, 1, escribe=True) == 0 and await _foto(c) == antes
+
+
 async def test_la_pasada_horaria_siguiente_no_mueve_nada(c) -> None:
     barras = await _planta(c)
     await _repone(c, barras)
