@@ -629,11 +629,11 @@ async def test_ningun_disparador_ni_regla_salta_con_estas_filas(c) -> None:
         assert await c.fetch("SELECT conname FROM pg_constraint WHERE confrelid=to_regclass($1)", tabla) == []
 
 
-async def _veredicto(c, dia: date) -> None:
+async def _veredicto(c, dia: date, version: str = d.DAILY_VERDICT_LOGIC_VERSION_ANTERIOR) -> None:
     fin = d.session_bounds(dia)[1]
     await c.execute("INSERT INTO daily_verdict_snapshot(session_date,symbol,snapshot_version,logic_version,observed_at,"
-                    "session_end_at,reference_price,reference_price_at) VALUES($1,$2,1,'daily-verdict-v4',$3,$3,100,$3)",
-                    dia, BTC, fin)
+                    "session_end_at,reference_price,reference_price_at) VALUES($1,$2,1,$4,$3,$3,100,$3)",
+                    dia, BTC, fin, version)
 
 
 async def _vela(c, dia: date, cierre: float) -> None:
@@ -651,7 +651,8 @@ async def test_los_resultados_de_veredicto_se_anuncian_y_sin_precio_no_salta_nin
         await fila_sesion(c, clave, **SIN_PRECIO, **SIN_SPOT)
         lineas += [*lineas_precio(clave), *lineas_spot(clave)]
     for dia in (date(2026, 8, 14), date(2026, 8, 15), date(2026, 8, 21), date(2026, 8, 22), date(2026, 11, 10)):
-        await _veredicto(c, dia)
+        # los de noviembre, con la version vigente: el job registra resultados de las dos
+        await _veredicto(c, dia, d.DAILY_VERDICT_LOGIC_VERSION if dia.month == 11 else d.DAILY_VERDICT_LOGIC_VERSION_ANTERIOR)
     await _vela(c, date(2026, 8, 29), 101.5)
     await _vela(c, date(2026, 11, 17), 101.5)
     assert await d.materialize_daily_verdict_outcomes(c) == 0
@@ -688,7 +689,9 @@ def test_lo_que_pierde_la_lectura_de_medio_plazo_sin_ese_precio() -> None:
     noviembre, agosto = date(2026, 11, 17), date(2026, 8, 29)
     assert lectura(date(2026, 12, 22), set())["available"] and lectura(date(2026, 12, 22), {agosto})["available"]
     for hasta in (date(2026, 12, 22), date(2027, 2, 15)):
-        assert lectura(hasta, {noviembre}) == {"available": False, "reason": "La ventana contiene datos incompletos."}
+        sin = lectura(hasta, {noviembre})
+        assert not sin["available"] and sin["reason"].startswith("La ventana contiene datos incompletos")
+        assert "2026-11-17" in sin["reason"]
     assert lectura(date(2027, 2, 16), {noviembre})["available"]
 
 

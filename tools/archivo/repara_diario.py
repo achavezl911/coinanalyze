@@ -302,13 +302,13 @@ async def _resultados_de_veredicto(conn: asyncpg.Connection, cierres: list[Cambi
                                              AND close = $4) AS firme
             FROM daily_verdict_snapshot v CROSS JOIN unnest($5::int[]) AS h(sesiones)
             JOIN daily_session_agg t ON t.symbol = v.symbol AND t.session_date = v.session_date + h.sesiones
-            WHERE v.symbol = $1 AND t.session_date = $2 AND v.logic_version = $6 AND v.reference_price IS NOT NULL
+            WHERE v.symbol = $1 AND t.session_date = $2 AND v.logic_version = ANY($6::text[]) AND v.reference_price IS NOT NULL
               AND t.session_coverage_version = 2 AND t.updated_at IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM daily_verdict_outcome o WHERE o.snapshot_id = v.snapshot_id
                                 AND o.outcome_version = $7 AND o.horizon_sessions = h.sesiones)
             """,
             c.clave.split("/")[0], c.dia, d.vela_de_cierre(c.dia), c.nuevo, list(d.DAILY_VERDICT_OUTCOME_HORIZONS),
-            d.DAILY_VERDICT_LOGIC_VERSION, d.DAILY_VERDICT_OUTCOME_VERSION)
+            list(d.DAILY_VERDICT_OUTCOME_LOGIC_VERSIONS), d.DAILY_VERDICT_OUTCOME_VERSION)
         if r["n"]:
             (con if r["firme"] else sin)[str(c.dia)] += r["n"]
 
