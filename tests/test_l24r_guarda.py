@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from itertools import combinations
 from pathlib import Path
 
 import pytest
@@ -253,77 +252,7 @@ def test_kill_tras_cambiar_current_y_no_se_sabe_si_esta_confirmada_dice_que_esta
     _coherente(b, A, B, fuera=(C,))
 
 
-# Dos averias a la vez. El golpe lo da el doble de la orden que las sufre, y dura hasta que ella acaba.
-AVERIAS = {
-    "transicion": 'chmod 0 "$SB/transicion-en-curso.txt"',
-    "estado": 'chmod 0 "$SB/deployment.json"',
-    "systemd": 'touch "$SB/systemd-mudo"',
-    "disco": 'touch "$SB/disco-lleno"; mv "$SB/log/deploy.log" "$SB/log/sano"; ln -s /dev/full "$SB/log/deploy.log"\n'
-             'for f in deployment.json transicion-en-curso.txt unidades-retiradas.txt; do ln -sfn /dev/full "$SB/$f.nuevo"; done',
-    "senal": 'kill -TERM "$1"',
-}
-# (orden, donde cae el golpe): con todo parado y current en B; con todo parado y current en C; y corriendo ya el que no pasa.
-MOMENTOS = [("completo", "antes"), ("completo", "cambiado"), ("parcial", "humo"), ("rollback", "humo")]
-
-
-@pytest.mark.parametrize("orden,donde", MOMENTOS, ids=["-".join(m) for m in MOMENTOS])
-@pytest.mark.parametrize("dos", [pytest.param(d, id="+".join(d)) for d in combinations(AVERIAS, 2)])
-def test_dos_averias_a_la_vez(tmp_path, dos, orden, donde):
-    b = _con_b(tmp_path / "sb", HUMO)
-    sb = b["sb"]
-    _x(sb / "golpe", '#!/usr/bin/env bash\n[ ! -e "$SB/dado" ] || exit 0\ntouch "$SB/dado"\nexport INY_NO=1\n'
-       + "\n".join(AVERIAS[a] for a in dos) + "\n")
-    _doble(b, """
-if [ -e "$SB/systemd-mudo" ]; then echo 'Failed to connect to bus: Connection refused' >&2; exit 1; fi""")
-    _x(sb / "bin/mktemp", """#!/usr/bin/env bash
-f="$(/usr/bin/mktemp "$@")" || exit 1
-[ ! -e "$SB/disco-lleno" ] || [ -d "$f" ] || ln -sfn /dev/full "$f"
-echo "$f"
-""")
-    if donde == "antes":
-        _psql(b, 'case "$*" in *" -f "*) bash "$SB/golpe" "$PPID"; exit 3 ;; esac; echo 0')
-    elif donde == "cambiado":
-        _doble(b, '[ "$1" != daemon-reload ] || bash "$SB/golpe" "$PPID"')
-    else:  # el humo es hijo de un $(...) del envoltorio: la senal, al envoltorio
-        _doble(b, 'case "$*" in restart*coinalyze-api*) bash "$SB/golpe" "$PPID" ;; esac')
-    r = _orden(b, "rollback", VENENO=A) if orden == "rollback" else _despliega(b, C, completo=orden == "completo", VENENO=C)
-    assert (sb / "dado").exists() and r.returncode != 0, r.stderr[-1500:]
-    cola = r.stderr[-3000:]
-    paradas = _paradas(b)
-    # Se levantan las averias.
-    for f in ("transicion-en-curso.txt", "deployment.json"):
-        if (sb / f).exists():
-            (sb / f).chmod(0o644)
-    (sb / "systemd-mudo").unlink(missing_ok=True)
-    if "disco" in dos:
-        (sb / "disco-lleno").unlink()
-        (sb / "log/sano").rename(sb / "log/deploy.log")
-        for f in ("deployment.json", "transicion-en-curso.txt", "unidades-retiradas.txt"):
-            (sb / f"{f}.nuevo").unlink(missing_ok=True)
-    abierta = (sb / "transicion-en-curso.txt").exists()
-    if "systemd" not in dos:
-        assert paradas == [], cola
-        _coherente(b, B, A, fuera=(C,))
-        assert not abierta
-    else:
-        # Con systemd mudo nadie puede arrancar nada: se dice cuales, con su orden, y queda abierta para la siguiente.
-        assert abierta and "transicion sin cerrar" in _orden(b, "status").stdout, cola
-        if paradas:
-            nombres = ",".join(u.removeprefix("coinalyze-") for u in paradas)
-            assert f"systemd no contesta y pueden estar PARADAS: systemctl start coinalyze-{{{nombres}}}" in cola
-        if "disco" not in dos:
-            res = _resultado(b)
-            assert res["resultado"] == "critico" and res["motivo"].startswith("systemd no contesta y pueden estar PARADAS: "), res
-    if "disco" not in dos and {"transicion", "estado"} & set(dos):
-        assert _resultado(b)["resultado"] == "critico", _resultado(b)
-    _psql(b, "echo 0")
-    if orden == "rollback":
-        _vuelve(b, A)
-        _coherente(b, A, B, fuera=(C,))
-    else:
-        r = _despliega(b, C, completo=orden == "completo")
-        assert r.returncode == 0, r.stderr[-2000:]
-        _coherente(b, C, B)
+# Las averias de dos en dos, con siete averias y los nueve momentos: tests/test_l24r_silencio.py.
 
 
 # --- punto 2: los mutantes que nadie cazaba ----------------------------------------------------------------------------

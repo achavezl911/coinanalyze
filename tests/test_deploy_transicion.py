@@ -116,8 +116,20 @@ def _orden(b: dict, *args: str, **env: str) -> subprocess.CompletedProcess:
         (b["sb"] / f).unlink(missing_ok=True)
     if "inyecta" in env:
         (b["sb"] / "inyecta").write_text(env.pop("inyecta") + "\n", encoding="utf-8")
-    return subprocess.run(["bash", str(b["wrapper"]), *args], env={**b["env"], **env}, text=True, capture_output=True,
-                          timeout=120, check=False, start_new_session=True)
+    con_lector = env.pop("LECTOR", "")
+    orden = {"args": ["bash", str(b["wrapper"]), *args], "env": {**b["env"], **env}, "timeout": 120, "check": False,
+             "start_new_session": True}
+    if not con_lector:
+        return subprocess.run(text=True, capture_output=True, **orden)
+    # Quien lee es un proceso al que se puede matar ($SB/lector), como la ssh que se corta; lo que le llego, en stdout y stderr.
+    with (b["sb"] / "leido").open("wb") as leido:
+        lector = subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=leido)
+        (b["sb"] / "lector").write_text(f"{lector.pid}\n", encoding="utf-8")
+        r = subprocess.run(stdout=lector.stdin, stderr=lector.stdin, **orden)
+        lector.stdin.close()
+        lector.wait(timeout=60)
+    texto = (b["sb"] / "leido").read_text(encoding="utf-8")
+    return subprocess.CompletedProcess(r.args, r.returncode, texto, texto)
 
 
 def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", **env: str):
@@ -281,6 +293,7 @@ def test_c_falla_en_cada_paso_y_despues_un_rollback(tmp_path, completo, parte):
     for n, paso in _para_cada_paso(b, tmp_path / "copia", completo, parte):
         r = _despliega(b, C, completo=completo, inyecta=f"falla {n}")
         assert len(_pasos(b)) >= n, (n, paso, r.stderr[-1500:])
+        assert _resultado(b)["candidato"] == C, (n, paso, "el desenlace que se lee es el de otra orden")
         try:
             if r.returncode == 0:  # el paso no decide (limpieza, poda, base), o cayo ya confirmado y lo cierra la siguiente
                 _coherente(b, C, B, cerrada="confirmada pero sin cerrar" not in r.stderr)
@@ -308,6 +321,9 @@ def test_kill_9_en_cada_paso_y_despues_otro_despliegue(tmp_path, completo, cuand
         r = _despliega(b, C, completo=completo, inyecta=f"{cuando} {n}")
         assert r.returncode == -9, (n, paso, r.returncode, r.stderr[-1500:])
         ya = _current(b) == C and _estado(b)["commit"] == C  # murio despues de confirmar
+        if "transicion-en-curso.txt.nuevo" not in paso:  # ahi aun no se ha tocado nada
+            dice = json.loads((b["sb"] / "ultimo-despliegue.json").read_text(encoding="utf-8"))
+            assert dice["candidato"] == C and dice["resultado"] in ("en-curso", *(["ok"] if ya else [])), (n, paso, dice)
         r = _despliega(b, C, completo=completo)
         try:
             assert r.returncode == (17 if ya else 0), r.stderr[-3000:]
