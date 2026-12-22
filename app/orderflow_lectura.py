@@ -1234,7 +1234,8 @@ FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda hoy y ayer (UTC) y queda ~0,
 FUENTE_ORDEN = ("orderflow_orden: las ordenes M de la cinta por encima de su suelo, por hora cerrada; una hora vale si "
                 "tiene marca (no perdida) en orderflow_orden_hecha. Fuente ultima: cinta")
 FUENTE_TAMANO = ("orderflow_tamano: el histograma diario de ordenes M por escalon; un dia vale si tiene marca (no perdida) "
-                 "en orderflow_tamano_hecha. Fuente ultima: cinta")
+                 "en orderflow_tamano_hecha; se da por perdido el dia al que le falta demasiado volumen de un tipo o de un venue, o "
+                 "que se quedo sin cinta, sin horas sumadas o sin velas. Fuente ultima: cinta")
 REGLA_GRANDE = ("orden grande: orden M con usd >= U(activo, tipo, 'grande'); muy grande: usd >= U(activo, tipo, "
                 "'muy_grande'). U es el usd de la fila de orderflow_umbral vigente en el momento de la orden "
                 "(umbral_vigente); spot = " + ", ".join(VENUES_SPOT_CANON) + "; perp, los demas venues")

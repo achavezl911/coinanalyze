@@ -87,9 +87,9 @@ orderflow_minuto	ts	dias:ORDERFLOW_MINUTE_RETENTION_DAYS	app/orderflow.py:1260 p
 orderflow_minuto_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:106-110) y retencion en :1261-1263: encoger es su oficio
 orderflow_orden	ts	dias:ORDERFLOW_ORDER_RETENTION_DAYS	app/orderflow.py:1264 particionada; app/orderflow.py:1326-1361 suma_ordenes la re-deriva (DELETE+INSERT de la hora) desde la cinta, que solo crece
 orderflow_orden_hecha	-	no_juzgada:borrado_legitimo	marcas de hora (y las perdidas, C4) que se re-suman si se quitan, y retencion en app/orderflow.py:1265-1267: encoger es su oficio
-orderflow_tamano	dia	sin_poda	T41 PR-2: cero DELETE de retencion; app/orderflow.py:1401-1444 suma_tamanos re-deriva (DELETE+INSERT) solo el dia sin marca y entero en la cinta: un dia marcado no cambia
+orderflow_tamano	dia	sin_poda	T41 PR-2: cero DELETE de retencion; app/orderflow.py:1769-1781 _guarda_tamano (la llama suma_tamanos, :1824) re-deriva (DELETE+INSERT) solo el dia sin marca que juzga_dia da por bueno (L3b); el que no cuenta queda con su marca de perdido y sin filas: un dia marcado no cambia
 orderflow_tamano_hecha	dia	sin_poda	T41 PR-2: cero DELETE; el upsert de la marca (MARCA_TAMANO_SQL) no cambia dia
-orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de app/orderflow.py:1489 solo pone hasta
+orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de app/orderflow.py:1967 solo pone hasta
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
 ratio_posiciones_grandes	ts	sin_poda	T41 PR-4: ON CONFLICT DO NOTHING y cero DELETE en app/ratio_posiciones.py (~864 filas/dia, sin particiones)

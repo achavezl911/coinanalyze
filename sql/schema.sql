@@ -3460,8 +3460,9 @@ CREATE TABLE IF NOT EXISTS ratio_posiciones_grandes (
 -- T41 PR-2 · el histograma DIARIO de tamanos de orden y el umbral semanal de «orden grande» con su vigencia. La cinta
 -- vive 48 h (P22): lo que no se resume antes se pierde. Una orden M es la de PR-1 (venue, activo, lado y milisegundo)
 -- SIN suelo; su escalon k es el medio log2 en el que cae: 2^(k/2) <= usd < 2^((k+1)/2). Lo escribe app/orderflow.py
--- (suma_tamanos) por (activo, dia UTC CERRADO): DELETE + INSERT del dia y su marca en una transaccion. perdida = la
--- cinta ya no tenia el dia entero (se dice en el log una vez, orderflow_tamano_perdido); filas es NULL entonces.
+-- (suma_tamanos) por (activo, dia UTC CERRADO): DELETE + INSERT del dia y su marca en una transaccion. perdida = el
+-- dia no cuenta: le falta mas volumen del que admiten ORDERFLOW_DIA_FALTA_TIPO_MAX y _VENUE_MAX, o al acabar su espera no
+-- tenia cinta, sus 24 horas sumadas o velas (el motivo, en el log: orderflow_tamano_perdido); filas es NULL entonces.
 CREATE TABLE IF NOT EXISTS orderflow_tamano (
     dia date NOT NULL,
     venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
