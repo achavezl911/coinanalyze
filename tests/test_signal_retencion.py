@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from doble_sync import DobleSync
 
 from app import daily_agg
 
@@ -204,7 +205,7 @@ PARALELO = ("-c max_parallel_workers_per_gather=4 -c parallel_setup_cost=0 -c pa
 
 
 def archivador(tmp_path, ahora=None, dsn=None, schema=None, opciones=""):
-    """archiva.sh contra un disco de prueba, con pct (y date si `ahora`) falsos; sin dsn, la base esta vacia."""
+    """archiva.sh contra un disco de prueba, con pct, sync (y date si `ahora`) falsos; sin dsn, la base esta vacia."""
     raiz = tmp_path / "disco"
     (raiz / "coinalyze").mkdir(parents=True)
     (raiz / ".DISCO-ARCHIVO").touch()
@@ -225,13 +226,16 @@ exec /usr/bin/date -d @{int(ahora.timestamp())} "$@"
 """)
     for f in falsos.iterdir():
         f.chmod(0o755)
-    env = {**os.environ, "PATH": f"{falsos}:{os.environ['PATH']}"}
+    sync = DobleSync(falsos, raiz / "coinalyze" / "MANIFIESTO.tsv")
+    env = {**os.environ, **sync.env, "PATH": f"{falsos}:{os.environ['PATH']}"}
     if dsn:
         env |= {"FALSO_PG": dsn,
                 "PGOPTIONS": f"-c search_path={schema},public -c default_transaction_read_only=on {opciones}"}
 
     def corre(mes):
-        return subprocess.run(["bash", str(copia), "senales", mes], env=env, capture_output=True, text=True, timeout=120)
+        p = subprocess.run(["bash", str(copia), "senales", mes], env=env, capture_output=True, text=True, timeout=120)
+        sync.revisa(p.stdout)
+        return p
     return corre, raiz / "coinalyze"
 
 
