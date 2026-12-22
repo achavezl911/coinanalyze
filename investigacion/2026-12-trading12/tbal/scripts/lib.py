@@ -22,7 +22,7 @@ REPLICAS = 10_000
 ACTIVOS = ("BTC", "ETH", "SOL")
 BOLSAS = ("binance", "bybit", "okx")
 T0 = datetime(2020, 1, 1, tzinfo=UTC)
-FIN = datetime(2026, 11, 13, tzinfo=UTC)  # corte de la cinta publica (excluido)
+FIN = datetime.fromisoformat(os.environ.get("TBAL_FIN", "2026-11-13")).replace(tzinfo=UTC)  # corte de la cinta publica (excluido)
 N_MIN = int((FIN - T0).total_seconds() // 60)
 N_DIA = N_MIN // 1440
 COSTE_PB = 11.0  # comision ida y vuelta
@@ -41,7 +41,7 @@ def minuto(texto: str) -> int:
 TRAMOS = {
     "ajuste": (0, minuto("2024-01-01")),
     "seleccion": (minuto("2024-01-01"), minuto("2025-07-01")),
-    "usado": (minuto("2025-07-01"), N_MIN),
+    "usado": (minuto("2025-07-01"), min(N_MIN, minuto("2026-11-13"))),
 }
 
 
