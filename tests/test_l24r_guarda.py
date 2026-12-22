@@ -15,15 +15,20 @@ from pathlib import Path
 import pytest
 from test_deploy_reinicio import PARTOF, SERVICIOS, _efectos
 from test_deploy_transicion import (
+    EX,
     HUMO,
+    OF,
     A,
     B,
     C,
     _coherente,
     _con_b,
     _despliega,
+    _habilitada,
     _orden,
+    _parada,
     _parchea,
+    _retiradas,
     _vuelve,
 )
 from test_deploy_wrapper import _log, _resultado, _x
@@ -317,3 +322,66 @@ echo "$f"
         r = _despliega(b, C, completo=orden == "completo")
         assert r.returncode == 0, r.stderr[-2000:]
         _coherente(b, C, B)
+
+
+# --- punto 2: los mutantes que nadie cazaba ----------------------------------------------------------------------------
+def test_si_no_se_lee_current_el_release_que_corre_no_se_toca(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    d = b["app"] / "releases" / B
+    antes = d.stat().st_ino, (d / "app/api.py").stat().st_ino
+    r = _despliega(b, B, inyecta="falla casa readlink -f *current")
+    assert r.returncode == 11
+    assert (d.stat().st_ino, (d / "app/api.py").stat().st_ino) == antes, "se reconstruyo encima del que corre"
+    _coherente(b, B, A)
+
+
+def test_unidades_retiradas_que_no_se_deja_leer_no_es_ninguna(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    _vuelve(b, A)
+    f = b["sb"] / "unidades-retiradas.txt"
+    f.chmod(0)
+    r = _despliega(b, B)
+    f.chmod(0o644)
+    assert r.returncode == 18 and "no se pudo leer" in _resultado(b)["motivo"], r.stderr[-800:]
+    _coherente(b, A, B)
+    assert _despliega(b, B).returncode == 0
+    _coherente(b, B, A)
+    assert _habilitada(b, EX) and not _parada(b, EX)
+
+
+def test_si_systemd_no_dice_si_corre_una_cuya_unidad_cambia_no_hay_ok(tmp_path):
+    b = _con_b(tmp_path / "sb", HUMO)
+    r = _despliega(b, C, inyecta="falla casa systemctl is-active --quiet coinalyze-orderflow")
+    assert r.returncode == 18 and "systemd no dice si coinalyze-orderflow corre" in _resultado(b)["motivo"], r.stderr[-800:]
+    _coherente(b, B, A, fuera=(C,))
+
+
+def test_el_primer_reinicio_que_falla_no_corta_los_demas(tmp_path):
+    """C no pasa; al volver a B, la API (la primera del plan) no se deja reiniciar: orderflow vuelve a B igual."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    _doble(b, f"""
+if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then case "$*" in restart*-api) exit 1 ;; esac; fi""")
+    (b["sb"] / "averia").touch()
+    r = _despliega(b, C, VENENO=C)
+    assert r.returncode == 10 and "systemctl no pudo reiniciar coinalyze-api" in r.stderr, r.stderr[-1500:]
+    assert f"restart plan: {OF.removesuffix('.service')} restart" in r.stderr
+    assert (_release(b, "coinalyze-api"), _release(b, OF)) == (C, B)
+    assert _resultado(b)["resultado"] == "critico"
+    (b["sb"] / "averia").unlink()
+    _vuelve(b, A)
+    _coherente(b, A, B, fuera=(C,))
+
+
+def test_si_no_se_anota_lo_que_era_la_retirada_no_se_cierra(tmp_path):
+    """unidades-retiradas.txt no se deja escribir: el rollback vale, pero queda abierto y la siguiente orden lo anota."""
+    b = _con_b(tmp_path / "sb", HUMO)
+    estorbo = b["sb"] / "unidades-retiradas.txt.nuevo"
+    estorbo.mkdir()
+    r = _orden(b, "rollback")
+    assert r.returncode == 0 and "confirmada pero sin cerrar" in r.stderr, r.stderr[-1500:]
+    assert _retiradas(b) == [] and (b["sb"] / "transicion-en-curso.txt").exists()
+    estorbo.rmdir()
+    r = _despliega(b, B)
+    assert r.returncode == 0, r.stderr[-1500:]
+    _coherente(b, B, A)
+    assert _habilitada(b, EX) and not _parada(b, EX) and f"{EX} vuelve como estaba" in r.stderr
