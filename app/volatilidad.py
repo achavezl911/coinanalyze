@@ -140,3 +140,51 @@ def calibracion(puntuados: int) -> dict[str, Any]:
     if puntuados < PUNTUADOS_MIN:
         return {"estado": "SIN CALIBRAR", "n": puntuados, "motivo": f"{puntuados} días puntuados en vivo; hacen falta {PUNTUADOS_MIN}"}
     return {"estado": "MEDIDO", "n": puntuados, "motivo": None}
+
+
+# ---------------------------------------------------------------------------------------------- la distancia a un nivel
+@dataclass(frozen=True, slots=True)
+class Pronostico:
+    """Lo que hace falta de un pronóstico guardado para medir una distancia."""
+
+    dia: date  # el día UTC pronosticado
+    f: tuple[float, ...]
+    version: str
+    escrito: datetime
+    puntuados: int  # días puntuados en vivo, para decir SIN CALIBRAR
+
+
+def distancia(nivel: float, precio: float, horas: float, p: Pronostico | None, ahora: datetime) -> dict[str, Any]:
+    """|ln(nivel / precio)| en σ del plazo, sin signo: cuánto queda, nunca hacia dónde ni si se tocará.
+
+    Plazos: menos de 24 h, σ de 1 día por raíz(horas / 24), que reparte la varianza por igual entre las horas y lo dice
+    («sin perfil horario»); de 1 a 9 días enteros, la suma del camino. Cualquier otro no tiene σ y no se interpola.
+    Sin σ, o con una que no es la de hoy, no hay distancia: `distancia_sigma` es None y `motivo` dice por qué."""
+    ahora = ahora.astimezone(UTC)
+    fuera: dict[str, Any] = {
+        "distancia_sigma": None, "motivo": None, "horas": horas, "sigma_pct": None, "marca": None,
+        "dia": p and p.dia.isoformat(), "version": p and p.version,
+        "sigma_escrita": p and p.escrito.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "calibracion": p and calibracion(p.puntuados),
+    }
+
+    def sin(motivo: str) -> dict[str, Any]:
+        return {**fuera, "motivo": motivo}
+
+    if p is None:
+        return sin("sin dato: no hay pronóstico de hoy")
+    if p.dia != ahora.date():
+        return sin(f"sin dato: la σ es del {p.dia} y hoy es {ahora.date()} (UTC)")
+    if p.escrito > ahora:
+        return sin("sin dato: la σ se escribió después del instante pedido")
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) and v > 0 for v in (nivel, precio)):
+        return sin("sin dato: el nivel y el precio tienen que ser positivos")
+    if not math.isfinite(horas) or horas <= 0:
+        return sin("sin dato: el plazo tiene que ser positivo")
+    if horas < 24:
+        s, marca = sigma(p.f, 1) * math.sqrt(horas / 24), "sin perfil horario"
+    elif horas % 24 == 0 and horas <= 24 * len(p.f):
+        s, marca = sigma(p.f, int(horas // 24)), None
+    else:
+        return sin(f"sin dato: no hay σ de {horas:g} h; valen menos de 24 h o de 1 a {len(p.f)} días enteros")
+    return {**fuera, "distancia_sigma": abs(math.log(nivel / precio)) / s, "sigma_pct": 100 * s, "marca": marca}

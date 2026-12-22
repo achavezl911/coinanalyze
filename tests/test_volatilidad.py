@@ -187,7 +187,50 @@ def test_un_fichero_a_medias_no_vale(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------ la distancia a un nivel
+AHORA = datetime(2026, 12, 22, 9, 30, tzinfo=UTC)
 F = tuple(0.0004 + 0.00001 * k for k in range(9))
+P = v.Pronostico(AHORA.date(), F, "har-1", datetime(2026, 12, 22, 0, 1, tzinfo=UTC), 12)
+
+
+def test_distancia_en_sigma_de_su_plazo():
+    for horas, varianza in ((24, F[0]), (48, sum(F[:2])), (72, sum(F[:3])), (216, sum(F))):
+        d = v.distancia(98.0, 100.0, horas, P, AHORA)
+        assert d["distancia_sigma"] == pytest.approx(abs(math.log(0.98)) / math.sqrt(varianza)) and d["marca"] is None
+        assert d["sigma_pct"] == pytest.approx(100 * math.sqrt(varianza))
+    arriba = v.distancia(100 / 0.98, 100.0, 24, P, AHORA)
+    assert arriba["distancia_sigma"] == pytest.approx(v.distancia(98.0, 100.0, 24, P, AHORA)["distancia_sigma"])  # sin signo
+    assert (arriba["version"], arriba["sigma_escrita"], arriba["dia"]) == ("har-1", "2026-12-22T00:01:00Z", "2026-12-22")
+    assert arriba["calibracion"] == {"estado": "SIN CALIBRAR", "n": 12, "motivo": "12 días puntuados en vivo; hacen falta 30"}
+    assert v.distancia(100.0, 100.0, 24, P, AHORA)["distancia_sigma"] == 0  # en el nivel: un 0 medido
+
+
+def test_menos_de_un_dia_sin_perfil_horario():
+    d = v.distancia(98.0, 100.0, 6, P, AHORA)
+    assert d["distancia_sigma"] == pytest.approx(abs(math.log(0.98)) / (math.sqrt(F[0]) / 2)) and d["marca"] == "sin perfil horario"
+    assert v.distancia(98.0, 100.0, 23.999, P, AHORA)["marca"] == "sin perfil horario"
+
+
+@pytest.mark.parametrize("horas", (24.001, 30, 217, 240, 0, -1, float("nan"), float("inf")))
+def test_un_plazo_sin_sigma_no_se_interpola(horas):
+    d = v.distancia(98.0, 100.0, horas, P, AHORA)
+    assert d["distancia_sigma"] is None and d["sigma_pct"] is None and d["motivo"].startswith("sin dato")
+
+
+def test_sin_sigma_de_hoy_no_hay_distancia():
+    assert v.distancia(98.0, 100.0, 24, None, AHORA)["motivo"] == "sin dato: no hay pronóstico de hoy"
+    fin = datetime(2026, 12, 23, tzinfo=UTC)
+    assert v.distancia(98.0, 100.0, 24, P, fin - MICRO)["distancia_sigma"] > 0
+    vieja = v.distancia(98.0, 100.0, 24, P, fin)
+    assert vieja["distancia_sigma"] is None and "2026-12-22" in vieja["motivo"] and "2026-12-23" in vieja["motivo"]
+    assert v.distancia(98.0, 100.0, 24, P, P.escrito)["distancia_sigma"] > 0
+    assert "después" in v.distancia(98.0, 100.0, 24, P, P.escrito - MICRO)["motivo"]
+    # las 20:00 del 22 en Ciudad de México ya son el 23 en UTC: el día es el UTC
+    assert v.distancia(98.0, 100.0, 24, P, datetime.fromisoformat("2026-12-22T20:00:00-06:00"))["distancia_sigma"] is None
+
+
+@pytest.mark.parametrize("nivel,precio", ((0, 100), (-1, 100), (98, 0), (float("nan"), 100), (98, float("inf")), (None, 100)))
+def test_un_nivel_o_un_precio_imposible_no_da_distancia(nivel, precio):
+    assert v.distancia(nivel, precio, 24, P, AHORA)["distancia_sigma"] is None
 
 
 def test_calibracion_desde_treinta():

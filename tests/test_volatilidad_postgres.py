@@ -467,3 +467,12 @@ async def test_la_poda_de_mercado_no_toca_las_dos_tablas(base):
     antes = await pronosticos(c), await dias(c)
     await daily_agg.apply_retention(c, 1, 1, 1, 48, 1)
     assert (await pronosticos(c), await dias(c)) == antes
+
+
+def test_ningun_texto_servido_aconseja():
+    import re
+
+    import app.volatilidad as pura
+    textos = " ".join([ruta.NOTA, *(ruta._por_que_no(b, [n] * 30, CERO + h * DIA / 24) for b in (True, False) for n in (0, 200, 288) for h in (0, 3)),
+                       Path(pura.__file__).read_text(encoding="utf-8").split("class Pronostico")[1]])
+    assert not re.search(r"\b(compra|vende|entrar|cerrar|mueve|mover|conviene|recomend\w*)\b", textos, re.I)
