@@ -90,7 +90,7 @@ def prepara(nuevo: pd.DataFrame | None, fin: str) -> None:
 
 
 def mide(tramo: tuple[str, str], cuales: list[tuple[str, str, str]]) -> pd.DataFrame:
-    L.TRAMOS = {"futuro": tramo}
+    L.TRAMOS = {**L.TRAMOS, "futuro": tramo}  # el ultimo manda si se pisan (solo en el ensayo)
     L.bloque_de = semana
     M.ABIERTOS = F7.ABIERTOS = ("futuro",)
     marcos = sorted({k for _, _, k in cuales})
