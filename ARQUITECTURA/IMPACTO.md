@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 965 funciones con radio, 428 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 967 funciones con radio, 428 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **115** de las 965 escriben alguna tabla
+Solo **115** de las 967 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-965 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+967 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -545,17 +545,19 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.breakout.classify_outcome`](impacto/app-breakout.md) | `app/breakout.py:134` | 1 | **0** | 0 | **1** |
 | [`app.breakout.find_attempts`](impacto/app-breakout.md) | `app/breakout.py:99` | 1 | **0** | 0 | **1** |
 | [`app.breakout.wilson_ci`](impacto/app-breakout.md) | `app/breakout.py:49` | 1 | **0** | 0 | **1** |
-| [`app.calculadora._aviso_liquidacion`](impacto/app-calculadora.md) | `app/calculadora.py:275` | 1 | **0** | 0 | **1** |
-| [`app.calculadora._es`](impacto/app-calculadora.md) | `app/calculadora.py:120` | 1 | **0** | 0 | **1** |
-| [`app.calculadora._funding`](impacto/app-calculadora.md) | `app/calculadora.py:310` | 1 | **0** | 0 | **1** |
-| [`app.calculadora._sigmas`](impacto/app-calculadora.md) | `app/calculadora.py:302` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.a_json`](impacto/app-calculadora.md) | `app/calculadora.py:422` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.calcula`](impacto/app-calculadora.md) | `app/calculadora.py:329` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.intervalo_medido`](impacto/app-calculadora.md) | `app/calculadora.py:169` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.lado_pedido`](impacto/app-calculadora.md) | `app/calculadora.py:145` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.numero`](impacto/app-calculadora.md) | `app/calculadora.py:128` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.origenes`](impacto/app-calculadora.md) | `app/calculadora.py:401` | 1 | **0** | 0 | **1** |
-| [`app.calculadora.pagos_dentro`](impacto/app-calculadora.md) | `app/calculadora.py:158` | 1 | **0** | 0 | **1** |
+| [`app.calculadora._aviso_liquidacion`](impacto/app-calculadora.md) | `app/calculadora.py:318` | 1 | **0** | 0 | **1** |
+| [`app.calculadora._dice_pasada`](impacto/app-calculadora.md) | `app/calculadora.py:310` | 1 | **0** | 0 | **1** |
+| [`app.calculadora._es`](impacto/app-calculadora.md) | `app/calculadora.py:131` | 1 | **0** | 0 | **1** |
+| [`app.calculadora._funding`](impacto/app-calculadora.md) | `app/calculadora.py:354` | 1 | **0** | 0 | **1** |
+| [`app.calculadora._sigmas`](impacto/app-calculadora.md) | `app/calculadora.py:346` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.a_json`](impacto/app-calculadora.md) | `app/calculadora.py:476` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.calcula`](impacto/app-calculadora.md) | `app/calculadora.py:373` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.intervalo_medido`](impacto/app-calculadora.md) | `app/calculadora.py:190` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.lado_pedido`](impacto/app-calculadora.md) | `app/calculadora.py:156` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.numero`](impacto/app-calculadora.md) | `app/calculadora.py:139` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.origenes`](impacto/app-calculadora.md) | `app/calculadora.py:453` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.pagos_dentro`](impacto/app-calculadora.md) | `app/calculadora.py:179` | 1 | **0** | 0 | **1** |
+| [`app.calculadora.tramo_de`](impacto/app-calculadora.md) | `app/calculadora.py:164` | 1 | **0** | 0 | **1** |
 | [`app.carry._iso`](impacto/app-carry.md) | `app/carry.py:68` | 1 | **0** | 0 | **1** |
 | [`app.carry._pct`](impacto/app-carry.md) | `app/carry.py:64` | 1 | **0** | 0 | **1** |
 | [`app.carry.coste_de_carry`](impacto/app-carry.md) | `app/carry.py:72` | 1 | **0** | 0 | **1** |

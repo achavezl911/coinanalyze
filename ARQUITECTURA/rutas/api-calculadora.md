@@ -47,28 +47,30 @@ LEE:
 
 ## Funciones que la componen
 
-14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.calculadora.a_json` — `app/calculadora.py:422`
-- `app.calculadora.calcula` — `app/calculadora.py:329`
+- `app.calculadora.a_json` — `app/calculadora.py:476`
+- `app.calculadora.calcula` — `app/calculadora.py:373`
 - `app.config.activo_pedido` — `app/config.py:154`
 - `app.rutas.calculadora.funding_de` — `app/rutas/calculadora.py:41`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.calculadora._aviso_liquidacion` — `app/calculadora.py:275`
-- `app.calculadora._es` — `app/calculadora.py:120`
-- `app.calculadora._funding` — `app/calculadora.py:310`
-- `app.calculadora._sigmas` — `app/calculadora.py:302`
-- `app.calculadora.intervalo_medido` — `app/calculadora.py:169`
-- `app.calculadora.lado_pedido` — `app/calculadora.py:145`
-- `app.calculadora.numero` — `app/calculadora.py:128`
-- `app.calculadora.origenes` — `app/calculadora.py:401`
-- `app.calculadora.pagos_dentro` — `app/calculadora.py:158`
+- `app.calculadora._aviso_liquidacion` — `app/calculadora.py:318`
+- `app.calculadora._dice_pasada` — `app/calculadora.py:310`
+- `app.calculadora._es` — `app/calculadora.py:131`
+- `app.calculadora._funding` — `app/calculadora.py:354`
+- `app.calculadora._sigmas` — `app/calculadora.py:346`
+- `app.calculadora.intervalo_medido` — `app/calculadora.py:190`
+- `app.calculadora.lado_pedido` — `app/calculadora.py:156`
+- `app.calculadora.numero` — `app/calculadora.py:139`
+- `app.calculadora.origenes` — `app/calculadora.py:453`
+- `app.calculadora.pagos_dentro` — `app/calculadora.py:179`
+- `app.calculadora.tramo_de` — `app/calculadora.py:164`
 
 </details>
 
@@ -150,6 +152,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.activo_pedido` | 25 | **0** | 0 | **25** | [impacto](../impacto/app-config.md) |
 | `app.calculadora._aviso_liquidacion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
+| `app.calculadora._dice_pasada` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.calculadora._es` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.calculadora._funding` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.calculadora._sigmas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
@@ -160,6 +163,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.calculadora.numero` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.calculadora.origenes` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.calculadora.pagos_dentro` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
+| `app.calculadora.tramo_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-calculadora.md) |
 | `app.rutas.calculadora.calculadora` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-calculadora.md) |
 | `app.rutas.calculadora.funding_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-calculadora.md) |
 

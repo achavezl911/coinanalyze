@@ -1052,58 +1052,68 @@
     },
     "app.calculadora._aviso_liquidacion": {
       "fichero": "app/calculadora.py",
-      "linea": 275,
-      "sitio": "`app/calculadora.py:275`"
+      "linea": 318,
+      "sitio": "`app/calculadora.py:318`"
     },
-    "app.calculadora._es": {
-      "fichero": "app/calculadora.py",
-      "linea": 120,
-      "sitio": "`app/calculadora.py:120`"
-    },
-    "app.calculadora._funding": {
+    "app.calculadora._dice_pasada": {
       "fichero": "app/calculadora.py",
       "linea": 310,
       "sitio": "`app/calculadora.py:310`"
     },
+    "app.calculadora._es": {
+      "fichero": "app/calculadora.py",
+      "linea": 131,
+      "sitio": "`app/calculadora.py:131`"
+    },
+    "app.calculadora._funding": {
+      "fichero": "app/calculadora.py",
+      "linea": 354,
+      "sitio": "`app/calculadora.py:354`"
+    },
     "app.calculadora._sigmas": {
       "fichero": "app/calculadora.py",
-      "linea": 302,
-      "sitio": "`app/calculadora.py:302`"
+      "linea": 346,
+      "sitio": "`app/calculadora.py:346`"
     },
     "app.calculadora.a_json": {
       "fichero": "app/calculadora.py",
-      "linea": 422,
-      "sitio": "`app/calculadora.py:422`"
+      "linea": 476,
+      "sitio": "`app/calculadora.py:476`"
     },
     "app.calculadora.calcula": {
       "fichero": "app/calculadora.py",
-      "linea": 329,
-      "sitio": "`app/calculadora.py:329`"
+      "linea": 373,
+      "sitio": "`app/calculadora.py:373`"
     },
     "app.calculadora.intervalo_medido": {
       "fichero": "app/calculadora.py",
-      "linea": 169,
-      "sitio": "`app/calculadora.py:169`"
+      "linea": 190,
+      "sitio": "`app/calculadora.py:190`"
     },
     "app.calculadora.lado_pedido": {
       "fichero": "app/calculadora.py",
-      "linea": 145,
-      "sitio": "`app/calculadora.py:145`"
+      "linea": 156,
+      "sitio": "`app/calculadora.py:156`"
     },
     "app.calculadora.numero": {
       "fichero": "app/calculadora.py",
-      "linea": 128,
-      "sitio": "`app/calculadora.py:128`"
+      "linea": 139,
+      "sitio": "`app/calculadora.py:139`"
     },
     "app.calculadora.origenes": {
       "fichero": "app/calculadora.py",
-      "linea": 401,
-      "sitio": "`app/calculadora.py:401`"
+      "linea": 453,
+      "sitio": "`app/calculadora.py:453`"
     },
     "app.calculadora.pagos_dentro": {
       "fichero": "app/calculadora.py",
-      "linea": 158,
-      "sitio": "`app/calculadora.py:158`"
+      "linea": 179,
+      "sitio": "`app/calculadora.py:179`"
+    },
+    "app.calculadora.tramo_de": {
+      "fichero": "app/calculadora.py",
+      "linea": 164,
+      "sitio": "`app/calculadora.py:164`"
     },
     "app.carry._iso": {
       "fichero": "app/carry.py",
@@ -6304,34 +6314,14 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:275",
+        "sitio": "app/calculadora.py:318",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
       },
-      "app.calculadora._es": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.calculadora._Cuenta.liquidacion",
-          "app.calculadora._aviso_liquidacion",
-          "app.calculadora.calcula",
-          "app.rutas.calculadora.calculadora"
-        ],
-        "por_llamada": [
-          "/api/calculadora"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:120",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.calculadora._funding": {
+      "app.calculadora._dice_pasada": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.calculadora.calcula",
@@ -6349,6 +6339,45 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.calculadora._es": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora._Cuenta.liquidacion",
+          "app.calculadora._aviso_liquidacion",
+          "app.calculadora._dice_pasada",
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:131",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora._funding": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:354",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.calculadora._sigmas": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -6360,7 +6389,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:302",
+        "sitio": "app/calculadora.py:346",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6377,7 +6406,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:422",
+        "sitio": "app/calculadora.py:476",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6394,7 +6423,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:329",
+        "sitio": "app/calculadora.py:373",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6412,7 +6441,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:169",
+        "sitio": "app/calculadora.py:190",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6430,7 +6459,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:145",
+        "sitio": "app/calculadora.py:156",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6449,7 +6478,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:128",
+        "sitio": "app/calculadora.py:139",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6467,7 +6496,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:401",
+        "sitio": "app/calculadora.py:453",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6485,7 +6514,26 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/calculadora.py:158",
+        "sitio": "app/calculadora.py:179",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.calculadora.tramo_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.calculadora._Cuenta.liquidacion",
+          "app.calculadora.calcula",
+          "app.rutas.calculadora.calculadora"
+        ],
+        "por_llamada": [
+          "/api/calculadora"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/calculadora.py:164",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51242,7 +51290,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 563,
+    "funciones_alcanzables": 565,
     "rutas": 106,
     "rutas_con_campos": 95,
     "rutas_sin_campos": 11,
@@ -52993,6 +53041,7 @@
       ],
       "cierre": [
         "app.calculadora._aviso_liquidacion",
+        "app.calculadora._dice_pasada",
         "app.calculadora._es",
         "app.calculadora._funding",
         "app.calculadora._sigmas",
@@ -53003,12 +53052,14 @@
         "app.calculadora.numero",
         "app.calculadora.origenes",
         "app.calculadora.pagos_dentro",
+        "app.calculadora.tramo_de",
         "app.config.activo_pedido",
         "app.rutas.calculadora.funding_de",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
         "app.calculadora._aviso_liquidacion",
+        "app.calculadora._dice_pasada",
         "app.calculadora._es",
         "app.calculadora._funding",
         "app.calculadora._sigmas",
@@ -53016,7 +53067,8 @@
         "app.calculadora.lado_pedido",
         "app.calculadora.numero",
         "app.calculadora.origenes",
-        "app.calculadora.pagos_dentro"
+        "app.calculadora.pagos_dentro",
+        "app.calculadora.tramo_de"
       ],
       "claves_temporales": [],
       "codigos": [

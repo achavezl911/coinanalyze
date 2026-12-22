@@ -13,7 +13,7 @@
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
-| `/api/calculadora` | GET | **0 · PENDIENTE** | 1 | 14 | [ficha](rutas/api-calculadora.md) |
+| `/api/calculadora` | GET | **0 · PENDIENTE** | 1 | 16 | [ficha](rutas/api-calculadora.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
