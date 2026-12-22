@@ -30,7 +30,7 @@ Falló 30 de cada 100, acertó otras 30 y en las demás no pasó nada claro (2.8
 No hay ningún tiempo en que se note. Desde las 2 horas hasta los 3 días, el corto tras un aviso bajista sale igual que un corto a cualquier hora, dentro del ruido (4.721 y 3.176 avisos).
 
 **«¿Qué avisos se contradicen entre sí a la misma hora?»**
-Sobre todo dos: «tendencia de 1 hora al alza» y «divergencia bajista de 1 hora», que salen juntos cuatro veces más que por casualidad. En total son unas 10 contradicciones al mes por moneda (554 en año y medio). Lo honrado es enseñar los dos y no elegir.
+Sobre todo dos: la tendencia de 1 hora y la divergencia de 1 hora (al alza con divergencia bajista, o al revés), que salen juntas cuatro veces más que por casualidad. En total son unas 10 contradicciones al mes por moneda (554 en año y medio). Lo honrado es enseñar las dos y no elegir.
 
 **«Si en un día cambia dos veces quién empuja, ¿el segundo aviso vale igual?»**
 Sí, dura casi lo mismo: 23 horas de media contra 25 del primero (973 y 512 cambios). La diferencia es ruido.

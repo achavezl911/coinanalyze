@@ -7,7 +7,7 @@ What was found, most useful first. Fit = 2020-01..2023-12, selection = 2024-01..
 4. **A stop behind a high-volume zone is touched as often as one at the same distance without a zone** (-0.0 points [-1.9, 2.8] in selection; +2.3 in fit). When it is touched, price goes on 0.09 daily sigmas less in the next hour. This held in the three samples.
 5. **High funding: the carry (spot + short) paid +67 bp net in 7 days in fit and +28 in selection, but with only 14 separate cases in selection, and zero since July 2025.** SIN CALIBRAR. The short alone lost about 3 % per episode: the price rise ate the funding.
 6. **The feed can stay below 8 alerts per week, coin and kind if every kind has hysteresis. The 1-min burst does not (8 to 17 per week) and is out.** The alerts inform; none has direction.
-7. **Opposite alerts within the same hour happen more often than by chance** (10 per month and coin against 8.7). Most are «1 h trend up» with «1 h bearish divergence»: show both.
+7. **Opposite alerts within the same hour happen more often than by chance** (10 per month and coin against 8.7). The largest group (45 % in fit) is the 1 h trend against a 1 h divergence: show both.
 8. **Trade log: to tell two contexts apart by 25 bp per trade you need 960 to 1,700 trades in each.** The bot does not store the entry time or side in the trades table: that is the first fix.
 9. One design error of mine, found while measuring: a grid that enters long and short at once cannot compare contexts that ignore the side. Corrected and re-registered (T51b).
 10. No data: OKX funding (not one payment anywhere) and the quarterly basis (its capture entered main on 2026-12-22).
