@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `ohlcv` · `app/rutas/series.py:423` (cuerpo hasta la 502) · decorador en la linea 422.
+Handler `ohlcv` · `app/rutas/series.py:473` (cuerpo hasta la 556) · decorador en la linea 472.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `ohlcv` · `app/rutas/series.py:423` (cuerpo hasta la 502) · decorador 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:404 |
-| `data_gaps` | literal en app/rutas/series.py:405 |
-| `interval` | literal en app/rutas/series.py:402 |
-| `nativas` | asignado en app/rutas/series.py:501 |
-| `rows` | literal en app/rutas/series.py:403 |
-| `symbol` | literal en app/rutas/series.py:401 |
+| `coverage` | literal en app/rutas/series.py:454 |
+| `data_gaps` | literal en app/rutas/series.py:455 |
+| `interval` | literal en app/rutas/series.py:452 |
+| `nativas` | asignado en app/rutas/series.py:555 |
+| `rows` | literal en app/rutas/series.py:453 |
+| `symbol` | literal en app/rutas/series.py:451 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -82,9 +82,9 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:283`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:333`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
-- `app.rutas.series.sirve_velas_nativas` — `app/rutas/series.py:77`
+- `app.rutas.series.sirve_velas_nativas` — `app/rutas/series.py:80`
 - `app.rutas.series.unpriced_candles_are_not_covered` — `app/rutas/series.py:55`
 
 <details><summary>Alcanzables de forma indirecta (11)</summary>
@@ -97,9 +97,9 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:154`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:202`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:162`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:204`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:252`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:212`
 
 </details>
 

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `whale_delta` · `app/rutas/series.py:957` (cuerpo hasta la 1049) · decorador en la linea 956.
+Handler `whale_delta` · `app/rutas/series.py:1011` (cuerpo hasta la 1103) · decorador en la linea 1010.
 
 ## Parametros de entrada
 
@@ -21,11 +21,11 @@ Handler `whale_delta` · `app/rutas/series.py:957` (cuerpo hasta la 1049) · dec
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:404 |
-| `data_gaps` | literal en app/rutas/series.py:405 |
-| `interval` | literal en app/rutas/series.py:402 |
-| `rows` | literal en app/rutas/series.py:403 |
-| `symbol` | literal en app/rutas/series.py:401 |
+| `coverage` | literal en app/rutas/series.py:454 |
+| `data_gaps` | literal en app/rutas/series.py:455 |
+| `interval` | literal en app/rutas/series.py:452 |
+| `rows` | literal en app/rutas/series.py:453 |
+| `symbol` | literal en app/rutas/series.py:451 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,8 +53,8 @@ Llamadas directas del handler:
 
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:904`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:283`
+- `app.rutas.series.declarar_tramo_no_medible` — `app/rutas/series.py:958`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:333`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:45`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
@@ -66,9 +66,9 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1029`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:154`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:202`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:162`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:204`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:252`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:212`
 
 </details>
 
