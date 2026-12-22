@@ -121,7 +121,7 @@ async function cargaIndicadores(e, w, alAcabar) {
   }
   if (!pide.some(([n]) => n === 'indicadores')) IND.datos = null;
   if (!pide.some(([n]) => n === 'grandes')) IND.grandes = null;
-  const sobres = await Promise.all(pide.map(([, ruta, q]) => pedir(ruta, q)));
+  const sobres = await Promise.all(pide.map(([, ruta, q]) => pedirFirme(ruta, q, () => mia === IND.pide && IND.de === de)));
   if (mia !== IND.pide || IND.de !== de) return; // ni la de una peticion que ya no es la ultima, ni la de otra vista
   IND.leido = reloj(); // la edad se mide desde la LLEGADA; la escribe pintaEstado cada segundo
   IND.fallos = [];
@@ -205,7 +205,7 @@ function pintaIndicadores(g, m, i0, i1) {
     let titulo = null;
     if (necesita && !IND.datos) {
       const fallo = IND.fallos.find(([n]) => n === 'indicadores');
-      titulo = clave + ' · ' + (fallo ? 'ERROR HTTP ' + fallo[1].http : 'pidiendo…');
+      titulo = clave + ' · ' + (fallo ? (fallo[1].http === 503 ? sinDato(fallo[1]) : 'ERROR HTTP ' + fallo[1].http) : 'pidiendo…');
       caja.sin_dato = true;
     } else {
       titulo = tituloPanel(clave, IND.datos, ctxTit);

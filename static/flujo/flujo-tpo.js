@@ -49,6 +49,14 @@ function creaLienzoTPO(canvas) {
     const reg = { cuadro: ++L.cuadros, ancho: L.W, alto: L.H, sesiones: [] };
     const m = L.modelo;
     if (!m || !m.sesiones.length) {
+      if (m && m.sin_dato) { // L76-A: igual que el footprint, una carga que fallo no deja el grafico en blanco
+        reg.sin_dato = m.sin_dato;
+        ctx.fillStyle = COLOR.texto;
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.sin_dato, L.W / 2, L.H / 2);
+      }
       window.FLUJO_TPO = reg;
       return;
     }

@@ -518,6 +518,31 @@ function resumenVela(v, cvd) {
            cvd: cvd ? cvd.valor : null, ops: String(v.operaciones) };
 }
 
+/* L76-A · UN 503 NO ES UNA RESPUESTA: es el servidor (el limite de nginx, o la API) rechazando la peticion. Se vuelve a
+ * pedir REINTENTO_503_MS y nada mas: cualquier otro fallo se devuelve tal cual. `vale` dice si la vista sigue siendo la
+ * que lo pidio (si no, no se insiste) y `alEsperar`, cuanto falta para el siguiente intento. Los latidos (el vivo, el
+ * precio, la cinta) no pasan por aqui: su siguiente vuelta ya es el reintento. */
+const REINTENTO_503_MS = [1000, 2000, 4000];
+const RECHAZADA = 'el servidor rechazó la petición';
+
+async function pedirFirme(ruta, q, vale, alEsperar) {
+  let sobre = await pedir(ruta, q);
+  for (const ms of REINTENTO_503_MS) {
+    if (sobre.ok || sobre.http !== 503 || (vale && !vale())) return sobre;
+    if (alEsperar) alEsperar(ms);
+    await new Promise((sigue) => setTimeout(sigue, ms));
+    if (vale && !vale()) return sobre;
+    sobre = await pedir(ruta, q);
+  }
+  return sobre;
+}
+
+/* Por que no hay dato, para el grafico y la linea de estado. */
+function sinDato(sobre) {
+  if (sobre.http === 503) return 'sin dato: ' + RECHAZADA;
+  return 'sin dato: ' + (sobre.http ? 'HTTP ' + sobre.http : 'la petición no llegó');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FLUJO_MARCOS, FLUJO_HISTORIA, FAMILIAS, CIERRE_S, VER_DEFECTO, leeHash, escribeHash, ventana, ventanaViva,
@@ -528,4 +553,5 @@ if (typeof module !== 'undefined' && module.exports) {
   Object.assign(module.exports, { INDICADORES, INDICADORES_DEFECTO, leeIndicadores, decimales, entero, pasoFino, TOPE_CELDAS });
   Object.assign(module.exports, { CELDAS, FILAS_RESUMEN, PASOS_COLOR, DECIMALES, cifraE04, decimalesDe, pocsDe,
                                   deEntero, referencia, pasoColor, sesionDe, cvdSesion, resumenVela });
+  Object.assign(module.exports, { REINTENTO_503_MS, RECHAZADA, pedirFirme, sinDato });
 }

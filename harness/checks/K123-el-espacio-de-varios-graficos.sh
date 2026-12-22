@@ -11,6 +11,8 @@
 #       desaparece de los otros y no vuelve cuando BTC 1m pone otro
 #   (R) recargar /espacio devuelve las cuatro vistas
 #   (C) por HTTP: /flujo con frame-ancestors 'self' + SAMEORIGIN; /espacio, /mesa, /libro y una /api con 'none' + DENY
+#   (S) ni un 5xx de sus propias rutas (la pagina, los marcos, los estaticos o la API). Aunque por el no se pueda medir
+#       lo demas, es ROJO y no NO MEDIDO (L76-A: nginx rechazaba 8 de 57 peticiones y dos marcos quedaban en blanco)
 # NO MEDIDO: sin Chromium, o «FALTA DESPLEGAR» si el sujeto no sirve /espacio (404) o sus marcos no publican trazos.
 #
 #   por omision                 PRODUCCION por https con el netrc
