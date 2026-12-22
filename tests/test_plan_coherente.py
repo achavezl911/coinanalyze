@@ -25,6 +25,7 @@ def evalua(**kw):
         spread_bps=1.5,
         fee_bps_per_side=5.0,
         size_usd=10_000.0,
+        exchange="binance",  # L33 (Z4-01): el coste es el de UN mercado; sin el no hay veredicto
         entry=ENTRADA,
     )
     base.update(kw)

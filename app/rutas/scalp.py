@@ -95,7 +95,8 @@ async def scalp_execution_cost(
 
     El slippage por venue es una medicion del libro. El veredicto de si la operacion sale
     cara depende ademas del objetivo, del stop y de las comisiones, que el sistema no conoce:
-    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta.
+    si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si no se
+    pide un mercado (`exchange`) o si el pedido no tiene foto fresca.
     """
     selected = validate_symbol(symbol)
     if profile not in EXECUTION_PROFILES:
@@ -115,11 +116,12 @@ async def scalp_execution_cost(
         ctx = await scalp_context(conn, selected)
     summary = compute_scalp_summary(ctx)
     # El slippage que entra en el coste total es el del tamano declarado, no el de un tamano
-    # cualquiera de la lista: sin `size_usd` no se elige ninguno.
+    # cualquiera de la lista: sin `size_usd` no se elige ninguno. El spread sale de la MISMA foto del
+    # MISMO mercado (Z4-01): el del resumen es `combined`, o sea el del mercado mas estrecho.
     slippage = _slippage_para(base, size_usd, exchange)
     base["assessment"] = execution_assessment(
         profile=profile,
-        spread_bps=as_float(summary.get("spread_bps")),
+        spread_bps=_spread_para(base, exchange),
         slippage_bps=slippage,
         fee_bps_per_side=fee_bps_per_side,
         order_type=order_type,
@@ -134,22 +136,38 @@ async def scalp_execution_cost(
     return base
 
 
+def _foto_de(base: dict[str, Any], exchange: str | None) -> dict[str, Any]:
+    """La foto fresca del mercado PEDIDO, o {} si no se pidio, no esta o no es fresca.
+
+    Sin `exchange` no se elige uno por el operador: el mas barato de cada pata puede ser de
+    mercados distintos, y una orden se ejecuta en uno solo.
+    """
+    for venue in base.get("venues", []):
+        if exchange is not None and venue.get("exchange") == exchange and venue.get("status") == "VALID":
+            return venue
+    return {}
+
+
+def _spread_para(base: dict[str, Any], exchange: str | None) -> float | None:
+    """Spread de los mejores precios de esa foto, en bps del medio (la formula del colector).
+
+    None si falta un lado o si el libro esta cruzado: un spread negativo no es un coste.
+    """
+    foto = _foto_de(base, exchange)
+    ask, bid = (as_float(((foto.get(lado) or [{}])[0]).get("best_price")) for lado in ("buy", "sell"))
+    if ask is None or bid is None or ask < bid:
+        return None
+    return (ask - bid) / ((ask + bid) / 2) * 10_000
+
+
 def _slippage_para(
     base: dict[str, Any], size_usd: float | None, exchange: str | None
 ) -> float | None:
-    """Slippage publicado para ESE tamano y venue, o None si no se puede identificar."""
-    if size_usd is None:
-        return None
-    candidatos = [
-        v for v in base.get("venues", []) if v.get("status") == "VALID" and (exchange in (None, v.get("exchange")))
-    ]
-    valores = [
-        fila.get("slippage_bps")
-        for venue in candidatos
-        for fila in (venue.get("buy") or [])
-        if fila.get("size_usd") == size_usd and fila.get("slippage_bps") is not None
-    ]
-    return min(valores) if valores else None
+    """Slippage publicado para ESE tamano en la foto del mercado pedido, o None si no lo hay."""
+    for fila in _foto_de(base, exchange).get("buy") or []:
+        if size_usd is not None and fila.get("size_usd") == size_usd:
+            return fila.get("slippage_bps")
+    return None
 
 
 @router.get("/api/scalp/orderbook")

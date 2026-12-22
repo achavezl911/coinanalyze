@@ -5453,17 +5453,17 @@ def execution_assessment(
     enumera lo que falta. No se inventan comisiones "tipicas" ni un objetivo por defecto.
     """
     spec = EXECUTION_PROFILES.get(profile) or EXECUTION_PROFILES["intradia"]
-    faltan: list[str] = []
-    if entry is None:
-        faltan.append("entrada")
-    if target is None:
-        faltan.append("objetivo")
-    if stop is None:
-        faltan.append("stop")
-    if fee_bps_per_side is None:
-        faltan.append("comision")
-    if size_usd is None:
-        faltan.append("tamaño")
+    plan = (("entrada", entry), ("objetivo", target), ("stop", stop),
+            ("comision", fee_bps_per_side), ("tamaño", size_usd))
+    faltan = [nombre for nombre, valor in plan if valor is None]
+    # El coste es el de UN mercado: sin mercado, o sin el spread de su foto, no hay coste.
+    if exchange is None and (size_usd is not None or spread_bps is None):
+        faltan.append("mercado")
+    if spread_bps is None:
+        faltan.append("spread de una foto fresca del mercado")
+    # Una banda es un veredicto sobre un cociente: con el coste a medias no se pone ninguna.
+    # Lo que falte del PLAN (entrada, objetivo, stop) no quita la banda que si se puede leer.
+    completo = not set(faltan) - {"entrada", "objetivo", "stop"}
 
     # Coste de IDA Y VUELTA. El spread se cruza una vez (entrar a mercado) y el slippage se
     # paga en las dos patas; la comision, en las dos. El funding solo aplica si se declara.
@@ -5489,8 +5489,8 @@ def execution_assessment(
         if total_cost_bps is not None and risk_bps is not None and risk_bps > 0
         else None
     )
-    banda_objetivo = _banda(cost_to_target, COST_TO_TARGET_BANDS)
-    banda_riesgo = _banda(cost_to_risk, COST_TO_RISK_BANDS)
+    banda_objetivo = _banda(cost_to_target if completo else None, COST_TO_TARGET_BANDS)
+    banda_riesgo = _banda(cost_to_risk if completo else None, COST_TO_RISK_BANDS)
 
     if faltan or cost_to_target is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
