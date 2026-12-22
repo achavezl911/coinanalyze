@@ -40,6 +40,9 @@ CAMBIAN = {
 # Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
 # lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"]}
+# Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
+# 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
+RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}
 
 
 def _generador():
@@ -75,6 +78,9 @@ def _donde_viven(arbol: Path) -> tuple[dict, list]:
     funcs = set(A.indexa_funciones(mods))
     donde, faltan = {}, []
     for clave in MAIN["funciones"]:
+        if clave in RETIRADAS:
+            assert clave not in funcs and RETIRADAS[clave] in funcs and MAIN["funciones"][clave] == [[], []], clave
+            continue
         cand = [clave] if clave in funcs else []
         if not cand and clave.startswith("app.api."):
             cand = [f for f in funcs if f.startswith("app.rutas.")
@@ -97,6 +103,8 @@ def test_a_cota_igual_que_en_main(rama):
     assert faltan == []  # ninguna funcion de main desaparece
     distintas = {}
     for clave, (k0, cota) in MAIN["funciones"].items():
+        if clave in RETIRADAS:
+            continue
         i = imp.get(donde[clave], {})
         ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
