@@ -68,9 +68,9 @@ Llamadas directas del handler:
 - `app.carry.quien_paga` — `app/carry.py:89`
 - `app.daily_agg._coverage_complete` — `app/daily_agg.py:118`
 - `app.daily_agg._expected_session_samples` — `app/daily_agg.py:109`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
 
 </details>

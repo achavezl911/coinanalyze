@@ -485,7 +485,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -974,7 +974,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_recuperado`
+- `data_gap` — la escribe `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps._rellena_tramo`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.marca_recuperado`
 
 Y esas tablas las leen:
 
@@ -1025,7 +1025,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## quita_sueltos
 
@@ -1168,7 +1168,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -1219,7 +1219,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## reabre_repuesto
 
@@ -1459,7 +1459,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
+- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`
 
 Y esas tablas las leen:
 
@@ -1556,7 +1556,7 @@ Y esas tablas las leen:
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
+- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps._rellena_tramo`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.marca_recuperado`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
 
 Y esas tablas las leen:
 
@@ -1607,7 +1607,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 6 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## repone
 

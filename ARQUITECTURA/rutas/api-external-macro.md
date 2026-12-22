@@ -104,9 +104,9 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (54)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps.align_down` — `app/data_gaps.py:236`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps.align_down` — `app/data_gaps.py:240`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.external_macro._acaban_antes` — `app/external_macro.py:368`
 - `app.external_macro._btc_return_5d` — `app/external_macro.py:401`
 - `app.external_macro._calendario_hasta` — `app/external_macro.py:357`

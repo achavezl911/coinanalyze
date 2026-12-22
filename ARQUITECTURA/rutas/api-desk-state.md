@@ -164,7 +164,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (73)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:195`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:768`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:863`
 - `app.interpretation.number` — `app/interpretation.py:12`
