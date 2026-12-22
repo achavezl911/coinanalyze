@@ -2,6 +2,7 @@
 (app/bot/sombra.py) usan para decidir y etiquetar UNA candidata, escrito UNA vez. Biblioteca estandar y sin imports de
 app/: anatomia_extrae corre en el nodo y anatomia_comun lo reexporta tal cual.
 
+  minuto          el minuto de un instante: su SUELO; MINUTO_SQL es la misma regla en SQL
   cinta_fila      una fila de orderflow_cinta -> el minuto de la base (flujos por venue y tamano, precio de VENUE_REF)
   es_decision     la rejilla: decision al cierre del minuto t con (t+1) multiplo de REJILLA
   suma_ventana    la suma de los ultimos w minutos (incluido t), None con menos de cob*w validos (= rsum del estudio)
@@ -15,7 +16,7 @@ estas funciones tests/test_anatomia.py, y a la sombra, K119.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 # ---------------------------------------------------------------- universo
 VENUES_PERP = ("binance_usdm", "bybit_linear", "okx_swap", "bitget_usdt", "deribit_perp")
@@ -27,6 +28,18 @@ PERP, SPOT = frozenset(VENUES_PERP), frozenset(VENUES_SPOT)
 
 def _ts(s: str) -> int:
     return int(datetime.fromisoformat(s).replace(tzinfo=UTC).timestamp())
+
+
+# EL MINUTO DE UN INSTANTE es su suelo, en SQL y en Python (Z1-15). `extract(epoch FROM ts)::bigint / 60` REDONDEA el
+# segundo antes de dividir: lo ocurrido en el ultimo medio segundo de un minuto caia en el siguiente. Las consultas de
+# app/bot/sombra.py y app/bot/seguimiento.py la llevan escrita literal; una prueba exige que sea esta.
+MINUTO_SQL = "floor(extract(epoch FROM ts) / 60)::bigint"  # de la columna `ts`: minutos desde 1970, como minuto()
+_EPOCA, _UN_MINUTO = datetime(1970, 1, 1, tzinfo=UTC), timedelta(minutes=1)
+
+
+def minuto(ts) -> int:
+    """Minutos desde 1970 del minuto que contiene `ts`: un datetime con zona o el texto UTC de psql."""
+    return (ts - _EPOCA) // _UN_MINUTO if isinstance(ts, datetime) else _ts(ts[:19]) // 60
 
 
 CAPA_B_DESDE = _ts("2026-10-18")
