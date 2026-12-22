@@ -165,7 +165,7 @@ publicadas- sino PUBLICAR EVIDENCIA 7 y darle su propia pareja. Tres constraints
 ahora la pareja nueva DEJANDO INTACTO su brazo del 2, con puerta concedida el 2026-08-30 y
 ensayadas antes contra el espejo:
   signal_observation_pr25_regime_provenance_check       (7 -> regimen 3)
-  daily_verdict_snapshot_pr24_regime_provenance_check   (daily-verdict-v4 -> regimen 3)
+  daily_verdict_snapshot_pr24_regime_provenance_check   (daily-verdict-v4 y v5 -> regimen 3)
   signal_observation_pr25_reference_time_check          (el 7 entra en la lista)
 La tercera no admite una pareja: impide que el contrato del precio de referencia CADUQUE
 para todo lo nuevo, que es lo que pasa cuando una version sale de la lista de un

@@ -278,10 +278,13 @@ async def _veredictos(c, reloj: datetime) -> None:
     sesiones = _sesiones(reloj)
     filas = []
     for k, d in enumerate(sesiones):
+        # Las ultimas cinco sesiones con la regla en vigor y el resto con la anterior, cada una con su regimen: la
+        # respuesta por defecto de /api/verdicts sirve las dos y asi se compara con filas de ambas.
+        version, regimen = ("daily-verdict-v5", 3) if k >= len(sesiones) - 5 else ("daily-verdict-v4", 2)
         fin = fin_de_sesion(d)
         visto = fin + timedelta(minutes=5)
         cierre = round(PRECIO[SIMBOLO] * (1 + _onda(k + 1)), 4)
-        filas.append((d, SIMBOLO, 1, "daily-verdict-v4", visto, fin, fin - timedelta(minutes=1), 2, 2,
+        filas.append((d, SIMBOLO, 1, version, visto, fin, fin - timedelta(minutes=1), regimen, 2,
                       ("LONG", "SHORT", "NEUTRAL")[k % 3], round(_onda(k, 100), 3), ("baja", "media", "alta")[k % 3],
                       round(50 + _onda(k, 400), 3), json.dumps([{"marca": MARCA, "k": k}]), round(_onda(k + 2, 900), 3),
                       f"regimen-{k % 3}", f"S{k % 5}", f"{MARCA} {k % 5}", ("activo", "vigilancia", "inactivo")[k % 3],

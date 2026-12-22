@@ -2621,7 +2621,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
   DROP CONSTRAINT IF EXISTS daily_verdict_snapshot_pr23_regime_provenance_check$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
   ADD CONSTRAINT daily_verdict_snapshot_pr24_regime_provenance_check CHECK (
-    logic_version NOT IN ('daily-verdict-v2','daily-verdict-v3','daily-verdict-v4')
+    logic_version NOT IN ('daily-verdict-v2','daily-verdict-v3','daily-verdict-v4','daily-verdict-v5')
     OR regime_logic_version IS NOT DISTINCT FROM 2
     -- K64: daily-verdict-v4 admite ADEMAS el regimen 3. El brazo del 2 queda INTACTO y
     -- no es simetrico con signal_observation a proposito: alli la evidencia 7 es nueva y
@@ -2630,8 +2630,10 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_verdict_snapshot
     -- de K62 porque el discriminador sigue estando en la fila: regime_logic_version dice
     -- cual de las dos la produjo. Lo que K62 castiga es una etiqueta que abarca dos reglas
     -- SIN nada que las separe.
+    -- L26-V: daily-verdict-v5 entra en la lista Y en la pareja. Con la lista sola, v5 con regimen 3 -el que se
+    -- escribe hoy- se rechaza y el ciclo diario se para.
     OR (
-      logic_version = 'daily-verdict-v4' AND regime_logic_version IS NOT DISTINCT FROM 3
+      logic_version IN ('daily-verdict-v4','daily-verdict-v5') AND regime_logic_version IS NOT DISTINCT FROM 3
     )
     OR (
       regime_logic_version IS NULL AND regime_score IS NULL AND regime_label IS NULL
@@ -2647,7 +2649,7 @@ SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT signal_observation_pr24_reference_
   'Signal evidence v5 reference prices require an exact source timestamp no later than observed_at'$ddl$, 'signal_observation_pr25_reference_time_check');
 SELECT esquema_ddl($ddl$COMMENT ON CONSTRAINT daily_verdict_snapshot_pr24_regime_provenance_check
   ON daily_verdict_snapshot IS
-  'Daily verdict v2/v3/v4 requires regime logic v2 or a completely NULL regime block'$ddl$);
+  'Daily verdict v2/v3 requires regime logic v2, v4/v5 requires v2 or v3, or a completely NULL regime block'$ddl$);
 
 COMMIT;
 
