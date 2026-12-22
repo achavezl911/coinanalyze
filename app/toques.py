@@ -4,11 +4,13 @@ De las ventanas pasadas de una moneda, un lado y un plazo, con el objetivo y el 
 movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en cuantas el stop y en cuantas ninguno. Es
 una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que se compruebe con datos nuevos.
 
-  carga     la tabla congelada config/volatilidad/toques-2.json (la hace scripts/toques_tabla.py, byte a byte)
+  carga     la tabla congelada config/volatilidad/toques-2.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
+            la que tiene la huella SHA256 de aqui, que es con la que se probo este codigo
   mide      moneda, lado, entrada, objetivo, stop, plazo y sigma -> las celdas usadas y sus frecuencias, en los dos
             periodos por separado. Lo que no se puede medir es «sin dato» con su motivo: nunca se extrapola
 
-Puro y solo con la biblioteca estandar: no lee el reloj, la red ni la base. La sigma la calcula otro y entra como dato.
+Solo con la biblioteca estandar: no lee la hora, la red ni la base (carga() mira un contador para no reintentar una lectura
+fallida mas de una vez por minuto). La sigma la calcula otro y entra como dato.
 
 LA DISTANCIA es |ln(precio / entrada)| / sigma del plazo. La tabla tiene unos pasos fijos; una distancia que cae entre dos
 se reparte entre los dos vecinos segun su logaritmo (hasta cuatro celdas: dos del objetivo por dos del stop). Todas las
@@ -28,14 +30,19 @@ app/anatomia.py empate(), que se da al lado.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
+import threading
+import time
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from functools import lru_cache
 from pathlib import Path
 
 VERSION = "toques-2"
 RUTA = Path(__file__).resolve().parents[1] / "config" / "volatilidad" / f"{VERSION}.json"
+SHA256 = "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
+REINTENTO_S = 60                       # una lectura fallida se repite, como mucho, una vez por minuto
 ESTADO = "SIN CALIBRAR"
 LADOS = {"largo": 1, "corto": -1}
 SALIDAS = ("objetivo", "stop", "ninguno")
@@ -106,13 +113,38 @@ def cobertura(tabla: dict, meses: int, h: int) -> dict:
     return {"con_meses": int(k), **medidas[k][str(h)]}
 
 
-@lru_cache(maxsize=2)
-def carga(ruta: Path = RUTA) -> dict:
-    """La tabla del release. Si no esta o no es la esperada, {"disponible": False, "motivo": ...}: no hay otra de repuesto."""
+_LEIDAS: dict[tuple, tuple[float | None, dict]] = {}     # (ruta, huella) -> cuando fallo (None si es buena), la tabla
+_CANDADO = threading.Lock()
+
+
+def carga(ruta: Path = RUTA, huella: str = SHA256, reloj: Callable[[], float] = time.monotonic) -> dict:
+    """La tabla del release, leida una vez. Si no esta o no es la que se probo, {"disponible": False, "motivo": ...}: no hay
+    otra de repuesto. Un fallo no se guarda para siempre: pasado un minuto, la siguiente llamada vuelve a leer."""
+    clave = (Path(ruta), huella)
+    with _CANDADO:
+        cuando, tabla = _LEIDAS.get(clave, (None, None))
+        if tabla is None or (cuando is not None and reloj() - cuando >= REINTENTO_S):
+            tabla = _lee(*clave)
+            _LEIDAS[clave] = (None if tabla["disponible"] else reloj(), tabla)
+    return tabla
+
+
+def _lee(ruta: Path, huella: str) -> dict:
+    def nada(motivo: str) -> dict:
+        return {"disponible": False, "motivo": f"la tabla {ruta.name} no se puede usar: {motivo}"}
     try:
-        return {**prepara(json.loads(Path(ruta).read_text(encoding="utf-8"))), "disponible": True, "motivo": None}
-    except (OSError, ValueError) as e:
-        return {"disponible": False, "motivo": f"la tabla {Path(ruta).name} no se puede usar: {e}"}
+        crudo = ruta.read_bytes()
+    except OSError as e:
+        return nada(e.strerror or type(e).__name__)
+    es = hashlib.sha256(crudo).hexdigest()
+    try:
+        tabla = prepara(json.loads(crudo))
+    except (ValueError, RecursionError) as e:                              # el JSON roto y el que no es UTF-8 son ValueError
+        return nada(str(e))
+    if es != huella:
+        otra = f"dice ser {tabla['version']} y se espera {VERSION}" if tabla["version"] != VERSION else "ha cambiado"
+        return nada(f"no es la que se probó, {otra} (sha256 {es[:12]}, se espera {huella[:12]})")
+    return {**tabla, "disponible": True, "motivo": None}
 
 
 # ---------------------------------------------------------------- una distancia

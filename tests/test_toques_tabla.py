@@ -3,6 +3,7 @@
 La tabla entera se rehace byte a byte con `scripts/toques_tabla.py --comprueba`, que pide la cinta publica del UCS. Aqui se
 comprueba lo que decide sin ella: que sus cuentas de contraste son las del estudio y cada regla con series plantadas."""
 import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -78,7 +79,7 @@ def test_el_fichero_es_el_que_escribe_el_programa_y_cabe(tabla):
     crudo = T.RUTA.read_text(encoding="utf-8")
     assert G.escribe(tabla) == crudo                                    # mismo formato, sin retoques a mano
     assert len(crudo.encode()) < 2_000_000
-    assert tabla["version"] == T.VERSION
+    assert hashlib.sha256(crudo.encode()).hexdigest() == T.SHA256 and tabla["version"] == T.VERSION
     assert tabla["rejilla_sigma"] == {"objetivo": list(G.PASOS), "stop": list(G.PASOS_STOP)}
     assert (G.PASOS[0], G.PASOS[-1], G.PASOS_STOP[-1]) == (0.1, 8.0, 4.0) and G.PASOS[:22] == G.PASOS_STOP
     assert all(1.16 < b / a < 1.26 for a, b in zip(G.PASOS, G.PASOS[1:], strict=False))

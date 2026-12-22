@@ -223,12 +223,71 @@ def test_una_tabla_estropeada_no_se_usa(rompe):
         T.prepara(_cambia(rompe))
 
 
-def test_sin_tabla_es_sin_dato(tmp_path):
-    rota = tmp_path / "rota.json"
-    rota.write_text("{", encoding="utf-8")
-    for ruta in (tmp_path / "no-esta.json", rota):
-        r = _pide(tabla=T.carga(ruta))
-        assert not r["disponible"] and "sin dato: la tabla" in r["motivo"]
+def _otra(f):
+    """Los bytes de la tabla del release con un cambio en su JSON."""
+    def cambia(crudo):
+        t = json.loads(crudo)
+        f(t)
+        return json.dumps(t, ensure_ascii=False, separators=(",", ":")).encode()
+    return cambia
+
+
+def _sin_objetivos(t):
+    for b in t["bloques"]:
+        for fila in b["celdas"]:
+            for c in fila:
+                c[0] = 0
+
+
+DANOS = {
+    "no esta": (None, "No such file"), "vacio": (lambda _: b"", "Expecting value"), "cortado": (lambda x: x[:len(x) // 2], "delimiter"),
+    "binario": (lambda _: bytes(range(128, 256)) * 9, "codec"), "una lista": (lambda _: b"[1, 2]", "no es una tabla"), "nulo": (lambda _: b"null", "no es una tabla"),
+    "otra version": (_otra(lambda t: t.update(version="toques-9")), "dice ser toques-9 y se espera toques-2"),
+    "otra sigma": (_otra(lambda t: t["sigma"].update(version="har-1")), "ha cambiado"),
+    "objetivos a cero": (_otra(_sin_objetivos), "ha cambiado"),
+    "una cuenta a -500": (_otra(lambda t: t["bloques"][7]["celdas"][3][4].__setitem__(1, -500)), "imposibles"),
+    "sin error_regla": (_otra(lambda t: t.pop("error_regla")), "error_regla"), "sin fuente": (_otra(lambda t: t.pop("fuente")), "fuente"),
+    # y lo que solo ve la huella: un caso de mas, y los mismos datos con otro espacio
+    "un caso de mas": (_otra(lambda t: t["bloques"][7]["celdas"][3][4].__setitem__(0, t["bloques"][7]["celdas"][3][4][0] + 1)), "ha cambiado"),
+    "un espacio": (lambda x: x + b" ", "ha cambiado"),
+}
+
+
+@pytest.mark.parametrize("dano", DANOS)
+def test_un_fichero_danado_o_de_otra_version_es_sin_dato_y_nunca_se_sirve(tmp_path, dano):
+    f, motivo = DANOS[dano]
+    ruta = tmp_path / "t.json"
+    if f:
+        ruta.write_bytes(f(T.RUTA.read_bytes()))
+    r = T.mide("BTC", "largo", 100000, 102300, 98900, 24, SIGMA | {"valor": 0.023}, AHORA, 11, tabla=T.carga(ruta))
+    assert not r["disponible"] and r["motivo"].startswith("sin dato: la tabla t.json no se puede usar: ") and motivo in r["motivo"], r["motivo"]
+    assert "periodos" not in r and r["estado"] == "SIN CALIBRAR"
+
+
+def test_un_fallo_no_se_guarda_y_se_reintenta_como_mucho_una_vez_por_minuto(tmp_path, monkeypatch):
+    ruta, ahora, veces = tmp_path / "t.json", [1000.0], []
+    lee = T._lee
+    monkeypatch.setattr(T, "_lee", lambda *a: veces.append(a) or lee(*a))
+    def carga():
+        return T.carga(ruta, reloj=lambda: ahora[0])["disponible"]
+    assert not carga() and not carga() and len(veces) == 1
+    ruta.write_bytes(T.RUTA.read_bytes())                                 # ya esta bien, pero aun no toca mirar
+    ahora[0] += T.REINTENTO_S - 1e-6
+    assert not carga() and len(veces) == 1
+    ahora[0] += 1e-6
+    assert carga() and len(veces) == 2
+    ruta.unlink()                                                         # la buena se queda: es la de la huella
+    ahora[0] += 9999
+    assert carga() and len(veces) == 2
+
+
+def test_un_fallo_que_sigue_vuelve_a_esperar_su_minuto(tmp_path, monkeypatch):
+    ahora, veces = [0.0], []
+    monkeypatch.setattr(T, "_lee", lambda *a: veces.append(1) or {"disponible": False, "motivo": "x"})
+    for t in (0, 59, 60, 61, 119, 120, 500, 501):
+        ahora[0] = float(t)
+        T.carga(tmp_path / "t.json", reloj=lambda: ahora[0])
+    assert len(veces) == 4                                                # a los 0, 60, 120 y 500 s
 
 
 def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
