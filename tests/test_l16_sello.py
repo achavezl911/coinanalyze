@@ -97,6 +97,21 @@ def test_lo_que_llega_durante_la_corrida_no_se_llena_antes_de_llegar(tmp_path, m
     assert rs.primera_vela(p["sello"]) == (B + 300 if llegada < B + 300 else B + 600) > llegada
 
 
+def test_el_reloj_se_lee_despues_del_buzon(tmp_path, monkeypatch, reloj):
+    """Llega cuando ya se esta leyendo el buzon, antes de listarlo: la hora de admision no puede ser anterior a su llegada."""
+    _refresca(monkeypatch, reloj, B + 298, _v5(B))
+    real = fu.buzon
+
+    def lento(carpeta):
+        _deja(tmp_path, "p.json", _cruda(), llegada=B + 301)
+        reloj[0] = float(B + 301)
+        return real(carpeta)
+    monkeypatch.setattr(fu, "buzon", lento)
+    assert _corre(tmp_path)["buzon"] == {"selladas": 1, "rechazadas": 0, "ficheros": 1}
+    p, = _filas(tmp_path, "propuesta")
+    assert p["sello"] == p["t"] == B + 301 and rs.primera_vela(p["sello"]) == B + 600
+
+
 def test_lo_viejo_se_resuelve_con_la_hora_de_arranque_y_lo_nuevo_con_la_de_admision(tmp_path, monkeypatch, reloj):
     L = lb.Libro(str(tmp_path / "entradas.jsonl"))
     vieja = fu.propuesta("fable", "fable:v", "SOL", 1, "mercado", 100.0, 97.0, 106.0, B, 600, B - 3000, "x")

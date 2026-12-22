@@ -55,17 +55,19 @@ def contra_rejilla(ops: list[dict], rej: list[dict]) -> dict | None:
     d0, d1 = min(map(_dia, ops)), max(map(_dia, ops))
     rej = [o for o in rej if d0 <= _dia(o) <= d1]
     if not rej:
-        return {"dias": d1 - d0 + 1, "dias_con_datos": 0, "n_rejilla": 0, "dif": None, "ic": None}
+        return {"dias": d1 - d0 + 1, "dias_con_datos": 0, "dias_rejilla": 0, "n_rejilla": 0, "dif": None, "ic": None}
     por_f, por_r = defaultdict(list), defaultdict(list)
     for o in ops:
         por_f[_dia(o)].append(o["r_neto"])
     for o in rej:
         por_r[_dia(o)].append(o["r_neto"])
-    dias, propios = sorted(set(por_f) | set(por_r)), len(por_f)  # aqui: leer por_f[d] abajo le crea el dia
+    dias, propios, suyos = sorted(set(por_f) | set(por_r)), len(por_f), len(por_r)  # aqui: leer por_f[d] abajo le crea el dia
     media = lambda xs: sum(xs) / len(xs)  # noqa: E731
     dif = media([r for d in dias for r in por_f[d]]) - media([r for d in dias for r in por_r[d]])
-    if propios < N_DIAS:  # los de la fuente, no los de la union con la rejilla
-        return {"dias": d1 - d0 + 1, "dias_con_datos": len(dias), "n_rejilla": len(rej), "dif": round(dif, 4), "ic": None}
+    # los de cada lado, no los de la union: con pocos dias de rejilla su media se repite en cada remuestreo y el intervalo
+    # sale demasiado estrecho (con 1 dia, el 95 % nominal acierta 20 de 100)
+    if min(propios, suyos) < N_DIAS:
+        return {"dias": d1 - d0 + 1, "dias_con_datos": len(dias), "dias_rejilla": suyos, "n_rejilla": len(rej), "dif": round(dif, 4), "ic": None}
     az, difs = random.Random(SEMILLA), []
     for _ in range(B):
         m = [az.choice(dias) for _ in dias]
@@ -75,7 +77,7 @@ def contra_rejilla(ops: list[dict], rej: list[dict]) -> dict | None:
             difs.append(media(f) - media(g))
     difs.sort()
     ic = (round(difs[int(0.025 * len(difs))], 4), round(difs[int(0.975 * len(difs)) - 1], 4)) if difs else None
-    return {"dias": d1 - d0 + 1, "dias_con_datos": len(dias), "n_rejilla": len(rej), "dif": round(dif, 4), "ic": ic}
+    return {"dias": d1 - d0 + 1, "dias_con_datos": len(dias), "dias_rejilla": suyos, "n_rejilla": len(rej), "dif": round(dif, 4), "ic": ic}
 
 
 def calcula(filas: list[dict]) -> dict:
@@ -155,7 +157,7 @@ def texto(filas: list[dict], cabeza: dict, ahora: int, huecos: list[str] | None 
         c = x.get("contra_rejilla")
         if c and c["dif"] is not None:
             ic = f" [{c['ic'][0]:+.2f}, {c['ic'][1]:+.2f}] (" if c["ic"] else " · SIN N ("
-            dias = c["dias_con_datos"] if c["ic"] else x["dias"]  # SIN N: los que le faltan son los suyos
+            dias = c["dias_con_datos"] if c["ic"] else min(x["dias"], c["dias_rejilla"])  # SIN N: los del lado que no llega
             lin += f" · contra la rejilla {c['dif']:+.2f} R{ic}{dias} d, {c['n_rejilla']} de rejilla)"
         elif c:
             lin += f" · contra la rejilla: sin rejilla llenada en sus {c['dias']} d"
