@@ -246,9 +246,9 @@ def test_la_tarea_del_nodo_deja_un_json_que_cumple(tmp_path):
     assert vigia.lee_nodo(pathlib.Path(env["_ct"] + "/var/lib/coinalyze-bot/nodo.json")) == doc
     ahora = datetime.fromisoformat(doc["ts"])
     assert not set(vigia.CLAVES_NODO) & set(_p(doc, ahora))
-    # el sha ya cuadro: no se recalcula (aunque su .sha256 cambie despues)
+    # Z5-28: si su .sha256 cambia, lo comprobado ya no vale y se recalcula (antes se recordaba solo el nombre)
     pathlib.Path(env["_copias"] + "/coinalyze-full-b.tar.gz.enc.sha256").write_text("0" * 64 + "  x\n")
-    assert _corre(env)["archivo"]["sha_ok"] is True
+    assert _corre(env)["archivo"]["sha_ok"] is False
 
 
 def test_la_tarea_del_nodo_sin_pool_ni_sha_bueno(tmp_path):
