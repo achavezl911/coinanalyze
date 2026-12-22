@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 import asyncpg
 import pytest
+from reloj_fijo import RelojFijo
 
 from app.external_macro import (
     build_external_macro_context,
@@ -178,7 +179,7 @@ def test_el_corte_es_el_dia_utc_aunque_now_venga_en_otra_zona():
     assert (stable["observed_on"], stable["value"], stable["age_days"]) == ("2026-12-12", 100.0, 0)
 
 
-async def test_regresion_z2_20_una_observacion_de_manana_no_cambia_el_regimen():
+async def test_regresion_z2_20_una_observacion_de_manana_no_cambia_el_regimen(monkeypatch):
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
@@ -186,6 +187,7 @@ async def test_regresion_z2_20_una_observacion_de_manana_no_cambia_el_regimen():
     tx = conn.transaction()
     await tx.start()
     try:
+        RelojFijo(monkeypatch, await conn.fetchval("SELECT now()"))  # el current_date de esta transaccion
         await conn.execute("DELETE FROM external_macro_observation")
         await conn.execute("""
             INSERT INTO external_macro_observation(series, observed_on, value, source)

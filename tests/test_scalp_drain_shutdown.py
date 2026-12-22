@@ -18,6 +18,8 @@ import pytest
 import app.scalp_collector as sc
 from app.scalp_collector import LATE_TRADE_GRACE_SECONDS, TradeBucket, TradeStore
 
+pytestmark = pytest.mark.usefixtures("reloj")  # el minuto, el dia o la sesion no cambian entre la cifra y la respuesta
+
 
 def _marca(minutos_atras: int) -> int:
     """La marca de N minutos antes del minuto en curso, sobre la rejilla de 60 s.

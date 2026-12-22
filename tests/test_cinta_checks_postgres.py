@@ -33,6 +33,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 from borra_base import borra_base
+from reloj_fijo import RelojFijo
 
 from app import orderflow as of
 from app import orderflow_lectura as lec
@@ -319,7 +320,7 @@ async def test_c3_k108_linea_de_5_columnas_es_no_medido(base, tmp_path, monkeypa
 
 # --- K104 -----------------------------------------------------------------------------------------------------------
 
-def _k104(tmp: Path, dsn: str, env_viejo: bool) -> subprocess.CompletedProcess:
+def _k104(tmp: Path, dsn: str, env_viejo: bool, reloj: RelojFijo) -> subprocess.CompletedProcess:
     """K104 con sujeto local y las retenciones de ESTE arbol: las del config.py (como su lectura de 140 cuando el
     coinalyze.env no las pone), y con env_viejo ademas la variable quitada a 48."""
     (tmp / "h").mkdir(exist_ok=True)
@@ -336,25 +337,25 @@ def _k104(tmp: Path, dsn: str, env_viejo: bool) -> subprocess.CompletedProcess:
         ret.append("ORDERFLOW_TAPE_RETENTION_HOURS=48")
     (tmp / "ret.env").write_text("\n".join(ret) + "\n")
     return subprocess.run(["bash", str(chk)], capture_output=True, text=True, timeout=600,
-                          env={**os.environ, "K104_SUJETO": "local", "K104_BASE": dsn, "K104_TABLAS": str(decl),
+                          env={**os.environ, "PATH": reloj.date_de(tmp / "falsos"), "K104_SUJETO": "local", "K104_BASE": dsn, "K104_TABLAS": str(decl),
                                "K104_RETENCIONES": str(tmp / "ret.env"), "K104_CENSO": str(tmp / "censo.tsv")})
 
 
 @pytest.mark.parametrize("env_viejo", [False, True], ids=["arbol", "con_env_48"])
-async def test_a_k104_mide_ayer_y_no_juzga_el_drop_de_antes(base, tmp_path, monkeypatch, env_viejo) -> None:
+async def test_a_k104_mide_ayer_y_no_juzga_el_drop_de_antes(base, tmp_path, reloj, env_viejo) -> None:
     c, dsn = base
-    hoy = datetime.now(UTC).date()  # K104 no tiene reloj plantable: su HOY es date -u
+    hoy = reloj.instante.date()  # el HOY de K104 es date -u: el de `reloj`
     for d in (hoy, hoy - timedelta(days=1), hoy - timedelta(days=2)):
         await _hija(c, d)
-    r = _k104(tmp_path, dsn, env_viejo)
+    r = _k104(tmp_path, dsn, env_viejo, reloj)
     assert r.returncode == 2 and "solo ha podido SEMBRAR" in r.stdout, r.stdout[:400]
     ayer = f"orderflow_cinta\t{hoy - timedelta(days=1)}\t6"
     assert ayer in (tmp_path / "censo.tsv").read_text(), "K104 no juzga el ayer de la cinta"
     await c.execute(f"DROP TABLE orderflow_cinta_p{hoy - timedelta(days=2):%Y%m%d}")  # el DROP de la regla
-    r = _k104(tmp_path, dsn, env_viejo)
+    r = _k104(tmp_path, dsn, env_viejo, reloj)
     assert r.returncode == 0 and r.stdout.startswith("ningun dia cerrado encogio"), r.stdout[:400]
     await c.execute(f"DELETE FROM orderflow_cinta_p{hoy - timedelta(days=1):%Y%m%d} WHERE id LIKE '%-0'")
-    r = _k104(tmp_path, dsn, env_viejo)
+    r = _k104(tmp_path, dsn, env_viejo, reloj)
     assert r.returncode == 1 and re.search(rf"orderflow_cinta +{hoy - timedelta(days=1)} +antes 6 +ahora 5", r.stdout), \
         r.stdout[:400]
 
