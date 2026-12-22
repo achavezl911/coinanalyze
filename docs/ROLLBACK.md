@@ -105,6 +105,13 @@ Si algo que hace falta saber no se puede leer (qué unidades cambiaron, si la co
 llegó a confirmarse), no se borra ni se mueve nada por suposición: el desenlace es `critico` con el motivo, y la siguiente
 orden lo reintenta. También es `critico`, y no `revertido`, una vuelta en la que alguna unidad no arrancó aunque el smoke pase.
 
+**Ninguna unidad que corría se queda parada sin que conste.** Un despliegue que falla vuelve a arrancar lo que corría al empezar,
+también si la guarda no puede leer la transición o `deployment.json` (entonces el desenlace es `critico` y lo dice). Si alguna no
+arranca, el `motivo` empieza por `quedan PARADAS; arrancarlas: systemctl start coinalyze-{...}`: esa orden, tal cual y como root,
+las arranca. Con `systemd no contesta y pueden estar PARADAS`, primero hay que ver qué le pasa a systemd. La transición queda
+abierta y la siguiente orden también lo reintenta; si vuelve a fallar no por eso se niega. Un desenlace `ok` con ese texto nombra
+una unidad que corría **sin estar habilitada**: el camino completo (con cambio de esquema) la para y no la arranca con el candidato.
+
 Si `current` no se deja devolver, enlace y unidades se quedan en el candidato, `deployment.json` lo nombra (es lo
 que corre) y el desenlace es `critico`. La siguiente orden lo reintenta; si sigue sin poder, sale con rc 11 sin
 tocar nada nuevo.

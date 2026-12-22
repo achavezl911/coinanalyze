@@ -134,6 +134,56 @@ unidad_esta(){
   return 2
 }
 
+# corre <unidad>: 0 si (tambien entre dos reintentos), 1 no, 2 no se sabe.
+corre(){
+  local q=0
+  unidad_esta is-active "$1" || q=$?
+  if [ "$q" = 1 ] && [[ "$SYSTEMD_DICE" == activating* ]]; then q=0; fi
+  return "$q"
+}
+
+# CORRIAN: las que corren antes de que esta orden pare o reinicie nada. La que systemd no supo decir entra tambien, y rc 1.
+CORRIAN=()
+mide_vivas(){
+  local u q rc=0 units=() opt=()
+  CORRIAN=()
+  lee_lista units deploy_units || return 1
+  lee_lista opt installed_units "${OPTIONAL_START[@]}" || return 1
+  for u in "${units[@]}" "${opt[@]}"; do
+    q=0; corre "$u" || q=$?
+    [ "$q" != 2 ] || { log "systemd no dice si $u corre"; rc=1; }
+    [ "$q" = 1 ] || CORRIAN+=("$u")
+  done
+  return "$rc"
+}
+
+# quedan_paradas [humo]: PARADAS dice cuales de las que corrian (en el camino parcial, de las que se reinician) no corren al
+# acabar, y la orden que las arranca; vacio si ninguna. Va lo primero del motivo: el aviso lo corta a 200 caracteres. Con «humo»
+# el smoke ya paso, y miro SERVICES.
+PARADAS=""
+quedan_paradas(){
+  local u q no=() nose=() lista=("${CORRIAN[@]}")
+  [ "$DEPLOY_PARTIAL" != 1 ] || lista=("${DEPLOY_RESTARTED[@]}")
+  PARADAS=""
+  for u in "${lista[@]}"; do
+    if [ "${1:-}" = humo ]; then case " ${SERVICES[*]} " in *" $u "*) continue ;; esac; fi
+    q=0; corre "$u" || q=$?
+    case "$q" in 1) no+=("$u") ;; 2) nose+=("$u") ;; esac
+  done
+  if [ "${#no[@]}" -gt 0 ]; then a_mano "${no[@]}"; PARADAS="quedan PARADAS; arrancarlas: $A_MANO"; fi
+  if [ "${#nose[@]}" -gt 0 ]; then
+    a_mano "${nose[@]}"; PARADAS+="${PARADAS:+; }systemd no contesta y pueden estar PARADAS: $A_MANO"
+  fi
+  [ -z "$PARADAS" ] || log "WARNING: $PARADAS"
+}
+A_MANO=""
+a_mano(){
+  local IFS=, a
+  a="${*#coinalyze-}"
+  [ "$#" = 1 ] || a="{$a}"
+  A_MANO="systemctl start coinalyze-$a"
+}
+
 load_env(){
   set -a
   # shellcheck disable=SC1090
@@ -165,6 +215,7 @@ write_state(){
     log "deployment.json no se toca: iba a decir $1 y current esta en ${real:-ningun release}"
     return 1
   fi
+  DEPLOY_CONFIRMING=1
   put_state "$@" || { log "deployment.json no se pudo escribir"; return 1; }
   DEPLOY_GUARD_ARMED=0
   close_transition || log "WARNING: transicion a $1 confirmada pero sin cerrar; la cierra la siguiente orden"
@@ -349,14 +400,17 @@ restart_services(){
 }
 
 # Las unidades del despliegue: SERVICES y las independientes que esten instaladas; con «start», solo las habilitadas, y rc 1
-# si de alguna no se pudo saber: esa no sale (puede estar deshabilitada a proposito).
+# si de alguna no se pudo saber: esa no sale (puede estar deshabilitada a proposito). Al volver atras (DEPLOY_VUELVE) sale
+# tambien, sin preguntar, la que corria cuando esta orden la paro, este o no habilitada.
+DEPLOY_VUELVE=()
 deploy_units(){
   printf '%s\n' "${SERVICES[@]}"
   local u est rc=0
   for u in "${PARTOF_API[@]}"; do
     [ -f "$UNIT_DIR/$u.service" ] || continue
     if [ "${1:-}" = start ]; then
-      est=0; unidad_esta is-enabled --quiet "$u" || est=$?
+      est=0
+      case " ${DEPLOY_VUELVE[*]} " in *" $u "*) ;; *) unidad_esta is-enabled --quiet "$u" || est=$? ;; esac
       [ "$est" != 2 ] || { log "no se sabe si $u esta habilitada: no se arranca"; rc=1; }
       [ "$est" = 0 ] || continue
       ! queda_parada "$u" || continue
@@ -689,7 +743,7 @@ units_undo(){
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
   # Con todos los ficheros en su sitio y antes de vaciar la lista: un corte aqui lo repite.
   if [ "${#arranca[@]}" -gt 0 ]; then
-    { systemctl daemon-reload && systemctl start "${arranca[@]}"; } || units_avisa "no se pudieron arrancar, y corrian: ${arranca[*]}"
+    { systemctl daemon-reload && systemctl start "${arranca[@]}"; } || units_avisa "no se pudieron arrancar, y corrian; a mano: systemctl start ${arranca[*]}"
   fi
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
   : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
@@ -963,11 +1017,13 @@ switch_to(){
 }
 
 # TRANSICION (L24). open_transition <candidato> <anterior> <origen> <parcial|completo|vuelta> deja escrito, antes de mutar
-# nada, a donde hay que volver; una linea «conmuta <unidades>» precede al cambio de current. close_transition lo retira.
+# nada, a donde hay que volver y que corria; una linea «conmuta <unidades>» precede al cambio de current. close_transition lo
+# retira.
 open_transition(){
   local antes=-
   if [ -f "$STATE" ]; then antes="$(base64 -w0 < "$STATE")" || return 1; fi
-  printf 'candidato %s\nanterior %s\norigen %s\ncamino %s\nestado %s\n' "$1" "$2" "$3" "$4" "$antes" > "$TRANS.nuevo" \
+  printf 'candidato %s\nanterior %s\norigen %s\ncamino %s\ncorrian %s\nestado %s\n' "$1" "$2" "$3" "$4" "${CORRIAN[*]}" "$antes" \
+    > "$TRANS.nuevo" \
     && mv -f "$TRANS.nuevo" "$TRANS" && return 0
   rm -f "$TRANS.nuevo"
   return 1
@@ -1005,7 +1061,8 @@ close_transition(){ units_confirm && rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo
 
 # Vuelve al release anterior: enlace, unidades y procesos, en ese orden. rc 0 solo si enlace Y unidades volvieron; si no,
 # UNDO_FAIL dice que falta, la transicion queda abierta y la siguiente orden lo reintenta. UNDO_AVISO: volvieron, pero alguna
-# unidad puede no estar corriendo lo que toca; el smoke solo mira SERVICES, asi que eso no es una recuperacion «OK».
+# unidad puede no estar corriendo lo que toca; el smoke solo mira SERVICES, asi que eso no es una recuperacion «OK». Si lo que
+# fallo es arrancarlas, la transicion se queda abierta: la siguiente orden lo reintenta, y no se niega si vuelve a fallar.
 UNDO_FAIL=""
 UNDO_AVISO=""
 undo_transition(){
@@ -1023,6 +1080,7 @@ undo_transition(){
   # processes actually execute the previous release.
   # Camino parcial (R1): se vuelven a reiniciar las mismas, ya sobre el release anterior; las demas no se tocaron.
   local rc=0
+  [ "$DEPLOY_FULL" != 1 ] || DEPLOY_VUELVE=("${CORRIAN[@]}")
   if [ "$DEPLOY_SWITCHED" = 1 ] && [ "$DEPLOY_PARTIAL" = 1 ]; then
     restart_units "${DEPLOY_RESTARTED[@]}" || rc=1
   elif [ "$DEPLOY_SWITCHED" = 1 ]; then
@@ -1042,7 +1100,8 @@ undo_transition(){
     fi
     return 1
   fi
-  if [ -f "$TRANS" ]; then trans fallida > /dev/null || fallida=$?; else fallida=1; fi
+  # La que abrio esta misma orden no la trae: la guarda no tiene que leerla.
+  if [ "$DEPLOY_GUARD_ARMED" != 1 ] && [ -f "$TRANS" ]; then trans fallida > /dev/null || fallida=$?; else fallida=1; fi
   if [ "$fallida" != 1 ]; then
     if ! estado="$(trans estado)"; then
       false
@@ -1052,18 +1111,23 @@ undo_transition(){
       base64 -d <<< "$estado" > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE"
     fi || { UNDO_FAIL="deployment.json no se pudo devolver"; return 1; }
   fi
+  [ "$rc" = 0 ] || return 0
   rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" || UNDO_FAIL="no se pudo cerrar $TRANS"
   [ -z "$UNDO_FAIL" ]
 }
 
 # Tras una vuelta completa: el smoke, y lo que el smoke no ve. rc 0 solo si todo quedo sano. <motivo> va al desenlace.
 judge_recovery(){
-  if ! smoke; then
+  local humo=humo
+  smoke || humo=""
+  quedan_paradas "$humo"
+  if [ -z "$humo" ]; then
     log "CRITICAL: automatic recovery smoke FAILED for $DEPLOY_PREV"
-    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$1; recovery: ${SMOKE_LAST:-?}"
-  elif [ -n "$UNDO_AVISO" ]; then
-    log "CRITICAL: automatic recovery to $DEPLOY_PREV incompleta: $UNDO_AVISO"
-    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$1; recovery: $UNDO_AVISO"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico \
+      "${PARADAS:+$PARADAS; }$1; recovery: ${SMOKE_LAST:-?}${UNDO_AVISO:+; $UNDO_AVISO}"
+  elif [ -n "$UNDO_AVISO$PARADAS" ]; then
+    log "CRITICAL: automatic recovery to $DEPLOY_PREV incompleta: ${UNDO_AVISO:-$PARADAS}"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "${PARADAS:+$PARADAS; }$1${UNDO_AVISO:+; recovery: $UNDO_AVISO}"
   else
     log "automatic recovery to $DEPLOY_PREV OK"
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$1"
@@ -1072,25 +1136,39 @@ judge_recovery(){
   return 1
 }
 
+# La orden anterior quedo a medias y no se puede ni cerrar: nada se toca. El desenlace dice por que y que sigue parado; sin la
+# lista de las que corrian, se miran las habilitadas.
+no_se_sigue(){
+  log "CRITICAL: $1"
+  [ "${#CORRIAN[@]}" -gt 0 ] || lee_lista CORRIAN deploy_units start || true
+  quedan_paradas
+  write_result "${DEPLOY_CANDIDATE:-desconocido}" "${DEPLOY_PREV:-none}" critico "${PARADAS:+$PARADAS; }$1; nada se ha tocado"
+}
+
 # La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
-# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 cerrada, pero el release anterior no quedo sano.
+# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 deshecha, pero el release anterior no quedo sano.
 recover_interrupted(){
   if [ ! -f "$TRANS" ]; then units_undo; return; fi
   # Todo lo que hay que saber de ella, antes de tocar nada: a medias de leer se volveria a medias.
-  local origen camino conmuta conf=0 rc=0
+  local origen camino corrian conmuta conf=0 rc=0
   DEPLOY_CANDIDATE="$(trans candidato)" && DEPLOY_PREV="$(trans anterior)" && origen="$(trans origen)" && camino="$(trans camino)" \
-    || { log "CRITICAL: no se pudo leer $TRANS"; return 1; }
-  conmuta="$(trans conmuta)" || rc=$?
-  [ "$rc" -le 1 ] || { log "CRITICAL: no se pudo leer $TRANS"; return 1; }
+    || { no_se_sigue "no se pudo leer $TRANS"; return 1; }
+  corrian="$(trans corrian)" || rc=$?
+  [ "$rc" -gt 1 ] || { rc=0; conmuta="$(trans conmuta)" || rc=$?; }
+  [ "$rc" -le 1 ] || { no_se_sigue "no se pudo leer $TRANS"; return 1; }
+  read -r -a CORRIAN <<< "$corrian"
+  [ "${#CORRIAN[@]}" -gt 0 ] || CORRIAN=("${SERVICES[@]}")
   transition_confirmed || conf=$?
+  # Con current fuera del candidato no llego a confirmarse, se haya podido leer lo demas o no.
+  [ "$conf" != 2 ] || [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ] || conf=1
   case "$conf" in
     0) log "la transicion a $DEPLOY_CANDIDATE estaba confirmada y sin cerrar: se cierra"
        close_transition
        return ;;
-    2) log "CRITICAL: no se pudo saber si la transicion a $DEPLOY_CANDIDATE llego a confirmarse"; return 1 ;;
+    2) no_se_sigue "no se pudo saber si la transicion a $DEPLOY_CANDIDATE, donde sigue current, llego a confirmarse"; return 1 ;;
   esac
   log "la orden anterior ($origen, a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
-  case "$camino" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 ;; esac
+  case "$camino" in parcial) DEPLOY_PARTIAL=1 ;; completo) DEPLOY_SERVICES_QUIESCED=1 DEPLOY_FULL=1 ;; esac
   if [ "$rc" = 0 ]; then
     DEPLOY_SWITCHED=1
     read -r -a DEPLOY_RESTARTED <<< "$conmuta"
@@ -1098,11 +1176,14 @@ recover_interrupted(){
   SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
   [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
   local motivo="interrumpido: la orden anterior murio sin terminar"
+  trap '' HUP INT TERM  # como en la guarda
   if ! undo_transition; then
     log "CRITICAL: la vuelta a $DEPLOY_PREV no se completo: $UNDO_FAIL"
-    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "$motivo; recovery: $UNDO_FAIL"
+    quedan_paradas
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "${PARADAS:+$PARADAS; }$motivo; recovery: $UNDO_FAIL"
     return 1
   fi
+  trap - HUP INT TERM
   judge_recovery "$motivo" || return 3
 }
 
@@ -1159,30 +1240,46 @@ DEPLOY_CANDIDATE=""
 DEPLOY_SERVICES_QUIESCED=0
 DEPLOY_SWITCHED=0
 DEPLOY_PARTIAL=0
+DEPLOY_FULL=0
+DEPLOY_CONFIRMING=0  # write_state llego a escribir deployment.json; hasta ahi, esta orden sabe que no esta confirmada
 DEPLOY_RESTARTED=()
 
 deploy_exit_guard(){
-  local rc=$? conf=0
+  local rc=$? conf=0 duda=""
 
+  # Otra senal mientras se vuelve atras dejaria parado lo que falte por arrancar.
+  [ "$DEPLOY_GUARD_ARMED" != 1 ] || trap '' HUP INT TERM
   [ "$DEPLOY_GUARD_ARMED" != 1 ] || transition_confirmed || conf=$?
+  # No poder leerlo no deja nada parado ni un release sin juzgar puesto: se vuelve igual, y el desenlace es critico y lo dice.
+  if [ "$conf" = 2 ] && [ "$DEPLOY_CONFIRMING" != 1 ]; then
+    conf=1
+    duda="la guarda no pudo leer $TRANS o $STATE"
+  fi
   if [ "$conf" != 0 ]; then
     trap - EXIT
     set +e
     local motivo="${FAIL_REASON:-rc=$rc}${SMOKE_LAST:+: $SMOKE_LAST}"
+    [ "$motivo" != "rc=0" ] || motivo="una senal corto la orden"
     if [ "$conf" = 2 ]; then
       log "CRITICAL: no se pudo saber si la transicion a $DEPLOY_CANDIDATE llego a confirmarse; la siguiente orden la cierra"
-      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; no se pudo saber si llego a confirmarse"
+      quedan_paradas
+      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico \
+        "${PARADAS:+$PARADAS; }$motivo; no se pudo saber si llego a confirmarse; current en $(active_sha)"
       rm -f "$BASELINE"
       exit "$rc"
     fi
 
     log "deployment aborted (rc=$rc); restoring previous release ${DEPLOY_PREV:-none}"
     undo_transition
+    trap - HUP INT TERM
+    [ -z "$duda" ] || UNDO_AVISO="$duda${UNDO_AVISO:+; $UNDO_AVISO}"
 
     # Con base, CRITICAL solo si el sistema acaba PEOR que antes de empezar: el smoke la compara con ella.
     if [ -n "$UNDO_FAIL" ]; then
       log "CRITICAL: la vuelta a ${DEPLOY_PREV:-none} no se completo: $UNDO_FAIL; la siguiente orden lo reintenta"
-      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico "$motivo; recovery: $UNDO_FAIL"
+      quedan_paradas
+      write_result "$DEPLOY_CANDIDATE" "${DEPLOY_PREV:-none}" critico \
+        "${PARADAS:+$PARADAS; }$motivo; recovery: $UNDO_FAIL${duda:+; $duda}"
     elif [ -n "$DEPLOY_PREV" ] && [ -d "$RELEASES/$DEPLOY_PREV" ]; then
       judge_recovery "$motivo"
     else
@@ -1333,8 +1430,10 @@ cmd_deploy(){
   else
     # Quiesce application DB clients BEFORE DDL. Arm the service-recovery
     # flag BEFORE the stop call so even a partial stop is recovered by the EXIT guard.
+    mide_vivas || die "systemd no dice que unidades corren; nada se ha tocado" 18
     open_transition "$commit" "$prev" github-actions completo || die "no se pudo escribir $TRANS; nada se ha tocado" 12
     DEPLOY_SERVICES_QUIESCED=1
+    DEPLOY_FULL=1
     stop_services
 
     wait_db_quiet || die "application DB sessions remain after service stop; refusing schema apply" 15
@@ -1362,7 +1461,10 @@ cmd_deploy(){
 
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   write_state "$commit" "$prev" "github-actions" || die "deployment.json no se pudo escribir" 12
-  write_result "$commit" "$prev" ok "smoke OK"
+  # La que corria sin estar habilitada no se arranca con el candidato: consta.
+  PARADAS=""
+  [ "$full" = 0 ] || quedan_paradas humo || true
+  write_result "$commit" "$prev" ok "smoke OK${PARADAS:+; $PARADAS}"
   prune_releases || log "WARNING: la poda de releases fallo"
 
   log "DEPLOY OK $commit (previous $prev)"
@@ -1372,7 +1474,7 @@ cmd_deploy(){
 cmd_rollback(){
   # El destino se lee ANTES de cerrar una orden interrumpida: es el que deployment.json ensena a quien lanza esto.
   local target=""
-  [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)"
+  [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)" || true
   close_interrupted
   [ -f "$STATE" ] || die "no deployment state to roll back from" 12
   [ -n "$target" ] && [ "$target" != "none" ] || die "no previous_commit recorded" 12
@@ -1394,6 +1496,7 @@ cmd_rollback(){
   DEPLOY_PREV="$cur"
   DEPLOY_CANDIDATE="$target"
   DEPLOY_GUARD_ARMED=1
+  mide_vivas || true  # solo para el desenlace: el rollback no se niega por esto
   open_transition "$target" "$cur" manual-rollback vuelta || die "no se pudo escribir $TRANS; nada se ha tocado" 12
   mark_switch || die "no se pudo escribir $TRANS" 12
 
