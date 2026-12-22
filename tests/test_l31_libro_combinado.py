@@ -416,6 +416,45 @@ async def test_la_respuesta_tiene_las_claves_de_siempre_y_su_ts_es_la_hora_del_d
     assert datetime.fromisoformat(foto["freshness"]["as_of"]) == ahora - seg(0.2)
 
 
+@pytest.mark.parametrize("al_reves", [False, True])
+@pytest.mark.parametrize(("antes", "despues"), [(8, 8), (3, 8), (8, 3)], ids=["misma_fuente", "la_nueva_mas_lenta", "la_nueva_mas_rapida"])
+async def test_se_sirve_la_ultima_combinada_que_se_conocio(libro: Libro, antes: float, despues: float, al_reves: bool) -> None:
+    """L31-T: de dos combinadas frescas sale la de `ts` mayor (o.ts), aunque su dato sea igual de viejo o mas. Ordenar por
+    el alias `ts` -la hora del dato- o no ordenar daba la otra. Con Bybit callado las dos tienen la misma fuente mas lenta."""
+    ahora = libro.t0 + seg(60)
+    filas = [(ahora - seg(2), ahora - seg(antes), 100.0), (ahora - seg(0.1), ahora - seg(despues), 200.0)]
+    for ts, fuente, hondo in reversed(filas) if al_reves else filas:
+        await libro.conn.execute(
+            "INSERT INTO orderbook_snapshot(ts,symbol,exchange,venue_count,bid_notional_l5,oldest_source_ts) "
+            "VALUES($1,$2,'combined',2,$3,$4)", ts, S, hondo, fuente)
+        await libro.venue("binance", ts, hondo)
+    await libro.son(ahora)
+    for _ in range(2):
+        servidas = {r["exchange"]: r for r in await libro.conn.fetch(ai_context.ORDERBOOK_FRESCAS_SQL, S, 30)}
+        assert (servidas["combined"]["bid_notional_l5"], servidas["combined"]["ts"]) == (200.0, ahora - seg(despues))
+        assert (servidas["binance"]["bid_notional_l5"], servidas["binance"]["ts"]) == (200.0, ahora - seg(0.1))
+        # y no depende de por donde lea la tabla: sin indices, el orden es el de llegada
+        await libro.conn.execute("SET LOCAL enable_indexscan=off; SET LOCAL enable_bitmapscan=off; SET LOCAL enable_indexonlyscan=off")
+
+
+async def test_la_combinada_lleva_la_hora_en_que_se_escribe_y_no_la_del_begin(libro: Libro) -> None:
+    """L31-T: now() es la hora del BEGIN, y la transaccion del volcado escribe antes los libros de cada venue. Con ella, la
+    combinada naceria con una hora en la que aun no se conocia, y no veria un libro llegado despues del BEGIN."""
+    t = libro.t0
+    await libro.conn.execute(  # el BEGIN se queda en t0; el reloj del banco sigue siendo clock_timestamp()
+        "CREATE OR REPLACE FUNCTION l31_reloj.now() RETURNS timestamptz LANGUAGE sql STABLE "
+        f"AS $$SELECT '{t.isoformat()}'::timestamptz$$")
+    await libro.venue("binance", t - seg(1), 10)
+    await libro.venue("bybit", t + seg(0.5), 20)
+    await libro.vuelca(t + seg(1.5))
+    assert await libro.conn.fetchval("SELECT now()") == t
+    assert await libro.combinadas() == [(t + seg(1.5), t - seg(1), 30.0)]
+    # otro volcado en la misma transaccion: el reloj ha pasado y la fila nueva va detras; con now() seria la misma clave
+    await libro.venue("bybit", t + seg(2), 50)
+    await libro.vuelca(t + seg(2.5))
+    assert [f[0] for f in await libro.combinadas()] == [t + seg(1.5), t + seg(2.5)]
+
+
 async def test_la_edad_de_un_libro_que_no_esta_es_nula_y_no_cero(libro: Libro) -> None:
     assert await libro.conn.fetchval(ai_context.ORDERBOOK_EDAD_SQL, S) is None
     assert (await ai_context.data_confidence_row(libro.conn, S))["combined_book_lag_seconds"] is None

@@ -116,28 +116,65 @@ async def guardar(conn, resultado: dict[str, Any]) -> bool:
     return hecho.endswith(" 1")
 
 
-async def de_filas(conn, filas: list[dict[str, Any]], ahora: datetime, guarda: bool = True) -> dict[int, dict]:
+async def _con_foto(conn, fila: dict[str, Any]) -> dict[str, Any]:
+    """Una fila sin su foto (ruta._DISPARADOS): solo se lee la de lo que se resuelve."""
+    return fila if "foto" in fila else {**fila, "foto": await conn.fetchval(
+        "SELECT foto::text FROM entrada_registro WHERE registro_id = $1", fila["registro_id"])}
+
+
+async def al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetime) -> dict[str, Any]:
+    """`r`, el resultado que `fila` tiene ahora, sin lo que paso despues de `hasta`: solo cuenta la salida cuyo minuto
+    habia CERRADO en `hasta` (instante + 1 min <= hasta); el que acabo despues sale como estaba, abierto o esperando.
+    Si todas las velas que uso habian cerrado en `hasta` va tal cual, tambien su firmeza de ahora; si no, se resuelve otra
+    vez con las cerradas. No se guarda."""
+    corte = hasta - RES.MINUTO  # la ultima vela de 1 min cerrada en `hasta` empieza como tarde aqui
+    # asentado_en = el cierre de la ultima vela que uso + ASENTAMIENTO; lo que cerro la gracia (NO EVALUABLE, o un T1 con T2 y
+    # T3 sin saber: lleva sabido_hasta) se decidio en el, y antes no se sabia
+    espera = RES.ASENTAMIENTO if r["instante"] and not r["sabido_hasta"] else timedelta(0)
+    if r["asentado_en"] and RES._t(r["asentado_en"]) - espera <= hasta:
+        return r
+    entonces = await resolver_fila(conn, await _con_foto(conn, fila), corte)
+    parado = entonces["sabido_hasta"]
+    if entonces["salida"] or not parado or RES._t(parado) > corte or parado == r["sabido_hasta"]:
+        return entonces
+    # Se paro en una vela que `r` si vio: ya se podo (HARD_DATA_RETENTION_DAYS) y no se puede rehacer. El T1 que ya se
+    # sabia en `hasta` no se pierde (sin los T2 y T3 cruzados despues) y su motivo es el de entonces: el seguimiento iba por
+    # la primera vela que faltaba. Si no habia salida, se dice.
+    if r["instante"] and RES._t(r["instante"]) <= corte:
+        luego = {k: {**r[k], "cruzado": None, "instante": None} for k in ("t2", "t3")
+                 if r[k] and not (r[k]["instante"] and RES._t(r[k]["instante"]) <= corte)}
+        falta = corte.replace(second=0, microsecond=0) + RES.MINUTO  # la primera vela que en `hasta` no habia cerrado
+        falta = RES.iso(min(falta, RES._t(r["sabido_hasta"])) if r["sabido_hasta"] else falta)
+        return {**r, "firmeza": RES.PROVISIONAL, "asentado_en": None, "sabido_hasta": falta,
+                "motivo": f"T2 y T3 se siguen hasta el fin del plan: falta la vela de las {falta}", **luego}
+    return {**entonces, "motivo": f"a las {RES.iso(hasta)} no se le conocia salida; las velas de 1 min con que rehacerlo ya "
+            "no estan en la base"}
+
+
+async def de_filas(conn, filas: list[dict[str, Any]], ahora: datetime, guarda: bool = True,
+                   hasta: datetime | None = None) -> dict[int, dict]:
     """El resultado de cada fila: el GUARDADO de esta version si lo hay; si no, se resuelve ahora y se guarda lo
-    que guardar() guarda (lo FINAL con hora). Lo demas se devuelve sin guardar."""
+    que guardar() guarda (lo FINAL con hora). Lo demas se devuelve sin guardar. Con `hasta`, se devuelve el que tenia
+    en ese instante (al_corte); lo que se guarda no cambia."""
     ya = {f["registro_id"]: json.loads(f["resultado"]) for f in await conn.fetch(
         _GUARDADOS, [f["registro_id"] for f in filas], RES.RESOLUTOR_VERSION)}
     salida: dict[int, dict] = {}
     for f in filas:
         r = ya.get(f["registro_id"])
         if r is None:
-            if "foto" not in f:  # una fila sin su foto (ruta._DISPARADOS): solo se lee la de lo que se resuelve
-                f = {**f, "foto": await conn.fetchval(
-                    "SELECT foto::text FROM entrada_registro WHERE registro_id = $1", f["registro_id"])}
-            r = await resolver_fila(conn, f, ahora)
+            r = await resolver_fila(conn, await _con_foto(conn, f), ahora)
             if guarda:
                 await guardar(conn, r)
+        if hasta is not None:
+            r = await al_corte(conn, f, r, hasta)
         salida[f["registro_id"]] = r
     return salida
 
 
 async def barrido(conn, disparados: list[dict[str, Any]], resultados: dict[int, dict],
-                  ahora: datetime, guarda: bool = True) -> list[dict[str, Any]]:
-    """El barrido emparejado de los DISPARADOS de BARRIDO['version'] que tocaron su stop, plan a plan."""
+                  ahora: datetime, guarda: bool = True, hasta: datetime | None = None) -> list[dict[str, Any]]:
+    """El barrido emparejado de los DISPARADOS de BARRIDO['version'] que tocaron su stop, plan a plan. Con `hasta`, su
+    pareja tambien se lee como estaba en ese instante (de_filas)."""
     lista = []
     for f in sorted(disparados, key=lambda x: x["registro_id"]):
         r = resultados.get(f["registro_id"]) or {}
@@ -150,7 +187,7 @@ async def barrido(conn, disparados: list[dict[str, Any]], resultados: dict[int, 
                 "motivo": f"{BARRIDO['contra']} no tiene una SOMBRA del mismo episodio en esa vela (sus episodios "
                 "pueden ir desfasados, P136-10)"}
         if par is not None:
-            h = (await de_filas(conn, [dict(par)], ahora, guarda))[par["registro_id"]]
+            h = (await de_filas(conn, [dict(par)], ahora, guarda, hasta))[par["registro_id"]]
             # de una pareja NO EVALUABLE (sin T1, sin stop o sin nivel, o un minuto que falto) no se sabe si T1 llego antes
             no_se_sabe = h["salida"] in (None, RES.NO_EVALUABLE)
             item["pareja"] = {"registro_id": par["registro_id"], "salida_hipotetica": h["salida"],

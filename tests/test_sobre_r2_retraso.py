@@ -146,6 +146,6 @@ def test_tolerancias_en_un_sitio() -> None:
     assert rutas_series.cubos_tolerados("ohlcv_1min", MIN) == 2
     assert rutas_series.cubos_tolerados("spot_trades", MIN) == 5
     assert rutas_series.cubos_tolerados("spot_trades", 5 * MIN) == 1
-    assert rutas_series.cubos_tolerados("liquidations", HORA) == 1
+    assert rutas_series.cubos_tolerados("liquidations_history", HORA) == 1
     assert rutas_series.cubos_tolerados("open_interest_5min", 5 * MIN) == 2
     assert rutas_series.cubos_tolerados("feed_que_no_existe", MIN) is None

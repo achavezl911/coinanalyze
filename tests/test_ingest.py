@@ -251,6 +251,8 @@ class _StatefulMetricsConnection(_CycleConnection):
     async def fetch(self, query, *_args):
         if "pipeline_heartbeat" in query:
             return []  # sin certificado de liquidaciones: el corte se queda en el suelo
+        if "long_short_ratio" in query:
+            return []  # L5b: lo ya guardado, que el latido compara con la respuesta; aqui no hay nada
         assert "data_gap" in query
         return []
 

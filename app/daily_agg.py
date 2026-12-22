@@ -1070,6 +1070,9 @@ async def _store_baseline(
     as_of: datetime,
 ) -> int:
     total = 0
+    # L39-P: en 4hour, la vela cerrada que aun no tiene su ultima hora (la pasada en que el proveedor fallo) se rehace o falta.
+    origen = (f"unnest($1::text[]) s(activo) CROSS JOIN LATERAL (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {ohlcv.finales('s.activo', '4hour', '$5')}) ohlcv"
+              if source == "4hour" else "ohlcv")
     rows = await conn.fetch(
         f"""
         WITH b AS (
@@ -1078,7 +1081,7 @@ async def _store_baseline(
                  SUM(delta) AS delta, SUM(volume) AS volume, COUNT(*) AS parts,
                  (array_agg(open ORDER BY ts))[1] AS px_open,
                  (array_agg(close ORDER BY ts DESC))[1] AS px_close
-          FROM ohlcv
+          FROM {origen}
           WHERE interval=$3 AND symbol = ANY($1::text[])
             -- Filtra la vela fuente abierta. Es decisivo para 4h, donde parts=1 podia hacer
             -- pasar la vela en curso como una muestra historica completa.

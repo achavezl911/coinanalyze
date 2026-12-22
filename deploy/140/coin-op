@@ -1,10 +1,13 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq y canal-mudo.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo y repara-diario.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
 # y aceptar rutas del operador. Solo se retira la configuración indicada.
+# repone-cinta sustituye minutos del order-flow que quedaron a medias; guarda antes
+# lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
+# argumentos lista las copias que hay. Nada las borra.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -28,6 +31,8 @@ conf=$raiz/etc/postgresql/17/main/conf.d
 registro=$raiz/var/log/coin-op.log
 sha=-
 cambios=()
+recibido=
+carpeta_nueva=
 
 rechaza() { echo "coin-op: $1" >&2; exit 2; }
 regular() { [[ -f $1 && ! -L $1 && $(readlink -f "$1") == "$1" ]]; }
@@ -52,6 +57,9 @@ printf -v argumentos ' %q' "$@"
 salir() {
     local rc=$? f linea
     set +e
+    # Lo que llego y no se acepto (o se corto a medias) no se queda.
+    if [[ -n $recibido ]]; then rm -f -- "$recibido" "$recibido.listo"; fi
+    if [[ -n $carpeta_nueva ]]; then rmdir -- "$carpeta_nueva"; fi
     if (( ${#cambios[@]} )); then
         # Hasta validar la recarga, incluso un fallo de copia deshace lo ya cambiado.
         rc=1
@@ -111,11 +119,12 @@ estado() {
     errores
 }
 
+# dueño[:grupo] modo origen destino; sin grupo, el del mismo nombre.
 instala() {
-    local dueno=$1 modo=$2
-    local permisos=(-o "$dueno" -g "$dueno")
+    local dueno=${1%%:*} grupo=${1#*:} modo=$2
+    local permisos=(-o "$dueno" -g "$grupo")
     if [[ -n $raiz ]]; then permisos=(); fi
-    COINOP_DUENO=$dueno:$dueno install "${permisos[@]}" -m "$modo" -T "$3" "$4"
+    COINOP_DUENO=$dueno:$grupo install "${permisos[@]}" -m "$modo" -T "$3" "$4"
 }
 
 bloquea_conf() {
@@ -208,12 +217,76 @@ reenable() {
     sistema systemctl show --no-pager --all -p WantedBy -p PartOf "$1"
 }
 
+# Un venue y el tramo [--desde, --hasta), en días o en horas enteras UTC (AAAA-MM-DDTHH):
+# el final no entra. --deshace recibe el nombre de una copia, no una ruta: solo valen las
+# de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
+# en STATE_DIRECTORY.
+repone_cinta() {
+    local opciones=("$@") carpeta=coinalyze/repone-cinta unidad rc=0 venue fecha
+    local venues='binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp'
+    if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
+    if [[ $1 == --deshace ]]; then
+        es_copia "$2" || rechaza 'nombre de copia inválido'
+        opciones[1]=$raiz/var/lib/$carpeta/$2
+        regular "${opciones[1]}" || rechaza "no hay copia $2"
+        shift 2
+    else
+        [[ $# -ge 6 && $1 == --desde && $3 == --hasta && $5 == --venue ]] && momento "$2" && momento "$4" &&
+            [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
+            rechaza 'faltan --desde, --hasta (posterior) o --venue, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
+        [[ $6 =~ ^($venues)$ ]] || rechaza 'venue desconocido'
+        shift 6
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-repone-cinta-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 \
+        "$actual/.venv/bin/python" scripts/orderflow_repone.py "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
 dia() {
     [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && $1 != 0000-* && $(date -u -d "$1" +%F) == "$1" ]]
 }
 
+# $venues es el de repone_cinta; deja en venue y fecha los de la copia.
+es_copia() {
+    [[ $1 =~ ^repone-[0-9]{8}T[0-9]{12}Z-($venues)-([0-9-]{10})\.jsonl\.gz$ ]] || return 1
+    venue=${BASH_REMATCH[1]} fecha=${BASH_REMATCH[2]}
+    dia "$fecha"
+}
+
+# Solo lee. Los bytes de una copia incluyen los de sus ficheros (.sha256, .escrito y
+# .deshecho); el total es el de la carpeta entera, con lo que no sea de ninguna.
+lista_copias() {
+    local dir=$1 f x tronco nombre bytes estado quedan n=0 total=0
+    if [[ -d $dir ]]; then
+        for f in "$dir"/repone-*.jsonl.gz; do
+            nombre=${f##*/}
+            es_copia "$nombre" 2>/dev/null && regular "$f" || continue
+            tronco=${f%.jsonl.gz} bytes=0 quedan= n=$((n + 1))
+            for x in "$f" "$f.sha256" "$tronco.escrito" "$tronco.deshecho"; do
+                if regular "$x"; then bytes=$((bytes + $(stat -c %s -- "$x"))); fi
+            done
+            if regular "$tronco.deshecho"; then read -rn 20 quedan < "$tronco.deshecho" || :; fi
+            if ! regular "$f.sha256"; then estado='sin terminar: no vale y no se escribió nada con ella'
+            elif [[ $quedan == 0 ]]; then estado=deshecha
+            elif [[ $quedan =~ ^[1-9][0-9]*$ ]]; then estado="deshecha en parte: $quedan minutos no volvieron"
+            else estado='sin deshacer'; fi
+            printf '%s día=%s venue=%s bytes=%s %s\n' "$nombre" "$fecha" "$venue" "$bytes" "$estado"
+        done
+        total=$(find "$dir" -maxdepth 1 -type f -printf '%s\n' | awk '{s += $1} END {printf "%.0f", s}')
+    fi
+    printf '%s copias; la carpeta %s ocupa %s bytes\n' "$n" "$dir" "$total"
+}
+
+momento() { dia "${1%T??}" && [[ $1 != *T* || $1 =~ T([01][0-9]|2[0-3])$ ]]; }
+en_hora() { [[ $1 == *T* ]] && echo "$1" || echo "$1T00"; }
+
 liquidaciones() {
-    local verbo=$1 unidad rc=0 programa
+    local verbo=$1 programa
     shift
     local opciones=("$@")
     if [[ $verbo == restaura-liq ]]; then
@@ -228,10 +301,73 @@ liquidaciones() {
         shift 2
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
-    unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
+    como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
+}
+
+# Deja en su sitio fijo el fichero de cambios que llega por la entrada estándar. No corre nada ni admite una ruta: o entra
+# entero y con su huella, de un golpe, o no queda nada de lo recibido (y el que hubiera sigue como estaba).
+CABECERA_DIARIO=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+TOPE_DIARIO=$((4 * 1024 * 1024))
+recibe_diario() {
+    local suma=$1 carpeta=$raiz/var/tmp/repara-diario fichero bytes listo
+    fichero=$carpeta/filas.tsv
+    [[ ! -t 0 ]] || rechaza 'falta el fichero en la entrada estándar'
+    if mkdir -m 0750 -- "$carpeta" 2>/dev/null; then carpeta_nueva=$carpeta; fi
+    # /var/tmp es de todos: la carpeta tiene que ser nuestra, de verdad y sin que otro pueda escribir en ella.
+    [[ -d $carpeta && ! -L $carpeta && $(readlink -f "$carpeta") == "$carpeta" && $(stat -c %u "$carpeta") == "$EUID" &&
+       $((8#$(stat -c %a "$carpeta") & 8#022)) == 0 ]] || rechaza "$carpeta no es una carpeta de root cerrada a los demás"
+    [[ ! -L $fichero && ( ! -e $fichero || -f $fichero ) ]] || rechaza "$fichero existe y no es un fichero regular"
+    exec 8<"$carpeta"
+    flock -n 8 || { echo 'Otra recepción en curso' >&2; exit 1; }
+    rm -f -- "$carpeta"/.recibido.*  # con el cerrojo cogido, los de una recepción muerta de golpe
+    recibido=$(mktemp "$carpeta/.recibido.XXXXXXXX")
+    timeout 300 head -c "$((TOPE_DIARIO + 1))" > "$recibido" || rechaza 'la entrada no acabó en 5 minutos'
+    bytes=$(stat -c %s "$recibido")
+    (( bytes > 0 )) || rechaza 'la entrada llegó vacía'
+    (( bytes <= TOPE_DIARIO )) || rechaza "la entrada pasa de $TOPE_DIARIO bytes"
+    cmp -s <(printf '%s\n' "$CABECERA_DIARIO") <(head -c "$((${#CABECERA_DIARIO} + 1))" "$recibido") ||
+        rechaza 'no empieza con la cabecera del fichero de cambios'
+    [[ $(huella "$recibido") == "$suma" ]] || rechaza "el sha256 de lo recibido ($bytes bytes) no es el pedido"
+    if [[ -z $raiz ]]; then chown root:coinalyze "$carpeta" && chmod 0750 "$carpeta"; fi
+    listo=$recibido.listo
+    instala root:coinalyze 0640 "$recibido" "$listo"
+    [[ $(huella "$listo") == "$suma" ]] || { echo "SHA256 incorrecto en $listo" >&2; exit 1; }
+    mv -fT "$listo" "$fichero"
+    carpeta_nueva=
+    printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
+}
+
+# El fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
+diario() {
+    local opciones=("$@") fichero=$raiz/var/tmp/repara-diario/filas.tsv programa
+    if [[ ${1-} == --recibe ]]; then
+        [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
+        recibe_diario "$3"
+        return
+    fi
+    programa=(tools/archivo/repara_diario.py repara)
+    if [[ ${1-} == --deshace ]]; then
+        [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
+        shift 2
+    else
+        [[ ${1-} == --sha256 && ${2-} =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta --sha256 o --deshace, o su valor es inválido'
+        shift 2
+        if [[ ${1-} == --sin-precio ]]; then shift; fi
+        regular "$fichero" || rechaza "falta $fichero o no es un fichero regular"
+        programa+=("$fichero")
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    como_coinalyze repara-diario "${programa[@]}" "${opciones[@]}"
+}
+
+# Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
+como_coinalyze() {
+    local unidad rc=0
+    unidad=coinop-$1-$(date -u +%Y%m%dT%H%M%S%NZ)
+    shift
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
-        "$actual/.venv/bin/python" "${programa[@]}" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "$@" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -243,6 +379,7 @@ case "$#:${1-}" in
     1:pg-ensayo|1:pg-reinicia|1:pg-revierte) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
+    [13478]:repone-cinta) repone_cinta "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf
@@ -251,5 +388,6 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
+    [3-5]:repara-diario) diario "${@:2}" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
 esac

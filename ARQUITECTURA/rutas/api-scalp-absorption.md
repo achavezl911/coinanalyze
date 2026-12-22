@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_absorption` · `app/rutas/scalp.py:215` (cuerpo hasta la 220) · decorador en la linea 214.
+Handler `scalp_absorption` · `app/rutas/scalp.py:237` (cuerpo hasta la 242) · decorador en la linea 236.
 
 ## Parametros de entrada
 
@@ -32,7 +32,7 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 10 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1114`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1117`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -47,17 +47,17 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5693`
+- `app.scalp_logic.scalp_absorption` — `app/scalp_logic.py:5700`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:147`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:190`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:171`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:150`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:193`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:174`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 </details>
 
@@ -125,7 +125,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |

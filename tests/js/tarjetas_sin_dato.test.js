@@ -130,6 +130,26 @@ test('una medida que decide sola se queda: datos degradados y evento a la vista'
   assert.equal(evento.resumen, 'Evento macro próximo · esperar');
 });
 
+// LR3 · los dos que faltaban de la auditoria de L35-M: la corta y la larga tienen su propia linea para esto.
+test('corto y largo · con los datos degradados y algo sin medir siguen en NO OPERAR, y dicen que falta', () => {
+  const p = pinta(e => {
+    e.confianza.rows[0].status = 'degraded'; e.dashboard.barriers = { available: false, reason: 'sin precio' }; e.swing = {};
+  });
+  assert.deepEqual([p.corto.accion, p.largo.accion], ['NO OPERAR', 'NO OPERAR']);
+  assert.match(p.corto.tesis, /Falta: .*las barreras/);
+  assert.match(p.largo.tesis, /Falta: .*el balance de fondo/);
+  assert.equal(p.resumen, 'Datos degradados · no operar');
+});
+
+test('largo · con un evento cerca y algo sin medir sigue en ESPERAR EVENTO; la corta no mira el evento', () => {
+  for (const level of ['alto', 'elevado']) {
+    const p = pinta(e => { e.macro.event_risk.level = level; e.swing = {}; e.dashboard.barriers = { available: false }; });
+    assert.equal(p.largo.accion, 'ESPERAR EVENTO');
+    assert.match(p.largo.tesis, /Falta: .*el balance de fondo/);
+    assert.equal(p.corto.accion, 'SIN DATO');
+  }
+});
+
 test('tarde, repetido y en desorden · la pintada siguiente manda y no queda rastro de la anterior', () => {
   const quita = e => { e.dashboard.cvd_swing = CVD.sin_una_sesion; };
   const primera = pinta(quita);

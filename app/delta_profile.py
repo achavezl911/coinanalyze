@@ -38,6 +38,7 @@ from typing import Any
 import asyncpg
 
 from app.data_gaps import coverage_entry, expected_buckets
+from app.datos.ohlcv import tabla_finales
 
 # Nº de cubos objetivo. Con menos el perfil pierde el detalle de los nodos delgados; con más,
 # cada cubo recibe tan pocas velas que el reparto uniforme domina la forma.
@@ -238,12 +239,14 @@ async def delta_profile(
     # retroceso `days` deja de mandar: se respeta lo pedido.
     as_of = hasta or datetime.now(UTC)
     since = desde or (as_of - timedelta(days=days))
+    # L39-P: la de 4 h cerrada que aun no tiene su ultima hora se rehace o falta; de 5min solo se guardan cerradas.
+    origen = tabla_finales("$1", interval, "$4") if interval == "4hour" else "ohlcv"
     rows = await conn.fetch(
         "SELECT ts, low, high, close, volume, buy_volume FROM ohlcv "
         "WHERE symbol=$1 AND interval=$2 AND ts >= $3 "
         "AND ts + CASE WHEN $2='4hour' THEN interval '4 hours' "
         "                 WHEN $2='5min' THEN interval '5 minutes' END <= $4 "
-        "ORDER BY ts",
+        "ORDER BY ts".replace("FROM ohlcv", f"FROM {origen}"),
         symbol, interval, since, as_of,
     )
     result = profile_read([dict(row) for row in rows], interval, price)

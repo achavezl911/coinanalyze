@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta la 340) · decorador en la linea 315.
+Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:397` (cuerpo hasta la 421) · decorador en la linea 396.
 
 ## Parametros de entrada
 
@@ -24,7 +24,7 @@ Handler `zone_analysis_endpoint` · `app/rutas/estructura.py:316` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:392 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -41,30 +41,33 @@ LEE:
   - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-18 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:398`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:401`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:391`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1437`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:358`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:380`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1463`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (15)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics.current_nyse_start` — `app/metrics.py:53`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1457`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 - `app.zones._atr_pct` — `app/zones.py:104`
 - `app.zones._clamp` — `app/zones.py:100`
 - `app.zones._effort_result` — `app/zones.py:128`
@@ -91,13 +94,13 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:332` | el propio handler |
-| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:334` | el propio handler |
+| 422 | hace falta «desde» | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:378` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:383` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:387` | una funcion de su cierre |
+| 422 | low must be below high | `app/rutas/estructura.py:413` | el propio handler |
+| 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:415` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -108,7 +111,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-control.bash:138`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:458` | `harness/checks/K43-foto-unica.sh:106` |
-| **panel** | `static/js/10-contexto-y-estructura.js:319` | — |
+| **panel** | `static/js/10-contexto-y-estructura.js:320` | — |
 | **tests** | — | `tests/test_l35_fin_de_ventana.py:4`, `tests/test_p0_data_integrity.py:130` |
 
 **La llama el panel: es superficie de producto.**
@@ -144,15 +147,18 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.metrics.current_nyse_start` | 18 | **0** | 15 ↑ | **18** | [impacto](../impacto/app-metrics.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.fin_servido` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.rutas.estructura.zone_analysis_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
+| `app.scalp_logic._mediana_sql` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.zone_analysis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.zones._atr_pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |
 | `app.zones._clamp` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-zones.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_basis` · `app/rutas/scalp.py:380` (cuerpo hasta la 383) · decorador en la linea 379.
+Handler `scalp_basis` · `app/rutas/scalp.py:404` (cuerpo hasta la 407) · decorador en la linea 403.
 
 ## Parametros de entrada
 
@@ -19,7 +19,7 @@ Handler `scalp_basis` · `app/rutas/scalp.py:380` (cuerpo hasta la 383) · decor
 
 | campo | de donde sale |
 |---|---|
-| `symbol` | literal en app/scalp_logic.py:5879 |
+| `symbol` | literal en app/scalp_logic.py:5886 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -53,12 +53,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5847`
+- `app.scalp_logic.scalp_basis` — `app/scalp_logic.py:5854`
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:228`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:231`
 
 </details>
 
@@ -126,7 +126,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_basis` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.scalp.scalp_basis` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-scalp.md) |

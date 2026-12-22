@@ -35,7 +35,7 @@ function renderGlobalBar(health) {
   }
 }
 
-function renderStructure(result) { const body = $('structure-body'); if (!body) return; body.replaceChildren(); const names = { micro: 'Micro (1m-15m)', mid: 'Mid (30m-4h)', macro: 'Macro (1d-7d)' }; const cls = b => b === 'alcista' ? 'positive' : (b === 'bajista' ? 'negative' : 'neutral'); for (const l of safeArray(result.layers)) { const tr = document.createElement('tr'); const chips = Object.entries(l.components || {}).map(([k, v]) => `${v === true ? '\u25B2' : (v === false ? '\u25BC' : '\u00B7')} ${k}`).join('  '); const ps = l.price_structure || '\u2014'; [[names[l.layer] || l.layer, ''], [`${l.bias} ${l.votes_up}/${l.votes_total}`, cls(l.bias)], [ps, ps === 'HH/HL' ? 'positive' : (ps === 'LH/LL' ? 'negative' : 'neutral')], [chips, 'neutral']].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const note = document.getElementById('structure-align'); if (note && result.alignment) note.textContent = result.alignment.replace('_', ' '); }
+function renderStructure(result) { const body = $('structure-body'); if (!body) return; body.replaceChildren(); const names = { micro: 'Micro (1m-15m)', mid: 'Mid (30m-4h)', macro: 'Macro (1d-7d)' }; const cls = b => b === 'alcista' ? 'positive' : (b === 'bajista' ? 'negative' : 'neutral'); for (const l of safeArray(result.layers)) { const tr = document.createElement('tr'); const chips = Object.entries(l.components || {}).map(([k, v]) => `${v === true ? '\u25B2' : (v === false ? '\u25BC' : '\u00B7')} ${k}`).join('  '); const ps = l.price_structure || '\u2014'; [[names[l.layer] || l.layer, ''], [l.bias ? `${l.bias} ${l.votes_up}/${l.votes_total}` : 'sin dato', cls(l.bias)], [ps, ps === 'HH/HL' ? 'positive' : (ps === 'LH/LL' ? 'negative' : 'neutral')], [chips, 'neutral']].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const note = document.getElementById('structure-align'); const capas = safeArray(result.layers); const medidas = capas.filter(l => l.bias).length; if (note) note.textContent = (result.alignment || 'sin dato').replace('_', ' ') + (medidas && medidas < capas.length ? ` · medidas ${medidas} de ${capas.length} capas` : ''); }
 
 function externalClass(stateName) { return stateName === 'favorable' || stateName === 'alineado' ? 'positive' : stateName === 'restrictivo' || stateName === 'conflicto' || stateName === 'esperar_evento' ? 'negative' : 'neutral'; }
 function externalMetricValue(metric) {
@@ -86,11 +86,12 @@ function renderExternalMacro(result = {}) {
   alignmentTitle.className = externalClass(alignment.state);
   alignmentTitle.textContent = alignment.state === 'alineado' ? 'Macro e impulso alineados'
     : alignment.state === 'conflicto' ? 'Conflicto de horizonte'
-      : alignment.state === 'esperar_evento' ? 'Esperar evento macro' : 'Confirmación parcial';
+      : alignment.state === 'esperar_evento' ? 'Esperar evento macro'
+        : alignment.state ? 'Confirmación parcial' : 'Sin dato';
   const alignmentText = document.createElement('p');
   alignmentText.textContent = alignment.reading || 'Sin evaluación de alineación.';
   const alignmentMeta = document.createElement('small');
-  alignmentMeta.textContent = `Sesgo interno ${alignment.internal_bias || '—'} · fuente actualizada ${dateTime(result.fetched_at)}`;
+  alignmentMeta.textContent = `Sesgo interno ${!alignment.internal_bias || alignment.internal_bias === 'SIN_DATOS' ? 'sin dato' : alignment.internal_bias} · fuente actualizada ${dateTime(result.fetched_at)}`;
   alignmentNode.append(alignmentTitle, alignmentText, alignmentMeta);
   hero.append(regime, alignmentNode);
   body.append(hero);
@@ -101,7 +102,7 @@ function renderExternalMacro(result = {}) {
     const node = document.createElement('article');
     node.className = `external-pillar ${externalClass(pillar.state)}`;
     const stateLabel = document.createElement('span');
-    stateLabel.textContent = pillar.state;
+    stateLabel.textContent = pillar.state || 'sin dato';
     const title = document.createElement('h4');
     title.textContent = pillar.label;
     const narrative = document.createElement('p');
@@ -162,7 +163,7 @@ function renderExternalMacro(result = {}) {
   }
 }
 
-function renderMacro(result) { const body = $('macro-body'); if (!body) return; body.replaceChildren(); const cls = r => (r.indexOf('extremo') === 0) ? (r.indexOf('alto') >= 0 ? 'positive' : 'negative') : 'neutral'; for (const m of safeArray(result.metrics)) { const tr = document.createElement('tr'); const pval = m.percentile == null ? '\u2014' : (number(m.percentile, 0) + '%'); [[m.label, ''], [m.value == null ? '\u2014' : number(m.value, 2), 'neutral'], [pval, cls(m.regime)], [m.regime, cls(m.regime)]].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const sub = document.getElementById('macro-sub'); if (sub) sub.textContent = result.sessions ? ('percentil vs ' + result.sessions + ' sesiones \u00b7 tensi\u00f3n ' + (result.tension || 0)) : 'sin historia'; }
+function renderMacro(result) { const body = $('macro-body'); if (!body) return; body.replaceChildren(); const cls = r => (r.indexOf('extremo') === 0) ? (r.indexOf('alto') >= 0 ? 'positive' : 'negative') : 'neutral'; for (const m of safeArray(result.metrics)) { const tr = document.createElement('tr'); const pval = m.percentile == null ? '\u2014' : (number(m.percentile, 0) + '%'); [[m.label, ''], [m.value == null ? '\u2014' : number(m.value, 2), 'neutral'], [pval, cls(m.regime)], [m.regime, cls(m.regime)]].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const sub = document.getElementById('macro-sub'); if (sub) sub.textContent = result.sessions ? ('percentil vs ' + result.sessions + ' sesiones \u00b7 tensi\u00f3n ' + (result.tension == null ? 'sin dato' : result.tension)) : 'sin historia'; }
 
 // La columna mostraba el diferencial spot-futuros con color por signo, que es el CVD de
 // futuros invertido en ~93% de los casos. Ahora muestra el estado de las dos patas.
@@ -174,7 +175,7 @@ const PASSIVE_FLOW = {
   una_pata_plana: ['Una pata plana', 'neutral'],
   sin_datos: ['—', 'neutral'],
 };
-function renderPassive(result) { const body = $('passive-body'); if (!body) return; body.replaceChildren(); const cls = r => r === 'reacumulacion_silenciosa' ? 'positive' : (r === 'redistribucion_silenciosa' ? 'negative' : 'neutral'); const lbl = { reacumulacion_silenciosa: 'Reacum. silenciosa', redistribucion_silenciosa: 'Redistrib. silenciosa', neutral: '\u2014' }; for (const [hz, h] of Object.entries(result.horizons || {})) { const tr = document.createElement('tr'); [[hz, ''], [lbl[h.reading] + (h.confidence && h.reading !== 'neutral' ? ' (' + h.confidence + ')' : ''), cls(h.reading)], [h.absorption, h.absorption === 'ventas' ? 'positive' : (h.absorption === 'compras' ? 'negative' : 'neutral')], PASSIVE_FLOW[h.flow_state] || ['—', 'neutral'], [h.price_move_pct == null ? 's/d' : number(h.price_move_pct, 2) + '%', h.price_move_pct == null ? 'neutral' : signClass(h.price_move_pct)]].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const sub = document.getElementById('passive-sub'); if (sub) sub.textContent = (result.summary && result.summary !== 'neutral') ? (lbl[result.summary] + ' \u00b7 en ' + (result.location || 's/d')) : ('neutral \u00b7 ' + (result.location || 's/d')); }
+function renderPassive(result) { const body = $('passive-body'); if (!body) return; body.replaceChildren(); const cls = r => r === 'reacumulacion_silenciosa' ? 'positive' : (r === 'redistribucion_silenciosa' ? 'negative' : 'neutral'); const lbl = { reacumulacion_silenciosa: 'Reacum. silenciosa', redistribucion_silenciosa: 'Redistrib. silenciosa', neutral: '\u2014' }; for (const [hz, h] of Object.entries(result.horizons || {})) { const tr = document.createElement('tr'); [[hz, ''], [(lbl[h.reading] || 'sin dato') + (h.confidence && h.reading && h.reading !== 'neutral' ? ' (' + h.confidence + ')' : ''), cls(h.reading)], [h.absorption || 'sin dato', h.absorption === 'ventas' ? 'positive' : (h.absorption === 'compras' ? 'negative' : 'neutral')], PASSIVE_FLOW[h.flow_state] || ['—', 'neutral'], [h.price_move_pct == null ? 's/d' : number(h.price_move_pct, 2) + '%', h.price_move_pct == null ? 'neutral' : signClass(h.price_move_pct)]].forEach(([v, c]) => td(tr, v, c)); body.append(tr); } const sub = document.getElementById('passive-sub'); const ventanas = Object.values(result.horizons || {}); const medidas = ventanas.filter(h => h.reading).length; const parte = medidas && medidas < ventanas.length ? ` \u00b7 medidas ${medidas} de ${ventanas.length} ventanas` : ''; if (sub) sub.textContent = (!result.summary ? 'sin dato' : result.summary !== 'neutral' ? (lbl[result.summary] + ' \u00b7 en ' + (result.location || 's/d')) : ('neutral \u00b7 ' + (result.location || 's/d'))) + parte; }
 
 // ---------------- Lectura de zona (fase 1) ----------------
 // A diferencia del resto de paneles esto NO entra en el refresh de 15 s: el veredicto es de
@@ -575,7 +576,7 @@ function renderPortada(res, matriz) {
   const v = res.veredicto || {};
   const pruebas = safeArray(res.pruebas);
   const votan = pruebas.filter(p => p.vota).length;
-  const nombre = (TRAMO_NOMBRE[v.estructura] || [String(v.estructura || '—'), 'neutral']);
+  const nombre = (TRAMO_NOMBRE[v.estructura] || [String(v.estructura || 'Sin dato'), 'neutral']);
   textoEn('portada-veredicto', nombre[0], `zone-verdict ${nombre[1]}`);
   const w = res.ventana || {};
   textoEn('portada-ventana', `${w.desde || '—'} → ${w.hasta || '—'}`
@@ -666,7 +667,7 @@ function renderTramo(res) {
 
   const card = document.createElement('article');
   card.className = 'zone-visit';
-  const [nombre, cls] = TRAMO_NOMBRE[v.estructura] || [String(v.estructura || '—'), 'neutral'];
+  const [nombre, cls] = TRAMO_NOMBRE[v.estructura] || [String(v.estructura || 'Sin dato'), 'neutral'];
   tramoLinea(card, `zone-verdict ${cls}`, nombre);
   // `fin_abierto` viene en la RAIZ de la respuesta, no dentro de `ventana`. Leerlo del sitio
   // equivocado no rompe nada: simplemente el aviso no sale nunca, que es peor.
@@ -1105,11 +1106,19 @@ function renderLiqBurst() {
   // Cada fila lleva su id: la de abajo es DERIVADA de `total` y `baseline_5m`, y sin ids la red
   // no sabria distinguir «el Total perdio su cifra» de «el Total sigue ahi».
   const fila = (etiqueta, valor, clase, id) => filaDl(body, etiqueta, valor, clase, id);
-  fila('Largos liquidados', faltaDe(lb, 'long_liq') || money(lb.long_liq, 2), 'negative', 'fila-liq-largos');
-  fila('Cortos liquidados', faltaDe(lb, 'short_liq') || money(lb.short_liq, 2), 'positive', 'fila-liq-cortos');
-  fila('Total', faltaDe(lb, 'total') || money(lb.total, 2), 'neutral', 'fila-liq-total');
-  fila('Eventos', faltaDe(lb, 'events') || number(lb.events, 0), 'neutral', 'fila-liq-eventos');
-  fila('Mediana por 5 min en 3 h', faltaDe(lb, 'baseline_5m') || money(lb.baseline_5m, 2), 'neutral', 'fila-liq-mediana');
+  // SIN ESCUCHAR NO ES CERO: con `available` en false el total viene nulo y lo demas es lo que si se
+  // oyo, un minimo. El motivo, con sus minutos, lo escribe el backend en `reason`.
+  const sordo = lb.available === false;
+  const cifra = (clave, pinta) => {
+    const falta = faltaDe(lb, clave);
+    if (falta) return falta === 'nulo' && typeof lb.available === 'boolean' ? 'sin dato' : falta;
+    return sordo && clave !== 'baseline_5m' ? `al menos ${pinta(lb[clave])}` : pinta(lb[clave]);
+  };
+  fila('Largos liquidados', cifra('long_liq', v => money(v, 2)), 'negative', 'fila-liq-largos');
+  fila('Cortos liquidados', cifra('short_liq', v => money(v, 2)), 'positive', 'fila-liq-cortos');
+  fila('Total', cifra('total', v => money(v, 2)), 'neutral', 'fila-liq-total');
+  fila('Eventos', cifra('events', v => number(v, 0)), 'neutral', 'fila-liq-eventos');
+  fila('Mediana por 5 min en 3 h', cifra('baseline_5m', v => money(v, 2)), 'neutral', 'fila-liq-mediana');
   // La razon contra la mediana es lo que dice si esto es una cascada; se calcula aqui y se
   // rotula con lo que compara. Si la mediana es 0 NO se divide: se dice.
   const t = lb.total, b = lb.baseline_5m;
@@ -1117,7 +1126,7 @@ function renderLiqBurst() {
     ? (b > 0 ? `${number(t / b, 2)}× la mediana` : 'sin mediana con la que comparar (0 en 3 h)')
     : 'no calculable';
   fila('Ráfaga vs mediana', razon, (typeof t === 'number' && typeof b === 'number' && b > 0 && t / b >= 3) ? 'negative' : 'neutral', 'fila-liq-razon');
-  if (sub) sub.textContent = `ventana ${lb.window || 'no declarada'}`;
+  if (sub) sub.textContent = `ventana ${lb.window || 'no declarada'}${sordo ? ` · ${lb.reason || 'sin dato'}` : ''}`;
   if (nota) {
     nota.textContent = 'Nocional en USD de liquidaciones (SUM notional_usd); la mediana es '
       + 'percentile_cont(0.5) de los buckets de 5 min de las 3 h anteriores '

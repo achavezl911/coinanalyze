@@ -6,6 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -293,6 +295,24 @@ def test_caso2_base_ok_y_despues_degraded_es_definitivo(tmp_path: Path):
     r = _gate(tmp_path, _foto(), antes)
     assert r.returncode == 86, r.stderr
     assert "ingest:ohlcv_1m reported 'degraded' after the restart (before the deploy: 'ok')" in r.stderr
+
+
+@pytest.mark.parametrize(("estado", "missing", "rc"), [("ok", 4266, 0), ("degraded", 1, 0), ("degraded", 2, 75)])
+def test_corta_en_el_detalle_no_cambia_el_juicio(tmp_path: Path, estado: str, missing: int, rc: int):
+    """L5b-R3: la respuesta a medias del proveedor va en el detalle (corta=) y no toca el estado: el humo juzga por el
+    estado y por missing=, y da lo mismo con ella que sin ella, con el resumen de `ingest` cortado a 500 y todo."""
+    def foto(corta: str) -> dict:
+        f = _foto(estado, ohlcv=estado, missing=missing)
+        f["services"][1]["detail"] += f",{corta}sources=ohlcv_1min@binance:response40m:105/120:m15,rows=105"
+        f["services"].append({"service": "ingest", "status": estado, "updated_at": _ts(20), "lag_seconds": 10.0, "detail": (
+            f"metrics_5m=ok:feed=metrics_5m,coverage=54/4320,missing=3,{corta}sources=y;ohlcv_1m={estado}:" + f["services"][1]["detail"])[:500]})
+        return f
+
+    antes = _base_hueco()
+    antes["services"].append(antes["services"][1] | {"service": "ingest", "detail": "metrics_5m=ok:missing=3;ohlcv_1m=degraded:missing=1"})
+    texto = "|".join(f"funding_rate@binance {a} 18/288 desde 12-17 07:05Z" for a in ("BTC", "ETH", "SOL")) + "|y 12 mas"
+    con, sin = (_gate(tmp_path / d, foto(c), antes) for d, c in (("con", f"corta={texto},"), ("sin", "")))
+    assert (con.returncode, con.stdout, con.stderr) == (sin.returncode, sin.stdout, sin.stderr) and con.returncode == rc, con.stderr
 
 
 def test_caso3_un_missing_que_crece_se_espera(tmp_path: Path):

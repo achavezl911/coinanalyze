@@ -5,13 +5,19 @@ USO (en 140, como el servicio: User=coinalyze, /opt/coinalyze/current, /etc/coin
 suyo):
   .venv/bin/python scripts/orderflow_repone.py [--dsn DSN] --desde 2026-12-04T23:00Z --hasta 2026-12-05T16:00Z
         [--venue okx_swap --venue bitget_usdt ...] [--contraste 5] [--escribe]
+  .venv/bin/python scripts/orderflow_repone.py [--dsn DSN] --deshace COPIA.jsonl.gz [--escribe]
 
   sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y CONTRASTA si se le da
                   --contraste N. No escribe nada.
   --contraste N   (por defecto 5) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
                   ENTEROS (60 s, definitivos; hasta 6 h antes) se reconstruyen desde la fuente y se comparan CELDA A
                   CELDA con orderflow_celda. Un venue en el que un solo minuto no cuadra NO se escribe y se dice.
-  --escribe       contrasta primero (N >= 1) y escribe solo los venues que cuadran.
+  --desde, --hasta  [desde, hasta), en UTC. Si uno de los dos es una hora entera, AAAA-MM-DDTHH, el contraste solo mira
+                  minutos de dentro de lo pedido: uno de fuera no cuenta ni a favor ni en contra, y si dentro no hay N antes
+                  del hueco no se escribe. Lo de fuera de esas horas no se toca, y un hueco que sigue fuera de ellas no se
+                  cierra hasta que se reponga el resto.
+  --escribe       contrasta primero (N >= 1), guarda la copia de lo que va a borrar y escribe solo los venues que cuadran.
+  --deshace F     devuelve lo que habia antes de la corrida que dejo la copia F; sin --escribe solo dice lo que haria.
 
 Que minutos: los de las filas de data_gap feed=orderflow, detection_source=app.orderflow, status=unrecoverable, y los
 de orderflow_cobertura con segundos < 60 y definitivos; nunca uno con 60, nunca uno que el servicio aun pueda
@@ -40,6 +46,22 @@ que creciera entre la cuenta y el cierre se cerraria con un minuto sin cubrir.
     Un minuto sin fila de cobertura (parcial suelto, o solo en una queue_full) deja una fila propia de 1 min, ya
     recovered. Sin cambio de esquema.
 
+LA COPIA (LR2). Con --escribe, antes de tocar el primer minuto de un venue se guarda, por cada dia que se le va a reponer,
+CARPETA_COPIAS/repone-<hora de la corrida>-<venue>-<dia>.jsonl.gz: las celdas y la cobertura de cada minuto elegido y las
+filas de data_gap que lo cubren, tal como estan. A su lado, .sha256 (lo ultimo que se escribe: sin el la copia no vale) y
+.escrito, donde cada minuto apunta, antes de confirmarse, la huella de lo que deja y los id de sus grandes. Cada linea de
+.escrito lleva su numero y un sha256 encadenado con el de la linea anterior (la primera, con el de la copia), y la corrida
+que acaba el venue pone una ultima linea, la de cierre. La cinta no esta en la copia porque la herramienta no la toca, y
+las grandes solo se anaden. Sin sitio para la copia, o si el disco quedara con menos de RESERVA libre, no se empieza. Un
+minuto que ya no esta como en la copia no se escribe: espera a otra corrida.
+--deshace comprueba la copia entera y, en UNA transaccion (un fichero es un dia de un venue), devuelve los minutos que
+siguen exactamente como esa corrida los dejo: celdas, cobertura, grandes y huecos. Si UNO solo ya no lo esta, no toca
+ninguno. Los que no llegaron a escribirse, o ya se deshicieron, se quedan como estan. La marca de la hora se quita, y las
+sumas por hora y por minuto las rehace el servicio. Una linea de .escrito que no encadena para todo antes de escribir, y se
+dice cual es. Un .escrito sin cierre es de una corrida que se corto: se deshace lo que dicen sus lineas enteras, y se dice.
+Si en la base hay menos grandes de las apuntadas, no se deshace nada. Al acabar deja al lado .deshecho, con cuantos minutos
+de la copia siguen sin volver (0: todos volvieron). Nada borra las copias: «coin-op repone-cinta», sin mas, las lista.
+
 Bybit publica el fichero de un dia al dia siguiente. Un dia (o, en las fuentes que paginan, un activo) que ahora no se
 puede hacer -sin publicar, un codigo HTTP de error, la fuente que no contesta, una bajada cortada- se dice (PENDIENTE,
 con su motivo), no certifica nada y la corrida sigue con los demas; otra corrida lo completa sin duplicar (lo repuesto
@@ -50,11 +72,14 @@ El fichero de un dia se lee ENTERO antes de usar una sola fila: si esta vacio, n
 no se entiende o de otro dia, vuelve a un minuto anterior de los que se piden o esta partido, NO VALE y no certifica nada
 de ese dia (ni operaciones ni ceros): el hueco sigue abierto con el motivo en recovery_metadata.repone.rechazos, y los
 demas dias se reponen. Un fichero valido sin operaciones en un minuto si certifica ese cero, salvo cuando su ultima
-operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que los
-minutos que siguen al de esa operacion quedan como hueco, pendientes, y la corrida dice a que hora acaba el fichero.
+operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que el
+minuto de esa operacion (puede estar a medias) y los que le siguen quedan como hueco, pendientes, y la corrida dice a que
+hora acaba el fichero.
 
 Salida: 0 hecho; 1 algun contraste no cuadra, la fuente trae menos que el vivo o un fichero no vale; 2 nada de eso, pero
-queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos.
+queda algo pendiente. La ultima linea cuenta los minutos hechos, pendientes y fallidos. Sin copia no se escribe: 1.
+Con --deshace: 0 todo como en la copia; 1 no se puede y no se ha tocado nada, o quedan minutos de la copia cambiados que
+esta corrida no apunto (los suyos si vuelven); 3 deshecho, pero la corrida se corto y .escrito no tiene cierre.
 """
 from __future__ import annotations
 
@@ -62,9 +87,13 @@ import argparse
 import asyncio
 import contextlib
 import gzip
+import hashlib
 import http.client
 import io
 import json
+import os
+import re
+import shutil
 import sys
 import tempfile
 import time
@@ -73,7 +102,7 @@ import urllib.parse
 import urllib.request
 import zlib
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -105,6 +134,13 @@ VENTANA_PREVIOS = timedelta(hours=6)
 # reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho.
 FIN_FICHERO_MS = 120_000
 
+# Las copias de lo que se borra. Dentro de /var/lib/coinalyze, que es de root: la carpeta la crea systemd para el usuario del
+# servicio (StateDirectory en el verbo repone-cinta de deploy/140/coin-op), como las de las demas unidades del proyecto.
+CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-cinta")
+RESERVA = 2**30          # lo que tiene que quedar libre tras la copia: es el disco de la base
+COPIA_V = 2              # 2: las lineas de .escrito van encadenadas
+SIN_CIERRE = 3           # la salida de --deshace cuando la corrida que se deshace se corto
+
 PASOS_SQL = "SELECT symbol, paso FROM orderflow_paso"
 GAPS_SQL = """
 SELECT id, exchange AS venue, symbol, start_ts, end_ts, status, evidence_type, recovery_metadata FROM data_gap
@@ -134,6 +170,32 @@ SELECT nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas FR
 GRANDES_LEE_SQL = """
 SELECT ts, precio, base, usd, compra, id FROM orderflow_grande
  WHERE venue = $1 AND symbol = $2 AND ts >= $3 AND ts < $3 + interval '1 minute'"""
+# El estado de un minuto, para saber si sigue como se dejo: los segundos, las operaciones, si es definitivo y sus celdas. Lo
+# demas de la cobertura (tardias, fuera, reconexiones) lo sigue contando el vivo y ni la reposicion ni --deshace lo tocan.
+HUELLA_SQL = """
+SELECT m.symbol, m.ts, concat_ws(' ', coalesce(c.segundos::text, 'sin'), c.operaciones, c.definitivo, (
+         SELECT encode(sha256(convert_to(coalesce(string_agg(concat_ws(' ', d.nivel, d.compra_base, d.venta_base,
+                       d.compra_usd, d.venta_usd, d.compras, d.ventas), '|' ORDER BY d.nivel), ''), 'UTF8')), 'hex')
+           FROM orderflow_celda d WHERE d.symbol = m.symbol AND d.ts = m.ts AND d.venue = $1)) AS huella
+  FROM unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts)
+  LEFT JOIN orderflow_cobertura c ON c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $1"""
+COPIA_SQL = """
+SELECT m.symbol, m.ts, row_to_json(c)::text AS cobertura, coalesce((
+         SELECT json_agg(d ORDER BY d.nivel)
+           FROM orderflow_celda d WHERE d.symbol = m.symbol AND d.ts = m.ts AND d.venue = $1), '[]')::text AS celdas
+  FROM unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts)
+  LEFT JOIN orderflow_cobertura c ON c.symbol = m.symbol AND c.ts = m.ts AND c.venue = $1 ORDER BY 1, 2"""
+COPIA_GAPS_SQL = """
+SELECT id, row_to_json(g)::text AS fila FROM data_gap g
+ WHERE feed = 'orderflow' AND exchange = $1 AND symbol = $2 AND start_ts < $4 AND end_ts > $3
+   AND (detection_source = $6 OR detection_source = 'app.orderflow' AND status = 'unrecoverable'
+                                 AND evidence_type = ANY($5::text[]))
+ ORDER BY id"""
+GAP_POR_ID_SQL = """
+SELECT id, exchange AS venue, symbol, start_ts, end_ts, recovery_metadata FROM data_gap WHERE id = $1 FOR UPDATE"""
+GRANDES_CUENTA_SQL = """
+SELECT count(*) FROM orderflow_grande g JOIN unnest($1::text[], $2::text[]) AS m(symbol, id) USING (symbol, id)
+ WHERE g.venue = $3"""
 # Que perdio cada tipo de fila (evidence_type) que escribe app/orderflow.py. Decide el tipo y no el motivo, que es texto y
 # no cambia cuando la fila se alarga con otros minutos:
 #   disconnect        el minuto se cerro con menos de 60 s                                     -> 60 s la reparan
@@ -152,14 +214,14 @@ class Pendiente(Exception):
 
 
 class Corto(Pendiente):
-    """El fichero de un dia esta bien pero acaba mucho antes de medianoche. De los minutos que siguen al de su ultima
-    operacion no se sabe si son calma o es que faltan: no se certifican. Los demas, si."""
+    """El fichero de un dia esta bien pero acaba mucho antes de medianoche. Del minuto de su ultima operacion no se sabe si
+    esta entero, ni de los que le siguen si son calma o es que faltan: no se certifican. Los demas, si. Un minuto a medias
+    dado por bueno no cuadraria con el fichero entero cuando se publique, y el contraste pararia el resto del dia."""
 
     def __init__(self, dia: str, ultima_ms: int, fin_dia_ms: int) -> None:
-        self.ultima_ms = ultima_ms
         hora = datetime.fromtimestamp(ultima_ms / 1000, UTC)
         super().__init__(f"{dia}: el fichero acaba a las {hora:%H:%M:%S} UTC, {(fin_dia_ms - ultima_ms) // 1000} s antes de "
-                         f"medianoche; de las {hora + MINUTO:%H:%M} en adelante no se certifica")
+                         f"medianoche; de las {hora:%H:%M} en adelante no se certifica")
 
 
 class Invalido(RuntimeError):
@@ -168,6 +230,18 @@ class Invalido(RuntimeError):
     def __init__(self, dia: str, motivo: str) -> None:
         super().__init__(f"el fichero del {dia} no vale: {motivo}")
         self.dia, self.motivo = dia, motivo
+
+
+class SinCopia(RuntimeError):
+    """No hay donde guardar la copia de lo que se va a borrar: no se borra."""
+
+
+class Cambio(Exception):
+    """El minuto ya no esta como en la copia: escribirlo borraria algo que no esta guardado."""
+
+
+class NoDeshace(RuntimeError):
+    """La copia no vale, o lo que hay ya no es lo que esa corrida escribio. No se ha tocado nada."""
 
 
 def lee_json(texto: str | bytes) -> Any:
@@ -443,7 +517,7 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente), cada uno validado
     entero antes de dar su primera operacion (si no vale: Invalido). Si acaba a mas de FIN_FICHERO_MS de medianoche y se
-    pidio algun minuto posterior al de su ultima operacion, da lo que trae y al final: Corto.
+    pidio el minuto de su ultima operacion o alguno posterior, da lo que trae y al final: Corto.
     trading (lineal): timestamp en s con decimales, side Buy/Sell, size en base, trdMatchID = el i del vivo.
     spot: id (correlativo DEL DIA, no el del vivo), timestamp en ms, side en minusculas: id propio 'fichero:<dia>:<id>'."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
@@ -460,7 +534,7 @@ def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.
                 yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
         dia += timedelta(days=1)
         fin_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
-        if fin_dia - ultima > FIN_FICHERO_MS and fin > (ultima // 60_000 + 1) * 60_000:
+        if fin_dia - ultima > FIN_FICHERO_MS and fin > ultima // 60_000 * 60_000:
             raise Corto((dia - timedelta(days=1)).isoformat(), ultima, fin_dia)
 
 
@@ -516,44 +590,40 @@ class Acum:
 def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: Decimal,
                venue: str) -> Iterator[tuple[int, Acum]]:
     """[ini, fin) en s de epoch -> (minuto, Acum) de CADA minuto, con los filtros de Almacen.anade (precio, base y usd
-    > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena."""
+    > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena. Si la
+    fuente acaba antes de tiempo (Corto), el minuto abierto no sale: solo lo cierra una operacion de otro posterior."""
     actual, acc = ini, Acum()
-    try:
-        for op in ops:
-            m = op.ts_ms // 60_000 * 60
-            if m < ini:
-                continue
-            if m < actual:
-                raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
-            while m > actual and actual < fin:
-                yield actual, acc
-                actual, acc = actual + 60, Acum()
-            if m >= fin:
-                break
-            if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
-                acc.descartadas += 1
-                continue
-            if op.id in acc.ids:
-                continue
-            acc.ids.add(op.id)
-            nivel = OF.nivel_de(op.precio, paso)
-            c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
-            if op.compra:
-                c[0] += op.base
-                c[2] += op.usd
-                c[4] += 1
-            else:
-                c[1] += op.base
-                c[3] += op.usd
-                c[5] += 1
-            acc.ops += 1
-            if op.usd >= umbral:
-                acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
-                                    op.usd, op.compra, op.id, umbral))
-    except Corto as e:                       # el de su ultima operacion es el ultimo que el fichero certifica
-        if actual * 1000 <= e.ultima_ms:
+    for op in ops:
+        m = op.ts_ms // 60_000 * 60
+        if m < ini:
+            continue
+        if m < actual:
+            raise RuntimeError(f"{venue}: la fuente vuelve atras ({op.ts_ms} tras el minuto {actual})")
+        while m > actual and actual < fin:
             yield actual, acc
-        raise
+            actual, acc = actual + 60, Acum()
+        if m >= fin:
+            break
+        if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
+            acc.descartadas += 1
+            continue
+        if op.id in acc.ids:
+            continue
+        acc.ids.add(op.id)
+        nivel = OF.nivel_de(op.precio, paso)
+        c = acc.celdas.setdefault(nivel, [OF.ZERO, OF.ZERO, OF.ZERO, OF.ZERO, 0, 0])
+        if op.compra:
+            c[0] += op.base
+            c[2] += op.usd
+            c[4] += 1
+        else:
+            c[1] += op.base
+            c[3] += op.usd
+            c[5] += 1
+        acc.ops += 1
+        if op.usd >= umbral:
+            acc.grandes.append((OF.EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
+                                op.usd, op.compra, op.id, umbral))
     while actual < fin:
         yield actual, acc
         actual, acc = actual + 60, Acum()
@@ -609,23 +679,277 @@ def _cuadra(acc: Acum, filas: list) -> str | None:
     return "?"
 
 
+# ----------------------------------------------------------------------------------- la copia de lo que se borra
+Clave = tuple[str, datetime]                 # (activo, minuto)
+
+
+async def _huellas(db: Any, venue: str, claves: Iterable[Clave]) -> dict[Clave, str]:
+    activos, ts = [c[0] for c in claves], [c[1] for c in claves]
+    return {(f["symbol"], f["ts"]): f["huella"] for f in await db.fetch(HUELLA_SQL, venue, activos, ts)}
+
+
+@dataclass
+class Copia:
+    """La copia de un dia de un venue, ya en disco: lo que hace falta para saber si un minuto sigue como en ella."""
+    ruta: Path
+    huellas: dict[Clave, str]
+    huecos: set[int]
+    cadena: str                              # el eslabon de la ultima linea de .escrito; al empezar, el sha256 de la copia
+    lineas: int = 0
+
+    def apunta(self, activo: str, m: datetime, huella: str, grandes: list[str]) -> None:
+        """Lo que deja un minuto, en disco ANTES de confirmarlo: si la corrida muere en medio, --deshace encuentra el
+        minuto como dice aqui o como estaba en la copia."""
+        self._linea(activo=activo, ts=m.isoformat(), huella=huella, grandes=grandes)
+
+    def cierra(self) -> None:
+        """La ultima linea: la corrida acabo este venue y no falta ninguna."""
+        self._linea(cierre=True)
+
+    def _linea(self, **x: Any) -> None:
+        cuerpo = json.dumps({"n": self.lineas + 1, **x}).encode()
+        eslabon = _eslabon(self.cadena, cuerpo)
+        with _escrito(self.ruta).open("ab") as f:
+            f.write(cuerpo + f" {eslabon}\n".encode())
+            f.flush()
+            os.fsync(f.fileno())
+        self.lineas, self.cadena = self.lineas + 1, eslabon
+
+
+def _eslabon(anterior: str, cuerpo: bytes) -> str:
+    return hashlib.sha256(anterior.encode() + cuerpo).hexdigest()
+
+
+def _escrito(ruta: Path) -> Path:
+    return ruta.with_name(ruta.name.removesuffix(".jsonl.gz") + ".escrito")
+
+
+def _deshecho(ruta: Path) -> Path:
+    return ruta.with_name(ruta.name.removesuffix(".jsonl.gz") + ".deshecho")
+
+
+def _sha256(ruta: Path) -> Path:
+    return ruta.with_name(ruta.name + ".sha256")
+
+
+def _a_disco(ruta: Path, datos: bytes) -> None:
+    """Entero o nada: al lado, a disco, y se renombra."""
+    tmp = ruta.with_name(f".{ruta.name}.tmp")
+    try:
+        with tmp.open("wb") as f:
+            f.write(datos)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, ruta)
+    finally:
+        tmp.unlink(missing_ok=True)
+    carpeta = os.open(ruta.parent, os.O_RDONLY)
+    try:
+        os.fsync(carpeta)
+    finally:
+        os.close(carpeta)
+
+
+def _cabe(carpeta: Path, bytes_: int = 0) -> None:
+    if not (carpeta.is_dir() and os.access(carpeta, os.W_OK | os.X_OK)):
+        raise SinCopia(f"no hay donde guardar la copia: {carpeta} no existe o no se puede escribir en ella")
+    libre = shutil.disk_usage(carpeta).free
+    if libre - bytes_ < RESERVA:
+        raise SinCopia(f"sin sitio para la copia en {carpeta}: {libre} bytes libres, hacen falta {bytes_ + RESERVA}")
+
+
+async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[str, list[datetime]]) -> Copia:
+    """Todo lo que la reposicion puede cambiar o borrar de esos minutos, en un fichero. Se lee de una sola foto de la base
+    y por horas; el fichero se monta en memoria (comprimido) y no se empieza a escribir si no cabe."""
+    claves = [(a, m) for a, ms in sorted(minutos.items()) for m in ms]
+    huellas: dict[Clave, str] = {}
+    huecos: set[int] = set()
+    cuerpo = io.BytesIO()
+    with gzip.GzipFile(fileobj=cuerpo, mode="wb", mtime=0) as gz:
+        def pon(**x: Any) -> None:
+            gz.write((json.dumps(x) + "\n").encode())
+
+        pon(que="copia", v=COPIA_V, venue=venue, dia=dia.isoformat(), minutos=len(claves))
+        async with db.transaction(isolation="repeatable_read"):
+            for i in range(0, len(claves), 60):
+                trozo = claves[i:i + 60]
+                huellas |= await _huellas(db, venue, trozo)
+                for f in await db.fetch(COPIA_SQL, venue, [c[0] for c in trozo], [c[1] for c in trozo]):
+                    pon(que="minuto", activo=f["symbol"], ts=f["ts"].isoformat(), huella=huellas[f["symbol"], f["ts"]],
+                        cobertura=f["cobertura"], celdas=f["celdas"])
+            for activo, ms in sorted(minutos.items()):
+                for f in await db.fetch(COPIA_GAPS_SQL, venue, activo, ms[0], ms[-1] + MINUTO, list(COBERTURA), FUENTE):
+                    huecos.add(f["id"])
+                    pon(que="hueco", id=f["id"], fila=f["fila"])
+    datos = cuerpo.getvalue()
+    _cabe(ruta.parent, len(datos))
+    _a_disco(ruta, datos)
+    _a_disco(_escrito(ruta), b"")
+    suma = hashlib.sha256(datos).hexdigest()
+    _a_disco(_sha256(ruta), f"{suma}  {ruta.name}\n".encode())      # lo ultimo: la da por buena
+    return Copia(ruta, huellas, huecos, suma)
+
+
+async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dict[str, list[datetime]],
+                 log: Callable[[str], None]) -> dict[date, Copia]:
+    """Las copias de TODOS los dias que se van a tocar de un venue, antes de tocar el primero. Si una no se puede guardar no
+    queda ninguna y no se escribe nada de ese venue."""
+    dias: dict[date, dict[str, list[datetime]]] = {}
+    for activo, ms in elegidos.items():
+        for m in ms:
+            dias.setdefault(m.date(), {}).setdefault(activo, []).append(m)
+    copias: dict[date, Copia] = {}
+    for dia, minutos in sorted(dias.items()):
+        ruta = carpeta / f"repone-{corrida}-{venue}-{dia.isoformat()}.jsonl.gz"
+        try:
+            copias[dia] = await _copia_dia(db, ruta, venue, dia, minutos)
+        except (OSError, SinCopia) as e:
+            for r in (ruta, *(c.ruta for c in copias.values())):
+                for x in (_sha256(r), _escrito(r), r):
+                    x.unlink(missing_ok=True)
+            raise SinCopia(f"{venue}: no se puede guardar la copia de {dia.isoformat()} ({e}); no se toca nada de ese "
+                           "venue") from e
+    for c in copias.values():
+        log(f"{venue}: copia de {len(c.huellas)} minutos en {c.ruta}")
+    return copias
+
+
+def _lee_copia(ruta: Path) -> tuple[dict, dict[Clave, dict], dict[int, dict], str]:
+    """(cabecera, minutos, huecos, sha256) de una copia entera, o NoDeshace."""
+    try:
+        esperada = _sha256(ruta).read_text(encoding="ascii").split()[0]
+        datos = ruta.read_bytes()
+    except (OSError, UnicodeError, IndexError) as e:
+        raise NoDeshace(f"no se puede leer la copia {ruta.name} o su .sha256 ({type(e).__name__}). Sin .sha256 la copia no "
+                        "llego a terminarse, y sin copia no se escribe") from e
+    if hashlib.sha256(datos).hexdigest() != esperada:
+        raise NoDeshace(f"la copia {ruta.name} no esta entera: su sha256 no es el de {_sha256(ruta).name}")
+    cabecera, *lineas = [json.loads(x) for x in gzip.decompress(datos).splitlines()]
+    if cabecera.get("v") != COPIA_V:
+        raise NoDeshace(f"la copia {ruta.name} es de otra version ({cabecera.get('v')})")
+    return (cabecera, {(x["activo"], datetime.fromisoformat(x["ts"])): x for x in lineas if x["que"] == "minuto"},
+            {x["id"]: json.loads(x["fila"]) for x in lineas if x["que"] == "hueco"}, esperada)
+
+
+def _lee_escrito(ruta: Path, cadena: str) -> tuple[dict[Clave, dict], int, bool]:
+    """(lo que la corrida apunto de cada minuto, cuantas lineas enteras, si esta la de cierre). `cadena`: el sha256 de su
+    copia. El numero de cada linea va dentro de lo que cubre su eslabon. Lo que queda tras el ultimo salto de linea es una
+    linea a medias, de una corrida que murio al escribirla: ese minuto no llego a confirmarse. Pero si lleva un eslabon
+    entero y algo detras no es eso, es un salto de linea cambiado. Cualquier linea que no encadena: NoDeshace."""
+    nombre = _escrito(ruta).name
+    try:
+        *lineas, cola = _escrito(ruta).read_bytes().split(b"\n")
+    except OSError as e:
+        raise NoDeshace(f"no se puede leer {nombre}, lo que la corrida escribio ({type(e).__name__})") from e
+    x: dict[str, Any] = {}
+    escritos: dict[Clave, dict] = {}
+    for n, linea in enumerate([*lineas, *([cola] if cola else [])], 1):
+        cuerpo, _, eslabon = linea.rpartition(b" ")
+        if eslabon != (siguiente := _eslabon(cadena, cuerpo)).encode() or "cierre" in x:
+            if n > len(lineas) and "cierre" not in x and not re.search(rb"\} [0-9a-f]{64}.", linea, re.S):
+                return escritos, x.get("n", 0), False
+            raise NoDeshace(f"la linea {n} de {nombre} no es la que la corrida apunto: no encadena con la anterior")
+        cadena, x = siguiente, json.loads(cuerpo)
+        if "cierre" not in x:
+            escritos[x["activo"], datetime.fromisoformat(x["ts"])] = x
+    return escritos, x.get("n", 0), "cierre" in x
+
+
+async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dict[int, dict]) -> int:
+    """Las filas de data_gap que cubren algun minuto deshecho, como en la copia: abiertas. Lo repuesto se cuenta otra vez
+    (_cuenta) con la cobertura que queda, asi que vale tambien si otro dia u otra corrida cubrio parte de la fila."""
+    await DG.quita_sueltos(db, venue, hechos, FUENTE, list(huecos))
+    n = 0
+    for gid, antes in sorted(huecos.items(), key=lambda x: (x[1]["evidence_type"], x[1]["start_ts"])):
+        if antes["detection_source"] == FUENTE:          # la dejo otra corrida, ya cerrada: esta no la toco
+            continue
+        fila = await db.fetchrow(GAP_POR_ID_SQL, gid)
+        if fila is None:
+            raise NoDeshace(f"el hueco {gid} de la copia ya no esta")
+        if not {(fila["symbol"], m) for m in minutos_de(fila)} & set(hechos):
+            continue
+        habia, hay = antes["recovery_metadata"].get("repone", {}), _json(fila["recovery_metadata"])
+        rechazos = {**habia.get("rechazos", {}), **hay.pop("repone", {}).get("rechazos", {})}
+        k, _ = await _cuenta(db, {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos}}})
+        if not k["repuestos"]:
+            k.pop("ultimo", None)
+        if k["repuestos"] or "rechazos" in k:
+            hay["repone"] = k
+        await DG.reabre_repuesto(db, json.dumps(antes), json.dumps(hay))
+        n += 1
+    return n
+
+
+async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], None] = print) -> tuple[int, int]:
+    """Devuelve lo que habia antes de una corrida, desde su copia. Todo o nada, bajo el cerrojo de la suma horaria: el vivo
+    y otra corrida esperan. Devuelve (cuantos minutos deshace o desharia, la salida del mandato)."""
+    cabecera, minutos, huecos, suma = _lee_copia(ruta)
+    escritos, enteras, cerrado = _lee_escrito(ruta, suma)
+    venue = cabecera["venue"]
+    dia = datetime.fromisoformat(cabecera["dia"]).replace(tzinfo=UTC)
+    if escritos.keys() - minutos.keys():
+        raise NoDeshace(f"{_escrito(ruta).name} nombra minutos que la copia no tiene: no es el suyo")
+    async with db.transaction():
+        if escribe:
+            await db.execute(OF.HORA_CERROJO)
+        ahora = await _huellas(db, venue, minutos)
+        como_antes = {c for c, x in minutos.items() if ahora[c] == x["huella"]}
+        hechos = [c for c in sorted(escritos) if c not in como_antes]
+        ajenos = [c for c in hechos if ahora[c] != escritos[c]["huella"]]
+        if ajenos:
+            raise NoDeshace(f"{venue} {cabecera['dia']}: {len(ajenos)} minutos ya no son los que esta corrida escribio "
+                            f"({', '.join(f'{a} {m:%H:%M}' for a, m in ajenos[:10])}); no se deshace ninguno")
+        otros = len(minutos.keys() - como_antes - escritos.keys())
+        n = 0
+        grandes = [(c[0], i) for c in hechos for i in escritos[c]["grandes"]]
+        if escribe and hechos:
+            hay = await OF.deshace_minutos(db, venue, dia, [minutos[c] for c in hechos], grandes)
+        else:
+            hay = await db.fetchval(GRANDES_CUENTA_SQL, [a for a, _ in grandes], [i for _, i in grandes], venue)
+        if hay < len(grandes):
+            raise NoDeshace(f"{venue} {cabecera['dia']}: en la base hay {hay} de las {len(grandes)} grandes que esta corrida "
+                            "apunto; no se deshace nada")
+        if escribe and hechos:
+            n = await _devuelve_huecos(db, venue, hechos, huecos)
+            if (await _huellas(db, venue, hechos)) != {c: minutos[c]["huella"] for c in hechos}:
+                raise NoDeshace(f"{venue} {cabecera['dia']}: lo devuelto no es lo de la copia; no se deshace nada")
+    log(f"{venue} {cabecera['dia']}: {len(hechos)} minutos " + (f"deshechos, {n} huecos abiertos otra vez" if escribe else
+        "por deshacer; sin --escribe no se toca nada") + f"; {len(escritos) - len(hechos)} ya estaban como en la copia")
+    if otros:
+        log(f"{venue} {cabecera['dia']}: otros {otros} minutos de la copia han cambiado y esta corrida no los tiene "
+            "apuntados; no se tocan")
+    if not cerrado:
+        log(f"{venue} {cabecera['dia']}: la corrida se corto: {_escrito(ruta).name} no tiene la linea de cierre y vale hasta "
+            f"la linea {enteras}")
+    if escribe:
+        try:
+            _a_disco(_deshecho(ruta), f"{otros}\n".encode())              # ya confirmado: solo para la lista de copias
+        except OSError as e:
+            log(f"{venue} {cabecera['dia']}: deshecho, pero no se pudo apuntar en {_deshecho(ruta).name} ({type(e).__name__}): "
+                "la lista de copias no lo sabra")
+    return len(hechos), 1 if otros else 0 if cerrado else SIN_CIERRE
+
+
 # ---------------------------------------------------------------------------------------------------- la corrida
 async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[datetime]], n: int, pasos: dict,
-                    umbral: dict) -> dict:
+                    umbral: dict, suelo: datetime | None = None) -> dict:
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
     dar ahora los de un grupo (el dia, en Bybit), ese grupo queda en `aplazados` y se prueba con los anteriores al
-    siguiente: en `listos` solo quedan minutos con un contraste hecho."""
+    siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el."""
     inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {}}
     for activo, minutos in sorted(elegidos.items()):
         grupos, espera = _grupos(venue, minutos), None
         while grupos:
-            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, grupos[0][0], n))
+            previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, grupos[0][0], n)
+                             if suelo is None or f["ts"] >= suelo)
             if len(previos) < n:
                 if espera is not None:           # el de antes no se pudo hacer: sin minutos propios, este tampoco
                     inf["aplazados"].append((activo, grupos.pop(0), f"sin contraste, {espera}"))
                     continue
                 inf["cuadra"] = False
-                inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros en las 6 h anteriores")
+                inf["difieren"].append(f"{activo}: solo {len(previos)} de {n} minutos enteros " + (
+                    "en las 6 h anteriores" if suelo is None else
+                    f"entre las {suelo:%Y-%m-%dT%H} pedidas y el hueco, que empieza a las {grupos[0][0]:%Y-%m-%dT%H:%M}"))
                 break
             faltan = set(previos)
             try:
@@ -660,9 +984,15 @@ def _aplaza(inf: dict, log: Callable[[str], None], venue: str, activo: str, minu
 
 
 async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, contraste_n: int,
-                 escribe: bool, ahora: datetime | None = None, log: Callable[[str], None] = print) -> dict:
+                 escribe: bool, ahora: datetime | None = None, log: Callable[[str], None] = print,
+                 copias: Path | None = None, por_horas: bool = False) -> dict:
+    """`copias`: la carpeta de las copias. El mandato la da siempre que escribe; sin ella no se guarda ninguna.
+    `por_horas`: el contraste no sale de [desde, hasta)."""
     venues = tuple(venues)
+    corrida = f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}"
     ahora = ahora or datetime.now(UTC)
+    if escribe and copias:
+        _cabe(copias)                                    # antes de bajar nada
     umbral = OF.carga_config()["grandes_usd"]
     pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(PASOS_SQL)}
     gaps = await db.fetch(GAPS_SQL, list(venues), desde, hasta)
@@ -683,7 +1013,7 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         if not mios:
             continue
         if contraste_n:
-            c = await contrasta(db, red, venue, mios, contraste_n, pasos, umbral)
+            c = await contrasta(db, red, venue, mios, contraste_n, pasos, umbral, desde if por_horas else None)
             for activo, ms, motivo in c["aplazados"]:
                 _aplaza(inf, log, venue, activo, ms, motivo)
             mios = c["listos"]
@@ -701,8 +1031,11 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         if not escribe:
             inf["cuenta"]["por_escribir"] += sum(map(len, mios.values()))
             continue
+        guardado = await _copia(db, copias, corrida, venue, mios, log) if copias else None
         for activo, ms in sorted(mios.items()):
-            await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log)
+            await _escribe(db, red, venue, activo, ms, pasos[activo], umbral[activo], inf, log, guardado)
+        for c in (guardado or {}).values():
+            c.cierra()
     await _cierra(db, venues, desde, hasta, escribe, inf, log)
     return inf
 
@@ -824,17 +1157,21 @@ async def _rechaza(db: Any, venue: str, activo: str, minutos: list[datetime], e:
                     await DG.repone(db, g["id"], json.dumps(k), False, FUENTE, RAZON)
 
 
-async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum,
-                          umbral: Decimal) -> tuple[int | None, str | None]:
+async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
+                          copia: Copia | None = None) -> tuple[int | None, str | None]:
     """UN minuto en su transaccion: el cerrojo PRIMERO y, con el tomado, lo que decide si se escribe y como quedan las
     filas de COBERTURA. Un minuto puede estar en varias (una desconexion dentro de una parada): se anotan todas y se
-    cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si lo escribe; (None, motivo) si la fuente no
-    contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los dos ultimos no toca nada."""
+    cierran las que queden completas; si ademas esta en una de otro tipo, esa no se toca. Devuelve (grandes nuevas, None) si
+    lo escribe; (None, motivo) si la fuente no contiene lo oido en vivo; (None, None) si otra corrida ya lo cubrio. En los
+    dos ultimos no toca nada. Con `copia`, lo que va a cambiar tiene que estar en ella como esta ahora (si no: Cambio, y la
+    transaccion se deshace), y lo que deja se apunta justo antes de confirmar."""
     async with db.transaction():
         await db.execute(OF.HORA_CERROJO)
         cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
         if cob and cob["segundos"] >= 60:
             return None, None
+        if copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
+            raise Cambio
         if cob and cob["operaciones"]:
             falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
             if falta:
@@ -844,6 +1181,8 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
             return None, f"las grandes no cuadran ({falta})"
         await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
         filas = await _filas(db, venue, activo, m, m + MINUTO)
+        if copia and not {g["id"] for g in filas} <= copia.huecos:
+            raise Cambio
         for g in filas:
             k, completo = await _cuenta(db, g)
             await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
@@ -852,11 +1191,13 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
                     "operaciones": acc.ops}
             await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
                                    f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
+        if copia:
+            copia.apunta(activo, m, (await _huellas(db, venue, [(activo, m)]))[activo, m], [g[7] for g in grandes])
     return len(grandes), None
 
 
 async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,
-                   inf: dict, log: Callable[[str], None]) -> None:
+                   inf: dict, log: Callable[[str], None], copias: dict[date, Copia] | None = None) -> None:
     ajenos = 0
     for grupo in _grupos(venue, minutos):
         faltan = set(grupo)
@@ -865,7 +1206,12 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, minutos: list[dat
                 if m not in faltan:
                     continue
                 faltan.discard(m)
-                grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral)
+                try:
+                    grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral,
+                                                           *([copias[m.date()]] if copias else []))
+                except Cambio:
+                    _aplaza(inf, log, venue, activo, [m], "ha cambiado despues de la copia")
+                    continue
                 if falta:
                     inf["cuenta"]["fallidos"] += 1
                     inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
@@ -902,25 +1248,49 @@ def resumen(inf: dict) -> str:
     return f"{ensayo}minutos hechos {c['hechos']}, pendientes {c['pendientes']}, fallidos {c['fallidos']}"
 
 
+HORA = re.compile(r"\d{4}-\d\d-\d\dT\d\d", re.ASCII)
+
+
 def _momento(texto: str) -> datetime:
     t = datetime.fromisoformat(texto.replace("Z", "+00:00"))
     return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
-async def _main(args: argparse.Namespace) -> int:
+@contextlib.asynccontextmanager
+async def _conexion(dsn: str | None) -> AsyncIterator[Any]:
     import asyncpg
 
-    if not args.dsn:
+    if not dsn:
         from app.config import get_settings
 
-        args.dsn = get_settings().pg_dsn
-    conn = await asyncpg.connect(args.dsn)
+        dsn = get_settings().pg_dsn
+    conn = await asyncpg.connect(dsn)
     try:
         await conn.execute("SET TIME ZONE 'UTC'")
-        inf = await repone(conn, Red(), args.venue or OF.VENUES_CELDA, _momento(args.desde), _momento(args.hasta),
-                           contraste_n=args.contraste, escribe=args.escribe)
+        yield conn
     finally:
         await conn.close()
+
+
+async def _main_deshace(args: argparse.Namespace) -> int:
+    async with _conexion(args.dsn) as conn:
+        try:
+            return (await deshace(conn, args.deshace, escribe=args.escribe))[1]
+        except NoDeshace as e:
+            print(f"NO se deshace: {e}")
+            return 1
+
+
+async def _main(args: argparse.Namespace) -> int:
+    async with _conexion(args.dsn) as conn:
+        try:
+            inf = await repone(conn, Red(), args.venue or OF.VENUES_CELDA, _momento(args.desde), _momento(args.hasta),
+                               contraste_n=args.contraste, escribe=args.escribe,
+                               copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None,
+                               por_horas=any(map(HORA.fullmatch, (args.desde, args.hasta))))
+        except SinCopia as e:
+            print(f"NO se escribe: {e}")
+            return 1
     hechos: dict[str, int] = {}
     for m in inf["minutos"]:
         hechos[m["venue"]] = hechos.get(m["venue"], 0) + 1
@@ -935,12 +1305,20 @@ async def _main(args: argparse.Namespace) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dsn", help="por defecto el del servicio: app.config.get_settings().pg_dsn (su EnvironmentFile)")
-    ap.add_argument("--desde", required=True)
-    ap.add_argument("--hasta", required=True)
+    ap.add_argument("--desde", help="AAAA-MM-DD, o AAAA-MM-DDTHH (UTC, hora entera); entra")
+    ap.add_argument("--hasta", help="igual; no entra")
     ap.add_argument("--venue", action="append", choices=sorted(FUENTES), help="uno o varios; por defecto los nueve")
     ap.add_argument("--contraste", type=int, default=5, metavar="N")
     ap.add_argument("--escribe", action="store_true")
-    return asyncio.run(_main(ap.parse_args()))
+    ap.add_argument("--deshace", type=Path, metavar="COPIA", help="la copia .jsonl.gz de un dia que dejo --escribe")
+    args = ap.parse_args()
+    if args.deshace:
+        if args.desde or args.hasta or args.venue:
+            ap.error("--deshace va solo: el dia y el venue los dice la copia")
+        return asyncio.run(_main_deshace(args))
+    if not (args.desde and args.hasta):
+        ap.error("faltan --desde y --hasta")
+    return asyncio.run(_main(args))
 
 
 if __name__ == "__main__":

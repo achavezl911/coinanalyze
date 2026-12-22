@@ -58,8 +58,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines()]
-    # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4)
-    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "20"]]
+    # 20: los 17 de PR 21, los 2 de app/derivados.py (lote 1), que pasan aqui en el lote 3, y EN_TABLA_SQL (L4); 22: los dos de deshace (LR2)
+    assert [f[1:] for f in filas if f[0] == "data_gap"] == [["app/datos/data_gap.py", "22"]]
     assert not [f for f in filas if f[0] == "sin_resolver" and f[1] == "app/data_gaps.py"]
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
@@ -143,7 +143,15 @@ def test_d_cierre_de_imports(tmp_path):
             {"app/datos/liquidations_realtime.py"} if modulo == "app.scalp_collector" else set())
         # L61 (Z2-11): el colector declara el relevo entre repartos con app/relevo.py
         l61 = {"app/relevo.py"} if modulo == "app.scalp_collector" else set()
-        assert _cierre(RAIZ, modulo) == base | {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61, modulo
+        # LR3: app/liq_escucha.py entra con app.scalp_logic, que el colector ya importaba; solo lee
+        lr3 = {"app/liq_escucha.py"} if modulo == "app.scalp_collector" else set()
+        # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
+        l39 = {"app/datos/ohlcv.py"} if modulo == "app.scalp_collector" else set()
+        ganados = {"app/datos/__init__.py", "app/datos/data_gap.py"} | t15c | t15d | l61 | lr3 | l39
+        # LG1 (K132): Cobertura salio de app/orderflow.py a app/orderflow_cobertura.py; el libro la importa por aquel
+        # K132: tambien la poda de la cinta y el juicio de los tamanos
+        lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

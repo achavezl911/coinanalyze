@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `delta_profile_endpoint` · `app/rutas/estructura.py:262` (cuerpo hasta la 289) · decorador en la linea 261.
+Handler `delta_profile_endpoint` · `app/rutas/estructura.py:343` (cuerpo hasta la 370) · decorador en la linea 342.
 
 ## Parametros de entrada
 
@@ -24,9 +24,9 @@ Handler `delta_profile_endpoint` · `app/rutas/estructura.py:262` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/delta_profile.py:274 |
-| `requested_days` | literal en app/delta_profile.py:273 |
-| `symbol` | literal en app/delta_profile.py:272 |
+| `coverage` | literal en app/delta_profile.py:277 |
+| `requested_days` | literal en app/delta_profile.py:276 |
+| `symbol` | literal en app/delta_profile.py:275 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -42,34 +42,36 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.delta_profile.delta_profile` — `app/delta_profile.py:222`
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:398`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:388`
+- `app.delta_profile.delta_profile` — `app/delta_profile.py:223`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:401`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:391`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:358`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (11)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
-- `app.delta_profile._floor_log10` — `app/delta_profile.py:79`
-- `app.delta_profile.bucket_index` — `app/delta_profile.py:69`
-- `app.delta_profile.bucket_size` — `app/delta_profile.py:56`
-- `app.delta_profile.profile_read` — `app/delta_profile.py:115`
-- `app.delta_profile.value_area` — `app/delta_profile.py:92`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
+- `app.delta_profile._floor_log10` — `app/delta_profile.py:80`
+- `app.delta_profile.bucket_index` — `app/delta_profile.py:70`
+- `app.delta_profile.bucket_size` — `app/delta_profile.py:57`
+- `app.delta_profile.profile_read` — `app/delta_profile.py:116`
+- `app.delta_profile.value_area` — `app/delta_profile.py:93`
 
 </details>
 
@@ -89,12 +91,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
-| 422 | — | `app/rutas/estructura.py:280` | el propio handler |
+| 422 | hace falta «desde» | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:378` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:383` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:387` | una funcion de su cierre |
+| 422 | — | `app/rutas/estructura.py:361` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -141,9 +143,11 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

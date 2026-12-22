@@ -781,21 +781,24 @@ async def liquidation_levels(
 
 
 def build_operator_read(summary: dict[str, Any], confidence: dict[str, Any]) -> dict[str, Any]:
-    long_score = as_float(summary.get("long_score")) or 0.0
-    short_score = as_float(summary.get("short_score")) or 0.0
+    long_score = as_float(summary.get("long_score"))
+    short_score = as_float(summary.get("short_score"))
+    medido = long_score is not None and short_score is not None  # sin puntuacion no hay balance: ni lado ni ventaja 0
     state = str(summary.get("state") or "No Trade")
     confidence_label = str(summary.get("confidence") or "baja")
-    bias = (
+    bias = None if not medido else (
         "Long" if long_score > short_score else "Short" if short_score > long_score else "No Trade"
     )
-    edge = abs(long_score - short_score)
+    edge = abs(long_score - short_score) if medido else None
     quality = int(confidence.get("quality_score") or 0)
     no_trade_reasons: list[str] = []
     if confidence.get("status") != "ok":
         no_trade_reasons.append("data_confidence_degraded")
     if summary.get("book_status") != "ok":
         no_trade_reasons.append("book_not_ok")
-    if state == "No Trade" or edge < 12:
+    if edge is None:
+        no_trade_reasons.append("score_sin_dato")
+    elif state == "No Trade" or edge < 12:
         no_trade_reasons.append("score_edge_low")
     # El spread ANCHO deja de ser motivo de no-trade: es un aviso dependiente del perfil.
     # Vetar con un umbral universal declaraba "caro" un spread irrelevante para un swing.
@@ -809,7 +812,7 @@ def build_operator_read(summary: dict[str, Any], confidence: dict[str, Any]) -> 
         "state": state,
         "bias": bias,
         "confidence": confidence_label,
-        "edge": round(edge, 2),
+        "edge": None if edge is None else round(edge, 2),
         "quality_score": quality,
         "no_trade_reasons": no_trade_reasons,
         "warnings": warnings,
@@ -1761,7 +1764,7 @@ async def build_mesa_decide(
 
     # LA EDAD, y si lo que se ensena esta rancio contra su tope DECLARADO.
     lag = as_float(confidence.get("snapshot_lag_seconds"))
-    rancio = lag is not None and lag > MESA_DECIDE_MAX_AGE_S
+    rancio = None if lag is None else lag > MESA_DECIDE_MAX_AGE_S  # sin edad no se sabe: ni rancio ni fresco
 
     # QUE INVALIDA, Y CON QUE NIVEL. Las cadenas de `invalidates_*` son constantes del
     # backend sin numero dentro; el NIVEL sale de dos claves servidas distintas, y cada una
@@ -1848,7 +1851,7 @@ async def build_mesa_decide(
             # 2026-09-30). El estado del libro YA se lee en pantalla dentro de `scalp.reason`
             # («book stale/L5 0.07») y, cuando decide la palabra, dentro de su motivo.
             "book_status": campo_mesa(summary, "book_status", "scalp.book_status"),
-            "reason": campo_mesa(summary, "reason", "scalp.reason", rancio=rancio),
+            "reason": campo_mesa(summary, "reason", "scalp.reason", rancio=bool(rancio)),
             "zone": {
                 "center": campo_mesa(
                     barriers, "active_zone.center", "price_barriers.active_zone.center"

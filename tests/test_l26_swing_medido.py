@@ -100,7 +100,7 @@ def test_sin_nada_medido_es_sin_datos():
     assert (r["bias"], r["conviction"], r["evidence_coverage_pct"], r["measured_weight"]) == (
         "SIN_DATOS", "sin datos", 0, 0)
     assert r["conflicts"] == [] and set(_estados(r).values()) == {"unavailable"}
-    assert r["score"] == 0 and r["neutral_share_pct"] == 100.0
+    assert r["score"] is None and r["neutral_share_pct"] is None  # L75: ni un 0 ni «100 % neutral» de lo que no se midio
 
 
 # BORDE: la menor medicion que cuenta ---------------------------------------------------------------
@@ -187,9 +187,9 @@ async def _velas(c, n, hasta=CORTE):
 async def test_a_sin_una_sola_fila_no_hay_cobertura_swing(conn):
     r = await swing_score(conn, SIMBOLO, as_of=CORTE)
     assert (r["bias"], r["evidence_coverage_pct"]) == ("SIN_DATOS", 0)
-    # Lo servido por los dos bloques no cambia: la distincion viaja al peso, no a la respuesta.
-    assert (await trend_matrix(conn, SIMBOLO, CORTE))["medium_term_alignment"] == "mixto"
-    assert (await passive_flow(conn, SIMBOLO, CORTE))["summary"] == "neutral"
+    # L75: la distincion viaja tambien en la respuesta de los dos bloques, no solo en el peso.
+    assert (await trend_matrix(conn, SIMBOLO, CORTE))["medium_term_alignment"] is None
+    assert (await passive_flow(conn, SIMBOLO, CORTE))["summary"] is None
 
 
 @pytest.mark.asyncio
@@ -214,6 +214,6 @@ async def test_la_pasiva_neutral_pesa_solo_con_flujo_completo(conn, monkeypatch,
     monkeypatch.setattr(scalp_logic, "spot_flow_windows", spot)
     await _velas(conn, 30)
     pf = await passive_flow(conn, SIMBOLO, CORTE)
-    assert pf["summary"] == "neutral"
+    assert pf["summary"] == ("neutral" if completo else None)  # L75: sin flujo completo no hay lectura
     r = compute_swing_score({"passive_flow": pf})
     assert (r["bias"], r["measured_weight"]) == (("NEUTRAL", 10) if completo else ("SIN_DATOS", 0))

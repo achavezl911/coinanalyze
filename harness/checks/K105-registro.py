@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Ayudante de K105 · juzga el REGISTRO DE ENTRADAS con lo que el guion reunio en un directorio.
 
-No toca ninguna base: lee ficheros. Usa el cargador del reglamento (app/entradas/reglamento.py) y
-la validacion de la foto (app/entradas/foto.py) del arbol que lo invoca.
+Lee ficheros, y de la base UNA cosa que el guion no reune: hasta donde llega BLS en macro_event
+(bls_guardado, solo lectura y por el mismo canal que el guion). Usa el cargador del reglamento
+(app/entradas/reglamento.py) y la validacion de la foto (app/entradas/foto.py) del arbol que lo invoca.
 
 Brazos (campana 135, C5):
   a  el reglamento registrado es el del release, huella a huella, y todo lo registrado sigue en el
@@ -17,15 +18,22 @@ Brazos (campana 135, C5):
   e  uno vivo por clave (zonas que se solapan cuentan como la misma clave)
   f  el calendario vigente DEL RELEASE cubre ahora + la caducidad maxima; la etiqueta de evento sale del
      calendario de SU registro; ningun evento anterior a su revision; y la retencion del ohlcv
-     1min de 140 >= caducidad maxima + 7 dias de gracia (signal_outcomes)
+     1min de 140 >= caducidad maxima + 7 dias de gracia (signal_outcomes). Y lo que el fichero no
+     puede decir (CAL-4): las publicaciones de BLS no van en el, salen de macro_event, asi que su
+     cobertura solo es cierta si el ultimo evento de BLS guardado es posterior al fin del tramo
+     [ahora, ahora + caducidad maxima], o a cubre_hasta si llega antes. Si no lo es, f sale NO
+     MEDIDO: falta el dato, que no es lo mismo que un dia sin publicaciones
 
 Salida: lineas de veredicto; rc 0 VERDE, 1 ROJO, 2 NO MEDIDO. Con cero DISPARADOS y SOMBRAS
-en la ventana se juzgan a, b, e y f, y c y d salen NO MEDIDO: nunca VERDE.
+en la ventana se juzgan a, b, e y f, y c y d salen NO MEDIDO: nunca VERDE. Un ROJO manda sobre
+cualquier NO MEDIDO.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -33,6 +41,11 @@ from pathlib import Path
 GRACIA_DIAS = 7  # MISSING_DATA_FINAL_GRACE, app/signal_outcomes.py:22
 TABLAS = ("entrada_reglamento", "entrada_registro", "entrada_latido")
 FILA, ANTES, INSERT, DELETE, UPDATE, TRUNCATE = 1, 2, 4, 8, 16, 32
+
+# El prefijo de la clave, no «source»: app/external_macro.py lo pone a todo lo de BLS, venga del
+# .ics o de otra pagina suya. Sin filas, max() es NULL y «hasta» llega vacio: nunca una fecha.
+SQL_BLS = ("SELECT json_build_object('hasta', to_char(max(event_at) AT TIME ZONE 'UTC', "
+           "'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) FROM macro_event WHERE starts_with(event_key, 'bls-')")
 
 
 def _carga(directorio: Path, nombre: str, defecto=None):
@@ -199,14 +212,58 @@ def brazo_e(disparados, abiertos) -> list[str]:
     return errores
 
 
+def bls_guardado(sujeto: str) -> dict | None:
+    """{"hasta": instante del ultimo evento de BLS de macro_event, o None si no hay ninguno}; None
+    si no se pudo leer. El canal es el de «consulta» en el guion, con sus mismas variables."""
+    entorno = {**os.environ, "TODO": "1"}
+    if sujeto.startswith("local:"):
+        entorno["PGOPTIONS"] = "-c timezone=UTC -c default_transaction_read_only=on"
+        orden = ["psql", os.environ.get("K105_BASE", ""), "-X", "-A", "-t", "-q",
+                 "-v", "ON_ERROR_STOP=1", "-c", SQL_BLS]
+    else:
+        canal = {"produccion": "prodsql", "espejo": "espejosql"}[sujeto]
+        arnes = os.environ.get("K105_HARNESS") or "/srv/coinanalyze/harness"
+        orden = [f"{arnes}/bin/{canal}", SQL_BLS]
+    try:
+        leido = json.loads(subprocess.run(orden, env=entorno, capture_output=True, text=True,
+                                          timeout=60, check=True).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return leido if isinstance(leido, dict) and "hasta" in leido else None
+
+
+def _caducidad_min(R, doc) -> int:
+    return max(
+        max(R.valores(v["bloques"]["comun"])["caducidad_min"].values())
+        for v in R.versiones_en_curso(doc)
+    )
+
+
+def bls_sin_cubrir(R, doc, ahora: datetime, bls: dict | None) -> list[str]:
+    """Lo que le falta a f para poder medirse. El tramo es [ahora, ahora + caducidad maxima], o hasta
+    cubre_hasta si llega antes: lo que pase de ahi ya lo condena brazo_f. Lo que falta va PRIMERO:
+    harness/bin/verify se queda con 70 caracteres de la linea, y 32 son «NO MEDIDO: K105 f (calendario): »."""
+    vigente = R.revision_vigente(doc, ahora)
+    if vigente is None:
+        return []  # ya es ROJO en brazo_f
+    if bls is None:
+        return ["BLS: no se pudo leer macro_event; no se sabe hasta donde llega"]
+    fin = min(ahora + timedelta(minutes=_caducidad_min(R, doc)), R.instante(vigente["cubre_hasta"]))
+    hasta = bls["hasta"]
+    if hasta is None:
+        return ["BLS: ningun evento en macro_event, y el calendario manual dice cubrir hasta "
+                f"{vigente['cubre_hasta']}"]
+    if R.instante(hasta) > fin:
+        return []
+    return [f"BLS solo hasta {hasta} en macro_event, y el calendario manual dice cubrir hasta "
+            f"{vigente['cubre_hasta']}"]
+
+
 def brazo_f(R, doc, filas, ahora: datetime, retencion_dias, calendarios_base) -> list[str]:
     errores = []
     revisiones = {r["revision"]: r for r in doc["calendario"]["revisiones"]}
     vigente = R.revision_vigente(doc, ahora)
-    caducidad = max(
-        max(R.valores(v["bloques"]["comun"])["caducidad_min"].values())
-        for v in R.versiones_en_curso(doc)
-    )
+    caducidad = _caducidad_min(R, doc)
     if vigente is None:
         errores.append("no hay revision de calendario vigente")
     else:
@@ -290,6 +347,7 @@ def main() -> int:
         a_suyo, d_suyo = por_version(R, doc, combos, vivos, filas)
     except Exception as exc:  # noqa: BLE001 - lo que no se puede juzgar condena
         a_suyo, d_suyo = [f"no se pudo juzgar cada fila con su version: {type(exc).__name__}: {exc}"], []
+    sin_bls = juzga(bls_sin_cubrir, R, doc, ahora, bls_guardado(sujeto))
     hay = len(filas)
     resultado["a"] = resultado["a"] + a_suyo
     resultado["c"], resultado["d"] = c, d + d_suyo
@@ -300,6 +358,8 @@ def main() -> int:
         primero = rojos[0]
         print(f"ROJO  K105 {primero} ({nombres[primero]}): {resultado[primero][0]} "
               f"(juzgado: {sujeto})")
+    elif sin_bls:
+        print(f"NO MEDIDO: K105 f (calendario): {sin_bls[0]} (juzgado: {sujeto})")
     elif hay == 0:
         print(f"NO MEDIDO: a b e f VERDE; c d sin DISPARADOS ni SOMBRAS en {ventana} dias "
               f"(juzgado: {sujeto})")
@@ -308,10 +368,12 @@ def main() -> int:
               f"cada fila con las huellas y el tope de su version, append-only por catalogo, "
               f"calendario cubierto (juzgado: {sujeto})")
     for k in "abcdef":
-        estado = "ROJO" if resultado[k] else ("NO MEDIDO" if k in "cd" and hay == 0 else "VERDE")
+        falta = sin_bls if k == "f" else []
+        estado = "ROJO" if resultado[k] else (
+            "NO MEDIDO" if falta or (k in "cd" and hay == 0) else "VERDE")
         print(f"  {k} {nombres[k]:12s} {estado} · {len(resultado[k])} fallo(s)"
               + (f" · {resultado[k][0]}" if resultado[k] else ""))
-        for e in resultado[k][1:4]:
+        for e in resultado[k][1:4] + falta:
             print(f"      {e}")
     print(f"  dato  velas de la foto comparadas con las asentadas: {velas['comparadas']}, "
           f"difieren: {velas['difieren']}")
@@ -325,7 +387,7 @@ def main() -> int:
           f"corre {', '.join(v['version'] for v in R.versiones_en_curso(doc))}")
     if rojos:
         return 1
-    return 2 if hay == 0 else 0
+    return 2 if hay == 0 or sin_bls else 0
 
 
 if __name__ == "__main__":

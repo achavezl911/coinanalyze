@@ -272,6 +272,10 @@ def test_el_calendario_vigente_y_los_dias_que_le_quedan():
     assert cal3["revision"] == "cal-3" and cal3["eventos"] == 30
     assert cal3["cubre_hasta"] == "2026-12-31T23:59:59Z"
     assert cal3["dias_que_le_quedan"] == pytest.approx(75.0, abs=0.01)
+    cal4 = RUTA._reglamento(doc, datetime(2026, 12, 26, tzinfo=UTC))["calendario_vigente"]
+    assert cal4["revision"] == "cal-4" and cal4["eventos"] == 37
+    assert cal4["cubre_hasta"] == "2027-03-31T23:59:59Z"
+    assert cal4["dias_que_le_quedan"] == pytest.approx(96.0, abs=0.01)
     # vencido: un dia despues de lo que cubre la ULTIMA revision (hasta la campana 141, cal-2 el 12-02)
     ultima = doc["calendario"]["revisiones"][-1]
     momento = R.instante(ultima["cubre_hasta"]) + timedelta(days=1)

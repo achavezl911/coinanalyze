@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_floor_log10`](#-floor-log10) | 79 | 1 | **0** | 0 | **1** |
-| [`bucket_index`](#bucket-index) | 69 | 1 | **0** | 0 | **1** |
-| [`bucket_size`](#bucket-size) | 56 | 1 | **0** | 0 | **1** |
-| [`delta_profile`](#delta-profile) | 222 | 1 | **0** | 0 | **1** |
-| [`profile_read`](#profile-read) | 115 | 1 | **0** | 0 | **1** |
-| [`value_area`](#value-area) | 92 | 1 | **0** | 0 | **1** |
+| [`_floor_log10`](#-floor-log10) | 80 | 1 | **0** | 0 | **1** |
+| [`bucket_index`](#bucket-index) | 70 | 1 | **0** | 0 | **1** |
+| [`bucket_size`](#bucket-size) | 57 | 1 | **0** | 0 | **1** |
+| [`delta_profile`](#delta-profile) | 223 | 1 | **0** | 0 | **1** |
+| [`profile_read`](#profile-read) | 116 | 1 | **0** | 0 | **1** |
+| [`value_area`](#value-area) | 93 | 1 | **0** | 0 | **1** |
 
 ## _floor_log10
 
-`app/delta_profile.py:79` · clave completa `app.delta_profile._floor_log10`
+`app/delta_profile.py:80` · clave completa `app.delta_profile._floor_log10`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -40,7 +40,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## bucket_index
 
-`app/delta_profile.py:69` · clave completa `app.delta_profile.bucket_index`
+`app/delta_profile.py:70` · clave completa `app.delta_profile.bucket_index`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -63,7 +63,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## bucket_size
 
-`app/delta_profile.py:56` · clave completa `app.delta_profile.bucket_size`
+`app/delta_profile.py:57` · clave completa `app.delta_profile.bucket_size`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -86,7 +86,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## delta_profile
 
-`app/delta_profile.py:222` · clave completa `app.delta_profile.delta_profile`
+`app/delta_profile.py:223` · clave completa `app.delta_profile.delta_profile`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -109,7 +109,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## profile_read
 
-`app/delta_profile.py:115` · clave completa `app.delta_profile.profile_read`
+`app/delta_profile.py:116` · clave completa `app.delta_profile.profile_read`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -132,7 +132,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## value_area
 
-`app/delta_profile.py:92` · clave completa `app.delta_profile.value_area`
+`app/delta_profile.py:93` · clave completa `app.delta_profile.value_area`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

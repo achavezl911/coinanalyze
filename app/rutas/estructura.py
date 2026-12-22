@@ -3,9 +3,10 @@ la logica, en app/scalp_logic.py y sus vecinos. app/api.py las monta con include
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
+import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import estructura_cerrada
@@ -16,7 +17,7 @@ from app.daily_agg import (
     sesiones_por_version,
     versiones_de_veredicto,
 )
-from app.data_gaps import coverage_entry, declared_gap_windows
+from app.data_gaps import GAP_ISLANDS_SQL, coverage_entry
 from app.delta_profile import delta_profile
 from app.interpretation import evaluate_setups
 from app.metrics import session_bounds
@@ -30,13 +31,18 @@ from app.rutas.comun import (
     declara_ventana,
     fin_servido,
     latest_snapshot,
-    mask_gapped_series_rows,
     rechaza_parametros_desconocidos,
     records,
     validate_symbol,
     ventana_pedida,
 )
-from app.rutas.scalp import MERCADO_POR_OMISION, _slippage_para, _spread_para, tamano_pedido
+from app.rutas.scalp import (
+    MERCADO_POR_OMISION,
+    _slippage_para,
+    _spread_para,
+    orden_con_sentido,
+    tamano_pedido,
+)
 from app.scalp_logic import (
     HYPOTHESES,
     PROFILE_WINDOWS,
@@ -111,12 +117,84 @@ ACUMULADOS_DIARIO = ("cumulative_diff", "cumulative_spot")
 DOS_MERCADOS = ("binance", "bybit", "combined")
 
 
-def _campos_diarios(feed: str) -> dict[str, tuple[str, ...]]:
-    """Lo que anula un hueco de `feed`, repartido como lo pide mask_gapped_series_rows."""
-    campos = [campo for campo, fuentes in FUENTES_DIARIO.items() if feed in fuentes]
+# Los feeds cuyos huecos anulan algo de /api/daily, en el orden en que se declaran: (feed, exchanges, market, en spot).
+# open_interest y funding_rate son de binance; el OI de bybit va a su tabla y esta ruta no lo sirve
+HUECOS_DIARIO = (
+    ("ohlcv_1min", ("binance",), "perpetual", False),
+    ("futures_trades", DOS_MERCADOS, "perpetual", False),
+    ("spot_trades", DOS_MERCADOS, "spot", True),
+    ("open_interest_5min", ("binance",), "perpetual", False),
+    ("funding_rate", ("binance",), "perpetual", False),
+)
+
+
+def _consulta_huecos_diario() -> str:
+    """GAP_ISLANDS_SQL una vez por feed, en UN viaje: los mismos tramos y el mismo orden que preguntando feed a feed."""
+    de_un_feed = GAP_ISLANDS_SQL
+    for hueco, valor in (
+        ("$1", "f.feed"), ("$2::text[]", "string_to_array(f.exchanges, ',')"), ("$3", "f.market"), ("$4", "f.symbol"),
+    ):
+        de_un_feed = de_un_feed.replace(hueco, valor)
+    return f"""
+SELECT f.orden, h.*
+FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS f(feed, exchanges, market, symbol, orden),
+LATERAL ({de_un_feed}) AS h
+"""
+
+
+HUECOS_DIARIO_SQL = _consulta_huecos_diario()
+
+
+async def _huecos_diarios(
+    conn: asyncpg.Connection, symbol: str, inicio: datetime, fin: datetime
+) -> list[asyncpg.Record]:
+    """Los huecos que bloquean en [inicio, fin) de todos los feeds de HUECOS_DIARIO, fundidos en islas."""
+    filas = await conn.fetch(
+        HUECOS_DIARIO_SQL,
+        [feed for feed, _, _, _ in HUECOS_DIARIO],
+        [",".join(bolsas) for _, bolsas, _, _ in HUECOS_DIARIO],
+        [mercado for _, _, mercado, _ in HUECOS_DIARIO],
+        [WS_SYMBOL_MAP[symbol] if en_spot else symbol for _, _, _, en_spot in HUECOS_DIARIO],
+        inicio,
+        fin,
+    )
+    return sorted(filas, key=lambda fila: fila["orden"])  # estable: dentro de cada feed, el orden de la consulta
+
+
+def _anula_diario(
+    filas: list[dict[str, Any]],
+    ventanas: list[tuple[datetime, datetime] | None],
+    huecos: list[asyncpg.Record],
+) -> None:
+    """Pone a null, en cada sesion, los campos cuya fuente (FUENTES_DIARIO) tiene un hueco dentro de ella.
+
+    Una isla es la union, sin agujeros, de sus huecos: tocar la isla es tocar alguno. Los acumulados suman desde la
+    primera sesion servida, asi que un hueco anula el suyo y todos los siguientes.
+    """
+    for hueco in huecos:
+        campos = [campo for campo, fuentes in FUENTES_DIARIO.items() if hueco["feed"] in fuentes]
+        for fila, ventana in zip(filas, ventanas, strict=True):
+            if ventana is None or hueco["start_ts"] >= ventana[1]:
+                continue
+            for campo in campos:
+                if campo in ACUMULADOS_DIARIO or hueco["end_ts"] > ventana[0]:
+                    fila[campo] = None
+
+
+def _hueco_declarado(fila: asyncpg.Record) -> dict[str, Any]:
+    """Un tramo como lo sirve declared_gap_windows (app/data_gaps.py): las mismas claves, en el mismo orden."""
     return {
-        "value_keys": tuple(c for c in campos if c not in ACUMULADOS_DIARIO),
-        "cumulative_keys": tuple(c for c in campos if c in ACUMULADOS_DIARIO),
+        "feed": fila["feed"],
+        "exchange": fila["exchange"],
+        "market": fila["market"],
+        "symbol": fila["symbol"],
+        "granularity": fila["granularity"],
+        "start": fila["start_ts"].astimezone(UTC).isoformat(),
+        "end": fila["end_ts"].astimezone(UTC).isoformat(),
+        "status": fila["status"],
+        "declarations": fila["declarations"],
+        "detection_sources": sorted(fila["detection_sources"] or ()),
+        "reason": fila["resolution_reason"],
     }
 
 
@@ -169,7 +247,10 @@ async def hypothesis(
     """
     selected = validate_symbol(symbol)
     size_usd = tamano_pedido(size_usd)
+    # `exchange` no se cierra aqui: K79 pide exchange=ninguno para probar que sin su libro no hay veredicto.
     exchange = exchange or MERCADO_POR_OMISION
+    orden_con_sentido(order_type, {"entry": entry, "target": target, "stop": stop},
+                      {"fee_bps_per_side": fee_bps_per_side, "slippage_bps": slippage_bps})
     if hypothesis is not None and hypothesis not in HYPOTHESES:
         raise HTTPException(
             status_code=422, detail=f"hipotesis debe ser una de: {', '.join(HYPOTHESES)}"
@@ -485,6 +566,11 @@ async def verdicts(
     las de la anterior: el dia que cambia la regla la respuesta no se queda vacia. Con el parametro, una sola version.
     """
     selected = validate_symbol(symbol)
+    familia, _, ultima = DAILY_VERDICT_LOGIC_VERSION.rpartition("-v")
+    if logic_version is not None and logic_version not in {f"{familia}-v{n}" for n in range(1, int(ultima) + 1)}:
+        raise HTTPException(
+            status_code=422, detail=f"logic_version debe ser una de: {familia}-v1 a {DAILY_VERDICT_LOGIC_VERSION}"
+        )
     versiones = versiones_de_veredicto(logic_version)
     async with request.app.state.pool.acquire() as conn:
         rows = await conn.fetch(
@@ -609,29 +695,16 @@ async def daily(
         # roto-.
         # Cada feed anula SOLO los campos que salen de el (FUENTES_DIARIO), y daily_data
         # lo aplica antes de concluir nada de las filas.
+        # Una sola consulta para los cinco feeds, y vale para las dos cosas: lo que se anula aqui es lo que se declara abajo.
+        ventanas: list[tuple[datetime, datetime] | None] = []
+        huecos: list[asyncpg.Record] = []
+
         async def enmascara(filas: list[dict[str, Any]]) -> None:
-            comun = {"bucket": timedelta(days=1), "row_window": _session_window}  # bucket, inerte: manda row_window
-            await mask_gapped_series_rows(
-                conn, filas, feed="ohlcv_1min", exchanges=("binance",), market="perpetual",
-                symbol=selected, **_campos_diarios("ohlcv_1min"), **comun,
-            )
-            await mask_gapped_series_rows(
-                conn, filas, feed="futures_trades", exchanges=DOS_MERCADOS, market="perpetual",
-                symbol=selected, **_campos_diarios("futures_trades"), **comun,
-            )
-            await mask_gapped_series_rows(
-                conn, filas, feed="spot_trades", exchanges=DOS_MERCADOS, market="spot",
-                symbol=WS_SYMBOL_MAP[selected], **_campos_diarios("spot_trades"), **comun,
-            )
-            # open_interest y funding_rate son de binance; el OI de bybit va a su tabla y esta ruta no lo sirve
-            await mask_gapped_series_rows(
-                conn, filas, feed="open_interest_5min", exchanges=("binance",), market="perpetual",
-                symbol=selected, **_campos_diarios("open_interest_5min"), **comun,
-            )
-            await mask_gapped_series_rows(
-                conn, filas, feed="funding_rate", exchanges=("binance",), market="perpetual",
-                symbol=selected, **_campos_diarios("funding_rate"), **comun,
-            )
+            ventanas.extend(_session_window(fila) for fila in filas)
+            if servidas := [v for v in ventanas if v]:
+                inicio, fin = min(v[0] for v in servidas), max(v[1] for v in servidas)
+                huecos.extend(await _huecos_diarios(conn, selected, inicio, fin))
+                _anula_diario(filas, ventanas, huecos)
 
         result = await daily_data(conn, selected, days, through_session_date, enmascara)
         # El hueco declarado, sobre la union de las sesiones servidas. Aqui NO se anade
@@ -639,23 +712,12 @@ async def daily(
         # session_expected_minutes, que es su propia cuenta de cobertura y esta medida
         # sobre la sesion de verdad. Inventar un "expected de sesiones" a partir de days
         # daria falsos incompletos cada vez que el historico es mas corto que lo pedido.
-        ventanas = [v for v in (_session_window(row) for row in result["rows"]) if v]
-        inicio = min((v[0] for v in ventanas), default=None)
-        fin = max((v[1] for v in ventanas), default=None)
+        servidas = [v for v in ventanas if v]
+        inicio = min((v[0] for v in servidas), default=None)
+        fin = max((v[1] for v in servidas), default=None)
         # Todo lo que anula una cifra sale en `declared`, cada ventana con su feed, su desde, su hasta y su estado. Los
         # campos del bloque (feed, exchanges, market, symbol) siguen siendo los de las velas.
-        declarados: list[dict[str, Any]] = []
-        if inicio and fin:
-            for feed, bolsas, mercado, simbolo in (
-                ("ohlcv_1min", ("binance",), "perpetual", selected),
-                ("futures_trades", DOS_MERCADOS, "perpetual", selected),
-                ("spot_trades", DOS_MERCADOS, "spot", WS_SYMBOL_MAP[selected]),
-                ("open_interest_5min", ("binance",), "perpetual", selected),
-                ("funding_rate", ("binance",), "perpetual", selected),
-            ):
-                declarados += await declared_gap_windows(
-                    conn, feed=feed, exchanges=bolsas, market=mercado, symbol=simbolo, start=inicio, end=fin,
-                )
+        declarados = [_hueco_declarado(hueco) for hueco in huecos]
         result["data_gaps"] = {
             "feed": "ohlcv_1min",
             "exchanges": ["binance"],
@@ -665,7 +727,7 @@ async def daily(
             "window_end": fin.astimezone(UTC).isoformat() if fin else None,
             "status": (
                 GAP_STATUS_NO_DATA
-                if not ventanas
+                if not servidas
                 else GAP_STATUS_DECLARED
                 if declarados
                 else GAP_STATUS_CLEAN

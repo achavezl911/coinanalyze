@@ -84,9 +84,17 @@ solo $BV BTCUSDH27 2027-03-26T07:55:31Z 2027-03-26T08:00:00Z
 bueno "BTCUSDH27: el ultimo viernes de marzo" 1
 solo $BV BTCUSDH27 2027-03-26T07:55:31Z 2027-03-26T08:00:01Z
 malo "BTCUSDH27: y ni un segundo mas" 1
+# junio (LR2): leido como otro mes, el vencimiento se corre a los dos lados. Los tres a la vez, en las tres formas
+JUNIO="$BI:ETHUSDT_270625 $BL:ETHUSDT-25JUN27 $BV:ETHUSDM27"
+for x in $JUNIO; do lee "${x%%:*}" "${x#*:}" 2027-06-25T07:55:31Z; done
+sql "TRUNCATE data_gap"; for x in $JUNIO; do hueco "${x%%:*}" "${x#*:}" 2027-06-25T07:55:31Z 2027-06-25T08:00:00Z; done
+bueno "los de junio hasta su vencimiento" 3
+sql "TRUNCATE data_gap"; for x in $JUNIO; do hueco "${x%%:*}" "${x#*:}" 2027-06-25T07:55:31Z 2027-06-25T08:00:01Z; done
+malo "los de junio: y ni un segundo mas" 3
 
 echo "UN CONTRATO QUE NO SE CONOCE"
 solo $BI BTCUSDT_270625 ${D}:00:31Z ${D}:05:31Z; malo "bien escrito y sin una sola fila en la tabla" 1
+solo $BI BTCUSDT_270625 2026-12-22T10:00:31Z 2026-12-22T10:05:31Z; malo "ni entre la primera fila de la tabla y la ultima" 1
 solo $BL BTCUSDT_270326 ${D}:00:31Z ${D}:05:31Z; malo "conocido, pero en otro venue" 1
 for s in XRPUSDT_261225 BTCUSDT_270129 BTCUSDT_269999 BTCUSDT; do
   solo $BI $s 2026-12-01T10:00:31Z 2026-12-01T10:05:31Z; malo "$s no es el nombre de un trimestral" 1
@@ -98,6 +106,11 @@ echo "LO QUE DICE LA TABLA"
 lee $BI ETHUSDT_270326 ${D}:05:30.9Z ${D}:05:31Z
 solo $BI ETHUSDT_270326 ${D}:00:31Z ${D}:05:31Z; bueno "una fila en cada borde" 1
 solo $BI ETHUSDT_270326 ${D}:00:31Z ${D}:05:31.1Z; malo "una fila dentro" 1
+lee $BL SOL ${D}:03:00Z
+solo $BI SOL ${D}:00:31Z ${D}:05:31Z source_failure perp 5s; malo "un perpetuo sin una sola fila en su venue" 1
+lee $BI SOL ${D}:00:31Z
+solo $BI SOL ${D}:00:31Z ${D}:05:31Z source_failure perp 5s; bueno "la fila de dentro es de otro venue" 1
+solo $BL SOL ${D}:00:31Z ${D}:05:31Z source_failure perp 5s; malo "y al otro venue si lo desmiente" 1
 sql "TRUNCATE data_gap"; hueco $BI ETHUSDT_270326 ${D}:00:31Z ${D}:05:31Z; hueco $BI ETHUSDT_270326 ${D}:00:32Z ${D}:06:31Z
 malo "uno bueno y uno falso: cuenta el falso" 1
 lee $BI ETHUSDT_261225 ${D}:10:30Z ${D}:10:31Z

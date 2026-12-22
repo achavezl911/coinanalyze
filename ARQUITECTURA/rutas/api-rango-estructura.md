@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `rango_estructura` · `app/rutas/estructura.py:404` (cuerpo hasta la 427) · decorador en la linea 403.
+Handler `rango_estructura` · `app/rutas/estructura.py:485` (cuerpo hasta la 508) · decorador en la linea 484.
 
 ## Parametros de entrada
 
@@ -21,8 +21,8 @@ Handler `rango_estructura` · `app/rutas/estructura.py:404` (cuerpo hasta la 427
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rango.py:343 |
-| `control` | literal en app/rango.py:339 |
+| `as_of` | literal en app/rango.py:350 |
+| `control` | literal en app/rango.py:346 |
 | `control.ballena_spot_usd` | literal en app/rango.py:108 |
 | `control.cvd_spot_usd` | literal en app/rango.py:107 |
 | `control.desde` | literal en app/rango.py:101 |
@@ -42,10 +42,10 @@ Handler `rango_estructura` · `app/rutas/estructura.py:404` (cuerpo hasta la 427
 | `control.precio_inicio` | literal en app/rango.py:105 |
 | `control.precio_pct` | literal en app/rango.py:106 |
 | `control.velas_1min` | literal en app/rango.py:104 |
-| `fin_abierto` | literal en app/rango.py:340 |
-| `pruebas` | literal en app/rango.py:341 |
-| `symbol` | literal en app/rango.py:337 |
-| `ventana` | literal en app/rango.py:338 |
+| `fin_abierto` | literal en app/rango.py:347 |
+| `pruebas` | literal en app/rango.py:348 |
+| `symbol` | literal en app/rango.py:344 |
+| `ventana` | literal en app/rango.py:345 |
 | `ventana.ballena_spot_usd` | literal en app/rango.py:108 |
 | `ventana.cvd_spot_usd` | literal en app/rango.py:107 |
 | `ventana.desde` | literal en app/rango.py:101 |
@@ -65,13 +65,13 @@ Handler `rango_estructura` · `app/rutas/estructura.py:404` (cuerpo hasta la 427
 | `ventana.precio_inicio` | literal en app/rango.py:105 |
 | `ventana.precio_pct` | literal en app/rango.py:106 |
 | `ventana.velas_1min` | literal en app/rango.py:104 |
-| `veredicto` | literal en app/rango.py:342 |
-| `veredicto.estructura` | literal en app/rango.py:312 |
-| `veredicto.no_es_prediccion` | literal en app/rango.py:319 |
-| `veredicto.porque` | literal en app/rango.py:313 |
-| `veredicto.pruebas_que_votan` | literal en app/rango.py:314 |
-| `veredicto.pruebas_totales` | literal en app/rango.py:315 |
-| `veredicto.reparto` | literal en app/rango.py:316 |
+| `veredicto` | literal en app/rango.py:349 |
+| `veredicto.estructura` | literal en app/rango.py:319 |
+| `veredicto.no_es_prediccion` | literal en app/rango.py:326 |
+| `veredicto.porque` | literal en app/rango.py:320 |
+| `veredicto.pruebas_que_votan` | literal en app/rango.py:321 |
+| `veredicto.pruebas_totales` | literal en app/rango.py:322 |
+| `veredicto.reparto` | literal en app/rango.py:323 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -89,9 +89,9 @@ LEE:
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:26`
@@ -107,10 +107,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rango.estructura_de_rango` — `app/rango.py:324`
+- `app.rango.estructura_de_rango` — `app/rango.py:331`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:355`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:358`
 
 <details><summary>Alcanzables de forma indirecta (6)</summary>
 
@@ -139,11 +139,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:372` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:380` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:382` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:384` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:375` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:378` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:383` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:387` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -154,8 +154,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K20-control.bash:70`, `harness/checks/K43-foto-unica.sh:168`, `harness/checks/K43-foto-unica.sh:462` | `harness/checks/K20-control.bash:5`, `harness/checks/K20-rellena.py:7`, `harness/checks/K43-foto-unica.sh:98` |
-| **panel** | `static/js/07-decision-y-ciclos.js:325`, `static/js/10-contexto-y-estructura.js:714` | — |
-| **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:153`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
+| **panel** | `static/js/07-decision-y-ciclos.js:325`, `static/js/10-contexto-y-estructura.js:715` | — |
+| **tests** | `tests/test_funding_una_sola_escala.py:87` | `tests/test_funding_una_sola_escala.py:13`, `tests/test_l35_fin_de_ventana.py:5`, `tests/test_l35_fin_de_ventana.py:154`, `tests/test_l38_rango_empate_y_cierre.py:1` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**
 

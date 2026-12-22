@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `range_validate_endpoint` · `app/rutas/estructura.py:344` (cuerpo hasta la 375) · decorador en la linea 343.
+Handler `range_validate_endpoint` · `app/rutas/estructura.py:425` (cuerpo hasta la 456) · decorador en la linea 424.
 
 ## Parametros de entrada
 
@@ -25,7 +25,7 @@ Handler `range_validate_endpoint` · `app/rutas/estructura.py:344` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:392 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -39,23 +39,24 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1585`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:380`
+- `app.scalp_logic.range_validate` — `app/scalp_logic.py:1604`
 
-<details><summary>Alcanzables de forma indirecta (7)</summary>
+<details><summary>Alcanzables de forma indirecta (8)</summary>
 
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.zones._atr_abs` — `app/zones.py:546`
@@ -81,12 +82,12 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | low must be below high | `app/rutas/estructura.py:360` | el propio handler |
-| 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:362` | el propio handler |
-| 422 | start_date and end_date must come together | `app/rutas/estructura.py:364` | el propio handler |
-| 422 | start_date must be before end_date | `app/rutas/estructura.py:367` | el propio handler |
-| 422 | span exceeds the 730 days of history | `app/rutas/estructura.py:369` | el propio handler |
-| 422 | days + end_days_ago exceeds daily history | `app/rutas/estructura.py:371` | el propio handler |
+| 422 | low must be below high | `app/rutas/estructura.py:441` | el propio handler |
+| 422 | range spans more than 3x; narrow it | `app/rutas/estructura.py:443` | el propio handler |
+| 422 | start_date and end_date must come together | `app/rutas/estructura.py:445` | el propio handler |
+| 422 | start_date must be before end_date | `app/rutas/estructura.py:448` | el propio handler |
+| 422 | span exceeds the 730 days of history | `app/rutas/estructura.py:450` | el propio handler |
+| 422 | days + end_days_ago exceeds daily history | `app/rutas/estructura.py:452` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -134,6 +135,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |

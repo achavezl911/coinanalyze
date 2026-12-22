@@ -161,6 +161,10 @@ def _instante_ics(parametros: str, valor: str) -> datetime:
     return datetime.strptime(valor, "%Y%m%dT%H%M%S").replace(tzinfo=zona).astimezone(UTC)
 
 
+def _nombre_bls(summary: str) -> str | None:
+    return EVENTOS_BLS.get(" ".join(unescape(summary).replace("\\,", ",").split()).lower())
+
+
 def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
     events: list[tuple[str, datetime, str, int, str]] = []
     block: dict[str, str] | None = None
@@ -168,8 +172,7 @@ def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
         if line == "BEGIN:VEVENT":
             block = {}
         elif line == "END:VEVENT" and block is not None:
-            summary = unescape(block.get("SUMMARY", "")).replace("\\,", ",")
-            label = EVENTOS_BLS.get(" ".join(summary.split()).lower())
+            label = _nombre_bls(block.get("SUMMARY", ""))
             raw = block.get("DTSTART")
             if label and raw:
                 try:
@@ -192,12 +195,174 @@ def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
     return events
 
 
+def falta_en_el_ics(text: str, events: Sequence[EventoMacro]) -> str | None:
+    """Lo que le falta al .ics para estar ENTERO (None: nada): su final, algun evento y la hora de cada uno de los suyos."""
+    lines = _unfold_ics(text)
+    faltan = [] if "END:VCALENDAR" in (line.strip() for line in lines) else ["cortado antes de su final"]
+    if not events:
+        faltan.append("ningun evento")
+    suyos = [line for line in lines if line.startswith(("SUMMARY:", "SUMMARY;")) and _nombre_bls(line.partition(":")[2])]
+    if len(suyos) != len(events):
+        faltan.append(f"{len(suyos) - len(events)} eventos sin hora legible")
+    return ", ".join(faltan) or None
+
+
+# L43-B · el .ics de BLS acaba en diciembre del año en curso; el año siguiente solo esta en su pagina anual.
+FUENTE_BLS, FUENTE_BLS_PAGINA, FUENTE_FOMC = "BLS calendar", "BLS schedule", "Federal Reserve"
+BLS_NOMBRES = EVENTOS_BLS  # una sola lista: los nombres enteros que busca parse_bls_calendar
+# Dos fechas del mismo nombre a esta distancia o menos son la misma publicacion movida. Entre dos de verdad, lo minimo
+# en las paginas de 2026 y 2027 son 16 dias (PPI, 14 y 30 de enero de 2026).
+MISMA_PUBLICACION = timedelta(days=15)
+_FILA_BLS = re.compile(
+    r'<td class="date-cell"><p>([^<]*)</p></td>\s*<td class="time-cell"><p>([^<]*)</p></td>\s*'
+    r'<td class="desc-cell"><p><strong>([^<]*)</strong>'
+)
+EventoMacro = tuple[str, datetime, str, int, str]
+
+
+class PaginaBlsNoLeida(ValueError):
+    """La pagina anual no dio ningun evento; el texto dice por que."""
+
+
+async def _pagina_bls(client: httpx.AsyncClient, anio: int) -> str:
+    try:
+        return await _get(client, f"https://www.bls.gov/schedule/{anio}/home.htm")
+    except httpx.HTTPStatusError as exc:
+        raise PaginaBlsNoLeida(f"HTTP {exc.response.status_code}") from exc
+
+
+def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | None]:
+    """Los eventos de la pagina anual, con la clave del .ics, y lo que le falta para estar ENTERA (None: nada).
+
+    Entera quiere decir que lo que no lista no existe: su final (`</html>`), los doce meses con al menos un evento cada
+    uno (los de 2026 y 2027 tienen de 3 a 5), todas las filas con la forma conocida y los cuatro nombres, cada uno con su
+    dia y su hora. Las horas son de Nueva York.
+    """
+    filas = _FILA_BLS.findall(text)
+    meses = {" ".join(_plain_html(h).lower().split()) for h in re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)}
+    events: list[EventoMacro] = []
+    ilegibles = 0
+    for fecha, hora, nombre in filas:
+        label = BLS_NOMBRES.get(" ".join(unescape(nombre).lower().split()))
+        if label is None:
+            continue
+        try:
+            local = datetime.strptime(f"{fecha.strip()} {hora.strip()}", "%A, %B %d, %Y %I:%M %p")
+        except ValueError:
+            ilegibles += 1
+            continue
+        if local.year != anio or local.strftime("%A") != fecha.split(",")[0].strip():
+            ilegibles += 1
+            continue
+        event_at = local.replace(tzinfo=EASTERN).astimezone(UTC)
+        key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
+        events.append((key, event_at, label, 3, FUENTE_BLS_PAGINA))
+    if not events:
+        raise PaginaBlsNoLeida(f"ningun evento de {anio} en {len(filas)} filas")
+    con_eventos = {e[1].astimezone(EASTERN).month for e in events}
+    faltan = [
+        f"sin {m} {anio}" if f"{m} {anio}" not in meses else f"sin eventos en {m} {anio}"
+        for m, n in MONTHS.items() if f"{m} {anio}" not in meses or n not in con_eventos
+    ]
+    if "</html>" not in text.lower():
+        faltan.append("cortada antes de su final")
+    faltan += [f"sin {label}" for label in BLS_NOMBRES.values() if label not in {e[2] for e in events}]
+    if ilegibles:
+        faltan.append(f"{ilegibles} eventos sin dia u hora legibles")
+    # Una fila con otra clase no casa con _FILA_BLS ni con el recuento de celdas: se cuentan tambien los nombres.
+    nombrados = sum(
+        " ".join(unescape(n).lower().split()) in BLS_NOMBRES for n in re.findall(r"<strong[^>]*>([^<]*)</strong>", text)
+    )
+    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles:
+        faltan.append("filas con otra forma")
+    return events, ", ".join(faltan) or None
+
+
+def _anio_ny(instante: datetime) -> int:
+    return instante.astimezone(EASTERN).year
+
+
+def _misma_publicacion(
+    unos: Sequence[EventoMacro], otros: Sequence[EventoMacro]
+) -> list[tuple[EventoMacro, EventoMacro]]:
+    """Parejas del mismo nombre a MISMA_PUBLICACION o menos: primero la mas cercana, y cada evento una sola vez."""
+    parejas, usados = [], set()
+    for _, uno, otro in sorted(
+        (abs(uno[1] - otro[1]), uno, otro)
+        for uno in unos for otro in otros
+        if uno[2] == otro[2] and abs(uno[1] - otro[1]) <= MISMA_PUBLICACION
+    ):
+        if uno[0] not in usados and otro[0] not in usados:
+            usados |= {uno[0], otro[0]}
+            parejas.append((uno, otro))
+    return parejas
+
+
+def _avisa_retiradas(fuente: str, sobran: Sequence[EventoMacro], movidos: Mapping[str, EventoMacro]) -> None:
+    """Lo retirado se borra, como lo movido: el rastro que queda es este aviso, con su nombre y su fecha."""
+    for g in sobran:
+        nueva = movidos.get(g[0])
+        LOGGER.warning(
+            "%s_fecha_retirada evento=%r fecha=%s ahora=%s",
+            fuente, g[2], g[1].isoformat(), nueva[1].isoformat() if nueva else "ninguna fuente la da",
+        )
+
+
+def une_bls(
+    ics: Sequence[EventoMacro],
+    ics_entero: bool,
+    paginas: Mapping[int, list[EventoMacro]],
+    guardados: Sequence[EventoMacro],
+    ahora: datetime,
+) -> tuple[list[EventoMacro], list[EventoMacro]]:
+    """(lo que se escribe, lo guardado que sobra). `ics` vacio: esta vez no se leyo. `paginas`: solo las que se leyeron
+    ENTERAS, por su año.
+
+    Si el .ics y la pagina dan dos fechas para la misma publicacion, vale la del .ics; si no se leyo entero, valen ademas
+    las que tenia guardadas y esta lectura no mueve. Sobra una fecha guardada y aun futura que no da ninguna fuente, y
+    solo en tres casos: se leyo la pagina de su año (dos publicaciones de verdad estan las dos en ella), era del .ics y el
+    .ics, entero, la cubre -da ese nombre antes y despues de ella-, o una fecha recien leida es la misma publicacion movida.
+    En lo demas se queda.
+    """
+    claves = {g[0] for g in guardados}
+    del_ics = {e[0]: e for e in ics}
+    futuras = [g for g in guardados if g[1] >= ahora and g[0] not in del_ics]
+    if not ics_entero:
+        movidas = {g[0] for g, _ in _misma_publicacion(futuras, [e for e in ics if e[0] not in claves])}
+        del_ics = {g[0]: g for g in guardados if g[4] == FUENTE_BLS and g[0] not in movidas} | del_ics
+    de_pagina = {e[0]: e for eventos in paginas.values() for e in eventos}
+    for uno, otro in _misma_publicacion(
+        [e for e in del_ics.values() if e[0] not in de_pagina],
+        [e for e in de_pagina.values() if e[0] not in del_ics],
+    ):
+        LOGGER.warning(
+            "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=ics", uno[2], uno[1].isoformat(), otro[1].isoformat()
+        )
+        del de_pagina[otro[0]]
+    leidos = {k: del_ics.get(k, e) for k, e in de_pagina.items()} | {e[0]: e for e in ics}
+
+    def cubre_el_ics(g: EventoMacro) -> bool:  # a medias no llega aqui ninguna suya: siguen en del_ics
+        suyas = [e[1] for e in ics if e[2] == g[2]]
+        return g[4] == FUENTE_BLS and bool(suyas) and min(suyas) < g[1] < max(suyas)
+
+    sin_fuente = [g for g in futuras if g[0] not in leidos and g[0] not in del_ics]
+    movidos = {g[0]: e for g, e in _misma_publicacion(sin_fuente, [e for e in leidos.values() if e[0] not in claves])}
+    sobran = [g for g in sin_fuente if g[0] in movidos or _anio_ny(g[1]) in paginas or cubre_el_ics(g)]
+    _avisa_retiradas("bls", sobran, movidos)
+    return list(leidos.values()), sobran
+
+
 def _plain_html(value: str) -> str:
     return unescape(re.sub(r"<[^>]+>", "", value)).strip()
 
 
 def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    events: list[tuple[str, datetime, str, int, str]] = []
+    return [evento for _, _, eventos in _anios_fomc(text) for evento in eventos]
+
+
+def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro]]]:
+    """(año, reuniones que lista, las que se leen) de cada encabezado de la pagina."""
+    anios: list[tuple[int, int, list[EventoMacro]]] = []
     headings = list(
         re.finditer(
             r"<h4[^>]*>.*?(?P<year>20\d{2})\s+FOMC Meetings.*?</h4>",
@@ -213,7 +378,9 @@ def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
     for index, heading in enumerate(headings):
         year = int(heading.group("year"))
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
-        for match in entry_pattern.finditer(text[heading.end() : end]):
+        bloque = text[heading.end() : end]
+        events: list[EventoMacro] = []
+        for match in entry_pattern.finditer(bloque):
             month_name = _plain_html(match.group("month")).lower()
             day_numbers = re.findall(r"\d{1,2}", _plain_html(match.group("days")))
             if month_name not in MONTHS or not day_numbers:
@@ -226,8 +393,41 @@ def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
             except ValueError:
                 continue
             event_at = local.astimezone(UTC)
-            events.append((f"fomc-{event_at:%Y%m%d}", event_at, "Decisión FOMC", 3, "Federal Reserve"))
-    return events
+            events.append((f"fomc-{event_at:%Y%m%d}", event_at, "Decisión FOMC", 3, FUENTE_FOMC))
+        anios.append((year, max(len(re.findall(f"fomc-meeting__{x}", bloque, re.I)) for x in ("month", "date")), events))
+    return anios
+
+
+def anios_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
+    """(los años que la pagina de la Fed cubre, lo que le falta), de `anio` -el que corre en Nueva York- en adelante.
+
+    La pagina publica unos años y no otros: cubre una fecha si trae el encabezado de SU año. De un año sin encabezado no
+    dice nada, y solo es un fallo si es el que corre: el siguiente puede no estar publicado. Para estar entera ha de llegar
+    hasta su final y, en cada año que cubre, traer todas las reuniones con su fecha y al menos una por trimestre (son ocho
+    al año). Si le falta algo no cubre ninguno.
+    """
+    faltan = [] if "</html>" in text.lower() else ["cortada antes de su final"]
+    anios = [x for x in _anios_fomc(text) if x[0] >= anio]
+    cubre = {year for year, _, _ in anios}
+    if anio not in cubre:
+        faltan.append(f"sin {anio}")
+    for year, filas, events in anios:
+        if len(events) != filas:
+            faltan.append(f"{filas - len(events)} reuniones de {year} sin fecha legible")
+        elif len({(e[1].astimezone(EASTERN).month - 1) // 3 for e in events}) < 4:
+            faltan.append(f"un trimestre de {year} sin reuniones")
+    return (set(), ", ".join(faltan)) if faltan else (cubre, None)
+
+
+def retira_fomc(
+    leidos: Sequence[EventoMacro], enteros: set[int], guardados: Sequence[EventoMacro], ahora: datetime
+) -> list[EventoMacro]:
+    """Las reuniones guardadas y aun futuras que la Fed ya no da, de los años que su pagina cubre."""
+    leidas, claves = {e[:2] for e in leidos}, {g[0] for g in guardados}
+    sobran = [g for g in guardados if g[1] >= ahora and g[:2] not in leidas and _anio_ny(g[1]) in enteros]
+    movidos = _misma_publicacion(sobran, [e for e in leidos if e[0] not in claves])
+    _avisa_retiradas("fomc", sobran, {g[0]: e for g, e in movidos})
+    return sobran
 
 
 def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
@@ -295,7 +495,10 @@ def _direction(value: float | None, threshold: float, *, inverse: bool = False) 
     return -direction if inverse else direction
 
 
-def _state(votes: Sequence[int]) -> str:
+def _state(votes: Sequence[int | None]) -> str | None:
+    """El lado de los votos MEDIDOS. Un None es una serie sin cambio medido: no vota, y si lo son todas no hay estado."""
+    if all(vote is None for vote in votes):
+        return None
     active = [vote for vote in votes if vote]
     if not active:
         return "mixto"
@@ -332,7 +535,7 @@ def _metric(
                 change = (values[-1] - values[base]) * 100
             elif values[base] != 0:
                 change = (values[-1] / values[base] - 1) * 100
-    vote = _direction(change, threshold, inverse=inverse)
+    vote = None if change is None else _direction(change, threshold, inverse=inverse)
     return {
         "key": key,
         "label": label,
@@ -345,14 +548,18 @@ def _metric(
         "change_days": change_days,
         "change": change,
         "change_kind": change_kind,
-        "state": "favorable" if vote > 0 else "restrictivo" if vote < 0 else "mixto",
+        "state": _state([vote]),
         "vote": vote,
     }
 
 
 def _pillar(label: str, metrics: list[dict[str, Any]], narratives: Mapping[str, str]) -> dict[str, Any]:
-    state = _state([int(metric["vote"]) for metric in metrics])
-    return {"label": label, "state": state, "narrative": narratives[state], "metrics": metrics}
+    votes = [metric["vote"] for metric in metrics]
+    state, medidas = _state(votes), len(votes) - votes.count(None)
+    narrative = "Sin dato: ninguna de sus series tiene un cambio medido." if state is None else narratives[state]
+    if 0 < medidas < len(votes):
+        narrative += f" Medidas {medidas} de {len(votes)} series."
+    return {"label": label, "state": state, "narrative": narrative, "metrics": metrics}
 
 
 def build_external_macro_context(
@@ -439,7 +646,7 @@ def build_external_macro_context(
             },
         ),
     }
-    regime = _state([1 if p["state"] == "favorable" else -1 if p["state"] == "restrictivo" else 0 for p in pillars.values()])
+    regime = _state([{"favorable": 1, "restrictivo": -1, "mixto": 0}.get(p["state"]) for p in pillars.values()])
 
     etf_values, etf_dates = series("btc_etf_flow_usd")
     flow_1d = etf_values[-1] if etf_values else None
@@ -553,10 +760,11 @@ def build_external_macro_context(
             + "."
         )
 
+    regime = regime if regime and available_core >= 4 else "sin_datos"
     return {
         "available": available_core >= 4,
-        "regime": regime if available_core >= 4 else "sin_datos",
-        "regime_label": {"favorable": "Favorable", "restrictivo": "Restrictivo", "mixto": "Mixto", "sin_datos": "Datos insuficientes"}[regime if available_core >= 4 else "sin_datos"],
+        "regime": regime,
+        "regime_label": {"favorable": "Favorable", "restrictivo": "Restrictivo", "mixto": "Mixto", "sin_datos": "Datos insuficientes"}[regime],
         "coverage_pct": coverage,
         "data_confidence": confidence,
         "as_of": min(latest_dates).isoformat() if latest_dates else None,
@@ -591,7 +799,7 @@ def build_external_macro_context(
 
 def align_with_internal(context: dict[str, Any], swing: Mapping[str, Any]) -> dict[str, Any]:
     result = dict(context)
-    bias = str(swing.get("bias") or "NEUTRAL").upper()
+    bias = str(swing.get("bias") or "SIN_DATOS").upper()
     regime = str(context.get("regime") or "sin_datos")
     event_level = str((context.get("event_risk") or {}).get("level") or "normal")
     if event_level in {"alto", "elevado"}:
@@ -605,6 +813,9 @@ def align_with_internal(context: dict[str, Any], swing: Mapping[str, Any]) -> di
         state, reading = "conflicto", "Impulso interno LONG contra régimen restrictivo: tratarlo como táctico, con menor tamaño y salida rápida."
     elif regime == "favorable" and bias == "SHORT":
         state, reading = "conflicto", "Impulso interno SHORT contra régimen favorable: exige confirmación fuerte; aumenta el riesgo de rebote o trampa."
+    elif "sin_datos" in (regime, bias.lower()):
+        faltan = [x for x, falta in (("el filtro externo", regime == "sin_datos"), ("el sesgo interno", bias == "SIN_DATOS")) if falta]
+        state, reading = None, f"Sin dato en {' ni en '.join(faltan)}: no se sabe si están alineados."
     else:
         state, reading = "mixto", "El filtro externo no confirma el sesgo interno; esperar estructura y flujo antes de ampliar horizonte."
     if event_level == "sin dato":  # el regimen se alinea o no, pero sin calendario no se da por libre de eventos
@@ -670,7 +881,9 @@ async def refresh_external_macro(
         if age < settings.EXTERNAL_MACRO_REFRESH_SECONDS:
             return {"status": "fresh", "age_seconds": round(age)}
 
-    cutoff = datetime.now(UTC).date() - timedelta(days=800)
+    ahora = datetime.now(UTC)
+    cutoff = ahora.date() - timedelta(days=800)
+    paginas_bls = {f"bls_pagina_{anio}": anio for anio in (_anio_ny(ahora), _anio_ny(ahora) + 1)}
     requests: list[tuple[str, Any]] = []
     async with httpx.AsyncClient(
         timeout=30,
@@ -685,6 +898,7 @@ async def refresh_external_macro(
                 ("stablecoins", _get(client, "https://stablecoins.llama.fi/stablecoincharts/all")),
                 ("bls", _get(client, "https://www.bls.gov/schedule/news_release/bls.ics", headers={"Accept": "text/calendar", "User-Agent": USER_AGENT})),
                 ("fomc", _get(client, "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm")),
+                *((name, _pagina_bls(client, anio)) for name, anio in paginas_bls.items()),
             ]
         )
         if settings.COINGLASS_API_KEY:
@@ -702,11 +916,16 @@ async def refresh_external_macro(
         results = await asyncio.gather(*(request for _name, request in requests), return_exceptions=True)
 
     observations: list[tuple[str, date, float, str]] = []
-    calendar_events: list[tuple[str, datetime, str, int, str]] = []
+    calendar_events: list[EventoMacro] = []
+    bls_ics: list[EventoMacro] = []
+    bls_ics_entero = False
+    fomc_enteros: set[int] = set()
+    bls_paginas: dict[int, list[EventoMacro]] = {}
     errors: list[str] = []
     for (name, _request), result in zip(requests, results, strict=True):
         if isinstance(result, BaseException):
-            errors.append(f"{name}: {type(result).__name__}")
+            detalle = f" {result}" if isinstance(result, PaginaBlsNoLeida) else ""
+            errors.append(f"{name}: {type(result).__name__}{detalle}")
             continue
         try:
             if name in FRED_SERIES:
@@ -714,18 +933,43 @@ async def refresh_external_macro(
             elif name == "stablecoins":
                 observations.extend(parse_stablecoin_history(result, cutoff))
             elif name == "bls":
-                calendar_events.extend(parse_bls_calendar(result))
+                bls_ics = parse_bls_calendar(result)
+                falta = falta_en_el_ics(result, bls_ics)
+                bls_ics_entero = falta is None
+                if falta:
+                    errors.append(f"{name}: incompleto, {falta}")
+            elif name in paginas_bls:
+                # A medias cuenta como no leida: ni quita ni cambia lo guardado, y lo poco que trajera de un año nuevo
+                # daria por cubiertos los meses que le faltan (_calendario_hasta mira el ultimo evento).
+                eventos, falta = parse_bls_pagina(result, paginas_bls[name])
+                if falta:
+                    errors.append(f"{name}: incompleta, {falta}")
+                else:
+                    bls_paginas[paginas_bls[name]] = eventos
             elif name == "fomc":
                 calendar_events.extend(parse_fomc_calendar(result))
+                fomc_enteros, falta = anios_enteros_fomc(result, _anio_ny(ahora))
+                if falta:
+                    errors.append(f"{name}: incompleta, {falta}")
             elif name == "etf":
                 observations.extend(parse_coinglass_etf(result))
+        except PaginaBlsNoLeida as exc:
+            errors.append(f"{name}: {type(exc).__name__} {exc}")
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f"{name}: parse {type(exc).__name__}")
 
     observations = list({(row[0], row[1]): row for row in observations}.values())
-    calendar_events = list({(row[0], row[1]): row for row in calendar_events}.values())
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
+            guardados = [tuple(fila) for fila in await conn.fetch(
+                "SELECT event_key, event_at, title, importance::int, source FROM macro_event WHERE source = ANY($1::text[])",
+                [FUENTE_BLS, FUENTE_BLS_PAGINA, FUENTE_FOMC],
+            )]
+            sobran = retira_fomc(calendar_events, fomc_enteros, [g for g in guardados if g[4] == FUENTE_FOMC], ahora)
+            de_bls, sobran_bls = une_bls(
+                bls_ics, bls_ics_entero, bls_paginas, [g for g in guardados if g[4] != FUENTE_FOMC], ahora)
+            sobran += sobran_bls
+            calendar_events = list({(row[0], row[1]): row for row in (*de_bls, *calendar_events)}.values())
             if observations:
                 await conn.executemany(
                     """
@@ -753,8 +997,11 @@ async def refresh_external_macro(
                 "DELETE FROM external_macro_observation WHERE observed_on < current_date - 800"
             )
             await conn.execute(
-                "DELETE FROM macro_event WHERE event_at < now() - make_interval(days => $1)",
+                "DELETE FROM macro_event WHERE event_at < now() - make_interval(days => $1)"
+                " OR (event_key, event_at) IN (SELECT * FROM unnest($2::text[], $3::timestamptz[]))",
                 settings.MACRO_EVENT_RETENTION_DAYS,
+                [fila[0] for fila in sobran],
+                [fila[1] for fila in sobran],
             )
     if errors:
         LOGGER.warning("external_macro_partial errors=%s", errors)

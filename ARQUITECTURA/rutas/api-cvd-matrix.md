@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:336` (cuerpo hasta la 340) · decorador en la linea 335.
+Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:340` (cuerpo hasta la 344) · decorador en la linea 339.
 
 ## Parametros de entrada
 
@@ -19,24 +19,24 @@ Handler `cvd_matrix_endpoint` · `app/rutas/contexto.py:336` (cuerpo hasta la 34
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3205 |
-| `symbol` | literal en app/scalp_logic.py:3204 |
-| `window_meta` | literal en app/scalp_logic.py:3207 |
-| `window_meta.acceleration_measured` | literal en app/scalp_logic.py:3212 |
-| `window_meta.as_of` | literal en app/scalp_logic.py:3208 |
-| `window_meta.as_of_semantics` | literal en app/scalp_logic.py:3221 |
-| `window_meta.definition` | literal en app/scalp_logic.py:3215 |
-| `window_meta.freshness_rule` | literal en app/scalp_logic.py:3219 |
-| `window_meta.futures_agg_retention_hours` | literal en app/scalp_logic.py:3218 |
-| `window_meta.futures_realtime_retention_hours` | literal en app/scalp_logic.py:3217 |
-| `window_meta.independent_confirmations` | literal en app/scalp_logic.py:3211 |
-| `window_meta.null_reasons` | literal en app/scalp_logic.py:3220 |
-| `window_meta.reset_timezone` | literal en app/scalp_logic.py:3213 |
-| `window_meta.sources` | literal en app/scalp_logic.py:3216 |
-| `window_meta.venues` | literal en app/scalp_logic.py:3214 |
-| `window_meta.window_type` | literal en app/scalp_logic.py:3209 |
-| `window_meta.windows_are_nested` | literal en app/scalp_logic.py:3210 |
-| `windows` | literal en app/scalp_logic.py:3206 |
+| `as_of` | literal en app/scalp_logic.py:3213 |
+| `symbol` | literal en app/scalp_logic.py:3212 |
+| `window_meta` | literal en app/scalp_logic.py:3215 |
+| `window_meta.acceleration_measured` | literal en app/scalp_logic.py:3220 |
+| `window_meta.as_of` | literal en app/scalp_logic.py:3216 |
+| `window_meta.as_of_semantics` | literal en app/scalp_logic.py:3229 |
+| `window_meta.definition` | literal en app/scalp_logic.py:3223 |
+| `window_meta.freshness_rule` | literal en app/scalp_logic.py:3227 |
+| `window_meta.futures_agg_retention_hours` | literal en app/scalp_logic.py:3226 |
+| `window_meta.futures_realtime_retention_hours` | literal en app/scalp_logic.py:3225 |
+| `window_meta.independent_confirmations` | literal en app/scalp_logic.py:3219 |
+| `window_meta.null_reasons` | literal en app/scalp_logic.py:3228 |
+| `window_meta.reset_timezone` | literal en app/scalp_logic.py:3221 |
+| `window_meta.sources` | literal en app/scalp_logic.py:3224 |
+| `window_meta.venues` | literal en app/scalp_logic.py:3222 |
+| `window_meta.window_type` | literal en app/scalp_logic.py:3217 |
+| `window_meta.windows_are_nested` | literal en app/scalp_logic.py:3218 |
+| `windows` | literal en app/scalp_logic.py:3214 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,6 +62,8 @@ LEE:
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:398`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:408`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
@@ -91,29 +93,29 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3002`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2589`
+- `app.scalp_logic.cvd_matrix` — `app/scalp_logic.py:3010`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
-- `app.config.get_settings` — `app/config.py:417`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
+- `app.config.get_settings` — `app/config.py:452`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
 - `app.metrics.optional_finite` — `app/metrics.py:83`
-- `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2943`
-- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4457`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2583`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2616`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2601`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2609`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2646`
-- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4463`
-- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4427`
-- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4439`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:925`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2932`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2873`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2853`
+- `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2951`
+- `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2624`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2609`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2617`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2654`
+- `app.scalp_logic._gap_and_baseline` — `app/scalp_logic.py:4470`
+- `app.scalp_logic._gap_threshold_seconds` — `app/scalp_logic.py:4434`
+- `app.scalp_logic._gap_too_large` — `app/scalp_logic.py:4446`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2940`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2881`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2861`
 
 </details>
 
@@ -190,10 +192,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
-| `app.scalp_logic.as_float` | 39 | **0** | 11 ↑ | **39** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.config.get_settings` | 3 | **0** | 53 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `level_breakout_endpoint` · `app/rutas/estructura.py:379` (cuerpo hasta la 392) · decorador en la linea 378.
+Handler `level_breakout_endpoint` · `app/rutas/estructura.py:460` (cuerpo hasta la 473) · decorador en la linea 459.
 
 ## Parametros de entrada
 
@@ -21,7 +21,7 @@ Handler `level_breakout_endpoint` · `app/rutas/estructura.py:379` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | asignado en app/rutas/estructura.py:311 |
+| `as_of` | asignado en app/rutas/estructura.py:392 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -35,22 +35,22 @@ LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:299`
-- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1710`
+- `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:380`
+- `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1725`
 
-<details><summary>Alcanzables de forma indirecta (13)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
 - `app.breakout._atr` — `app/breakout.py:67`
 - `app.breakout._by_time` — `app/breakout.py:61`
@@ -63,6 +63,7 @@ Llamadas directas del handler:
 - `app.breakout.classify_outcome` — `app/breakout.py:134`
 - `app.breakout.find_attempts` — `app/breakout.py:99`
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
@@ -83,7 +84,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:388` | el propio handler |
+| 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:469` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -95,8 +96,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K31-eslabon5.sh:66`, `harness/checks/K43-foto-unica.sh:162`, `harness/checks/K43-foto-unica.sh:456` | `harness/checks/K43-foto-unica.sh:106` |
 | **herramientas** | `tools/dato_sintetico.py:76` | `tools/dato_sintetico.py:36` |
-| **panel** | `static/js/10-contexto-y-estructura.js:873` | — |
-| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:142`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:595` | `tests/test_l39_breakout_por_tiempo.py:1` |
+| **panel** | `static/js/10-contexto-y-estructura.js:874` | — |
+| **tests** | `tests/test_compara_rutas.py:56`, `tests/test_compara_rutas.py:142`, `tests/test_compara_rutas.py:157`, `tests/test_compara_rutas.py:595` | `tests/test_l39_breakout_por_tiempo.py:1`, `tests/test_slcr_breakout.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -132,6 +133,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun._utc_iso` | 32 | **0** | 0 | **32** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.rutas.estructura.sella_respuesta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-estructura.md) |
 | `app.breakout._atr` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-breakout.md) |

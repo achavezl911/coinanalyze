@@ -25,6 +25,7 @@ daily_verdict	session_date	sin_poda	app/daily_agg.py:691 solo poda si daily_days
 daily_verdict_snapshot	session_date	sin_poda	sin DELETE en el release
 daily_verdict_outcome	recorded_at	sin_poda	sin DELETE en el release
 open_interest_daily	day	sin_poda	app/daily_agg.py:653 «daily no se purga a proposito»
+reparacion_diaria	escrita_en	sin_poda	cada cifra cambiada a mano por tools/archivo/repara_diario.py: sin DELETE en el release
 data_gap	detected_at	sin_poda	sin DELETE en el release
 external_macro_observation	observed_on	dias:800	app/external_macro.py:574 (la ventana esta en la propia consulta)
 macro_event	event_at	dias:30	app/external_macro.py:576 (la ventana esta en la propia consulta). T34 la sube a MACRO_EVENT_RETENTION_DAYS (800, app/external_macro.py:624-627): 30 sigue siendo un borde seguro (no encoge nada dentro) y no pide a 140 una variable que su release aun no tiene
@@ -87,9 +88,9 @@ orderflow_minuto	ts	dias:ORDERFLOW_MINUTE_RETENTION_DAYS	app/orderflow.py:1260 p
 orderflow_minuto_hecha	-	no_juzgada:borrado_legitimo	marcas de hora que se QUITAN para re-sumar (DESMARCA_SQL, app/orderflow.py:106-110) y retencion en :1261-1263: encoger es su oficio
 orderflow_orden	ts	dias:ORDERFLOW_ORDER_RETENTION_DAYS	app/orderflow.py:1264 particionada; app/orderflow.py:1326-1361 suma_ordenes la re-deriva (DELETE+INSERT de la hora) desde la cinta, que solo crece
 orderflow_orden_hecha	-	no_juzgada:borrado_legitimo	marcas de hora (y las perdidas, C4) que se re-suman si se quitan, y retencion en app/orderflow.py:1265-1267: encoger es su oficio
-orderflow_tamano	dia	sin_poda	T41 PR-2: cero DELETE de retencion; app/orderflow.py:1401-1444 suma_tamanos re-deriva (DELETE+INSERT) solo el dia sin marca y entero en la cinta: un dia marcado no cambia
+orderflow_tamano	dia	sin_poda	T41 PR-2: cero DELETE de retencion; app/orderflow.py:1807-1818 _guarda_tamano (la llama _tamano_dia, :1942) re-deriva (DELETE+INSERT) solo el dia sin marca que juzga_dia da por bueno (L3b); el que no cuenta queda con su marca de perdido y sin filas: un dia marcado no cambia
 orderflow_tamano_hecha	dia	sin_poda	T41 PR-2: cero DELETE; el upsert de la marca (MARCA_TAMANO_SQL) no cambia dia
-orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de app/orderflow.py:1489 solo pone hasta
+orderflow_umbral	desde	sin_poda	T41 PR-2: versionada, cero DELETE; el UPDATE de app/orderflow.py:2015 solo pone hasta
 opciones_oi	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:189-190 particionada; la foto de una hora se reescribe (DELETE+INSERT por grupo, :170-173) solo dentro de esa hora: un dia cerrado no cambia
 opciones_oi_foto	ts	dias:OPCIONES_OI_RETENTION_DAYS	app/opciones_oi.py:192 (una fila por hora; el upsert de :60-64 no cambia ts)
 ratio_posiciones_grandes	ts	sin_poda	T41 PR-4: ON CONFLICT DO NOTHING y cero DELETE en app/ratio_posiciones.py (~864 filas/dia, sin particiones)

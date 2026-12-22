@@ -109,11 +109,11 @@ def test_m04_series_parada_91_dias_ni_vota_ni_cuenta():
     metrics = {m["key"]: m for p in context["pillars"].values() for m in p["metrics"]}
     nasdaq = metrics["nasdaq"]
     # Primero lo que main dice mal (vota 1, confianza alta); despues los campos nuevos.
-    assert nasdaq["vote"] == 0 and nasdaq["change"] is None
+    assert nasdaq["vote"] is None and nasdaq["change"] is None  # L75: sin cambio medido no vota 0, no vota
     assert context["coverage_pct"] == 14 and context["data_confidence"] == "baja"
     assert nasdaq["stale"] is True
     assert nasdaq["observed_on"] == vieja.isoformat() and nasdaq["age_days"] == 91
-    assert context["pillars"]["risk"]["state"] == "mixto"
+    assert context["pillars"]["risk"]["state"] is None  # L75: sus tres series estan paradas
     assert context["regime"] == "sin_datos" and context["available"] is False
     assert context["stale_series"] == ["treasury_2y", "real_yield_10y", "usd_broad", "nasdaq", "sp500", "vix"]
     assert context["as_of"] == now.date().isoformat()
@@ -137,7 +137,7 @@ def test_m04_cambio_por_fecha_hueco_y_serie_sana():
     usd = _rising("usd_broad", now.date() - timedelta(days=9), 30, step=0.99)
     context = build_external_macro_context([*hueco, *sana, *usd], [], [], now=now)
     metrics = {m["key"]: m for p in context["pillars"].values() for m in p["metrics"]}
-    assert metrics["nasdaq"]["change"] is None and metrics["nasdaq"]["vote"] == 0
+    assert metrics["nasdaq"]["change"] is None and metrics["nasdaq"]["vote"] is None  # L75
     assert metrics["nasdaq"]["stale"] is False
     assert abs(metrics["sp500"]["change"] - (1.01**7 - 1) * 100) < 1e-9
     assert metrics["sp500"]["vote"] == 1 and metrics["sp500"]["age_days"] == 1

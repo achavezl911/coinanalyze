@@ -2616,7 +2616,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
       ) OR (
         long_liq_usd IS NOT NULL AND finite_float8(long_liq_usd) AND long_liq_usd >= 0
         AND short_liq_usd IS NOT NULL AND finite_float8(short_liq_usd) AND short_liq_usd >= 0
-        AND liquidation_coverage_version = 1
+        AND liquidation_coverage_version IS NOT NULL AND liquidation_coverage_version IN (1,2)
         AND liquidation_observed_at IS NOT NULL
         AND liquidation_source_start_at IS NOT NULL
         AND liquidation_source_cutoff_at IS NOT NULL
@@ -2626,7 +2626,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE daily_session_agg
     )
   ) NOT VALID$ddl$);
 SELECT esquema_ddl($ddl$COMMENT ON COLUMN daily_session_agg.liquidation_coverage_version IS
-  'NULL=unmeasured; 1=the published liquidation-history observation proves the whole session.'$ddl$);
+  'NULL=unmeasured; 1=the published liquidation-history observation proves the whole session; 2=rebuilt later from our own 5 minute series (reparacion_diaria), not certified.'$ddl$);
 
 CREATE TABLE IF NOT EXISTS daily_verdict_outcome (
     outcome_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -3519,8 +3519,9 @@ CREATE TABLE IF NOT EXISTS ratio_posiciones_grandes (
 -- T41 PR-2 · el histograma DIARIO de tamanos de orden y el umbral semanal de «orden grande» con su vigencia. La cinta
 -- vive 48 h (P22): lo que no se resume antes se pierde. Una orden M es la de PR-1 (venue, activo, lado y milisegundo)
 -- SIN suelo; su escalon k es el medio log2 en el que cae: 2^(k/2) <= usd < 2^((k+1)/2). Lo escribe app/orderflow.py
--- (suma_tamanos) por (activo, dia UTC CERRADO): DELETE + INSERT del dia y su marca en una transaccion. perdida = la
--- cinta ya no tenia el dia entero (se dice en el log una vez, orderflow_tamano_perdido); filas es NULL entonces.
+-- (suma_tamanos) por (activo, dia UTC CERRADO): DELETE + INSERT del dia y su marca en una transaccion. perdida = el
+-- dia no cuenta: le falta mas volumen del que admiten ORDERFLOW_DIA_FALTA_TIPO_MAX y _VENUE_MAX, o al acabar su espera no
+-- tenia cinta, sus 24 horas sumadas o velas (el motivo, en el log: orderflow_tamano_perdido); filas es NULL entonces.
 CREATE TABLE IF NOT EXISTS orderflow_tamano (
     dia date NOT NULL,
     venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
@@ -3577,11 +3578,19 @@ SELECT a.symbol, a.tipo, a.nivel, round(power(2::float8, a.escalon / 2.0))::nume
                     WHERE u.symbol = a.symbol AND u.tipo = a.tipo AND u.nivel = a.nivel AND u.origen = 'arranque');
 
 -- El umbral vigente en un instante (PR-3): la fila cuya vigencia [desde, hasta) contiene ts; ninguna antes del arranque.
+-- L75 (Z2-10): y que ya se conocia en ts. El semanal rige desde el lunes 00:00Z pero se calcula minutos despues (`creada`):
+-- hasta entonces sigue el anterior, y lo que se dijo el lunes a las 00:02 se reconstruye igual despues. El de arranque es
+-- una constante del esquema: vale desde su `desde`, sea cual sea el dia en que se creo la fila.
 CREATE OR REPLACE FUNCTION umbral_vigente(p_symbol text, p_tipo text, p_nivel text, p_ts timestamptz DEFAULT now())
 RETURNS SETOF orderflow_umbral
 LANGUAGE sql STABLE AS $$
-    SELECT * FROM orderflow_umbral
-     WHERE symbol = p_symbol AND tipo = p_tipo AND nivel = p_nivel AND desde <= p_ts AND (hasta IS NULL OR p_ts < hasta)
+    SELECT * FROM orderflow_umbral u
+     WHERE symbol = p_symbol AND tipo = p_tipo AND nivel = p_nivel AND desde <= p_ts
+       AND (origen = 'arranque' OR creada <= p_ts)
+       AND (hasta IS NULL OR p_ts < hasta OR NOT EXISTS (
+            SELECT 1 FROM orderflow_umbral s
+             WHERE s.symbol = p_symbol AND s.tipo = p_tipo AND s.nivel = p_nivel AND s.desde = u.hasta
+               AND (s.origen = 'arranque' OR s.creada <= p_ts)))
 $$;
 -- <<< T41PR2
 
@@ -4220,6 +4229,28 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
     PRIMARY KEY (ruta, dia, clase)
 );
 -- <<< T20
+
+-- LREP >>>
+-- LREP (L1-M1, L1-M2, L74) · cada cifra de los resumenes diarios que se cambio A MANO con tools/archivo/repara_diario.py:
+-- el valor que habia, el que se puso y de donde salio, escritos en la MISMA transaccion que el cambio y antes que el.
+-- Es la copia con la que se deshace un lote y la marca de origen: una cifra con linea aqui y deshecha_en NULL es
+-- RECONSTRUIDA (mientras siga valiendo valor_nuevo); sin linea, medida por el job diario. Los valores van en texto
+-- porque las columnas son de tipos distintos; el de un double es el mas corto que vuelve al mismo bit. Unas 2000
+-- filas en total: sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS reparacion_diaria (
+    lote bigint NOT NULL CHECK (lote > 0),
+    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily')),
+    clave text NOT NULL,
+    columna text NOT NULL,
+    valor_viejo text,
+    valor_nuevo text NOT NULL,
+    fuente text NOT NULL CHECK (fuente <> ''),
+    sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+    escrita_en timestamptz NOT NULL DEFAULT now(),
+    deshecha_en timestamptz CHECK (deshecha_en >= escrita_en),
+    PRIMARY KEY (lote, tabla, clave, columna)
+);
+-- <<< LREP
 
 COMMIT;
 

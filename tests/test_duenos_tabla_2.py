@@ -107,7 +107,7 @@ def test_a_k130_un_solo_escritor(tmp_path):
     # T15d (PR 23): -15 +5 -> 73
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado: siguen en la lista) -> 95
     # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=96 " in p.stdout, p.stdout
+    assert " pares=97 " in p.stdout, p.stdout
     # lote 5: sin las filas de los generadores de prueba declarados (K130 no los cuenta como dueno)
     generadores = {linea.split("\t")[0] for linea in (RAIZ / GENERADORES).read_text().splitlines()
                    if linea and not linea.startswith("#")}
@@ -118,7 +118,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
         t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
-    assert len(sin) == 3 and not [f for f in sin if f[1] == "app/ingest.py"], sin
+    # LREP: +2, _carga y _pon de tools/archivo/repara_diario.py (la tabla sale de su lista cerrada) -> 5
+    assert len(sin) == 5 and not [f for f in sin if f[1] == "app/ingest.py"], sin
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
@@ -203,6 +204,7 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
 
 
 T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_health por ella
+LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 
 
 def _arbol(commit: str, destino: Path) -> Path:
@@ -227,10 +229,10 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

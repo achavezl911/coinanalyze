@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `carry_matriz` · `app/rutas/contexto.py:94` (cuerpo hasta la 109) · decorador en la linea 93.
+Handler `carry_matriz` · `app/rutas/contexto.py:96` (cuerpo hasta la 111) · decorador en la linea 95.
 
 ## Parametros de entrada
 
@@ -68,9 +68,9 @@ Llamadas directas del handler:
 - `app.carry.quien_paga` — `app/carry.py:89`
 - `app.daily_agg._coverage_complete` — `app/daily_agg.py:118`
 - `app.daily_agg._expected_session_samples` — `app/daily_agg.py:109`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
 
 </details>
@@ -101,7 +101,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:147`, `harness/checks/K43-foto-unica.sh:167`, `harness/checks/K43-foto-unica.sh:470` | `harness/checks/K43-control.bash:142`, `harness/checks/K43-foto-unica.sh:88`, `harness/checks/K43-foto-unica.sh:467` |
 | **herramientas** | `tools/compara_rutas.py:112`, `tools/dato_sintetico.py:64` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:324` | `static/js/10-contexto-y-estructura.js:373` |
+| **panel** | `static/js/07-decision-y-ciclos.js:324` | `static/js/10-contexto-y-estructura.js:374` |
 | **panel-html** | — | `static/index.html:243` |
 | **tests** | `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:136`, `tests/test_compara_rutas.py:163`, `tests/test_contrato_rutas.py:74` _(+2)_ | `tests/js/heatmap_celda.test.js:25`, `tests/test_contrato_rutas.py:22` |
 
@@ -143,10 +143,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 34 | **0** | 0 | **34** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.daily_agg._coverage_complete` | 1 | **0** | 22 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
-| `app.daily_agg._expected_session_samples` | 1 | **0** | 22 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
+| `app.daily_agg._coverage_complete` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
+| `app.daily_agg._expected_session_samples` | 1 | **0** | 28 ↑ | **1** | [impacto](../impacto/app-daily_agg.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.carry._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |
 | `app.carry._pct` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-carry.md) |

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+import math
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -8,10 +9,12 @@ import pytest
 # El panel puede ser N modulos: la fuente se descubre, no se supone. Ver
 # tests/panel_fuentes.py — con UN fichero, FUENTE es byte a byte static/app.js.
 from panel_fuentes import FUENTE as PANEL_FUENTE
+from slc_base import S, mercado, vela
 from test_partitioning_postgres import migracion_en_linea
 
 import app.daily_agg as daily_agg
 import app.metrics as metrics
+import app.scalp_logic as scalp_logic
 from app.daily_agg import (
     SESSION_MIN_COVERAGE_RATIO,
     _coverage_complete,
@@ -186,9 +189,66 @@ async def test_pr20_baselines_exclude_open_source_and_target_buckets() -> None:
 
 
 
-def test_pr20_known_raw_htf_consumers_have_close_gates() -> None:
+CORTE_4H = datetime(2026, 9, 2, 16, 0, tzinfo=UTC)  # cierra la vela de 4 h de las 12:00Z y abre la de las 16:00Z
+VELA_4H = timedelta(hours=4)
+# Quien lee velas de 4 h crudas en scalp_logic. Lo que mira cada uno, y una vela que lo mueve si ha cerrado (precio, volumen,
+# compra): el volumen y el esfuerzo son las referencias de una visita, y la vela que los mueve va dentro de la zona.
+LECTORES_4H = {
+    "zone_analysis: visitas": ("bars", (100, 10, 5)),
+    "zone_analysis: volumen": ("median_bar_volume_usd", (100, 9e6, 4.5e6)),
+    "zone_analysis: esfuerzo": ("effort_scale", (100, 10, 10)),
+    "level_breakout": (None, (106, 9000, 9000)),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("lector", LECTORES_4H)
+async def test_pr20_known_raw_htf_consumers_have_close_gates(monkeypatch, lector) -> None:
+    """Por comportamiento, no contando textos: una vela de 4 h sin cerrar, plantada, no cambia la respuesta; en el instante
+    en que cierra, si. Cada lector con el reloj (o el `hasta`) a un microsegundo de cada lado del cierre."""
+    mira, planta = LECTORES_4H[lector]
+    recibido: list = []
+    lee = scalp_logic.zone_character_read
+    monkeypatch.setattr(scalp_logic, "zone_character_read", lambda v, b: recibido.append({**v, **b}) or lee(v, b))
+
+    async def pregunta(c, corte: datetime):
+        class Reloj(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return corte
+
+        recibido.clear()
+        with monkeypatch.context() as m:
+            m.setattr(scalp_logic, "datetime", Reloj)
+            if mira is None:
+                return await scalp_logic.level_breakout(c, S, 104.0, True)
+            respuesta = await scalp_logic.zone_analysis(c, S, 98.5, 101.5)  # sin `hasta`: el corte es el reloj
+        [visita] = recibido
+        return visita[mira], respuesta
+
+    async with mercado("ohlcv", "daily_session_agg") as c:
+        for k in range(-160, 0):
+            if mira is None:  # la tasa base sale de los tres activos: intentos sobre el nivel, y el ultimo en curso
+                for s in scalp_logic.WS_SYMBOL_MAP:
+                    await vela(c, CORTE_4H + k * VELA_4H, 106 if k >= -2 else 100 + 3 * math.sin(k / 5), 10, "4hour", simbolo=s)
+            else:  # 40 velas en la zona y 120 fuera; ningun volumen ni esfuerzo repetido, para que una mas mueva la mediana
+                v = 10 + (k * 37 % 160) / 16
+                await vela(c, CORTE_4H + k * VELA_4H, 100 if k >= -40 else 110, v, "4hour", compra=v * (0.5 + (k * 53 % 160) / 400))
+        cerrada = CORTE_4H + VELA_4H
+        # L39-P: la siguiente, en curso, como la deja la pasada de daily: sin ella la ultima guardada no es definitiva
+        for s in scalp_logic.WS_SYMBOL_MAP:
+            await vela(c, cerrada, 110, 10, "4hour", simbolo=s)
+        momentos = (CORTE_4H, CORTE_4H + timedelta(hours=1), cerrada - timedelta(microseconds=1))
+        antes = [await pregunta(c, t) for t in (*momentos, cerrada, cerrada + timedelta(microseconds=1))]
+        await vela(c, CORTE_4H, planta[0], planta[1], "4hour", compra=planta[2])
+        despues = [await pregunta(c, t) for t in (*momentos, cerrada, cerrada + timedelta(microseconds=1))]
+    assert despues[:3] == antes[:3]
+    for a, d in zip(antes[3:], despues[3:], strict=True):  # la misma vela, ya cerrada, si cuenta: la prueba distingue
+        assert d != a and (mira is None or d[0] != a[0])
+
+
+def test_pr20_known_raw_htf_consumers_keep_their_daily_and_mixed_gates() -> None:
     scalp = (ROOT / "app" / "scalp_logic.py").read_text(encoding="utf-8")
-    assert scalp.count("ts + interval '4 hours' <=") >= 4
     assert scalp.count("ts + interval '1 day' <=") >= 4
     assert "CASE WHEN $3='4hour' THEN interval '4 hours' ELSE interval '1 day' END <= $5" in scalp
     delta = (ROOT / "app" / "delta_profile.py").read_text(encoding="utf-8")

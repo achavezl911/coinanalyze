@@ -42,6 +42,8 @@ router = APIRouter()
 # guardan 50 niveles (de Binance, 10). Lo usan esta ruta y /api/hypothesis, y sale en `inputs.exchange`.
 MERCADO_POR_OMISION = "bybit"
 TAMANO_MAXIMO_USD = 5_000_000.0
+MERCADOS_CON_LIBRO = ("binance", "bybit")  # los dos de los que se guarda la escalera (orderbook_depth)
+TIPOS_DE_ORDEN = ("market", "limit", "taker", "maker")
 
 
 @router.get("/api/scalp/summary")
@@ -105,10 +107,15 @@ async def scalp_execution_cost(
     si no se pasan, `assessment` responde SIN EVALUAR y enumera lo que falta. Lo mismo si el
     mercado (`exchange`; sin nombrarlo, MERCADO_POR_OMISION) no tiene foto fresca, si `size_usd` no
     esta en `sizes` o si los niveles guardados no cubren TODO ese tamano en la compra y en la venta.
+    Una entrada, un objetivo, un stop, una comision o un funding que no son numeros finitos valen como no dados
+    (una entrada `nan` no se cambia por el precio de futuros: ese es el de quien no la escribe).
     """
     exchange = exchange or MERCADO_POR_OMISION
     selected = validate_symbol(symbol)
     size_usd = tamano_pedido(size_usd)
+    if exchange not in MERCADOS_CON_LIBRO:
+        raise HTTPException(status_code=422, detail=f"exchange debe ser uno de: {', '.join(MERCADOS_CON_LIBRO)}")
+    orden_con_sentido(order_type, {"entry": entry, "target": target, "stop": stop}, {"fee_bps_per_side": fee_bps_per_side})
     if profile not in EXECUTION_PROFILES:
         raise HTTPException(
             status_code=422, detail=f"perfil debe ser uno de: {', '.join(EXECUTION_PROFILES)}"
@@ -144,6 +151,21 @@ async def scalp_execution_cost(
     )
     base["profiles"] = EXECUTION_PROFILES
     return base
+
+
+def orden_con_sentido(
+    order_type: str | None, precios: dict[str, float | None], costes: dict[str, float | None]
+) -> None:
+    """422 con el nombre del parametro y lo que admite: un precio es mayor que 0, un coste no es negativo. Con stop=-1 el
+    riesgo salia de 100.001 USD y el cociente, casi 0. Lo que no es finito (nan, inf) sigue siendo no darlo (L33-N)."""
+    if order_type and order_type not in TIPOS_DE_ORDEN:
+        raise HTTPException(status_code=422, detail=f"order_type debe ser uno de: {', '.join(TIPOS_DE_ORDEN)}")
+    for nombre, valor in precios.items():
+        if (as_float(valor) or 1) <= 0 or valor == 0:
+            raise HTTPException(status_code=422, detail=f"{nombre} debe ser un precio en USD mayor que 0")
+    for nombre, valor in costes.items():
+        if (as_float(valor) or 0) < 0:
+            raise HTTPException(status_code=422, detail=f"{nombre} debe ser un número de bps mayor o igual que 0")
 
 
 def tamano_pedido(size_usd: float | str | None) -> float | None:
@@ -240,7 +262,9 @@ async def scalp_alerts(request: Request, symbol: str) -> dict[str, Any]:
         alerts.append(
             {
                 "priority": "P1",
-                "side": "LONG" if summary["long_score"] > summary["short_score"] else "SHORT",
+                # con datos insuficientes no hay lado: sin nada medido el empate a 0 salia SHORT
+                "side": None if summary["state"] == "Sin datos suficientes"
+                else "LONG" if summary["long_score"] > summary["short_score"] else "SHORT",
                 "message": summary["state"],
                 "detail": summary["reason"],
             }

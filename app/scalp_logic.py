@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import math
+from bisect import bisect_left, bisect_right
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import asyncpg
 
+from app import liq_escucha
 from app.breakout import breakout_read
 from app.config import (
     CLOCK_TOLERANCE_SECONDS,
@@ -24,6 +26,7 @@ from app.data_gaps import (
     coverage_entry,
     expected_buckets,
 )
+from app.datos.ohlcv import finales, tabla_finales
 from app.interpretation import (
     BARRIER_INTRADAY_TARGET_BARS,
     MARKET_MEMORY_DAYS,
@@ -844,8 +847,8 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         f"{absorption_label}, liq S-L {liq_txt}, evidencia {coverage_pct:.0f}%"
     )
     return {
-        "long_score": round(long_score, 1),
-        "short_score": round(short_score, 1),
+        "long_score": round(long_score, 1) if measured_weight else None,  # sin peso medido no hay balance: ni 0 ni empate
+        "short_score": round(short_score, 1) if measured_weight else None,
         "state": state,
         "confidence": confidence,
         "reason": reason,
@@ -991,13 +994,25 @@ def _contiguous_measured_suffix(rows: list, key: str) -> list[tuple[object, floa
 _MS_LAYER_HORIZONS = {"micro": "1m-15m", "mid": "30m-4h", "macro": "1d-7d"}
 
 
+def _acuerdo(sesgos: list[str | None]) -> str | None:
+    """El lado en que coinciden TODOS, o «mixto». Los que faltan no votan: si los medidos coinciden no se sabe si hay
+    acuerdo (None); si ya discrepan, o alguno es neutral, es «mixto» diga lo que diga el que falta."""
+    medidos = {b for b in sesgos if b is not None}
+    if len(medidos) > 1 or "neutral" in medidos:
+        return "mixto"
+    return medidos.pop() if medidos and None not in sesgos else None
+
+
 def _structure_layer(
-    name: str, horizon: str, components: dict, price_structure: str | None
+    name: str, horizon: str, components: dict, price_structure: str | None, medidas: tuple = ()
 ) -> dict[str, Any]:
+    """`medidas`: las lecturas de donde salen los votos. Un cero medido no vota y SI esta medido; sin ninguna, bias null."""
     votes = [v for v in components.values() if v is not None]
     up = sum(1 for v in votes if v)
     down = len(votes) - up
     bias = "alcista" if up > down else ("bajista" if down > up else "neutral")
+    if not votes and price_structure is None and all(m is None for m in medidas):
+        bias = None
     return {
         "layer": name,
         "horizon": horizon,
@@ -1056,7 +1071,8 @@ async def market_structure(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     m1_rows = await conn.fetch(
         "SELECT high, low, close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts <= $2::timestamptz-interval '1 minute' "
+        "AND ts <= $2::timestamptz-interval '1 minute' AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 "  # sin una vela
+        "AND v.interval='1min' AND v.ts > $2::timestamptz-interval '15 minutes' AND v.ts <= $2) "  # en el tramo, no vota
         "ORDER BY ts DESC LIMIT 120",
         symbol,
         cutoff,
@@ -1077,6 +1093,8 @@ async def market_structure(
         cutoff,
     )
     m15 = [dict(r) for r in m15_rows]
+    if m15 and m15[-1]["bucket"] + timedelta(hours=4, minutes=15) <= cutoff:  # ni una vela en las 4 h de la capa
+        m15 = []
     daily_rows = await conn.fetch(
         "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
         "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 30",
@@ -1108,16 +1126,17 @@ async def market_structure(
     micro_ps = (
         _pivot_structure([r["high"] for r in m1], [r["low"] for r in m1]) if len(m1) > 10 else None
     )
+    cvd15m, px15m = await _cvd_fut_window(conn, symbol, 900, cutoff), px_change(m1, 15)
     micro = _structure_layer(
         "micro",
         _MS_LAYER_HORIZONS["micro"],
         {
-            "cvd15m": _sign_vote(await _cvd_fut_window(conn, symbol, 900, cutoff)),
-            "px15m": _sign_vote(px_change(m1, 15)),
+            "cvd15m": _sign_vote(cvd15m),
+            "px15m": _sign_vote(px15m),
             "liq15m": micro_liq,
             "piv": _PIV_VOTE.get(micro_ps),
         },
-        micro_ps,
+        micro_ps, (cvd15m, px15m, *(liq_rt or {}).values()),
     )
 
     # ---- mid (30m-4h)
@@ -1151,17 +1170,18 @@ async def market_structure(
         if len(m15) > 10
         else None
     )
+    cvd1h, cvd4h = await _cvd_fut_window(conn, symbol, 3600, cutoff), await _cvd_fut_window(conn, symbol, 14400, cutoff)
     mid = _structure_layer(
         "mid",
         _MS_LAYER_HORIZONS["mid"],
         {
-            "cvd1h": _sign_vote(await _cvd_fut_window(conn, symbol, 3600, cutoff)),
-            "cvd4h": _sign_vote(await _cvd_fut_window(conn, symbol, 14400, cutoff)),
+            "cvd1h": _sign_vote(cvd1h),
+            "cvd4h": _sign_vote(cvd4h),
             "oi": oi_conf,
             "liq4h": mid_liq,
             "piv": _PIV_VOTE.get(mid_ps),
         },
-        mid_ps,
+        mid_ps, (cvd1h, cvd4h, px4h, *oi_vals[1:], *(liq_hist or {}).values()),
     )
 
     # ---- macro (sesiones diarias)
@@ -1187,14 +1207,12 @@ async def market_structure(
             "racha": racha,
             "piv": _PIV_VOTE.get(macro_ps),
         },
-        macro_ps,
+        macro_ps, (px7, cvd7),
     )
 
     layers = [micro, mid, macro]
-    biases = {item["bias"] for item in layers}
-    alignment = (
-        f"alineado_{layers[0]['bias']}" if len(biases) == 1 and "neutral" not in biases else "mixto"
-    )
+    alignment = _acuerdo([item["bias"] for item in layers])
+    alignment = f"alineado_{alignment}" if alignment in ("alcista", "bajista") else alignment
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -1268,6 +1286,8 @@ async def _resample_highs_lows(
         raise ValueError("unsupported OHLCV interval")
     cutoff = as_of or datetime.now(UTC)
     src_secs = _OHLCV_INTERVAL_SECONDS[source_interval]
+    # L39-P: la vela nativa recien cerrada puede estar sin su ultima hora: la regla, en app/datos/ohlcv.py (finales).
+    origen = tabla_finales("$1", source_interval, "$6") if src_secs >= 14400 else "ohlcv"
     rows = await conn.fetch(
         """
         WITH RECURSIVE r(n, lo) AS (  -- inicio de cada barra CERRADA con filas, de la ultima hacia atras: un salto por la clave primaria
@@ -1287,7 +1307,7 @@ async def _resample_highs_lows(
           ORDER BY bucket DESC LIMIT $3
         )
         SELECT * FROM closed ORDER BY bucket
-        """,
+        """.replace("FROM ohlcv WHERE symbol=", f"FROM {origen} WHERE symbol="),
         # El CORTE va SIEMPRE el ultimo, y no es casual: tres pruebas comprueban que el ultimo
         # argumento de esta consulta es el cutoff (test_pr23_temporal_integrity.py:227 entre
         # ellas), porque ese es el contrato que impide que una ventana se resuelva con otro reloj.
@@ -1434,6 +1454,12 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     }
 
 
+def _mediana_sql(valores: list[float | None]) -> float | None:
+    """percentile_cont(0.5) de Postgres, bit a bit: salta los NULL; de un numero par de valores, lo + 0.5*(hi - lo)."""
+    v = sorted(x for x in valores if x is not None)
+    return v[(len(v) - 1) // 2] + 0.5 * (v[len(v) // 2] - v[(len(v) - 1) // 2]) if v else None
+
+
 async def zone_analysis(
     conn: asyncpg.Connection,
     symbol: str,
@@ -1456,9 +1482,9 @@ async def zone_analysis(
     as_of = hasta or datetime.now(UTC)
     since = desde or (as_of - timedelta(days=days))
     bars = await conn.fetch(
-        """
+        f"""
         SELECT ts, open, high, low, close, volume, buy_volume
-        FROM ohlcv
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', '4hour', '$5')}) ohlcv
         WHERE symbol=$1 AND interval='4hour'
           AND ts >= $2
           AND ts + interval '4 hours' <= $5
@@ -1485,50 +1511,32 @@ async def zone_analysis(
     if current:
         visits.append(current)
 
-    results: list[dict[str, Any]] = []
-    for visit_bars in visits:
-        start_date = visit_bars[0]["ts"].date()
-        end_date = visit_bars[-1]["ts"].date()
-        # Z3-16/Z4-07: cada visita se juzga con lo CERRADO al final de su ultima vela de 4 h: sus sesiones y las
-        # referencias (medianas, escala de esfuerzo y muestra de funding). Lo posterior no existia y no la mueve.
-        # La sesion que da nombre a un dia cierra a las 09:30 de Nueva York de ESE dia: si `fin` cae antes, la del
-        # dia de la ultima vela aun estaba abierta y no cuenta (ni suma, ni media, ni OI final).
-        fin = visit_bars[-1]["ts"] + timedelta(hours=4)
-        cerrada = current_nyse_start(fin).date()  # la ultima sesion de Nueva York cerrada en `fin`
-        baseline_row = await conn.fetchrow(
-            """
-            SELECT
-              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY abs(cvd_spot_usd))
-                 FROM daily_session_agg WHERE symbol=$1 AND session_date <= $3) AS median_abs_cvd_spot,
-              (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY volume*close)
-                 FROM ohlcv WHERE symbol=$1 AND interval='4hour'
-                   AND ts >= $2::timestamptz - interval '90 days'
-                   AND ts + interval '4 hours' <= $2) AS median_bar_volume_usd,
-              -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
-              -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
-              -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
-              (SELECT percentile_cont(0.5) WITHIN GROUP (
-                 ORDER BY abs(2*buy_volume - volume) / volume)
-                 FROM ohlcv WHERE symbol=$1 AND interval='4hour' AND volume > 0
-                   AND ts + interval '4 hours' <= $2) AS effort_scale
-            """,
-            symbol,
-            fin,
-            cerrada,
-        )
-        funding_sample = [
-            as_float(r["fr_avg"])
-            for r in await conn.fetch(
-                "SELECT fr_avg FROM daily_session_agg WHERE symbol=$1 AND fr_avg IS NOT NULL "
-                "AND session_date <= $2 ORDER BY session_date DESC LIMIT 365",
-                symbol,
-                cerrada,
-            )
-        ]
-        baseline: dict[str, Any] = {k: as_float(v) for k, v in dict(baseline_row).items()}
-        baseline["funding_sample"] = [f for f in funding_sample if f is not None]
-        session = await conn.fetchrow(
-            """
+    # Z3-16/Z4-07: cada visita se juzga con lo CERRADO al final de su ultima vela de 4 h: sus sesiones y las
+    # referencias (medianas, escala de esfuerzo y muestra de funding). Lo posterior no existia y no la mueve.
+    # La sesion que da nombre a un dia cierra a las 09:30 de Nueva York de ESE dia: si el fin cae antes, la del
+    # dia de la ultima vela aun estaba abierta y no cuenta (ni suma, ni media, ni OI final).
+    fines = [v[-1]["ts"] + timedelta(hours=4) for v in visits]
+    cerradas = [current_nyse_start(fin).date() for fin in fines]  # la ultima sesion de Nueva York cerrada en cada fin
+    # Una consulta para todas las visitas, no una por visita: las dos series de referencia se leen UNA vez, en orden,
+    # y cada visita toma lo suyo hasta su fin. Las velas, por la regla de L39-P (datos/ohlcv.py finales).
+    serie = await conn.fetchrow(
+        f"""
+        SELECT v.*, d.*, ARRAY(SELECT date_part('epoch', f - interval '90 days')
+                                 FROM unnest($2::timestamptz[]) WITH ORDINALITY AS u(f, i) ORDER BY i) AS desde
+          FROM (SELECT array_agg(date_part('epoch', ts)) AS aperturas, array_agg(volume*close) AS usd,
+                       -- Escala de esfuerzo POR SIMBOLO: mediana de la fraccion direccional de UNA vela.
+                       -- El modelo A*n^-0.292 la extiende a ventanas de n velas; medido, la mediana
+                       -- empirica queda entre 0.77x y 1.17x de esa prediccion en BTC, ETH y SOL.
+                       array_agg(CASE WHEN volume > 0 THEN abs(2*buy_volume - volume) / volume END) AS esfuerzo
+                  FROM (SELECT ts, volume, buy_volume, close FROM {tabla_finales('$1', '4hour', '$3')}
+                         WHERE symbol=$1 AND interval='4hour' AND ts + interval '4 hours' <= $3 ORDER BY ts) o) v,
+               (SELECT array_agg(session_date) AS dias, array_agg(abs(cvd_spot_usd)) AS cvd, array_agg(fr_avg) AS fr
+                  FROM (SELECT session_date, cvd_spot_usd, fr_avg FROM daily_session_agg
+                         WHERE symbol=$1 ORDER BY session_date) o) d
+        """, symbol, fines, as_of) if visits else {"desde": [], "aperturas": [], "usd": [], "esfuerzo": [], "dias": [], "cvd": [], "fr": []}
+    sesiones = await conn.fetch(
+        """
+        SELECT s.* FROM unnest($2::date[], $3::date[]) WITH ORDINALITY AS u(desde, hasta, i), LATERAL (
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
                    (array_agg(oi_close ORDER BY session_date)
                       FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_first,
@@ -1536,22 +1544,33 @@ async def zone_analysis(
                       FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
                    AVG(fr_avg) AS fr
             FROM daily_session_agg
-            WHERE symbol=$1 AND session_date BETWEEN $2 AND $3
-            """,
-            symbol,
-            start_date,
-            min(end_date, cerrada),
-        )
+            WHERE symbol=$1 AND session_date BETWEEN u.desde AND u.hasta) s
+        ORDER BY u.i
+        """,
+        symbol,
+        [v[0]["ts"].date() for v in visits],
+        [min(v[-1]["ts"].date(), cerrada) for v, cerrada in zip(visits, cerradas, strict=True)],
+    )
+
+    results: list[dict[str, Any]] = []
+    esfuerzo, velas = [], 0  # el esfuerzo hasta la visita, ya ordenado: a cada una se le suman solo sus velas nuevas
+    for visit_bars, cerrada, desde_90, session in zip(visits, cerradas, serie["desde"], sesiones, strict=True):
+        previas, velas = velas, bisect_right(serie["aperturas"], visit_bars[-1]["ts"].timestamp())
+        esfuerzo = sorted(esfuerzo + [e for e in serie["esfuerzo"][previas:velas] if e is not None])
+        dias = bisect_right(serie["dias"] or [], cerrada)
+        baseline = {
+            "median_abs_cvd_spot": _mediana_sql((serie["cvd"] or [])[:dias]),
+            "median_bar_volume_usd": _mediana_sql(serie["usd"][bisect_left(serie["aperturas"], desde_90):velas]),
+            "effort_scale": _mediana_sql(esfuerzo),
+            "funding_sample": [f for f in (serie["fr"] or [])[:dias] if f is not None][:-366:-1],
+        }
         visit = {
             "bars": visit_bars,
-            "from": start_date,
-            "to": end_date,
+            "from": visit_bars[0]["ts"].date(), "to": visit_bars[-1]["ts"].date(),
             "sessions": {
-                "count": int(session["n"] or 0) if session else 0,
-                "cvd_spot_usd": as_float(session["cvd_spot"]) if session else None,
-                "oi_first": as_float(session["oi_first"]) if session else None,
-                "oi_last": as_float(session["oi_last"]) if session else None,
-                "funding_avg": as_float(session["fr"]) if session else None,
+                "count": session["n"], "cvd_spot_usd": as_float(session["cvd_spot"]),
+                "oi_first": as_float(session["oi_first"]), "oi_last": as_float(session["oi_last"]),
+                "funding_avg": as_float(session["fr"]),
             },
         }
         results.append(zone_character_read(visit, baseline))
@@ -1608,9 +1627,8 @@ async def range_validate(
         bars = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND (ts AT TIME ZONE 'UTC')::date >= $2 "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$4')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND (ts AT TIME ZONE 'UTC')::date >= $2 "
                 "  AND (ts AT TIME ZONE 'UTC')::date <= $3 "
                 "AND ts + interval '1 day' <= $4 ORDER BY ts",
                 symbol,
@@ -1624,9 +1642,8 @@ async def range_validate(
             dict(r)
             for r in reversed(
                 await conn.fetch(
-                    "SELECT ts, open, high, low, close FROM ohlcv "
-                    "WHERE symbol=$1 AND interval='daily' "
-                    "  AND (ts AT TIME ZONE 'UTC')::date < $2 "
+                    f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv "
+                    "WHERE symbol=$1 AND interval='daily' AND (ts AT TIME ZONE 'UTC')::date < $2 "
                     "AND ts + interval '1 day' <= $3 ORDER BY ts DESC LIMIT 90",
                     symbol,
                     start_date,
@@ -1644,9 +1661,8 @@ async def range_validate(
         bars = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND ts >= $4::timestamptz - make_interval(days => $2) "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$4')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND ts >= $4::timestamptz - make_interval(days => $2) "
                 "  AND ts <  $4::timestamptz - make_interval(days => $3) "
                 "  AND ts + interval '1 day' <= $4 ORDER BY ts",
                 symbol,
@@ -1658,9 +1674,8 @@ async def range_validate(
         prior = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, open, high, low, close FROM ohlcv "
-                "WHERE symbol=$1 AND interval='daily' "
-                "  AND ts <  $3::timestamptz - make_interval(days => $2) "
+                f"SELECT ts, open, high, low, close FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv "
+                "WHERE symbol=$1 AND interval='daily' AND ts <  $3::timestamptz - make_interval(days => $2) "
                 "  AND ts >= $3::timestamptz - make_interval(days => $2 + 90) "
                 "  AND ts + interval '1 day' <= $3 ORDER BY ts",
                 symbol,
@@ -1687,7 +1702,7 @@ async def wyckoff_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
     daily = [
         dict(row)
         for row in await conn.fetch(
-            "SELECT ts,open,high,low,close,volume,buy_volume FROM ohlcv "
+            f"SELECT ts,open,high,low,close,volume,buy_volume FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$2')}) ohlcv "
             "WHERE symbol=$1 AND interval='daily' AND ts + interval '1 day' <= $2 "
             "ORDER BY ts DESC LIMIT 730",
             symbol,
@@ -1724,7 +1739,7 @@ async def level_breakout(
         bars_by_symbol[candidate] = [
             dict(r)
             for r in await conn.fetch(
-                "SELECT ts, high, low, close, volume, buy_volume FROM ohlcv "
+                f"SELECT ts, high, low, close, volume, buy_volume FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', '4hour', '$2')}) ohlcv "
                 "WHERE symbol=$1 AND interval='4hour' AND ts + interval '4 hours' <= $2 "
                 "ORDER BY ts",
                 candidate,
@@ -1732,17 +1747,17 @@ async def level_breakout(
             )
         ]
     subject = bars_by_symbol.get(symbol) or []
-    return {"symbol": symbol, **breakout_read(bars_by_symbol, subject, level, upward)}
+    return {"symbol": symbol, **breakout_read(bars_by_symbol, subject, level, upward, as_of=as_of)}
 
 
 async def market_memory(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     as_of = datetime.now(UTC)
     rows = await conn.fetch(
-        """
+        f"""
         SELECT (ts AT TIME ZONE 'UTC')::date AS date,open,high,low,close,
                volume*close AS volume_usd,
                (2*buy_volume-volume)*close AS cvd_futures_usd
-        FROM ohlcv
+        FROM (SELECT symbol,interval,ts,open,high,low,close,volume,buy_volume,delta FROM ohlcv {finales('$1', 'daily', '$3')}) ohlcv
         WHERE symbol=$1 AND interval='daily'
           AND ts + interval '1 day' <= $3
         ORDER BY ts DESC LIMIT $2
@@ -1812,35 +1827,34 @@ async def horizon_structure(
 
 
 async def liquidation_burst(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
-    """Liquidaciones 5m + baseline (mediana de buckets 5m en 3h) para detectar cascadas."""
+    """Liquidaciones 5m + baseline (mediana de buckets 5m en 3h) para detectar cascadas.
+
+    Un 0 dice que se escucho y no hubo ninguna. Si uno de los dos venues no se escucho en parte de los 5 min, `available`
+    es False, `reason` dice cuanto y `total` es null; los demas campos llevan lo oido, que es un minimo, o null si no se
+    oyo nada. La mediana sale solo de los cubos escuchados enteros. Que se escucho lo dice app/liq_escucha.py.
+    """
     cur = await conn.fetchrow(
         "SELECT COALESCE(SUM(CASE WHEN side='long' THEN notional_usd END),0) AS long_liq,"
         " COALESCE(SUM(CASE WHEN side='short' THEN notional_usd END),0) AS short_liq,"
-        " COUNT(*) AS events"
+        " COUNT(*) AS events, now() AS ahora"
         " FROM liquidations_realtime WHERE symbol=$1 AND ts >= now()-interval '5 minutes'",
         symbol,
     )
+    tramos = await liq_escucha.sin_oir(conn, symbol, cur["ahora"])
     base = await conn.fetchval(
         """
         SELECT COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY tot), 0) FROM (
-          SELECT date_bin('5 minutes', ts, '1970-01-01'::timestamptz) AS b, SUM(notional_usd) AS tot
+          SELECT date_bin('5 minutes', ts, '1970-01-01'::timestamptz) b, SUM(notional_usd) tot
           FROM liquidations_realtime
           WHERE symbol=$1 AND ts >= now()-interval '3 hours' AND ts < now()-interval '5 minutes'
           GROUP BY 1
         ) q
+        WHERE NOT EXISTS (SELECT 1 FROM unnest($2::timestamptz[], $3::timestamptz[]) AS s(inicio, fin)
+                          WHERE s.inicio < q.b + interval '5 minutes' AND s.fin > q.b)
         """,
-        symbol,
+        symbol, [t[0] for t in tramos], [t[1] for t in tramos],
     )
-    long_l = as_float(cur["long_liq"]) or 0.0
-    short_l = as_float(cur["short_liq"]) or 0.0
-    return {
-        "window": "5m",
-        "long_liq": long_l,
-        "short_liq": short_l,
-        "total": long_l + short_l,
-        "events": int(cur["events"] or 0),
-        "baseline_5m": as_float(base) or 0.0,
-    }
+    return {"window": "5m"} | liq_escucha.rafaga(cur, base, tramos)
 
 
 # ---------------- contexto macro por percentiles (~1 anio de daily_session_agg) ----------------
@@ -1956,13 +1970,7 @@ async def macro_context(
         last_closed_session,
     )
     if not rows:
-        return {
-            "symbol": symbol,
-            "as_of": cutoff.isoformat(),
-            "sessions": 0,
-            "metrics": [],
-            "tension": 0,
-        }
+        return {"symbol": symbol, "as_of": cutoff.isoformat(), "sessions": 0, "metrics": [], "tension": None}
     latest = rows[0]
     asc = list(reversed(rows))
     closes_asc = [as_float(r["price_close"]) for r in asc]
@@ -1990,7 +1998,7 @@ async def macro_context(
         "sessions": len(rows),
         "session_date": str(latest["session_date"]),
         "metrics": metrics,
-        "tension": tension,
+        "tension": tension if any(m["percentile"] is not None for m in metrics) else None,  # 0 extremos, de algo medido
         "conditional_note": (
             f"'conditional' = retorno posterior en las sesiones historicas cuyo percentil "
             f"cayo a +-{CONDITIONAL_BAND:.0f} puntos del actual (minimo "
@@ -3770,10 +3778,9 @@ async def funding_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
         "coverage": funding_coverage,
         "next_funding_time_utc": nxt.isoformat(),
         "regime": (
-            "longs pagan (sesgo largo apalancado)"
-            if (cur or 0) > 0
-            else "shorts pagan (sesgo corto)"
-            if (cur or 0) < 0
+            None if cur is None or hist["8h"] is None  # sin tasa, o sin una sola en su propio periodo de 8 h
+            else "longs pagan (sesgo largo apalancado)" if cur > 0
+            else "shorts pagan (sesgo corto)" if cur < 0
             else "neutro"
         ),
         "note": "funding % por periodo 8h; anualizado = fr x 3 x 365",
@@ -4904,7 +4911,7 @@ def profile_view(
         votes = []
         for tf in conf["timeframes"]:
             if tf in tf_struct:
-                bias = str(tf_struct[tf].get("bias") or "neutral")
+                bias = str(tf_struct[tf].get("bias") or "sin_datos")
                 detail = tf_struct[tf].get("flow_state")
                 source = "trend_matrix"
             elif tf in tf_flow:
@@ -5439,24 +5446,24 @@ def execution_assessment(
 ) -> dict[str, Any]:
     """¿Cuanto se come la ejecucion del objetivo y del riesgo de ESTA operacion?
 
-    PURA. La pregunta no es cuanto vale el spread (el viejo `spread > 5 bps` valia igual para un swing
-    de varios dias) sino que FRACCION del objetivo se lleva el coste total de ida y vuelta, y esa
-    fraccion depende del objetivo, del tamano, del venue y de las comisiones.
+    PURA. La pregunta no es cuanto vale el spread sino que FRACCION del objetivo se lleva el coste total de ida y
+    vuelta, y esa fraccion depende del objetivo, del tamano, del venue y de las comisiones.
 
-    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se
-    enumera y es SIN EVALUAR. No se inventan comisiones "tipicas" ni un objetivo por defecto.
+    Fail-closed: lo que falte (plan, comision, tamano, mercado, spread, profundidad de los dos lados) se enumera y es
+    SIN EVALUAR, y un stop que no mide un riesgo tambien. No se inventan comisiones "tipicas" ni un objetivo.
     """
     spec = EXECUTION_PROFILES.get(profile) or EXECUTION_PROFILES["intradia"]
-    plan = (("entrada", entry), ("objetivo", target), ("stop", stop),
-            ("comision", fee_bps_per_side), ("tamaño", size_usd))
+    # L33-N: lo que no es un numero finito (nan, inf, texto) es no darlo; una comision que doblada no lo es, tampoco vale.
+    entry, target, stop, fee_bps_per_side, funding_bps = map(as_float, (entry, target, stop, fee_bps_per_side, funding_bps))
+    fees_bps = None if fee_bps_per_side is None else as_float(fee_bps_per_side * 2)
+    plan = (("entrada", entry), ("objetivo", target), ("stop", stop), ("comision", fees_bps), ("tamaño", size_usd))
     faltan = [nombre for nombre, valor in plan if valor is None]
     # El coste es el de UN mercado: sin mercado, o sin el spread de su foto, no hay coste.
     if exchange is None and (size_usd is not None or spread_bps is None):
         faltan.append("mercado")
     if spread_bps is None:
         faltan.append("spread de una foto fresca del mercado")
-    # Las patas {exchange, buy, sell} de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado de
-    # ese mercado. Un slippage `declarado` (bps por lado) no lo prueba: vale solo de diagnostico.
+    # Las patas de `walk_book` son la PRUEBA de que cabe todo el tamaño en cada lado. Un slippage `declarado` no lo prueba.
     patas = slippage_bps if isinstance(slippage_bps, dict) else {"declarado": slippage_bps}
     for lado, nombre in (("buy", "compra"), ("sell", "venta")) if size_usd is not None else ():
         pata = patas.get(lado) or {}
@@ -5467,9 +5474,13 @@ def execution_assessment(
             faltan.append(f"profundidad de {nombre} para todo el tamaño{corto}")
     # Una banda es un veredicto: con el COSTE a medias no se pone ninguna. Lo que falte del plan no la quita.
     completo = not set(faltan) - {"entrada", "objetivo", "stop"}
+    # Un stop en la entrada, o del lado del objetivo, no mide ningun riesgo: se dice cual de los dos es.
+    pegado = None not in (entry, stop) and stop == entry
+    cruzado = None not in (entry, target, stop) and target != entry and (stop > entry) == (target > entry)
+    if pegado or cruzado:
+        faltan.append(f"stop ({'es igual a la entrada' if pegado else 'está del mismo lado que el objetivo'})")
 
-    # Coste de IDA Y VUELTA: el spread, una vez; comprar + vender el mismo nominal, cada uno medido en
-    # su lado de la foto; la comision, en las dos patas. El funding solo aplica si se declara.
+    # IDA Y VUELTA: el spread, una vez; comprar + vender, cada uno en su lado; la comision, dos. Funding, si se declara.
     lados = [(patas.get(x) or {}).get("slippage_bps") for x in ("buy", "sell")]
     declarado = as_float(patas.get("declarado"))
     escrito = "" if declarado is None else f"declarado ({declarado:g} pb por lado)"
@@ -5484,33 +5495,30 @@ def execution_assessment(
         origen += " Sin mercado pedido, el spread es el del resumen: el del mercado mas estrecho."
     componentes: dict[str, float | None] = {
         "spread_bps": spread_bps,
-        "fees_bps": None if fee_bps_per_side is None else fee_bps_per_side * 2,
+        "fees_bps": fees_bps,
         "slippage_bps": None if None in lados else sum(lados),
         "funding_bps": funding_bps,
     }
     medidos = [v for v in componentes.values() if v is not None]
-    total_cost_bps = round(sum(medidos), 3) if medidos else None
+    total_cost_bps = as_float(round(sum(medidos), 3)) if medidos else None
     componentes_ausentes = [k for k, v in componentes.items() if v is None]
 
-    target_bps = _bps(entry, target)
-    risk_bps = _bps(entry, stop)
-    cost_to_target = total_cost_bps / target_bps if total_cost_bps is not None and (target_bps or 0) > 0 else None
-    cost_to_risk = total_cost_bps / risk_bps if total_cost_bps is not None and (risk_bps or 0) > 0 else None
+    target_bps, risk_bps = as_float(_bps(entry, target)), as_float(_bps(entry, stop))
+    cost_to_target, cost_to_risk = (
+        as_float(total_cost_bps / d) if total_cost_bps is not None and (d or 0) > 0 else None for d in (target_bps, risk_bps))
     banda_objetivo = _banda(cost_to_target if completo else None, COST_TO_TARGET_BANDS)
-    banda_riesgo = _banda(cost_to_risk if completo else None, COST_TO_RISK_BANDS)
+    banda_riesgo = _banda(cost_to_risk if completo and not cruzado else None, COST_TO_RISK_BANDS)
 
-    if faltan or cost_to_target is None:
+    if faltan or cost_to_target is None or cost_to_risk is None:
         status, verdict = "SIN EVALUAR", "SIN EVALUAR"
     else:
         # Manda la peor de las dos: un coste que se come el objetivo no se salva con un stop lejano.
         orden = ("aceptable", "ajustado", "prohibitivo")
-        peor = max((b for b in (banda_objetivo, banda_riesgo) if b is not None), key=orden.index)
-        status, verdict = "EVALUADO", peor
+        status, verdict = "EVALUADO", max(banda_objetivo, banda_riesgo, key=orden.index)
 
     # La coherencia del plan avisa y NO TOCA NADA DE ARRIBA: estado, veredicto, bps y bandas salen igual sin ella.
     plan_estado, plan_fallos, plan_aviso = coherencia_del_plan(side, entry, stop, target)
-    aviso = None
-    umbral = spec["spread_warn_bps"]
+    umbral, aviso = spec["spread_warn_bps"], None
     if spread_bps is not None and spread_bps > umbral:
         aviso = (
             f"spread {spread_bps:.2f} bps por encima del aviso de {umbral:.0f} bps para perfil {profile} "
@@ -5545,8 +5553,7 @@ def execution_assessment(
         },
         "spread_warning": aviso,
         "spread_warn_bps": umbral,
-        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`:
-        # cambiaria un campo que ya se consume.
+        # TRES CAMPOS Y NO UNO: estado legible por maquina, NOMBRES de lo que falla y prosa. No van en `verdict`.
         "plan_coherence": plan_estado,
         "plan_incoherencias": plan_fallos,
         "plan_warning": plan_aviso,
@@ -6112,7 +6119,8 @@ async def spot_perp_flow(
                s.delta_usd AS spot_delta_usd,s.volume_usd AS spot_volume_usd
         FROM p LEFT JOIN s ON s.ts=p.ts
         ORDER BY p.ts
-        """,
+        """.replace("FROM ohlcv WHERE symbol=$1", f"FROM {tabla_finales('$1', interval, '$5')} WHERE symbol=$1")
+        .replace("FROM ohlcv WHERE symbol=$2", f"FROM {tabla_finales('$2', interval, '$5')} WHERE symbol=$2"),
         symbol,
         spot_symbol,
         interval,
@@ -6210,8 +6218,7 @@ async def passive_flow(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
             "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol,
-            cutoff,
+            symbol, cutoff,
         )
     )
     if px_now and poc is not None and vah is not None and val is not None:
@@ -6223,9 +6230,7 @@ async def passive_flow(
     counts = {"reacumulacion_silenciosa": 0, "redistribucion_silenciosa": 0, "neutral": 0}
     out = {}
     for lab, sec in _PF_HORIZONS:
-        futures = await _realtime_flow(
-            conn, "futures_trades_realtime", symbol, sec, cutoff
-        )
+        futures = await _realtime_flow(conn, "futures_trades_realtime", symbol, sec, cutoff)
         spot = (spot_flows.get(lab) or {}).get("combined") or {}
         flow_complete = bool(futures.get("complete")) and bool(spot.get("complete"))
         fut_delta = as_float(futures.get("delta")) if futures.get("complete") else None
@@ -6236,16 +6241,7 @@ async def passive_flow(
         atr = _atr(bars, 14)
         close = as_float(bars[-1]["close"]) if bars else px_now
         atr_pct = (atr / close * 100) if (atr and close) else None
-        px_ago = as_float(
-            await conn.fetchval(
-                "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-                "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
-                "ORDER BY ts DESC LIMIT 1",
-                symbol,
-                cutoff,
-                sec,
-            )
-        )
+        px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
         # Sin precio de referencia el movimiento es DESCONOCIDO, no cero: un 0.0 inventado
         # hace que _classify_passive lea "el precio aguanto" y dispare absorcion falsa.
         price_move_pct = ((px_now / px_ago - 1) * 100) if (px_now and px_ago) else None
@@ -6260,9 +6256,12 @@ async def passive_flow(
             absorbed, reading, conf, directional = _classify_passive(
                 fut_delta, fut_vol, price_move_pct, spot_delta, loc, atr_pct
             )
+            if absorbed and loc == "s/d":  # sin area de valor no se sabe si es acumular o repartir (como en swing_score)
+                reading = conf = None
         else:
-            absorbed, reading, conf, directional = None, "neutral", "baja", 0.0
-        counts[reading] += 1
+            absorbed = reading = conf = directional = None
+        if reading is not None:  # `counts` suma las ventanas medidas, no las cuatro
+            counts[reading] += 1
         confirm = flow_confirmation(spot_delta, fut_delta)
         out[lab] = {
             "fut_delta_usd": round(fut_delta) if fut_delta is not None else None,
@@ -6271,7 +6270,7 @@ async def passive_flow(
             "flow_state": confirm["state"],
             "legs_agree": confirm["agreement"],
             "price_move_pct": round(price_move_pct, 3) if price_move_pct is not None else None,
-            "absorption": absorbed or "ninguna",
+            "absorption": absorbed or (None if directional is None else "ninguna"),
             "absorbed_usd_per_pct": (
                 round(abs(fut_delta) / max(abs(price_move_pct), 0.02))
                 if fut_delta is not None
@@ -6288,7 +6287,7 @@ async def passive_flow(
             "spot_source": spot.get("source", "unavailable"),
         }
     dom = max(("reacumulacion_silenciosa", "redistribucion_silenciosa"), key=lambda k: counts[k])
-    summary = dom if counts[dom] >= 2 else "neutral"
+    summary = dom if counts[dom] >= 2 else ("neutral" if any(counts.values()) else None)
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -6325,6 +6324,21 @@ _TREND_TF = (
 )
 
 
+async def _precio_al_empezar(conn: asyncpg.Connection, symbol: str, sec: int, cutoff: datetime) -> float | None:
+    """El cierre con el que empieza la ventana. None si la ventana no tiene ni una vela: el precio de ahora seria ese
+    MISMO cierre, y su 0 % diria «no se movio» de un precio que nadie miro."""
+    return as_float(
+        await conn.fetchval(
+            "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
+            "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
+            "AND EXISTS (SELECT 1 FROM ohlcv v WHERE v.symbol=$1 AND v.interval='1min' "
+            "AND v.ts > $2::timestamptz-($3::int*interval '1 second') AND v.ts <= $2::timestamptz-interval '1 minute') "
+            "ORDER BY ts DESC LIMIT 1",
+            symbol, cutoff, sec,
+        )
+    )
+
+
 async def trend_matrix(
     conn: asyncpg.Connection,
     symbol: str,
@@ -6336,8 +6350,7 @@ async def trend_matrix(
         await conn.fetchval(
             "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
             "AND ts <= $2::timestamptz-interval '1 minute' ORDER BY ts DESC LIMIT 1",
-            symbol,
-            cutoff,
+            symbol, cutoff,
         )
     )
     drows = [
@@ -6365,10 +6378,9 @@ async def trend_matrix(
         confirm: dict[str, Any] = {"vote": None, "state": "sin_datos", "agreement": None}
         if kind == "intra":
             sec = unit
-            bars = await _resample_highs_lows(
-                conn, symbol, sec, 60, as_of=cutoff
-            )
-            if len(bars) >= 7:
+            px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
+            bars = await _resample_highs_lows(conn, symbol, sec, 60, as_of=cutoff)
+            if len(bars) >= 7 and px_ago is not None:  # sin una vela en la ventana, los pivotes son de otro dia
                 st = _structure_from_swings(
                     [as_float(b["high"]) for b in bars],
                     [as_float(b["low"]) for b in bars],
@@ -6376,9 +6388,7 @@ async def trend_matrix(
                     as_float(bars[-1]["close"]),
                     k=2,
                 )["state"]
-            futures = await _realtime_flow(
-                conn, "futures_trades_realtime", symbol, sec, cutoff
-            )
+            futures = await _realtime_flow(conn, "futures_trades_realtime", symbol, sec, cutoff)
             spot = (spot_flows.get(lab) or {}).get("combined") or {}
             flow_complete = bool(futures.get("complete")) and bool(spot.get("complete"))
             flow_status = "complete" if flow_complete else "partial"
@@ -6389,16 +6399,6 @@ async def trend_matrix(
             cvd_flow = spot_d - fut_d if spot_d is not None and fut_d is not None else None
             confirm = flow_confirmation(spot_d, fut_d)
             oi_chg = await _oi_change_pct(conn, symbol, sec, cutoff)
-            px_ago = as_float(
-                await conn.fetchval(
-                    "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-                    "AND ts <= $2::timestamptz-($3::int*interval '1 second') "
-                    "ORDER BY ts DESC LIMIT 1",
-                    symbol,
-                    cutoff,
-                    sec,
-                )
-            )
             # Sin precio de referencia el momentum es desconocido; 0.0 lo haria pasar por
             # "plano" y ademas se publicaba como si fuera una medicion real.
             mom = ((px_now / px_ago - 1) * 100) if (px_now and px_ago) else None
@@ -6444,7 +6444,9 @@ async def trend_matrix(
         if mom is not None and mom != 0:
             votes.append(1 if mom > 0 else -1)
         up, dn = sum(1 for v in votes if v > 0), sum(1 for v in votes if v < 0)
-        bias = "alcista" if up > dn else ("bajista" if dn > up else "neutral")
+        # Un empate es «neutral» solo si algo se midio: sin estructura, sin flujo y sin momentum no hay sesgo.
+        bias = None if st is None and confirm["vote"] is None and mom is None else (
+            "alcista" if up > dn else ("bajista" if dn > up else "neutral"))
         tfs[lab] = {
             "structure": st,
             "cvd_diff": round(cvd_flow) if kind == "intra" and cvd_flow is not None else None,
@@ -6462,11 +6464,7 @@ async def trend_matrix(
             "flow_source": "spot_y_futuros_por_signo" if kind == "intra" else "cvd_spot",
         }
     mid = [tfs[t]["bias"] for t in ("4h", "8h", "1d") if t in tfs]
-    align = (
-        "alcista"
-        if mid and all(b == "alcista" for b in mid)
-        else ("bajista" if mid and all(b == "bajista" for b in mid) else "mixto")
-    )
+    align = _acuerdo(mid)
     return {
         "symbol": symbol,
         "as_of": cutoff.isoformat(),
@@ -6480,7 +6478,7 @@ async def trend_matrix(
         # para que no haga falta salir del bloque para saberlo.
         "bias_method": (
             "MAYORIA SIMPLE de hasta tres votos: estructura (el 'structure' de ESTE bloque), "
-            "flujo y momentum. Nunca es null; el empate sale 'neutral'. votes_up y "
+            "flujo y momentum. null si no se midio ninguno; el empate sale 'neutral'. votes_up y "
             "votes_down dicen con cuantos se decidio"
         ),
         "structure_method": (
@@ -6512,11 +6510,12 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     comps = []
 
     def add(name, signed, weight, why, status):
+        sin_dato = status == "unavailable"  # lo que no se midio no tiene lado ni aporta un 0
         comps.append(
             {
                 "name": name,
-                "direction": "long" if signed > 0 else ("short" if signed < 0 else "neutral"),
-                "contribution": round(signed * weight, 1),
+                "direction": None if sin_dato else "long" if signed > 0 else ("short" if signed < 0 else "neutral"),
+                "contribution": None if sin_dato else round(signed * weight, 1),
                 "weight": weight,
                 "status": status,
                 "why": why,
@@ -6617,10 +6616,11 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "unavailable" if rs is None else ("signal" if rs else "neutral"),
     )
 
-    total = round(sum(c["contribution"] for c in comps), 1)
+    aportes = [c["contribution"] for c in comps if c["contribution"] is not None]
+    total = round(sum(aportes), 1)
     total_weight = sum(c["weight"] for c in comps)
-    lp = sum(c["contribution"] for c in comps if c["contribution"] > 0)
-    sp = -sum(c["contribution"] for c in comps if c["contribution"] < 0)
+    lp = sum(a for a in aportes if a > 0)
+    sp = -sum(a for a in aportes if a < 0)
     measured = sum(c["weight"] for c in comps if c["status"] != "unavailable")
     conflicts = [c["name"] for c in comps if c["status"] == "conflict"]
     # Las cuotas se calculan sobre el peso TOTAL, no sobre la evidencia que resulto no nula.
@@ -6630,7 +6630,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     short_share = round(sp / total_weight * 100, 1) if total_weight else 0.0
     coverage = round(measured / total_weight * 100, 1) if total_weight else 0.0
     if measured == 0:
-        bias, conviction = "SIN_DATOS", "sin datos"
+        bias, conviction, total, long_share, short_share = "SIN_DATOS", "sin datos", None, None, None
     else:
         bias = "LONG" if total > 15 else ("SHORT" if total < -15 else "NEUTRAL")
         conviction = "alta" if abs(total) >= 50 else ("media" if abs(total) >= 25 else "baja")
@@ -6642,12 +6642,12 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "conviction": conviction,
         "long_share_pct": long_share,
         "short_share_pct": short_share,
-        "neutral_share_pct": round(100 - long_share - short_share, 1),
+        "neutral_share_pct": None if measured == 0 else round(100 - long_share - short_share, 1),
         "evidence_coverage_pct": coverage,
         "measured_weight": measured,
         "total_weight": total_weight,
         "conflicts": conflicts,
-        "components": sorted(comps, key=lambda c: -abs(c["contribution"])),
+        "components": sorted(comps, key=lambda c: -abs(c["contribution"] or 0)),
         "horizon": "largo plazo (dias-semanas)",
         "note": "score = suma ponderada de evidencia alcista/bajista (-100..+100). NO es "
         "probabilidad de acierto; es el balance de senales. long_share/short_share/neutral_share "

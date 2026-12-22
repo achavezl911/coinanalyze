@@ -11,6 +11,7 @@ MUESTRA_MERCADO=<dir>; nada de la muestra entra en el repo): mismas cuentas que 
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import contextlib
 import copy
@@ -48,6 +49,7 @@ LISTA = "harness/checks/K130-escritores.tsv"
 TABLAS = ("market_feed_health", "market_feed_health_shard", "liquidations_realtime", "bot_estado", "bot_evento",
           "orderflow_celda", "orderflow_cobertura", "orderflow_grande", "orderflow_hora_hecha", "orderflow_minuto_hecha")
 NOMBRES = sorted(n for n in dir(F) if n.endswith("_SQL") or n == "OF_HORA_CERROJO")
+A_MANO = "tools/archivo/repara_diario.py"  # el segundo escritor de los dos resumenes diarios
 DUENO = {"MFH": "app/datos/market_feed_health.py", "LIQ": "app/datos/liquidations_realtime.py",
          "BOT": "app/datos/bot.py", "OF": "app/orderflow.py"}
 
@@ -87,7 +89,7 @@ def test_a_k130_un_modulo_por_tabla():
     # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
     # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
     # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=96 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    assert " pares=97 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 10, dura  # 2026-12-22: 5 s caia con el servidor cargado (hilos hermanos); lo que caza es un check que se dispara
     # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
     generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
@@ -98,22 +100,32 @@ def test_a_k130_un_modulo_por_tabla():
         if f[0] != "sin_resolver" and f[1] != "excusa":
             modulos[f[0]].append(f[1:])
     # T20: +1 tabla, rutas_marcadas_uso (app/rutas_marcadas.py) -> 74
-    assert len(modulos) == 74 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    # LREP: +1 tabla, reparacion_diaria (tools/archivo/repara_diario.py) -> 75
+    # Uno por tabla es lo que K130 lee en el texto, y no quiere decir «un dueno cada una»: los dos resumenes diarios los
+    # escribe tambien, a mano, repara_diario.py, cuyo UPDATE lleva la tabla en una variable y sale abajo en sin_resolver.
+    assert len(modulos) == 75 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    # Cuales son lo dice su lista cerrada: una tabla mas en ella cae aqui.
+    lista = next(n.value for n in ast.parse((RAIZ / A_MANO).read_text(encoding="utf-8")).body
+                 if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "COLUMNAS")
+    assert {k.value: {modulos[k.value][0][0], A_MANO} for k in lista.keys} == {
+        "daily_session_agg": {"app/daily_agg.py", A_MANO}, "open_interest_daily": {"app/daily_agg.py", A_MANO}}
     assert {t: modulos[t] for t in TABLAS} == {
         "market_feed_health": [["app/datos/market_feed_health.py", "4"]],
         "market_feed_health_shard": [["app/datos/market_feed_health.py", "2"]],
         "liquidations_realtime": [["app/datos/liquidations_realtime.py", "2"]],
         "bot_estado": [["app/datos/bot.py", "2"]],
         "bot_evento": [["app/datos/bot.py", "2"]],
-        "orderflow_celda": [["app/orderflow.py", "4"]],
-        "orderflow_cobertura": [["app/orderflow.py", "5"]],
-        "orderflow_grande": [["app/orderflow.py", "2"]],
+        "orderflow_celda": [["app/orderflow.py", "6"]],
+        "orderflow_cobertura": [["app/orderflow.py", "7"]],
+        "orderflow_grande": [["app/orderflow.py", "3"]],
         "orderflow_hora_hecha": [["app/orderflow.py", "3"]],
         "orderflow_minuto_hecha": [["app/orderflow.py", "3"]],
     }
     # lote 4: + app/partitioning.py (tira_hija de PR 6b, que ya trae main)
     assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == [
-        "app/partitioning.py", "app/scalp_collector.py", "tools/archivo/restaura.sh"]
+        "app/partitioning.py", "app/scalp_collector.py",
+        A_MANO, A_MANO,  # LREP: _carga (solo temporales) y _pon
+        "tools/archivo/restaura.sh"]
 
 
 def _copia(tmp: Path) -> Path:
@@ -252,9 +264,16 @@ def test_d_cierre_de_imports(tmp_path):
     nuevos = {f"app/datos/{m}.py" for m in ("market_feed_health", "liquidations_realtime", "bot")}
     assert not any((base / f).exists() for f in nuevos)
     mfh = "app/datos/market_feed_health.py"  # quien importa app.db la arrastra
-    # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py
-    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py"}, "app.orderflow": {mfh},
-             "app.bot": {mfh, "app/datos/bot.py"}, "app.bot.vigia": {mfh, "app/datos/bot.py"}}
+    # L61 (Z2-11): scalp_collector declara el relevo entre repartos con app/relevo.py. LR3: app/liq_escucha.py entra
+    # con app.scalp_logic, que el colector ya importaba; solo lee
+    # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
+    ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
+                                      "app/datos/ohlcv.py"},
+             "app.orderflow": {mfh},
+             "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
+             "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
+    for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
+        ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

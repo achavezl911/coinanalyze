@@ -19,8 +19,10 @@ Una hora que falta se cuenta en huecos.json y se deja vacia: nunca se rellena. D
 minuto sin filas es CERO para liquidaciones (la tabla publica lo que ocurre), y VACIO para precios y libro. Para
 flujos (A5, DATOS A), un minuto sin filas de una clase (perp, spot, el venue de referencia) es CERO solo si
 orderflow_cobertura (dir COBERTURA, hora a hora como la cinta) certifica que TODOS sus venues se escucharon ese minuto
-entero (segundos = 60); si no, o si la hora de cobertura no esta archivada, VACIO: no se sabe. Con filas, lo oido se
-queda (es un minimo). Se cuentan en minutos_flujo_sin_certificar.
+entero (segundos = 60) y no hubo nada que oir (operaciones = 0); si no, o si la hora de cobertura no esta archivada, VACIO:
+no se sabe. Un minuto de 60 s con operaciones y sin filas perdio su cinta (no cupo en la memoria, o se repuso despues:
+scripts/orderflow_repone.py no repone la cinta). Con filas, lo oido se queda (es un minimo). Se cuentan en
+minutos_flujo_sin_certificar.
 Las 5 min de coinalyze (liquidaciones, oi, funding...) sin fila en una hora presente: cero en liquidaciones (coinalyze
 no publica cubos vacios; el latido que lo certifica no esta en el archivo: SUPUESTO), vacio en el resto.
 """
@@ -49,8 +51,9 @@ COL = {n: i for i, n in enumerate(C.COLUMNAS_BASE)}
 # sin filas sin certificar.
 COBERTURA = ("celdas", "orderflow_cobertura")
 # La clave de la cache de dias: sube cuando cambia lo que un dia extraido significa. 2 = Z5-17: los de antes (sin version)
-# buscaron la cobertura en un directorio que nadie escribe y dejaron vacios minutos que si se oyeron.
-VERSION_DIA = 2
+# buscaron la cobertura en un directorio que nadie escribe y dejaron vacios minutos que si se oyeron. 3 = LR2: los de la 2
+# tienen un 0 en los minutos de 60 s con operaciones y sin cinta.
+VERSION_DIA = 3
 # (venues que lo componen, columnas, si el minuto no tuvo filas de la clase)
 CLASES = ((PERP, ("vol_perp", "dp", "dp100k", "dp1m", "np"), lambda f: f[COL["np"]] == 0),
           (SPOT, ("vol_spot", "ds", "ds100k", "ds1m", "ns"), lambda f: f[COL["ns"]] == 0),
@@ -149,26 +152,28 @@ class Dia:
                     if f[COL[c]] is None:
                         f[COL[c]] = 0.0
 
-    def oidos(self, h: int):
-        """{(sim, minuto): venues escuchados el minuto ENTERO} de orderflow_cobertura, o {} si la hora no esta."""
+    def callados(self, h: int):
+        """{(sim, minuto): venues escuchados el minuto ENTERO y sin una operacion} de orderflow_cobertura, o {} si la hora no
+        esta."""
         p = fichero(self.archivo, COBERTURA[0], self.dia, h)
-        oidos: dict = {}
+        callados: dict = {}
         if p.exists():
-            for x in lineas(p):          # ts, venue, symbol, segundos, ...
+            for x in lineas(p):          # ts, venue, symbol, segundos, operaciones, ...
                 m = self.minuto(x[0])
-                if m is not None and x[3] != "\\N" and float(x[3]) >= 60:
-                    oidos.setdefault((x[2], m), set()).add(x[1])
-        return oidos
+                if m is not None and x[3] == "60" and x[4] == "0":
+                    callados.setdefault((x[2], m), set()).add(x[1])
+        return callados
 
     def sin_certificar(self, h: int):
-        """A5 (F3-F3): el cero de una clase sin filas se queda solo si todos sus venues se oyeron el minuto entero."""
-        oidos = self.oidos(h)
+        """A5 (F3-F3): el cero de una clase sin filas se queda solo si todos sus venues se oyeron el minuto entero y sin
+        operaciones."""
+        callados = self.callados(h)
         for s in C.SIMBOLOS:
             for m in range(h * 60, h * 60 + 60):
-                f, oyo = self.m[s][m], oidos.get((s, m), set())
+                f, cero = self.m[s][m], callados.get((s, m), set())
                 vacio = False
                 for venues, cols, sin_filas in CLASES:
-                    if sin_filas(f) and not venues <= oyo:
+                    if sin_filas(f) and not venues <= cero:
                         vacio = True
                         for c in cols:
                             f[COL[c]] = None

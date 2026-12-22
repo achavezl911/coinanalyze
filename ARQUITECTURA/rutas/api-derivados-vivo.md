@@ -34,7 +34,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `derivados_vivo` — `sql/schema.sql:3598`, 10 columnas
+- `derivados_vivo` — `sql/schema.sql:3607`, 10 columnas
   - la llena `app.derivados.escribe` (INSERT) — `app/derivados.py:600`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por

@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `liquidation_levels` · `app/rutas/scalp.py:387` (cuerpo hasta la 444) · decorador en la linea 386.
+Handler `liquidation_levels` · `app/rutas/scalp.py:411` (cuerpo hasta la 468) · decorador en la linea 410.
 
 ## Parametros de entrada
 
@@ -22,13 +22,13 @@ Handler `liquidation_levels` · `app/rutas/scalp.py:387` (cuerpo hasta la 444) �
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/rutas/scalp.py:440 |
-| `bucket_bps` | literal en app/rutas/scalp.py:439 |
-| `minutes` | literal en app/rutas/scalp.py:438 |
-| `rows` | literal en app/rutas/scalp.py:443 |
-| `symbol` | literal en app/rutas/scalp.py:437 |
-| `window_end` | literal en app/rutas/scalp.py:442 |
-| `window_start` | literal en app/rutas/scalp.py:441 |
+| `as_of` | literal en app/rutas/scalp.py:464 |
+| `bucket_bps` | literal en app/rutas/scalp.py:463 |
+| `minutes` | literal en app/rutas/scalp.py:462 |
+| `rows` | literal en app/rutas/scalp.py:467 |
+| `symbol` | literal en app/rutas/scalp.py:461 |
+| `window_end` | literal en app/rutas/scalp.py:466 |
+| `window_start` | literal en app/rutas/scalp.py:465 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -45,9 +45,9 @@ LEE:
   - la llena `app.datos.liquidations_realtime.restaura` (INSERT) — `app/datos/liquidations_realtime.py:26`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 
 ## Funciones que la componen
 

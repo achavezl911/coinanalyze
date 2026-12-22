@@ -174,6 +174,17 @@ ORDERFLOW_HORA_MARGEN_S = 600
 # Constante y no variable de entorno: forma parte de la logica versionada de la senal.
 SCALP_VENTANA_3M_CUBOS_MIN = 24
 
+# L5b · la respuesta del proveedor, juzgada en UNA pasada, por serie y por activo. La fraccion decide corta= en el detalle
+# (y, en ohlcv, tambien el estado de la ingesta sobre los ultimos 40 min); los ausentes, el estado de la ingesta.
+# Fraccion minima (0-1) de cubos distintos que tienen que volver: el 12-18 volvieron de 1 a 18 de 288 durante 7 h con el latido en ok.
+LATIDO_COBERTURA_MIN = 0.90
+# Cubos de 5 min cerrados, los mas nuevos, ausentes a la vez (OI, financiacion y prevista): 3 = 15 min; con 1 o 2 aun no es un corte.
+LATIDO_AUSENTES_DENSA = 3
+# Lo mismo en long/short: 6 = 30 min, porque su fuente salta cubos a diario (BTC y ETH traen 276-286 de 288; SOL, 234-262).
+LATIDO_AUSENTES_LONG_SHORT = 6
+# Cubos de 5 min seguidos sin liquidaciones hasta el corte: 36 = 3 h; un cubo vacio es normal (se llena el 64 % en BTC y ETH, el 44 % en SOL).
+LATIDO_VACIOS_LIQUIDACIONES = 36
+
 # Frescura de las patas realtime. Vivian en app/scalp_logic.py (que las reexporta): K132 congela su tamano.
 CLOCK_TOLERANCE_SECONDS = 0.5
 """Margen para desajustes menores de reloj entre el exchange y este host.
@@ -293,8 +304,32 @@ class Settings(BaseSettings):
     ORDERFLOW_CINTA_DISCO_MIN_GB: int = Field(default=20, ge=0, le=100000)
     ORDERFLOW_CINTA_DISCO_RUTA: str = "/var/lib/postgresql"
     ORDERFLOW_CELL_RETENTION_DAYS: int = Field(default=30, ge=1, le=365)
-    # Valor elegido para el histograma diario: admite hasta 14 min 24 s sin escucha en cada venue.
-    ORDERFLOW_DIA_COBERTURA_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
+    # L3b · Un dia entra en el histograma de tamanos por el VOLUMEN que le falta, no por los segundos (juzga_dia de
+    # app/orderflow.py). Los dos limites son partes de 1 del volumen estimado del dia y valen incluidos. En 65 dias de
+    # los tres activos ninguno cae entre el 3,9 y el 5,7 % por tipo; con un dia asi en la semana el umbral se mueve como
+    # mucho un 2,6 %, y con los siete, un 4,1 %. ORDERFLOW_DIA_COBERTURA_MIN (99 % de los segundos de cada venue) se
+    # quito; si sigue en el entorno se ignora y app/orderflow.py lo avisa al arrancar.
+    ORDERFLOW_DIA_FALTA_TIPO_MAX: Decimal = Field(default=Decimal("0.05"), gt=0, lt=1)
+    # Por venue, el doble: el peor dia que pasa pierde ahi un 7,8 %. Sin este limite, un venue pequeno podria faltar
+    # entero sin que lo notara su tipo.
+    ORDERFLOW_DIA_FALTA_VENUE_MAX: Decimal = Field(default=Decimal("0.10"), gt=0, lt=1)
+    # Parte de 1 de las 1.440 velas de 1 min del dia (las del perpetuo de Binance, que pesan cada minuto) que hacen falta
+    # para juzgarlo; vale incluida: con 0,99, 1.426 velas. Un minuto sin vela pesa la media del dia: una hora sin escucha
+    # y sin sus velas sale por un 4,17 % aunque moviera el 11,54 %, y dos horas flojas, por un 8,33 % en vez de un 2,22 %.
+    # Con 0,95 podian faltar 72 velas sin esperar a nadie: la cuenta las ve como un 5,00 %, que pasa el limite de tipo, y
+    # los 72 minutos seguidos mas movidos de un dia pesan hasta un 17,5 %. Las 14 que deja faltar 0,99 pesan como mucho un
+    # 8,1 % (18 dias enteros de la muestra, los tres activos).
+    # Un dia marcado no se vuelve a juzgar, asi que con menos velas se espera a las que faltan hasta las 21 h del final
+    # del dia (o antes si acaba ORDERFLOW_DIA_ESPERA_H); desde ahi lo juzga con las que haya la primera de las tres vueltas
+    # que aun tienen la cinta segura (21:11, 22:11 y 23:11), y el log dice cuantas. Hasta 14 velas que falten no hacen esperar a nadie.
+    ORDERFLOW_DIA_VELAS_MIN: Decimal = Field(default=Decimal("0.99"), gt=0, le=1)
+    # Horas desde el FINAL del dia UTC que se espera, como mucho, a sus 24 horas sumadas por minuto y a su primera vela;
+    # despues se da por perdido y se dice que faltaba. LO QUE ACABA LA ESPERA DE VERDAD ES LA CINTA, no este numero: con el
+    # archivo al dia _poda_cinta la tira en la vuelta de las 00:11 UTC, a las 24 h 11 min del final, y lo hace ANTES de
+    # que esa vuelta mire el dia. La ultima ocasion es la de las 23:11, a las 23 h 11 min; lo que llegue despues no lo
+    # salva. Las 48 solo mandan si el archivo va atrasado y la cinta sigue ahi. Mas de 72 no sirve: a esa edad la cinta ya
+    # esta vencida.
+    ORDERFLOW_DIA_ESPERA_H: int = Field(default=48, ge=1, le=72)
     # OF-1b · orderflow_celda_hora en 140 (12-13), 801 MB en 26 particiones, ~31 MB/dia y ~12,4 GB a 400 dias.
     ORDERFLOW_CELL_HOUR_RETENTION_DAYS: int = Field(default=400, ge=1, le=3650)
     ORDERFLOW_LARGE_RETENTION_DAYS: int = Field(default=365, ge=1, le=3650)

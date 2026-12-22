@@ -85,13 +85,48 @@ async def _cinta(conn, filas) -> None:
         [(ts, v, s, D(1000), D(u) / 1000, D(u), c, f"i{k}") for k, (ts, v, s, u, c) in enumerate(filas)])
 
 
+async def _velas(conn, desde: datetime, hasta: datetime, activos=("BTC",), usd: float = 1000,
+                 precio: float = 1000) -> None:
+    """Velas de 1 min del perpetuo de Binance con `usd` de volumen cada una a ese precio; sustituyen a las que hubiera."""
+    await conn.execute("""
+        INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx)
+        SELECT m, s || 'USDT_PERP.A', '1min', $5::float8, $5, $5, $5, $4::float8 / $5, 0, 1, 0
+          FROM generate_series($1::timestamptz, $2::timestamptz - interval '1 minute', interval '1 minute') m,
+               unnest($3::text[]) s
+        ON CONFLICT (symbol, interval, ts) DO UPDATE SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+                                                         close = EXCLUDED.close, volume = EXCLUDED.volume
+    """, desde, hasta, list(activos), float(usd), float(precio))
+
+
+async def _suma_celdas(conn, desde: datetime, hasta: datetime, activos=("BTC",)) -> None:
+    """Las celdas por minuto que tendria un servicio que oyo justo esa cinta, y la marca de sus horas enteras."""
+    await conn.execute("""
+        INSERT INTO orderflow_minuto(ts, venue, symbol, compra_usd, venta_usd, compra_base, venta_base, compras, ventas,
+                                     compra_grande_usd, venta_grande_usd, compras_grandes, ventas_grandes)
+        SELECT date_trunc('minute', ts), venue, symbol, coalesce(sum(usd) FILTER (WHERE compra), 0),
+               coalesce(sum(usd) FILTER (WHERE NOT compra), 0), 0, 0, 0, 0, 0, 0, 0, 0
+          FROM orderflow_cinta WHERE ts >= $1 AND ts < $2 AND symbol = ANY($3::text[])
+         GROUP BY 1, 2, 3
+        ON CONFLICT (symbol, ts, venue) DO UPDATE SET compra_usd = EXCLUDED.compra_usd, venta_usd = EXCLUDED.venta_usd
+    """, desde, hasta, list(activos))
+    await conn.execute("""
+        INSERT INTO orderflow_minuto_hecha(ts, symbol, filas)
+        SELECT h, s, 0 FROM generate_series($1::timestamptz, $2::timestamptz - interval '1 hour', interval '1 hour') h,
+                            unnest($3::text[]) s
+         WHERE h = date_trunc('hour', h) ON CONFLICT DO NOTHING
+    """, desde, hasta, list(activos))
+
+
 async def _escucha(conn, desde: datetime, hasta: datetime, activos=("BTC",)) -> None:
+    """Todo lo que el dia necesita para juzgarse y contar: cobertura entera, celdas iguales a la cinta y velas."""
     await conn.execute("""
         INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo)
         SELECT m, v, s, 60, 0, true
           FROM generate_series($1::timestamptz, $2::timestamptz - interval '1 minute', interval '1 minute') m,
                unnest($3::text[]) v, unnest($4::text[]) s
     """, desde, hasta, list(of.VENUES_CELDA), list(activos))
+    await _suma_celdas(conn, desde, hasta, activos)
+    await _velas(conn, desde, hasta, activos)
 
 
 def _ordenes(filas) -> dict:
@@ -209,13 +244,15 @@ async def test_b_dia_caducado_perdido_y_su_log(conn, caplog) -> None:
     await _cinta(conn, [(sabado + 5 * HORA, "okx_swap", "BTC", D(500), True),
                         (DOMINGO + HORA, "okx_swap", "BTC", D(700), True)])
     await _escucha(conn, sabado + 5 * HORA, LUNES2)
+    await _suma_celdas(conn, sabado, LUNES2)
     hechos = await of.suma_tamanos(_Pool(conn), None, 10, ahora=AHORA2)
     assert [(a, dia) for a, dia, _s, _f in hechos] == [("BTC", DOMINGO.date())]
     marcas = {r["dia"]: (r["filas"], r["perdida"]) for r in await conn.fetch("SELECT * FROM orderflow_tamano_hecha")}
     assert marcas == {sabado.date(): (None, True), DOMINGO.date(): (1, False)}
     assert await _histograma(conn, sabado.date()) == {}
     lineas = [r.getMessage() for r in caplog.records if "orderflow_tamano_perdido" in r.getMessage()]
-    assert lineas == [f"orderflow_tamano_perdido symbol=BTC dia={sabado.date()} hasta={sabado.date()} n=1"]
+    assert len(lineas) == 1 and lineas[0].startswith(
+        f"orderflow_tamano_perdido symbol=BTC dia={sabado.date()} hasta={sabado.date()} n=1 motivo=volumen falla=perp,")
     # Una semana despues, con marca previa: los dias entre ella y la cinta nueva (que empieza en el lunes 12-28), perdidos.
     caplog.clear()
     await conn.execute("SELECT ensure_temporal_partitions($1, 2, 2)", LUNES2 + 7 * DIA)
@@ -227,7 +264,8 @@ async def test_b_dia_caducado_perdido_y_su_log(conn, caplog) -> None:
     perdidos = sorted(r["dia"] for r in await conn.fetch("SELECT dia FROM orderflow_tamano_hecha WHERE perdida"))
     assert perdidos == [sabado.date()] + [(LUNES2 + i * DIA).date() for i in range(7)]
     lineas = [r.getMessage() for r in caplog.records if "orderflow_tamano_perdido" in r.getMessage()]
-    assert lineas == [f"orderflow_tamano_perdido symbol=BTC dia={LUNES2.date()} hasta={(LUNES2 + 6 * DIA).date()} n=7"]
+    assert lineas == [f"orderflow_tamano_perdido symbol=BTC dia={LUNES2.date()} hasta={(LUNES2 + 6 * DIA).date()} n=7 "
+                      "motivo=sin_cinta+horas_sin_sumar:24(todas)+velas_del_dia"]
     await of.suma_tamanos(_Pool(conn), None, 10, ahora=ahora3)
     assert len([r for r in caplog.records if "orderflow_tamano_perdido" in r.getMessage()]) == 1
 
@@ -285,10 +323,13 @@ async def test_c_semana_umbral_cierra_y_abre(conn) -> None:
     cerradas = await conn.fetch("SELECT * FROM orderflow_umbral WHERE symbol='BTC' AND hasta IS NOT NULL")
     assert len(cerradas) == 4 and all(r["origen"] == "arranque" and r["hasta"] == LUNES2 for r in cerradas)
     assert (await _vigentes(conn, "ETH"))["perp", "grande"][3] == "arranque"
-    # La funcion de PR-3: el de arranque hasta el lunes, el semanal desde el lunes, nada antes del arranque.
+    # La funcion de PR-3: el de arranque hasta que el semanal se conoce (L75, Z2-10: `creada`, no el lunes 00:00Z), el
+    # semanal desde entonces, nada antes del arranque.
     vig = "SELECT escalon FROM umbral_vigente('BTC', 'perp', 'grande', $1)"
+    await conn.execute("UPDATE orderflow_umbral SET creada = $1 WHERE origen = 'semanal'", AHORA2)
     assert await conn.fetchval(vig, LUNES2 - US) == 41
-    assert await conn.fetchval(vig, LUNES2) == 44
+    assert await conn.fetchval(vig, AHORA2 - US) == 41
+    assert await conn.fetchval(vig, AHORA2) == 44
     assert await conn.fetchval(vig, datetime(2026, 12, 10, tzinfo=UTC)) is None
     # Dos veces la misma semana (otra vuelta, otra hora del lunes o del martes): igual.
     todo = await conn.fetch("SELECT * FROM orderflow_umbral ORDER BY 1, 2, 3, 6")

@@ -30,6 +30,8 @@ async def zona(c, hasta):
 async def _visita(c, desde: datetime, velas: int, volumen: float = 50) -> datetime:
     for i in range(velas):
         await vela(c, desde + i * VELA, 100, volumen + 2 * (i % 2), "4hour", compra=volumen * 0.6)
+    # la vela en curso, fuera de la zona: sin ella la ultima seria la guardada por una pasada de antes de su cierre (L39-P)
+    await vela(c, desde + velas * VELA, 200, 1, "4hour")
     return desde + velas * VELA
 
 

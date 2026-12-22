@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `health` · `app/rutas/operacion.py:314` (cuerpo hasta la 387) · decorador en la linea 313.
+Handler `health` · `app/rutas/operacion.py:322` (cuerpo hasta la 395) · decorador en la linea 321.
 
 ## Parametros de entrada
 
@@ -18,15 +18,15 @@ Handler `health` · `app/rutas/operacion.py:314` (cuerpo hasta la 387) · decora
 
 | campo | de donde sale |
 |---|---|
-| `database` | literal en app/rutas/operacion.py:369 |
-| `governed_services` | literal en app/rutas/operacion.py:372 |
-| `informative_services` | literal en app/rutas/operacion.py:373 |
-| `missing_services` | literal en app/rutas/operacion.py:370 |
-| `missing_symbols` | literal en app/rutas/operacion.py:371 |
-| `releases` | literal en app/rutas/operacion.py:385 |
-| `services` | literal en app/rutas/operacion.py:384 |
-| `status` | literal en app/rutas/operacion.py:364 |
-| `symbols` | literal en app/rutas/operacion.py:386 |
+| `database` | literal en app/rutas/operacion.py:377 |
+| `governed_services` | literal en app/rutas/operacion.py:380 |
+| `informative_services` | literal en app/rutas/operacion.py:381 |
+| `missing_services` | literal en app/rutas/operacion.py:378 |
+| `missing_symbols` | literal en app/rutas/operacion.py:379 |
+| `releases` | literal en app/rutas/operacion.py:393 |
+| `services` | literal en app/rutas/operacion.py:392 |
+| `status` | literal en app/rutas/operacion.py:372 |
+| `symbols` | literal en app/rutas/operacion.py:394 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,7 +36,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `bot_estado` — `sql/schema.sql:4003`, 3 columnas
+- `bot_estado` — `sql/schema.sql:4012`, 3 columnas
   - la llena `app.datos.bot.latido` (INSERT) — `app/datos/bot.py:23`
   - la llena `app.datos.bot.estado_vigia` (INSERT) — `app/datos/bot.py:36`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
@@ -70,7 +70,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat_max_age` — `app/db.py:152`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
-- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:299`
+- `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:307`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
@@ -115,7 +115,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
 | **panel** | `static/js/07-decision-y-ciclos.js:344`, `static/js/07-decision-y-ciclos.js:505` | — |
-| **tests** | `tests/test_bot_avliq.py:40`, `tests/test_bot_r3.py:343`, `tests/test_contrato_rutas.py:63`, `tests/test_deploy_health_gate.py:374` _(+6)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:40` _(+9)_ |
+| **tests** | `tests/test_bot_avliq.py:40`, `tests/test_bot_r3.py:343`, `tests/test_contrato_rutas.py:63`, `tests/test_deploy_health_gate.py:394` _(+7)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+10)_ |
 
 **La llama el panel: es superficie de producto.**
 

@@ -347,7 +347,10 @@ async def daily_data(
             "funding: el 95 % de sus muestras de 5 min. liquidaciones: no van por porcentaje, sino "
             "por el barrido del historico que cubre la sesion entera. "
             "NULL no significa cero. liquidation_coverage_version=NULL significa que una suma "
-            "de liquidaciones no es publicable como total de sesion."
+            "de liquidaciones no es publicable como total de sesion. "
+            "liquidation_coverage_version=1: el historico publicado cubre la sesion entera. "
+            "liquidation_coverage_version=2: suma reconstruida despues con nuestra serie de 5 min, "
+            "sin ese certificado; liquidation_observed_at es la hora en que se rehizo."
         ),
     }
 

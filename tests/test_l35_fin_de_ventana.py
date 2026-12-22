@@ -96,7 +96,8 @@ def reloj(monkeypatch):
 
 @asynccontextmanager
 async def base(borde: datetime):
-    """VELAS velas seguidas de cada intervalo y simbolo; la ultima cierra exactamente en `borde`."""
+    """VELAS velas seguidas de cada intervalo y simbolo; la ultima cierra exactamente en `borde`. De 4hour y daily, ademas
+    la que abre en `borde`: es la que dice que la anterior se guardo despues de cerrar (L39-P, app/datos/ohlcv.py)."""
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL no configurada")
@@ -109,7 +110,7 @@ async def base(borde: datetime):
             "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
             " VALUES($1,$2,$3,100,$4,99,100,10,$5,10,5)",
             [(borde - k * paso, s, i, 101.0 + k % 7, 4.0 + k % 3)
-             for i, paso in PASO.items() for s in (PERP, SPOT) for k in range(1, VELAS + 1)])
+             for i, paso in PASO.items() for s in (PERP, SPOT) for k in range(0 if i in ("4hour", "daily") else 1, VELAS + 1)])
         yield conn
     finally:
         await tr.rollback()

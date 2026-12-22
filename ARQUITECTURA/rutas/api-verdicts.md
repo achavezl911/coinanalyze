@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `verdicts` · `app/rutas/estructura.py:473` (cuerpo hasta la 576) · decorador en la linea 472.
+Handler `verdicts` · `app/rutas/estructura.py:554` (cuerpo hasta la 662) · decorador en la linea 553.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `verdicts` · `app/rutas/estructura.py:473` (cuerpo hasta la 576) · dec
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/estructura.py:574 |
-| `coverage.served_window` | literal en app/rutas/estructura.py:574 |
-| `coverage.served_window.complete` | literal en app/data_gaps.py:283 |
-| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:281 |
-| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:282 |
-| `coverage.served_window.sources` | literal en app/data_gaps.py:284 |
-| `coverage.served_window.window_end` | literal en app/data_gaps.py:280 |
-| `coverage.served_window.window_start` | literal en app/data_gaps.py:279 |
-| `logic_version` | literal en app/rutas/estructura.py:571 |
-| `note` | literal en app/rutas/estructura.py:575 |
-| `rows` | literal en app/rutas/estructura.py:573 |
-| `sessions_by_logic_version` | literal en app/rutas/estructura.py:572 |
-| `symbol` | literal en app/rutas/estructura.py:570 |
+| `coverage` | literal en app/rutas/estructura.py:660 |
+| `coverage.served_window` | literal en app/rutas/estructura.py:660 |
+| `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
+| `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
+| `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
+| `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
+| `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
+| `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
+| `logic_version` | literal en app/rutas/estructura.py:657 |
+| `note` | literal en app/rutas/estructura.py:661 |
+| `rows` | literal en app/rutas/estructura.py:659 |
+| `sessions_by_logic_version` | literal en app/rutas/estructura.py:658 |
+| `symbol` | literal en app/rutas/estructura.py:656 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -57,31 +57,35 @@ Llamadas directas del handler:
 
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:104`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:95`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:123`
+- `app.rutas.estructura._session_window` — `app/rutas/estructura.py:201`
 
 <details><summary>Alcanzables de forma indirecta (3)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.metrics.session_bounds` — `app/metrics.py:64`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (10)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (14)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `<llamada dinamica>`
+- `DAILY_VERDICT_LOGIC_VERSION.rpartition`
+- `HTTPException`
 - `Query`
 - `conn.fetch`
 - `date.fromisoformat`
 - `fila.get`
+- `int`
 - `len`
 - `max`
 - `min`
+- `range`
 - `request.app.state.pool.acquire`
 - `str`
 
@@ -92,6 +96,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 422 | — | `app/rutas/estructura.py:571` | el propio handler |
 
 ## Superficie · quien la consume (medido)
 
@@ -143,8 +148,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.daily_agg.sesiones_por_version` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |
 | `app.daily_agg.versiones_de_veredicto` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-daily_agg.md) |

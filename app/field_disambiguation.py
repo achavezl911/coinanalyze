@@ -202,7 +202,7 @@ def build(
                 "may_disagree_with": {
                     P_TM_BIAS: (
                         "SI discrepa, y mucho: aquel es mayoria de estructura+flujo+momentum "
-                        "y NUNCA es null. " + medido
+                        "y solo es null si no se midio ninguna de las tres. " + medido
                     ),
                     P_MS_BIAS: "SI discrepa: voto multi-senal sobre un tramo de marcos",
                     P_DV_INTRA: _ES_DIVERGENCIA,
@@ -216,11 +216,11 @@ def build(
                 "measures": (
                     "MAYORIA SIMPLE de hasta tres votos -estructura (el 'structure' de ESTE "
                     "bloque, que no es el de structure_detail), flujo (signo de spot y de "
-                    "futuros en intradia; CVD spot en 1d/3d) y momentum-. Nunca es null: si "
-                    "los votos empatan o no hay ninguno sale 'neutral'. votes_up y "
-                    "votes_down dicen con cuantos se decidio"
+                    "futuros en intradia; CVD spot en 1d/3d) y momentum-. null si no se midio "
+                    "ninguna de las tres; si se midio alguna y los votos empatan o no hay "
+                    "ninguno sale 'neutral'. votes_up y votes_down dicen con cuantos se decidio"
                 ),
-                "values": ["alcista", "bajista", "neutral"],
+                "values": ["alcista", "bajista", "neutral", None],
                 "may_disagree_with": {
                     P_SH_BIAS: (
                         "SI discrepa: aquel mira SOLO estructura y puede ser null. Un "
@@ -238,9 +238,10 @@ def build(
                 "measures": (
                     "VOTO MULTI-SENAL (method=multi_signal_vote) de 4-5 componentes -CVD, "
                     "precio, OI, liquidaciones y pivotes- sobre un TRAMO de marcos. Mayoria "
-                    "simple sin pesos; 'components' trae el voto de cada uno"
+                    "simple sin pesos; 'components' trae el voto de cada uno. null si de ese "
+                    "tramo no se midio nada"
                 ),
-                "values": ["alcista", "bajista", "neutral"],
+                "values": ["alcista", "bajista", "neutral", None],
                 "may_disagree_with": {
                     P_SH_BIAS: "SI discrepa: aquel es solo estructura, y por marco",
                     P_TM_BIAS: "SI discrepa: otros componentes, y por marco",
@@ -306,9 +307,10 @@ def build(
                 "measures": (
                     "CATEGORIA de absorcion pasiva. Comparte la palabra 'neutral' con los "
                     "sesgos y no es un sesgo. Es la unica 'reading' del sobre con vocabulario "
-                    "cerrado: las otras tres son prosa"
+                    "cerrado: las otras tres son prosa. null si la ventana no se midio, o si hay "
+                    "absorcion y no area de valor con que leerla"
                 ),
-                "values": ["reacumulacion_silenciosa", "redistribucion_silenciosa", "neutral"],
+                "values": ["reacumulacion_silenciosa", "redistribucion_silenciosa", "neutral", None],
             },
             {
                 "path": "market_impact.windows[i].reading",
@@ -370,8 +372,11 @@ def build(
         "bias_without_a_timeframe": [
             {
                 "path": "operator_read.bias",
-                "measures": "lectura de scalp del instante, por diferencia de long_score y short_score",
-                "values": ["Long", "Short", "No Trade"],
+                "measures": (
+                    "lectura de scalp del instante, por diferencia de long_score y short_score; "
+                    "null si esas puntuaciones no se midieron"
+                ),
+                "values": ["Long", "Short", "No Trade", None],
             },
             {
                 "path": "swing_score.bias",
@@ -385,14 +390,18 @@ def build(
                 "path": "trend_matrix.medium_term_alignment",
                 "measures": (
                     "resumen de los sesgos de ESTE bloque sobre 4h+8h+1d. NO es la alineacion "
-                    "de structure_horizons -que no tiene ninguna- ni la de market_structure"
+                    "de structure_horizons -que no tiene ninguna- ni la de market_structure. null "
+                    "si falta algun marco y los medidos, si los hay, van todos al mismo lado"
                 ),
-                "values": ["alcista", "bajista", "mixto"],
+                "values": ["alcista", "bajista", "mixto", None],
             },
             {
                 "path": "market_structure.alignment",
-                "measures": "resumen de las tres capas de ESTE bloque",
-                "values": ["alineado_alcista", "alineado_bajista", "mixto"],
+                "measures": (
+                    "resumen de las tres capas de ESTE bloque; null si falta alguna y las medidas, "
+                    "si las hay, van todas al mismo lado"
+                ),
+                "values": ["alineado_alcista", "alineado_bajista", "mixto", None],
             },
             {
                 "path": "divergences.summary",

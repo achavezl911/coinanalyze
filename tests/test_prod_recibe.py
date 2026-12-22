@@ -1,0 +1,112 @@
+"""LREP-R: harness/bin/prod pasa la entrada estandar SOLO a `coin-op repara-diario --recibe --sha256 <64 hex>`.
+
+Un `ssh` de mentira apunta si le llego -n y corre la orden remota con `sh -c`, con su entrada estandar solo si no hay -n
+(como el de verdad). Un `coin-op` de mentira guarda lo que lee. Sin red y sin 140.
+"""
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+BIN = Path(__file__).resolve().parents[1] / "harness/bin"
+H = "ab" * 32
+
+SSH = """#!/bin/bash
+n=0
+for a; do [ "$a" = -n ] && n=1; remoto=$a; done
+printf '%s' "$remoto" > "$BANCO/remoto"; echo "$n" > "$BANCO/n"
+if [ "$n" = 1 ]; then sh -c "$remoto" < /dev/null; else sh -c "$remoto"; fi
+"""
+COIN_OP = """#!/bin/sh
+printf '%s\\n' "$*" > "$BANCO/args"
+cat > "$BANCO/recibido"
+echo "recibido bytes=$(wc -c < "$BANCO/recibido")"
+"""
+
+
+@pytest.fixture
+def prod(tmp_path):
+    b = tmp_path / "bin"
+    b.mkdir()
+    for n in ("prod", "_corta"):
+        (b / n).write_bytes((BIN / n).read_bytes())
+        (b / n).chmod(0o755)
+    (b / "_entorno").write_text("PROD_SSH_USER=u\nPROD_HOST=h\nPROD_SSH_KEY=/dev/null\nPROD_KNOWN_HOSTS=/dev/null\n"
+                                "MAX_BYTES=8000\n")
+    falso = tmp_path / "falso"
+    falso.mkdir()
+    for n, t in (("ssh", SSH), ("coin-op", COIN_OP)):
+        (falso / n).write_text(t)
+        (falso / n).chmod(0o755)
+    (tmp_path / "tmp").mkdir()
+
+    def corre(*orden: str, entrada: bytes = b""):
+        for n in ("remoto", "n", "args", "recibido"):
+            (tmp_path / n).unlink(missing_ok=True)
+        e = {"PATH": f"{falso}:{os.environ['PATH']}", "BANCO": str(tmp_path), "TMPDIR": str(tmp_path / "tmp")}
+        r = subprocess.run(["sh", str(b / "prod"), *orden], input=entrada, capture_output=True, env=e, timeout=60)
+        assert list((tmp_path / "tmp").iterdir()) == []
+        return r
+
+    corre.dir = tmp_path
+    return corre
+
+
+def leido(prod) -> bytes | None:
+    f = prod.dir / "recibido"
+    return f.read_bytes() if f.exists() else None
+
+
+@pytest.mark.parametrize("n", [0, 1, 4 * 1024 * 1024, 4 * 1024 * 1024 + 1])
+def test_la_recepcion_pasa_la_entrada_entera_y_sin_n(prod, n):
+    datos = os.urandom(n)
+    r = prod("coin-op", "repara-diario", "--recibe", "--sha256", H, entrada=datos)
+    assert r.returncode == 0 and r.stdout == f"recibido bytes={n}\n".encode(), r
+    assert leido(prod) == datos and hashlib.sha256(leido(prod)).digest() == hashlib.sha256(datos).digest()
+    assert (prod.dir / "n").read_text() == "0\n"
+    assert (prod.dir / "args").read_text() == f"repara-diario --recibe --sha256 {H}\n"
+    # a 140 va la orden rehecha, sin base64 ni sh
+    assert (prod.dir / "remoto").read_text().startswith(f"{{ coin-op repara-diario --recibe --sha256 {H}; }} 2>&1; printf ")
+
+
+@pytest.mark.parametrize("orden", [
+    f"coin-op repara-diario --recibe --sha256 {H[:-1]}",            # 63
+    f"coin-op repara-diario --recibe --sha256 {H}0",                # 65
+    f"coin-op repara-diario --recibe --sha256 {H.upper()}",
+    f"coin-op repara-diario --recibe --sha256 {H} --escribe",
+    f"coin-op repara-diario --recibe --sha256 {H}\ncat /etc/hostname",
+    f"coin-op repara-diario --recibe --sha256 {H[:-1]};",
+    f"coin-op repara-diario --recibe --sha256  {H}",
+    f" coin-op repara-diario --recibe --sha256 {H}",
+    f"coin-op repara-diario --sha256 {H}",
+    f"/usr/local/sbin/coin-op repara-diario --recibe --sha256 {H}",
+    f"cat x; coin-op repara-diario --recibe --sha256 {H}",
+    "coin-op estado",
+    "cat /etc/hostname",
+])
+def test_cualquier_otra_orden_sigue_con_n_y_no_lee_nada(prod, orden):
+    r = prod(orden, entrada=b"tabla\tclave\n" * 10)
+    assert (prod.dir / "n").read_text() == "1\n", (orden, r)
+    assert leido(prod) in (None, b""), (orden, r)
+
+
+def test_las_ordenes_de_siempre_dan_lo_mismo(prod):
+    r = prod("printf", "fila", entrada=b"no se lee")
+    assert (r.returncode, r.stdout, r.stderr) == (0, b"fila", b"")
+    assert (prod.dir / "n").read_text() == "1\n"
+
+
+def test_el_freno_sigue_delante(prod):
+    r = prod(f"rm x; coin-op repara-diario --recibe --sha256 {H}", entrada=b"x")
+    assert r.returncode == 3 and not (prod.dir / "remoto").exists()
+
+
+def test_sin_marca_de_fin_no_es_verde(prod):
+    """La recepcion tambien pasa por la marca: si el canal se corta, rc distinto de 0 e INCOMPLETA."""
+    (prod.dir / "falso" / "ssh").write_text("#!/bin/sh\ncat > /dev/null; echo a; exit 255\n")
+    r = prod("coin-op", "repara-diario", "--recibe", "--sha256", H, entrada=b"x")
+    assert r.returncode == 255 and b"INCOMPLETA" in r.stderr

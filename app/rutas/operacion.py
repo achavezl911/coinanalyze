@@ -33,6 +33,7 @@ from app.db import (
     heartbeat_max_age,
     required_heartbeat_failures,
 )
+from app.entradas import reglamento
 from app.entradas import ruta as entradas_ruta
 from app.entradas import vista as entradas_vista
 from app.rutas.comun import (
@@ -77,6 +78,13 @@ async def entradas(
     )
     if symbol is not None:
         symbol = validate_symbol(symbol)
+    if version is not None:
+        try:
+            admitidas = [v["version"] for v in reglamento.cargar_valido()["versiones"]]  # tambien las retiradas
+        except Exception:  # noqa: BLE001 - un reglamento que no valida lo cuenta la respuesta, con su motivo
+            admitidas = [version]
+        if version not in admitidas:
+            raise HTTPException(status_code=422, detail=f"version debe ser una de: {', '.join(admitidas)}")
     async with request.app.state.pool.acquire() as conn:
         return await entradas_ruta.construir(
             conn, lado=lado, desde=desde, hasta=hasta, version=version, symbol=symbol,

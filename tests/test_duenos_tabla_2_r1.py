@@ -42,9 +42,16 @@ CAMBIAN = {
 }
 # Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
 # lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
+# 2026-12-22 (LR3): la rafaga mira el latido del canal, y las series que contesta declared_series_response quedan como
+# lectoras de daily_session_agg por barridos_de_sesion. Solo la llama con filas ralas: en verdad la lee /api/liquidations.
 # 2026-12-22 (L56-R): GET /api/dashboard/state, por la tasa base: la version 2 del resultado parte del mid_px del libro.
+SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
+                       "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
                        "signal_execution_snapshot": ["/api/dashboard/state"]}
+# LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
+# generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
+MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
 # Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
 RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}
@@ -81,7 +88,8 @@ def _rutas(tablas: list[str]) -> list[str]:
 
 
 def _donde_viven(arbol: Path) -> tuple[dict, list]:
-    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X."""
+    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X, y una
+    app.orderflow.X movida (LG1, tren 7) en UN app.orderflow_<cobertura|juicio|poda>.X."""
     mods = A.carga_modulos(arbol, ["app"])
     A.resuelve_imports(mods)
     funcs = set(A.indexa_funciones(mods))
@@ -96,6 +104,9 @@ def _donde_viven(arbol: Path) -> tuple[dict, list]:
         if not cand and clave.startswith("app.api."):
             cand = [f for f in funcs if f.startswith("app.rutas.")
                     and f.split(".", 3)[3:] == [clave.removeprefix("app.api.")]]
+        if not cand and clave.startswith("app.orderflow."):  # K132: salieron de app/orderflow.py tal cual
+            cand = [f for f in funcs if f in {f"app.orderflow_{m}.{clave.removeprefix('app.orderflow.')}"
+                                              for m in ("cobertura", "juicio", "poda")}]
         if len(cand) == 1:
             donde[clave] = cand[0]
         else:
@@ -126,6 +137,9 @@ def test_a_cota_igual_que_en_main(rama):
     k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
     assert (k0, sorted(set(cota) - set(MAIN["funciones"]["app.sharding.symbol_shard"][1]))) == (
         [], ["data_gap", "market_feed_health", "market_feed_health_shard"])
+    # SL-C-R2: entradas/resultados.py escribe sus instantes con resolutor.iso; a un salto se guarda el resultado
+    k0, cota, *_ = distintas.pop("app.entradas.resolutor.iso")
+    assert (k0, cota) == ([], ["entrada_resultado"])
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]

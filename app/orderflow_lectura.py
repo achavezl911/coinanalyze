@@ -1234,7 +1234,8 @@ FUENTE_CINTA = ("cinta: orderflow_cinta, que guarda hoy y ayer (UTC) y queda ~0,
 FUENTE_ORDEN = ("orderflow_orden: las ordenes M de la cinta por encima de su suelo, por hora cerrada; una hora vale si "
                 "tiene marca (no perdida) en orderflow_orden_hecha. Fuente ultima: cinta")
 FUENTE_TAMANO = ("orderflow_tamano: el histograma diario de ordenes M por escalon; un dia vale si tiene marca (no perdida) "
-                 "en orderflow_tamano_hecha. Fuente ultima: cinta")
+                 "en orderflow_tamano_hecha; se da por perdido el dia al que le falta demasiado volumen de un tipo o de un venue, o "
+                 "que se quedo sin cinta, sin horas sumadas o sin velas. Fuente ultima: cinta")
 REGLA_GRANDE = ("orden grande: orden M con usd >= U(activo, tipo, 'grande'); muy grande: usd >= U(activo, tipo, "
                 "'muy_grande'). U es el usd de la fila de orderflow_umbral vigente en el momento de la orden "
                 "(umbral_vigente); spot = " + ", ".join(VENUES_SPOT_CANON) + "; perp, los demas venues")
@@ -1311,8 +1312,10 @@ SELECT date_bin(interval '1 hour', o.ts, timestamptz '2000-01-01 00:00:00+00') A
  WHERE o.symbol = $1 AND o.tipo = 'spot' AND o.ts >= $2 AND o.ts < $3 AND o.usd >= u.usd
  GROUP BY 1, 2, 3
 """
+# `ultima` es la ultima hora con marca que empieza en la ventana pedida [$2, $3) y acaba en ella; null si no hay ninguna.
 MARCAS_ORDEN_SQL = """
-SELECT min(ts) FILTER (WHERE NOT perdida) AS primera, max(ts) FILTER (WHERE NOT perdida) AS ultima,
+SELECT min(ts) FILTER (WHERE NOT perdida) AS primera,
+       max(ts) FILTER (WHERE NOT perdida AND ts >= $2 AND ts <= $3::timestamptz - interval '1 hour') AS ultima,
        (SELECT max(d) FROM (SELECT min(desde) AS d FROM orderflow_umbral WHERE symbol = $1 AND nivel = 'grande'
                              GROUP BY tipo) x) AS umbral_desde
   FROM orderflow_orden_hecha WHERE symbol = $1
@@ -1341,9 +1344,12 @@ SELECT d::date AS dia, h.perdida
 """
 
 
-def _umbral_json(f: Any) -> dict[str, Any]:
+def _umbral_json(f: Any, corte: datetime | None = None) -> dict[str, Any]:
+    """Una fila de orderflow_umbral. Con `corte` (las lecturas de una ventana pedida), su fin no pasa de el: la base lo
+    escribe al llegar el U siguiente, y en el corte no se sabia. El que rige en el corte acaba en el corte."""
+    fin = f["hasta"] if corte is None else min(f["hasta"] or corte, corte)
     return {"usd": texto(f["usd"]), "escalon": f["escalon"], "desde": iso(f["desde"]),
-            "hasta": iso(f["hasta"]) if f["hasta"] else None, "origen": f["origen"], "dias": f["dias"],
+            "hasta": iso(fin) if fin else None, "origen": f["origen"], "dias": f["dias"],
             "calibrada": f["calibrada"], "estado": CALIBRADA if f["calibrada"] else SIN_CALIBRAR}
 
 
@@ -1442,7 +1448,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     base = (await pasos(conn))[activo]
     p = paso_de(paso, base)
     async with _instantanea(conn):
-        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+        marcas = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, a, b)
         primera, umbral_desde = marcas["primera"], marcas["umbral_desde"]
         dato_desde = max(primera, umbral_desde) if primera and umbral_desde else None
         falta = []
@@ -1474,7 +1480,7 @@ async def grandes_zona(conn: Any, *, symbol: str, desde: str | None, hasta: str 
             "dato_desde": iso(dato_desde) if dato_desde else None, "falta_dato": falta, "horas_sin_dato": huecos,
             "ultima_hora": iso(ultima) if ultima else None, "edad_s": _edad(ahora, ultima + HORA if ultima else None),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
-            "umbrales": [{"tipo": f["tipo"], **_umbral_json(f)} for f in usados], "tope_niveles": TOPE_NIVELES,
+            "umbrales": [{"tipo": f["tipo"], **_umbral_json(f, b)} for f in usados], "tope_niveles": TOPE_NIVELES,
             "niveles": [{"nivel": texto(n), **lados} for n, lados in sorted(niveles.items())]}
 
 
@@ -1669,7 +1675,7 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
     async with _instantanea(conn):
         p, auto, _, _ = await _paso_resuelto(conn, activo, vs, a, b, minutos, paso, p, base)
         await conn.execute(f"SET LOCAL work_mem = '{TRABAJO_HORAS}'")  # el agrupado de la cinta, en memoria
-        marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo)
+        marcas_activo = await conn.fetchrow(MARCAS_ORDEN_SQL, activo, a, b)
         marcas = {f["ts"]: f["perdida"] for f in await conn.fetch(MARCAS_CAPA_SQL, activo, a - (a - ORIGEN) % HORA, b)}
         cinta_desde = await conn.fetchval(CINTA_DESDE_SQL, activo)
         trozos = _fuentes(a, b, marcas, cinta_desde, cerrado, marcas_activo["umbral_desde"])
@@ -1722,5 +1728,5 @@ async def grandes_capa(conn: Any, *, symbol: str, desde: str | None, hasta: str 
                                 for x, y, f in sin_dato],
             "ultimo_dato": iso(ultimo) if ultimo else None, "edad_s": _edad(ahora, ultimo),
             "estado": {"conteos": HECHO, "umbral": _estado_umbrales(usados)},
-            "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f)} for f in usados],
+            "umbrales": [{"tipo": f["tipo"], "nivel": f["nivel"], **_umbral_json(f, b)} for f in usados],
             "celdas": len(celdas), "tope_celdas": TOPE_CELDAS, "tope_velas": TOPE_VELAS, "velas": velas}

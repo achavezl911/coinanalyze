@@ -150,8 +150,25 @@ def desanonimiza(cruda, clave: dict, iid: str) -> tuple[dict | None, str | None]
     return p, motivo
 
 
-def sella_instante(L: lb.Libro, banco: str, clave: dict, iid: str, reg: dict, vistos: set) -> dict:
-    """Sella en t la respuesta del proponente (propuestas o rechazos) y la rejilla de control del activo."""
+def _rejilla(banco: str, act: str, t: int, iid: str) -> list[dict]:
+    """La rejilla de control del instante, con sus ids; vacia si el banco no tiene el dia cerrado completo."""
+    rej = fu.rejilla({act: velas4(banco, act)}, t)
+    for p in rej:
+        p["id"] += f"@{iid}"
+    return rej
+
+
+def _entero(banco: str, x: dict, vistos: set) -> bool:
+    """Z1-18: el instante esta sellado si estan TODOS los ids de su rejilla (seis) o el rechazo que dice que no la hay. La
+    rejilla se escribe la ultima, asi que con ella esta tambien lo del proponente. Una fila sola es una corrida cortada."""
+    act, iid = x["activo"], x["iid"]
+    ids = {p["id"] for p in _rejilla(banco, act, x["t"], iid)}
+    return f"rejilla:{act}@{iid}" in vistos or bool(ids) and ids <= vistos
+
+
+def sella_instante(L: lb.Libro, banco: str, clave: dict, iid: str, reg: dict, vistos: set, previas: int = 0) -> dict:
+    """Sella en t la respuesta del proponente (propuestas o rechazos) y la rejilla de control del activo. `previas`: las
+    filas del proponente que una corrida cortada ya dejo escritas; se escriben siempre en el mismo orden y no se repiten."""
     from app.diario.__main__ import sella
 
     act, t = clave["activo"], clave["t"]
@@ -159,7 +176,14 @@ def sella_instante(L: lb.Libro, banco: str, clave: dict, iid: str, reg: dict, vi
     px = fu.precio(v5, t)
     n = {"selladas": 0, "rechazadas": 0}
 
+    def ya_escrita() -> bool:
+        nonlocal previas
+        previas -= 1
+        return previas >= 0
+
     def rechaza(id_: str, motivo: str, cruda) -> None:
+        if ya_escrita():
+            return
         L.anade("rechazo", {"fuente": FUENTE, "id": id_, "motivo": motivo, "cruda": cruda, "sello": t}, t)
         n["rechazadas"] += 1
 
@@ -171,14 +195,12 @@ def sella_instante(L: lb.Libro, banco: str, clave: dict, iid: str, reg: dict, vi
         m = m or fu.valida(p, px, t, vistos)
         if m:
             rechaza((p or {}).get("id") or f"{FUENTE}:{iid}", m, cruda)
-        else:
+        elif not ya_escrita():
             L.anade("propuesta", p, t)
             n["selladas"] += 1
         if p and p["id"]:
             vistos.add(p["id"])
-    rej = fu.rejilla({act: velas4(banco, act)}, t)
-    for p in rej:
-        p["id"] += f"@{iid}"
+    rej = _rejilla(banco, act, t, iid)
     if rej:
         n["rejilla"] = sella(L, rej, {act: v5}, t, vistos)
     else:
@@ -264,7 +286,8 @@ def _corre(carpeta, tope_usd, maximo, effort, modelo, banco, semilla) -> dict:
     L = lb.Libro(ruta, monotono=False)  # sella en t simulado: un instante nuevo puede ir antes del ultimo resuelto
     filas = L.lee()
     vistos = {f["id"] for f in filas if f["tipo"] in ("propuesta", "rechazo")}
-    sellados = {i.rsplit("@", 1)[1] for i in vistos if "@" in i}
+    empezados = {i.rsplit("@", 1)[1] for i in vistos if "@" in i}
+    sellados = {x["iid"] for x in instantes if x["iid"] in empezados and _entero(banco, x, vistos)}
     est = {"plan": len(instantes), "ya_sellados": len(sellados), "llamadas": 0, "sellados": 0, "fallos": 0,
            "gasto_previo_usd": round(gastado(carpeta), 4), "parada": None}
     gasto = est["gasto_previo_usd"]
@@ -303,7 +326,9 @@ def _corre(carpeta, tope_usd, maximo, effort, modelo, banco, semilla) -> dict:
                         continue
                 else:
                     _json(rr, reg)
-        sella_instante(L, banco, clave, iid, reg, vistos)
+        previas = sum(1 for f in filas if f.get("fuente") == FUENTE and f["tipo"] in ("propuesta", "rechazo")
+                      and f"{f['id']}:".startswith(f"{FUENTE}:{iid}:"))
+        sella_instante(L, banco, clave, iid, reg, vistos, previas)
         sellados.add(iid)
         est["sellados"] += 1
     est["gasto_usd"] = round(gasto, 4)

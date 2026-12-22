@@ -17,6 +17,7 @@ import asyncpg
 import httpx
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 from test_l33_coste_ejecucion import (
     FALTA_FOTO,
     NO_ES_UN_TAMANO,
@@ -119,7 +120,9 @@ async def test_un_mercado_que_no_se_guarda_no_toma_prestado_el_de_otro(bd) -> No
     await pon(bd, "bybit", *UN_PB)
     a = await ejecucion(bd, exchange="okx")
     assert sin_veredicto(a) and FALTA_FOTO in a["missing_inputs"] and a["inputs"]["exchange"] == "okx"
-    assert comun(a) == comun(await coste(bd, exchange="okx"))
+    with pytest.raises(HTTPException) as e:  # L75, fila 13: la otra ruta ya no lo admite, y dice cuales
+        await coste(bd, exchange="okx")
+    assert e.value.status_code == 422 and "exchange debe ser uno de: binance, bybit" in str(e.value.detail)
 
 
 def escalera(azar: random.Random, medio: float) -> list[list[list[float]]]:

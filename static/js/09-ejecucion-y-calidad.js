@@ -29,6 +29,7 @@ function initTradingProfile() {
 
 // Jerarquia de temporalidades del perfil activo. Muestra peso y aportacion de cada capa
 // porque un sesgo que no se puede auditar no sirve para decidir.
+function palabraSesgo(sesgo) { return !sesgo || sesgo === 'sin_datos' ? 'sin dato' : sesgo; }
 function renderTfProfile(result) {
   const box = $('tfprofile-layers');
   if (!box) return;
@@ -40,7 +41,7 @@ function renderTfProfile(result) {
     : 'Sin datos';
   const pill = $('tfprofile-bias');
   if (pill) {
-    pill.textContent = (result.bias || '—').replace('_', ' ');
+    pill.textContent = palabraSesgo(result.bias);
     pill.className = `live-pill ${cls(result.bias)}`;
   }
   for (const [name, layer] of Object.entries(result.layers || {})) {
@@ -51,14 +52,14 @@ function renderTfProfile(result) {
     const meta = document.createElement('div');
     meta.className = 'layer-meta';
     // El dato ausente se cuenta, no se disfraza de neutral.
-    meta.textContent = `peso ${layer.weight} · ${layer.bias} · aporta ${layer.contribution === null || layer.contribution === undefined ? 'N/D' : number(layer.contribution, 1)} · ${layer.measurable_timeframes}/${layer.expected_timeframes} marcos`;
+    meta.textContent = `peso ${layer.weight} · ${palabraSesgo(layer.bias)} · aporta ${layer.contribution === null || layer.contribution === undefined ? 'N/D' : number(layer.contribution, 1)} · ${layer.measurable_timeframes}/${layer.expected_timeframes} marcos`;
     const ul = document.createElement('ul');
     for (const tf of safeArray(layer.timeframes)) {
       const li = document.createElement('li');
       const a = document.createElement('span');
       a.textContent = tf.timeframe;
       const b = document.createElement('span');
-      b.textContent = tf.bias === 'sin_datos' ? 'sin datos' : tf.bias;
+      b.textContent = palabraSesgo(tf.bias);
       b.className = cls(tf.bias);
       b.title = `${tf.detail || ''} (fuente: ${tf.source || '—'})`;
       li.append(a, b);
@@ -76,7 +77,7 @@ function renderTfProfile(result) {
       p.textContent = `${c.efecto === 'invalida' ? 'INVALIDA' : 'ESPERAR'} · ${c.detalle} — ${c.motivo}`;
       notes.append(p);
     }
-    if (!safeArray(result.contradictions).length && result.bias) {
+    if (!safeArray(result.contradictions).length && result.bias && result.bias !== 'sin_datos') {
       const p = document.createElement('p');
       p.className = 'tfprofile-note';
       p.textContent = 'Sin contradicciones entre capas.';
@@ -181,11 +182,11 @@ function executionClass(execution) {
   if (bandas.includes('prohibitivo')) return 'negative';
   if (bandas.includes('ajustado')) return 'neutral';
   // UN 'aceptable' SOBRE UN COSTE INCOMPLETO NO SE PINTA EN VERDE, y es la MISMA regla de
-  // arriba aplicada un paso mas alla: el backend calcula cost_to_target y cost_to_risk
-  // sumando SOLO las patas medidas (scalp_logic.py:4796-4812), asi que una pata que falta
-  // baja el coste y sube la banda. Medido contra 140 el 2026-08-31 con el mismo plan y el
-  // mismo mercado: sin slippage sale 8.013 bps y 'aceptable'; con slippage 10, 28.013 bps y
-  // 'prohibitivo'. Verde es la unica clase que afirma algo bueno, y aqui no se sabe.
+  // arriba aplicada un paso mas alla: el backend (execution_assessment, en scalp_logic.py)
+  // suma SOLO las patas medidas. Desde L33 no hay veredicto sin spread, comision ni slippage
+  // de los dos lados del libro: con EVALUADO, la unica pata que puede faltar es el funding,
+  // que solo cuenta si se declara. Sin el, el coste es un suelo y la banda puede ser mejor de
+  // la que toca. Verde es la unica clase que afirma algo bueno, y aqui no se sabe.
   if (bandas.includes('aceptable')) {
     return safeArray(execution.cost_components_missing).length ? 'neutral' : 'positive';
   }
@@ -351,14 +352,16 @@ function renderHypothesis(result) {
   const pill = $('hyp-verdict');
   if (pill) {
     const c = result.counts || {};
-    pill.textContent = `${c.a_favor || 0} a favor · ${c.en_contra || 0} en contra`;
+    // «0 a favor · 0 en contra» es una cuenta si algo se evaluo; si no, no hay nada contado.
+    const evaluadas = ['a_favor', 'en_contra', 'neutral', 'pendiente'].some(k => c[k] > 0);
+    pill.textContent = evaluadas ? `${c.a_favor || 0} a favor · ${c.en_contra || 0} en contra` : 'sin dato';
     pill.className = `live-pill ${(c.a_favor || 0) > (c.en_contra || 0) ? 'positive' : (c.en_contra || 0) > (c.a_favor || 0) ? 'negative' : 'neutral'}`;
   }
   const dl = $('hyp-summary');
   if (dl) {
     dl.replaceChildren();
-    rowDL(dl, 'Contexto', result.context || '—', result.context === 'alcista' ? 'positive' : result.context === 'bajista' ? 'negative' : 'neutral');
-    rowDL(dl, 'Timing', result.timing || '—', result.timing === 'alcista' ? 'positive' : result.timing === 'bajista' ? 'negative' : 'neutral');
+    rowDL(dl, 'Contexto', palabraSesgo(result.context), result.context === 'alcista' ? 'positive' : result.context === 'bajista' ? 'negative' : 'neutral');
+    rowDL(dl, 'Timing', palabraSesgo(result.timing), result.timing === 'alcista' ? 'positive' : result.timing === 'bajista' ? 'negative' : 'neutral');
     const cobertura = asNumber(result.data_coverage_pct);
     rowDL(dl, 'Datos', cobertura === null ? 'N/D' : `${number(cobertura, 0)}% de la evidencia`, cobertura !== null && cobertura >= 80 ? 'positive' : 'negative');
     renderExecutionRows(dl, result.execution);
@@ -404,7 +407,7 @@ function renderFunding(result) {
   rowDL(dl, 'Media histórica', result.history_avg_pct == null ? '—' : rate(result.history_avg_pct), 'neutral');
   rowDL(dl, 'Anualizado', result.annualized_pct == null ? '—' : `${number(result.annualized_pct, 2)}%`, 'neutral');
   rowDL(dl, 'Próximo pago (UTC)', result.next_funding_time_utc || '—', 'neutral');
-  rowDL(dl, 'Régimen', result.regime || '—', 'neutral');
+  rowDL(dl, 'Régimen', result.regime || 'Sin dato', 'neutral');
 }
 
 function renderPositioning(result) {
@@ -577,16 +580,25 @@ function renderMetricQuality(result) {
   }
 }
 
+// CON QUE REGLA SE DIO CADA VEREDICTO. La lista mezcla sesiones de dos versiones de la regla mientras la
+// nueva no llena los 90 dias. Sale de la `logic_version` de SU fila («daily-verdict-v5» -> «regla v5»).
+function reglaDelVeredicto(fila) {
+  const version = fila.logic_version;
+  if (!version) return 'regla no declarada';
+  const corta = /(?:^|-)(v\d+)$/.exec(version);
+  return `regla ${corta ? corta[1] : version}`;
+}
+
 function renderReplay(result) {
   const body = $('replay-body');
   if (!body) return;
   body.replaceChildren();
   for (const r of safeArray(result.rows)) {
     const tr = document.createElement('tr');
-    [[r.session_date, ''],
-     [r.swing_bias || '—', r.swing_bias === 'LONG' ? 'positive' : r.swing_bias === 'SHORT' ? 'negative' : 'neutral'],
-     [r.swing_score == null ? '—' : number(r.swing_score, 1), 'neutral'],
-     [r.swing_conviction || '—', 'neutral'],
+    [[`${r.session_date} · ${reglaDelVeredicto(r)}`, ''],
+     [r.swing_bias || 'sin dato', r.swing_bias === 'LONG' ? 'positive' : r.swing_bias === 'SHORT' ? 'negative' : 'neutral'],
+     [r.swing_score == null ? 'sin dato' : number(r.swing_score, 1), 'neutral'],
+     [r.swing_conviction || 'sin dato', 'neutral'],
      [r.regime_label || '—', 'neutral'],
      [r.fwd_return_7s_pct == null ? 'Pendiente' : pct(r.fwd_return_7s_pct), signClass(r.fwd_return_7s_pct)],
      [r.fwd_return_14s_pct == null ? 'Pendiente' : pct(r.fwd_return_14s_pct), signClass(r.fwd_return_14s_pct)]].forEach(x => td(tr, x[0], x[1]));

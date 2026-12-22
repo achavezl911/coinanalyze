@@ -2,8 +2,6 @@
 # fichero<TAB>funcion<TAB>expresion normalizada<TAB>veces<TAB>«0 es verdad» o «por revisar»<TAB>razon. Sin numeros de linea.
 # «0 es verdad»: una cuenta o una suma de lo que hay. «por revisar»: lo ausente puede votar, sumar o verse como 0.
 # Los sitios con su linea: python3 harness/checks/K134-ausentes.py --halla
-app/ai_context.py	build_operator_read	as_float(summary.get('long_score')) or 0.0	1	por revisar	puntuacion ausente = 0: la otra decide el sesgo
-app/ai_context.py	build_operator_read	as_float(summary.get('short_score')) or 0.0	1	por revisar	puntuacion ausente = 0: la otra decide el sesgo
 app/ai_context.py	build_operator_read	confidence.get('quality_score') or 0	1	por revisar	calidad ausente se sirve como 0
 app/ai_context.py	data_confidence_row	item.get('book_venues_live') or 0	1	0 es verdad	cuenta
 app/ai_context.py	data_confidence_row	item.get('futures_venues_live') or 0	1	0 es verdad	cuenta
@@ -82,6 +80,7 @@ app/entradas/ruta.py	construir	c.get('sin_entrada', 0)	1	0 es verdad	cuenta
 app/entradas/vista.py	componer	c.get('no_evaluables', 0)	1	0 es verdad	cuenta
 app/ingest.py	ingest_metrics_cycle	counts.get(clave, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	rollup_ohlcv_5m	count or 0	1	0 es verdad	cuenta
+app/ingest.py	source_response_buckets	ilegibles.get(symbol, 0)	2	0 es verdad	cuenta: filas sin marca legible de ese simbolo en la respuesta
 app/ingest.py	upsert_ohlcv	rechazadas.get(symbol, 0)	1	0 es verdad	cuenta de filas
 app/ingest.py	upsert_ohlcv	row.get('btx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
 app/ingest.py	upsert_ohlcv	row.get('tx', 0)	1	por revisar	la fuente no trae la cuenta y se guarda 0
@@ -97,18 +96,24 @@ app/libro_lectura.py	reagrega	suma.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta
 app/metrics.py	segundos_cubiertos_sql	coalesce(sum(least(coalesce({columna}, 0), 60)) {donde}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/metrics.py	segundos_cubiertos_sql	coalesce({columna}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
+app/orderflow.py	<modulo>	coalesce((select c.usd from celdas c where c.venue = v.venue), 0)	1	0 es verdad	juicio del dia (L3b): suma de lo que hay; un venue sin celdas no movio nada en ellas y juzga_dia toma el mayor de celdas y cinta
 app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.vu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
+app/orderflow.py	<modulo>	coalesce(o.segundos, 0)	2	0 es verdad	juicio del dia (L3b): un minuto sin fila de cobertura definitiva se perdio entero, 0 s oidos
+app/orderflow.py	<modulo>	coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0)	1	0 es verdad	suma de lo que hay: sin velas la da sin_vela, y un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
+app/orderflow.py	<modulo>	coalesce(sum(60 - coalesce(o.segundos, 0)) filter(where w.usd is null), 0)	1	0 es verdad	cuenta de segundos: sin minutos sin vela es 0
 app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where not compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
+app/orderflow.py	<modulo>	coalesce(sum(w.usd), 0)	1	0 es verdad	suma de lo que hay; un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
 app/orderflow.py	Almacen._desde	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
 app/orderflow.py	Almacen.reloj	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
 app/orderflow.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
 app/orderflow.py	escribe_minutos	alm.rota.get((venue, activo, minuto), 0)	1	0 es verdad	cuenta
 app/orderflow.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cuenta
 app/orderflow.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
+app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
 app/orderflow_lectura.py	<modulo>	coalesce(sum(o.usd) filter(where o.usd >= mg.usd), 0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
 app/orderflow_lectura.py	<modulo>	coalesce(sum(segundos), 0)	2	0 es verdad	suma de segundos de las filas que hay
 app/orderflow_lectura.py	grandes_ahora	por[m, t, c][cu] or Decimal(0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
@@ -121,6 +126,7 @@ app/rango.py	_ventana	d.get('n_liq') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_oi') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('n_spot') or 0	1	0 es verdad	cuenta
 app/rango.py	_ventana	d.get('velas') or 0	1	0 es verdad	cuenta
+app/rutas/scalp.py	orden_con_sentido	as_float(valor) or 0	1	0 es verdad	guarda del 422: un coste que no se da no es negativo; no llega a ninguna cifra
 app/scalp_collector.py	_write_trade_rows	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_collector.py	_write_trade_rows	coalesce({table}.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/scalp_logic.py	_conditional_outcome	_pct_rank(values, v) or 0.0	1	por revisar	rango ausente = percentil 0
@@ -146,22 +152,17 @@ app/scalp_logic.py	classify_absorption	price_move_pct or 0.0	1	por revisar	sin m
 app/scalp_logic.py	compute_scalp_summary	as_float(ctx.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	compute_scalp_summary	ctx.get('oi_window_samples') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	compute_scalp_summary	fut_buckets_3m or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	compute_swing_score	c['contribution'] or 0	1	0 es verdad	solo el orden de la lista: la componente sin medir va la ultima y se sirve null
 app/scalp_logic.py	cross_asset	round((pct := ((rs_now / rs_then - 1) * 100)), 3) or round(pct, 12) or 0.0	1	0 es verdad	quita el signo de -0.0; pct ya es un numero
 app/scalp_logic.py	cvd_matrix.get	c.get('n') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	cvd_matrix.get	c.get('source_rows') or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	execution_assessment	d or 0	1	por revisar	guarda de la division: sin distancia acaba en None
 app/scalp_logic.py	execution_assessment	pata.get('levels_available') or 0	1	0 es verdad	cuenta
 app/scalp_logic.py	execution_assessment	pata.get('levels_discarded') or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	execution_assessment	risk_bps or 0	1	por revisar	guarda de la division: sin distancia acaba en None
-app/scalp_logic.py	execution_assessment	target_bps or 0	1	por revisar	guarda de la division: sin distancia acaba en None
 app/scalp_logic.py	feed_quality	fila['muestras'] or 0	1	0 es verdad	cuenta
-app/scalp_logic.py	funding_context	cur or 0	2	por revisar	funding ausente se rotula neutro
-app/scalp_logic.py	liquidation_burst	as_float(base) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	as_float(cur['long_liq']) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	as_float(cur['short_liq']) or 0.0	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(percentile_cont(0.5) within group(order by tot), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	por revisar	canal caido o sin filas se sirve como 0
-app/scalp_logic.py	liquidation_burst	cur['events'] or 0	1	0 es verdad	cuenta
+app/scalp_logic.py	liquidation_burst	coalesce(percentile_cont(0.5) within group(order by tot), 0)	1	0 es verdad	de los cubos escuchados, ninguno con eventos (LR3)
+app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'long' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
+app/scalp_logic.py	liquidation_burst	coalesce(sum(case when side = 'short' then notional_usd end), 0)	1	0 es verdad	suma de lo oido; si no se escucho, la funcion sirve null (LR3)
 app/scalp_logic.py	liquidation_map	as_float(r['long_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['short_liq']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
 app/scalp_logic.py	liquidation_map	as_float(r['total']) or 0	1	0 es verdad	suma de las filas que hay; el canal caido lo declara _medido
@@ -178,7 +179,6 @@ app/scalp_logic.py	scalp_absorption	item.get('buckets') or 0	1	0 es verdad	cuent
 app/scalp_logic.py	scalp_basis	as_float(item.get('now_ms')) or 0.0	1	por revisar	sin reloj la edad del precio sale negativa
 app/scalp_logic.py	spot_perp_flow	counts.get(confirm['state'], 0)	1	0 es verdad	cuenta
 app/scalp_logic.py	volume_profile	as_float(r['volume']) or 0.0	2	por revisar	volumen ausente pesa 0; hoy la columna es NOT NULL
-app/scalp_logic.py	zone_analysis	session['n'] or 0	1	0 es verdad	cuenta
 app/setups.py	build_setup_context	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/setups.py	setup_observables	DIRECTIONS.get(direction, {}).get('sign', 0)	1	por revisar	direccion desconocida = signo 0
 app/signal_attribution.py	_component_values_sql	coalesce((b.evidence ->> 'long_liq_5m')::float8, 0.0)	3	por revisar	lado ausente = 0: vota el otro

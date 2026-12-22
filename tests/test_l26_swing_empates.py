@@ -142,7 +142,7 @@ class _SoloLiquidaciones:
         (5.0, 5.01, True, "alcista"),
         (5.01, 5.0, False, "bajista"),
         (0.0, 0.0, None, "neutral"),
-        (None, None, None, "neutral"),
+        (None, None, None, None),  # L75: ni una fila no es un empate a 0 (el de arriba): la capa no tiene sesgo
     ],
 )
 async def test_b_liquidaciones_iguales_no_votan(largos, cortos, voto, sesgo):

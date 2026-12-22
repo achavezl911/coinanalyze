@@ -175,18 +175,26 @@ def rafagas(filas: list[dict], u: Umbrales) -> list[dict]:
         simbolo = _sym(item)
         if not isinstance(lb, dict) or not simbolo or simbolo in vistos:
             continue
+        # LR3: con el canal sin escuchar en parte, total es null y largos y cortos son lo oido, un minimo. Si ese minimo ya
+        # llega al umbral, la rafaga es cierta y se avisa como «al menos»; si no, no se sabe y se calla.
+        minimo = lb.get("available") is False and lb.get("total") is None
         try:
-            total, base, largos, cortos = (float(lb[k]) for k in ("total", "baseline_5m", "long_liq", "short_liq"))
+            # en un minimo, el lado del que no se oyo nada viene null: no suma
+            largos, cortos = (0.0 if minimo and lb[k] is None else float(lb[k]) for k in ("long_liq", "short_liq"))
+            total = largos + cortos if minimo else float(lb["total"])
+            # sin un solo cubo escuchado en 3 h no hay mediana: decide el piso solo
+            base = None if lb["baseline_5m"] is None and "available" in lb else float(lb["baseline_5m"])
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
-        if not all(math.isfinite(x) and x >= 0 for x in (total, base, largos, cortos)):
+        if not all(math.isfinite(x) and x >= 0 for x in (total, largos, cortos, *([] if base is None else [base]))):
             continue
-        if total <= 0 or total < max(u.piso, u.mult * base):
+        umbral = u.piso if base is None else max(u.piso, u.mult * base)
+        if total <= 0 or total < umbral:
             continue
         vistos.add(simbolo)
         ventana = lb.get("window") if segundos(lb.get("window")) else VENTANA
         out.append({"symbol": simbolo, "total": total, "base": base, "largos": largos, "cortos": cortos,
-                    "umbral": max(u.piso, u.mult * base), "ventana": ventana})
+                    "umbral": umbral, "ventana": ventana} | ({"minimo": True} if minimo else {}))
     return out
 
 
@@ -200,6 +208,8 @@ def pasivos(filas: list[dict]) -> list[dict]:
             if h not in ("1h", "4h", "8h") or not isinstance(x, dict):
                 continue
             r = x.get("reading")
+            if r is None:  # sin dato no es «neutral»: ni avisa ni rearma el aviso que ya se dio
+                continue
             decisivo = r in _PASIVO and x.get("confidence") in ("alta", "media")
             out.append({"symbol": _sym(item), "horizon": h, "location": pf.get("location"), "confidence": x.get("confidence"),
                         "state": r if decisivo else "neutral", "label": _PASIVO.get(r)})
@@ -207,8 +217,9 @@ def pasivos(filas: list[dict]) -> list[dict]:
 
 
 def linea_rafaga(r: dict) -> str:
-    veces = f" · {r['total'] / r['base']:.1f}x baseline" if r["base"] > 0 else ""
-    return f"- {r['symbol']} · liquidaciones masivas {r['ventana']}: {_usd(r['total'])}, {r['side']}{veces}"
+    veces = f" · {r['total'] / r['base']:.1f}x baseline" if r["base"] else ""
+    cuanto = f"{'al menos ' if r.get('minimo') else ''}{_usd(r['total'])}"
+    return f"- {r['symbol']} · liquidaciones masivas {r['ventana']}: {cuanto}, {r['side']}{veces}"
 
 
 def mensaje(generado: str, lineas: list[str]) -> str:

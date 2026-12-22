@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd` · `app/rutas/series.py:610` (cuerpo hasta la 681) · decorador en la linea 609.
+Handler `cvd` · `app/rutas/series.py:696` (cuerpo hasta la 767) · decorador en la linea 695.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `cvd` · `app/rutas/series.py:610` (cuerpo hasta la 681) · decorador en
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:503 |
-| `data_gaps` | literal en app/rutas/series.py:504 |
-| `interval` | literal en app/rutas/series.py:501 |
-| `rows` | literal en app/rutas/series.py:502 |
-| `symbol` | literal en app/rutas/series.py:500 |
-| `tramos` | asignado en app/rutas/series.py:680 |
+| `coverage` | literal en app/rutas/series.py:589 |
+| `data_gaps` | literal en app/rutas/series.py:590 |
+| `interval` | literal en app/rutas/series.py:587 |
+| `rows` | literal en app/rutas/series.py:588 |
+| `symbol` | literal en app/rutas/series.py:586 |
+| `tramos` | asignado en app/rutas/series.py:766 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,6 +36,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
+- `daily_session_agg` — `sql/schema.sql:1237`, 14 columnas
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:978`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
@@ -52,15 +55,17 @@ LEE:
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:317`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:398`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:408`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:119`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:120`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
   - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
@@ -73,7 +78,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-22 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -81,28 +86,32 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:39`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:930`
-- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:925`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:371`
+- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1016`
+- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1011`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:442`
 - `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
 
-<details><summary>Alcanzables de forma indirecta (15)</summary>
+<details><summary>Alcanzables de forma indirecta (19)</summary>
 
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:61`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:67`
-- `app.data_gaps.align_down` — `app/data_gaps.py:236`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:112`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:257`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:201`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:249`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
+- `app.data_gaps.align_down` — `app/data_gaps.py:240`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1054`
-- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:268`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:213`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:303`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:221`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:825`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:847`
-- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:261`
+- `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:306`
+- `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:285`
+- `app.rutas.series.cubierto` — `app/rutas/series.py:280`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:337`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:214`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:372`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:222`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:911`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:933`
+- `app.rutas.series.tramo_certificado` — `app/rutas/series.py:262`
+- `app.rutas.series.une_tramos` — `app/rutas/series.py:269`
 
 </details>
 
@@ -133,9 +142,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:80`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:378`, `harness/checks/K88-control.bash:470` _(+1)_ |
-| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34c_series.py:1` |
+| **tests** | `tests/test_duenos_tabla_2_r1.py:48`, `tests/test_rutas_mercado.py:42` | `tests/test_l34c_series.py:1` |
 
-**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -169,28 +178,31 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps.blocking_requirement_keys` | 19 | **0** | 15 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 21 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps._validated_window` | 15 | **0** | 21 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.expected_buckets` | 12 | **0** | 21 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 13 | **0** | 0 | **13** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.declared_gap_windows` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
 | `app.orderflow_lectura._barrido_liquidaciones` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-orderflow_lectura.md) |
-| `app.rutas.comun.mask_gapped_series_rows` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.series.anula_sin_barrido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.barridos_de_sesion` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.cubierto` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubos_sin_fila` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.cubos_tolerados` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.declared_series_response` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.lo_pedido` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.minutos_de_las_filas` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.tramo_certificado` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.series.une_tramos` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-rutas-series.md) |
+| `app.rutas.comun.mask_gapped_series_rows` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.series.minutos_que_faltan` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.suma_por_tramos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-series.md) |
 | `app.rutas.series.acumula_por_tramos` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.cubos_sin_dato` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-rutas-series.md) |
-| `app.rutas.series.cvd` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-series.md) |
+| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

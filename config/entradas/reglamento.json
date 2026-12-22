@@ -1205,6 +1205,277 @@
           }
         ],
         "huella": "6935ce2bf85e57df9f9abe325aa759b36d509d01b6857031918134b8cc664a83"
+      },
+      {
+        "revision": "cal-4",
+        "padre": "cal-3",
+        "fecha": "2026-12-22",
+        "autor": "operador (CAL-4): fechas de enero a marzo de 2027 traidas de las fuentes oficiales por un agente investigador y contrastadas dos veces; las de BEA, ADP y la Fed, releidas por el operador (2026-12-22)",
+        "motivo": "Cubre hasta el 2027-03-31: 37 eventos, todos nuevos (ISM manufacturero y de servicios, ADP mensual y Pulse, PCE y PIB de BEA, Retail Sales de Census, Conference Board y Michigan); 14 de importancia 3. BLS y FOMC siguen saliendo de macro_event, que el 2026-12-22 tiene los dos FOMC del trimestre (2027-01-27 y 2027-03-17) y BLS solo hasta el 2026-12-15: la cobertura es cierta cuando entren en macro_event los 13 de BLS del trimestre (el primero, JOLTS, el 2027-01-05T15:00:00Z), y K105 f lo comprueba. vigente_desde 2026-12-26T00:00:00Z (ningun evento manual cae entre el 2026-12-23T13:30:00Z y el 2027-01-05T15:00:00Z: no se pierde ni se rellena nada; los cuatro ultimos de cal-3, del 12-22 y el 12-23, no entran por anteriores). El cambio de hora de EE.UU. del 2027-03-14 esta aplicado. Salvedades: ISM de febrero y marzo por la REGLA publicada por ISM (primer y tercer dia habil; las frases 'next report' llegan con los comunicados de enero y febrero); sin segunda fuente independiente: ADP mensual del 03-31, ADP Pulse y Michigan del 02-26 y el 03-12; la financiacion federal acaba el 2027-03-19: un cierre podria aplazar los datos oficiales del 03-30 (JOLTS) y del 03-31 (PIB y PCE). Renovacion: cal-5 ANTES del 2027-03-26 (K105 f con cal-4 aguanta hasta 2027-03-28T23:59:59Z).",
+        "vigente_desde": "2026-12-26T00:00:00Z",
+        "cubre_hasta": "2027-03-31T23:59:59Z",
+        "eventos": [
+          {
+            "clave": "ISM-MFG-2027-01-05",
+            "titulo": "ISM Manufacturing PMI (datos de diciembre 2026)",
+            "hora_utc": "2027-01-05T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: comunicado oficial del ISM en PR Newswire, Manufacturing PMI de noviembre 2026 (1-dic-2026), https://www.prnewswire.com/news-releases/manufacturing-pmi-at-55-4-november-2026-ism-manufacturing-pmi-report-302952974.html (leído 2026-12-22): «The next ISM Manufacturing PMI Report featuring December 2026 data will be released at 10:00 a.m. ET on Tuesday, January 5, 2027». OJO: NO es el primer día hábil (lunes 4-ene); el mismo comunicado dice «The one exception is in January when the report is released on the second business day of the month». SEGUNDA: financecalendar.com/us-ism-manufacturing-pmi/ «Tuesday 5 January 2027, 10:00 am New York, Confirmed» (leído 2026-12-22). DISCREPAN Trading Economics y therighttrader.com, que ponen el 4-ene (este último como «Estimated»): manda el comunicado del ISM."
+          },
+          {
+            "clave": "ADP-2027-01-06",
+            "titulo": "ADP National Employment Report (datos de diciembre 2026)",
+            "hora_utc": "2027-01-06T13:15:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: comunicado de ADP del 2-dic-2026, https://mediacenter.adp.com/2026-12-02-ADP-National-Employment-Report-Private-Sector-Employment-Increased-by-76,000-Jobs-in-November (leído 2026-12-22): «The December 2026 ADP National Employment Report will be released on January 6, 2027 at 8:15 a.m. ET.»; y el calendario oficial https://adpemploymentreport.com/ner_production.json, futureReports: «January 06, 2027» (leído 2026-12-22). SEGUNDA: Trading Economics, ADP Employment Change «2027-01-06 01:15 PM» GMT; financecalendar.com/us-adp-employment/ «Wednesday 6 January 2027, 8:15 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ISM-SVC-2027-01-07",
+            "titulo": "ISM Services PMI (datos de diciembre 2026)",
+            "hora_utc": "2027-01-07T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: comunicado oficial del ISM en PR Newswire, Services PMI de noviembre 2026 (3-dic-2026), https://www.prnewswire.com/news-releases/services-pmi-at-55-8-november-2026-ism-services-pmi-report-302955892.html (leído 2026-12-22): «The next ISM Services PMI Report featuring December 2026 data will be released at 10:00 a.m. ET on Thursday, January 7, 2027»; es la excepción de enero: «the report is released on the fourth business day of the month». SEGUNDA: financecalendar.com/us-ism-services-pmi/ «Thursday 7 January 2027, 10:00 am New York, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "UMICH-PRELIM-2027-01-08",
+            "titulo": "University of Michigan Consumer Sentiment, preliminar de enero",
+            "hora_utc": "2027-01-08T15:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «January 8 January Prelim». El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA: Trading Economics «2027-01-08 03:00 PM» GMT, Michigan Consumer Sentiment Prel; metatrader.com «08 Jan 2027 15:00 GMT» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-01-12",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-01-12T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «January 12, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "RETAIL-2027-01-15",
+            "titulo": "Advance Monthly Retail Sales (diciembre 2026), Census",
+            "hora_utc": "2027-01-15T13:30:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: Census, «2027 Economic Indicator Release Schedule: List View», https://www.census.gov/economic-indicators/calendar-listview.html (leído 2026-12-22): «Advance Monthly Sales for Retail and Food Services | January 15, 2027 | 8:30 AM | December 2026». Sin aviso de cierre en la página. SEGUNDA: OMB, «Schedule of Release Dates for Principal Federal Economic Indicators for 2027», https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Advance Monthly Sales, JAN 15; financecalendar.com/us-retail-sales/ «15 January 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-01-19",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-01-19T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «January 19, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "UMICH-FINAL-2027-01-22",
+            "titulo": "University of Michigan Consumer Sentiment, final de enero",
+            "hora_utc": "2027-01-22T15:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «January 22 January Final». El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA (débil): cmelitegroup.com/knowledge-hub/consumer-sentiment, según el resumen del buscador: «Friday 22 January 2027, 10:00 a.m. ET»; la página rechaza la lectura automática y no la leí."
+          },
+          {
+            "clave": "ADP-PULSE-2027-01-26",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-01-26T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «January 26, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "CB-CONF-2027-01-26",
+            "titulo": "Conference Board Consumer Confidence Index (enero)",
+            "hora_utc": "2027-01-26T15:00:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: The Conference Board, calendario oficial https://www.conference-board.org/data/calendar/events.json.cfm?from=1797000000000&to=1807000000000 (leído 2026-12-22): «US: Consumer Confidence Index &reg; 10:00 AM», start 1800975600000 = 2027-01-26T15:00:00Z; coincide con su regla «at 10 a.m. ET on the last Tuesday of every month» (https://www.conference-board.org/topics/consumer-confidence). SEGUNDA: financecalendar.com/us-consumer-confidence/ «Tuesday 26 January 2027, 10:00 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "GDP-ADV-2027-01-28",
+            "titulo": "GDP Advance Estimate, 4º trimestre y año 2026 (BEA)",
+            "hora_utc": "2027-01-28T13:30:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22; «Page last modified on 12/22/26»): «January 28 | 8:30 AM | GDP (Advance Estimate), 4th Quarter and Year 2026»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-01-28T13:30:00+00:00» (Gross Domestic Product). Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Gross Domestic Product, JAN 28 (4Q'26); financecalendar.com/us-gdp-report/ «28 January 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "PCE-2027-01-28",
+            "titulo": "Personal Income and Outlays / PCE (diciembre 2026), BEA",
+            "hora_utc": "2027-01-28T13:30:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22): «January 28 | 8:30 AM | Personal Income and Outlays, December 2026»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-01-28T13:30:00+00:00». Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Personal Income and Outlays, JAN 28; financecalendar.com/us-pce-report/ «28 January 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ISM-MFG-2027-02-01",
+            "titulo": "ISM Manufacturing PMI (datos de enero 2027)",
+            "hora_utc": "2027-02-01T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA (por la REGLA publicada por el ISM; la frase «next report» de este mes aún no existe): comunicado oficial en PR Newswire del 1-dic-2026, https://www.prnewswire.com/news-releases/manufacturing-pmi-at-55-4-november-2026-ism-manufacturing-pmi-report-302952974.html (leído 2026-12-22): «on the first business day* of every month after 10:00 a.m. ET. The one exception is in January [...] *Unless the New York Stock Exchange is closed». El calendario oficial de la NYSE (https://www.nyse.com/trade/hours-calendars) solo cierra en 2027 el 1-ene, 18-ene, 15-feb y 26-mar dentro del rango: el lunes 1-feb es el primer día hábil. El buscador, sobre la lista de fechas del propio ISM (ismworld.org, rob-report-calendar), da para febrero: «February | Monday, Feb. 1 | Wednesday, Feb. 3»; esa página no la leí: pide iniciar sesión a la lectura automática. SEGUNDA: financecalendar.com/us-ism-manufacturing-pmi/ «Monday 1 February 2027, 10:00 am New York, Expected»; therighttrader.com/economic-calendar/ism-manufacturing «Monday, February 1, 2027 | 10:00 AM | Estimated» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-2027-02-03",
+            "titulo": "ADP National Employment Report (datos de enero 2027)",
+            "hora_utc": "2027-02-03T13:15:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ (datos en https://adpemploymentreport.com/ner_production.json, futureReports de los informes mensuales; leído 2026-12-22): «February 03, 2027». El calendario no da hora; ADP fija sus mensuales a las «8:15 a.m. ET» (https://mediacenter.adp.com/2026-12-02-ADP-National-Employment-Report-Private-Sector-Employment-Increased-by-76,000-Jobs-in-November). SEGUNDA: financecalendar.com/us-adp-employment/ «Wednesday 3 February 2027, 8:15 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ISM-SVC-2027-02-03",
+            "titulo": "ISM Services PMI (datos de enero 2027)",
+            "hora_utc": "2027-02-03T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA (por la REGLA publicada por el ISM; la frase «next report» de este mes aún no existe): comunicado oficial en PR Newswire del 3-dic-2026, https://www.prnewswire.com/news-releases/services-pmi-at-55-8-november-2026-ism-services-pmi-report-302955892.html (leído 2026-12-22): «on the third business day* of every month after 10:00 a.m. ET. The one exception is in January [...] *Unless the New York Stock Exchange is closed». El calendario oficial de la NYSE (https://www.nyse.com/trade/hours-calendars) solo cierra en 2027 el 1-ene, 18-ene, 15-feb y 26-mar dentro del rango: 1, 2 y 3-feb son hábiles, luego miércoles 3-feb. El buscador, sobre la lista de fechas del propio ISM (ismworld.org, rob-report-calendar), da para febrero: «February | Monday, Feb. 1 | Wednesday, Feb. 3»; esa página no la leí: pide iniciar sesión a la lectura automática. SEGUNDA: financecalendar.com/us-ism-services-pmi/ «Wednesday 3 February 2027, 10:00 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-02-09",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-02-09T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «February 09, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "UMICH-PRELIM-2027-02-12",
+            "titulo": "University of Michigan Consumer Sentiment, preliminar de febrero",
+            "hora_utc": "2027-02-12T15:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «February 12 February Prelim». El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA (débil): cmelitegroup.com/knowledge-hub/consumer-sentiment, según el resumen del buscador: «Friday 12 February 2027, 10:00 a.m. ET»; la página rechaza la lectura automática y no la leí."
+          },
+          {
+            "clave": "ADP-PULSE-2027-02-16",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-02-16T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «February 16, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "RETAIL-2027-02-17",
+            "titulo": "Advance Monthly Retail Sales (enero 2027), Census",
+            "hora_utc": "2027-02-17T13:30:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: Census, «2027 Economic Indicator Release Schedule: List View», https://www.census.gov/economic-indicators/calendar-listview.html (leído 2026-12-22): «Advance Monthly Sales for Retail and Food Services | February 17, 2027 | 8:30 AM | January 2027». Sin aviso de cierre en la página. SEGUNDA: OMB, «Schedule of Release Dates for Principal Federal Economic Indicators for 2027», https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Advance Monthly Sales, FEB 17; financecalendar.com/us-retail-sales/ «17 February 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-02-23",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-02-23T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «February 23, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "CB-CONF-2027-02-23",
+            "titulo": "Conference Board Consumer Confidence Index (febrero)",
+            "hora_utc": "2027-02-23T15:00:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: The Conference Board, calendario oficial https://www.conference-board.org/data/calendar/events.json.cfm?from=1797000000000&to=1807000000000 (leído 2026-12-22): «US: Consumer Confidence Index &reg; 10:00 AM», start 1803394800000 = 2027-02-23T15:00:00Z; coincide con su regla «at 10 a.m. ET on the last Tuesday of every month» (https://www.conference-board.org/topics/consumer-confidence). SEGUNDA: financecalendar.com/us-consumer-confidence/ «Tuesday 23 February 2027, 10:00 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "GDP-2ND-2027-02-25",
+            "titulo": "GDP Second Estimate, 4º trimestre y año 2026 (BEA)",
+            "hora_utc": "2027-02-25T13:30:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22; «Page last modified on 12/22/26»): «February 25 | 8:30 AM | GDP (Second Estimate), 4th Quarter and Year 2026»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-02-25T13:30:00+00:00» (Gross Domestic Product). Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Gross Domestic Product, FEB 25 (4Q'26); financecalendar.com/us-gdp-report/ «25 February 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "PCE-2027-02-25",
+            "titulo": "Personal Income and Outlays / PCE (enero 2027), BEA",
+            "hora_utc": "2027-02-25T13:30:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22): «February 25 | 8:30 AM | Personal Income and Outlays, January 2027»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-02-25T13:30:00+00:00». Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Personal Income and Outlays, FEB 25; financecalendar.com/us-pce-report/ «25 February 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "UMICH-FINAL-2027-02-26",
+            "titulo": "University of Michigan Consumer Sentiment, final de febrero",
+            "hora_utc": "2027-02-26T15:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «February 26 February Final». El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA: ninguna independiente encontrada; el PDF es de la propia institución."
+          },
+          {
+            "clave": "ISM-MFG-2027-03-01",
+            "titulo": "ISM Manufacturing PMI (datos de febrero 2027)",
+            "hora_utc": "2027-03-01T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA (por la REGLA publicada por el ISM; la frase «next report» de este mes aún no existe): comunicado oficial en PR Newswire del 1-dic-2026, https://www.prnewswire.com/news-releases/manufacturing-pmi-at-55-4-november-2026-ism-manufacturing-pmi-report-302952974.html (leído 2026-12-22): «on the first business day* of every month after 10:00 a.m. ET. The one exception is in January [...] *Unless the New York Stock Exchange is closed». El calendario oficial de la NYSE (https://www.nyse.com/trade/hours-calendars) solo cierra en 2027 el 1-ene, 18-ene, 15-feb y 26-mar dentro del rango: el lunes 1-mar es el primer día hábil. El buscador, sobre la lista de fechas del propio ISM (ismworld.org, rob-report-calendar), da para marzo: «March | Monday, Mar. 1 | Wednesday, Mar. 3»; esa página no la leí: pide iniciar sesión a la lectura automática. SEGUNDA: financecalendar.com/us-ism-manufacturing-pmi/ «Monday 1 March 2027, 10:00 am New York, Expected»; therighttrader.com/economic-calendar/ism-manufacturing «Monday, March 1, 2027 | 10:00 AM | Estimated» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-2027-03-03",
+            "titulo": "ADP National Employment Report (datos de febrero 2027)",
+            "hora_utc": "2027-03-03T13:15:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ (datos en https://adpemploymentreport.com/ner_production.json, futureReports de los informes mensuales; leído 2026-12-22): «March 03, 2027». El calendario no da hora; ADP fija sus mensuales a las «8:15 a.m. ET» (https://mediacenter.adp.com/2026-12-02-ADP-National-Employment-Report-Private-Sector-Employment-Increased-by-76,000-Jobs-in-November). SEGUNDA: financecalendar.com/us-adp-employment/ «Wednesday 3 March 2027, 8:15 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ISM-SVC-2027-03-03",
+            "titulo": "ISM Services PMI (datos de febrero 2027)",
+            "hora_utc": "2027-03-03T15:00:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA (por la REGLA publicada por el ISM; la frase «next report» de este mes aún no existe): comunicado oficial en PR Newswire del 3-dic-2026, https://www.prnewswire.com/news-releases/services-pmi-at-55-8-november-2026-ism-services-pmi-report-302955892.html (leído 2026-12-22): «on the third business day* of every month after 10:00 a.m. ET. The one exception is in January [...] *Unless the New York Stock Exchange is closed». El calendario oficial de la NYSE (https://www.nyse.com/trade/hours-calendars) solo cierra en 2027 el 1-ene, 18-ene, 15-feb y 26-mar dentro del rango: 1, 2 y 3-mar son hábiles, luego miércoles 3-mar. El buscador, sobre la lista de fechas del propio ISM (ismworld.org, rob-report-calendar), da para marzo: «March | Monday, Mar. 1 | Wednesday, Mar. 3»; esa página no la leí: pide iniciar sesión a la lectura automática. SEGUNDA: financecalendar.com/us-ism-services-pmi/ «Wednesday 3 March 2027, 10:00 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-03-09",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-03-09T13:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «March 09, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "UMICH-PRELIM-2027-03-12",
+            "titulo": "University of Michigan Consumer Sentiment, preliminar de marzo",
+            "hora_utc": "2027-03-12T15:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «March 12 March Prelim». El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA: ninguna independiente encontrada; el PDF es de la propia institución."
+          },
+          {
+            "clave": "ADP-PULSE-2027-03-16",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-03-16T12:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «March 16, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "RETAIL-2027-03-16",
+            "titulo": "Advance Monthly Retail Sales (febrero 2027), Census",
+            "hora_utc": "2027-03-16T12:30:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: Census, «2027 Economic Indicator Release Schedule: List View», https://www.census.gov/economic-indicators/calendar-listview.html (leído 2026-12-22): «Advance Monthly Sales for Retail and Food Services | March 16, 2027 | 8:30 AM | February 2027». Sin aviso de cierre en la página. SEGUNDA: OMB, «Schedule of Release Dates for Principal Federal Economic Indicators for 2027», https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Advance Monthly Sales, MAR 16; financecalendar.com/us-retail-sales/ «16 March 2027, 8:30 am, Confirmed» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-PULSE-2027-03-23",
+            "titulo": "ADP NER Pulse semanal",
+            "hora_utc": "2027-03-23T12:15:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ («Upcoming reports (weekly NER pulse):» … «March 23, 2027»; datos en https://adpemploymentreport.com/ner_production.json; leído 2026-12-22). Hora: comunicado de ADP del 15-dic-2026, https://mediacenter.adp.com/ADP-National-Employment-Report-Preliminary-Estimate-for-November-28,-2026: «publishes every Tuesday at 8:15 a.m. ET, except weeks when ADP Research publishes the monthly National Employment Report». SEGUNDA: ninguna independiente todavía (Trading Economics solo llega al 2026-12-22); solo la regla de ADP, que es la misma organización."
+          },
+          {
+            "clave": "UMICH-FINAL-2027-03-25",
+            "titulo": "University of Michigan Consumer Sentiment, final de marzo",
+            "hora_utc": "2027-03-25T14:00:00Z",
+            "importancia": 1,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: Surveys of Consumers, PDF «RELEASE DATES FOR 2027», https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (enlazado desde survey-info.php; leído 2026-12-22): «March 25* March Final» y la nota «*March 25th is a Thursday» (el viernes 26-mar es Viernes Santo). El PDF no trae hora; la portada https://www.sca.isr.umich.edu/ da la práctica: «Next data release: Friday, January 08, 2027 for Preliminary January data at 10am ET». SEGUNDA (débil): cmelitegroup.com/knowledge-hub/consumer-sentiment, según el resumen del buscador: «The March 2027 final release falls on Thursday 25 March»; la página rechaza la lectura automática y no la leí."
+          },
+          {
+            "clave": "CB-CONF-2027-03-30",
+            "titulo": "Conference Board Consumer Confidence Index (marzo)",
+            "hora_utc": "2027-03-30T14:00:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 10:00 a.m. ET. PRIMARIA: The Conference Board, calendario oficial https://www.conference-board.org/data/calendar/events.json.cfm?from=1797000000000&to=1807000000000 (leído 2026-12-22): «US: Consumer Confidence Index &reg; 10:00 AM», start 1806415200000 = 2027-03-30T14:00:00Z; coincide con su regla «at 10 a.m. ET on the last Tuesday of every month» (https://www.conference-board.org/topics/consumer-confidence). SEGUNDA: financecalendar.com/us-consumer-confidence/ «Tuesday 30 March 2027, 10:00 am New York, Expected» (leído 2026-12-22)."
+          },
+          {
+            "clave": "ADP-2027-03-31",
+            "titulo": "ADP National Employment Report (datos de marzo 2027)",
+            "hora_utc": "2027-03-31T12:15:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:15 a.m. ET. PRIMARIA: calendario oficial de https://adpemploymentreport.com/ (datos en https://adpemploymentreport.com/ner_production.json, futureReports de los informes mensuales; leído 2026-12-22): «March 31, 2027». El calendario no da hora; ADP fija sus mensuales a las «8:15 a.m. ET» (https://mediacenter.adp.com/2026-12-02-ADP-National-Employment-Report-Private-Sector-Employment-Increased-by-76,000-Jobs-in-November). SEGUNDA: NINGUNA que coincida: financecalendar.com/us-adp-employment/ pone «7 April 2027, Expected» (estimada por él). Manda ADP, y cuadra con dos cosas: su Pulse semanal salta la semana del 30-mar y vuelve el «April 06, 2027» (no hay Pulse en la semana del mensual), y el informe de empleo de BLS es el viernes 2-abr-2027 (calendario de BLS y de la OMB), con el ADP dos días antes. Volver a leer el calendario de ADP antes de marzo."
+          },
+          {
+            "clave": "GDP-3RD-2027-03-31",
+            "titulo": "GDP Third Estimate, 4º trimestre y año 2026 (BEA)",
+            "hora_utc": "2027-03-31T12:30:00Z",
+            "importancia": 2,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22; «Page last modified on 12/22/26»): «March 31 | 8:30 AM | GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 4th Quarter and Year 2026»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-03-31T12:30:00+00:00» (Gross Domestic Product). Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Gross Domestic Product, MAR 31 (4Q'26); financecalendar.com/us-gdp-report/ «31 March 2027, 8:30 am, Confirmed» (leído 2026-12-22). AVISO: la financiación federal provisional acaba el 19-mar-2027 (nlihc.org, «The CR extends funding for federal programs and services through March 19, 2027»); un cierre podría aplazarla."
+          },
+          {
+            "clave": "PCE-2027-03-31",
+            "titulo": "Personal Income and Outlays / PCE (febrero 2027), BEA",
+            "hora_utc": "2027-03-31T12:30:00Z",
+            "importancia": 3,
+            "fuente": "hora_et: 8:30 a.m. ET. PRIMARIA: BEA, Release Schedule 2027, https://www.bea.gov/news/schedule/next-year (leído 2026-12-22): «March 31 | 8:30 AM | Personal Income and Outlays, February 2027»; JSON oficial https://apps.bea.gov/API/signup/release_dates.json «2027-03-31T12:30:00+00:00». Sin aviso de cierre en la página. SEGUNDA: OMB, calendario 2027 de indicadores federales, https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf : fila Personal Income and Outlays, MAR 31; financecalendar.com/us-pce-report/ «31 March 2027, 8:30 am, Confirmed» (leído 2026-12-22). AVISO: la financiación federal provisional acaba el 19-mar-2027 (nlihc.org, «The CR extends funding for federal programs and services through March 19, 2027»); un cierre podría aplazarla."
+          }
+        ],
+        "huella": "9c75edef5ea7fdf8e199e4754623a1853730161937c1686b88d5a59b6f733ca0"
       }
     ]
   }

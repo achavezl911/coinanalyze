@@ -1591,6 +1591,10 @@ async def persist_scalp_signals(
                     for symbol in ACTIVE_SYMBOLS:
                         ctx = await scalp_context(conn, symbol)
                         summary = compute_scalp_summary(ctx)
+                        if summary["long_score"] is None or summary["short_score"] is None:
+                            # L75: nada medido. Las dos tablas exigen una cifra y un 0 seria inventado: no hay fila.
+                            LOGGER.warning("scalp_signal_sin_medida symbol=%s", symbol)
+                            continue
                         records.append(
                             (
                                 datetime.now(UTC),

@@ -1,7 +1,9 @@
 """Puerta de 140 en una raíz temporal. Ningún comando consulta la máquina real."""
 
+import contextlib
 import fcntl
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -97,15 +99,18 @@ class Maquina:
             doble.write_text(DOBLE)
             doble.chmod(0o755)
 
-    def llama(self, *args, rc=0, fallo="", rc_liq=0, conexion=CONEXION):
+    def llama(self, *args, rc=0, fallo="", rc_liq=0, conexion=CONEXION, entrada=None):
         env = dict(PATH=f"{self.bin}:/usr/bin:/bin", TRAZA=str(self.traza),
                    COINOP_RAIZ=str(self.raiz), FALLO=fallo, RC_LIQ=str(rc_liq))
         if conexion:
             env["SSH_CONNECTION"] = conexion
         antes = self.log.read_text().splitlines() if self.log.exists() else []
         self.traza.write_text("")
-        r = subprocess.run([DEPLOY / "coin-op", *args], env=env, capture_output=True,
-                           text=True, timeout=10)
+        with (self.bin.parent / "entrada").open("w+b") as llega:
+            llega.write(entrada or b"")
+            llega.seek(0)
+            r = subprocess.run([DEPLOY / "coin-op", *args], env=env, capture_output=True,
+                               stdin=llega, text=True, timeout=60)
         assert r.returncode == rc, (r.stdout, r.stderr)
         lineas = self.log.read_text().splitlines()
         assert lineas[:-1] == antes and len(lineas) == len(antes) + 1
@@ -121,9 +126,9 @@ class Maquina:
         self.llamadas = traza[:-1]
         return r.stdout + r.stderr
 
-    def rechaza(self, *args, rc=2):
+    def rechaza(self, *args, rc=2, entrada=None):
         antes = foto(self.raiz)
-        self.llama(*args, rc=rc)
+        self.dicho = self.llama(*args, rc=rc, entrada=entrada)
         assert foto(self.raiz) == antes
         assert self.llamadas == []
 
@@ -240,6 +245,200 @@ def test_liquidaciones_y_diario_incluso_si_falla(m, verbo, opciones, rc):
     assert "salida del diario" in texto
 
 
+HUELLA = "0123456789abcdef" * 4
+
+
+def _filas(m):
+    f = m.raiz / "var/tmp/repara-diario/filas.tsv"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("tabla\n")
+    return f
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    (f"--sha256 {HUELLA}", 0), (f"--sha256 {HUELLA} --sin-precio", 3), (f"--sha256 {HUELLA} --escribe", 1),
+    (f"--sha256 {HUELLA} --sin-precio --escribe", 0), ("--deshace 1", 0), ("--deshace 123456789 --escribe", 3),
+])
+def test_repara_diario_y_su_diario_incluso_si_falla(m, opciones, rc):
+    filas = _filas(m)
+    if opciones.startswith("--deshace"):
+        filas.unlink()  # deshacer sale de la base: no necesita el fichero
+    texto = m.llama("repara-diario", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repara-diario-[0-9TZ]+) ", orden)[1]
+    fichero = "" if opciones.startswith("--deshace") else f"{filas} "
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} {m.actual}/.venv/bin/python "
+        f"tools/archivo/repara_diario.py repara {fichero}{opciones}"
+    )
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    assert "salida del diario" in texto
+
+
+def test_repara_diario_pide_su_fichero_y_no_un_enlace(m):
+    m.rechaza("repara-diario", "--sha256", HUELLA)  # no esta
+    filas = _filas(m)
+    copia = filas.with_name("de verdad.tsv")
+    filas.rename(copia)
+    filas.symlink_to(copia)
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+    filas.unlink()
+    filas.mkdir()
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+    filas.rmdir()
+    # ni la carpeta puede ser un enlace
+    carpeta = filas.parent.rename(filas.parent.with_name("otra"))
+    (carpeta / "de verdad.tsv").rename(carpeta / "filas.tsv")
+    filas.parent.symlink_to(carpeta)
+    m.rechaza("repara-diario", "--sha256", HUELLA)
+
+
+# ----------------------------------------------------------------- --recibe
+
+CABECERA = b"tabla\tclave\tcolumna\tviejo\tnuevo\tfuente\n"
+MIB = 1024 * 1024
+
+
+def _de(n: int) -> bytes:
+    """Un fichero de n bytes con la cabecera de la herramienta."""
+    return (CABECERA + b"x" * n)[:n]
+
+
+def _suma(crudo: bytes) -> str:
+    return hashlib.sha256(crudo).hexdigest()
+
+
+def _recibe(m, crudo: bytes, **kw) -> str:
+    return m.llama("repara-diario", "--recibe", "--sha256", _suma(crudo), entrada=crudo, **kw)
+
+
+def test_recibe_deja_el_fichero_en_su_sitio_y_no_corre_nada(m):
+    (m.raiz / "var/tmp/repara-diario").mkdir(parents=True, mode=0o750)
+    (m.raiz / "var/tmp/repara-diario/.recibido.AAAAAAAA").write_text("de una recepcion muerta de golpe")
+    filas = m.raiz / "var/tmp/repara-diario/filas.tsv"
+    crudo = CABECERA + b"open_interest_daily\tx\ty\t1\t2\t\xc3\xa9\n"
+    for vez in range(2):  # el mismo dos veces: lo mismo
+        dicho = _recibe(m, crudo)
+        assert f"recibido {filas} bytes={len(crudo)} sha256={_suma(crudo)}" in dicho, vez
+        assert filas.read_bytes() == crudo and filas.stat().st_mode & 0o7777 == 0o640
+        assert [f.name for f in filas.parent.iterdir()] == ["filas.tsv"] and filas.parent.stat().st_mode & 0o7777 == 0o750
+        assert [x.split()[0] for x in m.llamadas] == ["install", "dueño", "mv"] and "dueño root:coinalyze" in m.llamadas
+    otro = crudo + b"mas\n"
+    with filas.open("rb") as leyendo:  # una muestra lo tiene abierto: acaba de leer el suyo, entero
+        _recibe(m, otro)
+        assert leyendo.read() == crudo and filas.read_bytes() == otro
+
+
+def test_la_cabecera_de_la_puerta_es_la_de_la_herramienta(m):
+    from repara_diario_siembra import rd
+
+    assert ("\t".join(rd.CABECERA) + "\n").encode() == CABECERA
+
+
+@pytest.mark.parametrize(("n", "vale"), [(0, False), (len(CABECERA) - 1, False), (len(CABECERA), True), (4 * MIB, True), (4 * MIB + 1, False)])
+def test_recibe_los_tamanos_de_borde(m, n, vale):
+    (m.raiz / "var/tmp").mkdir()
+    crudo = _de(n)
+    if vale:
+        _recibe(m, crudo)
+        assert (m.raiz / "var/tmp/repara-diario/filas.tsv").stat().st_size == n
+    else:
+        m.rechaza("repara-diario", "--recibe", "--sha256", _suma(crudo), entrada=crudo)
+        assert not (m.raiz / "var/tmp/repara-diario").exists()
+
+
+@pytest.mark.parametrize("averia", ["otra huella", "cortado", "sin cabecera", "BOM", "un byte nulo en la cabecera", "CRLF"])
+@pytest.mark.parametrize("habia", [False, True])
+def test_recibe_nada_queda_de_lo_que_no_vale(m, averia, habia):
+    (m.raiz / "var/tmp").mkdir()
+    if habia:
+        _recibe(m, CABECERA + b"el de antes\n")
+    bueno = CABECERA + b"linea\n"
+    pedido, llega = {
+        "otra huella": (HUELLA, bueno), "cortado": (_suma(bueno), bueno[:-1]), "sin cabecera": (_suma(b"#!/bin/sh\n"), b"#!/bin/sh\n"),
+        "BOM": (_suma(b"\xef\xbb\xbf" + bueno), b"\xef\xbb\xbf" + bueno), "CRLF": (_suma(bueno.replace(b"\n", b"\r\n")), bueno.replace(b"\n", b"\r\n")),
+        "un byte nulo en la cabecera": (_suma(b"ta\0" + bueno[2:]), b"ta\0" + bueno[2:])}[averia]
+    m.rechaza("repara-diario", "--recibe", "--sha256", pedido, entrada=llega)  # foto igual: tambien el de antes
+    assert ("no es el pedido" if averia in ("otra huella", "cortado") else "cabecera") in m.dicho
+
+
+def test_recibe_no_se_fia_de_una_carpeta_ajena_ni_de_un_enlace(m, tmp_path):
+    crudo, tmp = CABECERA + b"x\n", m.raiz / "var/tmp"
+    args = ("repara-diario", "--recibe", "--sha256", _suma(crudo))
+    carpeta, fuera = tmp / "repara-diario", tmp_path / "fuera"
+    fuera.mkdir(mode=0o750)
+    tmp.mkdir()
+    carpeta.symlink_to(fuera)
+    m.rechaza(*args, entrada=crudo)
+    assert list(fuera.iterdir()) == []
+    carpeta.unlink()
+    carpeta.write_text("un fichero")
+    m.rechaza(*args, entrada=crudo)
+    carpeta.unlink()
+    for modo in (0o777, 0o770, 0o752):
+        carpeta.mkdir()
+        carpeta.chmod(modo)
+        m.rechaza(*args, entrada=crudo)
+        carpeta.rmdir()
+    # otro dueño: un stat que lo dice, porque aqui no se puede crear como otro usuario
+    carpeta.mkdir(mode=0o750)
+    doble = m.bin / "stat"
+    doble.write_text('#!/bin/bash\nif [[ $2 == %u ]]; then echo 4242; else exec /usr/bin/stat "$@"; fi\n')
+    doble.chmod(0o755)
+    m.rechaza(*args, entrada=crudo)
+    doble.unlink()
+    destino = carpeta / "filas.tsv"
+    ajeno = tmp_path / "ajeno"
+    ajeno.write_text("intacto")
+    destino.symlink_to(ajeno)
+    m.rechaza(*args, entrada=crudo)
+    destino.unlink()
+    destino.mkdir()
+    m.rechaza(*args, entrada=crudo)
+    destino.rmdir()
+    assert ajeno.read_text() == "intacto"
+    m.llama(*args, entrada=crudo)
+    assert destino.read_bytes() == crudo
+
+
+def test_recibe_dos_a_la_vez_la_segunda_se_niega(m):
+    (m.raiz / "var/tmp").mkdir()
+    crudo = CABECERA + b"x\n"
+    _recibe(m, crudo)
+    with _abre(m.raiz / "var/tmp/repara-diario") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        m.rechaza("repara-diario", "--recibe", "--sha256", _suma(crudo), rc=1, entrada=crudo)
+
+
+@contextlib.contextmanager
+def _abre(carpeta: Path):
+    fd = os.open(carpeta, os.O_RDONLY)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--sha256",), ("--sha256", HUELLA[:-1]), ("--sha256", HUELLA.upper()), ("--sha256", HUELLA + " "),
+    ("--sha256", HUELLA[:32] + " " + HUELLA[33:]), ("--sha256", "../" + HUELLA[3:]), ("--sha256", HUELLA + "\n"),
+    ("/tmp/otro.tsv", "--sha256", HUELLA), ("--sha256", HUELLA, "/tmp/otro.tsv"), ("--sha256", HUELLA, "--dsn", "otra"),
+    ("--sha256", HUELLA, "--escribe", "--sin-precio"), ("--sha256", HUELLA, "--escribe", "--escribe"),
+    ("--sha256", HUELLA, "--sin-precio", "--escribe", "--escribe"), ("--sha256", HUELLA, ""), ("--escribe",),
+    ("--sha256", HUELLA, "--deshace", "1"), ("--deshace",), ("--deshace", "0"), ("--deshace", "-1"), ("--deshace", "1 2"),
+    ("--deshace", "../1"), ("--deshace", "1234567890"), ("--deshace", "1", "--sin-precio"), ("--deshace", "1", "--escribe", "x"),
+    ("--deshace", "$(id)"), ("extrae", "--dsn", "x"),
+    ("--recibe",), ("--recibe", "--sha256"), ("--recibe", "--sha256", HUELLA[:-1]), ("--recibe", "--sha256", HUELLA.upper()),
+    ("--recibe", HUELLA, "--sha256"), ("--recibe", "--sha256", HUELLA, "--escribe"), ("--recibe", "--sha256", HUELLA, "/tmp/x"),
+    ("--recibe", "/tmp/x", "--sha256", HUELLA), ("--sha256", HUELLA, "--recibe"), ("--recibe", "--deshace", "1"),
+])
+def test_repara_diario_rechaza_sin_efectos(m, args):
+    _filas(m)
+    m.rechaza("repara-diario", *args)
+
+
 @pytest.mark.parametrize("args", [
     (), ("desconocido",), ("estado", "extra"), ("puerta-instala", "/tmp/otro"),
     ("desplegador-instala", "otro"), ("pg-conf-instala", "extra"),
@@ -296,3 +495,151 @@ def test_no_admite_una_raiz_de_prueba_insegura(m, prefijo):
     env = dict(PATH=f"{m.bin}:/usr/bin:/bin", COINOP_RAIZ=prefijo, TRAZA=str(m.traza))
     r = subprocess.run([DEPLOY / "coin-op", "estado"], env=env, capture_output=True, timeout=10)
     assert r.returncode == 2 and not m.traza.exists()
+
+
+# ---------------------------------------------------------------------------------- repone-cinta (LR2)
+COPIA = "repone-20261222T061500123456Z-bybit_spot-2026-12-20.jsonl.gz"
+VENUES = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap", "coinbase_spot",
+          "bitget_usdt", "deribit_perp")
+
+
+def _copia(m, nombre=COPIA):
+    f = m.raiz / "var/lib/coinalyze/repone-cinta" / nombre
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(b"copia")
+    return f
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    *((f"--desde 2026-12-20 --hasta 2026-12-21 --venue {v}", 0) for v in VENUES),
+    ("--desde 2024-02-29 --hasta 2024-03-01 --venue bybit_spot --escribe", 2),
+    ("--desde 2026-12-31 --hasta 2027-01-01 --venue okx_swap --escribe", 1),
+    ("--desde 2026-12-19T19 --hasta 2026-12-19T23 --venue bybit_spot --escribe", 0),
+    ("--desde 2026-12-19T00 --hasta 2026-12-19T01 --venue bybit_spot", 0),
+    ("--desde 2026-12-19 --hasta 2026-12-19T01 --venue bybit_spot", 0),
+    ("--desde 2026-12-19T23 --hasta 2026-12-20 --venue bybit_spot", 0),
+    ("--desde 2026-12-31T23 --hasta 2027-01-01T00 --venue bybit_spot", 0),
+    (f"--deshace {COPIA}", 0), (f"--deshace {COPIA} --escribe", 1),
+])
+def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
+    copia = _copia(m)
+    texto = m.llama("repone-cinta", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-cinta-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} "
+        f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 "
+        f"{m.actual}/.venv/bin/python scripts/orderflow_repone.py {opciones.replace(COPIA, str(copia))}"
+    )
+    assert ("--escribe" in orden) == opciones.endswith("--escribe")  # sin pedirlo, no escribe
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    assert "salida del diario" in texto
+
+
+def test_repone_cinta_los_venues_y_el_nombre_son_los_de_la_herramienta():
+    raiz = DEPLOY.parents[1]
+    venues = re.search(r"local venues='([^']+)'", (DEPLOY / "coin-op").read_text())[1]
+    of = re.search(r"^VENUES_CELDA = \(([^)]+)\)", (raiz / "app/orderflow.py").read_text(), re.M)[1]
+    assert tuple(venues.split("|")) == tuple(re.findall(r'"(\w+)"', of)) == VENUES
+    herramienta = (raiz / "scripts/orderflow_repone.py").read_text()
+    assert 'f"repone-{corrida}-{venue}-{dia.isoformat()}.jsonl.gz"' in herramienta and "%Y%m%dT%H%M%S%fZ" in herramienta
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-cinta")' in herramienta
+
+
+def test_repone_cinta_solo_deshace_copias_de_su_carpeta(m):
+    m.rechaza("repone-cinta", "--deshace", COPIA)  # no esta
+    copia = _copia(m)
+    fuera = copia.parent.parent / COPIA
+    copia.rename(fuera)
+    copia.symlink_to(fuera)
+    m.rechaza("repone-cinta", "--deshace", COPIA)
+    copia.unlink()
+    copia.mkdir()
+    m.rechaza("repone-cinta", "--deshace", COPIA)
+
+
+@pytest.mark.parametrize("cola", [".sha256", "x", ".jsonl.gz", " ", "\n", "/../" + COPIA])
+def test_repone_cinta_el_nombre_acaba_donde_acaba(m, cola):
+    """Un fichero que empieza como una copia y sigue no lo es, aunque este en la carpeta (LR2-R, punto 2)."""
+    _copia(m)
+    if "/" not in cola:
+        _copia(m, COPIA + cola)
+    m.rechaza("repone-cinta", "--deshace", COPIA + cola)
+
+
+def test_repone_cinta_sin_argumentos_lista_las_copias_y_no_borra(m):
+    carpeta = m.raiz / "var/lib/coinalyze/repone-cinta"
+    assert m.llama("repone-cinta").splitlines() == [f"0 copias; la carpeta {carpeta} ocupa 0 bytes"]      # aun no hay carpeta
+    assert m.llamadas == [] and not carpeta.exists()
+
+    def pon(venue, dia, hora="061500", sha=True, deshecho=None, escrito=b"12345"):
+        f = _copia(m, f"repone-20261222T{hora}123456Z-{venue}-{dia}.jsonl.gz")                          # 5 bytes
+        base = f.name.removesuffix(".jsonl.gz")
+        for cola, x in ((".jsonl.gz.sha256", b"0123456789" if sha else None), (".escrito", escrito), (".deshecho", deshecho)):
+            if x is not None:
+                (carpeta / (base + cola)).write_bytes(x)
+        return f.name
+
+    una = pon("bybit_spot", "2026-12-20")
+    dos = pon("okx_swap", "2026-12-19", hora="070000", deshecho=b"0\n")
+    tres = pon("binance_spot", "2026-12-19", hora="080000", deshecho=b"12\n")
+    rara = pon("bitget_usdt", "2026-12-19", hora="090000", deshecho=b"$(id)\n")
+    corta = pon("coinbase_spot", "2026-12-19", hora="100000", sha=False)
+    # lo que no es una copia no se lista, y lo que ocupa si se cuenta
+    for nombre in ("otra.txt", ".x.tmp", una + "x", "repone-20261222T110000123456Z-otro-2026-12-19.jsonl.gz",
+                   "repone-20261222T110000123456Z-bybit_spot-2026-02-30.jsonl.gz"):
+        (carpeta / nombre).write_bytes(b"1234567")
+    fuera = m.raiz / "fuera"
+    fuera.write_bytes(b"x" * 1000)
+    (carpeta / "repone-20261222T120000123456Z-bybit_spot-2026-12-19.jsonl.gz").symlink_to(fuera)
+    antes = foto(m.raiz)
+    assert m.llama("repone-cinta").splitlines() == [
+        f"{una} día=2026-12-20 venue=bybit_spot bytes=20 sin deshacer",
+        f"{dos} día=2026-12-19 venue=okx_swap bytes=22 deshecha",
+        f"{tres} día=2026-12-19 venue=binance_spot bytes=23 deshecha en parte: 12 minutos no volvieron",
+        f"{rara} día=2026-12-19 venue=bitget_usdt bytes=26 sin deshacer",
+        f"{corta} día=2026-12-19 venue=coinbase_spot bytes=10 sin terminar: no vale y no se escribió nada con ella",
+        f"5 copias; la carpeta {carpeta} ocupa {20 + 22 + 23 + 26 + 10 + 5 * 7} bytes"]
+    assert m.llamadas == [] and foto(m.raiz) == antes
+
+
+def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
+    fuera = _copia(m).parent
+    fuera.rename(m.raiz / "fuera")
+    fuera.symlink_to(m.raiz / "fuera")
+    assert m.llama("repone-cinta").splitlines() == [f"0 copias; la carpeta {fuera} ocupa 0 bytes"]
+
+
+@pytest.mark.parametrize("args", [
+    ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
+    ("--desde", "2026-12-21", "--hasta", "2026-12-20", "--venue", "bybit_spot"),
+    ("--hasta", "2026-12-21", "--desde", "2026-12-20", "--venue", "bybit_spot"),
+    ("--desde", "2026-02-29", "--hasta", "2026-03-01", "--venue", "bybit_spot"),
+    ("--desde", "2026-12-20T00:00Z", "--hasta", "2026-12-21", "--venue", "bybit_spot"),
+    # la misma hora, o al reves, escrita de cualquiera de las dos formas
+    *(("--desde", a, "--hasta", b, "--venue", "bybit_spot") for a, b in (
+        ("2026-12-20T05", "2026-12-20T05"), ("2026-12-20T05", "2026-12-20T04"), ("2026-12-20", "2026-12-20T00"),
+        ("2026-12-20T00", "2026-12-20"), ("2026-12-20T05", "2026-12-20"), ("2026-12-21T00", "2026-12-20T23"))),
+    # con minutos, espacios, otra ruta, hora local, o una hora que no existe
+    *((*(("--desde", x, "--hasta", "2026-12-21") if al == "desde" else ("--desde", "2026-12-19", "--hasta", x)), "--venue", "bybit_spot")
+      for al in ("desde", "hasta") for x in (
+        "2026-12-20T04:00", "2026-12-20T04:30", "2026-12-20T0400", "2026-12-20 04", " 2026-12-20T04", "2026-12-20T04 ", "2026-12-20T04\n",
+        "2026-12-20T0\n", "2026-12-20T", "2026-12-20T4", "2026-12-20t04", "2026-12-20T24", "2026-12-20T-1", "2026-12-20Tab", "2026-02-30T04",
+        "2026-12-20T04Z", "2026-12-20T04+01", "2026-12-20T04-05:00", "2026-12-20T04 CET", "2026-12-20T04T05", "../2026-12-20T04",
+        "2026-12-20T..", "2026-12-20T04/..", "T04", "04", "now", "yesterday", "", "$(id)T04")),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot|okx_spot"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--dsn"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--escribe", "--escribe"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue", "bybit_spot", "--contraste", "0"),
+    ("--deshace",), ("--deshace", ""), ("--deshace", "../" + COPIA), ("--deshace", "/tmp/" + COPIA), ("--deshace", COPIA + "\n"),
+    ("--deshace", COPIA[:-3]), ("--deshace", COPIA + ".sha256"), ("--deshace", COPIA.replace("bybit_spot", "otro")),
+    ("--deshace", COPIA.replace("12-20.", "02-30.")), ("--deshace", COPIA, "--dsn"), ("--deshace", COPIA, "--escribe", "--escribe"),
+    ("--deshace", COPIA, "--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe"), ("--escribe", "--deshace", COPIA),
+])
+def test_repone_cinta_rechaza_sin_efectos(m, args):
+    _copia(m)
+    m.rechaza("repone-cinta", *args)
