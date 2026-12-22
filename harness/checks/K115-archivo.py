@@ -15,6 +15,15 @@ que la poda recorta, asi que (b) empieza en la siguiente. Ese suelo sale del dat
 DECIDE alargada en el entorno, la base tarda 30 dias en llenarse, y una hora que la base ya no tiene no es un fallo
 del archivo sino de la base (K18/K104). Una hora sin linea antes de ese suelo es (d), despues es (a).
 
+LO QUE SE PERDIO Y YA SE SABE (MED-6 item 11). PERDIDAS declara las horas que el corte de noviembre dejo sin archivar:
+el suelo de (d) es fijo, asi que sin declararlas el check se queja de ellas PARA SIEMPRE. Cada tramo exime exactamente
+sus horas; si una aparece en el manifiesto o la base la tiene, la declaracion esta CADUCADA y es ROJO.
+
+DESDE DONDE SE COMPARA orderflow_cobertura. Su poda borra a proposito los minutos completos y se queda los cortos, asi
+que una hora podada tiene filas y no las que se archivaron. L14 subio su retencion de 30 a 120 dias el 2026-12-21
+18:46Z, y desde entonces 816 horas ya podadas parecian «distintas». (b) la compara desde COMPARA_DESDE, una fecha
+DECLARADA que solo mueve la retencion: buscar «la primera hora con minutos completos» esconderia una perdida en cabeza.
+
 Una consulta por hora y tabla, en autocommit y con lock_timeout de 1 s: ninguna se acerca a los 3 s de lock_timeout
 del mantenimiento de particiones (app/db.py). La cinta no tiene indice que empiece por ts y contar una hora barria la
 particion del dia (1287 ms, 2026-10-18): va por (symbol, ts DESC) con symbol = ANY(...) (363-752 ms). En produccion
@@ -65,6 +74,15 @@ NACE = {
     # manifiesto y, sin ninguna, el borde de su retencion: lo que la base aun tiene y no esta archivado es (a).
     "libro_honda": None,
 }
+# tabla: (primera hora, ultima hora -las dos dentro-, por que). Medido en MED-6 (2026-12-22) contra 140 y el nodo.
+CORTE_NOVIEMBRE = ("el corte de noviembre: el archivador no corrio y la base la podo antes de que volviera")
+PERDIDAS = {
+    "futures_trades_realtime": ("2026-11-17T03:00:00Z", "2026-11-18T01:00:00Z", CORTE_NOVIEMBRE),
+    "orderbook_snapshot": ("2026-11-16T21:00:00Z", "2026-11-18T01:00:00Z", CORTE_NOVIEMBRE),
+}
+# tabla: la primera hora que su base tiene ENTERA aunque la retencion diga que llega mas atras, y los dias que guardaba
+# antes. Mientras el reloj no pase de esa hora + esos dias, el borde es el de siempre: la poda aun no habia llegado.
+COMPARA_DESDE = {"orderflow_cobertura": ("2026-11-21T19:00:00Z", 30)}
 H1 = dt.timedelta(hours=1)
 EXIGIBLE = dt.timedelta(minutes=75)  # (a) desde el cierre de la hora, (c) desde la ultima linea
 CERRADA = dt.timedelta(minutes=10)  # archiva.sh solo toma horas cerradas hace >= 10 min
@@ -98,6 +116,21 @@ def suelo(t: str, m: dict, ret: dict[str, int], ahora: dt.datetime) -> dt.dateti
         return lee(NACE[t])
     suyas = [lee(h) for (tt, h) in m if tt == t]
     return min(suyas) if suyas else techo(ahora - dt.timedelta(hours=ret[t]))
+
+
+def perdida(t: str, h: dt.datetime) -> str | None:
+    """Por que se perdio esa hora de t, si esta declarada."""
+    desde, hasta, motivo = PERDIDAS.get(t, (None, None, None))
+    return motivo if desde and lee(desde) <= h <= lee(hasta) else None
+
+
+def primera_comparable(t: str, borde: dt.datetime | None, retenida: dt.datetime, ahora: dt.datetime) -> dt.datetime | None:
+    """La primera hora que (b) compara: la siguiente al borde que recorta la poda o, si la tabla lo declara, su fecha."""
+    if t in COMPARA_DESDE:
+        fecha, dias = lee(COMPARA_DESDE[t][0]), COMPARA_DESDE[t][1]
+        if ahora - dt.timedelta(days=dias) >= fecha:
+            return max(fecha, retenida)
+    return borde + H1 if borde is not None else None
 
 
 class Sujeto:
@@ -250,13 +283,18 @@ def juzga() -> int:
         con_filas = sorted(h for (tt, h), n in cuenta.items() if tt == t and n > 0)
         # la primera hora con filas es el borde que la poda recorta: (b) empieza en la siguiente
         borde = lee(con_filas[0]) if con_filas else None
-        comparadas = 0
+        comparable = primera_comparable(t, borde, techo(ahora - dt.timedelta(hours=ret[t])), ahora)
+        comparadas, eximidas = 0, 0
         h = suelo(t, m, ret, ahora)
         while h <= ultima:
             k = (t, iso(h))
             n_base = cuenta.get(k)
+            motivo = perdida(t, h)
+            if motivo and (k in m or n_base):
+                donde = "esta en el manifiesto" if k in m else f"la base la tiene ({n_base} filas)"
+                rojos.append(f"(d) {t} {iso(h)}: declarada PERDIDA y {donde}: la declaracion de PERDIDAS ha caducado")
             if k in m:
-                if n_base is not None and borde is not None and h > borde:
+                if n_base is not None and comparable is not None and h >= comparable:
                     comparadas += 1
                     if m[k][0] != n_base:
                         rojos.append(f"(b) {t} {iso(h)}: el manifiesto dice {m[k][0]} filas y la base tiene {n_base}")
@@ -264,6 +302,8 @@ def juzga() -> int:
                 if n_base is not None and borde is not None and h >= borde:
                     rojos.append(f"(a) {t} {iso(h)}: cerro hace {int((ahora - h - H1).total_seconds() // 60)} min y "
                                  f"no esta en el manifiesto; la base aun la tiene ({n_base} filas)")
+                elif motivo:
+                    eximidas += 1
                 else:
                     rojos.append(f"(d) {t} {iso(h)}: la base ya no la tiene y no esta en el manifiesto: perdida")
             h += H1
@@ -271,7 +311,11 @@ def juzga() -> int:
             sin_juzgar.append(t)
         info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {iso(suelo(t, m, ret, ahora))}"
                     f"{'' if NACE[t] else ' (sin NACE)'}, {comparadas} horas contadas "
-                    f"contra la base (retencion {ret[t]} h, borde {iso(borde) if borde else '-'})")
+                    f"contra la base (retencion {ret[t]} h, borde {iso(borde) if borde else '-'})"
+                    + (f"; {eximidas} horas PERDIDAS y declaradas, {PERDIDAS[t][0]} a {PERDIDAS[t][1]}: {PERDIDAS[t][2]}"
+                       if eximidas else "")
+                    + (f"; comparada desde {iso(comparable)}, declarado"
+                       if comparable and (borde is None or comparable != borde + H1) else ""))
     if not m:
         print(f"ROJO  K115 {rojos[0][:200]}")
         return 1
