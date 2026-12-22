@@ -1,0 +1,226 @@
+"""El banco de puerta72: 72 h sanas en 140 y 143, y lo que se le cambie. Los dobles de prodsql y prod son guiones de sh que
+dan lo que daria 140: una linea JSON por fila y la fila de fin (prodsql), el journal en short-unix (prod). Que la consulta
+de verdad da estas filas lo prueba tests/test_puerta72_postgres.py contra Postgres."""
+
+import importlib.machinery
+import importlib.util
+import json
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUION = ROOT / "harness/bin/puerta72"
+
+
+def _carga():
+    spec = importlib.util.spec_from_loader("puerta72", importlib.machinery.SourceFileLoader("puerta72", str(GUION)))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["puerta72"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+p72 = _carga()
+
+
+def ep(texto: str) -> int:
+    return int(datetime.fromisoformat(texto).timestamp())
+
+
+B = ep("2026-12-28T16:00:00+00:00")  # 10:00 de CDMX
+A = B - 72 * 3600
+AHORA = B + 900
+TODAS = [(v, a) for v in p72.VENUES for a in p72.ACTIVOS]
+MERCADO = {"binance_spot": "spot", "bybit_spot": "spot", "okx_spot": "spot", "coinbase_spot": "spot"}
+
+PRODSQL = """#!/bin/sh
+D={d}
+printf '%s\\n' "$#" "$*" >> "$D/argv"
+n=${{1#*puerta72:}}; n=${{n%% *}}
+[ -f "$D/$n.lento" ] && exec sleep 30
+cat "$D/$n.out"
+[ -f "$D/$n.rc" ] || exit 0
+echo 'psql:<stdin>:1: ERROR:  canceling statement due to statement timeout' >&2
+exit "$(cat "$D/$n.rc")"
+"""
+PROD = """#!/bin/sh
+D={d}
+printf '%s\\n' "$#" "$*" >> "$D/argv"
+case "$*" in
+  *"-n 1") n=alcance ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
+  *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
+esac
+cat "$D/$n.out"
+[ -f "$D/$n.rc" ] || exit 0
+echo 'prod: respuesta INCOMPLETA: la conexion acabo sin la marca de fin de la orden (ssh rc=255)' >&2
+exit "$(cat "$D/$n.rc")"
+"""
+
+
+def sql(filas, desde=A - 86400) -> str:
+    return "".join(json.dumps(f) + "\n" for f in [*filas, {"fin": len(filas), "desde": desde}])
+
+
+def linea(t: float, de: str, texto: str) -> str:
+    return f"{t:.6f} {de}: {texto}\n"
+
+
+def app(t: float, modulo: str, texto: str, nivel: str = "WARNING") -> str:
+    """Una linea de un colector en el journal: lo que escribe app/logging_setup.py detras de su proceso."""
+    return linea(t, "python[812]", f"{datetime.fromtimestamp(t, UTC):%Y-%m-%d %H:%M:%S},120 {nivel} app.{modulo} {texto}")
+
+
+def ciclo(t: float, unidad: str, *, solo: bool = False) -> list[tuple[float, str]]:
+    """El reinicio de una unidad en el journal de systemd: ordenado, o caido y rearrancado."""
+    s = "systemd[1]"
+    if solo:
+        return [(t, linea(t, s, f"{unidad}.service: Main process exited, code=exited, status=70/SOFTWARE")),
+                (t + .1, linea(t + .1, s, f"{unidad}.service: Failed with result 'exit-code'.")),
+                (t + 5, linea(t + 5, s, f"{unidad}.service: Scheduled restart job, restart counter is at 1.")),
+                (t + 5.2, linea(t + 5.2, s, f"Started {unidad}.service - Coinalyze."))]
+    return [(t, linea(t, s, f"Stopping {unidad}.service - Coinalyze...")),
+            (t + 3, linea(t + 3, s, f"{unidad}.service: Deactivated successfully.")),
+            (t + 3.1, linea(t + 3.1, s, f"Stopped {unidad}.service - Coinalyze.")),
+            (t + 9, linea(t + 9, s, f"Started {unidad}.service - Coinalyze."))]
+
+
+class Banco:
+    """Sano al nacer. `faltas`: (feed, venue, activo, t) -> segundos que faltan, o None si el minuto no tiene fila."""
+
+    def __init__(self, tmp: Path) -> None:
+        self.d = tmp / "canal"
+        self.estado = tmp / "estado"
+        (self.estado / "noche").mkdir(parents=True)
+        self.d.mkdir()
+        for nombre, texto in (("prodsql", PRODSQL), ("prod", PROD)):
+            f = tmp / nombre
+            f.write_text(texto.format(d=self.d), encoding="utf-8")
+            f.chmod(0o755)
+        self.tmp = tmp
+        self.b = B
+        self.faltas: dict = {}
+        self.huecos: list[dict] = []
+        self.ops = {t: 20_000 for t in range(A, B, 60)}
+        self.velas = {(a, t): 1000 for a in p72.ACTIVOS for t in range(A, B, 60)}
+        self.medido: list[dict] = []
+        self.ajenos: list[dict] = []
+        self.caidas: list[tuple[float, str]] = []
+        self.silencios: list[tuple[float, str]] = []
+        self.tarde: list[tuple[float, str]] = []
+        self.unidades: list[tuple[float, str]] = []
+        self.copias = [ep(f"2026-12-{d}T10:07:00+00:00") for d in (25, 26, 27, 28)]
+        self.tamano = [{"symbol": a, "dia": f"2026-12-{d}", "perdida": False} for a in p72.ACTIVOS for d in range(23, 28)]
+        self.minuto = [{"symbol": a, "t": t} for a in p72.ACTIVOS for t in range(A // 3600 * 3600, B, 3600)]
+        self.diaria = [{"symbol": s, "dia": f"2026-12-{d}", "medida": True} for s in p72.VELA for d in range(23, 29)]
+        self.serie = [(t + 2, SANO) for t in range(A, B, 60)]
+        self.fuera = [(B - 86400, "OK", "subida")]
+        self.noches = {f"2026-12-{d}": [("K01a-espejo", "VERDE"), ("K05-latidos", "VERDE")] for d in (26, 27, 28)}
+        self.rc_noche = dict.fromkeys(self.noches, "0")
+        self.lista = "# check<TAB>tarea<TAB>hasta<TAB>razon\n"
+        self.cambia: dict[str, object] = {}  # nombre.out -> f(texto) justo antes de correr
+
+    # -- lo que se estropea --
+    def falta(self, feed: str, venue: str, activo: str, t: int, s: int | None, prueba: str | None = "disconnect",
+              motivo: str = "ok") -> None:
+        """Un minuto incompleto con su hueco declarado, como lo escribe el colector."""
+        self.faltas[(feed, venue, activo, t)] = s
+        if prueba:
+            queda = 60 - (60 if s is None else s)
+            self.hueco(feed, venue, activo, t, t + 60, prueba,
+                       f"libro: minuto con {queda} s de 60 con libro valido de {venue} ({motivo})" if feed == "libro" else
+                       f"orderflow: minuto con {queda} s de 60 cubiertos por la conexion de {venue}")
+
+    def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None) -> None:
+        self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta,
+                            "prueba": prueba, "motivo": motivo, "cola": cola})
+
+    def cae(self, feed: str, venue: str, t: float, error: str = "ConnectionClosedError", code="1006") -> None:
+        self.caidas.append((t, app(t, feed, f"{feed}_disconnected venue={venue} error={error} code={code}")))
+
+    # -- lo que responde cada canal --
+    def _cobertura(self, feed: str) -> list[dict]:
+        """Lo que devuelve q_cobertura: solo las filas incompletas y los bordes de lo que no tiene fila."""
+        suyas = {}
+        for (f, v, a, t), s in self.faltas.items():
+            if f == feed:
+                suyas.setdefault((v, a), {})[t] = s
+        out = []
+        for v, a in TODAS:
+            mias = suyas.get((v, a), {})
+            hay = [t for t in range(A, B, 60) if mias.get(t, 0) is not None]
+            for i, t in enumerate(hay):
+                ant, sig = hay[i - 1] if i else None, hay[i + 1] if i + 1 < len(hay) else None
+                if t in mias or ant is None or sig is None or sig - t > 60:
+                    out.append({"symbol": a, "venue": v, "t": t, "s": 60 - mias.get(t, 0), "ant": ant, "sig": sig, "entero": A})
+        return out
+
+    def _tabla(self, fecha: str) -> str:
+        filas = self.noches[fecha]
+        n = [sum(e == x for _, e in filas) for x in ("VERDE", "ROJO", "NOMED")]
+        return "\n".join([
+            f"# verify-noche fecha={fecha} inicio={fecha}T06:20:04Z fin={fecha}T06:41:30Z duracion_s=1286 rc={self.rc_noche[fecha]} "
+            "espera_s=0 ocupado=no carga1=0.51/2.10 arbol=main@2ca0fb8b head=2ca0fb8b head_fecha=2026-12-22T01:00:00+00:00 ayer=ok rc=1",
+            *(f"{c}\t{e}\t3\t{e}: lo que dijo" for c, e in filas), f"# resumen {n[0]} {n[1]} {n[2]}"]) + "\n"
+
+    def escribe(self) -> None:
+        horas: dict = {}
+        for (a, t), v in self.velas.items():
+            horas.setdefault((f"{a}USDT_PERP.A", t // 3600), []).append((t, v))
+        velas = [{"symbol": s, "t": [t for t, _ in x], "v": [v for _, v in x]} for (s, _), x in horas.items()]
+        ordena = lambda xs: "".join(ln for _, ln in sorted(xs))  # noqa: E731
+        textos = {
+            "libro_cobertura": sql(self._cobertura("libro")), "orderflow_cobertura": sql(self._cobertura("orderflow")),
+            "operaciones": sql([{"t": t, "n": n} for t, n in self.ops.items()], None),
+            "data_gap": sql(self.huecos), "ohlcv": sql(velas), "orderflow_minuto": sql(self.medido, None),
+            "data_gap_otros": sql(self.ajenos, None), "orderflow_tamano_hecha": sql(self.tamano, None),
+            "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
+            "alcance": app(A - 100, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
+            "caidas": ordena(self.caidas), "silencios": ordena(self.silencios), "tarde": ordena(self.tarde),
+            "unidades": ordena(self.unidades),
+            "copia": "".join(linea(t - 3000, "systemd[1]", "Starting coinalyze-backup.service - Daily...")
+                             + linea(t, "systemd[1]", "Finished coinalyze-backup.service - Encrypted full backup for Coinalyze.")
+                             for t in self.copias),
+        }
+        for n, texto in textos.items():
+            (self.d / f"{n}.out").write_text(self.cambia.get(n, str)(texto), encoding="utf-8")
+        (self.estado / "healthz-serie.jsonl").write_text("".join(
+            f'{{"t":"{datetime.fromtimestamp(t, UTC):%Y-%m-%dT%H:%M:%SZ}","h":{h}}}\n' for t, h in self.serie), encoding="utf-8")
+        (self.estado / "copia-fuera.tsv").write_text("".join("\t".join(
+            [f"{datetime.fromtimestamp(t, UTC):%Y-%m-%dT%H:%M:%SZ}", e, "coinalyze-full-20261227T091700Z.tar.gz.enc", "a" * 64,
+             "10", "1.0", "1.0", "borrados=0", m]) + "\n" for t, e, m in self.fuera), encoding="utf-8")
+        for f in (self.estado / "noche").iterdir():
+            f.unlink()
+        for fecha in self.noches:
+            (self.estado / f"noche/verify-{fecha}.tsv").write_text(self._tabla(fecha), encoding="utf-8")
+        (self.tmp / "lista.tsv").write_text(self.lista, encoding="utf-8")
+
+    def args(self, *extra: str) -> list[str]:
+        return ["--hasta", datetime.fromtimestamp(self.b, UTC).isoformat(), "--estado", str(self.estado), "--noche-root",
+                str(self.tmp / "sin-constancia"), "--lista", str(self.tmp / "lista.tsv"), *extra]
+
+    def entorno(self) -> dict[str, str]:
+        return {"PUERTA72_PROD": str(self.tmp / "prod"), "PUERTA72_PRODSQL": str(self.tmp / "prodsql")}
+
+
+def _h(status: str = "ok", *mal: dict, **cambia) -> str:
+    """Un healthz con la forma de tests/fixtures/healthz_*.json. mal: los servicios que cambian."""
+    servicios = {s: {"service": s, "updated_at": "2026-12-25T16:00:00Z", "status": "ok", "detail": None, "lag_seconds": 12.5}
+                 for s in ("api", "daily", "ingest", "ingest:metrics_5m", "ingest:ohlcv_1m", "libro", "orderflow", "scalp", "ws")}
+    for m in mal:
+        servicios[m["service"]] = {**servicios[m["service"]], **m}
+    return json.dumps({"status": status, "missing_services": [], "missing_symbols": [], "services": list(servicios.values()),
+                       "symbols": [{"symbol": s, "latest_snapshot": "2026-12-25T16:00:00Z", "lag_seconds": 40.0} for s in p72.VELA],
+                       **cambia})
+
+
+SANO = _h()
+DETALLE_VELA = ("feed=ohlcv_1m,source_cutoff=2026-12-05T18:57:00+00:00,coverage=4439/4440,missing=1,"
+                "sources=ohlcv_1min@binance:persisted24h:4319/4320:m1|ohlcv_1min@binance:response40m:120/120:m0,rows=120,rollup_5m=21")
+SIN_VELA = _h("degraded", {"service": "ingest", "status": "degraded", "detail": "metrics_5m=ok:feed=metrics_5m,liquidations_history=ok;ohl"},
+              {"service": "ingest:ohlcv_1m", "status": "degraded", "detail": DETALLE_VELA})
+SCALP = _h("degraded", {"service": "scalp", "status": "degraded", "detail": "symbols=BTCUSDT_PERP.A;trade_binance_BTC:-1s"})
+
+
+def dias(n: float) -> timedelta:
+    return timedelta(days=n)
