@@ -89,6 +89,9 @@ LIMITE_PETICIONES = 60
 # esperar a la fuente (L62).
 RETENCION_CAPTURA = timedelta(days=90)
 APURO_CAPTURA = timedelta(hours=6)
+# ohlcv 1min es la unica fuente que caduca en 24 h: mientras le falte algo dentro de su reloj, la mitad del cupo es suya
+# (30 de las 60; con las siete fuentes atrasadas, a partes iguales se quedaba en 9: AUD-L62, N1).
+FUENTE_24H = ("ohlcv_1min", "1min", None)
 CAIDAS_SEGUIDAS = 2  # tantas fuentes distintas dando error seguidas, sin una respuesta en medio: es el proveedor entero
 LATIDO = Path(os.environ.get("RECUPERA_LATIDO", "/var/lib/coinalyze-recupera/latido.json"))
 SALTO_PROOF = "recupera_huecos salto"
@@ -309,9 +312,10 @@ async def _pide(conn, client, u, resumen: dict, saltados: set):
 
 
 async def _reparte(conn, client, uniones: list[dict], limite: int, resumen: dict, saltados: set) -> dict:
-    """El cupo de la corrida, por fuente (L62). Cada fuente con trabajo tiene su parte igual; dentro de la vuelta se
-    atiende por urgencia, como siempre. Lo que una fuente no gasta se vuelve a repartir entre las que siguen pidiendo:
-    una fuente muda con mucho atraso ya no deja a las demas sin pedir, y si el cupo sobra el orden es el de antes.
+    """El cupo de la corrida, por fuente (L62). FUENTE_24H, si tiene trabajo, se queda con la mitad (L62-R) y las demas se
+    reparten el resto a partes iguales; sin ella, todo a partes iguales. Dentro de la vuelta se atiende por urgencia, como
+    siempre. Lo que una fuente no gasta se vuelve a repartir igual entre las que siguen pidiendo: una fuente muda con mucho
+    atraso ya no deja a las demas sin pedir, y si el cupo sobra el orden es el de antes.
 
     Una fuente que da ERROR se deja para la corrida siguiente y las otras siguen; con CAIDAS_SEGUIDAS sin una respuesta en
     medio no se pide mas. Devuelve {fuente: error}: quien llama termina lo suyo y lo vuelve a lanzar (sin latido)."""
@@ -325,7 +329,11 @@ async def _reparte(conn, client, uniones: list[dict], limite: int, resumen: dict
             resumen["recuperados"] += cobertura.recovered_gaps
 
     while cola:
-        parte_de_cada_una = max(1, cupo // len({u["fuente"] for u, _ in cola}))
+        fuentes = {u["fuente"] for u, _ in cola}
+        demas = len(fuentes - {FUENTE_24H})
+        # lo que las demas no pueden tocar en esta vuelta; hacia arriba: con una sola peticion, para la que caduca antes
+        reserva = 0 if FUENTE_24H not in fuentes else (cupo + 1) // 2 if demas else cupo
+        parte = dict.fromkeys(fuentes, max(1, (cupo - reserva) // max(1, demas))) | {FUENTE_24H: reserva}
         gasto: Counter = Counter()
         siguen = []
         for u, trabajo in cola:
@@ -336,7 +344,8 @@ async def _reparte(conn, client, uniones: list[dict], limite: int, resumen: dict
             try:
                 if "espera" not in u:  # hasta su primera peticion; si no le falta nada, acaba aqui
                     u["espera"] = await anext(trabajo, StopAsyncIteration) is not StopAsyncIteration
-                while u["espera"] and cupo > 0 and gasto[f] < parte_de_cada_una:
+                while (u["espera"] and gasto[f] < parte[f]
+                       and cupo > (0 if f == FUENTE_24H else reserva - gasto[FUENTE_24H])):
                     cupo, gasto[f] = cupo - 1, gasto[f] + 1
                     u["espera"] = await anext(trabajo, StopAsyncIteration) is not StopAsyncIteration
                     seguidas = 0
