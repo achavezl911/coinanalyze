@@ -23,6 +23,7 @@ import asyncpg
 import httpx
 import pytest
 from fastapi import FastAPI
+from reloj_fijo import RelojFijo
 
 from app.rutas import comun, contexto
 
@@ -98,6 +99,8 @@ async def conn(monkeypatch):
     await c.execute(f"CREATE SCHEMA {esquema}; SET LOCAL search_path = {esquema}, public;" + TABLAS.format(e=esquema))
     monkeypatch.setattr(contexto, "_BASE_RATE_CACHE", {})
     monkeypatch.setattr(comun, "_PERSISTENCIA_CACHE", {})
+    # un solo instante para app/ y para la base, el de esta transaccion: es tambien el de su CURRENT_DATE
+    await RelojFijo(monkeypatch, await c.fetchval("SELECT now()")).en(c)
     try:
         yield c
     finally:
@@ -127,15 +130,6 @@ async def _estado(c) -> tuple[int, dict]:
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://l8") as cli:
         r = await cli.get("/api/dashboard/state", params={"symbol": "BTC"})
     return r.status_code, r.json()
-
-
-def _sin_horas(x):
-    """La respuesta sin sus marcas de hora de calculo (as_of: cada llamada la suya)."""
-    if isinstance(x, dict):
-        return {k: _sin_horas(v) for k, v in x.items() if k != "as_of"}
-    if isinstance(x, list):
-        return [_sin_horas(v) for v in x]
-    return x
 
 
 # ----------------------------------------------------------------------------------------------------------- (a)
@@ -210,7 +204,7 @@ async def test_b_daily_atrasado_da_200_con_el_alcance_sin_dato_y_el_resto_igual(
     assert codigo == 200 and sin["signal_base_rate"] == {"sustituto": True}
     resto = [k for k in con if k != "signal_base_rate"]
     assert resto == [k for k in sin if k != "signal_base_rate"] and len(resto) == 8
-    assert _sin_horas({k: con[k] for k in resto}) == _sin_horas({k: sin[k] for k in resto})
+    assert {k: con[k] for k in resto} == {k: sin[k] for k in resto}  # con el reloj parado, tambien los as_of
     assert con["barriers"] and con["market_memory"]  # hay daily: el resto no es un estado vacio
 
 
@@ -225,7 +219,7 @@ async def test_b_si_la_tasa_base_falla_ese_bloque_dice_sin_dato_y_el_resto_se_si
     assert codigo == 200, roto
     assert roto["signal_base_rate"] == {"available": False, "motivo": "sin dato: la consulta fallo (DivisionByZeroError)"}
     resto = [k for k in sano if k != "signal_base_rate"]
-    assert _sin_horas({k: roto[k] for k in resto}) == _sin_horas({k: sano[k] for k in resto})
+    assert {k: roto[k] for k in resto} == {k: sano[k] for k in resto}
 
 
 # ----------------------------------------------------------------------------------------------------------- (c)
