@@ -150,10 +150,13 @@ async def test_el_fin_declarado_es_el_corte_de_la_consulta_y_repetirlo_da_lo_mis
         abierta, fines = await _pide(conn, caso, desde, None, antes, antes + salto)
         hasta, abierto = _ventana(abierta)
         assert abierto is True
-        # /api/rango/estructura fija el suyo ya con la conexion en la mano (app/rango.py), tambien antes de consultar
-        assert hasta == fines[0] == max(fines) == (corte if caso == "rango/estructura" else antes)
+        # /api/rango/estructura fija el suyo ya con la conexion en la mano (app/rango.py), tambien antes de consultar, y
+        # pide por la APERTURA de la ultima vela de 1 min cerrada en ese corte: el limite es el corte menos un minuto
+        apertura = timedelta(minutes=1) if caso == "rango/estructura" else timedelta(0)
+        assert hasta == (corte if caso == "rango/estructura" else antes)
+        assert fines[0] == max(fines) == hasta - apertura
         cerrada, fines2 = await _pide(conn, caso, desde, hasta, antes + salto, antes + salto)
-        assert _ventana(cerrada) == (hasta, False) and max(fines2) == hasta
+        assert _ventana(cerrada) == (hasta, False) and max(fines2) == hasta - apertura
         assert _dato(cerrada) == _dato(abierta)
 
 
