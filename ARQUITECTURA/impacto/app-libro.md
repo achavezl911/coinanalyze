@@ -8,19 +8,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_evidencia`](#-evidencia) | 1229 | 0 | **0** | 19 ↑ | **0** |
-| [`_hasta`](#-hasta) | 1163 | 0 | **0** | 19 ↑ | **0** |
-| [`_olvida`](#-olvida) | 1288 | 0 | **0** | 19 ↑ | **0** |
-| [`_ts`](#-ts) | 1217 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 1221 | 0 | **19** | 19 | **19** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1341 | 0 | **0** | 19 ↑ | **0** |
-| [`escribe_minuto`](#escribe-minuto) | 1238 | 0 | **0** | 19 ↑ | **0** |
-| [`recoge_reposicion`](#recoge-reposicion) | 1268 | 0 | **0** | 19 ↑ | **0** |
-| [`vuelca`](#vuelca) | 1302 | 0 | **0** | 19 ↑ | **0** |
+| [`_evidencia`](#-evidencia) | 1230 | 0 | **0** | 19 ↑ | **0** |
+| [`_hasta`](#-hasta) | 1164 | 0 | **0** | 19 ↑ | **0** |
+| [`_olvida`](#-olvida) | 1289 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 1218 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 1222 | 0 | **19** | 19 | **19** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1342 | 0 | **0** | 19 ↑ | **0** |
+| [`escribe_minuto`](#escribe-minuto) | 1239 | 0 | **0** | 19 ↑ | **0** |
+| [`recoge_reposicion`](#recoge-reposicion) | 1269 | 0 | **0** | 19 ↑ | **0** |
+| [`vuelca`](#vuelca) | 1303 | 0 | **0** | 19 ↑ | **0** |
 
 ## _evidencia
 
-`app/libro.py:1229` · clave completa `app.libro._evidencia`
+`app/libro.py:1230` · clave completa `app.libro._evidencia`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -96,7 +96,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _hasta
 
-`app/libro.py:1163` · clave completa `app.libro._hasta`
+`app/libro.py:1164` · clave completa `app.libro._hasta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -174,7 +174,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _olvida
 
-`app/libro.py:1288` · clave completa `app.libro._olvida`
+`app/libro.py:1289` · clave completa `app.libro._olvida`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -252,7 +252,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/libro.py:1217` · clave completa `app.libro._ts`
+`app/libro.py:1218` · clave completa `app.libro._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -330,7 +330,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_hueco
 
-`app/libro.py:1221` · clave completa `app.libro.declara_hueco`
+`app/libro.py:1222` · clave completa `app.libro.declara_hueco`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -425,7 +425,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declara_parada_anterior
 
-`app/libro.py:1341` · clave completa `app.libro.declara_parada_anterior`
+`app/libro.py:1342` · clave completa `app.libro.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -502,7 +502,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/libro.py:1238` · clave completa `app.libro.escribe_minuto`
+`app/libro.py:1239` · clave completa `app.libro.escribe_minuto`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -583,7 +583,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## recoge_reposicion
 
-`app/libro.py:1268` · clave completa `app.libro.recoge_reposicion`
+`app/libro.py:1269` · clave completa `app.libro.recoge_reposicion`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -661,7 +661,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vuelca
 
-`app/libro.py:1302` · clave completa `app.libro.vuelca`
+`app/libro.py:1303` · clave completa `app.libro.vuelca`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
