@@ -283,10 +283,15 @@ async def test_2_las_fuentes_que_paginan_tambien_hueco_a_hueco(v):
     inf, _ = await pagina(base_pagina(v, range(-5, 12)), v, Calla(v, filas_de(v, todas), 0))
     assert R.codigo(inf) == 0 and len(inf["minutos"]) == 6
     inf, log = await pagina(base_pagina(v, range(-5, 12)), v, Calla(v, filas_de(v, [t for t in todas if t < ms(TS + 6 * MIN)]), 0))
-    assert R.codigo(inf) == 1 and len(inf["minutos"]) == 3 and "la fuente trae MENOS que el vivo" in log
+    calla = f"PENDIENTE, {v} BTCUSDT: "                   # LR8-D: Binance numera, y se ve que no llega; Bitget no, y su vela dice lo mismo
+    acaba = v != "bitget_usdt"
+    assert R.codigo(inf) == 1 + acaba and len(inf["minutos"]) == 3 and (calla if acaba else "la fuente trae MENOS que el vivo") in log
     # y si alli tampoco se oyo nada, contesta vacio y no prueba nada
     inf, log = await pagina(base_pagina(v, range(-5, 0)), v, Calla(v, filas_de(v, [t for t in todas if t < ms(TS + 3 * MIN)]), 0))
-    assert R.codigo(inf) == 1 and len(inf["minutos"]) == 3 and "la fuente tampoco trae: no prueba nada" in log
+    if acaba:                                                    # del ultimo minuto escrito tampoco se sabe si esta entero
+        assert R.codigo(inf) == 2 and len(inf["minutos"]) < 3 and calla in log
+    else:
+        assert R.codigo(inf) == 1 and len(inf["minutos"]) == 3 and "la fuente tampoco trae: no prueba nada" in log
 
 
 async def test_2_la_fuente_que_cae_antes_de_acabar_el_contraste_deja_pendiente_el_hueco():

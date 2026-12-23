@@ -3,6 +3,7 @@ Todo con dobles: una red que sirve filas con el formato documentado de cada fuen
 sentencias del script (por identidad). Nunca sale a la red ni toca una base."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import gzip
 import json
@@ -282,6 +283,38 @@ async def test_d_sin_minutos_enteros_para_contrastar_no_se_escribe():
 
 
 # ---------------------------------------------------------------------------------- (c) una fila por fuente
+def es_vela(url: str) -> bool:
+    return any(url == u.format(p) for u in R.URL_VELA.values() for p in ("BTC-USD", "ETH-USD", "SOL-USD"))
+
+
+def velas_de(url: str, params: dict, ops) -> object:
+    """Lo que contesta la bolsa cuando se le piden las velas de 1 minuto. `ops`: [(ms, base)], todo lo que se opero de verdad. Coinbase no
+    publica la de un minuto sin operaciones; las demas, si."""
+    a, b = (int(params[k]) if k in params else None for k in ("startTime", "endTime")) if "startTime" in params else (
+        (int(params["start"]), int(params["end"])) if "category" in params else
+        (OF._ms_iso(params["start"]), OF._ms_iso(params["end"]) + 1))
+    suma: dict[int, D] = {} if "granularity" in params and "productType" not in params else dict.fromkeys(
+        range(-(-a // 60_000) * 60_000, b, 60_000), D(0))
+    for t, base in ops:
+        m = t // 60_000 * 60_000
+        if a <= m < b:
+            suma[m] = suma.get(m, D(0)) + D(str(base))
+    if "productType" in params:
+        return {"code": "00000", "data": [[str(m), "1", "1", "1", "1", str(v), "1"] for m, v in sorted(suma.items())]}
+    if "category" in params:
+        return {"retCode": 0, "result": {"list": [[str(m), "1", "1", "1", "1", str(v), "1"] for m, v in sorted(suma.items(), reverse=True)]}}
+    if "granularity" in params:
+        return [[m // 1000, 1, 1, 1, 1, v] for m, v in sorted(suma.items(), reverse=True)]
+    return [[m, "1", "1", "1", "1", str(v), m + 59_999] for m, v in sorted(suma.items())]
+
+
+def operado(venue: str, filas: list[dict]) -> list[tuple]:
+    """(ms, base) de cada fila de una fuente que pagina."""
+    if venue == "coinbase_spot":
+        return [(OF._ms_iso(x["time"]), x["size"]) for x in filas]
+    return [(int(x["ts"]), x["size"]) if venue == "bitget_usdt" else (x["T"], x["q"]) for x in filas]
+
+
 class RedMuestra:
     """Sirve UNA respuesta por fuente con la semantica de paginacion documentada de cada una."""
 
@@ -295,6 +328,9 @@ class RedMuestra:
 
     def json(self, url, params, pausa=0):
         f = self.filas
+        if es_vela(url):
+            return velas_de(url, params, operado(self.venue, f) if f else [
+                (x[0], x[1]["v"]) for u, y in self.ficheros.items() for x in filas_de_bybit(self.venue, u, gzip.decompress(y).decode().split())])
         if self.venue in ("binance_spot", "binance_usdm"):
             sel = [x for x in f if ("fromId" in params and x["a"] >= params["fromId"]) or
                    ("startTime" in params and params["startTime"] <= x["T"] <= params["endTime"])]
@@ -315,6 +351,15 @@ class RedMuestra:
                      + '],"has_more":' + ("true" if len(sel) > params["count"] else "false") + "}}")
             return R.lee_json(texto)
         raise AssertionError(self.venue)
+
+
+def filas_de_bybit(venue: str, url: str, lineas: list[str]) -> list[tuple]:
+    """(ms, operacion) de cada fila de un fichero de Bybit que se entienda."""
+    inst, out = url.split("/")[-2], []
+    for x in lineas[1:]:
+        with contextlib.suppress(ValueError, IndexError):
+            out.append(R._fila_bybit(venue, inst, "", lineas[0].strip().split(","), x))
+    return out
 
 
 def _gz(texto):
@@ -380,7 +425,9 @@ MUESTRAS = {
                          '{"jsonrpc":"2.0","method":"subscription","params":{"channel":'
                          '"trades.SOL_USDC-PERPETUAL.100ms","data":[' + _DERIBIT_SOL + "]}}"),
     "binance_usdm": ("BTC", RedMuestra("binance_usdm", [
-        {"a": 26129, "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500, "m": True}]),
+        {"a": 26128, "p": "80000", "q": "1", "f": 99, "l": 99, "T": M0 - 5, "m": True},          # sin sus vecinas no se da por entero
+        {"a": 26129, "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500, "m": True},
+        {"a": 26130, "p": "80000", "q": "1", "f": 106, "l": 106, "T": M1, "m": True}]),
         {"stream": "btcusdt@aggTrade", "data": {"e": "aggTrade", "E": M0 + 1502, "a": 26129, "s": "BTCUSDT",
                                                 "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500,
                                                 "m": True}}),

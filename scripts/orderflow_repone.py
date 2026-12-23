@@ -46,6 +46,12 @@ repuso, antes de LR8-C, del normal. Los mismos dos cortes, primero sin --escribe
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
 
+UN MINUTO SE ESCRIBE SOLO SI SU LECTOR PRUEBA QUE LO TIENE ENTERO (LR8-D). Una pagina corta de la bolsa, con codigo 200, parece calma.
+Binance (API) y Coinbase numeran cada operacion de una en una: los numeros tienen que seguir desde la ultima de antes del hueco hasta la
+primera de despues. Si uno falta, se vuelve a pedir una vez; si sigue sin venir, el minuto solo vale si lo leido suma el volumen de la vela
+de 1 minuto que publica la bolsa, y la salida lo dice («probado por la vela»). Lo que no se prueba no se escribe: ese minuto queda
+PENDIENTE con su motivo, y los demas de la corrida se escriben. Un minuto del contraste sin probar no cuenta ni a favor ni en contra.
+
 OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
 que ejecuciones son de la misma orden: el volumen de cada celda se puede reponer, y ni el numero de operaciones ni cuales son
 grandes. Lo que lee orderflow_minuto (app/flujo_neto.py, el neto de las grandes) no distinguiria ese minuto de uno del vivo: contaria
@@ -189,6 +195,10 @@ CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "
 # 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance
 # y OKX no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
 MARGEN_MS = 60_000
+URL_VELA = {"binance_spot": "https://api.binance.com/api/v3/klines", "binance_usdm": "https://fapi.binance.com/fapi/v1/klines",
+            "coinbase_spot": "https://api.exchange.coinbase.com/products/{}/candles"}
+VELAS = 200              # minutos por peticion de velas
+PAGINAS_ATRAS = 3        # cuantas paginas se retrocede, desde donde la fuente dice que empieza el hueco, buscando la operacion de antes
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 CIERRE_MS = 6 * 3_600_000  # hasta donde se busca, a cada lado de un hueco, la operacion que cierra la cuenta (deribit_historico)
@@ -296,6 +306,15 @@ class Desorden(Pendiente):
     def segun(self, minutos: list[datetime]) -> str:
         bordes = {_ms(t): cual for a, b in _tramos(minutos) for t, cual in ((a, "principio del hueco"), (b, "final del hueco"))}
         return f"{self.quien}: en el {bordes.get(self.borde, f'{self.cual} del contraste')} {self.que}"
+
+
+@dataclass(frozen=True)
+class Nota:
+    """Lo que un lector dice de un minuto (`ts_ms`, su principio), delante de sus operaciones: que no pudo probar que este entero
+    (`sin_probar`, el motivo), o que lo prueba la vela publicada y no los numeros (`por_vela`, por que). Uno de los dos."""
+    ts_ms: int
+    sin_probar: str = ""
+    por_vela: str = ""
 
 
 class Corto(Pendiente):
@@ -441,24 +460,130 @@ class Red:
 
 
 # ---------------------------------------------------------------------------------------------------- las fuentes
-# Cada una: (red, venue, activo, ini_ms, fin_ms) -> Op de [ini_ms, fin_ms) EN ORDEN de minuto.
-def binance(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
-    """aggTrades: startTime/endTime (< 1 h) hasta la primera, despues fromId. Mismo agregado que el stream @aggTrade."""
+# Cada una: (red, venue, activo, ini_ms, fin_ms) -> Op de [ini_ms, fin_ms) EN ORDEN de minuto. Las que prueban lo que dan con
+# con_prueba meten ademas una Nota delante de un minuto que no pudieron probar, o que probo la vela.
+Falta = tuple[int, int, str]                 # (desde, hasta, motivo), en ms y los dos dentro: ahi puede faltar alguna operacion
+
+
+def _velas(red: Any, venue: str, activo: str, a: int, b: int) -> dict[int, Decimal]:
+    """{minuto en ms: volumen en base} de las velas de 1 minuto que publica la bolsa, de [a, b). La que no publica, no esta."""
+    inst, dentro = OF.MERCADOS[venue].instrumentos[activo], {"symbol": OF.MERCADOS[venue].instrumentos[activo]}
+    url, escala = URL_VELA[venue].format(inst), 1
+    if venue == "coinbase_spot":
+        dentro, escala = {"granularity": 60, "start": f"{_hora_ms(a)}Z", "end": f"{_hora_ms(b - 60_000)}Z"}, 1000
+    else:
+        dentro |= {"interval": "1m", "startTime": a, "endTime": b - 1, "limit": VELAS}
+    r = red.json(url, dentro, PAUSA_S[venue])
+    try:
+        return {int(x[0]) * escala: Decimal(x[5]) for x in r}
+    except (LookupError, TypeError, ValueError, ArithmeticError):
+        raise Pendiente(f"velas de {venue} {inst}: contesta {str(r)[:200]}") from None
+
+
+def con_prueba(lee: Callable[..., Iterator[OF.Op]], red: Any, venue: str, activo: str, ini: int, fin: int, *,
+               siempre: bool = False) -> Iterator[OF.Op | Nota]:
+    """Lo que da `lee`, minuto a minuto, tal cual. En cada minuto que toque una Falta (`lee` las apunta antes de dar la operacion que
+    sigue) o, con `siempre`, en todos, lo leido tiene que sumar el volumen de la vela publicada, exacto: si no, o si no hay vela, el
+    minuto va con su Nota, y no se escribe. Si `lee` se para, lo del minuto abierto sale igual: cierra el de antes, y el suyo no."""
+    faltas: list[Falta] = []
+    velas: dict[int, Decimal] = {}
+    pedidas = 0
+
+    def cierra(m: int, suyas: list[OF.Op]) -> Iterator[OF.Op | Nota]:
+        nonlocal velas, pedidas
+        motivo = "; ".join(dict.fromkeys(x for a, b, x in faltas if a < m + 60_000 and b >= m))
+        if siempre or motivo:
+            mal = ""
+            if m >= pedidas:
+                pedidas = min(fin, m + VELAS * 60_000)
+                try:
+                    velas = _velas(red, venue, activo, m, pedidas)
+                except Pendiente as p:
+                    if siempre:
+                        raise Pendiente(f"sin las velas publicadas no se puede probar: {p}") from p
+                    mal, pedidas = f"su vela no se pudo leer ({p})", m
+            leido, vela = sum({op.id: op.base for op in suyas}.values(), OF.ZERO), velas.get(m)
+            mal = mal or ("la bolsa no publica su vela" if vela is None else
+                          f"lo leido suma {leido.normalize():f} y su vela publica {vela.normalize():f}" if vela != leido else "")
+            if mal:
+                yield Nota(m, sin_probar=f"{motivo}; {mal}" if motivo else mal)
+            elif motivo:
+                yield Nota(m, por_vela=f"{motivo}; lo leido suma lo que publica su vela, {vela.normalize():f}")
+        yield from suyas
+
+    m, suyas = ini // 60_000 * 60_000, list[OF.Op]()
+    try:
+        for op in lee(red, venue, activo, ini, fin, faltas):
+            while op.ts_ms >= m + 60_000:
+                yield from cierra(m, suyas)
+                m, suyas = m + 60_000, []
+            suyas.append(op)
+    except (Pendiente, Invalido):
+        yield from suyas
+        raise
+    while m < fin:
+        yield from cierra(m, suyas)
+        m, suyas = m + 60_000, []
+
+
+def por_numero(quien: str, pide: Callable[[int], list[dict]], n: int, ini: int, fin: int, numero: Callable[[dict], int],
+               hora: Callable[[dict], int], faltas: list[Falta]) -> Iterator[dict]:
+    """Las filas de [ini, fin) de una fuente que las numera de una en una, contadas desde la ultima de antes de `ini` hasta la primera de
+    `fin` o posterior. `pide(k)`: una pagina con las que siguen desde la k, en cualquier orden; las que ya pasaron no cuentan. `n`: el
+    numero por el que la fuente dice que empieza el hueco; si se equivoca de poco, por atras aparecen las que se callo. A una que falta se
+    la pide una vez mas; si no viene, queda en `faltas` y se sigue con la siguiente. Una pagina vacia no cierra nada: Pendiente."""
+    k = n
+    for _ in range(PAGINAS_ATRAS):
+        k = max(0, k - 1000)
+        if antes := [x for x in pide(k) if hora(x) < ini]:
+            break
+    else:
+        raise Pendiente(f"{quien}: no da la operacion de antes del hueco, que empieza en la {n}; no se puede saber si lo da entero")
+    base = max(antes, key=numero)
+    seq, t, repetida = numero(base), hora(base), False
+    while True:
+        for x in (pagina := sorted((x for x in pide(seq + 1) if numero(x) > seq), key=numero)):
+            if numero(x) <= seq:                             # dos veces en la misma pagina
+                continue
+            if numero(x) > seq + 1:
+                if not repetida:
+                    break
+                cuantas = f"la operacion {seq + 1}" if numero(x) == seq + 2 else f"de la operacion {seq + 1} a la {numero(x) - 1}"
+                faltas.append((min(t, hora(x)), max(t, hora(x)), f"{quien}: falta {cuantas}, pedida dos veces"))
+            seq, t, repetida = numero(x), hora(x), False
+            if t >= fin:
+                return
+            if t >= ini:
+                yield x
+        else:
+            if pagina:
+                continue
+            if repetida:
+                raise Pendiente(f"{quien}: se acaba en la operacion {seq}, de las {_hora_ms(t)}, y para cerrar el hueco hace falta una de "
+                                f"las {_hora_ms(fin)} o posterior")
+        repetida = True
+
+
+def _binance(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
+    """aggTrades: por hora (ventanas < 1 h) solo para saber por que numero empieza; despues, fromId. Mismo agregado que el stream
+    @aggTrade."""
     inst, url, pausa = OF.MERCADOS[venue].instrumentos[activo], URL_BINANCE[venue], PAUSA_S[venue]
+
+    def una_hora(t: int) -> list[dict]:
+        return red.json(url, {"symbol": inst, "startTime": t, "endTime": t + 3_600_000 - 1, "limit": 1000}, pausa)
+
     t = ini
-    while t < fin:
-        lote = red.json(url, {"symbol": inst, "startTime": t, "endTime": min(t + 3_600_000, fin + MARGEN_MS) - 1,
-                              "limit": 1000}, pausa)
-        if not lote:
-            t += 3_600_000
-            continue
-        while lote:
-            for x in lote:
-                if int(x["T"]) >= fin:
-                    return
-                yield from _vivo(venue, {"data": {**x, "e": "aggTrade", "s": inst}})
-            lote = red.json(url, {"symbol": inst, "fromId": int(lote[-1]["a"]) + 1, "limit": 1000}, pausa)
-        return
+    while not (lote := una_hora(t) or una_hora(t)):              # vacia, se pide otra vez: puede ser calma o una respuesta en falso
+        t += 3_600_000
+        if t >= fin + CIERRE_MS:
+            raise Pendiente(f"{venue} {inst}: ninguna operacion hasta 6 h despues del hueco; no se puede saber si lo da entero")
+    for x in por_numero(f"{venue} {inst}", lambda n: red.json(url, {"symbol": inst, "fromId": n, "limit": 1000}, pausa),
+                        min(int(x["a"]) for x in lote), ini, fin, lambda x: int(x["a"]), lambda x: int(x["T"]), faltas):
+        yield from _vivo(venue, {"data": {**x, "e": "aggTrade", "s": inst}})
+
+
+def binance(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
+    return con_prueba(_binance, red, venue, activo, ini, fin)
 
 
 def _trozos(ini: int, fin: int) -> Iterator[tuple[int, int]]:
@@ -498,7 +623,7 @@ def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op
             yield from _vivo(venue, {"arg": {"channel": "trades", "instId": inst}, "data": [g]})
 
 
-def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+def _coinbase(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
     """/products/<p>/trades: trade_id correlativo por producto; after=X da las de id < X (1000 como mucho). Se busca por
     biseccion el primer id con hora >= ini y se avanza de 1000 en 1000. side es el del MAKER, como en matches."""
     prod, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
@@ -507,7 +632,9 @@ def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[
     def hora(fila: dict) -> int:
         return OF._ms_iso(fila["time"])
 
-    lo, hi = 1, int(red.json(url, {"limit": 1}, pausa)[0]["trade_id"]) + 1
+    if not (ultima := red.json(url, {"limit": 1}, pausa)):
+        raise Pendiente(f"{venue} {prod}: no contesta ninguna operacion")
+    lo, hi = 1, int(ultima[0]["trade_id"]) + 1
     while lo < hi:
         mid = (lo + hi) // 2
         r = red.json(url, {"limit": 1, "after": mid + 1}, pausa)
@@ -515,18 +642,13 @@ def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[
             hi = mid
         else:
             lo = mid + 1
-    k = lo
-    while True:
-        pagina = red.json(url, {"limit": 1000, "after": k + 1000}, pausa)
-        if not pagina:
-            return
-        for x in sorted(pagina, key=lambda x: int(x["trade_id"])):
-            t = hora(x)
-            if t >= fin:
-                return
-            if t >= ini:
-                yield from _vivo(venue, {"type": "match", "product_id": prod, **x})
-        k += 1000
+    for x in por_numero(f"{venue} {prod}", lambda n: red.json(url, {"limit": 1000, "after": n + 1000}, pausa), lo, ini, fin,
+                        lambda x: int(x["trade_id"]), hora, faltas):
+        yield from _vivo(venue, {"type": "match", "product_id": prod, **x})
+
+
+def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
+    return con_prueba(_coinbase, red, venue, activo, ini, fin)
 
 
 def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
@@ -885,9 +1007,11 @@ class Acum:
     descartadas: int = 0
     grandes: list[tuple[Any, ...]] = field(default_factory=list)
     de_otra: bool = False                     # de la segunda fuente de su venue (OTRA)
+    sin_probar: str = ""                      # por que no se sabe si esta entero: no se escribe, y no sirve de contraste
+    por_vela: str = ""                        # por que lo prueba la vela publicada y no los numeros de la fuente
 
 
-def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: Decimal,
+def por_minuto(ops: Iterable[OF.Op | Nota], ini: int, fin: int, paso: Decimal, umbral: Decimal,
                venue: str) -> Iterator[tuple[int, Acum]]:
     """[ini, fin) en s de epoch -> (minuto, Acum) de CADA minuto, con los filtros de Almacen.anade (precio, base y usd
     > 0, sin repetir id en el minuto). Una fuente que vuelve a un minuto ya cerrado es un error, no se reordena. Si la
@@ -904,6 +1028,9 @@ def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: 
             actual, acc = actual + 60, Acum()
         if m >= fin:
             break
+        if isinstance(op, Nota):
+            acc.sin_probar, acc.por_vela = op.sin_probar, op.por_vela
+            continue
         if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
             acc.descartadas += 1
             continue
@@ -1302,7 +1429,7 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
     activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada. Un venue de SIN_CUENTA no
     cuadra nunca: `volumen` dice cuantos minutos lo tienen exacto, y `aparte`, minuto a minuto, el volumen y la cuenta."""
     inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {},
-                           "probados": set(), "volumen": 0, "cuenta": [0, 0, 0, 0], "aparte": []}
+                           "probados": set(), "volumen": 0, "cuenta": [0, 0, 0, 0], "aparte": [], "sin_probar": []}
     if venue in SIN_CUENTA:
         inf["cuadra"] = False
     for activo, suyos in sorted(elegidos.items()):
@@ -1319,12 +1446,17 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                     "en las 6 h anteriores" if suelo is None else
                     f"entre las {suelo:%Y-%m-%dT%H} pedidas y el hueco, que empieza a las {grupos[0].minutos[0]:%Y-%m-%dT%H:%M}"))
                 break
-            faltan, prueba = set(previos), False
+            faltan, prueba, sin_probar = set(previos), False, list[str]()
             try:
                 for m, acc in reconstruye(red, venue, activo, previos, pasos[activo], umbral[activo], grupos[0].lee):
                     if m not in faltan:
                         continue
                     faltan.discard(m)
+                    if acc.sin_probar:                   # a la fuente le puede faltar algo: ni cuadra ni deja de cuadrar
+                        sin_probar.append(f"{activo} {m.isoformat()}: {acc.sin_probar}")
+                        if len(sin_probar) == n:
+                            raise Pendiente(f"ninguno de sus {n} minutos se pudo probar: {acc.sin_probar}")
+                        continue
                     inf["minutos"] += 1
                     filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
                     dif = _cuadra(acc, filas)
@@ -1341,6 +1473,7 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                     prueba |= not dif and acc.ops > 0
                 if prueba:
                     inf["probados"].add(activo)
+                inf["sin_probar"] += sin_probar
                 break
             except Pendiente as p:
                 espera = p.segun(grupos[0].minutos)
@@ -1417,7 +1550,8 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                         + "".join(f"\n    {d}" for d in c["aparte"] + c["difieren"]))
                 else:
                     log(f"{venue}: contraste {'cuadra' if c['cuadra'] else 'NO CUADRA'} ({c['minutos']} minutos)"
-                        + "".join(f"\n    {d}" for d in c["difieren"][:10]))
+                        + "".join(f"\n    {d}" for d in c["difieren"][:10])
+                        + "".join(f"\n    no cuenta: {d}" for d in c["sin_probar"]))
                 if not c["cuadra"]:
                     log(f"{venue}: NO se escribe" + (f": {SIN_CUENTA[venue]}" if venue in SIN_CUENTA else ""))
                     inf["cuenta"]["fallidos"] += sum(map(len, mios.values()))
@@ -1464,6 +1598,7 @@ class Tramo:
     exactos: int = 0
     vacios: int = 0
     menos: str = ""
+    sin_probar: str = ""             # el motivo del ultimo de sus `previos` que no se pudo probar
     entran: list[datetime] = field(default_factory=list)
     dicho: bool = False
 
@@ -1479,6 +1614,9 @@ class Tramo:
 
     def prueba(self, m: datetime, acc: Acum, filas: list) -> None:
         """Uno de sus minutos enteros: lo que se oyo (`filas`) contra lo que trae la fuente."""
+        if acc.sin_probar:
+            self.sin_probar = acc.sin_probar
+            return
         falta = _contiene(acc, filas)
         if falta:
             self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} la fuente trae MENOS que el vivo ({falta})"
@@ -1736,6 +1874,8 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
                     continue
                 t = faltan[m]
                 if m == t.minutos[0] and (motivo := t.motivo()):
+                    if t.sin_probar and not t.menos:         # con la fuente entera podria salir exacto
+                        raise Pendiente(f"sin contraste, {motivo}, y no todos se pudieron probar: {t.sin_probar}")
                     resto = len(faltan) + sum(len(x.minutos) for g in grupos[i + 1:] for x in g)
                     inf["cuenta"]["fallidos"] += resto
                     inf["menos"].append(f"{t}: {motivo}")
@@ -1744,7 +1884,10 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
                     return
                 del faltan[m]
                 try:
-                    if escribe:
+                    if acc.sin_probar:
+                        _aplaza(inf, log, venue, activo, [m], f"sin probar que este entero: {acc.sin_probar}")
+                        grandes, falta = None, None
+                    elif escribe:
                         grandes, falta = await _escribe_minuto(db, venue, activo, m, acc, umbral,
                                                                *([copias[m.date()]] if copias else []))
                     else:
@@ -1758,9 +1901,11 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
                         inf["menos"].append(f"{venue} {activo} {m.isoformat()}: {falta}")
                         log(f"{venue} {activo} {m.isoformat()}: {falta}; NO se escribe")
                     elif grandes is None:
-                        ajenos += 1
+                        ajenos += not acc.sin_probar
                     else:
                         t.entran.append(m)
+                        if acc.por_vela:
+                            log(f"{venue} {activo} {m.isoformat()}: probado por la vela publicada: {acc.por_vela}")
                         inf["cuenta"]["hechos" if escribe else "por_escribir"] += 1
                         if escribe:
                             inf["minutos"].append({"venue": venue, "activo": activo, "ts": m.isoformat(),
