@@ -987,7 +987,7 @@ async def mira_fuentes(db, ahora: datetime, previo: dict, tapados: set, desplieg
         if db is not None:
             lectura = await lee_fuentes(db, ahora, desde_fuentes(ahora, m))
     except (TimeoutError, OSError, ValueError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
-        print(f"CAUSA=VIGIA_FUENTES {type(e).__name__} {limpia(str(e))[:120]}", flush=True)
+        print(f"CAUSA=VIGIA_FUENTES {nombra(e)}", flush=True)
         m = _memoria(previa)
     # un despliegue que acabo «ok» no da otro aviso (_ojos solo cuenta revertido y critico): lo que calle con el, a su plazo
     d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") != "ok" else None
