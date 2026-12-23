@@ -39,8 +39,8 @@ Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de o
 DE DONDE SALE deribit_perp (LR8). Su servidor normal solo guarda 24 h (API_DERIBIT); history.deribit.com, con el mismo camino, los
 mismos parametros y sin clave, lo anterior. Se decide como en binance_usdm: por la hora de lo que necesita cada hueco, entero de uno
 solo. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de su instrumento,
-sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, o no hay
-con que cerrar la cuenta, esos minutos quedan PENDIENTES. En data_gap, repone.fuente dice el servidor y repone.del_historico, los
+sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, si no hay
+con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la hora, esos minutos quedan PENDIENTES. En data_gap, repone.fuente dice el servidor y repone.del_historico, los
 tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero sin --escribe:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
@@ -567,7 +567,9 @@ def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> 
     Las paginas (medido 2026-12-23, 40 seguidas de BTC): 1000 en orden de hora, pero dentro de un ms en uno cualquiera, y el corte cae en
     medio de un ms. Por eso, si hay mas, el ultimo ms de la pagina se tira y la siguiente empieza en el. Y el numero no sigue siempre a
     la hora (retrocede 1-3 ms, 69 veces en 36 h): la que falta puede venir en la pagina siguiente, y solo se da por perdida cuando la
-    pagina ya pasa en DESORDEN_MS de una con numero mayor. Con ese mismo margen se sueltan las operaciones y se cierra el final."""
+    pagina ya pasa en DESORDEN_MS de una con numero mayor. Con ese mismo margen se sueltan las operaciones y se cierra el final.
+    Dentro del hueco eso no quita ni cambia de minuto a ninguna. En su borde se para: una de dentro con un numero que no es mayor que el
+    de la ultima de antes, o una de antes del final con uno mayor que el de la primera de despues, deja el hueco Pendiente."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
 
     def pide(desde: int, hasta: int, orden: str) -> tuple[list[dict], bool]:
@@ -590,6 +592,12 @@ def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> 
         raise Pendiente(f"historico de deribit, {inst}: ninguna operacion en las 6 h de antes del hueco; no se puede saber si lo da entero")
     base = max([x for x in antes if hora(x) < ini - DESORDEN_MS] or antes, key=lambda x: int(x["trade_seq"]))
     seq, alto = int(base["trade_seq"]), hora(base)
+    primera = seq
+
+    def desorden(n: int, x: dict, cual: str) -> Pendiente:
+        return Pendiente(f"historico de deribit, {inst}: en el {cual} del hueco las operaciones no siguen el orden de su numero (la {n} es "
+                         f"de las {_hora_ms(hora(x))}); no se da por entero")
+
     t, sueltas, contadas = alto - DESORDEN_MS, dict[int, dict](), list[dict]()     # llegadas sin su turno; con el, y aun sin dar
     while True:
         trades, hay_mas = pide(t, fin - 1 + CIERRE_MS, "asc")
@@ -598,9 +606,15 @@ def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> 
             raise Pendiente(f"historico de deribit, {inst}: una pagina de {len(trades)} operaciones, y dice que hay mas, no pasa de las "
                             f"{_hora_ms(t)}; no se puede seguir")
         for x in trades:
-            if hora(x) < corte and int(x["trade_seq"]) > seq:
-                sueltas[int(x["trade_seq"])] = x
+            n = int(x["trade_seq"])
+            if n <= primera and hora(x) >= ini:
+                raise desorden(n, x, "principio")
+            if n > seq and hora(x) < corte:
+                sueltas[n] = x
         while x := sueltas.pop(seq + 1, None):
+            for borde, cual in ((ini, "principio"), (fin, "final")):       # de un lado, con un numero mayor que una del otro
+                if hora(x) < borde <= alto:
+                    raise desorden(seq + 1, x, cual)
             seq, alto = seq + 1, max(alto, hora(x))
             contadas.append(x)
         if sueltas and min(map(hora, sueltas.values())) + DESORDEN_MS < corte:
