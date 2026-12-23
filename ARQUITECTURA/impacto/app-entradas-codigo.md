@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`contenido`](#contenido) | 48 | 0 | **0** | 2 ↑ | **0** |
-| [`piezas`](#piezas) | 35 | 0 | **0** | 2 ↑ | **0** |
-| [`registradas`](#registradas) | 56 | 0 | **0** | 2 ↑ | **0** |
+| [`contenido`](#contenido) | 54 | 0 | **0** | 2 ↑ | **0** |
+| [`piezas`](#piezas) | 36 | 0 | **0** | 2 ↑ | **0** |
+| [`registradas`](#registradas) | 62 | 0 | **0** | 2 ↑ | **0** |
 
 ## contenido
 
-`app/entradas/codigo.py:48` · clave completa `app.entradas.codigo.contenido`
+`app/entradas/codigo.py:54` · clave completa `app.entradas.codigo.contenido`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -55,7 +55,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## piezas
 
-`app/entradas/codigo.py:35` · clave completa `app.entradas.codigo.piezas`
+`app/entradas/codigo.py:36` · clave completa `app.entradas.codigo.piezas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -96,7 +96,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## registradas
 
-`app/entradas/codigo.py:56` · clave completa `app.entradas.codigo.registradas`
+`app/entradas/codigo.py:62` · clave completa `app.entradas.codigo.registradas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 

@@ -83,7 +83,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `market_feed_health` — la escribe `app.datos.market_feed_health.agregado`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.datos.market_feed_health.shard`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
 - `opciones_oi` — la escribe `app.opciones_oi.foto`
 - `opciones_oi_foto` — la escribe `app.opciones_oi.foto`, `app.opciones_oi.poda`
@@ -305,7 +305,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `market_feed_health` — la escribe `app.datos.market_feed_health.agregado`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
 - `market_feed_health_shard` — la escribe `app.datos.market_feed_health.shard`, `app.db._mark_feed_shard_health`, `app.scalp_collector._restore_liquidation_heartbeat`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
 - `opciones_oi` — la escribe `app.opciones_oi.foto`
 - `opciones_oi_foto` — la escribe `app.opciones_oi.foto`, `app.opciones_oi.poda`
@@ -531,7 +531,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.ingest.upsert_ohlc_metric`
 - `open_interest` — la escribe `app.ingest.upsert_ohlc_metric`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
@@ -692,7 +692,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
 - `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_shard`

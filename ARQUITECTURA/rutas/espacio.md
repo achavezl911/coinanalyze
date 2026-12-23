@@ -52,9 +52,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K123-banco.py:34`, `harness/checks/K123-banco.py:94`, `harness/checks/K123-control.bash:121`, `harness/checks/K123-control.bash:134` _(+5)_ | `harness/checks/K123-banco.py:2`, `harness/checks/K123-banco.py:7`, `harness/checks/K123-banco.py:8`, `harness/checks/K123-banco.py:14` _(+8)_ |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
-| **tests** | `tests/js/espacio.test.js:2`, `tests/js/l76a_rechazos.test.js:181`, `tests/js/l76a_rechazos.test.js:184`, `tests/js/l76a_rechazos.test.js:218` _(+13)_ | `tests/js/l76a_rechazos.test.js:3`, `tests/test_espacio_cabeceras.py:3`, `tests/test_rutas_operacion.py:5` |
+| **tests** | `tests/js/espacio.test.js:2`, `tests/js/l76a_rechazos.test.js:181`, `tests/js/l76a_rechazos.test.js:184`, `tests/js/l76a_rechazos.test.js:218` _(+14)_ | `tests/js/l76a_rechazos.test.js:3`, `tests/test_espacio_cabeceras.py:3`, `tests/test_rutas_operacion.py:5` |
 
-**No la llama el panel**, pero si 27 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 28 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

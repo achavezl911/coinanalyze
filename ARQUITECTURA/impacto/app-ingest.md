@@ -226,7 +226,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `liquidations` — la escribe `app.datos.liquidations.upsert`, `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.datos.long_short_ratio.upsert`, `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
-- `ohlcv` — la escribe `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.datos.oi_bybit.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest` — la escribe `app.datos.open_interest.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
@@ -383,7 +383,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `liquidations` — la escribe `app.datos.liquidations.upsert`, `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.datos.long_short_ratio.upsert`, `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
-- `ohlcv` — la escribe `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.datos.oi_bybit.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest` — la escribe `app.datos.open_interest.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
@@ -540,7 +540,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `liquidations` — la escribe `app.datos.liquidations.upsert`, `app.ingest.upsert_liquidations`
 - `long_short_ratio` — la escribe `app.datos.long_short_ratio.upsert`, `app.ingest.upsert_long_short`
 - `macro_event` — la escribe `app.external_macro.refresh_external_macro`
-- `ohlcv` — la escribe `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `oi_bybit` — la escribe `app.datos.oi_bybit.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest` — la escribe `app.datos.open_interest.upsert`, `app.ingest.upsert_ohlc_metric`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
@@ -1299,7 +1299,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
 - `data_gap` — la escribe `app.data_gaps.reconcile_cadence_coverage`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -1750,7 +1750,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -1939,7 +1939,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.datos.ohlcv.rollup_5m`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.datos.ohlcv.rollup_5m`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -2128,7 +2128,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.datos.ohlcv.upsert`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_component`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -2272,7 +2272,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
+- `ohlcv` — la escribe `app.daily_agg.asienta`, `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat`
 

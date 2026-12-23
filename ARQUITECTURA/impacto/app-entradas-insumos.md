@@ -8,19 +8,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_f`](#-f) | 106 | 0 | **0** | 2 ↑ | **0** |
-| [`barras`](#barras) | 148 | 0 | **0** | 2 ↑ | **0** |
-| [`cargar`](#cargar) | 219 | 0 | **0** | 2 ↑ | **0** |
-| [`flujos`](#flujos) | 183 | 0 | **0** | 2 ↑ | **0** |
-| [`libro`](#libro) | 199 | 0 | **0** | 2 ↑ | **0** |
-| [`listos`](#listos) | 299 | 0 | **0** | 2 ↑ | **0** |
-| [`vela_de_T_completa`](#vela-de-t-completa) | 292 | 0 | **0** | 2 ↑ | **0** |
-| [`velas_perfil`](#velas-perfil) | 122 | 0 | **0** | 2 ↑ | **0** |
-| [`ventana_velas`](#ventana-velas) | 113 | 0 | **0** | 2 ↑ | **0** |
+| [`_f`](#-f) | 99 | 0 | **0** | 2 ↑ | **0** |
+| [`barras`](#barras) | 141 | 0 | **0** | 2 ↑ | **0** |
+| [`cargar`](#cargar) | 222 | 0 | **0** | 2 ↑ | **0** |
+| [`flujos`](#flujos) | 186 | 0 | **0** | 2 ↑ | **0** |
+| [`libro`](#libro) | 202 | 0 | **0** | 2 ↑ | **0** |
+| [`listos`](#listos) | 302 | 0 | **0** | 2 ↑ | **0** |
+| [`vela_de_T_completa`](#vela-de-t-completa) | 295 | 0 | **0** | 2 ↑ | **0** |
+| [`velas_perfil`](#velas-perfil) | 115 | 0 | **0** | 2 ↑ | **0** |
+| [`ventana_velas`](#ventana-velas) | 106 | 0 | **0** | 2 ↑ | **0** |
 
 ## _f
 
-`app/entradas/insumos.py:106` · clave completa `app.entradas.insumos._f`
+`app/entradas/insumos.py:99` · clave completa `app.entradas.insumos._f`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -60,7 +60,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## barras
 
-`app/entradas/insumos.py:148` · clave completa `app.entradas.insumos.barras`
+`app/entradas/insumos.py:141` · clave completa `app.entradas.insumos.barras`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -100,7 +100,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cargar
 
-`app/entradas/insumos.py:219` · clave completa `app.entradas.insumos.cargar`
+`app/entradas/insumos.py:222` · clave completa `app.entradas.insumos.cargar`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -142,7 +142,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flujos
 
-`app/entradas/insumos.py:183` · clave completa `app.entradas.insumos.flujos`
+`app/entradas/insumos.py:186` · clave completa `app.entradas.insumos.flujos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -182,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## libro
 
-`app/entradas/insumos.py:199` · clave completa `app.entradas.insumos.libro`
+`app/entradas/insumos.py:202` · clave completa `app.entradas.insumos.libro`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -222,7 +222,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## listos
 
-`app/entradas/insumos.py:299` · clave completa `app.entradas.insumos.listos`
+`app/entradas/insumos.py:302` · clave completa `app.entradas.insumos.listos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -264,7 +264,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vela_de_T_completa
 
-`app/entradas/insumos.py:292` · clave completa `app.entradas.insumos.vela_de_T_completa`
+`app/entradas/insumos.py:295` · clave completa `app.entradas.insumos.vela_de_T_completa`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -304,7 +304,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## velas_perfil
 
-`app/entradas/insumos.py:122` · clave completa `app.entradas.insumos.velas_perfil`
+`app/entradas/insumos.py:115` · clave completa `app.entradas.insumos.velas_perfil`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -344,7 +344,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ventana_velas
 
-`app/entradas/insumos.py:113` · clave completa `app.entradas.insumos.ventana_velas`
+`app/entradas/insumos.py:106` · clave completa `app.entradas.insumos.ventana_velas`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
