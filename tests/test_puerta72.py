@@ -2018,10 +2018,32 @@ def test_lg2t_1_un_contrato_empieza_en_su_primera_fila_y_acaba_al_vencer(corre, 
     banco.vivo[nuevo] = [None, A + 90_000, B - 20]
     banco.vivo[vence] = [A - 9, A + 51, fin - 29]
     solo_falla(corre()[1], 0)
-    banco.vivo[vence] = [A - 9, A + 51, fin - 251]  # callo antes de vencer
+    banco.vivo[vence] = [A - 9, A + 51, fin - 600 - 251]  # callo antes de vencer (LG2-U 5: y antes de sus diez ultimos minutos)
     assert _uno(corre()[1]) == ("no", 240, "se dejó de leer y ningún hueco lo dice")
     banco.vivo[vence] = [A - 900, None, None]  # ni una fila en la ventana, y no vencia hasta el 27
-    assert _uno(corre()[1])[1:] == ((fin - A - 10) // 60 * 60, "se dejó de leer y ningún hueco lo dice")
+    assert _uno(corre()[1])[1:] == ((fin - 600 - A - 10) // 60 * 60, "se dejó de leer y ningún hueco lo dice")
+
+
+@pytest.mark.parametrize("calla,falta", [(251, 0), (599, 0), (600, 0), (849.9, 0), (850, 240), (1200, 540)])
+def test_lg2u_5_los_diez_ultimos_minutos_de_un_contrato_pueden_repetir_valores(corre, banco, calla, falta):
+    """Lo que calla antes de esos diez minutos se mide igual. Y en ellos solo se perdona repetir: lo declarado se juzga, y que
+    callen todos a la vez no es que uno repita."""
+    vence = ("bybit_linear", "SOLUSDT-27DEC26")
+    fin = ep("2026-12-27T08:00:00+00:00")
+    banco.vivo[vence] = [A - 9, A + 51, fin - calla]
+    _, d = corre()
+    solo_falla(d, 1 if falta else 0)
+    assert _uno(d)[1] == falta
+    banco.vivo[vence] = [A - 9, A + 51, fin - 400]
+    solo_falla(corre()[1], 0)
+    banco.sin_leer_derivados.append({"venue": vence[0], "symbol": vence[1], "desde": fin - 400, "hasta": fin, "prueba": "source_failure",
+                                     "n": 0, "motivos": [[400, "Rota: x"]], "motivo": "derivados: sin muestra nueva (Rota: x)"})
+    assert _uno(corre()[1]) == ("no", 360, "sin clasificar")
+    banco.sin_leer_derivados.clear()
+    banco.deriva(TRIM, fin - 400, fin + 5, None)
+    _, d = corre()
+    assert _uno(d)[2] == "nadie escribió y ningún hueco lo dice"
+    assert "bybit_linear SOLUSDT-27DEC26" in {s for h in d["huecos_nuestros"] for s in h["series"]}
 
 
 NUEVO = ("binance_usdm", "ETHUSDT_270625")

@@ -676,6 +676,7 @@ CALLA_S = 90  # el paso de los trimestrales es de 60 s y el de los perpetuos de 
 CADENCIA_TRIM_S, TARDE_TRIM_S = 60, 10  # app/derivados.py: SONDEO_TRIM_S y PLAZO_TRIM_S, lo mas que tarda una muestra en llegar
 RV = _modulo("respuestas_venue", "app")  # que respuesta es culpa de quien: la misma tabla que usa el colector
 NACE_S = DIA_S  # lo que se espera la primera fila de un contrato nuevo desde que el venue lo lista (operador, 2026-12-23)
+FINAL_S = 600  # al acabar un contrato su precio converge y puede repetirse: ahi no se juzgan valores repetidos (idem)
 MESES = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
 
 
@@ -836,10 +837,16 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
                 continue
             callan = all(calla(s, r) for s in clase if s != k)
             juntas = len(clase) if callan and len({v.split("_")[0] for v, _ in clase}) > 1 else 0
+            seguia = r.hasta < min(b, vence(k[1]))
+            if r.prueba is None and not callan:  # otras de su clase escribian: daba los mismos valores, o se dejo de leer
+                r = r._replace(hasta=min(r.hasta, vence(k[1]) - FINAL_S))
+                if falta_derivado(k[1], r.hasta - r.desde) <= TOPES["hueco"].valor:
+                    continue
+                partes = [r]
             de = defaultdict(list)
             for p in map(corta, partes):
                 if p.hasta > p.desde:
-                    dueno, por = derivado_de_quien(p, x, juntas, not callan, r.hasta < min(b, vence(k[1])))
+                    dueno, por = derivado_de_quien(p, x, juntas, not callan, seguia)
                     de[dueno].append((p.desde, p.hasta, por))
             for dueno, ps in de.items():
                 por = max(ps, key=lambda p: p[1] - p[0])[2]
