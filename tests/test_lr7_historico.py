@@ -122,3 +122,42 @@ async def test_el_hueco_que_se_cierra_o_se_repite() -> None:
         una = json.dumps(await historico(c))
         await l35.hueco(c, *l35.dentro(l35.ULTIMA), exchange="bybit", **SPOT)
         assert json.dumps(await historico(c)) == una != antes
+
+
+async def test_los_percentiles_de_la_resta_y_del_precio_tampoco_usan_lo_callado() -> None:
+    """Contra una cuenta aparte: la sesion callada ni sale ni ordena a las demas."""
+    async with l35.base() as c:
+        await l35.siembra(c)
+        antes = await historico(c)
+        crudas = {k: [f[k] for f in await c.fetch("SELECT * FROM daily_session_agg ORDER BY session_date")]
+                  for k in ("cvd_diff_usd", "price_chg_pct")}
+
+        def percentiles(clave: str, sin: int | None) -> list[float | None]:
+            quedan = [v for k, v in enumerate(crudas[clave]) if k != sin]
+            return [None if k == sin else float(round(sum(o < v for o in quedan) / (len(quedan) - 1) * 100 + 1e-9))
+                    for k, v in enumerate(crudas[clave])]
+
+        for clave, pct in (("cvd_diff_usd", "pct_diff"), ("price_chg_pct", "pct_ret")):
+            assert [s[pct] for s in antes["series"]] == percentiles(clave, None)
+            cual = max(range(5), key=lambda k, clave=clave: abs(crudas[clave][k]))
+            await c.execute("DELETE FROM data_gap")
+            await l35.hueco(c, *l35.dentro(l35.SESIONES[cual]))  # velas: callan el precio, los futuros y la resta
+            despues = [s[pct] for s in (await historico(c))["series"]]
+            assert despues == percentiles(clave, cual) != percentiles(clave, None)
+            assert [v for k, v in enumerate(despues) if k != cual] != [v for k, v in enumerate(percentiles(clave, None)) if k != cual]
+
+
+@pytest.mark.parametrize("cual,queda", [(0, False), (1, True), (4, True), (5, False)])
+async def test_el_cambio_de_precio_solo_necesita_sus_dos_cierres(cual, queda) -> None:
+    async with l35.base() as c:
+        await l35.siembra(c)
+        entero = (await historico(c))["totals"]["price_change_pct"]
+        assert entero is not None
+        await l35.hueco(c, *l35.dentro(l35.SESIONES[cual]))
+        r = await historico(c)
+        assert r["totals"]["price_change_pct"] == (entero if queda else None)
+        assert r["totals"]["cvd_fut_usd"] is None and "solo necesita el primer cierre y el ultimo" in r["field_notes"]["totals"]
+        await c.execute("DELETE FROM data_gap")
+        if queda:  # y sin la fila, tambien
+            await c.execute("DELETE FROM daily_session_agg WHERE session_date=$1", l35.SESIONES[cual])
+            assert (await historico(c))["totals"]["price_change_pct"] == entero

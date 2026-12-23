@@ -467,9 +467,7 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "cvd_diff_usd": total_or_none(diff),
             "price_change_pct": (
                 round((last_close / first_close - 1) * 100, 3)
-                if not any(value is None for value in closes + absent)
-                and first_close
-                and last_close
+                if first_close and last_close
                 else None
             ),
             "sessions_price_up": price_up,
@@ -502,7 +500,8 @@ async def daily_history(conn: asyncpg.Connection, symbol: str, sessions: int) ->
             "flow_direction": "solo clasifica ambos_compran/ambos_venden/opuestos cuando "
             "ambas patas fueron medidas; cero es neutral y sin una pata publica sin_dato",
             "totals": "los totales existentes representan toda la ventana y quedan null "
-            "si falta una sesion; sessions_*_measured/unmeasured exponen la cobertura",
+            "si falta una sesion, menos price_change_pct, que solo necesita el primer cierre y el ultimo; "
+            "sessions_*_measured/unmeasured exponen la cobertura",
         },
         "note": "sesiones NYSE (09:30 ET a 09:30 ET). Para leer acumulacion o distribucion "
         "usa cvd_spot_usd y su acumulado, no el diferencial." + notas["note"],
