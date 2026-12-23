@@ -235,7 +235,7 @@ La escriben:
 
 La escriben:
 
-- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:132`
+- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:143`
 
 **Si cambia el contenido o el esquema de `cambio`, estas 1 rutas lo notan:**
 
@@ -247,8 +247,8 @@ La escriben:
 
 La escriben:
 
-- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:140`
-- `app.cambios_pasada.Pasada.vuelta_segura` — **INSERT** en `app/cambios_pasada.py:145`
+- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:151`
+- `app.cambios_pasada.Pasada._apunta_fallo` — **INSERT** en `app/cambios_pasada.py:156`
 
 **Si cambia el contenido o el esquema de `cambio_estado`, estas 1 rutas lo notan:**
 

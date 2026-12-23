@@ -551,25 +551,25 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.breakout.find_attempts`](impacto/app-breakout.md) | `app/breakout.py:99` | 1 | **0** | 0 | **1** |
 | [`app.breakout.wilson_ci`](impacto/app-breakout.md) | `app/breakout.py:49` | 1 | **0** | 0 | **1** |
 | [`app.cambios.bolsas`](impacto/app-cambios.md) | `app/cambios.py:985` | 1 | **0** | 0 | **1** |
-| [`app.cambios.contradicciones`](impacto/app-cambios.md) | `app/cambios.py:1112` | 1 | **0** | 0 | **1** |
+| [`app.cambios.contradicciones`](impacto/app-cambios.md) | `app/cambios.py:1118` | 1 | **0** | 0 | **1** |
 | [`app.cambios.cuanto`](impacto/app-cambios.md) | `app/cambios.py:970` | 1 | **0** | 0 | **1** |
 | [`app.cambios.el_dia`](impacto/app-cambios.md) | `app/cambios.py:977` | 1 | **0** | 0 | **1** |
-| [`app.cambios.en_contra`](impacto/app-cambios.md) | `app/cambios.py:1099` | 1 | **0** | 0 | **1** |
+| [`app.cambios.en_contra`](impacto/app-cambios.md) | `app/cambios.py:1105` | 1 | **0** | 0 | **1** |
 | [`app.cambios.epoch`](impacto/app-cambios.md) | `app/cambios.py:288` | 1 | **0** | 0 | **1** |
 | [`app.cambios.hhmm`](impacto/app-cambios.md) | `app/cambios.py:957` | 1 | **0** | 0 | **1** |
 | [`app.cambios.horas`](impacto/app-cambios.md) | `app/cambios.py:1061` | 1 | **0** | 0 | **1** |
 | [`app.cambios.iso`](impacto/app-cambios.md) | `app/cambios.py:284` | 1 | **0** | 1 ↑ | **1** |
-| [`app.cambios.junta_silencios`](impacto/app-cambios.md) | `app/cambios.py:1140` | 1 | **0** | 1 ↑ | **1** |
+| [`app.cambios.junta_silencios`](impacto/app-cambios.md) | `app/cambios.py:1146` | 1 | **0** | 1 ↑ | **1** |
 | [`app.cambios.lista`](impacto/app-cambios.md) | `app/cambios.py:981` | 1 | **0** | 0 | **1** |
-| [`app.cambios.medido`](impacto/app-cambios.md) | `app/cambios.py:1091` | 1 | **0** | 0 | **1** |
+| [`app.cambios.medido`](impacto/app-cambios.md) | `app/cambios.py:1097` | 1 | **0** | 0 | **1** |
 | [`app.cambios.numero`](impacto/app-cambios.md) | `app/cambios.py:961` | 1 | **0** | 0 | **1** |
 | [`app.cambios.periodo`](impacto/app-cambios.md) | `app/cambios.py:992` | 1 | **0** | 0 | **1** |
 | [`app.cambios.precio`](impacto/app-cambios.md) | `app/cambios.py:966` | 1 | **0** | 0 | **1** |
 | [`app.cambios.que_paso_despues`](impacto/app-cambios.md) | `app/cambios.py:1065` | 1 | **0** | 0 | **1** |
-| [`app.cambios.reparte`](impacto/app-cambios.md) | `app/cambios.py:1123` | 1 | **0** | 0 | **1** |
+| [`app.cambios.reparte`](impacto/app-cambios.md) | `app/cambios.py:1129` | 1 | **0** | 0 | **1** |
 | [`app.cambios.texto`](impacto/app-cambios.md) | `app/cambios.py:997` | 1 | **0** | 0 | **1** |
-| [`app.cambios_pasada.Pasada._moneda`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:362` | 0 | **1** | 1 | **1** |
-| [`app.cambios_pasada.Pasada.vuelta_segura`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:499` | 0 | **1** | 1 | **1** |
+| [`app.cambios_pasada.Pasada._apunta_fallo`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:535` | 0 | **1** | 1 | **1** |
+| [`app.cambios_pasada.Pasada._moneda`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:374` | 0 | **1** | 1 | **1** |
 | [`app.carry._iso`](impacto/app-carry.md) | `app/carry.py:68` | 1 | **0** | 0 | **1** |
 | [`app.carry._pct`](impacto/app-carry.md) | `app/carry.py:64` | 1 | **0** | 0 | **1** |
 | [`app.carry.coste_de_carry`](impacto/app-carry.md) | `app/carry.py:72` | 1 | **0** | 0 | **1** |
@@ -1076,10 +1076,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.cambios.Estado.rehaz`](impacto/app-cambios.md) | `app/cambios.py:190` | 0 | **0** | 1 ↑ | **0** |
 | [`app.cambios.avanza`](impacto/app-cambios.md) | `app/cambios.py:233` | 0 | **0** | 1 ↑ | **0** |
 | [`app.cambios.marcas`](impacto/app-cambios.md) | `app/cambios.py:891` | 0 | **0** | 1 ↑ | **0** |
-| [`app.cambios_pasada._hasta`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:526` | 0 | **0** | 1 ↑ | **0** |
-| [`app.cambios_pasada.abre_guardado`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:176` | 0 | **0** | 1 ↑ | **0** |
-| [`app.cambios_pasada.motivo`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:252` | 0 | **0** | 1 ↑ | **0** |
-| [`app.cambios_pasada.silencios`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:258` | 0 | **0** | 1 ↑ | **0** |
+| [`app.cambios_pasada._hasta`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:569` | 0 | **0** | 1 ↑ | **0** |
+| [`app.cambios_pasada.abre_guardado`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:187` | 0 | **0** | 1 ↑ | **0** |
+| [`app.cambios_pasada.motivo`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:263` | 0 | **0** | 1 ↑ | **0** |
+| [`app.cambios_pasada.silencios`](impacto/app-cambios_pasada.md) | `app/cambios_pasada.py:269` | 0 | **0** | 1 ↑ | **0** |
 | [`app.orderflow._acota`](impacto/app-orderflow.md) | `app/orderflow.py:1953` | 0 | **0** | 1 ↑ | **0** |
 | [`app.orderflow._ahora`](impacto/app-orderflow.md) | `app/orderflow.py:1431` | 0 | **0** | 1 ↑ | **0** |
 | [`app.orderflow._cierra`](impacto/app-orderflow.md) | `app/orderflow.py:1964` | 0 | **0** | 1 ↑ | **0** |

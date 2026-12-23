@@ -61,7 +61,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `cambio_estado` — la escribe `app.cambios_pasada.Pasada.vuelta_segura`
+- `cambio_estado` — la escribe `app.cambios_pasada.Pasada._apunta_fallo`
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
@@ -284,7 +284,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `cambio_estado` — la escribe `app.cambios_pasada.Pasada.vuelta_segura`
+- `cambio_estado` — la escribe `app.cambios_pasada.Pasada._apunta_fallo`
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`

@@ -11,23 +11,23 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`rehaz`](#rehaz) | 190 | 0 | **0** | 1 ↑ | **0** |
 | [`avanza`](#avanza) | 233 | 0 | **0** | 1 ↑ | **0** |
 | [`bolsas`](#bolsas) | 985 | 1 | **0** | 0 | **1** |
-| [`contradicciones`](#contradicciones) | 1112 | 1 | **0** | 0 | **1** |
+| [`contradicciones`](#contradicciones) | 1118 | 1 | **0** | 0 | **1** |
 | [`cuanto`](#cuanto) | 970 | 1 | **0** | 0 | **1** |
 | [`el_dia`](#el-dia) | 977 | 1 | **0** | 0 | **1** |
-| [`en_contra`](#en-contra) | 1099 | 1 | **0** | 0 | **1** |
+| [`en_contra`](#en-contra) | 1105 | 1 | **0** | 0 | **1** |
 | [`epoch`](#epoch) | 288 | 1 | **0** | 0 | **1** |
 | [`hhmm`](#hhmm) | 957 | 1 | **0** | 0 | **1** |
 | [`horas`](#horas) | 1061 | 1 | **0** | 0 | **1** |
 | [`iso`](#iso) | 284 | 1 | **0** | 1 ↑ | **1** |
-| [`junta_silencios`](#junta-silencios) | 1140 | 1 | **0** | 1 ↑ | **1** |
+| [`junta_silencios`](#junta-silencios) | 1146 | 1 | **0** | 1 ↑ | **1** |
 | [`lista`](#lista) | 981 | 1 | **0** | 0 | **1** |
 | [`marcas`](#marcas) | 891 | 0 | **0** | 1 ↑ | **0** |
-| [`medido`](#medido) | 1091 | 1 | **0** | 0 | **1** |
+| [`medido`](#medido) | 1097 | 1 | **0** | 0 | **1** |
 | [`numero`](#numero) | 961 | 1 | **0** | 0 | **1** |
 | [`periodo`](#periodo) | 992 | 1 | **0** | 0 | **1** |
 | [`precio`](#precio) | 966 | 1 | **0** | 0 | **1** |
 | [`que_paso_despues`](#que-paso-despues) | 1065 | 1 | **0** | 0 | **1** |
-| [`reparte`](#reparte) | 1123 | 1 | **0** | 0 | **1** |
+| [`reparte`](#reparte) | 1129 | 1 | **0** | 0 | **1** |
 | [`texto`](#texto) | 997 | 1 | **0** | 0 | **1** |
 
 ## rehaz
@@ -133,7 +133,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## contradicciones
 
-`app/cambios.py:1112` · clave completa `app.cambios.contradicciones`
+`app/cambios.py:1118` · clave completa `app.cambios.contradicciones`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -202,7 +202,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## en_contra
 
-`app/cambios.py:1099` · clave completa `app.cambios.en_contra`
+`app/cambios.py:1105` · clave completa `app.cambios.en_contra`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -328,7 +328,7 @@ Y esas tablas las leen:
 
 ## junta_silencios
 
-`app/cambios.py:1140` · clave completa `app.cambios.junta_silencios`
+`app/cambios.py:1146` · clave completa `app.cambios.junta_silencios`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (mas ancha)
 
@@ -424,7 +424,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## medido
 
-`app/cambios.py:1091` · clave completa `app.cambios.medido`
+`app/cambios.py:1097` · clave completa `app.cambios.medido`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -539,7 +539,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## reparte
 
-`app/cambios.py:1123` · clave completa `app.cambios.reparte`
+`app/cambios.py:1129` · clave completa `app.cambios.reparte`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 

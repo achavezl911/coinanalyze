@@ -1073,8 +1073,8 @@
     },
     "app.cambios.contradicciones": {
       "fichero": "app/cambios.py",
-      "linea": 1112,
-      "sitio": "`app/cambios.py:1112`"
+      "linea": 1118,
+      "sitio": "`app/cambios.py:1118`"
     },
     "app.cambios.cuanto": {
       "fichero": "app/cambios.py",
@@ -1088,8 +1088,8 @@
     },
     "app.cambios.en_contra": {
       "fichero": "app/cambios.py",
-      "linea": 1099,
-      "sitio": "`app/cambios.py:1099`"
+      "linea": 1105,
+      "sitio": "`app/cambios.py:1105`"
     },
     "app.cambios.epoch": {
       "fichero": "app/cambios.py",
@@ -1113,8 +1113,8 @@
     },
     "app.cambios.junta_silencios": {
       "fichero": "app/cambios.py",
-      "linea": 1140,
-      "sitio": "`app/cambios.py:1140`"
+      "linea": 1146,
+      "sitio": "`app/cambios.py:1146`"
     },
     "app.cambios.lista": {
       "fichero": "app/cambios.py",
@@ -1123,8 +1123,8 @@
     },
     "app.cambios.medido": {
       "fichero": "app/cambios.py",
-      "linea": 1091,
-      "sitio": "`app/cambios.py:1091`"
+      "linea": 1097,
+      "sitio": "`app/cambios.py:1097`"
     },
     "app.cambios.numero": {
       "fichero": "app/cambios.py",
@@ -1148,8 +1148,8 @@
     },
     "app.cambios.reparte": {
       "fichero": "app/cambios.py",
-      "linea": 1123,
-      "sitio": "`app/cambios.py:1123`"
+      "linea": 1129,
+      "sitio": "`app/cambios.py:1129`"
     },
     "app.cambios.texto": {
       "fichero": "app/cambios.py",
@@ -6450,7 +6450,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:1112",
+        "sitio": "app/cambios.py:1118",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6506,7 +6506,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:1099",
+        "sitio": "app/cambios.py:1105",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6626,7 +6626,7 @@
           "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:1140",
+        "sitio": "app/cambios.py:1146",
         "solo_por_tabla": [],
         "tablas_escritas": {
           "cambio": [
@@ -6698,7 +6698,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:1091",
+        "sitio": "app/cambios.py:1097",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6789,7 +6789,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:1123",
+        "sitio": "app/cambios.py:1129",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6814,6 +6814,31 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.cambios_pasada.Pasada._apunta_fallo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/cambios_pasada.py:535",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._apunta_fallo"
+          ]
+        },
+        "tablas_k0": [
+          "cambio_estado"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.cambios_pasada.Pasada._moneda": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -6824,7 +6849,7 @@
         "por_tabla_k0": [
           "/api/cambios"
         ],
-        "sitio": "app/cambios_pasada.py:362",
+        "sitio": "app/cambios_pasada.py:374",
         "solo_por_tabla": [
           "/api/cambios"
         ],
@@ -6843,31 +6868,6 @@
         "total": 1,
         "total_exacto": 1
       },
-      "app.cambios_pasada.Pasada.vuelta_segura": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/cambios"
-        ],
-        "por_tabla_k0": [
-          "/api/cambios"
-        ],
-        "sitio": "app/cambios_pasada.py:499",
-        "solo_por_tabla": [
-          "/api/cambios"
-        ],
-        "tablas_escritas": {
-          "cambio_estado": [
-            "app.cambios_pasada.Pasada.vuelta_segura"
-          ]
-        },
-        "tablas_k0": [
-          "cambio_estado"
-        ],
-        "total": 1,
-        "total_exacto": 1
-      },
       "app.cambios_pasada._hasta": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -6879,7 +6879,7 @@
           "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:526",
+        "sitio": "app/cambios_pasada.py:569",
         "solo_por_tabla": [
           "/api/cambios"
         ],
@@ -6905,7 +6905,7 @@
           "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:176",
+        "sitio": "app/cambios_pasada.py:187",
         "solo_por_tabla": [
           "/api/cambios"
         ],
@@ -6932,7 +6932,7 @@
           "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:252",
+        "sitio": "app/cambios_pasada.py:263",
         "solo_por_tabla": [
           "/api/cambios"
         ],
@@ -6958,7 +6958,7 @@
           "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:258",
+        "sitio": "app/cambios_pasada.py:269",
         "solo_por_tabla": [
           "/api/cambios"
         ],
@@ -19299,8 +19299,8 @@
       "app.db.assert_service_ownership": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.cambios_pasada.Pasada._apunta_fallo",
           "app.cambios_pasada.Pasada.una",
-          "app.cambios_pasada.Pasada.vuelta_segura",
           "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "app.daily_agg.cycle",
           "app.daily_agg.retencion_senales",
@@ -19499,7 +19499,7 @@
         ],
         "tablas_escritas": {
           "cambio_estado": [
-            "app.cambios_pasada.Pasada.vuelta_segura"
+            "app.cambios_pasada.Pasada._apunta_fallo"
           ],
           "daily_verdict": [
             "app.daily_agg.persist_verdicts"
@@ -19889,8 +19889,8 @@
       "app.db.fenced_transaction": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.cambios_pasada.Pasada._apunta_fallo",
           "app.cambios_pasada.Pasada.una",
-          "app.cambios_pasada.Pasada.vuelta_segura",
           "app.daily_agg._corre",
           "app.daily_agg.cycle",
           "app.daily_agg.retencion_senales",
@@ -20118,7 +20118,7 @@
         ],
         "tablas_escritas": {
           "cambio_estado": [
-            "app.cambios_pasada.Pasada.vuelta_segura"
+            "app.cambios_pasada.Pasada._apunta_fallo"
           ],
           "daily_verdict": [
             "app.daily_agg.persist_verdicts"
@@ -72747,7 +72747,7 @@
         {
           "funcion": "app.cambios_pasada.Pasada._moneda",
           "origen": "constante INSERTA_SQL",
-          "sitio": "app/cambios_pasada.py:132",
+          "sitio": "app/cambios_pasada.py:143",
           "verbo": "INSERT"
         }
       ],
@@ -72768,13 +72768,13 @@
         {
           "funcion": "app.cambios_pasada.Pasada._moneda",
           "origen": "constante GUARDA_SQL",
-          "sitio": "app/cambios_pasada.py:140",
+          "sitio": "app/cambios_pasada.py:151",
           "verbo": "INSERT"
         },
         {
-          "funcion": "app.cambios_pasada.Pasada.vuelta_segura",
+          "funcion": "app.cambios_pasada.Pasada._apunta_fallo",
           "origen": "constante FALLA_SQL",
-          "sitio": "app/cambios_pasada.py:145",
+          "sitio": "app/cambios_pasada.py:156",
           "verbo": "INSERT"
         }
       ],
@@ -72782,7 +72782,7 @@
         {
           "funcion": "app.cambios_pasada.Pasada._moneda",
           "origen": "constante ESTADO_SQL",
-          "sitio": "app/cambios_pasada.py:138"
+          "sitio": "app/cambios_pasada.py:149"
         },
         {
           "funcion": "app.rutas.cambios.leer",

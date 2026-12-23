@@ -49,10 +49,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `cambio` — `sql/schema.sql:4262`, 12 columnas
-  - la llena `app.cambios_pasada.Pasada._moneda` (INSERT) — `app/cambios_pasada.py:132`
+  - la llena `app.cambios_pasada.Pasada._moneda` (INSERT) — `app/cambios_pasada.py:143`
 - `cambio_estado` — `sql/schema.sql:4290`, 6 columnas
-  - la llena `app.cambios_pasada.Pasada._moneda` (INSERT) — `app/cambios_pasada.py:140`
-  - la llena `app.cambios_pasada.Pasada.vuelta_segura` (INSERT) — `app/cambios_pasada.py:145`
+  - la llena `app.cambios_pasada.Pasada._moneda` (INSERT) — `app/cambios_pasada.py:151`
+  - la llena `app.cambios_pasada.Pasada._apunta_fallo` (INSERT) — `app/cambios_pasada.py:156`
 - `orderflow_cobertura` — `sql/schema.sql:3341`, 10 columnas
   - la llena `app.orderflow.repone_minuto` (INSERT) — `app/orderflow.py:1003`
   - la llena `app.orderflow.deshace_minutos` (UPDATE) — `app/orderflow.py:1040`
@@ -84,22 +84,22 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (22)</summary>
 
 - `app.cambios.bolsas` — `app/cambios.py:985`
-- `app.cambios.contradicciones` — `app/cambios.py:1112`
+- `app.cambios.contradicciones` — `app/cambios.py:1118`
 - `app.cambios.cuanto` — `app/cambios.py:970`
 - `app.cambios.el_dia` — `app/cambios.py:977`
-- `app.cambios.en_contra` — `app/cambios.py:1099`
+- `app.cambios.en_contra` — `app/cambios.py:1105`
 - `app.cambios.epoch` — `app/cambios.py:288`
 - `app.cambios.hhmm` — `app/cambios.py:957`
 - `app.cambios.horas` — `app/cambios.py:1061`
 - `app.cambios.iso` — `app/cambios.py:284`
-- `app.cambios.junta_silencios` — `app/cambios.py:1140`
+- `app.cambios.junta_silencios` — `app/cambios.py:1146`
 - `app.cambios.lista` — `app/cambios.py:981`
-- `app.cambios.medido` — `app/cambios.py:1091`
+- `app.cambios.medido` — `app/cambios.py:1097`
 - `app.cambios.numero` — `app/cambios.py:961`
 - `app.cambios.periodo` — `app/cambios.py:992`
 - `app.cambios.precio` — `app/cambios.py:966`
 - `app.cambios.que_paso_despues` — `app/cambios.py:1065`
-- `app.cambios.reparte` — `app/cambios.py:1123`
+- `app.cambios.reparte` — `app/cambios.py:1129`
 - `app.cambios.texto` — `app/cambios.py:997`
 - `app.rutas.cambios._hora` — `app/rutas/cambios.py:48`
 - `app.rutas.cambios.despues` — `app/rutas/cambios.py:81`
