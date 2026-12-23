@@ -165,7 +165,15 @@ function renderWyckoff(result) {
   const phaseText = document.createElement('div');
   phaseText.className = 'wyckoff-phase';
   phaseText.textContent = `Fase ${phase.code || '—'} · ${(phase.state || 'sin fase').replaceAll('_', ' ')}. ${phase.explanation || ''}`;
-  verdict.append(title, phaseText);
+  verdict.append(title);
+  // WYC-1 · lo que vale la lectura, justo debajo de ella; el texto lo sirve el backend.
+  if (bias.aviso) {
+    const aviso = document.createElement('div');
+    aviso.className = 'reading-warning';
+    aviso.textContent = bias.aviso;
+    verdict.append(aviso);
+  }
+  verdict.append(phaseText);
 
   const rangeGrid = document.createElement('div');
   rangeGrid.className = 'wyckoff-range';
