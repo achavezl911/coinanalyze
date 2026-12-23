@@ -125,6 +125,20 @@ def test_por_el_latido():
             assert _cae(_m({s: A}, t), t, {s: (False, t)}, sin) == sale
 
 
+def test_un_hueco_del_latido_ya_cerrado_no_se_cuenta_como_caida():
+    """Sin permiso para las filas, 45 min «degraded» y vuelta: pudo ser una bolsa (180), asi que no hay aviso, ni al volver."""
+    m, avisos = vigia._memoria({}), []
+    for k in range(-6, 30):
+        t = A + 5 * k * MIN
+        lectura = {"series": {}, "latidos": {"libro": (not 0 <= k < 8, t)}, "filas": [],
+                   "sin_leer": dict.fromkeys(inf.FUENTES_SQL, inf.SIN_PERMISO)}
+        m = vigia.sigue_fuentes(t, m, lectura, set())
+        for aviso, dado in vigia.avisos_fuentes(t, m):
+            avisos.append(aviso)
+            m = dado
+    assert avisos == []
+
+
 def test_sin_los_latidos_no_se_inventa_nada_de_ellos():
     """pipeline_heartbeat ilegible: lo que se juzgaba por latido no se juzga, ni al volver se le inventa una caida."""
     m, t = _m({FUNDING: A}, A), A + timedelta(hours=9)
