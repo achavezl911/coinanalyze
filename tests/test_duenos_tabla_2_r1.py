@@ -158,7 +158,9 @@ def test_a_cota_igual_que_en_main(rama):
     # L67: el colector del libro guarda tambien libro_reposicion; a dos saltos de esa escritura quedan estas, y solo ganan esa tabla
     for clave in L67:
         k0, cota, *_ = distintas.pop(clave)
-        assert (k0, sorted(set(cota) ^ set(MAIN["funciones"][clave][1]))) == (MAIN["funciones"][clave][0], ["libro_reposicion"]), clave
+        # L73: orderflow.py pregunta con base_contesta si la base contesta; a dos saltos se escribe su cobertura
+        nuevas = ["libro_reposicion"] + (["orderflow_cobertura"] if clave == "app.guardian.base_contesta" else [])
+        assert (k0, sorted(set(cota) ^ set(MAIN["funciones"][clave][1]))) == (MAIN["funciones"][clave][0], nuevas), clave
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]

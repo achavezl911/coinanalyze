@@ -49,7 +49,8 @@ def perdidas(w: Mundo) -> dict[tuple[str, int], int]:
     """El programa sencillo: por activo y minuto, cuantas de las operaciones de la bolsa no estan en la cinta que se guardo."""
     tiene, hubo = {}, {}
     for f in w.base.cinta:
-        k = f[2], int(f[0].timestamp()) // 60 * 60
+        ts_ms, _venue, activo, _resto = f[0].split("\x1f", 3)  # L73: cada fila de cinta viaja en un texto
+        k = activo, int(ts_ms) // 60_000 * 60
         tiene[k] = tiene.get(k, 0) + 1
     for t, que, a, _n in w.bolsa.eventos:
         if que == "op":
