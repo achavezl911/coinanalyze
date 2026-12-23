@@ -127,7 +127,19 @@ def api(tmp_path):
     if p.poll() is None:
         p.kill()
         p.wait()
+    medio.modo = "normal"  # mudo, sus hilos guardaban abiertas las sesiones de Postgres hasta el final del proceso
     medio.oye.close()
+    asyncio.run(_sin_latido_de_la_api(dsn))
+
+
+async def _sin_latido_de_la_api(dsn: str) -> None:
+    """La API de verdad late en la base de las pruebas: su fila no se queda para la que venga despues en este proceso
+    (tests/test_l5b_latido_parcial.py cuenta las filas de pipeline_heartbeat)."""
+    c = await asyncpg.connect(dsn)
+    try:
+        await c.execute("DELETE FROM pipeline_heartbeat WHERE service = 'api'")
+    finally:
+        await c.close()
 
 
 def _usuario(dsn: str) -> str:
