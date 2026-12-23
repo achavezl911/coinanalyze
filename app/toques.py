@@ -2,8 +2,8 @@
 
 De las ventanas pasadas de una moneda, un lado y un plazo, con el objetivo y el stop a la misma distancia medida en
 movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en cuantas el stop y en cuantas ninguno. Es
-una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR, plazo a plazo, hasta que la nota preregistrada
-(scripts/toques_nota.py) la compruebe con datos nuevos.
+una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que la nota preregistrada (scripts/toques_nota.py) la
+compruebe con datos nuevos: por plazo y solo para los stops que mira (BANDAS).
 
   carga     la tabla congelada config/volatilidad/toques-2.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
             la que tiene la huella SHA256 de aqui, que es con la que se probo este codigo
@@ -45,8 +45,11 @@ RUTA = Path(__file__).resolve().parents[1] / "config" / "volatilidad" / f"{VERSI
 SHA256 = "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
 REINTENTO_S = 60                       # una lectura fallida se repite, como mucho, una vez por minuto
 ESTADO = "SIN CALIBRAR"
-# La etiqueta de cada plazo es suya: que uno pase la nota no levanta la de los demas. Cambiar una es otra PR, con su lectura.
-ESTADOS = {4: ESTADO, 8: ESTADO, 24: ESTADO, 72: ESTADO, 216: ESTADO}
+PASADA = "PASÓ LA NOTA"
+# La etiqueta es de un plazo Y una banda de stops: del menor al mayor de los que puntuo la nota a ese plazo y pasaron, en
+# logaritmo del precio (scripts/toques_nota.py los dice al leer). Que un plazo pase no levanta la de otro, y fuera de la banda
+# sigue SIN CALIBRAR. Cambiar una es otra PR, con su lectura.
+BANDAS: dict[int, tuple[float, float] | None] = {4: None, 8: None, 24: None, 72: None, 216: None}
 LADOS = {"largo": 1, "corto": -1}
 SALIDAS = ("objetivo", "stop", "ninguno")
 # Las columnas de una celda: cuentas y, en diezmilesimas, los intervalos y el saldo: la media del resultado de todas sus
@@ -227,7 +230,21 @@ def _pct(x: float) -> str:
 
 
 def _sigmas(x: float) -> str:
-    return f"{x:.2f}".replace(".", ",")
+    return _coma(x, 2)
+
+
+# ---------------------------------------------------------------- la etiqueta
+def etiqueta(horizonte_h: int, stop_log: float) -> tuple[str, dict]:
+    """(estado, por que) de una distancia de stop, |ln(stop / entrada)|, a ese plazo. Los dos extremos de la banda entran."""
+    banda = BANDAS.get(horizonte_h)
+    if banda is None:
+        return ESTADO, {"stops_comprobados_pct": None, "motivo": f"ningún stop a {horizonte_h} horas ha pasado la nota preregistrada"}
+    menor, mayor = banda
+    pct = [round(100 * x, 2) for x in banda]
+    if menor * (1 - MISMO_PASO) <= stop_log <= mayor * (1 + MISMO_PASO):
+        return PASADA, {"stops_comprobados_pct": pct, "motivo": None}
+    return ESTADO, {"stops_comprobados_pct": pct, "motivo": f"la nota a {horizonte_h} horas se comprobó con stops del {_coma(pct[0], 2)} al "
+                                                            f"{_coma(pct[1], 2)} % del precio, y este está al {_coma(100 * stop_log, 2)} %"}
 
 
 # ---------------------------------------------------------------- la respuesta
@@ -294,6 +311,8 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
         if not eje:
             return nada(f"{nombre} está a {_sigmas(d)} σ y la tabla va de {_sigmas(pasos[0])} a {_sigmas(pasos[-1])}")
         ejes.append(eje)
+    estado, calibracion = etiqueta(horizonte_h, abs(math.log(s / e)))
+    anual = un_ano(tabla, horizonte_h)
     # los dos periodos, siempre los dos
     periodos, frases = [], []
     for p, b in zip(tabla["periodos"], bloques, strict=True):
@@ -316,7 +335,7 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
             f"{_pct(frec['objetivo']['valor'])} %, el stop en el {_pct(frec['stop']['valor'])} % y ninguno en el "
             f"{_pct(frec['ninguno']['valor'])} %.")
     return base | {
-        "disponible": True,
+        "disponible": True, "estado": estado, "calibracion": calibracion,
         "sigma": sigma | {"usada": sg, "llevada": llevada, "de_la_tabla": tabla["sigma"]["version"]},
         "distancias": {"objetivo_sigma": round(d_obj, 4), "stop_sigma": round(d_stop, 4)},
         "periodos": periodos,

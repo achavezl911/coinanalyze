@@ -33,7 +33,7 @@ def _casos(tabla=BUENA, dias=365, h=24, por_moneda=None):
             for (lado, ratio), (a, b, _) in BUENA.items():
                 r = ((k * 7 + q) % 10 + .5) / 10
                 p = (por_moneda or {}).get(m, tabla)[lado, ratio]
-                sale.append({"moneda": m, "lado": lado, "ratio": ratio, "horizonte_h": h, "entrada_ts": t, "conocido_ts": t + timedelta(hours=h),
+                sale.append({"moneda": m, "lado": lado, "cual": "escalado", "ratio": ratio, "horizonte_h": h, "entrada_ts": t, "conocido_ts": t + timedelta(hours=h),
                              "tabla": p, "referencia": REF[lado, ratio], "salio": 0 if r < a else 1 if r < a + b else 2})
     return sale
 
@@ -139,7 +139,7 @@ def test_los_casos_malos_se_cuentan_aparte_y_no_mueven_la_nota():
     uno = casos[0]
     otra = {"entrada_ts": uno["entrada_ts"] + timedelta(hours=1), "conocido_ts": uno["conocido_ts"] + timedelta(hours=1)}
     malos = [uno, uno | {"entrada_ts": N.DESDE - UN}, uno | otra | {"conocido_ts": N.PRIMERA + UN}, uno | otra | {"tabla": None},
-             uno | otra | {"conocido_ts": uno["conocido_ts"]}, uno | otra | {"tabla": (.9, .3, .1)}, uno | otra | {"ratio": 3}]
+             uno | otra | {"conocido_ts": uno["conocido_ts"]}, uno | otra | {"tabla": (.9, .3, .1)}, uno | otra | {"ratio": 3}, uno | otra | {"cual": "otro"}]
     valen, fuera = N.filtra(casos + malos, N.PRIMERA)
     assert fuera == {"anterior_al_preregistro": 1, "posterior_a_la_lectura": 1, "repetido": 1, "sin_dato": 1, "imposible": 3}
     assert N.puntua(valen, 24, N.PRIMERA) == limpio and len(valen) == len(casos)
@@ -163,6 +163,22 @@ def test_se_prorroga_mes_a_mes_hasta_el_minimo_contando_sin_mirar_que_salio():
     assert N.fines_de_mes()[-1] == N.LIMITE and len(N.fines_de_mes()) == 25
 
 
+def _dos(casos):
+    """Los mismos casos en los dos stops."""
+    return [c | {"cual": cual} for c in casos for cual in N.CUALES]
+
+
+def _lectura(carpeta, cual="escalado", h=24):
+    return json.loads(N.ruta_lectura(carpeta, h, cual).read_text(encoding="utf-8"))
+
+
+SIN_MOMENTO = ("momento", "fuera", "empezada_antes")
+
+
+def _sin(x):
+    return {k: v for k, v in x.items() if k not in SIN_MOMENTO}
+
+
 def test_leer_tarde_da_lo_mismo_que_leer_a_tiempo_y_no_hay_segunda_lectura(tmp_path):
     por_sigma = {N.SIGMA_SERVIDA: _casos(dias=365 + 70), "estudio": _casos(_mueve(8, corto=1), dias=365 + 70)}
     dos = []
@@ -176,33 +192,108 @@ def test_leer_tarde_da_lo_mismo_que_leer_a_tiempo_y_no_hay_segunda_lectura(tmp_p
     a = dos[0]
     assert a["cumple"] is True and a["hasta"] == N.PRIMERA.isoformat() and a["n_por_moneda"] == {"BTC": 365, "ETH": 365, "SOL": 365}
     assert a["con_la_sigma_del_estudio"]["cumple"] is False and a["con_la_sigma_del_estudio"]["decide"] is False       # informa y no decide
-    antes = (carpeta / "lectura-24h.json").read_bytes()
-    assert "24 h: ya leída; no hay segunda lectura (lectura-24h.json)" in N.lee({k: [] for k in por_sigma}, carpeta, ahora, {})
-    assert (carpeta / "lectura-24h.json").read_bytes() == antes
+    antes = [f.read_bytes() for f in sorted(carpeta.iterdir())]
+    dice, a_medias = N.lee({k: [] for k in por_sigma}, carpeta, ahora, {})
+    assert a_medias == 0 and "24 h, stop escalado (2,00 %): ya leída; no hay segunda lectura (lectura-24h-escalado.json)" in dice
+    assert [f.read_bytes() for f in sorted(carpeta.iterdir())] == antes
 
 
-def test_una_lectura_empezada_y_sin_acabar_tambien_impide_la_segunda(tmp_path, monkeypatch):
-    def rompe(*_):
-        raise RuntimeError("a medias")
-    monkeypatch.setattr(N, "puntua", rompe)
-    por_sigma = {N.SIGMA_SERVIDA: _casos(), "estudio": []}
-    with pytest.raises(RuntimeError):
-        N.lee(por_sigma, tmp_path, N.PRIMERA, {})
-    assert "empezada y sin acabar" in (tmp_path / "lectura-24h.json").read_text(encoding="utf-8")
-    monkeypatch.undo()
-    assert "24 h: ya leída" in " ".join(N.lee(por_sigma, tmp_path, N.PRIMERA, {}))
+def test_cada_stop_se_lee_por_su_cuenta_y_la_banda_va_del_menor_al_mayor_que_pasa(tmp_path):
+    bien, mal = _casos(), _casos(_mueve(8, largo=1, corto=-1))
+    for k, (escalado, fijo, banda) in enumerate(((bien, bien, (.02, .025)), (bien, mal, (.02, .02)), (mal, bien, (.025, .025)), (mal, mal, None))):
+        carpeta = tmp_path / str(k)
+        carpeta.mkdir()
+        casos = [c | {"cual": "escalado"} for c in escalado] + [c | {"cual": "fijo"} for c in fijo]
+        N.lee({N.SIGMA_SERVIDA: casos, "estudio": []}, carpeta, N.PRIMERA, {})
+        assert N.bandas(carpeta) == {4: None, 8: None, 24: banda, 72: None, 216: None}
+        assert (_lectura(carpeta)["cumple"], _lectura(carpeta, "fijo")["cumple"]) == (escalado is bien, fijo is bien)
+    solo = [c for c in bien if c["cual"] == "escalado"]                   # el que no tiene ventanas espera, y no arrastra al otro
+    carpeta = tmp_path / "solo"
+    carpeta.mkdir()
+    dice, _ = N.lee({N.SIGMA_SERVIDA: solo, "estudio": []}, carpeta, N.PRIMERA, {})
+    assert [f.name for f in carpeta.iterdir()] == ["lectura-24h-escalado.json"] and "24 h, stop fijo (2,50 %): sin dato, {'BTC': 0" in " ".join(dice)
+
+
+# ---------------------------------------------------------------- una lectura no se pierde
+class Muere(BaseException):
+    """Lo que no se puede atrapar: el proceso se acaba ahi."""
+
+
+def _para(monkeypatch, paso, error):
+    """Hace que falle justo ese paso de la lectura de 24 h escalado, una sola vez."""
+    nombre, vez = {"reserva": ("reserva", 0), "nota": ("puntua", 0), "guardar la nota": ("acaba", 0), "nota que informa": ("puntua", 1),
+                   "informa": ("informa", 0), "guardar la que informa": ("acaba", 1)}[paso]
+    veces, de_verdad = [], getattr(N, nombre)
+
+    def falla(*x):
+        veces.append(1)
+        if len(veces) == vez + 1:
+            raise error("aqui")
+        return de_verdad(*x)
+    monkeypatch.setattr(N, nombre, falla)
+
+
+PASOS_DE_LEER = ("reserva", "nota", "guardar la nota", "nota que informa", "informa", "guardar la que informa")
+
+
+@pytest.mark.parametrize("error", [RuntimeError, OSError, Muere])
+@pytest.mark.parametrize("paso", PASOS_DE_LEER)
+def test_un_fallo_en_cualquier_paso_no_pierde_la_lectura(tmp_path, monkeypatch, paso, error):
+    """Falle lo que falle, y aunque el proceso muera, al volver a correr esta lo que decide, igual que sin fallo."""
+    por_sigma = {N.SIGMA_SERVIDA: _dos(_casos()), "estudio": _dos(_casos(_mueve(8, corto=1)))}
+    limpia, rota = tmp_path / "limpia", tmp_path / "rota"
+    limpia.mkdir()
+    rota.mkdir()
+    comun = {"huellas_cinta": {"BTC": "x"}}
+    N.lee(por_sigma, limpia, N.PRIMERA, comun)
+    with monkeypatch.context() as m:
+        _para(m, paso, error)
+        if error is Muere:
+            with pytest.raises(Muere):
+                N.lee(por_sigma, rota, N.PRIMERA, comun)
+        else:
+            dice, a_medias = N.lee(por_sigma, rota, N.PRIMERA, comun)
+            assert (a_medias == 1) == (paso in PASOS_DE_LEER[:3]) and _lectura(rota, "fijo") == _lectura(limpia, "fijo")      # la otra ni se entera
+            assert ("SIN ACABAR" in " ".join(dice)) == (a_medias == 1) and "cumple" not in _lectura(rota) if paso in PASOS_DE_LEER[1:3] else True
+    decide = paso in PASOS_DE_LEER[3:]
+    if decide:                                                           # ya estaba guardada: no hay segunda, y la que informa dice por que falta
+        assert _lectura(rota)["cumple"] is True and _lectura(rota)["estado"] == "leída"
+    N.lee(por_sigma, rota, N.PRIMERA + timedelta(days=3), comun)
+    a, b = _lectura(rota), _lectura(limpia)
+    otra = "con_la_sigma_del_estudio"
+    assert _sin({k: v for k, v in a.items() if k != otra}) == _sin({k: v for k, v in b.items() if k != otra}) and N.bandas(rota) == N.bandas(limpia)
+    if decide:
+        assert a[otra]["decide"] is False and a[otra]["disponible"] is False and a[otra]["motivo"].startswith("sin dato: ")
+    else:
+        assert a[otra] == b[otra] and ("empezada_antes" in a) == (paso != "reserva")
+
+
+@pytest.mark.parametrize("estudio,motivo", [
+    ("la σ del estudio falló con ETH (IndexError: x)", "sin dato: la σ del estudio falló con ETH"), ([], "sin dato: no se pudo puntuar con la σ del estudio"),
+    ([c for c in _casos() if c["moneda"] != "SOL"], "no se pudo puntuar"), ([c for c in _casos() if c["entrada_ts"].month == 3], "con un solo mes no hay margen"), ([{"x": 1}], "KeyError")])
+def test_la_linea_que_informa_sin_datos_es_sin_dato_y_la_que_decide_queda(tmp_path, estudio, motivo):
+    dice, a_medias = N.lee({N.SIGMA_SERVIDA: _casos(), "estudio": estudio}, tmp_path, N.PRIMERA, {})
+    x = _lectura(tmp_path)
+    assert a_medias == 0 and x["cumple"] is True and "24 h, stop escalado (2,00 %): leída, cumple" in dice
+    assert x["con_la_sigma_del_estudio"]["disponible"] is False and motivo in x["con_la_sigma_del_estudio"]["motivo"]
+
+
+def test_una_lectura_empezada_se_acaba_con_su_corte_y_dice_que_se_paro(tmp_path):
+    todos = _casos(dias=365 + 70)
+    ruta = N.ruta_lectura(tmp_path, 24, "escalado")
+    N.reserva(ruta, {"momento": "antes", "hasta": N.PRIMERA.isoformat(), "huellas_cinta": {"BTC": "vieja"}})
     with pytest.raises(FileExistsError):
         N.reserva(tmp_path, 24, N.PRIMERA)
 
 
 def test_en_el_limite_lo_que_no_llego_se_queda_sin_calibrar_para_siempre(tmp_path):
     casos = {N.SIGMA_SERVIDA: _casos(dias=100), "estudio": []}
-    assert all("se prorroga" in x for x in N.lee(casos, tmp_path, N.LIMITE - UN, {})) and not list(tmp_path.iterdir())
-    dice = N.lee(casos, tmp_path, N.LIMITE, {})
-    assert len(dice) == 5 and all("para siempre" in x for x in dice)
-    x = json.loads((tmp_path / "lectura-24h.json").read_text(encoding="utf-8"))
-    assert x["cumple"] is None and x["estado"] == "SIN CALIBRAR para siempre" and "brier" not in json.dumps(x)
-    assert all("ya leída" in x for x in N.lee({N.SIGMA_SERVIDA: _casos(), "estudio": []}, tmp_path, N.LIMITE + timedelta(days=900), {}))
+    assert all("se prorroga" in x for x in N.lee(casos, tmp_path, N.LIMITE - UN, {})[0]) and not list(tmp_path.iterdir())
+    dice, _ = N.lee(casos, tmp_path, N.LIMITE, {})
+    assert len(dice) == 10 and all("para siempre" in x for x in dice)
+    x = _lectura(tmp_path)
+    assert x["cumple"] is None and x["estado"] == "SIN CALIBRAR para siempre" and "brier" not in json.dumps(x) and set(N.bandas(tmp_path).values()) == {None}
+    assert all("ya leída" in x for x in N.lee({N.SIGMA_SERVIDA: _casos(), "estudio": []}, tmp_path, N.LIMITE + timedelta(days=900), {})[0])
 
 
 # ---------------------------------------------------------------- los dias que no cuentan
@@ -315,15 +406,15 @@ def _saca(cinta, tabla, malos=(), dia=440):
 
 def test_los_casos_llevan_lo_que_dice_la_tabla_la_referencia_de_su_lado_y_lo_que_salio(cinta, tabla):
     casos, prevista = _saca(cinta, tabla)
-    assert {(c["horizonte_h"], c["lado"], c["ratio"]) for c in casos} == {(h, lado, r) for h in G.HORIZONTES for lado in LADOS for r in (1, 2)}
+    assert {(c["horizonte_h"], c["lado"], c["cual"], c["ratio"]) for c in casos} == {(h, lado, k, r) for h in G.HORIZONTES for lado in LADOS for k in N.CUALES for r in (1, 2)}
     refs = {}
-    for m, lado, h, ratio, _, *n in tabla["sin_sigma"]["filas"]:
-        refs[m, lado, h, ratio] = refs.get((m, lado, h, ratio), 0) + np.array(n)
+    for m, lado, h, cual, ratio, _, *n in tabla["sin_sigma"]["filas"]:
+        refs[m, lado, h, cual, ratio] = refs.get((m, lado, h, cual, ratio), 0) + np.array(n)
     lista = T.prepara(tabla) | {"disponible": True}
-    salieron = set()
+    salieron, fuera = set(), 0
     for c in [c for c in casos if c["entrada_ts"].day % 7 == 0]:
         h, signo, t = c["horizonte_h"], T.LADOS[c["lado"]], c["entrada_ts"]
-        fija, i = .02 * math.sqrt(h / 24), int((t - G.ORIGEN) / timedelta(minutes=1))
+        fija, i = .025 if c["cual"] == "fijo" else .02 * math.sqrt(h / 24), int((t - G.ORIGEN) / timedelta(minutes=1))
         obj, stop, salio = signo * c["ratio"] * fija, -signo * fija, 2
         for alto, bajo in zip(np.log(cinta["h"][i:i + h * 60] / cinta["o"][i]), np.log(cinta["l"][i:i + h * 60] / cinta["o"][i]), strict=True):
             if (bajo <= stop) if signo > 0 else (alto >= stop):
@@ -332,21 +423,26 @@ def test_los_casos_llevan_lo_que_dice_la_tabla_la_referencia_de_su_lado_y_lo_que
             if (alto >= obj) if signo > 0 else (bajo <= obj):
                 salio = 0
                 break
-        salieron.add(salio)
-        n, tp, sl = refs["ETH", c["lado"], h, c["ratio"]]
-        assert c["salio"] == salio and c["referencia"] == pytest.approx((tp / n, sl / n, 1 - (tp + sl) / n)) and c["conocido_ts"] == t + timedelta(hours=h)
+        salieron.add((c["cual"], salio))
+        n, tp, sl = refs["ETH", c["lado"], h, c["cual"], c["ratio"]]
+        assert c["salio"] == (None if c["tabla"] is None else salio) and c["referencia"] == pytest.approx((tp / n, sl / n, 1 - (tp + sl) / n)) and c["conocido_ts"] == t + timedelta(hours=h)
         s = math.sqrt(prevista[i // DIA][{72: 1, 216: 2}.get(h, 0)] * (h / 24 if h < 24 else 1))
         r = T.mide("ETH", c["lado"], 1.0, math.exp(obj), math.exp(stop), h, {"valor": s, "horizonte_h": h, "version": "x", "hora": t}, t, tabla=lista)
+        assert r["disponible"] is (c["tabla"] is not None), (h, c["cual"], c["ratio"])      # fuera de la rejilla no se puntua
+        if c["tabla"] is None:
+            fuera += 1
+            continue
         n = [p["n"] for p in r["periodos"]]
         servida = [sum(p["frecuencias"][k]["valor"] * m for p, m in zip(r["periodos"], n, strict=True)) / sum(n) for k in T.SALIDAS]
         assert c["tabla"] == pytest.approx(servida, abs=1e-4)             # lo mismo que se sirve, con los dos periodos por su n
-    assert salieron == {0, 1, 2}
+    assert salieron == {(k, x) for k in N.CUALES for x in (0, 1, 2)} and fuera < len(casos) / 14
 
 
 def test_la_referencia_de_un_lado_no_es_la_del_otro(cinta, tabla):
-    filas = [[*f[:5], 100, 50 if f[1] == "largo" else 10, 20] for f in tabla["sin_sigma"]["filas"]]
+    filas = [[*f[:6], 100, 50 if f[1] == "largo" else 10, 20 if f[3] == "fijo" else 30] for f in tabla["sin_sigma"]["filas"]]
     casos, _ = _saca(cinta, tabla | {"sin_sigma": tabla["sin_sigma"] | {"filas": filas}})
-    assert {(c["lado"], round(c["referencia"][0], 6)) for c in casos} == {("largo", .5), ("corto", .1)}
+    assert {(c["lado"], c["cual"], *(round(x, 6) for x in c["referencia"][:2])) for c in casos} == {
+        ("largo", "fijo", .5, .2), ("largo", "escalado", .5, .3), ("corto", "fijo", .1, .2), ("corto", "escalado", .1, .3)}
 
 
 def test_la_ventana_que_pisa_un_dia_malo_no_entra_y_ninguna_otra_sale(cinta, tabla):
@@ -406,9 +502,9 @@ def test_no_se_lee_antes_de_su_fecha_ni_sin_sigma_ni_sin_sello_ni_se_sella_con_d
     assert rc("--sella", N.DESDE)[0] == 2 and not list(tmp_path.iterdir())
     monkeypatch.setattr(N, "volatilidad_servida", lambda: (None, {"motivo": "no está la σ"}))
     assert rc("--puntua", N.PRIMERA) == (2, "NO MEDIDO: no está la σ\n")
-    monkeypatch.setattr(N, "volatilidad_servida", lambda: (DOBLE, {"version": "har-9"}))
+    monkeypatch.setattr(N, "volatilidad_servida", lambda: (DOBLE, SELLADA | {"version": "har-9"}))
     assert rc("--puntua", N.PRIMERA)[0] == 2 and "sigma" in rc("--puntua", N.PRIMERA, N.CARPETA)[1]
-    assert N.main(["--sella"], ahora=N.DESDE - UN, carpeta=tmp_path) == 0 and N.comprueba_sello(tmp_path, {"version": "har-9"}) is None
+    assert N.main(["--sella"], ahora=N.DESDE - UN, carpeta=tmp_path) == 0 and N.comprueba_sello(tmp_path, SELLADA | {"version": "har-9"}) is None
 
 
 def test_de_punta_a_punta_con_fechas_de_ensayo_lee_una_vez_y_se_niega_a_la_segunda(tmp_path, capsys, monkeypatch, cinta):
@@ -429,8 +525,8 @@ def test_de_punta_a_punta_con_fechas_de_ensayo_lee_una_vez_y_se_niega_a_la_segun
     assert N.main(["--sella"], ahora=dia - UN, carpeta=tmp_path) == 0
     assert N.main(["--puntua"], ahora=ahora, carpeta=tmp_path) == 0
     dice = capsys.readouterr().out
-    assert "24 h: leída" in dice and "72 h: sin dato" in dice and "se prorroga" in dice
-    x = json.loads((tmp_path / "lectura-24h.json").read_text(encoding="utf-8"))
+    assert "24 h, stop escalado (2,00 %): leída" in dice and "72 h, stop fijo (2,50 %): sin dato" in dice and "se prorroga" in dice and "app/toques.py BANDAS" in dice
+    x = _lectura(tmp_path)
     assert x["n_por_moneda"] == {"BTC": 35, "ETH": 35, "SOL": 35} and x["dias_sin_contar"]["BTC"] == [date(2021, 3, 6).isoformat()]
     assert x["hasta"].startswith("2021-04-01") and len(x["partes"]) == 4 and x["con_la_sigma_del_estudio"]["decide"] is False
     antes = (tmp_path / "lectura-24h.json").read_bytes()

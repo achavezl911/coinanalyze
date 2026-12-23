@@ -117,10 +117,26 @@ DIAS_MALOS = {
 DIA = 1440
 PURGA = 9                                        # dias entre el ajuste y la primera entrada, como en m2.py
 BARRERA_FIJA = 0.02                              # la nota preregistrada: +-2 % x raiz(dias), en logaritmo
+STOP_DUENO = 0.025                               # y la otra: 2,5 %, a cualquier plazo, dentro de los stops del dueno (1,5 a 5 %)
+USUALES = (0.57, 0.8, 1.2, 1.7)                  # las distancias corrientes, de 0,5 a 2 sigmas: 16 celdas
+CIFRAS = (*T.SALIDAS, "diferencia")
+# Lo que se ensancha ademas cada mitad, por plazo y cifra (CIFRAS): ver EL MARGEN
+EXTRA = {4: (1.4, 1.4, 1.7, 1.05), 8: (1.25, 1.25, 1.55, 1.05), 24: (1.1, 1.1, 1.3, 1.05), 72: (1.05, 1.05, 1.2, 1.0), 216: (1.05, 1.05, 1.15, 1.0)}
 CASOS, SEMILLA_CASOS = 500, 20261222
 LEJOS, SEMILLA_LEJOS = "de_4_a_8", 20261223       # otros 500 casos, con el objetivo en la parte nueva de la rejilla
 CERCA = "hasta_4"
 Z95, Z99 = 1.96, 2.576
+A_MEDIAS = ".a-medias"                            # como acaba un fichero que se esta escribiendo
+
+
+def stops(h: int) -> dict[str, float]:
+    """Los dos stops que puntua la nota a ese plazo, en logaritmo del precio."""
+    return {"escalado": BARRERA_FIJA * math.sqrt(h / 24), "fijo": STOP_DUENO}
+
+
+def fijas(h: int) -> np.ndarray:
+    """Las cuatro barreras fijas de la nota: cada stop y su doble, que es el objetivo 2:1."""
+    return np.array([r * x for x in stops(h).values() for r in (1, 2)])
 
 
 def minuto(fecha: str) -> int:
@@ -506,15 +522,16 @@ def construye(cintas: dict, fuente: dict, avisa=lambda *_: None, contraste: list
             pasos = np.array([*PASOS, *(casos[k][x] for k in suyos for x in ("objetivo", "stop"))])
             fija = BARRERA_FIJA * math.sqrt(h / 24)
             for f in FASES:
-                partes[h, f] = ventanas(cinta, moneda, h, f, prevista[f], rv, pasos, np.array([fija, 2 * fija])) | {"fin": h * 60}
+                partes[h, f] = ventanas(cinta, moneda, h, f, prevista[f], rv, pasos, fijas(h)) | {"fin": h * 60}
             v = junta([{k: x for k, x in partes[h, f].items() if k != "fin"} for f in FASES]) | {"fin": h * 60}
             for p in PERIODOS:
                 vale, _ = elige(v, h, p["desde"], p["hasta"])
                 for lado in T.LADOS:
                     bloques[moneda, lado, h, p["id"]] = bloque(v, moneda, lado, h, p)
                     q = len(pasos)
-                    c = cuenta(v, vale, lado, np.array([q, q + 1]), np.array([q, q]))
-                    fijas += [[moneda, lado, h, r, p["id"], int(vale.sum()), int(c[r - 1, 0]), int(c[r - 1, 1])] for r in (1, 2)]
+                    c = cuenta(v, vale, lado, q + np.array([0, 1, 2, 3]), q + np.array([0, 0, 2, 2]))
+                    referencia += [[moneda, lado, h, cual, r, p["id"], int(vale.sum()), int(c[2 * k + r - 1, 0]), int(c[2 * k + r - 1, 1])]
+                                   for k, cual in enumerate(stops(h)) for r in (1, 2)]
                 for z, k in enumerate(suyos):
                     i = len(PASOS) + 2 * z                                # pares objetivo, stop
                     exactos[k, p["id"]] = cuenta(v, vale, casos[k]["lado"], np.array([i]), np.array([i + 1]), pasos)[0]

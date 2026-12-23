@@ -129,11 +129,39 @@ def test_cada_periodo_dice_lo_que_cubre_su_margen_con_el_numero_de_meses_mas_par
     assert b["margen"]["cobertura_medida_pct"]["con_meses"] == 45 and b["margen"]["cobertura_medida_pct"]["stop"] == 95.5
 
 
-def test_cada_plazo_tiene_su_etiqueta(monkeypatch):
-    assert set(T.ESTADOS) == {4, 8, 24, 72, 216} and set(T.ESTADOS.values()) == {"SIN CALIBRAR"}
-    monkeypatch.setitem(T.ESTADOS, 8, "PASÓ LA NOTA")
-    assert _pide(h=8)["estado"] == "PASÓ LA NOTA" and _pide(h=8)["texto"].startswith("PASÓ LA NOTA. ")
-    assert _pide(h=24)["estado"] == "SIN CALIBRAR" and _pide(h=24)["texto"].startswith("SIN CALIBRAR. ")
+@pytest.mark.parametrize("cifra", T.CIFRAS)
+def test_la_cifra_que_un_ano_de_cinta_no_sostiene_se_queda_sin_margen_a_ese_plazo_y_solo_ella(cifra):
+    """90 de 100 basta; 899 de 1.000 no, aunque redondee a 89,9; y si no se pudo mirar, tampoco."""
+    t = _cruda()
+    medido = t["margen"]["un_ano"]["medido"]
+    for contado, queda in (([90, 100], True), ([899, 1000], False), ([900, 1000], True), ([0, 0], False)):
+        medido["24"][cifra] = contado
+        for h in (8, 24):
+            p = _pide(h=h, tabla=T.prepara(t), comision_pb=11)["periodos"][1]
+            suyos = {**p["frecuencias"], "diferencia": p["coste"]["diferencia"]}
+            for k, x in suyos.items():
+                if h == 24 and k == cifra and not queda:
+                    assert x["ic95"] is None and x["valor"] is not None and x["motivo"].startswith("margen sin dato a 24 horas: el de un solo año")
+                    assert ("lo cumplen 899 de 1000" in x["motivo"]) == (contado[1] == 1000)
+                else:
+                    assert x["ic95"] and x["motivo"] is None, (h, k)
+
+
+def test_la_etiqueta_es_de_un_plazo_y_una_banda_de_stops_con_sus_dos_bordes(monkeypatch):
+    assert set(T.BANDAS) == {4, 8, 24, 72, 216} and set(T.BANDAS.values()) == {None}
+    r = _pide(h=24)
+    assert r["estado"] == "SIN CALIBRAR" and r["calibracion"] == {"stops_comprobados_pct": None, "motivo": "ningún stop a 24 horas ha pasado la nota preregistrada"}
+    monkeypatch.setitem(T.BANDAS, 24, (0.02, 0.025))
+    for d, dentro in ((1.0, True), (1.25, True), (1.1, True), (1.0 - 1e-6, False), (1.25 + 1e-6, False), (0.6, False), (2.0, False)):
+        for lado in T.LADOS:
+            r = _pide(1.0, d, lado)
+            assert r["estado"] == ("PASÓ LA NOTA" if dentro else "SIN CALIBRAR"), d
+            assert r["texto"].startswith(f"{r['estado']}. ") and r["calibracion"]["stops_comprobados_pct"] == [2.0, 2.5]
+            assert r["calibracion"]["motivo"] is None if dentro else "del 2,00 al 2,50 % del precio, y este está al" in r["calibracion"]["motivo"]
+    assert _pide(1.0, 1.0, h=8)["estado"] == "SIN CALIBRAR"                # el plazo de al lado no se entera
+    assert _pide(20.0, 1.1)["estado"] == "SIN CALIBRAR"                    # y sin cifras no hay etiqueta que valga
+    monkeypatch.setitem(T.BANDAS, 24, (0.02, 0.02))                       # paso un solo stop: esa distancia y ninguna mas
+    assert [_pide(1.0, d)["estado"] for d in (1.0, 1.001)] == ["PASÓ LA NOTA", "SIN CALIBRAR"]
 
 
 # ---------------------------------------------------------------- lo que no se puede medir

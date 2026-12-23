@@ -7,11 +7,12 @@ Escrita el 2026-12-22, sin un solo dato de 2027. Todo lo que se podria escoger m
 y sellado con su huella en investigacion/2027-toques/sello.json: la tabla, este programa, el que cuenta las ventanas y la
 sigma que se sirve. Si algo cambia, la nota no se da: se lee desde la confirmacion sellada.
 
-QUE SE PUNTUA. Entradas desde el 2027-01-01 a las 00 UTC, una detras de otra sin solape, de BTC, ETH y SOL. Barreras fijas
-en logaritmo: stop a 2 % x raiz(dias) y objetivo a 1 y a 2 veces esa distancia. Son el mismo suceso para la tabla, que lo
-pronostica con la sigma de cada entrada, y para la referencia, que dice con que frecuencia paso en la misma historia sin
-mirar la sigma. La sigma es la que se servira (app/volatilidad.py, har-1); con la del estudio va una segunda linea que
-informa y no decide.
+QUE SE PUNTUA. Entradas desde el 2027-01-01 a las 00 UTC, una detras de otra sin solape, de BTC, ETH y SOL. A cada plazo, dos
+stops fijos en logaritmo del precio, cada uno con el objetivo a 1 y a 2 veces: el «escalado», 2 % x raiz(dias), que es del tamano
+de lo que se mueve ese plazo; y el «fijo», 2,5 %, que cae entre los del dueno (1,5 a 5 %). Son el mismo suceso para la tabla,
+que lo pronostica con la sigma de cada entrada, y para la referencia, que dice con que frecuencia paso en la misma historia sin
+mirar la sigma. La sigma es la que se servira (app/volatilidad.py, har-1); con la del estudio va una segunda linea que informa
+y no decide. La ventana cuya distancia cae fuera de la rejilla de la tabla no cuenta: ahi no hay nada que puntuar.
 
 QUE HACE FALTA, a la vez en largo 1:1, largo 2:1, corto 1:1 y corto 2:1 (no se suman: un error de signo contrario en largos
 y cortos se taparia):
@@ -21,15 +22,17 @@ y cortos se taparia):
 Los margenes son del 99 % (95 % repartido entre los cinco plazos), por meses enteros y ensanchados como los de la tabla. La
 inclinacion (la mitad de lo que el error del objetivo supera al del stop) se ensena y no decide.
 
-LO QUE DISTINGUE, medido con 300 porvenires simulados (scripts/toques_simula.py --potencia). Una tabla con 8 puntos de mas al
-objetivo en los largos y de menos en los cortos pasa el 0 % de las veces a 4 h, 8 h y 1 dia, y el 1,3 % como mucho a 3 y 9.
-Una tabla buena pasa, al llegar a su minimo de ventanas, el 70 % a 4 h, el 68 % a 8 h, el 59 % a 1 dia, el 58 % a 3 dias
-(dos anos) y el 20 % a 9 dias (dos anos y medio). Con 2027 solo, a 3 dias seria el 12 % y a 9 el 1 %: por eso su minimo pide mas.
+QUE GANA. Cada plazo y stop pasa o no por su cuenta. La etiqueta de un plazo vale para la banda que va del menor al mayor de sus
+stops que hayan pasado (app/toques.py BANDAS) y para ningun otro: si pasa uno solo, para esa distancia y nada mas.
 
 CUANDO. Un plazo se lee en el primer fin de mes, desde PRIMERA, con el minimo de ventanas en las tres monedas; se decide
 contando ventanas, sin mirar que salio, y las posteriores a ese dia no entran aunque se lea mas tarde. Si llega a LIMITE sin
-el minimo, se queda SIN CALIBRAR para siempre. Cada plazo tiene su lectura: un fichero que se crea antes de calcular nada y
-que impide la segunda. Que uno pase no levanta la etiqueta de otro (app/toques.py ESTADOS), y cambiarla es otra PR.
+el minimo, se queda SIN CALIBRAR para siempre.
+
+UNA SOLA LECTURA, QUE NO SE PIERDE. Un fichero por plazo y stop, que se crea antes de calcular nada. Primero se guarda lo que
+decide; despues se calcula la linea que informa, y si falla se escribe «sin dato» con su motivo. Lo que ya se leyo no se vuelve
+a leer. Una lectura empezada y parada a medias -no hay cifras que nadie haya visto- se acaba en la siguiente vuelta, con el mismo
+corte y diciendolo. Dos a la vez no: la segunda se niega.
 
 DIAS QUE NO CUENTAN, por regla y no por lista: aquel al que le falta el precio de algun minuto, en la cinta y en la vela
 publicada, o en que el volumen del perpetuo entre el del spot se aparta mas de 1,8 veces de su mediana de los 30 dias
@@ -67,6 +70,8 @@ RATIOS = (1, 2)
 NIVEL, COLAS = .99, (.005, .995)
 DESVIO_VOLUMEN, MEDIANA_DIAS, MEDIANA_MINIMO = 1.8, 30, 15
 SIGMA_SERVIDA = "har-1"
+DIA_CORTO = {"retornos_min": 276, "dias_min": 27}                 # la regla de app/volatilidad.py con la que se probo la nota
+CUALES = tuple(G.stops(24))                                       # «escalado» y «fijo»
 REGLA = {
     "desde": DESDE.isoformat(), "primera_lectura": PRIMERA.isoformat(), "limite": LIMITE.isoformat(),
     "ventanas_minimas_por_moneda": {str(h): n for h, n in MINIMOS.items()}, "meses_minimos": MESES_MINIMOS, "fase_utc": 0,
@@ -167,26 +172,25 @@ def casos(cinta: dict, moneda: str, prevista: np.ndarray, malos: Iterable[int], 
           desde: datetime | None = None) -> list[dict]:
     """Los de una moneda: fase 00, los cinco plazos, los dos lados y los dos ratios, sin las ventanas que pisan un dia malo."""
     desde, refs = desde or DESDE, {}
-    for m, lado, h, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
-        a = refs.get((m, lado, h, ratio), (0, 0, 0))
-        refs[m, lado, h, ratio] = (a[0] + n, a[1] + tp, a[2] + sl)
+    for m, lado, h, cual, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
+        a = refs.get((m, lado, h, cual, ratio), (0, 0, 0))
+        refs[m, lado, h, cual, ratio] = (a[0] + n, a[1] + tp, a[2] + sl)
     rv, sale = G.varianza_5m(cinta["c"]), []
     for h in tabla["horizontes_h"]:
-        fija = G.BARRERA_FIJA * math.sqrt(h / 24)
-        v = G.ventanas(cinta, moneda, h, 0, prevista, rv, np.array([]), np.array([r * fija for r in RATIOS]), malos=set(malos))
+        v = G.ventanas(cinta, moneda, h, 0, prevista, rv, np.array([]), G.fijas(h), malos=set(malos))
         for lado in T.LADOS:
             bloques = [b for b in tabla["bloques"] if (b["moneda"], b["lado"], b["horizonte_h"]) == (moneda, lado, h)]
             fav, adv = (v["sube"], v["baja"]) if lado == "largo" else (v["baja"], v["sube"])
-            for q, ratio in enumerate(RATIOS):
-                gana, pierde, _ = G.compara(fav[:, q], adv[:, 0], h * 60)
-                n, tp, sl = refs[moneda, lado, h, ratio]
+            for q, (cual, fija, ratio) in enumerate((cual, x, r) for cual, x in G.stops(h).items() for r in RATIOS):
+                gana, pierde, _ = G.compara(fav[:, q], adv[:, q // 2 * 2], h * 60)       # el stop, el de esa pareja
+                n, tp, sl = refs[moneda, lado, h, cual, ratio]
                 for k, i in enumerate(v["inicio"]):
                     t = G.ORIGEN + timedelta(minutes=int(i))
                     if t < desde or v["motivo"][k] == "sin_precio" or v["defecto"][k]:
                         continue
                     s = v["sigma"][k]
                     p = pronostica(bloques, tabla["rejilla_sigma"], ratio * fija / s, fija / s) if np.isfinite(s) else None
-                    sale.append({"moneda": moneda, "lado": lado, "ratio": ratio, "horizonte_h": h, "entrada_ts": t,
+                    sale.append({"moneda": moneda, "lado": lado, "cual": cual, "ratio": ratio, "horizonte_h": h, "entrada_ts": t,
                                  "conocido_ts": t + timedelta(hours=h), "tabla": p, "referencia": (tp / n, sl / n, 1 - (tp + sl) / n),
                                  "salio": None if p is None else 0 if gana[k] else 1 if pierde[k] else 2})
     return sale
@@ -196,8 +200,8 @@ def filtra(todos: list[dict], hasta: datetime) -> tuple[list[dict], dict]:
     """Los casos que valen de los conocidos a `hasta`, y cuantos no y por que."""
     fuera = {"anterior_al_preregistro": 0, "posterior_a_la_lectura": 0, "repetido": 0, "sin_dato": 0, "imposible": 0}
     vistos, valen = set(), []
-    for c in sorted(todos, key=lambda c: (c["entrada_ts"], c["conocido_ts"], c["moneda"], c["lado"], c["ratio"], c["horizonte_h"])):
-        clave = (c["moneda"], c["lado"], c["ratio"], c["horizonte_h"], c["entrada_ts"])
+    for c in sorted(todos, key=lambda c: (c["entrada_ts"], c["conocido_ts"], c["moneda"], c["lado"], c["cual"], c["ratio"], c["horizonte_h"])):
+        clave = (c["moneda"], c["lado"], c["cual"], c["ratio"], c["horizonte_h"], c["entrada_ts"])
         if c["entrada_ts"] < DESDE:
             fuera["anterior_al_preregistro"] += 1
         elif c["conocido_ts"] > hasta:
@@ -207,7 +211,7 @@ def filtra(todos: list[dict], hasta: datetime) -> tuple[list[dict], dict]:
         elif c["tabla"] is None or c["referencia"] is None or c["salio"] is None:
             fuera["sin_dato"] += 1
         elif (c["horizonte_h"] not in MINIMOS or c["moneda"] not in G.MONEDAS or c["lado"] not in T.LADOS or c["ratio"] not in RATIOS
-              or c["salio"] not in (0, 1, 2) or c["conocido_ts"] < c["entrada_ts"] + timedelta(hours=c["horizonte_h"])
+              or c["cual"] not in CUALES or c["salio"] not in (0, 1, 2) or c["conocido_ts"] < c["entrada_ts"] + timedelta(hours=c["horizonte_h"])
               or any(len(c[p]) != 3 or not all(-1e-9 <= x <= 1 + 1e-9 for x in c[p]) or abs(sum(c[p]) - 1) > 1e-6
                      for p in ("tabla", "referencia"))):
             fuera["imposible"] += 1
@@ -226,9 +230,13 @@ def fines_de_mes() -> list[datetime]:
     return sale
 
 
-def cuentas(valen: list[dict], h: int, hasta: datetime) -> tuple[dict, int]:
+def de(valen: list[dict], h: int, cual: str, hasta: datetime) -> list[dict]:
+    return [c for c in valen if c["horizonte_h"] == h and c["cual"] == cual and c["conocido_ts"] <= hasta]
+
+
+def cuentas(valen: list[dict], h: int, cual: str, hasta: datetime) -> tuple[dict, int]:
     """Ventanas sin solape por moneda -la combinacion de lado y ratio que menos tenga- y meses, sin mirar que salio."""
-    suyos = [c for c in valen if c["horizonte_h"] == h and c["conocido_ts"] <= hasta]
+    suyos = de(valen, h, cual, hasta)
     grupos = {(m, lado, r): [] for m in G.MONEDAS for lado in T.LADOS for r in RATIOS}
     for c in suyos:
         grupos[c["moneda"], c["lado"], c["ratio"]].append(c["entrada_ts"])
@@ -237,11 +245,11 @@ def cuentas(valen: list[dict], h: int, hasta: datetime) -> tuple[dict, int]:
             len({(c["entrada_ts"].year, c["entrada_ts"].month) for c in suyos}))
 
 
-def corte(valen: list[dict], h: int, ahora: datetime) -> datetime | None:
+def corte(valen: list[dict], h: int, cual: str, ahora: datetime) -> datetime | None:
     """El primer fin de mes ya pasado con el minimo de ventanas en las tres monedas; None si no lo hay todavia."""
     for t in fines_de_mes():
         if t <= ahora:
-            n, meses = cuentas(valen, h, t)
+            n, meses = cuentas(valen, h, cual, t)
             if min(n.values()) >= MINIMOS[h] and meses >= MESES_MINIMOS:
                 return t
     return None
@@ -278,9 +286,9 @@ def reparos(m: dict) -> list[str]:
                    if not dentro[1 + g, 1 + k]]
 
 
-def puntua(valen: list[dict], h: int, hasta: datetime) -> dict:
-    """La nota de un plazo con las ventanas conocidas a `hasta`. `cumple` pide las cuatro combinaciones de lado y ratio."""
-    suyos = [c for c in valen if c["horizonte_h"] == h and c["conocido_ts"] <= hasta]
+def puntua(valen: list[dict], h: int, cual: str, hasta: datetime) -> dict:
+    """La nota de un plazo y un stop con las ventanas conocidas a `hasta`. `cumple` pide las cuatro combinaciones de lado y ratio."""
+    suyos = de(valen, h, cual, hasta)
     partes = []
     for lado in T.LADOS:
         for ratio in RATIOS:
@@ -332,8 +340,9 @@ def comprueba_sello(carpeta: Path, sigma: dict) -> str | None:
     return f"no es lo que se selló ({', '.join(distintos)}): se lee desde la confirmación sellada" if distintos else None
 
 
-def ruta_lectura(carpeta: Path, h: int) -> Path:
-    return carpeta / f"lectura-{h}h.json"
+def ruta_lectura(carpeta: Path, h: int, cual: str) -> Path:
+    return carpeta / f"lectura-{h}h-{cual}.json"
+
 
 
 def reserva(carpeta: Path, h: int, ahora: datetime) -> Path:
@@ -350,32 +359,84 @@ def acaba(ruta: Path, lectura: dict) -> None:
     os.replace(provisional, ruta)
 
 
-def lee(por_sigma: dict[str, list[dict]], carpeta: Path, ahora: datetime, comun: dict) -> list[str]:
-    """Lee los plazos que toquen y deja su fichero. `por_sigma`: los casos con la sigma que se sirve y con la del estudio."""
-    valen, fuera = filtra(por_sigma[SIGMA_SERVIDA], min(ahora, LIMITE))
-    informa, _ = filtra(por_sigma["estudio"], min(ahora, LIMITE))
-    dice = []
-    for h in MINIMOS:
-        if ruta_lectura(carpeta, h).exists():
-            dice.append(f"{h} h: ya leída; no hay segunda lectura ({ruta_lectura(carpeta, h).name})")
-            continue
-        hasta = corte(valen, h, ahora)
-        n, meses = cuentas(valen, h, min(ahora, LIMITE))
-        base = {"horizonte_h": h, "momento": ahora.isoformat(), "n_por_moneda": n, "n_minimo": MINIMOS[h], "meses": meses, "fuera": fuera, **comun}
-        if hasta is None and ahora < LIMITE:
-            dice.append(f"{h} h: sin dato, {n} ventanas de {MINIMOS[h]} por moneda; se prorroga mes a mes hasta el {LIMITE:%Y-%m-%d}")
-            continue
-        ruta = reserva(carpeta, h, ahora)
-        if hasta is None:
-            acaba(ruta, base | {"estado": "SIN CALIBRAR para siempre", "cumple": None, "motivo": f"no llegó a {MINIMOS[h]} ventanas por moneda"})
-            dice.append(f"{h} h: SIN CALIBRAR para siempre, no llegó al mínimo")
-            continue
-        n, meses = cuentas(valen, h, hasta)
-        nota = puntua(valen, h, hasta)
-        acaba(ruta, base | {"n_por_moneda": n, "meses": meses, "hasta": hasta.isoformat(), "estado": "leída", **nota,
-                            "con_la_sigma_del_estudio": {"decide": False, **puntua(informa, h, hasta)}})
-        dice.append(f"{h} h: leída, {'cumple' if nota['cumple'] else 'no cumple'}")
+def informa(estudio: list[dict] | str, h: int, cual: str, hasta: datetime, tope: datetime) -> dict:
+    """La nota con la sigma del estudio, que no decide. Nunca lanza: lo que falle, sea lo que sea, es «sin dato» con su motivo."""
+    try:
+        if isinstance(estudio, str):
+            return {"decide": False, "disponible": False, "motivo": f"sin dato: {estudio}"}
+        nota = puntua(filtra(estudio, tope)[0], h, cual, hasta)
+        json.dumps(nota, allow_nan=False)
+        return {"decide": False, "disponible": True, **nota}
+    except Exception as e:
+        return {"decide": False, "disponible": False, "motivo": f"sin dato: no se pudo puntuar con la σ del estudio ({type(e).__name__}: {e})"}
+
+
+def lee(por_sigma: dict[str, list[dict] | str], carpeta: Path, ahora: datetime, comun: dict) -> tuple[list[str], int]:
+    """Lee los plazos y stops que toquen y deja un fichero por cada uno. `por_sigma`: los casos con la sigma que se sirve y con la
+    del estudio (o por que no los hay). Devuelve lo que dice y cuantas se han quedado sin acabar, que se acaban en otra vuelta."""
+    candado = os.open(carpeta, os.O_RDONLY)
+    try:
+        fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)              # lo suelta el sistema, tambien si el proceso muere
+    except BlockingIOError:
+        os.close(candado)
+        return ["otra lectura está en marcha: no se empieza una segunda"], 1
+    try:
+        tope = min(ahora, LIMITE)
+        valen, fuera = filtra(por_sigma[SIGMA_SERVIDA], tope)
+        dice, a_medias = [], 0
+        for h, cual in ((h, cual) for h in MINIMOS for cual in CUALES):
+            quien = f"{h} h, stop {cual} ({100 * G.stops(h)[cual]:.2f} %)".replace(".", ",")
+            try:
+                dice.append(f"{quien}: {_lee_una(valen, fuera, por_sigma['estudio'], carpeta, ahora, h, cual, comun)}")
+            except Exception as e:                                       # la reserva queda y no hay cifras: se acaba en otra vuelta
+                a_medias += 1
+                dice.append(f"{quien}: SIN ACABAR, {type(e).__name__}: {e}. No se ha perdido: se acaba al volver a correr")
+        return dice, a_medias
+    finally:
+        os.close(candado)
+
+
+def _lee_una(valen: list[dict], fuera: dict, estudio: list[dict] | str, carpeta: Path, ahora: datetime, h: int, cual: str, comun: dict) -> str:
+    ruta, tope, antes = ruta_lectura(carpeta, h, cual), min(ahora, LIMITE), None
+    if ruta.exists():
+        antes = empezada(ruta)
+        if antes is None:
+            return f"ya leída; no hay segunda lectura ({ruta.name})"
+    hasta = datetime.fromisoformat(antes["hasta"]) if antes and antes.get("hasta") else corte(valen, h, cual, ahora)
+    if hasta is None and ahora < LIMITE:
+        n, _ = cuentas(valen, h, cual, tope)
+        return f"sin dato, {n} ventanas de {MINIMOS[h]} por moneda; se prorroga mes a mes hasta el {LIMITE:%Y-%m-%d}"
+    base = {"horizonte_h": h, "cual": cual, "stop_log": G.stops(h)[cual], "momento": ahora.isoformat(), "hasta": hasta and hasta.isoformat(), **comun}
+    if antes is None:
+        reserva(ruta, base)
+    else:                                                                # lo que habia de aquella vuelta queda dicho
+        base["empezada_antes"] = {k: antes.get(k) for k in ("momento", "hasta", "huellas_cinta")}
+    n, meses = cuentas(valen, h, cual, hasta or tope)
+    base |= {"n_por_moneda": n, "n_minimo": MINIMOS[h], "meses": meses, "fuera": fuera}
+    if hasta is None:
+        acaba(ruta, base | {"estado": "SIN CALIBRAR para siempre", "cumple": None, "motivo": f"no llegó a {MINIMOS[h]} ventanas por moneda"})
+        return "SIN CALIBRAR para siempre, no llegó al mínimo"
+    lectura = base | {"estado": "leída", **puntua(valen, h, cual, hasta)}
+    acaba(ruta, lectura | {"con_la_sigma_del_estudio": {"decide": False, "disponible": False, "motivo": "sin dato: la lectura se paró antes de calcularla"}})
+    dice = f"leída, {'cumple' if lectura['cumple'] else 'no cumple'}"    # desde aqui lo que decide esta guardado
+    try:
+        acaba(ruta, lectura | {"con_la_sigma_del_estudio": informa(estudio, h, cual, hasta, tope)})
+    except Exception as e:
+        dice += f"; la línea que informa no se pudo guardar ({type(e).__name__}: {e})"
     return dice
+
+
+def bandas(carpeta: Path) -> dict[int, tuple[float, float] | None]:
+    """Por plazo, del menor al mayor de los stops que han pasado: lo que iria en app/toques.py BANDAS."""
+    sale = {}
+    for h in MINIMOS:
+        pasan = []
+        for cual, x in G.stops(h).items():
+            ruta = ruta_lectura(carpeta, h, cual)
+            if ruta.exists() and empezada(ruta) is None and json.loads(ruta.read_text(encoding="utf-8")).get("cumple") is True:
+                pasan.append(x)
+        sale[h] = (min(pasan), max(pasan)) if pasan else None
+    return sale
 
 
 def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: Path = CARPETA) -> int:
@@ -416,12 +477,17 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
         huellas[m] = hashlib.sha256(b"".join(cinta[k].tobytes() for k in "ohlc")).hexdigest()
         malos = np.flatnonzero(dias_malos(minutos_con_precio(cinta, (hasta - G.ORIGEN).days), *lee_dias(a.cinta, m, hasta)))
         sin_contar[m] = [G.texto(d * G.DIA)[:10] for d in malos if d >= primer_dia]
-        for nombre, prevista in ((SIGMA_SERVIDA, prevista_servida(V, cinta["c"], m, primer_dia)),
-                                 ("estudio", G.modelo(G.dias(G.varianza_5m(cinta["c"]), 0), 0))):
-            por_sigma[nombre] += casos(cinta, m, prevista, malos, tabla)
-    print("\n".join(lee(por_sigma, carpeta, ahora, {"cinta": str(a.cinta), "huellas_cinta": huellas, "dias_sin_contar": sin_contar,
-                                                      "regla_sha256": sello(sigma)["regla_sha256"]})))
-    return 0
+        servida += casos(cinta, m, prevista_servida(V, cinta["c"], m, primer_dia), malos, tabla)
+        try:                                                             # la linea que informa no puede impedir la que decide
+            if isinstance(estudio, list):
+                estudio += casos(cinta, m, G.modelo(G.dias(G.varianza_5m(cinta["c"]), 0), 0), malos, tabla)
+        except Exception as e:
+            estudio = f"la σ del estudio falló con {m} ({type(e).__name__}: {e})"
+    dice, a_medias = lee({SIGMA_SERVIDA: servida, "estudio": estudio}, carpeta, ahora, {"cinta": str(a.cinta), "huellas_cinta": huellas, "dias_sin_contar": sin_contar,
+                                                                                        "regla_sha256": sello(sigma)["regla_sha256"]})
+    print("\n".join(dice))
+    print("stops comprobados por plazo, en logaritmo del precio (app/toques.py BANDAS):", bandas(carpeta))
+    return 1 if a_medias else 0
 
 
 if __name__ == "__main__":
