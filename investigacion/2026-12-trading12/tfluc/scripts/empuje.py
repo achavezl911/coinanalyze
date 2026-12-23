@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from comun import a_minuto, carga, sigma_diaria, sigma_en
+from comun import a_minuto, carga, mes_de, sigma_diaria, sigma_en
 
 FUT = ["bin_perp", "byb_perp", "okx_perp"]
 SPOT = ["bin_spot", "byb_spot", "okx_spot"]
@@ -38,6 +38,17 @@ def velas(z: dict, m: int) -> dict:
     out["r"] = np.where(ok, fin - np.r_[np.nan, fin[:-1]], np.nan)
     out["ok"] = np.isfinite(out["r"] + out["F"] + out["S"])
     return out
+
+
+def meses_sin_dato(v: dict, m: int, a: int, z: int) -> list[int]:
+    """Enmienda 1: meses (ano * 12 + mes - 1) con menos de la mitad de sus velas validas, de las que caben enteras en [a, z)."""
+    q = (v["e"] >= a) & (v["e"] + m <= z)
+    if not q.any():
+        return []
+    mes = mes_de(v["e"][q])
+    ini = int(mes.min())
+    validas, todas = np.bincount(mes - ini, v["ok"][q]), np.bincount(mes - ini)
+    return [ini + int(i) for i in np.flatnonzero(2 * validas < todas)]
 
 
 def productos(r, f, s) -> np.ndarray:

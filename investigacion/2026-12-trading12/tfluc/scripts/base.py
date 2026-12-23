@@ -85,6 +85,7 @@ def velas(s: str) -> dict:
 
 
 def flujos(con, s: str) -> dict:
+    """Enmienda 1: OI y funding se leen de su propia fila, tenga ese minuto las operaciones que tenga; precio y flujos, solo con cobertura 1."""
     out = {}
     for m in MERCADOS:
         bolsa = {"bin": "binance", "byb": "bybit", "okx": "okx"}[m[:3]]
@@ -92,16 +93,17 @@ def flujos(con, s: str) -> dict:
         ruta = V2 / "velas_1m" / f"bolsa={bolsa}" / f"mercado={merc}" / f"simbolo={s}" / "*" / "*.parquet"
         extra = ", oi_base" if merc == "perpetuo" and bolsa != "okx" else ""
         extra += ", funding_tasa, epoch_ms(funding_ts) pago" if m == "bin_perp" else ""
-        d = con.execute(f"select (epoch_ms(ts) - {O_MS}) // 60000 i, cierre, compra_usd - venta_usd d, volumen_usd v{extra}"
-                        f" from read_parquet('{ruta}') where cobertura = 1").df()
+        todas = con.execute(f"select (epoch_ms(ts) - {O_MS}) // 60000 i, cobertura, cierre, compra_usd - venta_usd d, volumen_usd v{extra}"
+                            f" from read_parquet('{ruta}')").df()
+        d = todas[todas["cobertura"] == 1]
         out["d_" + m], out["v_" + m] = _pon(d["i"], d["d"]), _pon(d["i"], d["v"])
         if m == "bin_spot":
             out["sc"] = _pon(d["i"], d["cierre"])
-        if "oi_base" in d:
-            out["oi" if m == "bin_perp" else "oi_bybit"] = _pon(d["i"], d["oi_base"])
+        if "oi_base" in todas:
+            out["oi" if m == "bin_perp" else "oi_bybit"] = _pon(todas["i"], todas["oi_base"])
         if m == "bin_perp":
             fin_v2 = int(d["i"].max()) + 1
-            pagos = {int((t - O_MS + 30_000) // 60_000): r for t, r in d.dropna(subset=["funding_tasa"])[["pago", "funding_tasa"]].to_numpy()}
+            pagos = {int((t - O_MS + 30_000) // 60_000): r for t, r in todas.dropna(subset=["funding_tasa"])[["pago", "funding_tasa"]].to_numpy()}
     for f in sorted((VISION / "funding").glob(f"{s}USDT-fundingRate-2026-1[12].zip")):
         for fila in _csv(f).to_numpy():
             pagos.setdefault(int((float(fila[0]) - O_MS + 30_000) // 60_000), float(fila[-1]))

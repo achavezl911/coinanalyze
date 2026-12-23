@@ -25,6 +25,7 @@ from empuje import (
     barajado,
     indicador,
     lider,
+    meses_sin_dato,
     prepara,
     productos,
     reparto,
@@ -36,6 +37,7 @@ from empuje import (
 
 MARCOS = {"1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 SEMANA = 10080
+SEMANAS_MINIMAS = 30  # enmienda 1: con menos, la celda no se lee
 T, SUF = pide(sys.argv[1:])
 
 
@@ -50,9 +52,11 @@ def _ic(x: float, bs: np.ndarray) -> dict:
 
 
 def por_semana(v: dict, m: int, t: str, mascara=None, tip: bool = True):
-    """Diez sumas por semana de las velas validas del tramo (tipificadas dentro de cada mes)."""
+    """Diez sumas por semana de las velas validas del tramo (tipificadas dentro de cada mes). En la lectura futura, sin los meses de la enmienda 1."""
     a, z = limites(t)
     q = v["ok"] & (v["e"] >= a) & (v["e"] + m <= z)
+    if t == "futuro" and mascara is None:
+        q[q] = ~np.isin(mes_de(v["e"][q]), meses_sin_dato(v, m, a, z))
     e = v["e"][q]
     y = {k: tipifica(v[k][q], mes_de(e)) if tip else v[k][q] for k in ("r", "F", "S")}
     sem = (e - a) // SEMANA
@@ -61,6 +65,17 @@ def por_semana(v: dict, m: int, t: str, mascara=None, tip: bool = True):
     if mascara is None:
         return sumas(x, sem, k)
     return [sumas(x[g], sem[g], k) for g in mascara(e, v["r"][q])]
+
+
+def enmienda(fila: dict, v: dict, m: int, t: str, semanas: int) -> dict:
+    """En la lectura futura dice los meses que han salido por la regla del mes y, con menos de 30 semanas, deja la celda sin cifra."""
+    if t != "futuro":
+        return fila
+    if semanas < SEMANAS_MINIMAS:
+        fila |= dict.fromkeys(("valor", "control", "efecto", "li", "ls", "p"), np.nan) | {"n_ef": semanas, "nota": f"no se lee: {semanas} semanas"}
+    if fuera := meses_sin_dato(v, m, *limites(t)):
+        fila["nota"] += "; meses sin dato: " + ", ".join(f"{x // 12}-{x % 12 + 1:02d}" for x in fuera)
+    return fila
 
 
 def e1() -> None:
@@ -72,15 +87,15 @@ def e1() -> None:
                 v = velas(z, m)
                 for t in T:
                     x = por_semana(v, m, t)
-                    x = x[x[:, 0] > 0]
+                    x = x[x[:, 0] > 0] if x[:, 0].any() else x[:1]  # sin una sola vela, una semana vacia: la fila sale sin cifra
                     todo, w = reparto(x.sum(0)), V.pesos(len(x))
                     bs = reparto(w @ x)["parte"] - 50
                     sw = np.random.default_rng(V.SEMILLA).random((200, len(x), 1)) < 0.5
                     azar = reparto(np.where(sw, x[None, :, INTERCAMBIO], x[None]).sum(1))["parte"] - 50
-                    filas.append({"familia": "E1" if precio == "medio" else "E1-sens", "hipotesis": "parte de futuros menos 50", "celda": f"{s} {nom} precio={precio}",
+                    filas.append(enmienda({"familia": "E1" if precio == "medio" else "E1-sens", "hipotesis": "parte de futuros menos 50", "celda": f"{s} {nom} precio={precio}",
                                   "estado": "preregistrado" if precio == "medio" else "sensibilidad", "tramo": t, "n": int(x[:, 0].sum()), "n_ef": len(x), "valor": todo["parte"],
                                   "control": 50, "unidad": "puntos de %", **_ic(todo["parte"] - 50, bs),
-                                  "nota": f"R2 solo futuros {todo['r2f']:.3f}; solo contado {todo['r2s']:.3f}; juntos {todo['r2']:.3f}; p95 barajado {np.quantile(np.abs(azar), .95):.1f}"})
+                                  "nota": f"R2 solo futuros {todo['r2f']:.3f}; solo contado {todo['r2s']:.3f}; juntos {todo['r2']:.3f}; p95 barajado {np.quantile(np.abs(azar), .95):.1f}"}, v, m, t, int((x[:, 0] > 0).sum())))
     anota(filas, f"E1{SUF}.tsv")
 
 
@@ -117,9 +132,9 @@ def e4() -> None:
             q = reparto(x.sum(0))
             b = reparto(V.pesos(len(x)) @ x)
             with np.errstate(all="ignore"):
-                filas.append({"familia": "E4", "hipotesis": "ln(impacto contado / impacto futuros)", "celda": f"{s} 5m", "estado": "preregistrado", "tramo": t, "n": int(x[:, 0].sum()),
+                filas.append(enmienda({"familia": "E4", "hipotesis": "ln(impacto contado / impacto futuros)", "celda": f"{s} 5m", "estado": "preregistrado", "tramo": t, "n": int(x[:, 0].sum()),
                               "n_ef": len(x), "valor": q["ls"] * 1e4, "control": q["lf"] * 1e4, "unidad": "ln; valor y control en pb por MUSD",
-                              **_ic(np.log(q["ls"] / q["lf"]), np.log(b["ls"] / b["lf"])), "nota": f"razon {q['ls'] / q['lf']:.2f}"})
+                              **_ic(np.log(q["ls"] / q["lf"]), np.log(b["ls"] / b["lf"])), "nota": f"razon {q['ls'] / q['lf']:.2f}"}, v, 5, t, int((x[:, 0] > 0).sum())))
     anota(filas, f"E4{SUF}.tsv")
 
 

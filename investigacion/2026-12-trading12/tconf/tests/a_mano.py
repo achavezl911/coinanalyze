@@ -1,4 +1,4 @@
-"""Seis celdas contadas aparte (C2, C18, C19, C20, C26, C35), desde las matrices y sin usar los guiones del estudio ni los del envoltorio.
+"""Siete celdas contadas aparte (C2, C6, C18, C19, C20, C26, C35), desde las matrices y sin usar los guiones del estudio ni los del envoltorio.
 
 Cada una recibe la base TAL COMO LLEGA y los huecos en minutos; los quita ella misma. De prestado solo la prevision de volatilidad (vara.sigma_m1) en C26.
 """
@@ -38,6 +38,25 @@ def velas5(base: Path, h: dict, a: str, z: str) -> pd.DataFrame:
     fin = g.index.to_numpy() * 5 + 4
     g["r"] = p[fin] - p[fin - 5]
     return g[(g["ok"] == 5) & g["r"].notna()].reset_index(names="v")
+
+
+def c6(base, h, a, z) -> tuple[int, float]:
+    """Dias enteros (el 95 % de sus minutos) de los meses que tienen buenos al menos la mitad de sus dias en la ventana."""
+    c, sc = serie(base, "BTC_c", h.get("precio", [])), serie(base, "BTC_sc")
+    p = (pd.Series(np.log(c)).ffill(limit=5) + pd.Series(np.log(sc)).ffill(limit=5)).to_numpy() / 2
+    f = sum(serie(base, "BTC_d_" + k, h.get("cinta", []) if k == "bin_perp" else []) for k in PERP) / 1e6
+    s = sum(serie(base, "BTC_d_" + k) for k in CONTADO) / 1e6
+    filas = []
+    for d in range(m(a) // 1440, m(z) // 1440):
+        i = np.arange(d * 1440, d * 1440 + 1440)
+        r = p[i[-1]] - p[i[0] - 1]
+        bien = np.isfinite(p[i] - p[i - 1] + f[i] + s[i]).sum() >= 0.95 * 1440 and np.isfinite(r)
+        filas.append(((ORIGEN + pd.Timedelta(days=d)).strftime("%Y-%m"), bien, r, np.nansum(f[i]), np.nansum(s[i])))
+    g = pd.DataFrame(filas, columns=["mes", "bien", "r", "f", "s"])
+    g = g[g["bien"] & (g.groupby("mes")["bien"].transform("mean") >= 0.5)]
+    y, f, s = ((g[k] - g.groupby("mes")[k].transform("mean")) / g.groupby("mes")[k].transform("std") for k in ("r", "f", "s"))
+    todo = _r2(y, f, s)
+    return len(g), 100 * (_r2(y, f) + todo - _r2(y, s)) / 2 / todo - 50
 
 
 def _r2(y, *x) -> float:

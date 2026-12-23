@@ -23,7 +23,9 @@ import comun as C  # noqa: E402
 DIAS = 1085
 CORTE = "2026-11-13"
 FIN1 = "2027-09-24"
-ESTUDIO = Path("/datos/investigacion/trading12/tfluc/base")
+ESTUDIO = Path(os.environ.get("TCONF_ESTUDIO", "/datos/investigacion/trading12/tconff/estudio/base"))  # la rehecha por ../../tconff
+if os.environ.get("TCONF_VISION"):  # binance-vision con los dias de metricas vueltos a publicar en lugar de los malos
+    C.VISION = Path(os.environ["TCONF_VISION"])
 REJILLAS = Path("/datos/investigacion/trading12/tctx")
 MESES = {"2027-03": "2024-03", "2027-06": "2024-09"}  # solo la forma: 31 y 30 dias de segundos
 MS = DIAS * 86_400_000

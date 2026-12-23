@@ -1,6 +1,7 @@
 """Cuantos casos tendria cada celda, SIN calcular ningun efecto: con las piezas congeladas que dicen que es un caso, y nada mas.
 
-n = la que escribiria el guion congelado. n_ef = la suya, pero contando solo casos con dato (E4 cuenta semanas vacias y F1 avisos sin precio).
+n = la que escribiria el guion congelado. n_ef = la suya, pero contando solo casos con dato (E4 cuenta semanas vacias y F1 avisos sin precio). Un mes a medias
+de llegar no cuenta hasta que tiene la mitad de sus velas: `mira` a principios de mes se queda corta, nunca larga.
 Donde una pieza congelada calcula de paso algo del resultado (indicador, recorrido) se tira en la misma linea.
 """
 from __future__ import annotations
@@ -27,9 +28,7 @@ def _velas(s: str, m: int) -> tuple[int, int]:
     v = E.velas(_serie(s), m)
     a, z = _limites(m)
     e = v["e"][v["ok"] & (v["e"] >= a) & (v["e"] <= z)]
-    # el codigo congelado tipifica dentro del mes: con UNA sola vela en un mes su desviacion no existe y la celda entera sale sin cifra
-    if len(e) and np.unique(mes_de(e), return_counts=True)[1].min() < 2:
-        return 0, 0
+    e = e[~np.isin(mes_de(e), E.meses_sin_dato(v, m, a, z + m))]  # la regla del mes del estudio (su enmienda 1), con su misma funcion
     return len(e), len(np.unique((e - a) // 10080))
 
 

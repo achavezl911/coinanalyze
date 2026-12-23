@@ -1,6 +1,6 @@
 """Las pruebas largas: cada escenario por confirma.py solo y por el envoltorio, contra las cuentas de a_mano.py. Escribe tablas/PRUEBAS.tsv.
 
-  larga.py ESCENARIO...   uno1: limpio cinta precio segundos todo (lectura de 2027). uno2: limpio2 oi ventana todo2 (lectura de 2028)
+  larga.py ESCENARIO...   uno1: limpio cinta precio segundos mes todo (lectura de 2027). uno2: limpio2 oi ventana todo2 (lectura de 2028)
 
 Los escenarios dejan sus cajas en DATOS/pruebas; COMANDOS.sh las borra al final. Un FALLA en la columna `sale` es un fallo de la prueba.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from functools import reduce
 
 import a_mano as M
 import numpy as np
@@ -51,12 +52,14 @@ def quieto(x):  # vela repetida: el precio que habia al empezar el dia
 CINTA = {"base/BTC_d_bin_perp.npy": lambda x: cambia(D2, sig(D2), 0)(cambia(D1, sig(D1), 0)(x))}
 PRECIO = {f"base/BTC_{k}.npy": cambia(DP, sig(DP), quieto) for k in "ohlc"}
 SEGUNDOS = {"base/BTC_d_bin_perp.npy": cambia(DS + " 10:00", DS + " 12:00", np.nan), "s1/s1_futuros_BTC_2027-06.npz": segundos_a_medias}
+MES = [(f"2027-05-{d:02d} 10:00", f"2027-05-{d:02d} 11:20") for d in range(1, 17)]  # 16 dias de mayo sin 80 minutos: en 1 dia queda menos de medio mes; en los demas marcos, no
 L_CINTA = [("cinta", "BTC", "bin_perp", d, sig(d)) for d in (D1, D2)]
 L_PRECIO = [("precio", "BTC", "bin_perp", DP, sig(DP))]
 H_CINTA = {"cinta": [(d, sig(d)) for d in (D1, D2)]}
 H_PRECIO = {"precio": [(DP, sig(DP))]}
 UNO = {"limpio": ({}, [], {}, []), "cinta": (CINTA, L_CINTA, H_CINTA, []), "precio": (PRECIO, L_PRECIO, H_PRECIO, []),
        "segundos": (SEGUNDOS, [], {}, [DS]),  # nadie lo dice en la lista: lo ve en la base
+       "mes": ({"base/BTC_d_bin_perp.npy": lambda x: reduce(lambda y, t: cambia(*t, np.nan)(y), MES, x)}, [], {}, []),  # tampoco lo dice la lista
        "todo": (CINTA | PRECIO | SEGUNDOS | {"base/BTC_d_bin_perp.npy": lambda x: SEGUNDOS["base/BTC_d_bin_perp.npy"](CINTA["base/BTC_d_bin_perp.npy"](x))}, L_CINTA + L_PRECIO, H_CINTA | H_PRECIO, [DS])}
 
 
@@ -135,13 +138,13 @@ def uno(esc: str, filas: list) -> None:
     (c / "tfluc/preregistro/LEIDO.tsv").unlink()  # el sello del envoltorio cierra tambien confirma.py: se quita solo para comparar
     solo = lee(c, base, P.L1, "2027-09-24", "confirma")
     b = base / "base"
-    mano = {"C2": M.c2(b, h, A, P.L1), "C18": M.c18(base / "s1", malos), "C19": M.c19(base / "s1", malos), "C20": M.c20(b, h, A, P.L1), "C26": M.c26(b, h, A, P.L1)}
-    toca = {"limpio": [], "cinta": ["C2", "C20"], "precio": ["C2", "C20", "C26"], "segundos": ["C18", "C19"], "todo": list(mano)}[esc]
+    mano = {"C2": M.c2(b, h, A, P.L1), "C6": M.c6(b, h, A, P.L1), "C18": M.c18(base / "s1", malos), "C19": M.c19(base / "s1", malos), "C20": M.c20(b, h, A, P.L1), "C26": M.c26(b, h, A, P.L1)}
+    toca = {"limpio": [], "cinta": ["C2", "C6", "C20"], "precio": ["C2", "C6", "C20", "C26"], "segundos": ["C18", "C19"], "mes": [], "todo": list(mano)}[esc]
     for k, (n, x) in mano.items():
         fila(filas, esc, f"{k} envoltorio", env.loc[k, "n"], env.loc[k, "efecto"], n, x)
         fila(filas, esc, f"{k} confirma.py solo", solo.loc[k, "n"], solo.loc[k, "efecto"], n, x, k not in toca)
     iguales(filas, esc, "todos los dias (envoltorio) = confirma.py solo", todos, solo)
-    if esc == "limpio":
+    if esc in ("limpio", "mes"):
         iguales(filas, esc, "envoltorio = confirma.py solo", env, solo)
     print(esc, "casos con los huecos puestos:", {k: int(x) for k, x in env["n"].items()}, flush=True)
 
