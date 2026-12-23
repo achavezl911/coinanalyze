@@ -29,7 +29,7 @@ from test_orderflow_repone_pg import (  # noqa: F401 -- bd y dsn son fixtures
 )
 
 POR_NUMERO = ["binance_spot", "binance_usdm", "coinbase_spot"]
-PAGINAN = POR_NUMERO
+PAGINAN = [*POR_NUMERO, "bitget_usdt"]
 AVERIAS = ["principio", "medio", "final", "vacia", "repetida", "desordenada"]
 INI, FIN = ms(M), ms(M + 10 * MIN)
 PRECIO = 100000
@@ -208,6 +208,24 @@ def test_1_si_la_vela_no_se_puede_leer_solo_espera_su_minuto(v):
     ops = [(t, D(1)) for t in range(INI - 100_000, FIN + 100_000, 1000)]
     dado, paro = lee(Averia(v, filas_de(v, ops), faltan=[5000 + 100 + 65], sin_velas="HTTP 500"), v)
     assert paro is None and [m for m, x in dado.items() if x[2]] == [INI + 60_000] and "no se pudo leer (HTTP 500)" in dado[INI + 60_000][2]
+
+
+def test_2_bitget_cada_minuto_contra_su_vela():
+    v, ops = "bitget_usdt", [(t, D("0.1")) for t in range(INI - 100_000, FIN + 100_000, 1000)]
+    filas = filas_de(v, ops)
+    dado, paro = lee(Averia(v, filas, faltan=[10**6 + 2 * (100 + 65)]), v)
+    assert paro is None and {m: x[2] for m, x in dado.items() if x[2]} == {INI + 60_000: "lo leido suma 5.9 y su vela publica 6"}
+    for sobra in ("0.0001", "-0.0001"):
+        assert all(x[2] for x in lee(Averia(v, filas, sobra=D(sobra)), v)[0].values())
+    dado, paro = lee(Averia(v, filas, sin_velas="HTTP 429"), v)                            # sin velas no hay nada probado
+    assert dado == {} and paro == "sin las velas publicadas no se puede probar: HTTP 429"
+    red = Averia(v, filas)
+    entera = red.json
+    red.json = lambda url, p, pausa=0: entera(url, p) if not es_vela(url) else {"code": "00000", "data": entera(url, p)["data"][1:]}
+    dado, _ = lee(red, v)
+    assert dado[INI][2] == "la bolsa no publica su vela" and not any(x[2] for m, x in dado.items() if m != INI)
+    red.json = lambda url, p, pausa=0: entera(url, p) if not es_vela(url) else {"code": "40034", "msg": "no"}
+    assert "velas de bitget_usdt BTCUSDT: contesta {'code': '40034'" in lee(red, v)[1]
 
 
 # ------------------------------------------------------------------------------------------------- los ficheros

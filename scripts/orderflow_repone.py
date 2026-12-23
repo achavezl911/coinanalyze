@@ -50,7 +50,9 @@ UN MINUTO SE ESCRIBE SOLO SI SU LECTOR PRUEBA QUE LO TIENE ENTERO (LR8-D). Una p
 Binance (API) y Coinbase numeran cada operacion de una en una: los numeros tienen que seguir desde la ultima de antes del hueco hasta la
 primera de despues. Si uno falta, se vuelve a pedir una vez; si sigue sin venir, el minuto solo vale si lo leido suma el volumen de la vela
 de 1 minuto que publica la bolsa, y la salida lo dice («probado por la vela»). Lo que no se prueba no se escribe: ese minuto queda
-PENDIENTE con su motivo, y los demas de la corrida se escriben. Un minuto del contraste sin probar no cuenta ni a favor ni en contra.
+PENDIENTE con su motivo, y los demas de la corrida se escriben. Los numeros de Bitget no son seguidos: ahi CADA minuto tiene que sumar el
+volumen de su vela (medido del 19 al 21 de diciembre de 2026, tres monedas: 12.960 minutos y todos iguales, sin redondeo).
+Un minuto del contraste sin probar no cuenta ni a favor ni en contra.
 
 OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
 que ejecuciones son de la misma orden: el volumen de cada celda se puede reponer, y ni el numero de operaciones ni cuales son
@@ -196,7 +198,8 @@ CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "
 # y OKX no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
 MARGEN_MS = 60_000
 URL_VELA = {"binance_spot": "https://api.binance.com/api/v3/klines", "binance_usdm": "https://fapi.binance.com/fapi/v1/klines",
-            "coinbase_spot": "https://api.exchange.coinbase.com/products/{}/candles"}
+            "coinbase_spot": "https://api.exchange.coinbase.com/products/{}/candles",
+            "bitget_usdt": "https://api.bitget.com/api/v2/mix/market/history-candles"}
 VELAS = 200              # minutos por peticion de velas
 PAGINAS_ATRAS = 3        # cuantas paginas se retrocede, desde donde la fuente dice que empieza el hueco, buscando la operacion de antes
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
@@ -471,11 +474,13 @@ def _velas(red: Any, venue: str, activo: str, a: int, b: int) -> dict[int, Decim
     url, escala = URL_VELA[venue].format(inst), 1
     if venue == "coinbase_spot":
         dentro, escala = {"granularity": 60, "start": f"{_hora_ms(a)}Z", "end": f"{_hora_ms(b - 60_000)}Z"}, 1000
+    elif venue == "bitget_usdt":
+        dentro |= {"productType": "USDT-FUTURES", "granularity": "1m", "startTime": a, "endTime": b, "limit": VELAS}
     else:
         dentro |= {"interval": "1m", "startTime": a, "endTime": b - 1, "limit": VELAS}
     r = red.json(url, dentro, PAUSA_S[venue])
     try:
-        return {int(x[0]) * escala: Decimal(x[5]) for x in r}
+        return {int(x[0]) * escala: Decimal(x[5]) for x in (r["data"] if venue == "bitget_usdt" else r)}
     except (LookupError, TypeError, ValueError, ArithmeticError):
         raise Pendiente(f"velas de {venue} {inst}: contesta {str(r)[:200]}") from None
 
@@ -651,26 +656,33 @@ def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[
     return con_prueba(_coinbase, red, venue, activo, ini, fin)
 
 
-def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+def _bitget(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
     """fills-history (USDT-FUTURES): de la mas nueva hacia atras dentro de [startTime, endTime], 1000 por peticion,
     idLessThan para la siguiente. side llega 'Buy'/'Sell'; en vivo, en minusculas. La ventana pasa MARGEN_MS del final de
-    lo que se quiere, y de ahi en adelante no sale nada."""
+    lo que se quiere, y de ahi en adelante no sale nada. Sus numeros no son seguidos: si falta alguna, lo dice la vela."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
-        filas: list[dict] = []
+        filas, vistas, otra_vez = list[dict](), set[str](), False
         params = {"symbol": inst, "productType": "USDT-FUTURES", "startTime": a, "endTime": b - 1 + MARGEN_MS, "limit": 1000}
         while True:
             r = red.json(URL_BITGET, params, pausa)
             if r.get("code") != "00000":
                 raise RuntimeError(f"bitget {inst}: {str(r)[:200]}")
-            if not r["data"]:
+            nuevas = {x["tradeId"] for x in r["data"]} - vistas
+            if not r["data"] or not nuevas and otra_vez:         # dos paginas seguidas sin nada nuevo: no da mas
                 break
-            filas += [x for x in r["data"] if int(x["ts"]) < b]
+            otra_vez = not nuevas
+            vistas |= nuevas
+            filas += [x for x in r["data"] if a <= int(x["ts"]) < b]
             params = {**params, "idLessThan": r["data"][-1]["tradeId"]}
         for x in sorted(filas, key=lambda x: (int(x["ts"]), int(x["tradeId"]))):
             yield from _vivo(venue, {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade",
                                                                  "instId": inst},
                                      "data": [{**x, "side": str(x["side"]).lower()}]})
+
+
+def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
+    return con_prueba(_bitget, red, venue, activo, ini, fin, siempre=True)
 
 
 def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
