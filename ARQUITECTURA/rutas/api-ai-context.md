@@ -122,8 +122,8 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1200`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1221`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1299`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1320`
 - `funding_rate` — `sql/schema.sql:247`, 7 columnas
   - la llena `app.datos.funding_rate.upsert` (INSERT) — `app/datos/funding_rate.py:16`
   - la llena `app.datos.funding_rate.retencion` (DELETE) — `app/datos/funding_rate.py:26`
@@ -142,8 +142,8 @@ LEE:
   - la llena `app.datos.long_short_ratio.upsert` (INSERT) — `app/datos/long_short_ratio.py:16`
   - la llena `app.datos.long_short_ratio.retencion` (DELETE) — `app/datos/long_short_ratio.py:23`
 - `macro_event` — `sql/schema.sql:1445`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1211`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1224`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1310`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1323`
 - `market_feed_health` — `sql/schema.sql:1521`, 7 columnas
   - la llena `app.datos.market_feed_health.latido_agregado` (UPDATE) — `app/datos/market_feed_health.py:139`
   - la llena `app.datos.market_feed_health.conectado` (INSERT) — `app/datos/market_feed_health.py:17`
@@ -268,17 +268,17 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:648`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:681`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:637`
-- `app.external_macro._direction` — `app/external_macro.py:695`
-- `app.external_macro._metric` — `app/external_macro.py:713`
-- `app.external_macro._pct_change` — `app/external_macro.py:675`
-- `app.external_macro._pillar` — `app/external_macro.py:760`
-- `app.external_macro._state` — `app/external_macro.py:702`
-- `app.external_macro.align_with_internal` — `app/external_macro.py:1004`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:769`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:1031`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:745`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:778`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:734`
+- `app.external_macro._direction` — `app/external_macro.py:792`
+- `app.external_macro._metric` — `app/external_macro.py:810`
+- `app.external_macro._pct_change` — `app/external_macro.py:772`
+- `app.external_macro._pillar` — `app/external_macro.py:857`
+- `app.external_macro._state` — `app/external_macro.py:799`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:1101`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:866`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:1128`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
 - `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
