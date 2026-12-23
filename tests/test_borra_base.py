@@ -6,7 +6,8 @@ el rol de pruebas (sin superusuario) no puede terminar. Con un execute de mentir
   (1) tres negativas y luego el DROP pasa: _borra borra y no falla;
   (2) negativas siempre: _borra no falla, avisa con el nombre de la base sobrante y espera 10 s como mucho;
   (3) borra-base-2: lo mismo que (1) en cada sitio que tiraba su base con FORCE a secas (la copia por proceso
-      de conftest y las limpiezas de test_rol_lectura, test_datos_data_gap y test_duenos_tabla_2).
+      de conftest y las limpiezas de test_datos_data_gap y test_duenos_tabla_2; test_rol_lectura ya no tira la
+      suya: va en un servidor propio que se borra entero, tests/cluster_propio.py).
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ import pytest
 import test_cinta_checks_postgres as cinta
 import test_datos_data_gap
 import test_duenos_tabla_2
-import test_rol_lectura
 
 
 class _Adm:
@@ -103,12 +103,3 @@ def test_limpieza_de_dos_bases_tres_negativas(adm, modulo):
     _fixture_entera(modulo.bases)
     creadas = [o.split()[2] for o in a.ordenes if o.startswith("CREATE DATABASE")]
     assert len(creadas) == 2 and a.borradas == creadas
-
-
-def test_limpieza_de_rol_lectura_tres_negativas(adm):
-    monta, _ = adm
-    a = monta(3)
-    _fixture_entera(test_rol_lectura.banco)
-    creada = next(o.split()[2] for o in a.ordenes if o.startswith("CREATE DATABASE"))
-    assert a.borradas == [creada]
-    assert sum(o.startswith("DROP ROLE") for o in a.ordenes) == 2  # la base ya no esta: sus duenos se borran

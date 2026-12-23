@@ -1,24 +1,23 @@
 """F1 X2 · el arnes consulta 140 con un rol que NO PUEDE escribir, y lo privado del dueno no le es legible.
 
-Dos mitades. La de la base: una base propia, un dueno de banco y un rol de lectura de banco con nombre unico (los roles
+Dos mitades. La de la base: un Postgres desechable (tests/cluster_propio.py: donde el rol de las pruebas no crea roles, tambien en
+la CI, corre igual) con una base propia, un dueno de banco y un rol de lectura de banco con nombre unico (los roles
 son de todo el cluster; el bloque final de sql/schema.sql lee el nombre de `coinalyze.rol_lectura`, que solo ponen
 estas pruebas). Se aplica el esquema COMO EL DUENO, como hace deploy-coinalyze (apply_schema con PG_USER), y se mira
 lo que el rol puede. La de prodsql: dobles de ssh (ejecuta el remoto aqui), runuser, id y psql; sin 140 y sin
-usuarios del sistema. Base y roles se borran al acabar.
+usuarios del sistema. El Postgres entero se borra al acabar.
 """
 from __future__ import annotations
 
 import asyncio
 import json
-import os
 import subprocess
-import urllib.parse
 import uuid
 from pathlib import Path
 
 import asyncpg
 import pytest
-from borra_base import borra_base
+from cluster_propio import cluster  # noqa: F401 - la fixture
 
 RAIZ = Path(__file__).resolve().parents[1]
 ESQUEMA = (RAIZ / "sql" / "schema.sql").read_text(encoding="utf-8")
@@ -37,67 +36,33 @@ VOLCADO = """
     ORDER BY 1"""
 
 
-def _con_base(dsn: str, base: str) -> str:
-    p = urllib.parse.urlsplit(dsn)
-    return f"{p.scheme}://{p.netloc}/{base}" + (f"?{p.query}" if p.query else "")
-
-
 def _corre(coro):
     return asyncio.run(coro)
 
 
 @pytest.fixture(scope="module")
-def banco():
-    dsn = os.environ.get("TEST_DATABASE_URL")
-    if not dsn:
-        pytest.skip("TEST_DATABASE_URL is not configured")
+def banco(cluster):  # noqa: F811
     suf = uuid.uuid4().hex[:10]
     ro, du, base = f"ro_{suf}", f"du_{suf}", f"rol_lectura_{suf}"
-    # Solo se borra lo que se creo: en PostgreSQL 16+ DROP ROLE IF EXISTS pide CREATEROLE aunque el rol no exista,
-    # y donde no se pueden crear roles (la CI) el borrado incondicional convertia el skip en ERROR at setup.
-    roles: list[str] = []
-    bases: list[str] = []
 
-    async def crea() -> str | None:
-        adm = await asyncpg.connect(dsn)
+    async def crea() -> None:
+        adm = await asyncpg.connect(cluster.dsn())
         try:
             await adm.execute(f"CREATE ROLE {du} NOLOGIN NOSUPERUSER")
-            roles.append(du)
             await adm.execute(f"CREATE ROLE {ro} NOLOGIN NOSUPERUSER")
-            roles.append(ro)
             await adm.execute(f"CREATE DATABASE {base} OWNER {du} TEMPLATE template0")
-            bases.append(base)
-        except asyncpg.InsufficientPrivilegeError as e:
-            return f"el rol de las pruebas no puede crear roles ni bases: {e}"
         finally:
             await adm.close()
-        c = await asyncpg.connect(_con_base(dsn, base))
+        c = await asyncpg.connect(cluster.dsn(base))
         try:
             await c.execute(f"SET coinalyze.rol_lectura = '{ro}'")
             await c.execute(f"SET ROLE {du}")
             await c.execute(ESQUEMA)
         finally:
             await c.close()
-        return None
 
-    async def borra() -> None:
-        if not roles and not bases:
-            return
-        adm = await asyncpg.connect(dsn)
-        try:
-            quedan = [b for b in bases if not await borra_base(adm, b)]
-            for r in reversed(roles if not quedan else []):  # los roles son duenos de la base que sobra
-                await adm.execute(f"DROP ROLE IF EXISTS {r}")
-        finally:
-            await adm.close()
-
-    try:
-        motivo = _corre(crea())
-        if motivo:
-            pytest.skip(motivo)
-        yield {"dsn": _con_base(dsn, base), "ro": ro, "du": du}
-    finally:
-        _corre(borra())
+    _corre(crea())
+    return {"dsn": cluster.dsn(base), "ro": ro, "du": du}
 
 
 async def _como(b: dict, rol: str, *sql: str, guc: str | None = None):
