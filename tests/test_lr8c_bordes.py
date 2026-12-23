@@ -8,7 +8,7 @@ import pytest
 from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
 from test_lr6_bordes import busca
 from test_lr8_deribit_historico import HIST, Deribit, V, abre, mercado, oido
-from test_orderflow_repone import RedOkx, _okx
+from test_orderflow_repone import RedOkx, _okx, es_vela
 from test_orderflow_repone_pg import MIN, M, R, bd, cubre, dsn, entero, fila, hueco, ms, oye, un_dia  # noqa: F401 -- bd y dsn son fixtures
 
 import orderflow_bordes as B  # isort: skip  -- scripts/ esta en sys.path desde test_orderflow_repone_pg
@@ -122,6 +122,8 @@ async def test_6_un_rango_con_okx_no_acaba_en_1_por_okx_y_si_por_otro(bd):  # no
 
     class Las2(type(un_dia(v))):
         def json(self, url, params, pausa=0):
+            if es_vela(url):
+                return super().json(url, params)
             return RedOkx(sueltas(M), limite=100).json(url, params)
 
     async def sale(*filas):
