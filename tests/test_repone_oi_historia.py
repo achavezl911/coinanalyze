@@ -286,13 +286,15 @@ def test_el_orden_de_las_lineas_da_igual() -> None:
 
 @pytest.mark.parametrize("args", [
     ["extrae-historia", "--desde", "2026-07-02", "--hasta", "2026-07-01", "--publico", "p", "--propias", "p", "--salida", "s"],
-    ["extrae-historia", "--desde", "2026-07-02", "--hasta", str(datetime.now(UTC).date() - timedelta(days=1)), "--publico", "p", "--propias", "p", "--salida", "s"],
+    ["extrae-historia", "--desde", "2026-07-02", "--hasta", "AYER", "--publico", "p", "--propias", "p", "--salida", "s"],
     ["extrae-historia", "--desde", "hoy", "--hasta", "2026-07-01", "--publico", "p", "--propias", "p", "--salida", "s"],
     ["extrae-historia", "--desde", "2026-07-01", "--hasta", "2026-07-01", "--publico", "p", "--salida", "s"],  # sin las nuestras
     ["repone-historia"], ["repone-historia", "f"], ["repone-historia", "f", "--sha256", SHA, "--deshace", "1"],
     ["repone-historia", "--deshace", "1", "--lotes", "2"], ["repone-historia", "f", "--sha256", SHA, "--lotes", "0"],
     ["repone", "f", "--sha256", SHA, "--lotes", "2"]])
 def test_argumentos_malos(args) -> None:
+    ayer = str(datetime.now(UTC).date() - timedelta(days=1))  # aqui y no arriba: importar no lee el reloj
+    args = [ayer if a == "AYER" else a for a in args]
     with pytest.raises(SystemExit) as exc:
         r.argumentos(args)
     assert exc.value.code == 2
