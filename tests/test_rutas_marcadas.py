@@ -39,7 +39,8 @@ from contrato_rutas import rutas_montadas  # noqa: E402
 VENTANA = {"desde": "2026-12-10T12:00:00Z", "hasta": "2026-12-10T12:15:00Z"}  # 15 min: no cae en bordes de 60
 UA = {"sonda": "curl/8.5.0", "navegador": "Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101",
       "otro": "python-requests/2.32"}
-SELLOS = ("as_of", "generated_at", "updated_at", "lag_seconds")  # lo unico que cambia entre dos corridas
+# lo unico que cambia entre dos corridas; la edad, solo si otra prueba dejo en la base una liquidacion que la tenga
+SELLOS = ("as_of", "generated_at", "updated_at", "lag_seconds", "last_record_age_seconds")
 NO_MARCADA = "/api/healthz"  # tiene consumidores de sobra (smoke, capta-healthz): no es de las 9
 
 
