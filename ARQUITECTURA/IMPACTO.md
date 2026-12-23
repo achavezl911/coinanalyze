@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 1007 funciones con radio, 450 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1009 funciones con radio, 450 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **127** de las 1007 escriben alguna tabla
+Solo **129** de las 1009 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -82,12 +82,12 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | [`signal_outcome`](TABLAS.md#signal-outcome) | 4 | **3** | 0 |
 | [`signal_outcome_final_visibility`](TABLAS.md#signal-outcome-final-visibility) | 1 | **1** | 0 |
 | [`signal_replay_frame`](TABLAS.md#signal-replay-frame) | 1 | **1** | 0 |
-| [`spot_trades_agg`](TABLAS.md#spot-trades-agg) | 7 | **13** | 0 |
+| [`spot_trades_agg`](TABLAS.md#spot-trades-agg) | 9 | **13** | 0 |
 | [`spot_trades_realtime`](TABLAS.md#spot-trades-realtime) | 2 | **13** | 0 |
 
 ## B · si toco una FUNCION
 
-1007 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1009 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -119,7 +119,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.data_gaps.reconcile_cadence_coverage`](impacto/app-data_gaps.md) | `app/data_gaps.py:490` | 0 | **19** | 54 ↑ | **19** |
 | [`app.scalp_collector.declare_liquidation_silence`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:540` | 0 | **19** | 35 ↑ | **19** |
 | [`app.data_gaps._aware_utc`](impacto/app-data_gaps.md) | `app/data_gaps.py:65` | 19 | **0** | 19 ↑ | **19** |
-| [`app.datos.data_gap.alarga_silencio_liquidaciones`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:417` | 0 | **19** | 26 ↑ | **19** |
+| [`app.datos.data_gap.alarga_silencio_liquidaciones`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:421` | 0 | **19** | 26 ↑ | **19** |
 | [`app.datos.data_gap.declara_hueco_derivados`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:396` | 0 | **19** | 20 ↑ | **19** |
 | [`app.derivados.declara_parada_anterior`](impacto/app-derivados.md) | `app/derivados.py:671` | 0 | **19** | 20 ↑ | **19** |
 | [`app.data_gaps._apunta_y_reabre`](impacto/app-data_gaps.md) | `app/data_gaps.py:475` | 0 | **19** | 19 | **19** |
@@ -139,19 +139,19 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.data_gap.archiva_sin_eventos`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:362` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.cierra_partido`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:367` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.declara_hueco`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:384` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.deshace_rebaja`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:452` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.deshace_rebaja`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:456` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.marca_irrecuperable`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:372` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.marca_recuperado`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:380` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.marca_spot`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:460` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.quita_marcas_spot`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:466` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.quita_sueltos`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:442` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.marca_spot`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:464` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.quita_marcas_spot`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:470` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.quita_sueltos`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:446` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.reabre`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:273` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.reabre_repuesto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:432` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.reabre_repuesto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:436` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.recupera_en_tabla`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:289` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.recupera_por_cadencia`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:284` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.registra`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:265` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.repone`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:423` | 0 | **19** | 19 | **19** |
-| [`app.datos.data_gap.repone_suelto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:427` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.repone`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:427` | 0 | **19** | 19 | **19** |
+| [`app.datos.data_gap.repone_suelto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:431` | 0 | **19** | 19 | **19** |
 | [`app.libro.declara_hueco`](impacto/app-libro.md) | `app/libro.py:1219` | 0 | **19** | 19 | **19** |
 | [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:797` | 0 | **19** | 19 | **19** |
 | [`app.metrics.current_nyse_start`](impacto/app-metrics.md) | `app/metrics.py:63` | 18 | **0** | 15 ↑ | **18** |
@@ -175,11 +175,13 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.interpretation.number`](impacto/app-interpretation.md) | `app/interpretation.py:12` | 14 | **0** | 3 ↑ | **14** |
 | [`app.data_gaps.coverage_entry`](impacto/app-data_gaps.md) | `app/data_gaps.py:261` | 14 | **0** | 0 | **14** |
 | [`app.scalp_logic._evento_hasta`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4464` | 14 | **0** | 0 | **14** |
-| [`app.datos.spot_trades_agg.retencion`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:134` | 0 | **13** | 57 ↑ | **13** |
+| [`app.datos.spot_trades_agg.retencion`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:168` | 0 | **13** | 57 ↑ | **13** |
 | [`app.ws_collector._write_minute`](impacto/app-ws_collector.md) | `app/ws_collector.py:301` | 0 | **13** | 20 ↑ | **13** |
-| [`app.datos.spot_trades_agg.devuelve`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:128` | 0 | **13** | 13 | **13** |
-| [`app.datos.spot_trades_agg.escribe_minuto`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:110` | 0 | **13** | 13 | **13** |
-| [`app.datos.spot_trades_agg.repone`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:122` | 0 | **13** | 13 | **13** |
+| [`app.datos.spot_trades_agg.da_por_enteros`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:157` | 0 | **13** | 13 | **13** |
+| [`app.datos.spot_trades_agg.devuelve`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:162` | 0 | **13** | 13 | **13** |
+| [`app.datos.spot_trades_agg.escribe_minuto`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:133` | 0 | **13** | 13 | **13** |
+| [`app.datos.spot_trades_agg.repone`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:145` | 0 | **13** | 13 | **13** |
+| [`app.datos.spot_trades_agg.repone_cortos_de_60`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:151` | 0 | **13** | 13 | **13** |
 | [`app.rutas.comun.ventana_por_defecto`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:184` | 13 | **0** | 0 | **13** |
 | [`app.ws_collector.flush_realtime`](impacto/app-ws_collector.md) | `app/ws_collector.py:401` | 0 | **13** | 13 | **13** |
 | [`app.scalp_collector._restore_liquidation_heartbeat`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:774` | 0 | **12** | 35 ↑ | **12** |
@@ -453,7 +455,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.sin_perder_los_nulos`](impacto/app-ai_context.md) | `app/ai_context.py:273` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.verdict_history`](impacto/app-ai_context.md) | `app/ai_context.py:516` | 2 | **0** | 0 | **2** |
 | [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:641` | 0 | **2** | 2 | **2** |
-| [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1000` | 0 | **2** | 2 | **2** |
+| [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1057` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
 | [`app.entradas.papel._libera`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:94` | 2 | **0** | 0 | **2** |
@@ -1003,53 +1005,53 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:296` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:165` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:281` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:231` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:426` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._dura`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:921` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:198` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._guarda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1129` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._hora`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:497` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._memoria`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:822` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._muestras`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:206` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:452` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:290` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._racha_proveedor`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:237` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:375` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._systemctl_show`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:603` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.apunta_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:402` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.avisos_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:926` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.desde_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:835` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.disco_raiz`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:689` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.en_la_base`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1137` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.escribe_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:596` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.inciertos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:362` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.juicio_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:504` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_arranque`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:803` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_despliegue`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:735` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:584` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_meminfo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:724` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:621` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:748` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:679` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_serie`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:645` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.linea_diario`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1161` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mensajes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:572` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mide_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:663` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mira_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:976` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.pregunta_api`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:698` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.principal`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1149` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.problemas`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:135` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.recuerda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:252` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.recuerda_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:443` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.repite`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:367` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sigue_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:840` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_juzgar`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:543` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_leer`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:522` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_leer_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:338` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.tapados_por`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:968` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.transicion`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:557` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.unidad_bot`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:612` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.unidad_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:616` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:237` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:432` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._dura`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:978` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:204` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._guarda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1186` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._hora`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:547` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._memoria`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:879` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._muestras`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:212` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:497` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:296` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._racha_proveedor`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:243` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:381` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._systemctl_show`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:653` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.apunta_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:408` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.avisos_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:983` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.desde_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:892` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.disco_raiz`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:746` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.en_la_base`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1194` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.escribe_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:646` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.inciertos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:368` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.juicio_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:554` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_arranque`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:860` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_despliegue`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:792` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:634` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_meminfo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:781` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:671` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:805` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:736` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_serie`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:702` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.linea_diario`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1218` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mensajes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:622` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mide_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:720` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mira_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1033` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.pregunta_api`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:755` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.principal`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1206` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.problemas`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:141` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.recuerda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:258` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.recuerda_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:449` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.repite`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:373` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sigue_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:897` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_juzgar`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:593` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_leer`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:572` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_leer_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:344` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.tapados_por`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1025` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.transicion`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:607` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.unidad_bot`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:662` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.unidad_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:666` | 0 | **0** | 2 ↑ | **0** |
 | [`app.datos.bot.evento_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:58` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.contenido`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:48` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.piezas`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:35` | 0 | **0** | 2 ↑ | **0** |
@@ -1112,7 +1114,7 @@ generador en cada corrida, asi que K88 los compara sin que nadie se acuerde de n
 | control | esperado | cuadra |
 |---|---|---|
 | `compute_snapshot` | por_llamada vacio; por_tabla == las lectoras de metrics_snapshot | **si** |
-| `spot_trades_agg` | 4 INSERT y 2 DELETE, los seis en app/datos/spot_trades_agg.py | **si** |
+| `spot_trades_agg` | 4 INSERT, 2 UPDATE y 2 DELETE, los ocho en app/datos/spot_trades_agg.py | **si** |
 | `liquidations_realtime` | 2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el colector) y de RESTAURA_SQL (restaura_liq); y alguna ruta lectora | **si** |
 
 Los tres cuadran: **True**.

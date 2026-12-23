@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 417 | 0 | **19** | 26 ↑ | **19** |
+| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 421 | 0 | **19** | 26 ↑ | **19** |
 | [`declara_hueco_derivados`](#declara-hueco-derivados) | 396 | 0 | **19** | 20 ↑ | **19** |
 | [`apunta_fallo`](#apunta-fallo) | 376 | 0 | **19** | 19 | **19** |
 | [`archiva_ausencia`](#archiva-ausencia) | 328 | 0 | **19** | 19 | **19** |
@@ -17,23 +17,23 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`archiva_sin_eventos`](#archiva-sin-eventos) | 362 | 0 | **19** | 19 | **19** |
 | [`cierra_partido`](#cierra-partido) | 367 | 0 | **19** | 19 | **19** |
 | [`declara_hueco`](#declara-hueco) | 384 | 0 | **19** | 19 | **19** |
-| [`deshace_rebaja`](#deshace-rebaja) | 452 | 0 | **19** | 19 | **19** |
+| [`deshace_rebaja`](#deshace-rebaja) | 456 | 0 | **19** | 19 | **19** |
 | [`marca_irrecuperable`](#marca-irrecuperable) | 372 | 0 | **19** | 19 | **19** |
 | [`marca_recuperado`](#marca-recuperado) | 380 | 0 | **19** | 19 | **19** |
-| [`marca_spot`](#marca-spot) | 460 | 0 | **19** | 19 | **19** |
-| [`quita_marcas_spot`](#quita-marcas-spot) | 466 | 0 | **19** | 19 | **19** |
-| [`quita_sueltos`](#quita-sueltos) | 442 | 0 | **19** | 19 | **19** |
+| [`marca_spot`](#marca-spot) | 464 | 0 | **19** | 19 | **19** |
+| [`quita_marcas_spot`](#quita-marcas-spot) | 470 | 0 | **19** | 19 | **19** |
+| [`quita_sueltos`](#quita-sueltos) | 446 | 0 | **19** | 19 | **19** |
 | [`reabre`](#reabre) | 273 | 0 | **19** | 19 | **19** |
-| [`reabre_repuesto`](#reabre-repuesto) | 432 | 0 | **19** | 19 | **19** |
+| [`reabre_repuesto`](#reabre-repuesto) | 436 | 0 | **19** | 19 | **19** |
 | [`recupera_en_tabla`](#recupera-en-tabla) | 289 | 0 | **19** | 19 | **19** |
 | [`recupera_por_cadencia`](#recupera-por-cadencia) | 284 | 0 | **19** | 19 | **19** |
 | [`registra`](#registra) | 265 | 0 | **19** | 19 | **19** |
-| [`repone`](#repone) | 423 | 0 | **19** | 19 | **19** |
-| [`repone_suelto`](#repone-suelto) | 427 | 0 | **19** | 19 | **19** |
+| [`repone`](#repone) | 427 | 0 | **19** | 19 | **19** |
+| [`repone_suelto`](#repone-suelto) | 431 | 0 | **19** | 19 | **19** |
 
 ## alarga_silencio_liquidaciones
 
-`app/datos/data_gap.py:417` · clave completa `app.datos.data_gap.alarga_silencio_liquidaciones`
+`app/datos/data_gap.py:421` · clave completa `app.datos.data_gap.alarga_silencio_liquidaciones`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -884,7 +884,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## deshace_rebaja
 
-`app/datos/data_gap.py:452` · clave completa `app.datos.data_gap.deshace_rebaja`
+`app/datos/data_gap.py:456` · clave completa `app.datos.data_gap.deshace_rebaja`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1157,7 +1157,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## marca_spot
 
-`app/datos/data_gap.py:460` · clave completa `app.datos.data_gap.marca_spot`
+`app/datos/data_gap.py:464` · clave completa `app.datos.data_gap.marca_spot`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1248,7 +1248,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita_marcas_spot
 
-`app/datos/data_gap.py:466` · clave completa `app.datos.data_gap.quita_marcas_spot`
+`app/datos/data_gap.py:470` · clave completa `app.datos.data_gap.quita_marcas_spot`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1339,7 +1339,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita_sueltos
 
-`app/datos/data_gap.py:442` · clave completa `app.datos.data_gap.quita_sueltos`
+`app/datos/data_gap.py:446` · clave completa `app.datos.data_gap.quita_sueltos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1521,7 +1521,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## reabre_repuesto
 
-`app/datos/data_gap.py:432` · clave completa `app.datos.data_gap.reabre_repuesto`
+`app/datos/data_gap.py:436` · clave completa `app.datos.data_gap.reabre_repuesto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1885,7 +1885,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone
 
-`app/datos/data_gap.py:423` · clave completa `app.datos.data_gap.repone`
+`app/datos/data_gap.py:427` · clave completa `app.datos.data_gap.repone`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1976,7 +1976,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone_suelto
 
-`app/datos/data_gap.py:427` · clave completa `app.datos.data_gap.repone_suelto`
+`app/datos/data_gap.py:431` · clave completa `app.datos.data_gap.repone_suelto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
