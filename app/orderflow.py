@@ -106,6 +106,17 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # OF-1b (campana 149) · las celdas sumadas por hora (orderflow_celda_hora) y su marca (orderflow_hora_hecha).
 VENUES_CELDA = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap",
                 "coinbase_spot", "bitget_usdt", "deribit_perp")  # los nueve del CHECK de orderflow_celda
+# LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
+# ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
+# lo que se oyo. {desde} y {hasta}, minutos en punto.
+VENUES_CUENTA_AJENA = ("okx_spot", "okx_swap")
+AJENOS = """
+SELECT DISTINCT g.exchange AS venue, m.ts, coalesce((x->>2)::int, 0) AS segundos, coalesce((x->>3)::bigint, 0) AS operaciones,
+       coalesce((x->>4)::numeric, 0) AS usd
+  FROM data_gap g, jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x,
+       generate_series((x->>0)::timestamptz, (x->>1)::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
+ WHERE g.feed = 'orderflow' AND g.exchange IN ('okx_spot', 'okx_swap') AND g.symbol = {symbol}
+   AND g.start_ts < {hasta} AND g.end_ts > {desde} AND m.ts >= {desde} AND m.ts < {hasta}"""
 # 10 min (app/config.py, para que Settings le ate ORDERFLOW_VUELTA_MARGEN_S). P3: la ultima escritura de un minuto
 # llega <= 234 s despues de su inicio.
 HORA_MARGEN = timedelta(seconds=ORDERFLOW_HORA_MARGEN_S)
@@ -339,22 +350,25 @@ VELAS_DIA = 1440
 # L3b · los datos del juicio, por venue: los segundos perdidos de cada minuto pesados con el volumen de la vela de 1 min
 # del perpetuo de Binance (`con_vela`), los de los minutos sin vela sin pesar (`sin_vela`: juzga_dia les da el peso medio
 # del dia), el volumen y el numero de velas, y los USD de las celdas. Un minuto sin fila de cobertura definitiva se
-# perdio entero. El producto en numeric: el limite se compara exacto.
-JUICIO_TAMANO_SQL = """
-WITH velas AS MATERIALIZED (
+# perdio entero. El producto en numeric: el limite se compara exacto. Un minuto de AJENOS cuenta como lo dejo el vivo: su volumen
+# repuesto no tiene cinta.
+JUICIO_TAMANO_SQL = f"""
+WITH ajenos AS MATERIALIZED ({AJENOS.format(symbol="$1", desde="$2::timestamptz", hasta="$2::timestamptz + interval '24 hours'")}
+), velas AS MATERIALIZED (
     SELECT ts, volume::numeric * close::numeric AS usd FROM ohlcv
      WHERE symbol = $3 AND interval = '1min' AND ts >= $2::timestamptz AND ts < $2::timestamptz + interval '24 hours'
 ), oido AS MATERIALIZED (
-    SELECT venue, ts, segundos FROM orderflow_cobertura
+    SELECT venue, ts, coalesce(a.segundos, c.segundos) AS segundos FROM orderflow_cobertura c LEFT JOIN ajenos a USING (venue, ts)
      WHERE symbol = $1 AND ts >= $2 AND ts < $2 + interval '24 hours' AND definitivo
 ), celdas AS MATERIALIZED (
-    SELECT venue, sum(compra_usd + venta_usd) AS usd FROM orderflow_minuto
+    SELECT venue, sum(coalesce(a.usd, compra_usd + venta_usd)) AS usd FROM orderflow_minuto LEFT JOIN ajenos a USING (venue, ts)
      WHERE symbol = $1 AND ts >= $2 AND ts < $2 + interval '24 hours' GROUP BY venue
 )
 SELECT v.venue, coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0) AS con_vela,
        coalesce(sum(60 - coalesce(o.segundos, 0)) FILTER (WHERE w.usd IS NULL), 0) AS sin_vela,
        coalesce(sum(w.usd), 0) AS volumen, count(w.usd) AS velas,
-       coalesce((SELECT c.usd FROM celdas c WHERE c.venue = v.venue), 0) AS celdas
+       coalesce((SELECT c.usd FROM celdas c WHERE c.venue = v.venue), 0) AS celdas,
+       (SELECT count(*) FROM ajenos a WHERE a.venue = v.venue) AS ajenos
   FROM unnest($4::text[]) AS v(venue)
  CROSS JOIN generate_series($2, $2 + interval '1439 minutes', interval '1 minute') AS m(ts)
   LEFT JOIN velas w ON w.ts = m.ts
@@ -1786,7 +1800,9 @@ async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, ac
         por, fallan = juzga_dia(filas, cinta, s.ORDERFLOW_DIA_FALTA_TIPO_MAX, s.ORDERFLOW_DIA_FALTA_VENUE_MAX)
         claves = await _guarda_tamano(conn, activo, dia, None if fallan else suma)
     velas = filas[0]["velas"]
-    texto = _texto_falta(por, fallan) + (f" velas={velas}/{VELAS_DIA}" if velas < VELAS_DIA else "")
+    ajenos = sum(f["ajenos"] for f in filas)
+    texto = _texto_falta(por, fallan) + (f" velas={velas}/{VELAS_DIA}" if velas < VELAS_DIA else "") + (
+        f" repuestos_sin_contar={ajenos}" if ajenos else "")
     if fallan:
         LOGGER.warning("orderflow_tamano_perdido symbol=%s dia=%s hasta=%s n=1 motivo=volumen falla=%s max_tipo=%s "
                        "max_venue=%s %s", activo, dia.isoformat(), dia.isoformat(), ",".join(fallan),
