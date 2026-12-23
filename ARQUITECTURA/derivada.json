@@ -1717,138 +1717,163 @@
     },
     "app.impacto_flujo._aviso": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 237,
-      "sitio": "`app/impacto_flujo.py:237`"
+      "linea": 241,
+      "sitio": "`app/impacto_flujo.py:241`"
     },
     "app.impacto_flujo._calcula": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 486,
-      "sitio": "`app/impacto_flujo.py:486`"
+      "linea": 549,
+      "sitio": "`app/impacto_flujo.py:549`"
     },
     "app.impacto_flujo._centra": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 126,
-      "sitio": "`app/impacto_flujo.py:126`"
+      "linea": 130,
+      "sitio": "`app/impacto_flujo.py:130`"
     },
     "app.impacto_flujo._coeficiente": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 205,
-      "sitio": "`app/impacto_flujo.py:205`"
+      "linea": 209,
+      "sitio": "`app/impacto_flujo.py:209`"
     },
     "app.impacto_flujo._coma": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 194,
-      "sitio": "`app/impacto_flujo.py:194`"
+      "linea": 198,
+      "sitio": "`app/impacto_flujo.py:198`"
     },
     "app.impacto_flujo._compartida": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 392,
-      "sitio": "`app/impacto_flujo.py:392`"
+      "linea": 418,
+      "sitio": "`app/impacto_flujo.py:418`"
+    },
+    "app.impacto_flujo._del_reves": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 255,
+      "sitio": "`app/impacto_flujo.py:255`"
     },
     "app.impacto_flujo._en_memoria": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 426,
-      "sitio": "`app/impacto_flujo.py:426`"
-    },
-    "app.impacto_flujo._foto": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 419,
-      "sitio": "`app/impacto_flujo.py:419`"
-    },
-    "app.impacto_flujo._frase": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 300,
-      "sitio": "`app/impacto_flujo.py:300`"
-    },
-    "app.impacto_flujo._intervalo": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 226,
-      "sitio": "`app/impacto_flujo.py:226`"
-    },
-    "app.impacto_flujo._lectura": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 230,
-      "sitio": "`app/impacto_flujo.py:230`"
-    },
-    "app.impacto_flujo._lectura_conjunta": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 249,
-      "sitio": "`app/impacto_flujo.py:249`"
-    },
-    "app.impacto_flujo._lee": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 363,
-      "sitio": "`app/impacto_flujo.py:363`"
-    },
-    "app.impacto_flujo._previas": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 431,
-      "sitio": "`app/impacto_flujo.py:431`"
-    },
-    "app.impacto_flujo._r": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 190,
-      "sitio": "`app/impacto_flujo.py:190`"
-    },
-    "app.impacto_flujo.absorcion": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 308,
-      "sitio": "`app/impacto_flujo.py:308`"
-    },
-    "app.impacto_flujo.ajusta": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 132,
-      "sitio": "`app/impacto_flujo.py:132`"
-    },
-    "app.impacto_flujo.basta": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 122,
-      "sitio": "`app/impacto_flujo.py:122`"
-    },
-    "app.impacto_flujo.bloques_validos": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 89,
-      "sitio": "`app/impacto_flujo.py:89`"
-    },
-    "app.impacto_flujo.comparacion": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 350,
-      "sitio": "`app/impacto_flujo.py:350`"
-    },
-    "app.impacto_flujo.correlacion": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 262,
-      "sitio": "`app/impacto_flujo.py:262`"
-    },
-    "app.impacto_flujo.error_robusto": {
-      "fichero": "app/impacto_flujo.py",
-      "linea": 177,
-      "sitio": "`app/impacto_flujo.py:177`"
-    },
-    "app.impacto_flujo.impacto": {
       "fichero": "app/impacto_flujo.py",
       "linea": 475,
       "sitio": "`app/impacto_flujo.py:475`"
     },
-    "app.impacto_flujo.lambdas": {
+    "app.impacto_flujo._foto": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 273,
-      "sitio": "`app/impacto_flujo.py:273`"
+      "linea": 468,
+      "sitio": "`app/impacto_flujo.py:468`"
     },
-    "app.impacto_flujo.pendientes_por_dia": {
+    "app.impacto_flujo._frase": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 326,
+      "sitio": "`app/impacto_flujo.py:326`"
+    },
+    "app.impacto_flujo._giro": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 260,
+      "sitio": "`app/impacto_flujo.py:260`"
+    },
+    "app.impacto_flujo._intervalo": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 230,
+      "sitio": "`app/impacto_flujo.py:230`"
+    },
+    "app.impacto_flujo._lectura": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 234,
+      "sitio": "`app/impacto_flujo.py:234`"
+    },
+    "app.impacto_flujo._lectura_conjunta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 271,
+      "sitio": "`app/impacto_flujo.py:271`"
+    },
+    "app.impacto_flujo._lee": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 389,
+      "sitio": "`app/impacto_flujo.py:389`"
+    },
+    "app.impacto_flujo._lee_previas": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 480,
+      "sitio": "`app/impacto_flujo.py:480`"
+    },
+    "app.impacto_flujo._previas": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 485,
+      "sitio": "`app/impacto_flujo.py:485`"
+    },
+    "app.impacto_flujo._r": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 194,
+      "sitio": "`app/impacto_flujo.py:194`"
+    },
+    "app.impacto_flujo._sin_atarse": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 454,
+      "sitio": "`app/impacto_flujo.py:454`"
+    },
+    "app.impacto_flujo._ultimo_dia": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 539,
+      "sitio": "`app/impacto_flujo.py:539`"
+    },
+    "app.impacto_flujo.absorcion": {
       "fichero": "app/impacto_flujo.py",
       "linea": 334,
       "sitio": "`app/impacto_flujo.py:334`"
     },
+    "app.impacto_flujo.ajusta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 136,
+      "sitio": "`app/impacto_flujo.py:136`"
+    },
+    "app.impacto_flujo.basta": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 126,
+      "sitio": "`app/impacto_flujo.py:126`"
+    },
+    "app.impacto_flujo.bloques_validos": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 93,
+      "sitio": "`app/impacto_flujo.py:93`"
+    },
+    "app.impacto_flujo.comparacion": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 376,
+      "sitio": "`app/impacto_flujo.py:376`"
+    },
+    "app.impacto_flujo.correlacion": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 286,
+      "sitio": "`app/impacto_flujo.py:286`"
+    },
+    "app.impacto_flujo.error_robusto": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 181,
+      "sitio": "`app/impacto_flujo.py:181`"
+    },
+    "app.impacto_flujo.impacto": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 528,
+      "sitio": "`app/impacto_flujo.py:528`"
+    },
+    "app.impacto_flujo.lambdas": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 297,
+      "sitio": "`app/impacto_flujo.py:297`"
+    },
+    "app.impacto_flujo.pendientes_por_dia": {
+      "fichero": "app/impacto_flujo.py",
+      "linea": 360,
+      "sitio": "`app/impacto_flujo.py:360`"
+    },
     "app.impacto_flujo.pesa_mucho": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 199,
-      "sitio": "`app/impacto_flujo.py:199`"
+      "linea": 203,
+      "sitio": "`app/impacto_flujo.py:203`"
     },
     "app.impacto_flujo.retardos": {
       "fichero": "app/impacto_flujo.py",
-      "linea": 172,
-      "sitio": "`app/impacto_flujo.py:172`"
+      "linea": 176,
+      "sitio": "`app/impacto_flujo.py:176`"
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
@@ -6600,9 +6625,9 @@
           "app.derivados.poda",
           "app.derivados.run",
           "app.flujo_neto.neto",
-          "app.impacto_flujo._calcula",
           "app.impacto_flujo._lee",
-          "app.impacto_flujo._previas",
+          "app.impacto_flujo._lee_previas",
+          "app.impacto_flujo._ultimo_dia",
           "app.ingest.run",
           "app.libro._corre",
           "app.libro.poda",
@@ -11767,9 +11792,9 @@
       "app.data_gaps.declared_gap_windows": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.impacto_flujo._calcula",
           "app.impacto_flujo._lee",
-          "app.impacto_flujo._previas",
+          "app.impacto_flujo._lee_previas",
+          "app.impacto_flujo._ultimo_dia",
           "app.liq_escucha._silencios",
           "app.liq_escucha.sin_oir",
           "app.rutas.series.cvd",
@@ -28986,7 +29011,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:237",
+        "sitio": "app/impacto_flujo.py:241",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29004,7 +29029,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:486",
+        "sitio": "app/impacto_flujo.py:549",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29024,7 +29049,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:126",
+        "sitio": "app/impacto_flujo.py:130",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29042,7 +29067,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:205",
+        "sitio": "app/impacto_flujo.py:209",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29055,6 +29080,7 @@
           "app.impacto_flujo._aviso",
           "app.impacto_flujo._calcula",
           "app.impacto_flujo._frase",
+          "app.impacto_flujo._giro",
           "app.impacto_flujo._intervalo",
           "app.impacto_flujo._lectura",
           "app.impacto_flujo._lectura_conjunta",
@@ -29066,7 +29092,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:194",
+        "sitio": "app/impacto_flujo.py:198",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29084,7 +29110,26 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:392",
+        "sitio": "app/impacto_flujo.py:418",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._del_reves": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._giro",
+          "app.impacto_flujo._lectura_conjunta",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:255",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29102,7 +29147,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:426",
+        "sitio": "app/impacto_flujo.py:475",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29113,15 +29158,16 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.impacto_flujo._calcula",
+          "app.impacto_flujo._lee_previas",
           "app.impacto_flujo._previas",
-          "app.impacto_flujo.impacto"
+          "app.impacto_flujo._ultimo_dia"
         ],
         "por_llamada": [
           "/api/impacto-flujo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:419",
+        "sitio": "app/impacto_flujo.py:468",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29139,7 +29185,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:300",
+        "sitio": "app/impacto_flujo.py:326",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._giro": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.lambdas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:260",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29158,7 +29222,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:226",
+        "sitio": "app/impacto_flujo.py:230",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29177,7 +29241,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:230",
+        "sitio": "app/impacto_flujo.py:234",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29195,7 +29259,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:249",
+        "sitio": "app/impacto_flujo.py:271",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29206,15 +29270,34 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.impacto_flujo._calcula",
+          "app.impacto_flujo._lee_previas",
           "app.impacto_flujo._previas",
-          "app.impacto_flujo.impacto"
+          "app.impacto_flujo._ultimo_dia"
         ],
         "por_llamada": [
           "/api/impacto-flujo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:363",
+        "sitio": "app/impacto_flujo.py:389",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._lee_previas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:480",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29232,7 +29315,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:431",
+        "sitio": "app/impacto_flujo.py:485",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29254,7 +29337,44 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:190",
+        "sitio": "app/impacto_flujo.py:194",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._sin_atarse": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo._previas",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:454",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.impacto_flujo._ultimo_dia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.impacto_flujo._calcula",
+          "app.impacto_flujo.impacto"
+        ],
+        "por_llamada": [
+          "/api/impacto-flujo"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/impacto_flujo.py:539",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29272,7 +29392,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:308",
+        "sitio": "app/impacto_flujo.py:334",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29292,7 +29412,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:132",
+        "sitio": "app/impacto_flujo.py:136",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29312,7 +29432,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:122",
+        "sitio": "app/impacto_flujo.py:126",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29322,16 +29442,16 @@
       "app.impacto_flujo.bloques_validos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.impacto_flujo._calcula",
           "app.impacto_flujo._lee",
-          "app.impacto_flujo._previas"
+          "app.impacto_flujo._lee_previas",
+          "app.impacto_flujo._ultimo_dia"
         ],
         "por_llamada": [
           "/api/impacto-flujo"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:89",
+        "sitio": "app/impacto_flujo.py:93",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29349,7 +29469,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:350",
+        "sitio": "app/impacto_flujo.py:376",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29367,7 +29487,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:262",
+        "sitio": "app/impacto_flujo.py:286",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29385,7 +29505,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:177",
+        "sitio": "app/impacto_flujo.py:181",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29402,7 +29522,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:475",
+        "sitio": "app/impacto_flujo.py:528",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29420,7 +29540,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:273",
+        "sitio": "app/impacto_flujo.py:297",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29438,7 +29558,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:334",
+        "sitio": "app/impacto_flujo.py:360",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29456,7 +29576,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:199",
+        "sitio": "app/impacto_flujo.py:203",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29474,7 +29594,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/impacto_flujo.py:172",
+        "sitio": "app/impacto_flujo.py:176",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37787,9 +37907,9 @@
       "app.orderflow_lectura._instantanea": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.impacto_flujo._calcula",
           "app.impacto_flujo._foto",
-          "app.impacto_flujo._previas",
+          "app.impacto_flujo._lee_previas",
+          "app.impacto_flujo._ultimo_dia",
           "app.orderflow_lectura.cinta",
           "app.orderflow_lectura.cobertura",
           "app.orderflow_lectura.footprint",
@@ -53280,15 +53400,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 580,
+    "funciones_alcanzables": 585,
     "rutas": 106,
     "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 33,
     "sin_consumidor": 5,
     "sin_declarar": 38,
-    "sin_llamada": 14,
-    "solo_mencion": 9,
+    "sin_llamada": 13,
+    "solo_mencion": 8,
     "tablas_alcanzadas": 40,
     "tablas_catalogo": 76
   },
@@ -56247,11 +56367,11 @@
             "tests/test_compara_rutas.py:123",
             "tests/test_compara_rutas.py:163",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_duenos_tabla_2_r1.py:57"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -59815,15 +59935,20 @@
         "app.impacto_flujo._coeficiente",
         "app.impacto_flujo._coma",
         "app.impacto_flujo._compartida",
+        "app.impacto_flujo._del_reves",
         "app.impacto_flujo._en_memoria",
         "app.impacto_flujo._foto",
         "app.impacto_flujo._frase",
+        "app.impacto_flujo._giro",
         "app.impacto_flujo._intervalo",
         "app.impacto_flujo._lectura",
         "app.impacto_flujo._lectura_conjunta",
         "app.impacto_flujo._lee",
+        "app.impacto_flujo._lee_previas",
         "app.impacto_flujo._previas",
         "app.impacto_flujo._r",
+        "app.impacto_flujo._sin_atarse",
+        "app.impacto_flujo._ultimo_dia",
         "app.impacto_flujo.absorcion",
         "app.impacto_flujo.ajusta",
         "app.impacto_flujo.basta",
@@ -59853,15 +59978,20 @@
         "app.impacto_flujo._coeficiente",
         "app.impacto_flujo._coma",
         "app.impacto_flujo._compartida",
+        "app.impacto_flujo._del_reves",
         "app.impacto_flujo._en_memoria",
         "app.impacto_flujo._foto",
         "app.impacto_flujo._frase",
+        "app.impacto_flujo._giro",
         "app.impacto_flujo._intervalo",
         "app.impacto_flujo._lectura",
         "app.impacto_flujo._lectura_conjunta",
         "app.impacto_flujo._lee",
+        "app.impacto_flujo._lee_previas",
         "app.impacto_flujo._previas",
         "app.impacto_flujo._r",
+        "app.impacto_flujo._sin_atarse",
+        "app.impacto_flujo._ultimo_dia",
         "app.impacto_flujo.absorcion",
         "app.impacto_flujo.ajusta",
         "app.impacto_flujo.basta",
@@ -59896,18 +60026,21 @@
       ],
       "consumidores": {
         "tests": {
-          "llamadas": [],
+          "llamadas": [
+            "tests/test_duenos_tabla_2_r1.py:54"
+          ],
           "menciones": [
+            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_rutas_mercado.py:57"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 0,
-        "n_menciones": 1,
+        "n_llamadas": 1,
+        "n_menciones": 2,
         "sin_ninguno": false,
-        "solo_mencion": true
+        "solo_mencion": false
       },
       "declarada": {
         "completa": false,
@@ -61318,12 +61451,12 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:57",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -74346,7 +74479,7 @@
         {
           "funcion": "app.impacto_flujo._lee",
           "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:55"
+          "sitio": "app/impacto_flujo.py:59"
         },
         {
           "funcion": "app.orderflow._falta_para_juzgar",
@@ -74943,7 +75076,7 @@
         {
           "funcion": "app.impacto_flujo._lee",
           "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:55"
+          "sitio": "app/impacto_flujo.py:59"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
@@ -75004,7 +75137,7 @@
         {
           "funcion": "app.impacto_flujo._lee",
           "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:55"
+          "sitio": "app/impacto_flujo.py:59"
         },
         {
           "funcion": "app.orderflow.suma_minutos",
@@ -75049,14 +75182,14 @@
           "sitio": "app/flujo_neto.py:96"
         },
         {
-          "funcion": "app.impacto_flujo._calcula",
+          "funcion": "app.impacto_flujo._ultimo_dia",
           "origen": "constante FIN_SQL",
-          "sitio": "app/impacto_flujo.py:48"
+          "sitio": "app/impacto_flujo.py:52"
         },
         {
           "funcion": "app.impacto_flujo._lee",
           "origen": "constante BLOQUES_SQL",
-          "sitio": "app/impacto_flujo.py:55"
+          "sitio": "app/impacto_flujo.py:59"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",

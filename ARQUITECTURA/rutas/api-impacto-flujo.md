@@ -54,48 +54,53 @@ LEE:
 
 ## Funciones que la componen
 
-37 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+42 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.impacto_flujo.impacto` — `app/impacto_flujo.py:475`
+- `app.impacto_flujo.impacto` — `app/impacto_flujo.py:528`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (33)</summary>
+<details><summary>Alcanzables de forma indirecta (38)</summary>
 
 - `app.config.get_settings` — `app/config.py:452`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.impacto_flujo._aviso` — `app/impacto_flujo.py:237`
-- `app.impacto_flujo._calcula` — `app/impacto_flujo.py:486`
-- `app.impacto_flujo._centra` — `app/impacto_flujo.py:126`
-- `app.impacto_flujo._coeficiente` — `app/impacto_flujo.py:205`
-- `app.impacto_flujo._coma` — `app/impacto_flujo.py:194`
-- `app.impacto_flujo._compartida` — `app/impacto_flujo.py:392`
-- `app.impacto_flujo._en_memoria` — `app/impacto_flujo.py:426`
-- `app.impacto_flujo._foto` — `app/impacto_flujo.py:419`
-- `app.impacto_flujo._frase` — `app/impacto_flujo.py:300`
-- `app.impacto_flujo._intervalo` — `app/impacto_flujo.py:226`
-- `app.impacto_flujo._lectura` — `app/impacto_flujo.py:230`
-- `app.impacto_flujo._lectura_conjunta` — `app/impacto_flujo.py:249`
-- `app.impacto_flujo._lee` — `app/impacto_flujo.py:363`
-- `app.impacto_flujo._previas` — `app/impacto_flujo.py:431`
-- `app.impacto_flujo._r` — `app/impacto_flujo.py:190`
-- `app.impacto_flujo.absorcion` — `app/impacto_flujo.py:308`
-- `app.impacto_flujo.ajusta` — `app/impacto_flujo.py:132`
-- `app.impacto_flujo.basta` — `app/impacto_flujo.py:122`
-- `app.impacto_flujo.bloques_validos` — `app/impacto_flujo.py:89`
-- `app.impacto_flujo.comparacion` — `app/impacto_flujo.py:350`
-- `app.impacto_flujo.correlacion` — `app/impacto_flujo.py:262`
-- `app.impacto_flujo.error_robusto` — `app/impacto_flujo.py:177`
-- `app.impacto_flujo.lambdas` — `app/impacto_flujo.py:273`
-- `app.impacto_flujo.pendientes_por_dia` — `app/impacto_flujo.py:334`
-- `app.impacto_flujo.pesa_mucho` — `app/impacto_flujo.py:199`
-- `app.impacto_flujo.retardos` — `app/impacto_flujo.py:172`
+- `app.impacto_flujo._aviso` — `app/impacto_flujo.py:241`
+- `app.impacto_flujo._calcula` — `app/impacto_flujo.py:549`
+- `app.impacto_flujo._centra` — `app/impacto_flujo.py:130`
+- `app.impacto_flujo._coeficiente` — `app/impacto_flujo.py:209`
+- `app.impacto_flujo._coma` — `app/impacto_flujo.py:198`
+- `app.impacto_flujo._compartida` — `app/impacto_flujo.py:418`
+- `app.impacto_flujo._del_reves` — `app/impacto_flujo.py:255`
+- `app.impacto_flujo._en_memoria` — `app/impacto_flujo.py:475`
+- `app.impacto_flujo._foto` — `app/impacto_flujo.py:468`
+- `app.impacto_flujo._frase` — `app/impacto_flujo.py:326`
+- `app.impacto_flujo._giro` — `app/impacto_flujo.py:260`
+- `app.impacto_flujo._intervalo` — `app/impacto_flujo.py:230`
+- `app.impacto_flujo._lectura` — `app/impacto_flujo.py:234`
+- `app.impacto_flujo._lectura_conjunta` — `app/impacto_flujo.py:271`
+- `app.impacto_flujo._lee` — `app/impacto_flujo.py:389`
+- `app.impacto_flujo._lee_previas` — `app/impacto_flujo.py:480`
+- `app.impacto_flujo._previas` — `app/impacto_flujo.py:485`
+- `app.impacto_flujo._r` — `app/impacto_flujo.py:194`
+- `app.impacto_flujo._sin_atarse` — `app/impacto_flujo.py:454`
+- `app.impacto_flujo._ultimo_dia` — `app/impacto_flujo.py:539`
+- `app.impacto_flujo.absorcion` — `app/impacto_flujo.py:334`
+- `app.impacto_flujo.ajusta` — `app/impacto_flujo.py:136`
+- `app.impacto_flujo.basta` — `app/impacto_flujo.py:126`
+- `app.impacto_flujo.bloques_validos` — `app/impacto_flujo.py:93`
+- `app.impacto_flujo.comparacion` — `app/impacto_flujo.py:376`
+- `app.impacto_flujo.correlacion` — `app/impacto_flujo.py:286`
+- `app.impacto_flujo.error_robusto` — `app/impacto_flujo.py:181`
+- `app.impacto_flujo.lambdas` — `app/impacto_flujo.py:297`
+- `app.impacto_flujo.pendientes_por_dia` — `app/impacto_flujo.py:360`
+- `app.impacto_flujo.pesa_mucho` — `app/impacto_flujo.py:203`
+- `app.impacto_flujo.retardos` — `app/impacto_flujo.py:176`
 - `app.orderflow_lectura._instantanea` — `app/orderflow_lectura.py:333`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:75`
 - `app.orderflow_lectura.iso` — `app/orderflow_lectura.py:59`
@@ -127,11 +132,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | — | `tests/test_rutas_mercado.py:57` |
+| **tests** | `tests/test_duenos_tabla_2_r1.py:54` | `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_rutas_mercado.py:57` |
 
-**Nadie la llama.** Sus 1 rastros son todos MENCION -comentario,
-docstring o documento-. Es la forma del patron que en esta casa se ha repetido
-nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
 
@@ -180,18 +184,18 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.impacto_flujo._coeficiente` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._coma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._compartida` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._del_reves` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._en_memoria` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._foto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._frase` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._giro` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._intervalo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._lectura` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._lectura_conjunta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._lee` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
+| `app.impacto_flujo._lee_previas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
 | `app.impacto_flujo._previas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
-| `app.impacto_flujo._r` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
-| `app.impacto_flujo.absorcion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
-| `app.impacto_flujo.ajusta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-impacto_flujo.md) |
-| _… y 13 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 18 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

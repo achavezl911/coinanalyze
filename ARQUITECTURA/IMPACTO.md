@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 1019 funciones con radio, 462 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1024 funciones con radio, 462 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **123** de las 1019 escriben alguna tabla
+Solo **123** de las 1024 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -90,7 +90,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-1019 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1024 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -593,33 +593,38 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.vista.pasada_en_curso`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:560` | 1 | **0** | 0 | **1** |
 | [`app.entradas.vista.precio_ahora`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:165` | 1 | **0** | 0 | **1** |
 | [`app.estructura_cerrada.leer`](impacto/app-estructura_cerrada.md) | `app/estructura_cerrada.py:20` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._aviso`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:237` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._calcula`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:486` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._centra`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:126` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._coeficiente`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:205` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._coma`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:194` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._compartida`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:392` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._en_memoria`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:426` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._foto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:419` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._frase`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:300` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._intervalo`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:226` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._lectura`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:230` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._lectura_conjunta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:249` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._lee`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:363` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._previas`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:431` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo._r`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:190` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.absorcion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:308` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.ajusta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:132` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.basta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:122` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.bloques_validos`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:89` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.comparacion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:350` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.correlacion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:262` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.error_robusto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:177` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.impacto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:475` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.lambdas`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:273` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.pendientes_por_dia`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:334` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.pesa_mucho`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:199` | 1 | **0** | 0 | **1** |
-| [`app.impacto_flujo.retardos`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:172` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._aviso`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:241` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._calcula`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:549` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._centra`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:130` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._coeficiente`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:209` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._coma`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:198` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._compartida`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:418` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._del_reves`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:255` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._en_memoria`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:475` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._foto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:468` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._frase`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:326` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._giro`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:260` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._intervalo`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:230` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._lectura`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:234` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._lectura_conjunta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:271` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._lee`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:389` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._lee_previas`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:480` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._previas`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:485` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._r`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:194` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._sin_atarse`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:454` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo._ultimo_dia`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:539` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.absorcion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:334` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.ajusta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:136` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.basta`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:126` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.bloques_validos`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:93` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.comparacion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:376` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.correlacion`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:286` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.error_robusto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:181` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.impacto`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:528` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.lambdas`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:297` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.pendientes_por_dia`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:360` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.pesa_mucho`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:203` | 1 | **0** | 0 | **1** |
+| [`app.impacto_flujo.retardos`](impacto/app-impacto_flujo.md) | `app/impacto_flujo.py:176` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura._escalera`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:540` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.mensaje`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:557` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.parametros`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:568` | 1 | **0** | 0 | **1** |
