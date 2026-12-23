@@ -1,5 +1,5 @@
 id	que	estado	motivo
--	hipotesis de mercado nuevas	ninguna	el encargo prepara la lectura de 36 celdas ya congeladas por tfluc; aqui no se prueba ninguna
+-	hipotesis de mercado nuevas	ninguna	el encargo prepara la lectura de 34 celdas ya congeladas por tfluc; aqui no se prueba ninguna
 V1	(b) la racha de OI son solo las lecturas <= 0	descartada antes de programar	base.py ya las ha convertido en «no hay»: desde fuera no se distinguen de una lectura que no llego
 V2	(b) cuenta como racha cualquier lectura que falta	elegida	mas estricta que la regla, nunca menos; en el futuro inventado limpio no quita ninguna lectura
 V3	(b) comparar con la ultima lectura aceptada	descartada por una prueba	la regla dice «la ultima buena de antes de la racha»; la primera version comparaba con la aceptada y se corrigio antes de correr ningun escenario con huecos

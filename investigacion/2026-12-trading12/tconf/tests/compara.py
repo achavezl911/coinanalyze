@@ -1,4 +1,4 @@
-"""Tras limpio.sh: las 32 celdas del envoltorio y las de confirma.py solo, los dos por el base.py de verdad, cifra a cifra. A tablas/PRUEBAS.tsv."""
+"""Tras limpio.sh: las 30 celdas del envoltorio y las de confirma.py solo, los dos por el base.py de verdad, cifra a cifra. A tablas/PRUEBAS.tsv."""
 from __future__ import annotations
 
 import larga as G

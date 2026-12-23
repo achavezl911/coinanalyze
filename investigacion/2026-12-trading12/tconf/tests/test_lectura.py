@@ -56,7 +56,7 @@ def test_lee_una_vez_sella_y_cierra_tambien_confirma(caja):
     r = lee(caja, HUECO="1")
     assert r.returncode == 0 and {"APERTURA.json", "CIERRE.json", "VEREDICTO.tsv", "TODOS-LOS-DIAS.tsv", "HUECOS.tsv", "MIRADA.tsv", "INSUMOS.tsv", "LEIDO"} <= sellos(caja)
     v = P.envuelto(caja, L1)
-    assert len(v) == 32 and (v["efecto"] == 1).all() and (P.envuelto(caja, L1, "TODOS-LOS-DIAS")["efecto"] == 2).all()  # decide el de los huecos
+    assert len(v) == 30 and (v["efecto"] == 1).all() and (P.envuelto(caja, L1, "TODOS-LOS-DIAS")["efecto"] == 2).all()  # decide el de los huecos
     antes = (caja / f"tconf/lecturas/{L1}/VEREDICTO.tsv").read_bytes()
     r = lee(caja, HUECO="1")
     assert r.returncode == 3 and "no hay segunda" in r.stdout and (caja / f"tconf/lecturas/{L1}/VEREDICTO.tsv").read_bytes() == antes
@@ -183,7 +183,7 @@ def test_un_tflu_suelto_en_la_consola_no_cambia_la_lectura(caja):
 
 def test_un_congelado_nuevo_solo_cambia_el_fichero_del_estudio(caja):
     q = caja / "tfluc/preregistro/CONGELADO.tsv"
-    q.write_text("".join(x for x in q.read_text().splitlines(True) if x.split("\t")[0] not in ("C11", "C12")))
+    q.write_text("".join(x for x in q.read_text().splitlines(True) if x.split("\t")[0] not in ("C16", "C17")))
     with (caja / "tfluc/scripts/e.py").open("a") as f:
         f.write("# cinta reparada\n")
     subprocess.run([sys.executable, str(caja / "tfluc/scripts/registra.py"), "congelado otra vez", "preregistro/CONGELADO.tsv", "scripts/e.py"], check=True)
@@ -192,7 +192,7 @@ def test_un_congelado_nuevo_solo_cambia_el_fichero_del_estudio(caja):
     r = subprocess.run(["git", "-C", str(caja), "status", "--porcelain", "--", "tconf"], capture_output=True, text=True).stdout
     assert r.split() == ["M", "tconf/estudio/tfluc.json"]
     P.git(caja, "commit", "-qam", "congelado nuevo")
-    assert lee(caja).returncode == 0 and len(P.envuelto(caja, L1)) == 30
+    assert lee(caja).returncode == 0 and len(P.envuelto(caja, L1)) == 28
 
 
 def test_el_fichero_del_estudio_no_se_puede_separar_del_estudio(caja):

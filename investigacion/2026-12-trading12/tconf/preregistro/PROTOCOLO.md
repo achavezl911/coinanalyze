@@ -34,3 +34,9 @@ Futuro inventado: los días 2023-11-24..2026-01-04 movidos 1.085 días (155 sema
 `confirma.py` solo. Con cada tipo de hueco y con todos: seis celdas (C2, C18, C19, C20, C26, C35) contra una cuenta aparte. Los casos (a)-(d) en rojo con `confirma.py` solo y en verde con el envoltorio. Lo que
 imprime y deja `mira`, buscado contra todas las cifras de la lectura. Dos lecturas a la vez, un corte a la mitad y al menos 8 fallos plantados.
 Las cifras de ese futuro inventado son de datos de selección ya gastados: comprueban la máquina, no confirman nada.
+
+## Enmienda 1 (2026-12-23, antes de leer ningún día de la ventana)
+- El estudio se repitió sobre la cinta reparada y salieron del congelado C11 y C12: donde arriba pone «las 32 celdas» son **30**, y con las 4 de 2028, 34. La lista de celdas y huellas sigue siendo un solo fichero, `estudio/tfluc.json`.
+- El estudio tiene dos reglas nuevas para el dato que falta (`../tfluc/preregistro/ENMIENDA-1.md`): un mes con menos de la mitad de sus velas sale entero de su celda, y el OI se lee de su propia fila. El envoltorio no las repite: cuenta las
+  velas con la misma función congelada. Lo único que cambia aquí es esa cuenta (`scripts/cuentas.py`, `_velas`), que antes daba 0 a la celda entera si un mes se quedaba con una sola vela.
+- Una celda por debajo de su mínimo sigue parando la lectura entera. La regla nueva dice que esa celda no se lee; no dice que las otras se puedan leer sin ella, y las reglas congeladas no lo permiten.

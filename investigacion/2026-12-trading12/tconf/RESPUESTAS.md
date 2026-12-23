@@ -7,13 +7,13 @@ son las ya publicadas en el estudio de futuros, spot, libro y zonas; **n** es el
 ## Quién empuja el precio
 
 **«Dicen que el largo se apoya en spot: ¿qué dato lo tumbaría?»**
-Que futuros salga claramente por delante, y pasó en el 46 % de las subidas; que se apoya en spot quedó probado en 12 de 2.985 subidas de 4 horas. Se comprueba con días nuevos el 24 de septiembre de 2027.
+Que futuros salga claramente por delante, y pasó en el 45 % de las subidas; que se apoya en spot quedó probado en 11 de 2.755 subidas de 4 horas. Se comprueba con días nuevos el 24 de septiembre de 2027.
 
 **«El segundo empujón de compra, ¿mueve el precio igual que el primero?»**
 Igual, hasta donde se puede ver: un 9 % menos por dólar, que no se distingue del azar (n 463 parejas en 2024-2025). No quedó nada que comprobar con días nuevos.
 
 **«¿Las subidas del domingo son con cortos nuevos en contra o por cortos que se cierran, igual que en horario de EE. UU.?»**
-Mitad y mitad: el domingo bajaron las posiciones abiertas en el 48-51 % de las horas de subida (n 1.385) y en horario de EE. UU. en el 53-55 % (n 2.836). La diferencia no se distingue del azar y no se vuelve a mirar.
+Mitad y mitad: el domingo bajaron las posiciones abiertas en el 47-52 % de las horas de subida (n 1.386) y en horario de EE. UU. en el 53-55 % (n 2.837). La diferencia no se distingue del azar y no se vuelve a mirar.
 
 **«Estoy dentro y cambia quién empuja, de spot a futuros: ¿salgo o me quedo?»**
 No se puede medir todavía: en dos años y medio hay unos 53 casos distintos. Harán falta años, no meses.
@@ -58,5 +58,5 @@ En ninguna de las tres se distinguen del azar (n 801 horas por moneda, 36 días)
 
 ## Qué pasa si falta algún día
 
-Si a un día le faltan datos, ese día se quita y se dice cuál y por qué. Si por eso una de las 32 comprobaciones de septiembre de 2027 se queda con menos de 30 casos, no se mira ninguna: se espera, porque las
+Si a un día le faltan datos, ese día se quita y se dice cuál y por qué. Si por eso una de las 30 comprobaciones de septiembre de 2027 se queda con menos de 30 casos, no se mira ninguna: se espera, porque las
 reglas que se fijaron antes no dejan mirar por partes. Hasta esa fecha se puede ver cuántos casos van, pero no qué están diciendo.

@@ -8,7 +8,7 @@ El envoltorio está hecho (`scripts/`). Lo que sigue es lo que hay que tener lis
 |---|---|---|
 | **La lista de huecos, mes a mes**, desde el 2026-11-22 (31 días de mirada atrás) | saber si un día trae operaciones repetidas pide los números de operación, y la cinta cruda no se guarda para siempre | menos de 10 KB al mes |
 | **La cinta derivada después del 2026-11-12** (seis mercados, tres monedas) con la misma versión de `investigacion/historia` | hoy acaba ahí: sin ella no hay ni cobertura ni los 7 y 30 días de antes del primer día futuro | ~2 MB por día las velas de 1 min |
-| **Los segundos de BTC de 2027-03 y 2027-06** (Binance futuros y contado) | son 2 de las 32 celdas; no los hace `base.py` sino la rejilla del estudio de contexto; sin ellos `confirma.py` solo se cae a la mitad, con tablas ya escritas y sin sello | ~130 MB en total |
+| **Los segundos de BTC de 2027-03 y 2027-06** (Binance futuros y contado) | son 2 de las 30 celdas; no los hace `base.py` sino la rejilla del estudio de contexto; sin ellos `confirma.py` solo se cae a la mitad, con tablas ya escritas y sin sello | ~130 MB en total |
 | **La profundidad pública de BTC**, un fichero por día | si un día no se baja, ese día no tiene libro | ~0,5 MB por día |
 
 ## 2. La lista de huecos (contrato)
@@ -23,7 +23,7 @@ La puede escribir el contraste mensual que ya se diseñó con la reparación de 
 
 ## 3. Un congelado nuevo
 
-`estudio/tfluc.json` es del estudio, no del envoltorio: huellas de 16 ficheros, 36 celdas con su fecha y su mínimo, ventana, cobertura y meses de segundos. Si al reparar la cinta se vuelve a congelar alguna celda:
+`estudio/tfluc.json` es del estudio, no del envoltorio: huellas de 16 ficheros, 34 celdas con su fecha y su mínimo, ventana, cobertura y meses de segundos. Si al reparar la cinta se vuelve a congelar alguna celda:
 1. el estudio cambia `CONGELADO.tsv` (y lo que toque) y lo anota con su `registra.py`, como hasta ahora;
 2. corre `tconf/scripts/estudio.py sella`: cambia ese fichero y ninguno más;
 3. se guarda en git. Hasta entonces el envoltorio no arranca.

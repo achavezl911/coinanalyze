@@ -24,7 +24,7 @@
   }
  },
  "ficheros": {
-  "preregistro/CONGELADO.tsv": "19ca1453cca645228989bd52b4e55769e523d48e42bf3b2fc5aafd63afe6324a",
+  "preregistro/CONGELADO.tsv": "e0ba34d4e6a1a50235e80e060e72aeddfdfd177ca34a4020bd8781482c020de9",
   "scripts/base.py": "c1d2300f7efbe5b7e9c86dca63ab0441e506e9512cd1637b79699286873dc4b0",
   "scripts/comun.py": "4b40790fab6d09727544f59699f9140a289e190dc92b4160009e79de81068309",
   "scripts/vara.py": "93c12326e222f3018df65821da3fefe4fd7750d08706ddda03865863adc1ba04",
@@ -52,8 +52,6 @@
   {"id": "C8", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 5m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
   {"id": "C9", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 15m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
   {"id": "C10", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 1h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
-  {"id": "C11", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 4h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
-  {"id": "C12", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 1d precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
   {"id": "C13", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 1m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
   {"id": "C14", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 5m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
   {"id": "C15", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 15m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},

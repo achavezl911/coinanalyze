@@ -15,7 +15,7 @@ M = [  # fichero, lo que hay, lo que se pone, que rompe
     ("huecos", "                    x[r] = np.nan", "                    x[r] = 0", "(a) el hueco vale 0"),
     ("huecos", "    f.unlink()\n", "", "(a) escribe por el enlace y estropea la base entera"),
     ("envoltorio", 'cobertura(self.con / "base"', 'cobertura(self.entera / "base"', "la cobertura se mide sin los huecos"),
-    ("envoltorio", 'if len(corta := n[~n["llega"]]):', 'if len(corta := n[~n["llega"]]) > 32:', "lee con una celda por debajo de su minimo"),
+    ("envoltorio", 'if len(corta := n[~n["llega"]]):', 'if len(corta := n[~n["llega"]]) > 30:', "lee con una celda por debajo de su minimo"),
     ("envoltorio", "    x.anota(ya, n)\n    v = x.mide(x.con, x.datos / \"medida\", True)", "    v = x.mide(x.con, x.datos / \"medida\", True)\n    x.anota(ya, n)", "sella despues de medir"),
     ("envoltorio", 'if ya["huella"] != huella:', "if False:", "termina una lectura cortada con otros bytes"),
     ("envoltorio", "fcntl.LOCK_EX | fcntl.LOCK_NB", "fcntl.LOCK_SH | fcntl.LOCK_NB", "deja correr dos a la vez"),
