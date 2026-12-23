@@ -459,3 +459,26 @@ def test_enteros_no_va_con_deshace(tmp_path: Path):
     with pytest.raises(SystemExit) as e:
         S.main(["--deshace", "repone-spot-20261223T061500123456Z-2026-12-20", "--enteros"])
     assert e.value.code == 2
+
+
+@pytest.mark.parametrize(("mas", "pide"), [([], False), (["--escribe"], False), (["--enteros"], True), (["--enteros", "--escribe"], True)])
+def test_por_la_linea_de_ordenes_enteros_va_solo_si_se_pide(mas, pide, monkeypatch, tmp_path: Path):
+    """LR10-S · vivian dos mutantes: la opcion encendida por defecto en argparse, y `enteros=True` en la llamada."""
+    visto = []
+
+    class Conexion:
+        async def __aenter__(self):
+            return "conn"
+
+        async def __aexit__(self, *_a):
+            return False
+
+    async def repone(conn, _red, desde, hasta, **k):
+        visto.append((conn, str(desde), str(hasta), k["enteros"], k["escribe"]))
+        return 0
+
+    monkeypatch.setenv("STATE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(S.R, "_conexion", lambda _dsn: Conexion())
+    monkeypatch.setattr(S, "repone", repone)
+    assert S.main(["--desde", "2026-12-20", "--hasta", "2026-12-21", *mas]) == 0
+    assert visto == [("conn", "2026-12-20", "2026-12-21", pide, "--escribe" in mas)]
