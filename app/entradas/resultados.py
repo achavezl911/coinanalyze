@@ -86,11 +86,12 @@ GROUP BY 1, 2, 3, 4
 """
 
 
-async def resolver_fila(conn, fila: dict[str, Any], ahora: datetime) -> dict[str, Any]:
+async def resolver_fila(conn, fila: dict[str, Any], ahora: datetime, cerradas: bool = False) -> dict[str, Any]:
     """El resultado de una fila con lo que la base tiene AHORA. Un DISPARADO lleva sus cobros de funding; el
-    hipotetico de una SOMBRA, ninguno."""
+    hipotetico de una SOMBRA, ninguno. `cerradas`: solo con las velas que en `ahora` ya habian cerrado."""
     desde, hasta = RES.ventana(fila)
-    velas = [dict(v) for v in await conn.fetch(_VELAS, fila["symbol"], desde, hasta)]
+    velas = [dict(v) for v in await conn.fetch(
+        _VELAS, fila["symbol"], desde, min(hasta, ahora - RES.MINUTO) if cerradas else hasta)]
     funding = None
     if fila["estado"] == "DISPARADO":
         cobros = RES.cobros_funding(RES.entrada_t(fila), hasta)
@@ -132,7 +133,7 @@ async def al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetim
     # T3 sin saber: lleva sabido_hasta) se decidio en el, y antes no se sabia
     espera = RES.ASENTAMIENTO if r["instante"] and not r["sabido_hasta"] else timedelta(0)
     if r["asentado_en"] and RES._t(r["asentado_en"]) - espera <= hasta:
-        return r
+        return await _a_mercado_al_corte(conn, fila, r, hasta) if r["salida"] == RES.LIMITE_NO_LLENADA else r
     entonces = await resolver_fila(conn, await _con_foto(conn, fila), corte)
     parado = entonces["sabido_hasta"]
     if entonces["salida"] or not parado or RES._t(parado) > corte or parado == r["sabido_hasta"]:
@@ -149,6 +150,21 @@ async def al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetim
                 "motivo": f"T2 y T3 se siguen hasta el fin del plan: falta la vela de las {falta}", **luego}
     return {**entonces, "motivo": f"a las {RES.iso(hasta)} no se le conocia salida; las velas de 1 min con que rehacerlo ya "
             "no estan en la base"}
+
+
+async def _a_mercado_al_corte(conn, fila: dict[str, Any], r: dict[str, Any], hasta: datetime) -> dict[str, Any]:
+    """SLCR-N1: la limite no se lleno, y eso ya se sabia en `hasta`; su hipotetico a mercado sigue despues con su propia vida y
+    puede no haber acabado, o no estar asentado. Va como estaba en `hasta`: con las velas cerradas y el reloj ahi."""
+    fila = await _con_foto(conn, fila)
+    entonces = await resolver_fila(conn, fila, hasta, cerradas=True)
+    h = r["a_favor"]["hipotetico_a_mercado"]
+    if entonces["salida"] == r["salida"]:
+        antes = entonces["a_favor"]["hipotetico_a_mercado"]
+    elif hasta >= RES.ventana(fila)[1] + RES.MINUTO + RES.ASENTAMIENTO:  # velas podadas, pero el plan entero ya estaba asentado
+        return r
+    else:  # velas podadas: de la salida guardada, solo la que ya se sabia
+        antes = {**(h if h["instante"] and RES._t(h["instante"]) + RES.MINUTO <= hasta else dict.fromkeys(h)), "firmeza": RES.PROVISIONAL}
+    return r if antes["firmeza"] == RES.FINAL else {**r, "a_favor": {**r["a_favor"], "hipotetico_a_mercado": antes}}
 
 
 async def de_filas(conn, filas: list[dict[str, Any]], ahora: datetime, guarda: bool = True,
