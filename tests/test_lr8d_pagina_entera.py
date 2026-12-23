@@ -14,6 +14,7 @@ from decimal import Decimal as D
 
 import pytest
 from test_lr2_copia import todo
+from test_lr6_bordes import B
 from test_orderflow_repone import RedMuestra, es_vela, operado, velas_de
 from test_orderflow_repone_pg import (  # noqa: F401 -- bd y dsn son fixtures
     CAB,
@@ -458,6 +459,18 @@ async def test_2_el_contraste_de_un_segundo_hueco_sin_probar_lo_deja_pendiente(b
     inf, log = await corre(bd, Averia(v, filas, faltan=[falta]), v, M, lejos + 2 * MIN)
     assert R.codigo(inf) == 2 and inf["cuenta"] == {"hechos": 2, "por_escribir": 0, "pendientes": 2, "fallidos": 0}
     assert "PENDIENTE, sin contraste, ninguno de los 1 minutos enteros de antes sale exacto, y no todos se pudieron probar: " in log
+
+
+@pytest.mark.parametrize("v", POR_NUMERO)
+async def test_2_bordes_no_juzga_lo_que_la_fuente_no_prueba(bd, v):  # noqa: F811
+    """60 s y ni una operacion, y a la fuente le falta la suya: antes decia que tampoco opero nadie. Queda sin comparar, salida 2."""
+    await bd.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,$2,'BTC',60,0,true)", M, v)
+    filas = filas_de(v, [(ms(M - 5 * MIN), D(1)), (ms(M, 9), D(1)), (ms(M + 5 * MIN), D(1))])
+    lineas = []
+    for red, rc in ((Averia(v, filas, faltan=[5001]), 2), (Averia(v, filas), 1)):
+        cuenta = await B.busca(bd, red, [v], DIA, DIA + timedelta(days=1), escribe=False, ahora=M + timedelta(hours=9), log=lineas.append)
+        assert B.codigo(cuenta) == rc and cuenta["cortos"] == (rc == 1)
+    assert "sin probar que la fuente lo de entero: " in lineas[0] and "falta la operacion 5001" in lineas[0] and "CORTO" in lineas[1]
 
 
 async def test_2_una_pagina_corta_de_coinbase_ya_no_para_la_corrida(bd):  # noqa: F811
