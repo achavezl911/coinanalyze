@@ -35,14 +35,15 @@ async def ruta(c, monkeypatch):  # noqa: F811
 
 
 async def _op(c, k: int, neto: float | None, *, lado: int = 1, campos: dict | None = None, control: float | None = 0.0,  # noqa: F811
-              dia: int | None = None, r: float | None = 1.0, faltan: int = 0, con_cierre: bool = True, sin: dict | None = None) -> str:
+              dia: int | None = None, r: float | None = 1.0, faltan: int = 0, con_cierre: bool = True, sin: dict | None = None,
+              version: str = cx.VERSION, de: str = "lecturas", sigma: str | None = cx.SIGMA_CLASE) -> str:
     """Una operacion ya apuntada, con el contexto y el cierre que se le digan."""
     abre = T - timedelta(days=k if dia is None else dia) + k * SEG
     i = ident(abre, lado="Buy" if lado > 0 else "Sell")
     datos = {x: cx.sin_calcular("inventado") for x in cx.CAMPOS} | {"sesion": cx.sesion(abre)} | (campos or {})
-    assert await c.execute(escritor.CONTEXTO_SQL, i, "BTCUSDT", lado, abre, abre, cx.VERSION, json.dumps(datos)) == "INSERT 0 1"
+    assert await c.execute(escritor.CONTEXTO_SQL, i, "BTCUSDT", lado, abre, abre, version, json.dumps(datos), de == "lecturas", de) == "INSERT 0 1"
     if con_cierre:
-        detalle = {"sin": sin or {}, "nominal_usd": 500.0, "perdida_stop_usd": 10.0, "minutos_enteros": 60,
+        detalle = {"sin": sin or {}, "nominal_usd": 500.0, "perdida_stop_usd": 10.0, "minutos_enteros": 60, "sigma_clase": sigma,
                    "control": {"n": 12, "neto_pb": control}}
         await c.execute(escritor.CIERRE_SQL, i, abre + 60 * MIN, neto, r, 0.5, 1.5, 60.0, "otro", faltan, abre, cierre.VERSION, json.dumps(detalle))
     return i
@@ -87,7 +88,7 @@ async def test_celdas_a_mano(ruta, c):  # noqa: F811
     await _op(c, 13, None, campos=_empuja(1), sin={"neto_pb": "no se sabe"})
     d = (await ruta.get(RUTAS[1], params={"corte": "empuje"})).json()
     assert (d["total"], d["n"], d["clase"], d["faltan_para_30"]) == (14, 9, "SIN CALIBRAR", 21)
-    assert d["fuera"] == {"sin_dato": 3, "por_estado": {"sin_calcular": 2, "viejo": 1}, "sin_cierre": 1, "sin_cifra": 1}
+    assert d["fuera"] == {"sin_dato": 3, "por_estado": {"sin_calcular": 2, "viejo": 1}, "apertura_no_vista": 0, "sin_cierre": 1, "sin_cifra": 1}
     a, b = d["celdas"]
     assert (a["celda"], a["n"], a["ganan"], a["ganan_pct"], a["neto_pb"], a["r"]) == ("a favor", 5, 5, 100.0, 30.0, 1.0)
     assert a["control"] == {"operaciones": 5, "n": 60, "neto_pb": 5.0, "dif_pb": 25.0}

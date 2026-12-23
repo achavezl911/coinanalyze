@@ -8,6 +8,9 @@ partidas por UN campo de ese contexto. Solo lectura y privado del dueno: token y
   · El control son las mismas horas de la rejilla (app/registro/cierre.py), nunca la media del mercado; la diferencia es
     pareada: cada operacion menos su propia hora.
   · operacion_cierre es solo anadir: si closed-pnl corrigio despues la cifra, manda la ultima de bot_evaluacion.
+  · Una operacion cuya apertura no se vio (app/registro/apertura.py) no entra en ninguna celda: se cuenta aparte.
+  · Cada contexto se lee por campo: el que su version no trae, o trae con otra forma, es sin_dato. Y las excursiones, por la clase
+    de su sigma: medida y prevista no son la misma unidad y nunca van en una media.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from typing import Any
 from app.config import MARKET_SYMBOL_CATALOG
 from app.diario.marcador import N_DIAS, SEMILLA, B
 from app.registro.cierre import ESPERA_VELAS, enteros, lista_en
-from app.registro.contexto import ATRAS, MINUTO, iso
+from app.registro.contexto import ATRAS, MINUTO, iso, lee
 
 MINIMO, CALIBRA = 5, 30
 DIFERENCIA_PB = 25
@@ -118,7 +121,8 @@ def _cifra(f: Any) -> tuple[float | None, float | None, str | None]:
     """(neto_pb, r, motivo de que no haya neto) de un cierre, con la ultima correccion de closed-pnl si la hubo."""
     detalle = _json(f["detalle"])
     if not f["corregida"]:
-        return f["neto_pb"], f["r"], detalle["sin"].get("neto_pb") or detalle["sin"].get("cierre")
+        sin = detalle.get("sin") or {}
+        return f["neto_pb"], f["r"], sin.get("neto_pb") or sin.get("cierre")
     pnl, nominal, riesgo = f["pnl_usd"], detalle.get("nominal_usd"), detalle.get("perdida_stop_usd")
     if pnl is None or not nominal:
         return None, None, "la bolsa corrigió después la cifra y ya no se sabe"
@@ -127,7 +131,8 @@ def _cifra(f: Any) -> tuple[float | None, float | None, str | None]:
 
 def _excursion(f: Any, detalle: dict) -> str:
     if f["mae_sigmas"] is None:
-        return "sin dato: " + detalle["sin"].get("mae", detalle["sin"].get("cierre", "no se pudo medir"))
+        sin = detalle.get("sin") or {}
+        return "sin dato: " + (sin.get("mae") or sin.get("cierre") or "no se pudo medir")
     cifras = f"{_coma(f['mae_sigmas'])} sigmas en contra y {_coma(f['mfe_sigmas'])} a favor"
     if not f["minutos_sin_dato"]:
         return cifras
@@ -250,12 +255,39 @@ def _control(ops: list[dict]) -> dict:
                 "dif_pb": round(_media([neto - x["neto_pb"] for neto, x in con]), 4)}
 
 
+def _por_sigma(ops: list[dict]) -> list[dict]:
+    """Las excursiones, una fila por clase de sigma; con menos de MINIMO, solo cuantas son."""
+    clases: dict[str, list[dict]] = {}
+    for o in ops:
+        if o["mae"] is not None:
+            clases.setdefault(o["sigma"], []).append(o)
+    out = []
+    for clase, v in sorted(clases.items()):
+        hay = len(v) >= MINIMO
+        out.append({"sigma": clase, "n_excursion": len(v), "al_menos": sum(1 for o in v if o["faltan"]),
+                    "mae_sigmas": round(_media([o["mae"] for o in v]), 4) if hay else None,
+                    "mfe_sigmas": round(_media([o["mfe"] for o in v]), 4) if hay else None})
+    return out
+
+
+def _de_celda(corte: str, f: Any, datos: dict) -> tuple[str | None, str]:
+    """(celda, estado) de una operacion en un corte. Un campo que no viene, o que trae otra forma, no es de ninguna celda."""
+    nombre, celda, _ = CORTES[corte]
+    c = lee(datos, nombre) if nombre else {"estado": "ok", "valor": f["symbol"]}
+    if c["estado"] != "ok":
+        return None, c["estado"]
+    try:
+        return celda(c["valor"], f["lado"]), "ok"
+    except (KeyError, TypeError, IndexError, AttributeError):
+        return None, "sin_dato"
+
+
 def _celda(nombre: str, titulo: str, ops: list[dict]) -> dict:
     n, netos = len(ops), [o["neto"] for o in ops]
     ganan, (clase, faltan, frase) = sum(1 for x in netos if x > 0), _clase(n)
     texto = f"{titulo}, {nombre}: {n} {'operación' if n == 1 else 'operaciones'}, {ganan} en positivo. {frase}"
     c = {"celda": nombre, "n": n, "ganan": ganan, "ganan_pct": None, "neto_pb": None, "li": None, "ls": None, "r": None,
-         "n_r": None, "mae_sigmas": None, "mfe_sigmas": None, "n_excursion": None, "al_menos": None, "horas": None,
+         "n_r": None, "mae_sigmas": None, "mfe_sigmas": None, "n_excursion": None, "al_menos": None, "por_sigma": [], "horas": None,
          "clase": clase, "faltan_para_30": faltan, "faltan_para_25_pb": None, "control": _control(ops), "motivo": None}
     if n < MINIMO:
         return c | {"motivo": f"con menos de {MINIMO} operaciones no se da porcentaje ni media", "texto": texto}
@@ -268,28 +300,32 @@ def _celda(nombre: str, titulo: str, ops: list[dict]) -> dict:
     else:
         c["li"], c["ls"] = ic
     erres = [o["r"] for o in ops if o["r"] is not None]
-    mae = [o for o in ops if o["mae"] is not None]
-    c |= {"ganan_pct": round(100 * ganan / n, 1), "neto_pb": round(_media(netos), 4), "n_r": len(erres), "n_excursion": len(mae),
-          "al_menos": sum(1 for o in mae if o["faltan"]), "horas": round(statistics.median(o["horas"] for o in ops), 2),
+    por_sigma = _por_sigma(ops)
+    c |= {"ganan_pct": round(100 * ganan / n, 1), "neto_pb": round(_media(netos), 4), "n_r": len(erres), "por_sigma": por_sigma,
+          "horas": round(statistics.median(o["horas"] for o in ops), 2),
           "faltan_para_25_pb": max(hacen_falta - n, 0)}
     if len(erres) >= MINIMO:
         c["r"] = round(_media(erres), 4)
-    if len(mae) >= MINIMO:
-        c |= {"mae_sigmas": round(_media([o["mae"] for o in mae]), 4), "mfe_sigmas": round(_media([o["mfe"] for o in mae]), 4)}
+    if len(por_sigma) == 1:  # con dos clases de sigma no hay una cifra comun: cada una, en por_sigma
+        c |= {k: por_sigma[0][k] for k in ("n_excursion", "al_menos", "mae_sigmas", "mfe_sigmas")}
     return c | {"texto": f"{texto} Para distinguir una diferencia de {DIFERENCIA_PB} pb harían falta unas {hacen_falta} por celda."}
 
 
 async def analitica(conn: Any, corte: str, ahora: datetime) -> dict:
-    nombre, celda, titulo = CORTES[corte]
+    titulo = CORTES[corte][2]
     celdas: dict[str, list[dict]] = {}
     fuera: Counter[str] = Counter()
-    sin_cierre = sin_cifra = tarde = 0
+    versiones: Counter[str] = Counter()
+    sin_cierre = sin_cifra = tarde = no_vistas = 0
     filas = await conn.fetch(REGISTRO_SQL, None, None)
     for f in filas:
-        datos = _json(f["contexto"])
-        c = datos[nombre] if nombre else {"estado": "ok", "valor": f["symbol"]}
-        if c["estado"] != "ok":
-            fuera[c["estado"]] += 1
+        datos, detalle = _json(f["contexto"]), _json(f["detalle"]) or {}
+        if f["apertura_de"] == "bolsa":
+            no_vistas += 1
+            continue
+        celda, estado = _de_celda(corte, f, datos)
+        if celda is None:
+            fuera[estado] += 1
             continue
         if not f["con_cierre"]:
             sin_cierre += 1
@@ -298,21 +334,24 @@ async def analitica(conn: Any, corte: str, ahora: datetime) -> dict:
         if neto is None or f["duracion_min"] is None:
             sin_cifra += 1
             continue
-        tarde += "registrada_en" in datos["sesion"]
-        celdas.setdefault(celda(c["valor"], f["lado"]), []).append({
+        tarde += "registrada_en" in lee(datos, "sesion")
+        versiones[f["version"]] += 1
+        celdas.setdefault(celda, []).append({
+            "sigma": detalle.get("sigma_clase") or f"sin clase ({f['version']})",
             "neto": neto, "r": r, "mae": f["mae_sigmas"], "mfe": f["mfe_sigmas"], "faltan": f["minutos_sin_dato"],
-            "horas": f["duracion_min"] / 60, "dia": f["abierta"].date(), "control": _json(f["detalle"])["control"]})
+            "horas": f["duracion_min"] / 60, "dia": f["abierta"].date(), "control": detalle.get("control") or {}})
     usadas, sin_dato = [o["neto"] for v in celdas.values() for o in v], sum(fuera.values())
     clase, faltan, frase = _clase(len(usadas))
     hacen_falta = por_celda(usadas)
     return {"corte": corte, "cortes": list(CORTES), "hora": iso(ahora),
             "fuente": "operacion_contexto y operacion_cierre; la cifra corregida, de bot_evaluacion",
             "total": len(filas), "n": len(usadas), "clase": clase, "faltan_para_30": faltan,
-            "fuera": {"sin_dato": sin_dato, "por_estado": dict(fuera), "sin_cierre": sin_cierre, "sin_cifra": sin_cifra},
+            "versiones": dict(versiones), "sin_apuntar_por_viejas": await _viejas(conn, None, ahora),
+            "fuera": {"sin_dato": sin_dato, "por_estado": dict(fuera), "apertura_no_vista": no_vistas, "sin_cierre": sin_cierre, "sin_cifra": sin_cifra},
             "contexto_tardio": tarde,
             "celdas": [_celda(k, titulo, v) for k, v in sorted(celdas.items())],
             "control": {"fuente": "ohlcv 1min: la misma operación desde las 12 marcas de 5 min de la misma hora",
                         "regla": "cada operación contra su propia hora, no contra la media del mercado"},
             "por_celda_para_25_pb": hacen_falta,
-            "texto": f"{len(usadas)} de {len(filas)} operaciones con este dato y con resultado; {sin_dato} sin dato: no cuentan ni a"
-                     f" favor ni en contra. {frase}"}
+            "texto": f"{len(usadas)} de {len(filas)} operaciones con este dato y con resultado; {sin_dato} sin dato y"
+                     f" {no_vistas} con la apertura sin ver: no cuentan ni a favor ni en contra. {frase}"}

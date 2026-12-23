@@ -36,10 +36,14 @@ VELAS_SQL = """
 SELECT count(*) AS n, max(high) AS alto, min(low) AS bajo FROM ohlcv
  WHERE symbol = $1 AND interval = '1min' AND ts >= $2 AND ts < $3"""
 STOP_SQL = """
-SELECT detalle->>'stopLoss' FROM bot_crudo
+SELECT detalle->>'stopLoss' AS stop FROM bot_crudo
  WHERE tipo = 'posicion' AND symbol = $1 AND detalle->>'side' = $2 AND detalle->>'size' <> '0'
    AND ts >= $3::timestamptz - interval '10 seconds' AND ts <= $4
  ORDER BY ts DESC LIMIT 1"""
+# el objetivo de la lectura con que se evaluo: solo para el motivo de la salida cuando el plan de la entrada no se sabe
+OBJETIVO_SQL = """
+SELECT detalle->'posicion'->>'objetivo' FROM bot_evaluacion
+ WHERE tipo = 'veredicto' AND posicion = $1 AND detalle->>'motivo' LIKE 'posicion nueva%' ORDER BY ts LIMIT 1"""
 CONTROL_SQL = """
 SELECT ts, open FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts = ANY($2::timestamptz[])"""
 
@@ -169,12 +173,14 @@ async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | Non
             contra, favor = recorrido(media, lado, v["alto"], v["bajo"])
             detalle |= {"mae_pb": round(contra, 4), "mfe_pb": round(favor, 4), "al_menos": faltan > 0}
             if sigma["estado"] == "ok":
-                detalle["sigma_d_pct"] = sigma["valor"]
+                detalle |= {"sigma_d_pct": sigma["valor"], "sigma_clase": sigma.get("clase")}
                 fila |= {"mae_sigmas": round(contra / 100 / sigma["valor"], 6), "mfe_sigmas": round(favor / 100 / sigma["valor"], 6)}
             else:
                 sin["mae"] = f"sin sigma del día: {sigma['motivo']}"
         detalle["control"] = await _control(conn, mercado[0], lado, abierta, minutos)
-    stop = finito(await conn.fetchval(STOP_SQL, par, "Buy" if lado > 0 else "Sell", abierta, cerrada))
-    fila["motivo"] = como_salio(lado, [f["tipo"] for f in filas], salida, stop if stop is not None else (plan or {}).get("stop"),
-                                (plan or {}).get("objetivo"))
+    leido = await conn.fetchrow(STOP_SQL, par, "Buy" if lado > 0 else "Sell", abierta, cerrada)
+    # el ultimo leido manda aunque diga que ya no hay stop: uno que se quito no saco a nadie
+    stop = finito(leido["stop"]) if leido else (plan or {}).get("stop")
+    objetivo = plan["objetivo"] if plan else finito(await conn.fetchval(OBJETIVO_SQL, posicion))
+    fila["motivo"] = como_salio(lado, [f["tipo"] for f in filas], salida, stop, objetivo)
     return fila | {"detalle": detalle}

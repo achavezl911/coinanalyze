@@ -328,7 +328,7 @@ async def volatilidad(conn: Any, simbolo: str, activo: str, abierta: datetime) -
     if not f["suma"]:
         return {"sigma_d": sin_dato("el precio no se movió en 7 días: velas repetidas, no calma", fuente)}
     return {"sigma_d": campo(round(100 * math.sqrt(f["suma"] / f["n"] * 288), 6), f["ultima"] + timedelta(minutes=5), fuente,
-                             abierta, SIGMA_S)}
+                             abierta, SIGMA_S) | {"clase": SIGMA_CLASE}}
 
 
 FUENTES: tuple[tuple[Callable[..., Awaitable[dict]], tuple[str, ...]], ...] = (
