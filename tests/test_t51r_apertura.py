@@ -231,3 +231,28 @@ def _calcula(lib, t):
     cambios, out = lib.calcula(t)
     assert out["presentes"]
     return cambios, t, out
+
+
+async def test_la_primera_reconstruccion_llega_a_7_dias(c, monkeypatch):  # noqa: F811
+    """Decision 5: a los 7 dias justos se apunta; 1 ms mas vieja, se cuenta y no se escribe. Ninguna se vuelve a mirar en vano."""
+    import time
+
+    from t51_apoyo import Bot
+
+    from app.registro import analitica as an
+
+    ahora = T + 100 * SEG
+    monkeypatch.setattr(time, "time", lambda: ahora.timestamp())
+    justa, vieja, muy, otra = (ident(ahora - timedelta(days=7) - x) for x in (0 * SEG, SEG / 1000, timedelta(days=40), timedelta(days=9)))
+    otra = otra.replace("BTC", "ETH")
+    for i in (justa, vieja, muy, otra, "un id raro"):
+        await c.execute("INSERT INTO bot_evaluacion(ts, tipo, posicion, veredicto, detalle) VALUES ($1, 'veredicto', $2, 'NO EVALUABLE', $3::jsonb)",
+                        ahora - timedelta(days=7), i, json.dumps({"motivo": "posicion nueva", "posicion": lectura(ahora - timedelta(days=7))}))
+    bot = Bot(c)
+    for _ in range(2):
+        await bot.registro.tic()
+    assert [f.posicion for f in await filas(c)] == [justa] and bot.dicho == []
+    assert [(await an._viejas(c, s, ahora))["n"] for s in (None, "BTCUSDT", "ETHUSDT", "SOLUSDT")] == [3, 2, 1, 0]
+    r = await an.registro(c, None, 10, ahora)
+    assert r["sin_apuntar_por_viejas"]["n"] == 3 and "7 días" in r["sin_apuntar_por_viejas"]["texto"] and r["n"] == 1
+    assert (await an.analitica(c, "moneda", ahora))["sin_apuntar_por_viejas"]["n"] == 3

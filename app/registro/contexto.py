@@ -37,6 +37,7 @@ SIGMA_S = 600  # la ultima vela de 5 min de la sigma: la que se esta formando y 
 EMPUJE_S = 10800  # quien empuja va por horas cerradas, que se suman de 43 a 70 min despues de acabar (muestra de produccion)
 LECTURA_S = 120  # el stop y el objetivo son los de la entrada si la primera lectura llego en 2 min
 TARDE_S = 300  # registrada mas de 5 min despues de abrir: cada campo lleva su registrada_en
+ATRAS = timedelta(days=7)  # una vida mas vieja se cuenta (analitica.py) y no se escribe: casi nada de su entrada queda ya
 SEGUNDOS_BOLSA = 30  # order-flow y libro: cada bolsa con 30 s o mas en el ultimo minuto
 # De cerrar el minuto a que sea definitivo: 70 s (app/orderflow.py REESCRIBE_S) y lo que tarda en escribirse, medido en la
 # muestra de produccion: 271.077 de 271.917 filas a los 70 o 71 s, ninguna despues de 72. El libro, a los 2 a 4 s.

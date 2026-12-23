@@ -39,13 +39,14 @@ SELECT name, setting FROM pg_settings WHERE name IN ('log_min_duration_statement
 SIN_CONTEXTO_SQL = """
 SELECT DISTINCT ON (e.posicion) e.posicion, e.detalle->'posicion' AS primera
   FROM bot_evaluacion e
- WHERE e.tipo = 'veredicto' AND e.detalle->>'motivo' LIKE 'posicion nueva%'
+ WHERE e.tipo = 'veredicto' AND e.detalle->>'motivo' LIKE 'posicion nueva%' AND e.ts >= $1::timestamptz - interval '8 days'
    AND NOT EXISTS (SELECT 1 FROM operacion_contexto c WHERE c.posicion = e.posicion)
  ORDER BY e.posicion, e.ts"""
 SIN_CIERRE_SQL = """
 SELECT DISTINCT ON (e.posicion) e.posicion, e.pnl_usd, e.detalle->'ordenes' AS ordenes, e.detalle->>'nota' AS nota
   FROM bot_evaluacion e
  WHERE e.tipo = 'cierre' AND NOT EXISTS (SELECT 1 FROM operacion_cierre c WHERE c.posicion = e.posicion)
+   AND (e.ts >= $1::timestamptz - interval '8 days' OR EXISTS (SELECT 1 FROM operacion_contexto x WHERE x.posicion = e.posicion))
  ORDER BY e.posicion, e.ts DESC"""
 HECHOS_SQL = """
 SELECT c.posicion, CASE WHEN r.posicion IS NULL THEN c.contexto END AS contexto, c.abierta, c.apertura_de, r.posicion IS NOT NULL AS cerrada
@@ -139,9 +140,9 @@ class Registro:
                 self.tope = tope_ms({f["name"]: f["setting"] for f in await conn.fetch(AJUSTES_SQL)})
                 await self._topes(conn)
                 primeras: dict = dict(self.primeras)
-                for f in await conn.fetch(SIN_CONTEXTO_SQL):  # tras un reinicio, la guardada es anterior a la que se ve ahora
+                for f in await conn.fetch(SIN_CONTEXTO_SQL, ahora):  # tras un reinicio, la guardada es anterior a la que se ve ahora
                     primeras[f["posicion"]] = _mejor(primeras.get(f["posicion"]), _json(f["primera"]))
-                for f in await conn.fetch(SIN_CIERRE_SQL):  # la cifra de bot_evaluacion trae su nota y sus correcciones
+                for f in await conn.fetch(SIN_CIERRE_SQL, ahora):  # la cifra de bot_evaluacion trae su nota y sus correcciones
                     cerradas[f["posicion"]] = (_json(f["ordenes"]) or [], f["pnl_usd"], f["nota"])
                 vidas = {i: contexto.partes(i) for i in {*primeras, *cerradas}}
                 hechos = {f["posicion"]: f for f in await conn.fetch(HECHOS_SQL, list(vidas))}
@@ -149,7 +150,8 @@ class Registro:
                 self.primeras.pop(i, None)
                 self.vistas.pop(i, None)
                 self.desde.pop(i, None)
-            nuevas = [i for i, v in vidas.items() if v and i not in hechos and t * 1000 >= v[2] + ESPERA_S * 1000]
+            nuevas = [i for i, v in vidas.items() if v and i not in hechos and t * 1000 >= v[2] + ESPERA_S * 1000
+                      and contexto.utc(v[2]) >= ahora - contexto.ATRAS]
             for i in self._toca(nuevas, vidas, t):
                 try:  # fuera de toda transaccion: la bolsa puede tardar
                     abre = await self._apertura(i, primeras.get(i), t)

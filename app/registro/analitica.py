@@ -18,11 +18,11 @@ import random
 import statistics
 from collections import Counter
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.diario.marcador import N_DIAS, SEMILLA, B
-from app.registro.contexto import iso
+from app.registro.contexto import ATRAS, iso
 
 MINIMO, CALIBRA = 5, 30
 DIFERENCIA_PB = 25
@@ -40,6 +40,14 @@ SELECT c.posicion, c.symbol, c.lado, c.abierta, c.apertura_vista, c.apertura_de,
  WHERE ($1::text IS NULL OR c.symbol = $1)
  ORDER BY c.abierta DESC, c.posicion LIMIT $2"""
 CUENTA_SQL = "SELECT count(*) FROM operacion_contexto WHERE ($1::text IS NULL OR symbol = $1)"
+# Las que el bot evaluo y el registro no apunta por viejas (contexto.ATRAS): se cuentan y nada mas
+VIEJAS_SQL = """
+SELECT count(DISTINCT e.posicion) FROM bot_evaluacion e
+ WHERE e.tipo = 'veredicto' AND e.detalle->>'motivo' LIKE 'posicion nueva%'
+   AND CASE WHEN e.posicion ~ '^[A-Z0-9]+:(Buy|Sell):[0-9]{1,14}$'
+            THEN to_timestamp(split_part(e.posicion, ':', 3)::bigint / 1000.0) < $1::timestamptz END
+   AND ($2::text IS NULL OR split_part(e.posicion, ':', 1) = $2)
+   AND NOT EXISTS (SELECT 1 FROM operacion_contexto c WHERE c.posicion = e.posicion)"""
 APERTURA = {"lecturas": "el bot vio la apertura",
             "ejecuciones": "el bot no vio la apertura; la hora sale de sus ejecuciones en la bolsa",
             "bolsa": "la bolsa da esta hora; la apertura no se vio"}
@@ -114,11 +122,17 @@ def _operacion(f: Any) -> dict:
         "registrada_en": iso(f["cierre_en"]), "version": f["cierre_version"], "detalle": detalle}}
 
 
+async def _viejas(conn: Any, symbol: str | None, ahora: datetime) -> dict:
+    n = await conn.fetchval(VIEJAS_SQL, ahora - ATRAS, symbol)
+    return {"n": n, "texto": f"{n} más viejas de {ATRAS // timedelta(days=1)} días no se apuntan: casi nada de su entrada se puede saber ya"}
+
+
 async def registro(conn: Any, symbol: str | None, limite: int, ahora: datetime) -> dict:
     filas = await conn.fetch(REGISTRO_SQL, symbol, limite)
     return {"hora": iso(ahora), "fuente": "operacion_contexto y operacion_cierre", "n": len(filas),
             "total": await conn.fetchval(CUENTA_SQL, symbol), "clase": "SIN CALIBRAR",
             "aviso": "Es un registro de lo que pasó, con lo que se sabía al abrir. No dice qué hacer.",
+            "sin_apuntar_por_viejas": await _viejas(conn, symbol, ahora),
             "operaciones": [_operacion(f) for f in filas]}
 
 
