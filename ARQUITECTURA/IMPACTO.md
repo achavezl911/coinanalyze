@@ -396,20 +396,20 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic.scalp_liquidations`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:5793` | 3 | **0** | 0 | **3** |
 | [`app.scalp_logic.volatility_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3475` | 3 | **0** | 0 | **3** |
 | [`app.scalp_logic.wyckoff_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1699` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._atr_abs`](impacto/app-wyckoff.md) | `app/wyckoff.py:183` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._bar_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:42` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._bias_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:266` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._candidate_rank`](impacto/app-wyckoff.md) | `app/wyckoff.py:83` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._clamp`](impacto/app-wyckoff.md) | `app/wyckoff.py:25` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._clean_bars`](impacto/app-wyckoff.md) | `app/wyckoff.py:54` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._events`](impacto/app-wyckoff.md) | `app/wyckoff.py:197` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._phase`](impacto/app-wyckoff.md) | `app/wyckoff.py:404` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._quantile`](impacto/app-wyckoff.md) | `app/wyckoff.py:29` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._range_bounds`](impacto/app-wyckoff.md) | `app/wyckoff.py:66` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._session_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:254` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff._signed_balance`](impacto/app-wyckoff.md) | `app/wyckoff.py:178` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff.detect_latest_range`](impacto/app-wyckoff.md) | `app/wyckoff.py:99` | 3 | **0** | 0 | **3** |
-| [`app.wyckoff.wyckoff_auto_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:450` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._atr_abs`](impacto/app-wyckoff.md) | `app/wyckoff.py:188` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._bar_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:47` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._bias_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:271` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._candidate_rank`](impacto/app-wyckoff.md) | `app/wyckoff.py:88` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._clamp`](impacto/app-wyckoff.md) | `app/wyckoff.py:30` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._clean_bars`](impacto/app-wyckoff.md) | `app/wyckoff.py:59` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._events`](impacto/app-wyckoff.md) | `app/wyckoff.py:202` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._phase`](impacto/app-wyckoff.md) | `app/wyckoff.py:410` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._quantile`](impacto/app-wyckoff.md) | `app/wyckoff.py:34` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._range_bounds`](impacto/app-wyckoff.md) | `app/wyckoff.py:71` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._session_date`](impacto/app-wyckoff.md) | `app/wyckoff.py:259` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff._signed_balance`](impacto/app-wyckoff.md) | `app/wyckoff.py:183` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff.detect_latest_range`](impacto/app-wyckoff.md) | `app/wyckoff.py:104` | 3 | **0** | 0 | **3** |
+| [`app.wyckoff.wyckoff_auto_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:456` | 3 | **0** | 0 | **3** |
 | [`app.scalp_logic.swing_score`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6660` | 2 | **0** | 50 ↑ | **2** |
 | [`app.scalp_collector._write_ladders`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1065` | 0 | **2** | 21 ↑ | **2** |
 | [`app.entradas.reglamento.cargar_valido`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:387` | 2 | **0** | 16 ↑ | **2** |
