@@ -267,7 +267,7 @@ def test_d_cierre_de_imports(tmp_path):
     # con app.scalp_logic, que el colector ya importaba; solo lee
     # L39-P: app/datos/ohlcv.py entra tambien por app.scalp_logic, que usa finales(); solo compone texto SQL
     ganan = {"app.scalp_collector": {mfh, "app/datos/liquidations_realtime.py", "app/relevo.py", "app/liq_escucha.py",
-                                      "app/datos/ohlcv.py"},
+                                      "app/datos/ohlcv.py", "app/libro_local.py"},  # tren 11 (K132): el libro en memoria salio de el
              "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
