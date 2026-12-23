@@ -357,6 +357,14 @@ def test_en_el_nombre_del_fichero(tmp_path, nombre):
     sin_rastro(r.stdout + r.stderr, v35)
 
 
+def test_el_final_del_recorrido_no_depende_del_estado_de_un_hijo(tmp_path):
+    """`wait $!` tras una sustitucion de proceso perdia el estado 1 de cada 1.000 veces, con la maquina cargada (bash 5.2), y daba
+    por cortado un recorrido entero: una alarma falsa tumbo la CI del tren 11."""
+    assert "wait $!" not in "\n".join(x for x in BUSCA.read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith("#"))
+    (tmp_path / "vacia").mkdir()
+    assert (r := busca(tmp_path)).returncode == 0 and r.stderr == ""  # sin un solo fichero tambien llega al final
+
+
 # ---- el repositorio ----
 def test_este_fichero_y_los_que_toca_el_punto_salen_limpios():
     r = busca(__file__, BUSCA, RAIZ / "harness/checks/respalda-libretas-control.bash", RAIZ / "tests/test_l25_secretos.py",
