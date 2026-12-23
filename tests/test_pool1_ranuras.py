@@ -79,10 +79,13 @@ def test_los_limites_caben_en_los_de_fuera():
     corta = min(int(s) for s in re.findall(r"proxy_read_timeout (\d+)s", api))
     assert corta >= conexiones.ESPERA_API_S + 20  # statement_timeout = 20s
     assert conexiones.ESPERA_API_S < 20  # lo que espera el vigia a healthz (app/bot/vigia.py pregunta_api)
+    # Lo peor de una parada, con la base muda: los dos plazos y 1 s para lo demas (medido: 28,5 s en total). Pasado
+    # TimeoutStopSec, systemd mata el proceso.
+    peor = conexiones.PARADA_S + db.CIERRE_CERROJO_S + 1
     for u in ("systemd/coinalyze-ws", "systemd/coinalyze-scalp", "systemd/coinalyze-ingest", "systemd/coinalyze-daily",
               "140/coinalyze-libro", "140/coinalyze-orderflow", "140/coinalyze-derivados"):
         para = int(re.search(r"^TimeoutStopSec=(\d+)", (RAIZ / f"deploy/{u}.service").read_text(encoding="utf-8"), re.M).group(1))
-        assert conexiones.PARADA_S + db.CIERRE_CERROJO_S < 20 < para
+        assert peor < para, u
     # antes de que el guardian lo reinicie, un colector ha podido fallar y volver a probar varias veces
     assert min(guardian.vivo_s(s) for s in db.HEARTBEAT_MAX_AGES) > 3 * conexiones.ESPERA_COLECTOR_S
 
@@ -423,7 +426,8 @@ async def test_un_colector_de_verdad_para_a_tiempo(carpeta, dano):
             else:
                 p.send_signal(signal.SIGTERM)
             await asyncio.to_thread(p.wait, 40)
-            assert time.monotonic() - t0 < 20, registro.read_text()[-3000:]
+            # con la base muda se agotan los dos plazos; el tope es el de systemd (TimeoutStopSec)
+            assert time.monotonic() - t0 < (30 if dano == "muda" else 20), registro.read_text()[-3000:]
             assert (p.returncode == 0) == (dano != "reinicio"), registro.read_text()[-3000:]
         finally:
             p.kill()

@@ -33,8 +33,11 @@ ESPERA_BOT_S = 20.0
 # Lo que tarda como mucho una consulta del bot. No tenia limite: con la red muda ese bucle no volvia nunca. Un tic.
 CONSULTA_BOT_S = 60.0
 # LA PARADA de un colector, desde que deja de escuchar: el ultimo volcado y el cierre caben aqui o se cortan. Con los 3 s
-# del cerrojo (app/db.py) son 18, y systemd mata a los 30 (TimeoutStopSec).
-PARADA_S = 15.0
+# del cerrojo (app/db.py) son 28 (28,5 medidos con la base muda), y systemd mata a los 30 (TimeoutStopSec).
+# CUBRE la parada en la que la base vuelve a contestar antes de los 25 s: el ultimo volcado entra (medido a los 12, 20 y 24 s).
+# NO CUBRE a la que contesta despues (a los 28 s se pierden los minutos cerrados sin escribir de ws y scalp), ni una base
+# helada 45-60 s sin que nadie pare nada: el colector pierde su cerrojo, sale por aqui y pierde esos mismos minutos.
+PARADA_S = 25.0
 
 
 class SinConexion(ConnectionError):
