@@ -36,11 +36,13 @@ esperaba), al re-evaluarla el registro no repite lo que ya tiene (registro.inser
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import threading
 import time
 import traceback
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import asyncpg
@@ -58,6 +60,10 @@ _EN_CURSO = threading.Lock()
 _CADENCIA_RESERVA_S = 900
 _DESFASE_RESERVA_S = 20
 _TOPE_RESERVA_S = 600
+# deploy-coinalyze lo escribe, por rename, al CONFIRMAR un despliegue. Mientras nombre otro commit este release aun se puede
+# deshacer, y el anterior no conoce su version del codigo: si ya esta registrada, se queda en `sin_reglamento`.
+_CONFIRMADO = Path("/var/lib/coinalyze/deployment.json")
+_ARRANQUE, _TOPE_SIN_CONFIRMAR_S = time.monotonic(), 1800  # el humo dura 450 s como mucho; despues, no se espera a nadie
 
 
 def _conexion_kw(settings) -> dict[str, Any]:
@@ -71,6 +77,17 @@ def _conexion_kw(settings) -> dict[str, Any]:
             "application_name": "coinalyze-entradas",
         },
     }
+
+
+def sin_confirmar() -> str | None:
+    """El commit confirmado, si es otro que el de este release y el despliegue aun se puede deshacer."""
+    try:
+        commit = json.loads(_CONFIRMADO.read_text(encoding="utf-8"))["commit"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None  # fuera de produccion no hay fichero
+    mio = C.RAIZ.name
+    espera = len(mio) == 40 and commit != mio and time.monotonic() - _ARRANQUE < _TOPE_SIN_CONFIRMAR_S
+    return str(commit) if espera else None
 
 
 def plan_de_marcha() -> dict[str, int]:
@@ -249,6 +266,9 @@ async def _pasada_async(settings) -> None:
             doc = R.cargar_valido()
         except Exception as exc:  # noqa: BLE001
             estado, error = "reglamento_invalido", str(exc)[:2000]
+            return
+        if confirmado := sin_confirmar():  # nada escrito con la version nueva; su vela la recupera la pasada siguiente
+            estado, error = "sin_confirmar", f"despliegue sin confirmar: el confirmado es {confirmado[:8]}"
             return
         contenido = C.contenido()
         registro = await G.registrar_reglamento(conn, doc, C.registradas(), M.CODIGO_VERSION,
