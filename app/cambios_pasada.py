@@ -9,8 +9,8 @@ al volver atras el release viejo se quedaria en degraded. Lo suyo va en `cambio_
 
 LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer, y una sola lectura (LECTURA_SQL):
   cada minuto    las dos ultimas horas de velas; se juzgan solo las marcas nuevas, con el estado que se lleva en memoria;
-  el repaso      al arrancar, tras un fallo y una vez por hora: se lee toda la historia que hace falta, se parte del ultimo cambio
-                 escrito hace mas de JUICIO y se vuelve a recorrer. Lo que la tabla no dice de los ultimos tres dias se añade.
+  el repaso      al arrancar, tras un fallo y una vez por hora: se lee toda la historia que hace falta y se vuelve a recorrer desde la
+                 memoria guardada: como estaba cada clase hace JUICIO. Lo que la tabla no dice de los ultimos tres dias se añade.
 Asi una parada de horas, un dato que llego tarde o una vela reparada acaban en el mismo sitio: una fila nueva, nunca una cambiada.
 La memoria es exacta (cambio_estado.memoria), asi que dura lo que dure un estado, y lleva la firma de lo leido cada dia: sin otro dato
 no hay version 2.
@@ -171,6 +171,17 @@ class Guardado:
     sin_mirar: list[dict[str, Any]] = field(default_factory=list)
 
 
+def abre_guardado(f: Any) -> Guardado:
+    g = Guardado()
+    if f is None:
+        return g
+    g.mirado, g.sin_mirar = f["mirado_en"], json.loads(f["sin_mirar"])
+    m = json.loads(f["memoria"] or "{}")
+    if m.get("logica") == k.LOGICA:
+        g.hasta = m["hasta"]
+        g.estados = {c: k.Estado.rehaz(x) for c, x in m["estados"].items() if c in k.CLASES}
+        g.leido = {c: k.Estado(None, huella={int(d): y for d, y in x.items()}) for c, x in m["leido"].items()}
+    return g
 
 def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
     """Las filas de LECTURA_SQL, a la serie; devuelve los cambios ya escritos por clase."""

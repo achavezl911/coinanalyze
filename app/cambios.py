@@ -13,6 +13,9 @@ Las definiciones son las del estudio T52 (investigacion/2026-12-trading12/tdisc,
 de 1 min. Lo que se midio de cada clase, y los pesos de la sigma del dia, estan en cambios_medido.json. Ninguna dijo hacia donde
 va el precio: los textos cuentan lo que ya paso.
 
+LO LEIDO. Cada marca juzgada deja su firma (`Estado.huella`, una suma por dia). Corregir una fila ya escrita pide que lo leido haya
+cambiado, no solo que la conclusion sea otra (`compara`).
+
 El tiempo va en segundos UTC (epoch). Una marca `e` es el cierre de lo ultimo que usa: el cambio se puede saber desde `e`."""
 
 from __future__ import annotations
@@ -808,23 +811,31 @@ class Fila:
 
 
 def arranque(c: Clase, previa: Fila | None, inicio: int) -> Estado:
-    """El estado con el que se vuelve a recorrer desde `inicio`: el del ultimo cambio escrito. Si es mas viejo que lo que se relee,
-    lo que rearma solo (un salto, una caja de 7 dias) ya se ha rearmado; lo que dura (quien empuja, el signo) sigue."""
+    """El estado desde el que se recorre si no hay memoria guardada: el del ultimo cambio escrito. Dura lo que dure en su clase, aunque
+    el cambio sea mas viejo que lo que se relee: solo lo que se deshace en horas, y una caja caducada, vuelven a su estado callado."""
     if previa is None:
         return Estado(c.inicial, vista=inicio)
-    if previa.e >= inicio:
-        return Estado(previa.a, previa.e, dict(previa.caso), vista=previa.e)
-    if c.inicial is not None:
-        return Estado(c.inicial, vista=inicio)
-    return Estado(previa.a, previa.e, dict(previa.caso), vista=inicio)
+    vista = max(previa.e, inicio)
+    if previa.e < inicio and (c.corta or (previa.a == "en rango" and inicio - previa.e >= RANGO_TOPE)):
+        return Estado(c.inicial, vista=vista)
+    return Estado(previa.a, previa.e, dict(previa.caso), vista=vista, buena=vista)
+
+
+def releido(antes: Estado | None, ahora: Estado, desde: int) -> float:
+    """Desde que dia lo leido ya no es lo que se leyo al juzgarlo; infinito si es lo mismo, o si no se sabe que se leyo."""
+    if antes is None:
+        return math.inf
+    return min((d * DIA for d in ahora.huella.keys() | antes.huella.keys() if d >= desde // DIA and ahora.huella.get(d) != antes.huella.get(d)),
+               default=math.inf)
 
 
 def compara(clase: str, hechos: Sequence[Cambio], filas: Mapping[int, Fila], desde: int, hasta: int,
-            firme: int) -> list[tuple[Cambio, int]]:
+            firme: float) -> list[tuple[Cambio, int]]:
     """(cambio, version) que le faltan a la tabla en (desde, hasta] para decir lo que dicen ahora los datos. Nunca se reescribe: lo
-    que ya no sale añade una version que se queda donde estaba (a = de). Antes de `firme` falta historia de la que hubo al
-    escribirlo: ahi se añade lo que falte, pero no se corrige nada."""
+    que ya no sale añade una version que se queda donde estaba (a = de). Antes de `firme` falta historia de la que hubo al escribirlo,
+    o se ha leido lo mismo que entonces: ahi se añade lo que falte, pero no se corrige nada. Lo que escribio otra logica, tampoco."""
     out, vistos = [], set()
+    filas = {e: f for e, f in filas.items() if desde < e <= hasta}
     for h in hechos:
         if not desde < h.e <= hasta:
             continue
@@ -832,12 +843,16 @@ def compara(clase: str, hechos: Sequence[Cambio], filas: Mapping[int, Fila], des
         f = filas.get(h.e)
         if f is None:
             out.append((h, 1))
-        elif (f.de, f.a, f.lado) != (h.de, h.a, h.lado) and h.e >= firme:
+        elif (f.de, f.a, f.lado) != (h.de, h.a, h.lado) and _corregible(f, firme):
             out.append((h, f.version + 1))
     for e, f in filas.items():
-        if desde < e <= hasta and e not in vistos and f.de != f.a and e >= firme:
+        if e not in vistos and f.de != f.a and _corregible(f, firme):
             out.append((Cambio(e, clase, f.de, f.de, 0, 0, {"anula": f.version}), f.version + 1))
     return sorted(out, key=lambda x: x[0].e)
+
+
+def _corregible(f: Fila, firme: float) -> bool:
+    return f.e >= firme and f.caso.get("logica", LOGICA) == LOGICA
 
 
 # -------------------------------------------------------------------------------------------------------------- lo que se dice
