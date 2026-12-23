@@ -1238,9 +1238,12 @@ def sube_llamadores(clave: str, funcs: dict[str, Funcion], k: int) -> dict[str, 
     return dist
 
 
-def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], catalogo: dict,
-                    tablas: dict, ey: dict) -> dict:
-    # quien escribe cada tabla, indexado al reves: funcion -> tablas que escribe
+def escribe_ella_misma(funcs: dict[str, Funcion], ey: dict) -> dict[str, set]:
+    """funcion -> tablas que escribe ELLA MISMA (el k=0), de TODAS las que escriben algo.
+
+    Va entero a derivada.json (impacto.escribe), tambien el de la funcion que no llega a ninguna ruta: calcula_impacto
+    no la publica, y hasta el 2026-12-23 una funcion que escribia una tabla sin lectoras se leia como «no escribe nada».
+    Es uno de los dos hechos de primera mano que vigila tests/test_duenos_tabla_2_r1.py; el otro es tablas_lee de la ruta."""
     # Una funcion de app/datos/<tabla>.py escribe con el conn que le pasa su llamador DIRECTO: esa escritura
     # cuenta tambien como k=0 del llamador. Sin esto, mover un INSERT a app/datos/ (F2 PR 21 y 22) borraba la
     # tabla de la cota de toda pura cuyo valor guarda ese llamador (compute_snapshot: 9 rutas -> 0).
@@ -1252,7 +1255,10 @@ def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], catalogo: dict
             if fn is not None and fn.fichero.startswith("app/datos/"):
                 for p in fn.llamada_por:
                     escribe_directo.setdefault(p, set()).add(tabla)
+    return escribe_directo
 
+
+def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], tablas: dict, escribe_directo: dict[str, set]) -> dict:
     # ruta -> cierre, ya calculado. Se invierte una vez en vez de por funcion.
     por_llamada: dict[str, list[str]] = {}
     for r in rutas:
@@ -2953,7 +2959,8 @@ def construye(repo: Path, paquetes: list[str], destino: Path | None = None) -> d
         if t not in tablas and v["escritores"]
     }
 
-    impacto = calcula_impacto(funcs, rutas, catalogo, tablas, ey)
+    escriben = escribe_ella_misma(funcs, ey)
+    impacto = calcula_impacto(funcs, rutas, tablas, escriben)
     # cada ficha de ruta lleva el radio de SU handler al alcance de la mano
     for r in rutas:
         r["impacto_del_handler"] = impacto.get(r["handler"], {}).get("total", 0)
@@ -2973,6 +2980,7 @@ def construye(repo: Path, paquetes: list[str], destino: Path | None = None) -> d
             "nota": ("radio por tabla calculado subiendo llamadores hasta k=%d; "
                      "lo que este mas arriba NO se afirma" % K_POR_TABLA),
             "funciones": impacto,
+            "escribe": {f: sorted(ts) for f, ts in sorted(escriben.items())},
         },
         "controles": controles_de_respuesta_conocida(impacto, tablas, ey),
         "paquetes_analizados": paquetes,
