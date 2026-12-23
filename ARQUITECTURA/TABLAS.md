@@ -605,7 +605,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1184`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1224`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -1018,18 +1018,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:882`, `app/daily_agg.py:882`, `app/daily_agg.py:920`
-- `orderflow_celda` — la escriben 6: `app/orderflow.py:1008`, `app/orderflow.py:1009`, `app/orderflow.py:1043`, `app/orderflow.py:1048`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1528`, `app/orderflow.py:162`
-- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1014`, `app/orderflow.py:1051`, `app/orderflow.py:1058`, `app/orderflow.py:1126`
-- `orderflow_grande` — la escriben 3: `app/orderflow.py:1062`, `app/orderflow.py:1483`, `app/orderflow.py:998`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1491`, `app/orderflow.py:169`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1551`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:221`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1591`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1499`, `app/orderflow.py:295`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1671`, `app/orderflow.py:401`
-- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:385`, `app/orderflow.py:405`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1878`, `app/orderflow.py:1881`
+- `orderflow_celda` — la escriben 6: `app/orderflow.py:1010`, `app/orderflow.py:1011`, `app/orderflow.py:1045`, `app/orderflow.py:1050`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1530`, `app/orderflow.py:162`
+- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1016`, `app/orderflow.py:1053`, `app/orderflow.py:1060`, `app/orderflow.py:1128`
+- `orderflow_grande` — la escriben 3: `app/orderflow.py:1000`, `app/orderflow.py:1064`, `app/orderflow.py:1485`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1493`, `app/orderflow.py:169`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1553`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1497`, `app/orderflow.py:221`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1593`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1501`, `app/orderflow.py:295`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1673`, `app/orderflow.py:403`
+- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:385`, `app/orderflow.py:407`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1880`, `app/orderflow.py:1883`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:394`, `app/db.py:400`
