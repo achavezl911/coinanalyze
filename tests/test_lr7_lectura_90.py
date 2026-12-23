@@ -1,10 +1,11 @@
-"""LR7 (LR5-N4) · la lectura de CVD de 90 sesiones cuenta una sesion a la que le falta hasta un 1 % de sus minutos, si
-ninguno es de los 5 de mas volumen de su hora; admite 3 que no cuentan, y dice que falta y cuanto moveria el score."""
+"""LR7 (LR5-N4) · la lectura de CVD de 90 sesiones cuenta una sesion a la que le falta hasta un 1 % de sus minutos; admite 3
+que no cuentan, y dice que falta y cuanto moveria el score. Un minuto fuerte que falta ensancha el margen (LR7-S)."""
 
 from __future__ import annotations
 
 import inspect
 import json
+import math
 import random
 import re
 import statistics
@@ -132,21 +133,33 @@ async def test_el_limite_va_contra_los_minutos_de_esa_sesion(leidas, dia, espera
         assert f"faltan {caben + 1} de {miles(esperados)} minutos" in aviso(r) and f"van sin dato 1 ({dia})" in aviso(r)
 
 
-@pytest.mark.parametrize("minuto_de_la_hora,cuenta", [(4, False), (5, True), (59, True), (0, False)])
+FUERTE = "En las que cuentan falta 1 minuto, de 1 sesión, y estuvo entre los 5 de más volumen de su hora."
+
+
+def espera_margen(mueven: list[float], volumenes: list[float], faltan: list[float]) -> float:
+    """La cuenta del margen aparte: lo que movio cada minuto que queda, el volumen de esos en la otra pata y el de los que faltan."""
+    tipico, medio = statistics.fmean(x * x for x in mueven), statistics.fmean(volumenes)
+    fuerte = statistics.fmean(v * v for v in volumenes)
+    return 2 * math.sqrt(sum(tipico * max(v * v / fuerte, v / medio) for v in faltan))
+
+
+@pytest.mark.parametrize("minuto_de_la_hora,fuerte", [(4, True), (5, False), (59, False), (0, True)])
 @pytest.mark.parametrize("feed", ["spot_trades", "ohlcv_1min"])
-async def test_un_solo_minuto_de_los_5_de_mas_volumen_deja_fuera_la_sesion(leidas, feed, minuto_de_la_hora, cuenta) -> None:  # noqa: F811
+async def test_un_minuto_de_los_5_de_mas_volumen_ya_no_deja_fuera_la_sesion_y_se_dice(leidas, feed, minuto_de_la_hora, fuerte) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
         desde = 30 + minuto_de_la_hora  # la sesion empieza a y 30
         callado = session_bounds(sesion(30))[0] + desde * MIN
         await calla(c, sesion(30), 1, desde=desde, feed=feed)
-        assert "No cuentan" not in aviso(await lee(c)), "sin los minutos no se sabe cual era: decide la cuenta"
+        assert "entre los 5" not in aviso(await lee(c)), "sin los minutos no se sabe cual era"
         await minutos(c, sesion(30), sin_velas={callado} if feed == "ohlcv_1min" else ())
+        metrics._BUSCADO.clear()  # los minutos han aparecido sin que cambie ni el hueco ni la fila: aqui no se mira la memoria
         r = await lee(c)
-        assert ("No cuentan" not in aviso(r)) is cuenta and "faltan 1 de 1.440" in aviso(r)
-        # callados los dos a la vez, de ese minuto no se sabe el volumen
+        assert "No cuentan" not in aviso(r) and "faltan 1 de 1.440" in aviso(r)
+        assert (FUERTE in aviso(r)) is fuerte and ("más volumen de su hora" in aviso(r)) is fuerte
+        # callados los dos a la vez, de ese minuto no se sabe el puesto
         await calla(c, sesion(30), 1, desde=desde, feed="ohlcv_1min" if feed == "spot_trades" else "spot_trades")
-        assert "No cuentan" not in aviso(await lee(c))
+        assert "No cuentan" not in aviso(await lee(c)) and "entre los 5" not in aviso(await lee(c))
 
 
 @pytest.mark.parametrize("fuera,sale", [([10, 40, 90], True), ([10, 40, 70, 90], False), ([10, 40, 70, 91], True), ([3, 40], False), ([4, 40], True)])
@@ -201,22 +214,77 @@ async def con_cobertura(c, simbolo=BTC) -> list[dict]:
     return filas
 
 
-async def test_el_margen_es_dos_desviaciones_por_la_raiz_de_los_que_faltan(leidas) -> None:  # noqa: F811
+async def su_margen(c, atras: int, simbolo=BTC) -> dict:
+    return (await con_cobertura(c, simbolo))[-1 - atras]["cobertura_90"]["margen"]
+
+
+async def test_el_margen_es_dos_desviaciones_con_el_volumen_de_cada_uno(leidas) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
         await calla(c, sesion(1), 5)
         assert "ya no se guardan" in aviso(await lee(c)), "purgados los minutos, el margen es sin dato y no 0"
         await minutos(c, sesion(1))
-        neto = [{30: 200, 31: -300}.get(k % 60, 0) for k in range(1440)]
-        margen = {"cvd_spot_usd": pytest.approx(2 * statistics.stdev(neto) * 5**0.5)}
-        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen
+        # los minutos de la sesion van de y 30 a y 29; callados estan los de :10 a :14
+        reloj = [(30 + k) % 60 for k in range(1440)]
+        dentro = [m for k, m in enumerate(reloj) if not 40 <= k < 45]
+        neto, velas = {30: 200, 31: -300}, {m: 100 * (1000.0 - m) for m in range(60)}
+        # la tabla si tiene los callados: lo que movieron sale de los 1440, y el volumen medio, de los que no se callan
+        spot = {"cvd_spot_usd": pytest.approx(espera_margen(
+            [neto.get(m, 0) for m in reloj], [velas[m] for m in dentro], [velas[m] for m in range(10, 15)]))}
+        assert await su_margen(c, 1) == spot
         # las velas del final mueven el cierre; las de en medio, no
-        await c.execute("UPDATE ohlcv SET close=100.5 WHERE extract(minute FROM ts)=30")
+        await c.execute("UPDATE ohlcv SET close=100.5, volume=volume/1.005 WHERE extract(minute FROM ts)=30")
         await calla(c, sesion(1), 2, desde=600, feed="ohlcv_1min")
-        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen
+        assert set(await su_margen(c, 1)) == {"cvd_spot_usd"}
         await calla(c, sesion(1), 2, desde=1438, feed="ohlcv_1min")
-        sd = statistics.stdev(1.005 if k % 60 == 30 else 1.0 for k in range(1440))
-        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen | {"price_close": pytest.approx(2 * sd * 2**0.5)}
+        contado = {m: 2 * (5000.0 - m) for m in range(60)}
+        con_velas = [m for k, m in enumerate(reloj) if k not in (600, 601, 1438, 1439)]
+        margen = await su_margen(c, 1)
+        assert margen["price_close"] == pytest.approx(espera_margen(
+            [0.005 if m == 30 else 0.0 for m in reloj], [contado[m] for m in con_velas], [contado[28], contado[29]]), rel=2e-3)
+
+
+def test_un_minuto_fuerte_mueve_en_proporcion_y_uno_flojo_con_su_raiz() -> None:
+    mueve = metrics.lo_que_mueven
+    # movido2 = 4 (dos dolares por minuto), volumen medio 10, media de cuadrados 400 (20 de raiz): se cruzan en 40
+    assert mueve([40.0], 4.0, 10.0, 400.0) == pytest.approx(4.0)
+    assert mueve([80.0], 4.0, 10.0, 400.0) == pytest.approx(8.0)  # el doble de volumen, el doble
+    assert mueve([10.0], 4.0, 10.0, 400.0) == pytest.approx(2.0)  # un cuarto de volumen, la mitad
+    assert mueve([39.0], 4.0, 10.0, 400.0) == pytest.approx(2 * math.sqrt(3.9))
+    assert mueve([41.0], 4.0, 10.0, 400.0) == pytest.approx(4.1)
+    assert mueve([40.0] * 4, 4.0, 10.0, 400.0) == pytest.approx(8.0) and mueve([0.0], 4.0, 10.0, 400.0) == 0
+    assert mueve([10.0] * 9, 4.0, 10.0, 100.0) == pytest.approx(6.0)  # con todos iguales, la raiz de los que faltan
+
+
+@pytest.mark.parametrize("atras_del_pico,cuenta", [(0, True), (1, True), (19, True), (20, False)])
+async def test_si_falta_en_las_dos_patas_pesa_como_el_mas_fuerte_de_esa_hora_en_20_sesiones(leidas, atras_del_pico, cuenta) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await siembra(c)
+        for k in (30, *([30 + atras_del_pico] if atras_del_pico else [])):
+            await minutos(c, sesion(k))
+        for tabla in ("spot_trades_agg", "ohlcv"):
+            await quita_minuto(c, sesion(30), 700, tabla)  # a y 10
+        async def flojo_y_pico():
+            await c.execute("UPDATE ohlcv SET volume=1e6 WHERE ts=$1", session_bounds(sesion(30 + atras_del_pico))[0] + 715 * MIN)
+        reloj = [(30 + k) % 60 for k in range(1440) if k != 700]
+        neto, velas = [{30: 200, 31: -300}.get(m, 0) for m in reloj], [100 * (1000.0 - m) for m in reloj]
+        assert (await su_margen(c, 30))["cvd_spot_usd"] == pytest.approx(espera_margen(neto, velas, [100_000.0]))
+        await flojo_y_pico()
+        metrics._BUSCADO.clear()
+        if atras_del_pico == 0:
+            velas[715 - 1] = 1e8
+        assert (await su_margen(c, 30))["cvd_spot_usd"] == pytest.approx(espera_margen(neto, velas, [1e8 if cuenta else 1e5]))
+        assert "No cuentan" not in aviso(await lee(c)) and "entre los 5" not in aviso(await lee(c))
+
+
+async def test_el_que_solo_dice_la_cuenta_pesa_como_el_mas_fuerte_del_dia(leidas) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await siembra(c)
+        await minutos(c, sesion(30))
+        await c.execute("UPDATE daily_session_agg SET spot_2v_minutes=1438 WHERE session_date=$1", sesion(30))
+        reloj = [(30 + k) % 60 for k in range(1440)]
+        assert (await su_margen(c, 30))["cvd_spot_usd"] == pytest.approx(espera_margen(
+            [{30: 200, 31: -300}.get(m, 0) for m in reloj], [100 * (1000.0 - m) for m in reloj], [100_000.0] * 2))
 
 
 async def test_el_margen_se_mide_solo_si_la_lectura_sale_y_solo_en_sus_91(leidas, monkeypatch) -> None:  # noqa: F811
@@ -245,7 +313,7 @@ def test_en_el_borde_lo_dice() -> None:
     filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
     leidas_ = {}
     for margen in (1e2, 3e6):
-        filas[-1]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+        filas[-1]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "fuertes": None, "valores": {},
                                      "margen": {"cvd_spot_usd": margen}}
         leidas_[margen] = r = cvd_swing_read(filas)
         bajo, alto = cota(r)
@@ -262,7 +330,7 @@ def test_que_ventanas_mueve_el_margen_de_una_sesion(atras) -> None:
     """Contra una cuenta aparte: mueve la distancia entre la ventana de hoy y las de la base que no comparten esa sesion."""
     filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
     margen, sitio = 1.5e6, 90 - atras
-    filas[-1 - atras]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+    filas[-1 - atras]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "fuertes": None, "valores": {},
                                          "margen": {"cvd_spot_usd": margen}}
     r, spot = cvd_swing_read(filas), [f["cvd_spot_usd"] for f in filas[-91:]]
     hoy, precio = sum(spot[-3:]), r["evidence"]["price_percentile_90s"]
@@ -282,7 +350,7 @@ def test_el_margen_contiene_nueve_de_cada_diez_sorteos(clave) -> None:
         faltan = {k: azar.randrange(8, 15) for k in azar.sample(range(len(filas) - 91, len(filas)), 48)}
         minuto = {k: [azar.gauss(0, 1e6 / 1440**0.5 if clave == "cvd_spot_usd" else 5e-4) for _ in range(1440)] for k in faltan}
         for k, n in faltan.items():
-            filas[k]["cobertura_90"] = {"faltan": n, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+            filas[k]["cobertura_90"] = {"faltan": n, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "fuertes": None, "valores": {},
                                         "margen": {clave: 2 * statistics.stdev(minuto[k]) * n**0.5}}
         bajo, alto = cota(cvd_swing_read(filas))
         sorteos = []
@@ -299,6 +367,48 @@ def test_el_margen_contiene_nueve_de_cada_diez_sorteos(clave) -> None:
         anchos.append((alto - bajo, sorteos[194] - sorteos[5]))
     assert dentro / total >= 0.9
     assert 0 < sum(a for a, _ in anchos) <= 2 * sum(b for _, b in anchos)
+
+
+@pytest.mark.parametrize("con", ["su-volumen", "el-minuto-medio"])
+def test_el_margen_contiene_los_sorteos_si_falta_el_minuto_mas_fuerte_del_dia(con) -> None:
+    """Minutos con volumen de cola larga, como los de verdad. Con el minuto medio en vez del suyo se quedaria corto."""
+    azar, dentro, total = random.Random(20261223), 0, 0
+    for vuelta in range(6):
+        filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+        del filas[-1 - vuelta :]
+        for k in azar.sample(range(len(filas) - 91, len(filas)), 48):
+            volumen = [math.exp(azar.gauss(9, 1.2)) for _ in range(1440)]
+            fuerte = max(volumen)
+            volumen.remove(fuerte)
+            usd = fuerte if con == "su-volumen" else statistics.fmean(volumen)
+            movido2 = statistics.fmean((0.3 * v) ** 2 for v in volumen)
+            filas[k]["cobertura_90"] = {
+                "faltan": 1, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {}, "fuertes": 1, "fuerte": fuerte,
+                "margen": {"cvd_spot_usd": 2 * metrics.lo_que_mueven(
+                    [usd], movido2, statistics.fmean(volumen), statistics.fmean(v * v for v in volumen))}}
+        r = cvd_swing_read(filas)
+        assert "faltan 48 minutos, de 48 sesiones, y 48 de ellos estuvieron entre los 5" in aviso(r)
+        bajo, alto = cota(r)
+        for _ in range(200):
+            otras = [{**f, "cvd_spot_usd": f["cvd_spot_usd"] + azar.gauss(0, 0.3) * f.get("cobertura_90", {"fuerte": 0})["fuerte"]} for f in filas]
+            obs = interpretation._cvd_observation(otras, len(otras) - 1, list(range(1, len(otras) + 1)), [True] * len(otras))
+            dentro += bajo - 0.05 <= obs["score"] <= alto + 0.05
+            total += 1
+    assert (dentro / total >= 0.9) is (con == "su-volumen"), dentro / total
+
+
+@pytest.mark.parametrize("faltan,fuertes,dicho", [
+    ([1], [1], "falta 1 minuto, de 1 sesión, y estuvo"), ([2], [1], "faltan 2 minutos, de 1 sesión, y uno de ellos estuvo"),
+    ([2, 1], [None, 1], "faltan 3 minutos, de 2 sesiones, y uno de ellos estuvo"),
+    ([12, 9], [2, 1], "faltan 21 minutos, de 2 sesiones, y 3 de ellos estuvieron"), ([5, 9], [0, None], None)])
+def test_la_frase_del_minuto_fuerte_solo_cuando_pasa(faltan, fuertes, dicho) -> None:
+    filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+    for k, (n, m) in enumerate(zip(faltan, fuertes, strict=True)):
+        filas[-10 - k]["cobertura_90"] = {"faltan": n, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+                                          "fuertes": m, "margen": {"cvd_spot_usd": 1.0}}
+    texto = aviso(cvd_swing_read(filas))
+    assert ("más volumen de su hora" in texto) is (dicho is not None)
+    assert dicho is None or f" En las que cuentan {dicho} entre los 5 de más volumen de su hora. Con el volumen" in texto
 
 
 # De aqui abajo, LR7-R: las nueve sesiones que faltaban en produccion el 2026-12-22 (AUD-LR7), minutos de contado.
@@ -353,20 +463,19 @@ async def quita_minuto(c, dia: date, k: int, tabla="spot_trades_agg") -> None:
 
 
 @pytest.mark.parametrize("tabla", ["spot_trades_agg", "ohlcv"])
-@pytest.mark.parametrize("minuto_de_la_hora,cuenta", [(4, False), (5, True), (0, False), (59, True)])
-async def test_el_minuto_fuerte_que_nadie_declaro_tambien_deja_fuera(leidas, tabla, minuto_de_la_hora, cuenta) -> None:  # noqa: F811
+@pytest.mark.parametrize("minuto_de_la_hora,fuerte", [(4, True), (5, False), (0, True), (59, False)])
+async def test_el_minuto_fuerte_que_nadie_declaro_tampoco_deja_fuera(leidas, tabla, minuto_de_la_hora, fuerte) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
         await minutos(c, sesion(30))
         await quita_minuto(c, sesion(30), 30 + minuto_de_la_hora, tabla)
         r = await lee(c)
-        assert ("No cuentan" not in aviso(r)) is cuenta and "faltan 1 de 1.440" in aviso(r)
-        if not cuenta:
-            assert f"a 1 sesión le faltan minutos (1 de 1.440, el {sesion(30)})" in aviso(r)
-            assert "se mira en futuros" in aviso(r)
-        # sin la otra pata de ese minuto no se sabe su volumen: decide la cuenta
+        assert "No cuentan" not in aviso(r) and "faltan 1 de 1.440" in aviso(r) and (FUERTE in aviso(r)) is fuerte
+        daily = await estructura.daily(l34.peticion(c), "BTC", days=91)
+        assert "no cuentan todas" not in daily["coverage_note"]
+        # sin la otra pata de ese minuto no se sabe su puesto
         await quita_minuto(c, sesion(30), 30 + minuto_de_la_hora, "ohlcv" if tabla == "spot_trades_agg" else "spot_trades_agg")
-        assert "No cuentan" not in aviso(await lee(c)) and "faltan 1 de 1.440" in aviso(await lee(c))
+        assert "entre los 5" not in aviso(await lee(c)) and "faltan 1 de 1.440" in aviso(await lee(c))
 
 
 async def test_las_dos_puntas_de_la_sesion_y_lo_que_se_suma(leidas) -> None:  # noqa: F811
@@ -381,8 +490,10 @@ async def test_las_dos_puntas_de_la_sesion_y_lo_que_se_suma(leidas) -> None:  # 
         assert "No cuentan" not in aviso(await lee(c))
         await calla(c, sesion(30), 1, desde=0)  # el mismo, ahora declarado: no es otro
         assert "faltan 3 de 1.440" in aviso(await lee(c))
-        # purgada a medias, la tabla no sabe cuales faltaban: no puede dejarla fuera por un minuto fuerte
+        # purgada a medias, la tabla no sabe cuales faltaban
         await c.execute("DELETE FROM spot_trades_agg WHERE ts < $1", session_bounds(sesion(30))[0] + 600 * MIN)
+        assert "faltan 3 de 1.440" in aviso(await lee(c)), "lo que ya se busco se sabe aunque se purgue"
+        metrics._BUSCADO.clear()
         assert "No cuentan" not in aviso(await lee(c)) and "faltan 2 de 1.440" in aviso(await lee(c))
 
 
@@ -397,7 +508,7 @@ async def test_la_tarjeta_el_sobre_y_daily_dicen_lo_mismo_en_60_sesiones(leidas,
         dicho = daily["coverage_note"].split("no cuentan todas: ")[1]
         motivo = (await lee(c, simbolo))["reason"]
         assert motivo == f"La ventana contiene datos incompletos: {dicho}"
-        assert dicho.startswith("falta el CVD spot de la sesión 2026-12-22; a 3 sesiones les faltan minutos (la peor, 526")
+        assert dicho.startswith("falta el CVD spot de la sesión 2026-12-22; a 2 sesiones les faltan minutos (la peor, 526")
         servidas = {f["session_date"]: f for f in daily["rows"]}
         filas = (await con_cobertura(c, simbolo))[-60:]
         for k, fila in enumerate(filas):

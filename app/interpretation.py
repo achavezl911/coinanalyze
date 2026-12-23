@@ -795,11 +795,19 @@ def _cvd_coverage(rows: list[dict[str, Any]], counts: list[bool]) -> str:
     if hidden := [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if not counted]:
         text += (
             f" No cuentan y van sin dato {len(hidden)} ({', '.join(hidden)}): {'; '.join(cvd_lo_que_falta(window))}."
-            " Una sesión cuenta si no le falta más del 1 % de sus minutos ni uno de los 5 de más volumen de su hora"
-            " (el de un minuto que falta en el contado se mira en futuros)."
+            " Una sesión cuenta si no le falta más del 1 % de sus minutos."
         )
     if len(incomplete) == len(hidden):
         return text
+    short = [coverage for row, counted in zip(window, known, strict=True) if counted and (coverage := row.get("cobertura_90"))]
+    if strong := sum(coverage["fuertes"] for coverage in short if coverage["fuertes"]):
+        gone = sum(coverage["faltan"] for coverage in short)
+        text += (
+            f" En las que cuentan {'falta 1 minuto' if gone == 1 else f'faltan {_minutos(gone)} minutos'}, de {len(short)}"
+            f" {'sesión' if len(short) == 1 else 'sesiones'}, y"
+            f" {'estuvo' if gone == 1 else 'uno de ellos estuvo' if strong == 1 else f'{_minutos(strong)} de ellos estuvieron'}"
+            " entre los 5 de más volumen de su hora."
+        )
     bound = _cvd_range(rows, counts)
     if bound is None:
         return text + " Cuánto moverían el score los minutos que faltan: sin dato, de alguna sesión ya no se guardan."
@@ -810,7 +818,8 @@ def _cvd_coverage(rows: list[dict[str, Any]], counts: list[bool]) -> str:
         ("LONG", high >= CVD_SIGNAL_THRESHOLD),
     ) if inside]
     return text + (
-        " Con lo que suelen mover los minutos de su día (dos desviaciones típicas), los que faltan en las que cuentan dejan"
+        " Con el volumen de cada minuto que falta (donde no se sabe, el del más fuerte) y lo que mueve ese volumen en su día"
+        " (dos desviaciones típicas), las que cuentan dejan"
         f" el score entre {low:.1f} y {high:.1f}"
         + (" (la misma señal)." if len(sides) == 1 else f": la lectura está en el borde, caben {' y '.join(sides)}.")
     )
