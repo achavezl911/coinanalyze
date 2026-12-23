@@ -20,6 +20,7 @@ import pytest
 from l76a_base import ayer, esquema, nombre  # noqa: F401 -- las fixtures
 
 from app import orderflow as of
+from app.escucha import SEGUIDOS
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian
 
 V = "binance_usdm"
@@ -154,14 +155,14 @@ async def test_el_lote_grande_solo_con_mucha_cinta_y_la_base_sana(esquema, filas
     assert [f[0] for f in await esquema[1].fetch("SELECT id::int FROM orderflow_cinta ORDER BY ctid")] == list(range(filas))
 
 
-@pytest.mark.parametrize(("esperan", "cede"), [(-1, False), (0, True), (1, True)])
-async def test_el_borde_de_dejar_paso(monkeypatch, esperan, cede):
-    """Con una fila menos de CEDE_DESDE en la cinta, un lector con mensajes en cola no suelta el bucle: como siempre."""
+@pytest.mark.parametrize("esperan", [0, 1, 59_999, 60_000])
+async def test_con_la_cola_llena_se_deja_paso_haya_lo_que_haya_en_la_cinta(monkeypatch, esperan):
+    """Antes de L73-S-R, con menos de 60.000 filas en la cinta un lector con mensajes en cola no soltaba el bucle."""
     ms = T0 * 1000
     alm = _alm(T0)
-    alm.anade(V, [_op(T0, f"x{i}") for i in range(of.CEDE_DESDE + esperan)], T0 + 1)
+    alm.anade(V, [_op(T0, f"x{i}") for i in range(esperan)], T0 + 1)
     aviso = json.dumps({"data": {"e": "otra"}})  # un mensaje sin operaciones: la cinta no crece mientras se mide
-    ws = _Ws([aviso] * (of.CEDE_CADA * 5) + [json.dumps({"data": {"e": "aggTrade", "s": "BTCUSDT", "a": 1, "p": "1", "q": "1", "T": ms, "m": True}})])
+    ws = _Ws([aviso] * (SEGUIDOS * 5) + [json.dumps({"data": {"e": "aggTrade", "s": "BTCUSDT", "a": 1, "p": "1", "q": "1", "T": ms, "m": True}})])
     monkeypatch.setattr(of, "connect", lambda _u, **_k: ws)
     salud = {"ultimo": {}, "caidas": defaultdict(int), "mal_formados": defaultdict(int)}
     tarea, vistos = asyncio.create_task(of.escucha(V, alm, salud)), []
@@ -171,7 +172,7 @@ async def test_el_borde_de_dejar_paso(monkeypatch, esperan, cede):
     tarea.cancel()
     await asyncio.gather(tarea, return_exceptions=True)
     entre = {b - a for a, b in zip(vistos, vistos[1:], strict=False)} - {0}
-    assert (max(entre) == of.CEDE_CADA) if cede else (entre == set() or max(entre) >= len(ws.mensajes) - 1), vistos
+    assert max(entre) == SEGUIDOS, vistos
 
 
 # ------------------------------------------------------------------------------------------- las mismas filas (decision 5)

@@ -64,7 +64,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.escucha import sondea
+from app.escucha import Cola, sondea
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
@@ -114,7 +114,6 @@ FRENA_DESDE = CINTA_TOPE - 20_000  # L73-R: desde aqui, si la base escribe, los 
 # sus celdas aun salen enteras); con TARDE_S se pierde mas de la mitad de lo que se lee, y vale mas volver a la hora de ahora.
 FRENA_S, TARDE_S = 45.0, 100.0
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
-CEDE_CADA, CEDE_DESDE = 128, 60_000  # L73: con tantas filas esperando, cada conexion suelta el bucle cada tantos mensajes
 # El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
 SIN_COBERTURA, TOPE = "orderflow_sin_cobertura", "orderflow_tope"
 MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
@@ -1217,11 +1216,11 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                 pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada, pings)) if m.ping else None
                 nueva, sonda, al_dia = True, None, float("inf")  # al_dia: lo menos que ha tardado algo en leerse
                 LOGGER.info("orderflow_connected venue=%s", venue)
-                seguidos = 0
+                cola = Cola(ws)
                 try:
                     while True:
                         try:
-                            raw, sonda = await asyncio.wait_for(ws.recv(), timeout=5), None
+                            raw, sonda = await cola.recibe(5), None
                         except TimeoutError:
                             raw, sonda = None, await sondea(ws, sonda)
                         ahora = time.time()
@@ -1261,9 +1260,6 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     ultimo += await alm.cinta.espera_sitio(FRENA_DESDE, FRENA_S)
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
-                        seguidos += 1  # con mensajes en cola, recv() no suelta el bucle y el escritor lo pide seis veces por lote
-                        if seguidos % CEDE_CADA == 0 and len(alm.cinta) >= CEDE_DESDE:
-                            await asyncio.sleep(0)
                 finally:
                     if pinger is not None:
                         pinger.cancel()

@@ -134,7 +134,11 @@ class Bolsa(Venue):
 
     async def _entrega(self, c, tarde: Tarde) -> None:
         i = bisect_left(self.horas, c.tramo[0])
-        while i < len(self.eventos) or c.pongs:
+        while True:
+            if i == len(self.eventos) and not c.pongs:  # nada que mandar: sigue ahi, y contesta al siguiente ping (L73-S-R)
+                c.pide.clear()
+                await c.pide.wait()
+                continue
             toca_pong = bool(c.pongs) and (i == len(self.eventos) or c.pongs[0] <= self.horas[i])
             t = c.pongs[0] if toca_pong else self.horas[i]
             if (falta := t + tarde.de(t) - self.ahora()) > 0:

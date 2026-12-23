@@ -14,8 +14,8 @@ EL SILENCIO NO ES UN CORTE: una moneda sin operaciones entre dos que llegaron po
 Lo que va detras de lo ultimo oido aun no se ha oido, este la conexion abierta o cortada. Un minuto se escribe con 125 s de gracia:
 si para entonces no ha llegado nada posterior a el, es que se lee con retraso o que el canal calla, y se escribe lo oido.
 
-`sondea` (L73-R) dice si una conexion callada sigue viva. La usan app/orderflow.py, app/libro.py y, con `mensajes`,
-app/scalp_collector.py: una sola para todos (L73-S).
+`sondea` (L73-R) dice si una conexion callada sigue viva, y `Cola` (L73-S-R) lee de ella con un plazo. Las usan app/orderflow.py,
+app/libro.py y, con `mensajes`, app/scalp_collector.py: una sola de cada para todos.
 """
 
 from __future__ import annotations
@@ -24,8 +24,9 @@ import asyncio
 import logging
 import math
 import time
+import types
 from collections import Counter, deque
-from collections.abc import AsyncIterator, Awaitable
+from collections.abc import AsyncIterator, Awaitable, Coroutine, Generator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -50,6 +51,7 @@ AVISO_CADA_S = 60.0
 # llego. Con el ping_timeout=20 de antes, entre 20 y 40.
 MUERTA_S = 14.5
 PARON_S = 10.0  # L73-S: dos miradas de sondea
+SEGUIDOS = 128  # L73 y L73-S-R: los mensajes que ya esperaban en la cola que una conexion lee seguidos sin soltar el bucle
 
 
 def a_tiempo(ts_ms: int, ahora_ms: int) -> bool:
@@ -262,14 +264,58 @@ async def sondea(ws: Any, sonda: tuple[Awaitable[float], float, float] | None) -
     return pong, desde, ahora
 
 
-async def mensajes(ws: Any) -> AsyncIterator[str | bytes]:
-    """L73-S · `async for raw in ws` con la conexion vigilada por `sondea` en vez de por el plazo del pong. Acaba o lanza lo mismo:
-    si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError."""
-    sonda = None
+@types.coroutine
+def _sigue(lee: Coroutine[Any, Any, Any], espera: Any) -> Generator[Any, Any, Any]:
+    """El resto de `await lee`, que ya dio su primer paso y se quedo esperando a `espera`. Lo que le llegue a quien espera (la
+    cancelacion, el plazo) le llega a `lee`, que es quien sabe no perder el mensaje."""
     while True:
         try:
             try:
-                raw, sonda = await asyncio.wait_for(ws.recv(), timeout=5), None
+                dado = yield espera
+            except BaseException as exc:  # noqa: BLE001 - no se queda aqui: va a `lee`, y sale de el
+                espera = lee.throw(exc)
+            else:
+                espera = lee.send(dado)
+        except StopIteration as acaba:
+            return acaba.value
+
+
+class Cola:
+    """L73-S-R · `await asyncio.wait_for(ws.recv(), plazo)`, que no paga el plazo si el mensaje ya habia llegado: poner y quitar un
+    temporizador son unos 5 us por mensaje, y en una rafaga casi todos estan ya en la cola. El primer paso de recv() se da a mano:
+    si acaba en el, el mensaje estaba; si no, sigue por donde iba, ya con su plazo. No se mira cuantos hay dentro de websockets: la
+    mitad de un mensaje tambien es algo, y su otra mitad puede no llegar nunca.
+    Con mensajes en la cola recv() no suelta el bucle: a los SEGUIDOS sin esperar por nada, se suelta una vez, y pasan las demas
+    bolsas, el escritor, el pulso del guardian y la cancelacion. Una por conexion."""
+
+    __slots__ = ("seguidos", "ws")
+
+    def __init__(self, ws: Any) -> None:
+        self.ws, self.seguidos = ws, 0
+
+    async def recibe(self, plazo: float) -> str | bytes:
+        if self.seguidos == SEGUIDOS:
+            self.seguidos = 0
+            await asyncio.sleep(0)  # antes de tener el siguiente en la mano: si aqui se cancela, no se pierde ninguno
+        lee = self.ws.recv()
+        try:
+            espera = lee.send(None)
+        except StopIteration as acaba:
+            self.seguidos += 1
+            return acaba.value
+        self.seguidos = 0
+        async with asyncio.timeout(plazo):
+            return await _sigue(lee, espera)
+
+
+async def mensajes(ws: Any) -> AsyncIterator[str | bytes]:
+    """L73-S · `async for raw in ws` con la conexion vigilada por `sondea` en vez de por el plazo del pong. Acaba o lanza lo mismo:
+    si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError."""
+    sonda, cola = None, Cola(ws)
+    while True:
+        try:
+            try:
+                raw, sonda = await cola.recibe(5), None
             except TimeoutError:
                 sonda = await sondea(ws, sonda)
                 continue

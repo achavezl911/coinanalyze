@@ -57,11 +57,12 @@ async def _con_venue(monkeypatch, manda):
 
 
 def _recv_vence(monkeypatch, a_los: float) -> None:
-    real = asyncio.wait_for
+    """El plazo de 5 s de cada lectura, mas corto. Lo pone Cola (L73-S-R); antes era un asyncio.wait_for."""
+    real = oc.Cola.recibe
 
-    async def espera(aw, timeout):
-        return await real(aw, a_los if timeout == 5 else timeout)
-    monkeypatch.setattr(of.asyncio, "wait_for", espera)
+    async def recibe(self, plazo):
+        return await real(self, a_los if plazo == 5 else plazo)
+    monkeypatch.setattr(oc.Cola, "recibe", recibe)
 
 
 async def test_un_lector_que_va_tarde_no_cuelga_su_propia_conexion(monkeypatch):
