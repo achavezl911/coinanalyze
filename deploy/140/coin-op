@@ -420,6 +420,7 @@ SITIO = os.path.dirname(VIVO)
 # Junto al vivo y con punto: ningún include por patrón de nginx los carga.
 NUEVO, VUELTA = SITIO + "/.coinalyze.nuevo", SITIO + "/.coinalyze.antes"
 MARCA = COPIAS + "/en-curso.json"
+DUENO = os.geteuid(), os.getegid() if BIN else 0
 HUECO = re.compile(r"__[A-Z][A-Z0-9_]*__")
 ORDENES = ("  dejar la del release: coin-op nginx-instala --escribe\n"
            "  volver a la de antes: coin-op nginx-instala --deshace --escribe")
@@ -759,16 +760,34 @@ def acaba():
     quita(NUEVO, VUELTA, MARCA)  # la marca, la última: sin ella, unos restos son de antes de cambiar nada
 
 
-def deja(ruta, datos, como=None):
-    """Un fichero nuevo, entero y en el disco: 0600, o con el dueño y el modo de `como`. Si algo falla no queda."""
+def de_mas():
+    """El modo que le sobra al vivo y si no es de root; None si está cerrado: lleva el token, y nginx lo lee siendo root."""
+    e = os.stat(VIVO)
+    return (e.st_mode & 0o7777, e.st_uid, e.st_gid) if e.st_mode & 0o7137 or (e.st_uid, e.st_gid) != DUENO else None
+
+
+def cierra():
+    """El vivo queda 0640 de root:root, o más cerrado si ya lo estaba. No toca su contenido."""
+    if de_mas():
+        fd = os.open(VIVO, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            os.fchmod(fd, os.fstat(fd).st_mode & 0o640)
+            os.fchown(fd, *DUENO)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        di(f"El fichero vivo ya solo lo lee root: su modo queda {os.stat(VIVO).st_mode & 0o7777:04o}.")
+
+
+def deja(ruta, datos, modo=0o600):
+    """Un fichero nuevo, entero y en el disco, con ese modo y de root. Si algo falla no queda."""
     fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
         resto = memoryview(datos)
         while resto:
             resto = resto[os.write(fd, resto):]
-        if como:
-            os.fchown(fd, como.st_uid, como.st_gid)
-            os.fchmod(fd, como.st_mode & 0o7777)
+        os.fchown(fd, *DUENO)
+        os.fchmod(fd, modo)
         os.fsync(fd)
     except BaseException:
         quita(ruta)
@@ -978,7 +997,7 @@ def con_paciencia(s, entera=True):
 # ---------------------------------------------------------------- el cambio
 def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
     """Deja `nuevo` en su sitio, cargado y comprobado, o lo que había. `marca`, la de una corrida que se cortó."""
-    s, como, hora = sitio(conf_nueva), os.stat(VIVO), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    s, hora = sitio(conf_nueva), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     estrena = []
     previo = vivo if vivo != nuevo else next(
         (x for x in (bytes_de(VUELTA), bytes_de(f"{COPIAS}/{marca['copia']}")) if x and huella(x) == marca["antes"]), None)
@@ -997,7 +1016,7 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
             if vivo_es() != huella(previo):
                 if huella(bytes_de(VUELTA) or b"") != huella(previo):
                     quita(NUEVO, VUELTA)
-                    deja(VUELTA, previo, como)
+                    deja(VUELTA, previo, os.stat(VIVO).st_mode & 0o640)
                 os.replace(VUELTA, VIVO)
                 asienta(SITIO)
         except (OSError, TypeError) as e:
@@ -1012,6 +1031,10 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
     def vivo_es():
         return huella(bytes_de(VIVO) or b"")
 
+    try:
+        cierra()
+    except OSError as e:
+        raise Alto(1, f"No se ha cambiado nada: no se pudo cerrar el fichero vivo ({e.strerror}).") from None
     if vivo != nuevo:
         try:
             quita(NUEVO, VUELTA, COPIAS + "/.tmp")
@@ -1022,7 +1045,7 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
                 estrena = [f"{COPIAS}/{nombre}", f"{COPIAS}/{nombre[:-5]}.json"]
                 deja(estrena[0], vivo)
                 deja_json(estrena[1], dato)
-            deja(NUEVO, nuevo, como)
+            deja(NUEVO, nuevo, os.stat(VIVO).st_mode & 0o640)
             os.link(VIVO, VUELTA)  # para volver sin necesitar sitio en el disco
             if huella(bytes_de(NUEVO)) != dato["nuevo"] or vivo_es() != dato["antes"]:
                 raise OSError(0, "lo escrito no es lo pedido, o el fichero vivo ha cambiado mientras tanto")
@@ -1071,8 +1094,10 @@ def principal():
            + f" Para acabar:\n{ORDENES}")
     elif os.path.lexists(NUEVO) or os.path.lexists(VUELTA):
         di("Una corrida anterior se cortó antes de cambiar nada; sus restos se quitan con la próxima que escriba.")
-    if os.stat(VIVO).st_mode & 0o004:
-        di(f"El fichero vivo ({VIVO}) lo puede leer cualquier usuario de la máquina; se conserva su modo.")
+    if mas := de_mas():
+        di(f"El fichero vivo ({VIVO}) es {mas[0]:04o} de {mas[1]}:{mas[2]}"
+           + ("; lo puede leer cualquier usuario de la máquina" if mas[0] & 0o004 else "")
+           + ". Con --escribe queda 0640 de root:root, o más cerrado, aunque no cambie nada más.")
     if DESHACE:
         if copia is None:
             raise Alto(2, "No hay ninguna copia a la que volver.")
@@ -1090,6 +1115,8 @@ def principal():
     if vivo == nuevo:
         di("El fichero vivo ya es " + ("el de antes." if DESHACE else "el del release."))
         if not marca:
+            if ESCRIBE:
+                cierra()
             return
     else:
         di("\n".join(difflib.unified_diff(visible(conf_vivo), visible(conf_nueva), "vivo", "la copia" if DESHACE else "release",

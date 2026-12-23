@@ -345,9 +345,9 @@ def _barre(pon, modo, prepara, orden, sigue):
             f.unlink()
         b.vivo.write_bytes(b.viejo.encode())
         prepara(b)
-        antes = b.vivo.read_bytes()
+        antes, permisos = b.vivo.read_bytes(), b.vivo.stat().st_mode & 0o7777
         b.llama(*orden, rc=None, preludio=_preludio(modo, corte))
-        assert b.vivo.read_bytes() in (b.viejo.encode(), b.nuevo) and b.vivo.stat().st_mode & 0o7777 == 0o640, corte
+        assert b.vivo.read_bytes() in (b.viejo.encode(), b.nuevo) and b.vivo.stat().st_mode & 0o7777 in (0o640, permisos), corte
         cortadas += b.rc != 0
         if not sigue(b, corte, antes):
             return cortadas
@@ -454,11 +454,54 @@ def test_un_cuelgue_de_la_sesion_o_un_ctrl_c_no_lo_dejan_a_medias(b):
     _sin_restos(b)
 
 
-def test_un_vivo_que_leen_otros_conserva_su_modo_y_se_dice(b):
-    assert "lo puede leer cualquier usuario" not in b.llama()
+# {modo del vivo: el que queda}. Un bit de mas a cada lado del 0640, el de hoy en la maquina y los mas cerrados.
+MODOS = {0o644: 0o640, 0o640: 0o640, 0o641: 0o640, 0o650: 0o640, 0o660: 0o640, 0o740: 0o640, 0o600: 0o600, 0o604: 0o600, 0o440: 0o440,
+         0o2640: 0o640, 0o666: 0o640}
+
+
+def _modos(b):
+    return {f.stat().st_mode & 0o7777 for f in [b.vivo, *b.sitios.iterdir()]}
+
+
+def test_un_vivo_que_leen_otros_se_dice_y_se_cierra(b):
+    """Tambien si el contenido no cambia, y tambien al deshacer: el modo ancho de antes no vuelve."""
+    for modo, queda in MODOS.items():
+        sobra = modo != queda
+        b.vivo.chmod(0o600)
+        b.vivo.write_bytes(b.viejo.encode())
+        b.vivo.chmod(modo)
+        for orden in ((), ("--deshace",)):
+            dicho = b.llama(*orden, rc=None)
+            assert (f"es {modo:04o} de " in dicho) == sobra and b.vivo.stat().st_mode & 0o7777 == modo, oct(modo)
+            assert ("lo puede leer cualquier usuario" in dicho) == bool(modo & 4), dicho
+        assert (f"su modo queda {queda:04o}" in b.llama("--escribe")) == sobra
+        assert b.vivo.read_bytes() == b.nuevo and _modos(b) == {queda}
+        for orden in (("--escribe",), ("--deshace", "--escribe"), ("--deshace", "--escribe")):  # igual; vuelve; igual
+            b.vivo.chmod(modo)
+            recargas = 1 if orden[0] == "--deshace" and b.vivo.read_bytes() == b.nuevo else 0
+            assert (f"su modo queda {queda:04o}" in b.llama(*orden)) == sobra
+            assert _modos(b) == {queda} and b.recargas == recargas
+        assert b.vivo.read_bytes() == b.viejo.encode() and {f.stat().st_mode & 0o7777 for f in b.copias.iterdir()} == {0o600}
+
+
+@pytest.mark.parametrize("averia", ["recarga", "nginx -t"])
+def test_lo_que_vuelve_por_un_fallo_vuelve_cerrado(b, averia):
     b.vivo.chmod(0o644)
-    assert "lo puede leer cualquier usuario" in b.llama("--escribe")
-    assert b.vivo.read_bytes() == b.nuevo and b.vivo.stat().st_mode & 0o7777 == 0o644
+    if averia == "recarga":
+        (b.averias / "recarga").write_text("x\n")
+    else:
+        b.release(REPO.replace("    client_max_body_size 16k;", '    client_max_body_size 16k;\n    directiva_rota "a";'))
+    b.llama("--escribe", rc=3)
+    assert b.vivo.read_bytes() == b.viejo.encode() and _modos(b) == {0o640}
+
+
+def test_muerto_en_cualquier_punto_no_queda_nada_que_lea_otro(pon):
+    """`llama` ya mira que ningun fichero legible por otros lleve el token; el vivo ancho solo lo es hasta que se empieza."""
+    def sigue(b, corte, antes):
+        anchos = [f for f in [*b.sitios.iterdir(), *b.copias.iterdir()] if f.stat().st_mode & 0o7137]
+        assert not anchos or anchos == [b.vivo] and [*b.copias.iterdir()] == [] and _modos(b) == {0o644}, (corte, anchos)
+        return b.rc != 0
+    assert _barre(pon, "mata", lambda b: b.vivo.chmod(0o644), ("--escribe",), sigue) > 12
 
 
 def test_el_despliegue_o_otra_corrida_en_marcha(b):
