@@ -2,20 +2,22 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-4 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+6 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 134 | 0 | **13** | 57 ↑ | **13** |
-| [`devuelve`](#devuelve) | 128 | 0 | **13** | 13 | **13** |
-| [`escribe_minuto`](#escribe-minuto) | 110 | 0 | **13** | 13 | **13** |
-| [`repone`](#repone) | 122 | 0 | **13** | 13 | **13** |
+| [`retencion`](#retencion) | 168 | 0 | **13** | 57 ↑ | **13** |
+| [`da_por_enteros`](#da-por-enteros) | 157 | 0 | **13** | 13 | **13** |
+| [`devuelve`](#devuelve) | 162 | 0 | **13** | 13 | **13** |
+| [`escribe_minuto`](#escribe-minuto) | 133 | 0 | **13** | 13 | **13** |
+| [`repone`](#repone) | 145 | 0 | **13** | 13 | **13** |
+| [`repone_cortos_de_60`](#repone-cortos-de-60) | 151 | 0 | **13** | 13 | **13** |
 
 ## retencion
 
-`app/datos/spot_trades_agg.py:134` · clave completa `app.datos.spot_trades_agg.retencion`
+`app/datos/spot_trades_agg.py:168` · clave completa `app.datos.spot_trades_agg.retencion`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 57** (mas ancha)
 
@@ -188,9 +190,82 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## da_por_enteros
+
+`app/datos/spot_trades_agg.py:157` · clave completa `app.datos.spot_trades_agg.da_por_enteros`
+
+**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 13 rutas · **exacto**
+
+Escribe **ella misma**: `spot_trades_agg`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+### Por tabla · k<=2 — 13 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.da_por_enteros`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## devuelve
 
-`app/datos/spot_trades_agg.py:128` · clave completa `app.datos.spot_trades_agg.devuelve`
+`app/datos/spot_trades_agg.py:162` · clave completa `app.datos.spot_trades_agg.devuelve`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -263,7 +338,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/datos/spot_trades_agg.py:110` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
+`app/datos/spot_trades_agg.py:133` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -336,7 +411,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone
 
-`app/datos/spot_trades_agg.py:122` · clave completa `app.datos.spot_trades_agg.repone`
+`app/datos/spot_trades_agg.py:145` · clave completa `app.datos.spot_trades_agg.repone`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -371,6 +446,79 @@ Y esas tablas las leen:
 Ella o alguien que la llama hasta k=2 escribe:
 
 - `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.repone`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## repone_cortos_de_60
+
+`app/datos/spot_trades_agg.py:151` · clave completa `app.datos.spot_trades_agg.repone_cortos_de_60`
+
+**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 13 rutas · **exacto**
+
+Escribe **ella misma**: `spot_trades_agg`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+### Por tabla · k<=2 — 13 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.repone_cortos_de_60`
 
 Y esas tablas las leen:
 

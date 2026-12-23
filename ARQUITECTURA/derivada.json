@@ -794,15 +794,17 @@
     "spot_trades_agg": {
       "cuadra": true,
       "escritores": [
-        "DELETE app/datos/spot_trades_agg.py:102",
-        "INSERT app/datos/spot_trades_agg.py:104",
-        "DELETE app/datos/spot_trades_agg.py:107",
+        "UPDATE app/datos/spot_trades_agg.py:104",
+        "UPDATE app/datos/spot_trades_agg.py:118",
+        "DELETE app/datos/spot_trades_agg.py:125",
+        "INSERT app/datos/spot_trades_agg.py:127",
+        "DELETE app/datos/spot_trades_agg.py:130",
         "INSERT app/datos/spot_trades_agg.py:19",
         "INSERT app/datos/spot_trades_agg.py:45",
         "INSERT app/datos/spot_trades_agg.py:45",
         "INSERT app/datos/spot_trades_agg.py:81"
       ],
-      "esperado": "4 INSERT y 2 DELETE, los seis en app/datos/spot_trades_agg.py",
+      "esperado": "4 INSERT, 2 UPDATE y 2 DELETE, los ocho en app/datos/spot_trades_agg.py",
       "pregunta": "quien escribe spot_trades_agg"
     },
     "todos_cuadran": true,
@@ -14062,7 +14064,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:417",
+        "sitio": "app/datos/data_gap.py:421",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14853,7 +14855,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:452",
+        "sitio": "app/datos/data_gap.py:456",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15107,7 +15109,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:460",
+        "sitio": "app/datos/data_gap.py:464",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15186,7 +15188,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:466",
+        "sitio": "app/datos/data_gap.py:470",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15265,7 +15267,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:442",
+        "sitio": "app/datos/data_gap.py:446",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15433,7 +15435,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:432",
+        "sitio": "app/datos/data_gap.py:436",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15776,7 +15778,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:423",
+        "sitio": "app/datos/data_gap.py:427",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -15855,7 +15857,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/datos/data_gap.py:427",
+        "sitio": "app/datos/data_gap.py:431",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19542,6 +19544,67 @@
         "total": 33,
         "total_exacto": 3
       },
+      "app.datos.spot_trades_agg.da_por_enteros": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "sitio": "app/datos/spot_trades_agg.py:157",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "tablas_escritas": {
+          "spot_trades_agg": [
+            "app.datos.spot_trades_agg.da_por_enteros"
+          ]
+        },
+        "tablas_k0": [
+          "spot_trades_agg"
+        ],
+        "total": 13,
+        "total_exacto": 13
+      },
       "app.datos.spot_trades_agg.devuelve": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -19576,7 +19639,7 @@
           "/api/rango/estructura",
           "/api/whale/delta"
         ],
-        "sitio": "app/datos/spot_trades_agg.py:128",
+        "sitio": "app/datos/spot_trades_agg.py:162",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19641,7 +19704,7 @@
           "/api/rango/estructura",
           "/api/whale/delta"
         ],
-        "sitio": "app/datos/spot_trades_agg.py:110",
+        "sitio": "app/datos/spot_trades_agg.py:133",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19703,7 +19766,7 @@
           "/api/rango/estructura",
           "/api/whale/delta"
         ],
-        "sitio": "app/datos/spot_trades_agg.py:122",
+        "sitio": "app/datos/spot_trades_agg.py:145",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -19722,6 +19785,67 @@
         "tablas_escritas": {
           "spot_trades_agg": [
             "app.datos.spot_trades_agg.repone"
+          ]
+        },
+        "tablas_k0": [
+          "spot_trades_agg"
+        ],
+        "total": 13,
+        "total_exacto": 13
+      },
+      "app.datos.spot_trades_agg.repone_cortos_de_60": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "sitio": "app/datos/spot_trades_agg.py:151",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/hypothesis",
+          "/api/mesa/decide",
+          "/api/price-barriers",
+          "/api/rango/estructura",
+          "/api/whale/delta"
+        ],
+        "tablas_escritas": {
+          "spot_trades_agg": [
+            "app.datos.spot_trades_agg.repone_cortos_de_60"
           ]
         },
         "tablas_k0": [
@@ -19811,7 +19935,7 @@
           "/api/rango/estructura",
           "/api/whale/delta"
         ],
-        "sitio": "app/datos/spot_trades_agg.py:134",
+        "sitio": "app/datos/spot_trades_agg.py:168",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -73476,7 +73600,7 @@
         {
           "funcion": "app.datos.data_gap.quita_marcas_spot",
           "origen": "constante QUITA_MARCAS_SPOT_SQL",
-          "sitio": "app/datos/data_gap.py:414",
+          "sitio": "app/datos/data_gap.py:418",
           "verbo": "DELETE"
         },
         {
@@ -73488,25 +73612,25 @@
         {
           "funcion": "app.datos.data_gap.reabre_repuesto",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:436",
+          "sitio": "app/datos/data_gap.py:440",
           "verbo": "UPDATE"
         },
         {
           "funcion": "app.datos.data_gap.quita_sueltos",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:446",
+          "sitio": "app/datos/data_gap.py:450",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.datos.data_gap.deshace_rebaja",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:455",
+          "sitio": "app/datos/data_gap.py:459",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.datos.data_gap.deshace_rebaja",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:456",
+          "sitio": "app/datos/data_gap.py:460",
           "verbo": "UPDATE"
         },
         {
@@ -73617,17 +73741,17 @@
         {
           "funcion": "app.datos.data_gap.quita_marcas_spot",
           "origen": "constante QUITA_MARCAS_SPOT_SQL",
-          "sitio": "app/datos/data_gap.py:414"
+          "sitio": "app/datos/data_gap.py:418"
         },
         {
           "funcion": "app.datos.data_gap.quita_sueltos",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:446"
+          "sitio": "app/datos/data_gap.py:450"
         },
         {
           "funcion": "app.datos.data_gap.deshace_rebaja",
           "origen": "literal",
-          "sitio": "app/datos/data_gap.py:455"
+          "sitio": "app/datos/data_gap.py:459"
         },
         {
           "funcion": "app.entradas.resultados.resolver_fila",
@@ -76177,21 +76301,33 @@
       "escrita_por": [],
       "escritores_del_arbol": [
         {
+          "funcion": "app.datos.spot_trades_agg.repone_cortos_de_60",
+          "origen": "constante CORTO_DE_60_SQL",
+          "sitio": "app/datos/spot_trades_agg.py:104",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.datos.spot_trades_agg.da_por_enteros",
+          "origen": "constante SIN_SEGUNDOS_SQL",
+          "sitio": "app/datos/spot_trades_agg.py:118",
+          "verbo": "UPDATE"
+        },
+        {
           "funcion": "app.datos.spot_trades_agg.devuelve",
           "origen": "constante QUITA_SQL",
-          "sitio": "app/datos/spot_trades_agg.py:102",
+          "sitio": "app/datos/spot_trades_agg.py:125",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.datos.spot_trades_agg.devuelve",
           "origen": "constante DEVUELVE_SQL",
-          "sitio": "app/datos/spot_trades_agg.py:104",
+          "sitio": "app/datos/spot_trades_agg.py:127",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.datos.spot_trades_agg.retencion",
           "origen": "constante RETENCION_SQL",
-          "sitio": "app/datos/spot_trades_agg.py:107",
+          "sitio": "app/datos/spot_trades_agg.py:130",
           "verbo": "DELETE"
         },
         {
@@ -76243,12 +76379,12 @@
         {
           "funcion": "app.datos.spot_trades_agg.devuelve",
           "origen": "constante QUITA_SQL",
-          "sitio": "app/datos/spot_trades_agg.py:102"
+          "sitio": "app/datos/spot_trades_agg.py:125"
         },
         {
           "funcion": "app.datos.spot_trades_agg.retencion",
           "origen": "constante RETENCION_SQL",
-          "sitio": "app/datos/spot_trades_agg.py:107"
+          "sitio": "app/datos/spot_trades_agg.py:130"
         },
         {
           "funcion": "app.datos.spot_trades_agg.escribe_minuto",
