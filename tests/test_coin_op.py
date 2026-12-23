@@ -658,7 +658,7 @@ def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
         f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
         f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
         f"-p WorkingDirectory={m.actual} "
-        f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 "
+        f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
         f"{m.actual}/.venv/bin/python scripts/orderflow_repone.py {opciones.replace(COPIA, str(copia))}"
     )
     assert ("--escribe" in orden) == opciones.endswith("--escribe")  # sin pedirlo, no escribe
@@ -671,7 +671,9 @@ def test_las_ordenes_de_repone_cinta_del_manual_las_admite_la_puerta(m):
     manual = (Path(__file__).resolve().parents[1] / "docs/OPERATIONS.md").read_text(encoding="utf-8")
     ordenes = [x.split()[1:] for x in manual.splitlines() if x.startswith("coin-op repone-cinta --desde 2")]
     assert {x[6] for x in ordenes} >= {"binance_usdm", "okx_spot", "okx_swap"}
-    for orden in ordenes:
+    bordes = [x.split()[1:] for x in manual.splitlines() if x.startswith("coin-op bordes-cinta --d")]
+    assert {x[6] for x in bordes} == {"okx_spot", "okx_swap"} and "python scripts/orderflow_bordes.py" not in manual
+    for orden in ordenes + bordes:
         m.llama(*orden)
         m.llama(*orden, "--escribe")
 
@@ -781,6 +783,78 @@ def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
 def test_repone_cinta_rechaza_sin_efectos(m, args):
     _copia(m)
     m.rechaza("repone-cinta", *args)
+
+
+# ---------------------------------------------------------------------------------- bordes-cinta (LR8-B-R)
+TRAMO = ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--venue")
+SIN_COPIA = "lo que se baje no guarda copia y ningún --deshace lo devuelve"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    *((f"--desde 2026-12-20 --hasta 2026-12-21 --venue {v}", 0) for v in VENUES),
+    *((f"--dia 2026-11-23 --venue {v} --escribe", 0) for v in VENUES),
+    ("--desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_spot --escribe", 1),
+    ("--desde 2026-12-22 --hasta 2026-12-23T07 --venue okx_swap --escribe", 2),
+    ("--desde 2026-11-23 --hasta 2026-11-24 --venue binance_usdm --escribe", 0),      # sin --dia: el programa solo lo lista
+    ("--dia 2026-11-23 --venue deribit_perp", 2), ("--dia 2024-02-29 --venue bybit_spot --escribe", 1),
+])
+def test_bordes_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
+    """La linea entera, y antes de lanzarla se dice si lo que baje no tendra vuelta: solo OKX guarda copia."""
+    (m.bin / "systemd-run").write_text(DOBLE.replace('systemd-run) exit', 'systemd-run) echo CORRE; exit'))
+    texto = m.llama("bordes-cinta", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-bordes-cinta-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} "
+        f"-p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
+        f"{m.actual}/.venv/bin/python scripts/orderflow_bordes.py {opciones}"
+    )
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+    venue, (antes, despues) = re.search(r"--venue (\w+)", opciones)[1], texto.split("CORRE")
+    aviso = f"{venue}: {SIN_COPIA}; el minuto solo vuelve reponiéndolo (repone-cinta)\n"
+    assert antes == ("" if venue in ("okx_spot", "okx_swap") else aviso) and "salida del diario" in despues
+
+
+def test_bordes_cinta_guarda_copia_solo_de_okx_y_la_deshace_repone_cinta():
+    """Lo que la puerta da por hecho del programa: que venues guardan copia, donde y con que nombre."""
+    raiz = DEPLOY.parents[1]
+    ajenas = re.search(r"^VENUES_CUENTA_AJENA = \(([^)]+)\)", (raiz / "app/orderflow_cobertura.py").read_text(), re.M)[1]
+    assert re.findall(r'"(\w+)"', ajenas) == [v for v in VENUES if v.startswith("okx_")]
+    bordes = (raiz / "scripts/orderflow_bordes.py").read_text()
+    assert bordes.count("R._copia(") == 1 and 'R._copia(db, copias, f"{datetime.now(UTC):%Y%m%dT%H%M%S%fZ}", venue,' in bordes
+    assert 'os.environ.get("STATE_DIRECTORY") or R.CARPETA_COPIAS' in bordes
+    assert "[v for v in venues if v in R.SIN_CUENTA], [v for v in venues if v not in R.SIN_CUENTA]" in bordes
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--escribe",), TRAMO[:4], (*TRAMO, "bybit_spot", "--escribe", "--escribe"), (*TRAMO, "bybit_spot", "--dsn"),
+    (*TRAMO, "bybit"), (*TRAMO, "okx_spot|okx_swap"), (*TRAMO, "okx_spot\n"), (*TRAMO, ""), (*TRAMO, "okx_spot", "--venue", "okx_swap"),
+    (*TRAMO, "$(id)"), (*TRAMO, "okx_spot;id"), (*TRAMO, "okx_spot", "--dia", "2026-11-23"),
+    ("--desde", "2026-12-21", "--hasta", "2026-12-20", "--venue", "okx_spot"),
+    ("--desde", "2026-12-20T05", "--hasta", "2026-12-20T05", "--venue", "okx_spot"),
+    ("--hasta", "2026-12-21", "--desde", "2026-12-20", "--venue", "okx_spot"),
+    ("--venue", "okx_spot", "--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    *((*(("--desde", x, "--hasta", "2026-12-21") if al == "desde" else ("--desde", "2026-12-19", "--hasta", x)), "--venue", "okx_spot")
+      for al in ("desde", "hasta") for x in ("2026-12-20T04:00", "2026-12-20 04", "2026-12-20T24", "2026-02-30T04", "2026-12-20T04Z",
+                                             "2026-12-20\n", "../2026-12-20", "now", "", "$(id)T04")),
+    *(("--dia", x, "--venue", "binance_usdm", "--escribe") for x in (
+        "2026-11-23T04", "2026-02-29", "2026-11-23\n", " 2026-11-23", "20261123", "0000-01-01", "yesterday", "", "$(id)", "--escribe")),
+    ("--dia", "2026-11-23", "--escribe"), ("--dia", "2026-11-23", "--venue", "otro"), ("--dia", "2026-11-23", "--venue", "okx_spot|okx_swap"),
+    ("--dia", "2026-11-23", "--venue", "okx_spot", "--dsn"), ("--dia", "2026-11-23", "--venue", "okx_spot", "--escribe", "--escribe"),
+    ("--dia", "2026-11-23", "--hasta", "2026-11-24", "--venue", "okx_spot"), ("--venue", "okx_spot", "--dia", "2026-11-23"),
+    ("--deshace", COPIA), ("--deshace", COPIA, "--escribe"), ("--deshace", COPIA, "--escribe", "--venue", "okx_spot"),
+])
+def test_bordes_cinta_rechaza_sin_efectos(m, args):
+    _copia(m)
+    m.rechaza("bordes-cinta", *args)
+    assert SIN_COPIA not in m.dicho
+
+
+def test_repone_cinta_no_acepta_dia(m):
+    m.rechaza("repone-cinta", "--dia", "2026-11-23", "--venue", "binance_usdm")
+    m.rechaza("repone-cinta", "--dia", "2026-11-23", "--venue", "binance_usdm", "--escribe")
 
 
 # ---------------------------------------------------------------------------------- repone-spot (LR10)

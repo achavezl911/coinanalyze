@@ -91,26 +91,33 @@ coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue binance_usdm
 OKX (`okx_spot`, `okx_swap`) sale solo de su fichero diario de static.okx.com, nunca de su API. El fichero de un día va de las 16:00
 UTC de la víspera a las 16:00 UTC de ese día y suele salir entre las 23:15 y las 23:55 UTC. Si aún no ha salido no se escribe
 nada de ese día, sus minutos quedan pendientes y la salida es 2: se repite más tarde. Un 403, un 418 o un 429 paran la bolsa entera
-hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaciones, que en OKX es otra. Antes de reponer, los minutos
-que dicen 60 s y tienen menos volumen que el fichero: primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`
-(guarda una copia, que se deshace como las de la reposición):
+hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaciones, que en OKX es otra.
+
+Antes de reponer van los minutos que dicen 60 s y tienen menos que su fuente: `coin-op bordes-cinta`, con las mismas opciones que
+`repone-cinta`, los lista y, con `--escribe`, baja sus segundos y declara su hueco. En vez del tramo acepta `--dia AAAA-MM-DD`, la
+única forma de escribir en el 2026-11-23, que dentro de un tramo solo se lista. Sale 0 si pudo comparar todo, 1 si algo guardado no
+está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Solo en OKX guarda copia**: sale en la
+lista de `coin-op repone-cinta` y se deshace igual, `coin-op repone-cinta --deshace COPIA --escribe`, después de deshacer lo que se
+repuso encima. En las demás bolsas no hay vuelta, y la orden lo dice antes de empezar: el minuto solo sale del hueco reponiéndolo.
+
+Cada orden, primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`. Una orden por bolsa, y en este orden. Las
+del 2026-12-22, cuando haya salido el fichero del 23. Si una reposición dice que el contraste no cuadra, antes va su `bordes-cinta`:
 
 ```bash
-.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot --venue okx_swap
-.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot --venue okx_swap
-.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot --venue okx_swap
-```
-
-Y después la reposición, igual: primero sin `--escribe`. Una orden por bolsa: `coin-op` solo admite un `--venue`.
-
-```bash
-coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot
-coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_swap
-coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot
-coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-20 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-20 --venue okx_swap
+coin-op bordes-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_spot
+coin-op bordes-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_swap
+coin-op bordes-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot
+coin-op bordes-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot
 coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 ```
+
+Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
+`Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
