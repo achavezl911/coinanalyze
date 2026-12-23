@@ -150,7 +150,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **14** | 55 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat` | 1 | **14** | 56 ↑ | **14** | [impacto](../impacto/app-db.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.conexiones.plazas_dichas` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-conexiones.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |

@@ -20,11 +20,11 @@ Handler `data_confidence` · `app/rutas/contexto.py:365` (cuerpo hasta la 369) �
 | campo | de donde sale |
 |---|---|
 | `rows` | literal en app/rutas/contexto.py:369 |
-| `rows.collectors_stale` | asignado en app/ai_context.py:622 |
-| `rows.flow_8h_complete` | asignado en app/ai_context.py:599 |
-| `rows.quality_score` | asignado en app/ai_context.py:634 |
-| `rows.quality_score_basis` | asignado en app/ai_context.py:635 |
-| `rows.status` | asignado en app/ai_context.py:625 |
+| `rows.collectors_stale` | asignado en app/ai_context.py:636 |
+| `rows.flow_8h_complete` | asignado en app/ai_context.py:613 |
+| `rows.quality_score` | asignado en app/ai_context.py:648 |
+| `rows.quality_score_basis` | asignado en app/ai_context.py:649 |
+| `rows.status` | asignado en app/ai_context.py:639 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -62,12 +62,12 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.ai_context.data_confidence_row` — `app/ai_context.py:556`
+- `app.ai_context.data_confidence_row` — `app/ai_context.py:570`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.ai_context.quality_score` — `app/ai_context.py:642`
+- `app.ai_context.quality_score` — `app/ai_context.py:656`
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
 - `app.db.ai_context_required_max_ages` — `app/db.py:65`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`

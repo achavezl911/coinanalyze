@@ -91,8 +91,8 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
-- `app.metrics.cobertura_suficiente` — `app/metrics.py:45`
-- `app.metrics.optional_finite` — `app/metrics.py:83`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
+- `app.metrics.optional_finite` — `app/metrics.py:93`
 - `app.scalp_logic._evento_hasta` — `app/scalp_logic.py:4464`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
 - `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2624`

@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`daily`](#daily) | 556 | 1 | **0** | 0 | **1** |
 | [`delta_profile_endpoint`](#delta-profile-endpoint) | 226 | 1 | **0** | 0 | **1** |
 | [`divergences_endpoint`](#divergences-endpoint) | 423 | 1 | **0** | 0 | **1** |
-| [`estructura_cerrada_endpoint`](#estructura-cerrada-endpoint) | 639 | 1 | **0** | 0 | **1** |
+| [`estructura_cerrada_endpoint`](#estructura-cerrada-endpoint) | 649 | 1 | **0** | 0 | **1** |
 | [`hypothesis`](#hypothesis) | 104 | 1 | **0** | 0 | **1** |
 | [`level_breakout_endpoint`](#level-breakout-endpoint) | 343 | 1 | **0** | 0 | **1** |
 | [`market_memory_endpoint`](#market-memory-endpoint) | 430 | 1 | **0** | 0 | **1** |
@@ -22,7 +22,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`range_validate_endpoint`](#range-validate-endpoint) | 308 | 1 | **0** | 0 | **1** |
 | [`rango_estructura`](#rango-estructura) | 368 | 1 | **0** | 0 | **1** |
 | [`reference_levels_endpoint`](#reference-levels-endpoint) | 395 | 1 | **0** | 0 | **1** |
-| [`setup`](#setup) | 622 | 1 | **0** | 0 | **1** |
+| [`setup`](#setup) | 632 | 1 | **0** | 0 | **1** |
 | [`structure`](#structure) | 549 | 1 | **0** | 0 | **1** |
 | [`structure_detail_endpoint`](#structure-detail-endpoint) | 416 | 1 | **0** | 0 | **1** |
 | [`swing_score_endpoint`](#swing-score-endpoint) | 402 | 1 | **0** | 0 | **1** |
@@ -175,7 +175,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## estructura_cerrada_endpoint
 
-`app/rutas/estructura.py:639` · clave completa `app.rutas.estructura.estructura_cerrada_endpoint`
+`app/rutas/estructura.py:649` · clave completa `app.rutas.estructura.estructura_cerrada_endpoint`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -359,7 +359,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## setup
 
-`app/rutas/estructura.py:622` · clave completa `app.rutas.estructura.setup`
+`app/rutas/estructura.py:632` · clave completa `app.rutas.estructura.setup`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

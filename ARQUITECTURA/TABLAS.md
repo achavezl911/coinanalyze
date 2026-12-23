@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -52,7 +52,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_outcome`](#signal-outcome) | 4 | 3 | 0 |
 | [`signal_outcome_final_visibility`](#signal-outcome-final-visibility) | 1 | 1 | 0 |
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
-| [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
+| [`spot_trades_agg`](#spot-trades-agg) | 3 | 13 | 0 |
 | [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
@@ -652,13 +652,14 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/cross-asset`](rutas/api-cross-asset.md)
 - [`/api/cvd`](rutas/api-cvd.md)
 - [`/api/cvd/divergence`](rutas/api-cvd-divergence.md)
+- [`/api/daily`](rutas/api-daily.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/delta-profile`](rutas/api-delta-profile.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
@@ -941,12 +942,13 @@ La escriben:
 - `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:45`
 - `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:74`
 
-**Si cambia el contenido o el esquema de `spot_trades_agg`, estas 12 rutas lo notan:**
+**Si cambia el contenido o el esquema de `spot_trades_agg`, estas 13 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](rutas/api-cvd-spot.md)
+- [`/api/daily`](rutas/api-daily.md)
 - [`/api/dashboard/state`](rutas/api-dashboard-state.md)
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/divergences`](rutas/api-divergences.md)

@@ -8,8 +8,8 @@
 | ruta | metodo | campos | tablas | funciones | ficha |
 |---|---|---|---|---|---|
 | `/` | GET | **0 · PENDIENTE** | 0 | 0 | [ficha](rutas/raiz.md) |
-| `/api/ai/context` | GET | 52 | 24 | 202 | [ficha](rutas/api-ai-context.md) |
-| `/api/ai/context/bundle` | GET | 9 | 24 | 203 | [ficha](rutas/api-ai-context-bundle.md) |
+| `/api/ai/context` | GET | 52 | 24 | 226 | [ficha](rutas/api-ai-context.md) |
+| `/api/ai/context/bundle` | GET | 9 | 24 | 227 | [ficha](rutas/api-ai-context-bundle.md) |
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
@@ -20,8 +20,8 @@
 | `/api/cvd-matrix` | GET | 18 | 1 | 21 | [ficha](rutas/api-cvd-matrix.md) |
 | `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd-spot.md) |
-| `/api/daily` | GET | 12 | 1 | 11 | [ficha](rutas/api-daily.md) |
-| `/api/dashboard/state` | GET | 168 | 15 | 60 | [ficha](rutas/api-dashboard-state.md) |
+| `/api/daily` | GET | 12 | 3 | 24 | [ficha](rutas/api-daily.md) |
+| `/api/dashboard/state` | GET | 168 | 15 | 65 | [ficha](rutas/api-dashboard-state.md) |
 | `/api/data-confidence` | GET | 6 | 5 | 7 | [ficha](rutas/api-data-confidence.md) |
 | `/api/delta-profile` | GET | 3 | 1 | 16 | [ficha](rutas/api-delta-profile.md) |
 | `/api/derivados/vivo` | GET | 6 | 1 | 3 | [ficha](rutas/api-derivados-vivo.md) |
@@ -87,7 +87,7 @@
 | `/api/scalp/orderbook` | GET | 7 | 1 | 3 | [ficha](rutas/api-scalp-orderbook.md) |
 | `/api/scalp/signals` | GET | 9 | 1 | 3 | [ficha](rutas/api-scalp-signals.md) |
 | `/api/scalp/summary` | GET | 69 | 8 | 25 | [ficha](rutas/api-scalp-summary.md) |
-| `/api/setup` | GET | 8 | 2 | 13 | [ficha](rutas/api-setup.md) |
+| `/api/setup` | GET | 8 | 2 | 10 | [ficha](rutas/api-setup.md) |
 | `/api/signals/execution` | GET | 10 | 2 | 4 | [ficha](rutas/api-signals-execution.md) |
 | `/api/signals/ledger` | GET | 11 | 1 | 4 | [ficha](rutas/api-signals-ledger.md) |
 | `/api/signals/outcomes` | GET | 8 | 2 | 4 | [ficha](rutas/api-signals-outcomes.md) |
@@ -153,7 +153,7 @@
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 42 | 0 |
+| `ohlcv` | 43 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |
@@ -167,5 +167,5 @@
 | `signal_outcome` | 3 | 0 |
 | `signal_outcome_final_visibility` | 1 | 0 |
 | `signal_replay_frame` | 1 | 0 |
-| `spot_trades_agg` | 12 | 0 |
+| `spot_trades_agg` | 13 | 0 |
 | `spot_trades_realtime` | 13 | 0 |
