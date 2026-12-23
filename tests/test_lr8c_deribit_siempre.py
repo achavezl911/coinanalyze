@@ -10,7 +10,7 @@ from decimal import Decimal as D
 import pytest
 from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
 from test_lr8_deribit_historico import HIST, Deribit, V, corre, hueco, igual_que_la_verdad, mercado
-from test_lr8r_paginas import _al_azar, paginas, reales, verdad  # noqa: F401 -- paginas y reales son fixtures
+from test_lr8r_paginas import _al_azar, _numera, paginas, reales, verdad  # noqa: F401 -- paginas y reales son fixtures
 from test_orderflow_repone_pg import MIN, M, R, bd, dsn, ms  # noqa: F401 -- bd y dsn son fixtures
 
 H = timedelta(hours=1)
@@ -130,3 +130,42 @@ def test_2_si_va_con_retraso_lo_que_falta_se_queda_pendiente():
     red = Deribit([x for x in ops if x["timestamp"] < ms(M + 2 * MIN + timedelta(seconds=30))], M + 10 * MIN)
     dados, motivo = lee(red, 5, M + 10 * MIN)
     assert dados == verdad(ops, M, 2) and "se acaba en la operacion" in motivo
+
+
+# ------------------------------------------------------------------------------------------------ que borde
+def _con(ops: list[dict], horas: list[int]) -> list[dict]:
+    """Las del mercado, con las de `horas` (ms desde M, en el orden de su numero) en lugar de las que hay cerca."""
+    resto = [x["timestamp"] - ms(M) for x in ops]
+    return _numera([h for h in resto if h < min(horas) - 5] + horas + [h for h in resto if h > max(horas) + 5])
+
+
+@pytest.mark.parametrize(("en", "donde"), [(0, "principio del hueco"), (4, "final del hueco"), (-5, "principio del contraste")])
+@pytest.mark.parametrize("ms_", [(0, -1), (3, -3)])
+async def test_3_el_motivo_nombra_el_borde_que_es(base, en, donde, ms_):  # noqa: F811
+    """El principio del hueco lo encuentra la lectura del contraste, que acaba ahi: antes decia «en el final del hueco»."""
+    ops = _con(mercado(M - 15 * MIN, 40), [en * 60_000 + x for x in ms_])
+    await hueco(base, ops)
+    antes = await todo(base)
+    inf, log = await corre(base, Deribit(ops, M + 2 * H), M + 2 * H)
+    assert R.codigo(inf) == 2 and inf["cuenta"]["pendientes"] == 4 and await todo(base) == antes
+    assert log.count("las operaciones no siguen el orden de su numero") == 1 and f"BTC-PERPETUAL: en el {donde} las" in log
+
+
+@pytest.mark.parametrize("tope", [7, 1000])
+@pytest.mark.parametrize("horas", [(0, -1), (3, -3), (0, -3, 0), (0, 0, -1, -1), (999, -1), (0, -999)])
+async def test_3_al_principio_de_un_hueco_posterior_no_hace_falta_parar(base, tope, horas):  # noqa: F811
+    """Se lee desde cinco minutos antes, todo seguido y contado: el desorden queda dentro y cada operacion va al minuto de su hora."""
+    ops = _con(mercado(M - 10 * MIN, 60), [20 * 60_000 + x for x in horas])
+    suyos = await hueco(base, ops) + await hueco(base, ops, M + 20 * MIN, 3)
+    inf, _ = await corre(base, Deribit(ops, M + 2 * H, tope), M + 2 * H)
+    assert R.codigo(inf) == 0 and await igual_que_la_verdad(base, ops, suyos) == set(suyos)
+
+
+async def test_3_y_si_el_minuto_de_antes_no_esta_entero_si_para(base):  # noqa: F811
+    """Sin contraste pegado, el hueco posterior se lee desde su primer minuto: la guarda salta y dice que es su principio."""
+    ops = _con(mercado(M - 10 * MIN, 60), [20 * 60_000, 20 * 60_000 - 1])
+    suyos, luego = await hueco(base, ops), await hueco(base, ops, M + 20 * MIN, 3)
+    await base.execute("UPDATE orderflow_cobertura SET segundos = 30, definitivo = false WHERE ts = $1", M + 19 * MIN)
+    inf, log = await corre(base, Deribit(ops, M + 2 * H), M + 2 * H)
+    assert R.codigo(inf) == 2 and await igual_que_la_verdad(base, ops, suyos + luego) == set(suyos)
+    assert inf["cuenta"]["pendientes"] == 3 and "en el principio del hueco las operaciones no siguen el orden" in log

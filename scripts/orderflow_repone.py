@@ -280,6 +280,23 @@ class Pendiente(Exception):
     """Ahora no se puede, y no es un fallo: la fuente aun no publica ese dia (Bybit: el fichero de un dia sale al
     siguiente), contesta con un codigo HTTP de error, no contesta o corta la bajada. El texto es el motivo."""
 
+    def segun(self, minutos: list[datetime]) -> str:
+        """El motivo, para quien sabe que `minutos` son los del hueco."""
+        return str(self)
+
+
+class Desorden(Pendiente):
+    """En un borde de lo leido (`borde`, en ms) los numeros no siguen a la hora. El lector solo sabe que es el `cual` de lo que le piden,
+    que puede ser el hueco, el contraste de antes o los dos seguidos: el final del contraste es donde empieza el hueco."""
+
+    def __init__(self, quien: str, cual: str, borde: int, que: str) -> None:
+        super().__init__(f"{quien}: en el {cual} del hueco {que}")
+        self.quien, self.cual, self.borde, self.que = quien, cual, borde, que
+
+    def segun(self, minutos: list[datetime]) -> str:
+        bordes = {_ms(t): cual for a, b in _tramos(minutos) for t, cual in ((a, "principio del hueco"), (b, "final del hueco"))}
+        return f"{self.quien}: en el {bordes.get(self.borde, f'{self.cual} del contraste')} {self.que}"
+
 
 class Corto(Pendiente):
     """El fichero de un dia esta bien pero acaba mucho antes de medianoche. Del minuto de su ultima operacion no se sabe si
@@ -570,8 +587,8 @@ def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> 
     primera = seq
 
     def desorden(n: int, x: dict, cual: str) -> Pendiente:
-        return Pendiente(f"historico de deribit, {inst}: en el {cual} del hueco las operaciones no siguen el orden de su numero (la {n} es "
-                         f"de las {_hora_ms(hora(x))}); no se da por entero")
+        return Desorden(f"historico de deribit, {inst}", cual, ini if cual == "principio" else fin, "las operaciones no siguen el orden de "
+                        f"su numero (la {n} es de las {_hora_ms(hora(x))}); no se da por entero")
 
     t, sueltas, contadas = alto - DESORDEN_MS, dict[int, dict](), list[dict]()     # llegadas sin su turno; con el, y aun sin dar
     while True:
@@ -1326,7 +1343,7 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                     inf["probados"].add(activo)
                 break
             except Pendiente as p:
-                espera = str(p)
+                espera = p.segun(grupos[0].minutos)
                 inf["aplazados"].append((activo, grupos.pop(0).minutos, f"sin contraste, {espera}"))
             except Invalido as e:
                 inf["cuadra"], inf["invalidos"][activo] = False, e
@@ -1757,7 +1774,7 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
                 if t.entran and not t.dicho:
                     _dice(t, escribe, inf, log)
             if faltan:
-                _aplaza(inf, log, venue, activo, sorted(faltan), str(p))
+                _aplaza(inf, log, venue, activo, sorted(faltan), p.segun([m for t in grupo for m in t.minutos]))
         except Invalido as e:
             suyos = sorted(faltan)
             inf["cuenta"]["fallidos"] += len(suyos)
