@@ -1,6 +1,7 @@
 """puerta72 (LG2): las nueve condiciones, una a una (falla sola, en el tope justo y una unidad por encima), de quien es cada
 hueco con los ejemplos reales de MED-5, y lo que no se puede contestar. El banco, en tests/puerta72_banco.py."""
 
+import dataclasses
 import json
 import math
 import os
@@ -1201,17 +1202,55 @@ def test_f3_regla_rafaga_de_todos_los_venues(corre, banco, casa, ops, dueno):
     assert {k[0] for k in causas(corre()[1])} == {dueno}
 
 
-@pytest.mark.parametrize("segundo,dueno", [(99.9, "nuestro"), (100, "venue")])
+@pytest.mark.parametrize("segundo,dueno", [(99.9, "nuestro"), (100, "nuestro"), (159.9, "nuestro"), (160, "venue")])
 def test_f3_la_caida_que_llega_justo_detras_de_la_rafaga(corre, banco, segundo, dueno):
-    """Un lector que ya no lee cae por su ping: hasta 40 s despues (P6 de aud-alg2-test.py)."""
+    """Un lector nuestro puede ir hasta REZAGO_S = 100 s tarde (P6 de aud-alg2-test.py; con 40 el borde eran 99,9 y 100)."""
     t = A + 7200
     banco.ops[t] = 400_000
-    banco.falta("orderflow", "bitget_usdt", "BTC", t + 60, 20)
+    banco.falta("orderflow", "bitget_usdt", "BTC", int(t + segundo) // 60 * 60, 20)
     banco.cae("orderflow", "bitget_usdt", t + segundo)
     assert {k[0] for k in causas(corre()[1])} == {dueno}
     banco.caidas.clear()  # lo mismo, pero lo que paso no fue un corte sino que el venue se callo
     banco.silencios = [(t + segundo, app(t + segundo, "orderflow", "orderflow_silencio venue=bitget_usdt sin una operacion en 60 s"))]
     assert {k[0] for k in causas(corre()[1])} == {"venue"}
+
+
+@pytest.mark.parametrize("tarde", [0, 30, 40, 45, 70, 99])
+@pytest.mark.parametrize("ops,dueno", [(400_000, "nuestro"), (92_000, "venue")])
+def test_l73sr_un_lector_nuestro_que_iba_tarde_no_es_culpa_del_venue(corre, banco, tarde, ops, dueno):
+    """La rafaga dura un minuto y el venue corta cuando leiamos su ultimo segundo, `tarde` s despues. Faltan segundos en cada minuto
+    desde ese hasta la caida: todos nuestros. Sin rafaga, la misma caida es del venue."""
+    t = A + 7200
+    cae = t + 59 + tarde
+    banco.ops[t] = ops
+    minutos = range(int(cae) // 60 * 60, int(cae) + 1, 60) if dueno == "venue" else range(t, int(cae) + 1, 60)
+    for m in minutos:
+        banco.falta("orderflow", "binance_spot", "BTC", m, 20)
+    banco.cae("orderflow", "binance_spot", cae)
+    dicho = causas(corre()[1])
+    assert {quien for quien, _ in dicho} == {dueno} and sum(dicho.values()) == 20 * len(minutos), dicho
+
+
+def test_l73sr_mirar_mas_minutos_no_le_quita_a_nadie_lo_que_era_nuestro(monkeypatch):
+    """Dos mil casos al azar con la regla de antes (la caida y 40 s antes) y la de ahora: lo que cambia, cambia a nuestro."""
+    azar, cambian = random.Random(73), 0
+
+    def antes(c, x):
+        minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, 40))}
+        ops = {m: n if m in minutos else 0 for m, n in x.operaciones.items()}
+        return p72.de_quien(c, dataclasses.replace(x, operaciones=ops))[0]
+    for _ in range(2_000):
+        c = p72.Corte("orderflow", "okx_swap", "BTC", A, 30)
+        cae = A + azar.uniform(-90, 180)
+        sucesos = {("orderflow", v): [(cae + azar.uniform(0, 80) * (v != "okx_swap"), azar.choice(["1006", "1006", "silencio", "limpia"]))]
+                   for v in ["okx_swap", *azar.sample([v for v in p72.VENUES if v != "okx_swap"], azar.randrange(5))]}
+        x = p72.Contexto(cortes={("orderflow", A): {("okx_swap", "BTC"): c}}, sucesos=sucesos, de_linea=p72.marca_linea(sucesos),
+                         operaciones={A + 60 * k: azar.choice([1_000, 400_000]) for k in range(-3, 4)})
+        ahora = p72.de_quien(c, x)[0]
+        if ahora != antes(c, x):
+            cambian += 1
+            assert ahora == "nuestro"
+    assert cambian > 30
 
 
 @pytest.mark.parametrize("libro_pierde,dueno", [(False, "nuestro"), (True, "linea")])
@@ -2258,7 +2297,7 @@ def test_los_numeros_y_nombres_que_son_de_otros():
         fuente = Path(modulo.__file__).read_text(encoding="utf-8")
         assert "open_timeout=30," in fuente and "min(60.0, 2.0 ** intento)" in fuente  # REINTENTO_S
         # L73-R y L73-S: ninguno se cae por su propio pong; una conexion muerta se corta a los 20 s, dentro de REZAGO_S
-        assert "ping_interval=20, ping_timeout=None," in fuente and p72.REZAGO_S == 20 + 20 > 5 + MUERTA_S
+        assert "ping_interval=20, ping_timeout=None," in fuente and p72.REZAGO_S == orderflow.TARDE_S > 5 + MUERTA_S
         for forma in ("_disconnected venue=%s error=%s code=%s", "_silencio venue=%s %s"):
             assert modulo.__name__.split(".")[1] + forma in fuente
     assert "libro_fotografo_tarde retraso=%.2fs" in fuente
