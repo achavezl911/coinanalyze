@@ -1,0 +1,97 @@
+pregunta	tramo	que	valor	n
+Q1	ajuste	% de veces a favor 12 velas despues, azar	53.8999	86221
+Q1	los dos	% de veces a favor 12 velas despues, azar	54.0022	122245
+Q1	seleccion	% de veces a favor 12 velas despues, azar	54.2472	36024
+Q1	ajuste	% de veces a favor 12 velas despues, rango	53.6585	820
+Q1	los dos	% de veces a favor 12 velas despues, rango	54.1385	1184
+Q1	seleccion	% de veces a favor 12 velas despues, rango	55.2198	364
+Q1	ajuste	% que toca objetivo antes que stop, azar	38.5578	86221
+Q1	los dos	% que toca objetivo antes que stop, azar	38.2099	122245
+Q1	seleccion	% que toca objetivo antes que stop, azar	37.3779	36024
+Q1	ajuste	% que toca objetivo antes que stop, rango	39.6341	820
+Q1	los dos	% que toca objetivo antes que stop, rango	39.0203	1184
+Q1	seleccion	% que toca objetivo antes que stop, rango	37.6374	364
+Q2	ajuste	% de veces a favor 12 velas despues, azar	49.8286	84576
+Q2	los dos	% de veces a favor 12 velas despues, azar	49.9201	125212
+Q2	seleccion	% de veces a favor 12 velas despues, azar	50.1107	40636
+Q2	ajuste	% de veces a favor 12 velas despues, rango	55.4377	754
+Q2	los dos	% de veces a favor 12 velas despues, rango	55.3136	1148
+Q2	seleccion	% de veces a favor 12 velas despues, rango	55.0761	394
+Q2	ajuste	% que toca objetivo antes que stop, azar	39.0796	84576
+Q2	los dos	% que toca objetivo antes que stop, azar	39.1536	125212
+Q2	seleccion	% que toca objetivo antes que stop, azar	39.3075	40636
+Q2	ajuste	% que toca objetivo antes que stop, rango	42.7056	754
+Q2	los dos	% que toca objetivo antes que stop, rango	41.4634	1148
+Q2	seleccion	% que toca objetivo antes que stop, rango	39.0863	394
+Q3	ajuste	% a favor 12 velas despues, volumen alto	54.1106	1338
+Q3	los dos	% a favor 12 velas despues, volumen alto	54.245	1967
+Q3	seleccion	% a favor 12 velas despues, volumen alto	54.531	629
+Q3	ajuste	% a favor 12 velas despues, volumen bajo	56.7797	236
+Q3	los dos	% a favor 12 velas despues, volumen bajo	57.2603	365
+Q3	seleccion	% a favor 12 velas despues, volumen bajo	58.1395	129
+Q3	ajuste	neto pb con barreras, volumen alto	-13.0919	1338
+Q3	los dos	neto pb con barreras, volumen alto	-12.7408	1967
+Q3	seleccion	neto pb con barreras, volumen alto	-11.9939	629
+Q3	ajuste	neto pb con barreras, volumen bajo	-1.28009	236
+Q3	los dos	neto pb con barreras, volumen bajo	-7.41629	365
+Q3	seleccion	neto pb con barreras, volumen bajo	-18.6422	129
+Q7	ajuste	% a favor 12 velas despues, contado no rompe	61.0526	95
+Q7	los dos	% a favor 12 velas despues, contado no rompe	59.0164	122
+Q7	seleccion	% a favor 12 velas despues, contado no rompe	51.8519	27
+Q7	ajuste	% a favor 12 velas despues, contado rompe	54.0284	1477
+Q7	los dos	% a favor 12 velas despues, contado rompe	54.4384	2208
+Q7	seleccion	% a favor 12 velas despues, contado rompe	55.2668	731
+Q8	ajuste	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, azar	1.81069	28738
+Q8	los dos	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, azar	1.81414	44277
+Q8	seleccion	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, azar	1.82051	15539
+Q8	ajuste	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, rango	1.48486	295
+Q8	los dos	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, rango	1.53592	416
+Q8	seleccion	movimiento medio en 12 h, sin mirar hacia donde, en %, springs con OI a la baja en 1h, rango	1.66041	121
+Q9	ajuste	1h: % que llega al otro borde antes que al minimo de la mecha, azar	25.6148	68109
+Q9	los dos	1h: % que llega al otro borde antes que al minimo de la mecha, azar	25.7029	96102
+Q9	seleccion	1h: % que llega al otro borde antes que al minimo de la mecha, azar	25.9172	27993
+Q9	ajuste	1h: % que llega al otro borde antes que al minimo de la mecha, rango	24.5455	660
+Q9	los dos	1h: % que llega al otro borde antes que al minimo de la mecha, rango	24.7096	947
+Q9	seleccion	1h: % que llega al otro borde antes que al minimo de la mecha, rango	25.0871	287
+Q9	ajuste	1h: % que llega al otro borde en 60 velas, azar	52.3484	68109
+Q9	los dos	1h: % que llega al otro borde en 60 velas, azar	52.821	96102
+Q9	seleccion	1h: % que llega al otro borde en 60 velas, azar	53.9706	27993
+Q9	ajuste	1h: % que llega al otro borde en 60 velas, rango	49.697	660
+Q9	los dos	1h: % que llega al otro borde en 60 velas, rango	49.5248	947
+Q9	seleccion	1h: % que llega al otro borde en 60 velas, rango	49.1289	287
+Q9	ajuste	1h: horas medianas en llegar, azar	17	35654
+Q9	los dos	1h: horas medianas en llegar, azar	17	50762
+Q9	seleccion	1h: horas medianas en llegar, azar	16	15108
+Q9	ajuste	1h: horas medianas en llegar, rango	23	328
+Q9	los dos	1h: horas medianas en llegar, rango	21	469
+Q9	seleccion	1h: horas medianas en llegar, rango	17	141
+Q9	ajuste	4h: % que llega al otro borde antes que al minimo de la mecha, azar	25.6206	15589
+Q9	los dos	4h: % que llega al otro borde antes que al minimo de la mecha, azar	25.2836	22481
+Q9	seleccion	4h: % que llega al otro borde antes que al minimo de la mecha, azar	24.5212	6892
+Q9	ajuste	4h: % que llega al otro borde antes que al minimo de la mecha, rango	22.0588	136
+Q9	los dos	4h: % que llega al otro borde antes que al minimo de la mecha, rango	21.5686	204
+Q9	seleccion	4h: % que llega al otro borde antes que al minimo de la mecha, rango	20.5882	68
+Q9	ajuste	4h: % que llega al otro borde en 60 velas, azar	52.6974	15589
+Q9	los dos	4h: % que llega al otro borde en 60 velas, azar	51.8082	22481
+Q9	seleccion	4h: % que llega al otro borde en 60 velas, azar	49.7969	6892
+Q9	ajuste	4h: % que llega al otro borde en 60 velas, rango	50	136
+Q9	los dos	4h: % que llega al otro borde en 60 velas, rango	45.098	204
+Q9	seleccion	4h: % que llega al otro borde en 60 velas, rango	35.2941	68
+Q9	ajuste	4h: horas medianas en llegar, azar	64	8215
+Q9	los dos	4h: horas medianas en llegar, azar	64	11647
+Q9	seleccion	4h: horas medianas en llegar, azar	72	3432
+Q9	ajuste	4h: horas medianas en llegar, rango	100	68
+Q9	los dos	4h: horas medianas en llegar, rango	108	92
+Q9	seleccion	4h: horas medianas en llegar, rango	128	24
+Q10	ajuste	% que pierde el minimo de la mecha antes que llegar al techo, venia cayendo	69.5402	348
+Q10	los dos	% que pierde el minimo de la mecha antes que llegar al techo, venia cayendo	70.8984	512
+Q10	seleccion	% que pierde el minimo de la mecha antes que llegar al techo, venia cayendo	73.7805	164
+Q10	ajuste	% que pierde el minimo de la mecha antes que llegar al techo, venia subiendo	74.3304	448
+Q10	los dos	% que pierde el minimo de la mecha antes que llegar al techo, venia subiendo	72.77	639
+Q10	seleccion	% que pierde el minimo de la mecha antes que llegar al techo, venia subiendo	69.1099	191
+Q12	ajuste	% a favor 12 velas despues, mas largos de lo normal en las otras dos	52.2193	383
+Q12	los dos	% a favor 12 velas despues, mas largos de lo normal en las otras dos	51.7355	605
+Q12	seleccion	% a favor 12 velas despues, mas largos de lo normal en las otras dos	50.9009	222
+Q12	ajuste	% a favor 12 velas despues, menos	49.0196	255
+Q12	los dos	% a favor 12 velas despues, menos	53.6524	397
+Q12	seleccion	% a favor 12 velas despues, menos	61.9718	142

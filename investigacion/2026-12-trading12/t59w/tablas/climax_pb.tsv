@@ -1,0 +1,33 @@
+que	lado	tramo	moneda	n	bruto_pb	li	ls	p	mediana_pb	neto_pb_sin_funding	sin_el_5pct_mejor	acierta
+seguir tras un climax	los dos	ajuste	las tres	1059	34.2211	11.3004	58.2379	0.00619938	7.28208	21.7211	-23.7843	0.513208
+seguir tras un climax	los dos	ajuste	BTC	378	41.0737	18.7125	64.3616	0.00019998	9.19165	28.5737	2.18342	0.529101
+seguir tras un climax	los dos	ajuste	ETH	369	46.1558	18.9305	75.7158	0.00229977	21.6371	33.6558	6.83587	0.533875
+seguir tras un climax	los dos	ajuste	SOL	312	11.8038	-61.2464	84.1381	0.742326	-34.1621	-0.696197	-81.1856	0.469649
+seguir tras un climax	venta	ajuste	las tres	507	0.544214	-51.0614	50.3152	0.982302	-17.7107	-11.9558	-68.6132	0.469428
+seguir tras un climax	venta	ajuste	BTC	187	22.277	-16.829	61.5064	0.268273	2.09795	9.77698	-21.9925	0.513369
+seguir tras un climax	venta	ajuste	ETH	176	10.2521	-35.4911	56.7657	0.652335	-17.4969	-2.24793	-36.314	0.460227
+seguir tras un climax	venta	ajuste	SOL	144	-39.5434	-177.462	88.3145	0.546645	-69.0267	-52.0434	-161.416	0.423611
+seguir tras un climax	compra	ajuste	las tres	552	65.1526	27.9542	102.805	0.00039996	35.9072	52.6526	15.9463	0.553345
+seguir tras un climax	compra	ajuste	BTC	191	59.4769	28.5648	91.3874	0.00039996	23.0598	46.9769	22.6956	0.544503
+seguir tras un climax	compra	ajuste	ETH	193	78.8971	39.524	118.784	0.00049995	61.9806	66.3971	46.6232	0.601036
+seguir tras un climax	compra	ajuste	SOL	168	55.8157	-48.5277	155.859	0.282472	19.119	43.3157	-19.3434	0.508876
+seguir tras un climax	los dos	seleccion	las tres	471	18.8675	-17.1041	54.2721	0.30097	-4.86032	6.36747	-24.4824	0.492569
+seguir tras un climax	los dos	seleccion	BTC	168	14.9895	-19.4105	49.9196	0.39946	10.801	2.48946	-12.6666	0.517857
+seguir tras un climax	los dos	seleccion	ETH	151	38.2681	-4.01022	85.1576	0.0905909	-4.86032	25.7681	-15.5141	0.496689
+seguir tras un climax	los dos	seleccion	SOL	152	3.88075	-58.9974	68.9035	0.89951	-26.2637	-8.61925	-43.8814	0.460526
+seguir tras un climax	venta	seleccion	las tres	242	-2.12036	-61.8565	55.2159	0.941706	-19.3907	-14.6204	-54.9209	0.475207
+seguir tras un climax	venta	seleccion	BTC	78	-18.5124	-71.4834	31.7248	0.488951	-17.1677	-31.0124	-49.0405	0.461538
+seguir tras un climax	venta	seleccion	ETH	86	35.5189	-39.591	107.793	0.333667	-1.17285	23.0189	-31.5042	0.5
+seguir tras un climax	venta	seleccion	SOL	78	-27.228	-121.09	64.9124	0.571943	-29.3797	-39.728	-80.3199	0.461538
+seguir tras un climax	compra	seleccion	las tres	229	41.0468	-0.747437	79.7528	0.0463954	8.07218	28.5468	5.32394	0.510917
+seguir tras un climax	compra	seleccion	BTC	90	44.0244	6.81421	77.4322	0.0159984	41.1844	31.5244	19.991	0.566667
+seguir tras un climax	compra	seleccion	ETH	65	41.9054	-19.0826	94.6777	0.132687	-4.86032	29.4054	-2.9401	0.492308
+seguir tras un climax	compra	seleccion	SOL	74	36.6711	-50.7274	126.435	0.413359	-15.0079	24.1711	-5.3608	0.459459
+corto tras upthrust D1	todos	ajuste	las tres	220	49.6304	6.6087	92.0752	0.0227977	42.0321	37.1304	11.9054	0.636364
+corto tras upthrust D1	todos	ajuste	BTC	95	51.5024	13.9694	92.3182	0.00919908	20.2322	39.0024	19.8157	0.6
+corto tras upthrust D1	todos	ajuste	ETH	68	36.1375	-17.1147	90.4009	0.187581	43.2206	23.6375	1.42922	0.661765
+corto tras upthrust D1	todos	ajuste	SOL	57	62.6072	-48.0362	187.843	0.29927	102.489	50.1072	20.1926	0.666667
+corto tras upthrust D1	todos	seleccion	las tres	131	39.061	1.86545	79.9528	0.0511949	51.0906	26.561	6.51912	0.603053
+corto tras upthrust D1	todos	seleccion	BTC	47	51.5377	-10.7481	102.864	0.0748925	51.0906	39.0377	25.7922	0.638298
+corto tras upthrust D1	todos	seleccion	ETH	41	17.0261	-40.037	70.6219	0.547045	22.3192	4.5261	-10.341	0.560976
+corto tras upthrust D1	todos	seleccion	SOL	43	46.4338	-55.1052	165.101	0.420158	59.3979	33.9338	-9.58134	0.604651
