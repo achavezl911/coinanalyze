@@ -353,9 +353,14 @@ def semanal(banco, minuto: int) -> dict:
     return m["cifras"](minuto)
 
 
-async def lectores(banco, db) -> dict:
+def minuto() -> int:
+    """El `hasta` de los lectores, leido una vez por prueba: con las 00:00Z entre dos lecturas, el informe cambia de dia sin que
+    nadie lo haya tocado. Una hora mas alla, para que quepa lo que la prueba escribe mientras corre."""
+    return int(time.time() // 60) + 60
+
+
+async def lectores(banco, db, hasta: int) -> dict:
     """/informe, su medicion acumulada, el informe semanal de 143 y lo que carga el bot al arrancar."""
-    hasta = int(time.time() // 60) + 1
     bot = sv.Bot(ENTORNO, db, None)
     await bot.carga()
     vidas = [calidad.vida(dict(r)) for r in await db.fetch(calidad.SQL_VIDAS, hasta)]
@@ -369,7 +374,8 @@ async def test_doscientas_vidas_como_la_otra_cuenta_y_los_lectores(banco, db, bo
     await mundo.planta(banco)
     bolsa.filas, bolsa.pagina = mundo.bolsa, 7
     ref, ap = espera(mundo), {x["posicion"]: x["ap"] for x in mundo.vidas}
-    antes, leian = await cierres(db), await lectores(banco, db)
+    hasta = minuto()
+    antes, leian = await cierres(db), await lectores(banco, db, hasta)
     assert {x[3] for x in ref.values()} == {"fuera", "conflicto", "sin", "cifra", "cero"}
 
     capsys.readouterr()
@@ -402,10 +408,10 @@ async def test_doscientas_vidas_como_la_otra_cuenta_y_los_lectores(banco, db, bo
     assert cuentas(capsys.readouterr().out)["filas escritas"] == str(escritas) and escritas > 40
 
     # los lectores, sin tocarlos: la ultima cifra de cada vida; el resto de sus respuestas no se mueve
-    leen = await lectores(banco, db)
+    leen = await lectores(banco, db, hasta)
     esperadas = sorted((p for p, *_ in ref.values() if p is not None))
     assert sorted(v["pnl_usd"] for v in leen["vidas"] if v["pnl_usd"] is not None) == pytest.approx(esperadas)
-    corte = datetime.now(UTC) - timedelta(days=7)
+    corte = datetime.fromtimestamp(hasta * 60, UTC) - timedelta(days=7)  # el de los lectores
     de_la_semana = [ref[i] for i, f in antes.items() if f[0]["ts"] >= corte]
     puntuadas = [x for x in de_la_semana if x[1] is not None]
     for cual in ("informe", "semanal"):
@@ -436,7 +442,7 @@ async def test_doscientas_vidas_como_la_otra_cuenta_y_los_lectores(banco, db, bo
             assert d.pop("correccion")["deshace"] == LOTE
             assert d == {k: v for k, v in antes[i][-1]["detalle"].items() if k != "correccion"}
     await db.execute("RESET statement_timeout")
-    assert await lectores(banco, db) == leian
+    assert await lectores(banco, db, hasta) == leian
     assert await rc.deshaz(db, LOTE, True, "l9m-20261223T060000000003Z") == rc.HECHO and await cierres(db) == vuelta
     await db.execute("RESET statement_timeout")
     # rehacer despues de deshacer: otra vez lo de la otra cuenta
