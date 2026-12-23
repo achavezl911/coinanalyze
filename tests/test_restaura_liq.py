@@ -28,8 +28,13 @@ TABLA = ("SELECT ts, symbol, exchange, side, notional_usd, price, qty, event_id,
          "FROM liquidations_realtime ORDER BY exchange, event_id")
 
 
+_HOY: datetime  # el dia en que empieza la prueba, leido una vez: con las 00:00Z por medio, el de sus lineas y el de las particiones
+
+
 @pytest.fixture
 async def conn():
+    global _HOY
+    _HOY = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
@@ -43,7 +48,7 @@ async def conn():
         await c.execute("INSERT INTO market_assets(base_asset) VALUES($1) ON CONFLICT DO NOTHING", base)
     await c.execute("INSERT INTO symbols(symbol, base_asset) VALUES('BTCUSDT_PERP.A', 'BTC'), ('SOLUSDT_PERP.A', 'SOL') "
                     "ON CONFLICT DO NOTHING")
-    await c.execute("SELECT ensure_temporal_partitions(now(), 1, 1)")
+    await c.execute("SELECT ensure_temporal_partitions($1, 1, 1)", _HOY)
     try:
         yield c
     finally:
@@ -77,7 +82,7 @@ def _escribe(directorio: Path, dia: datetime, lineas: list[str], *, sha_malo: bo
 
 
 def _dia(dias_atras: int) -> datetime:
-    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=dias_atras)
+    return _HOY - timedelta(days=dias_atras)
 
 
 async def _fila_tupla(conn: asyncpg.Connection) -> list[tuple]:
