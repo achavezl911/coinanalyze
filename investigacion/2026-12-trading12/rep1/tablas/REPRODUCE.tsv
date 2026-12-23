@@ -1,0 +1,11 @@
+familia	hipotesis	celda	tramo	n_pub	n_rep	efecto_pub	efecto_rep	p_pub	p_rep
+E1	parte de futuros menos 50	BTC 5m precio=medio	ajuste	105089	105089	12.2295	12.2295	9.999e-05	9.999e-05
+E1	parte de futuros menos 50	ETH 1h precio=medio	ajuste	8756	8756	21.4453	21.4453	9.999e-05	9.999e-05
+E1	parte de futuros menos 50	SOL 4h precio=medio	seleccion	3282	3282	6.99333	6.99333	0.0009999	0.0009999
+E3	movido menos calma	ETH 1h	ajuste	888	888	-10.0617	-10.0617	0.0114989	0.0114989
+E4	ln(impacto contado / impacto futuros)	BTC 5m	ajuste	105089	105089	1.12163	1.12163	9.999e-05	9.999e-05
+E5	fraccion de horas con lider nombrado: real menos barajado	ETH	seleccion	13127	13127	6.93228	6.93228	9.999e-05	9.999e-05
+T50-Q	Q1 subidas de 4 h que de verdad se apoyan en contado, menos barajado	tres monedas	ajuste	720	720	-5.27778	-5.27778	9.999e-05	9.999e-05
+T50-Q	Q1 subidas de 4 h que de verdad se apoyan en contado, menos barajado	tres monedas	seleccion	1232	1232	-6.98052	-6.98052	9.999e-05	9.999e-05
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	SOL 5m	ajuste	5038	5038	-1.36798	-1.36798	0.439456	0.439456
+T55-Q	Q4 empujon de compra: la hora siguiente si reponen la venta menos si no	BTC	ajuste	229	229	0.911996	0.911996	0.863614	0.863614
