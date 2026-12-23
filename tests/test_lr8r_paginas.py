@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import gzip
 import json
+import random
+import re
 from datetime import datetime, timedelta
 from decimal import Decimal as D
 from pathlib import Path
@@ -167,6 +169,143 @@ def test_3_mil_operaciones_en_un_milisegundo(n, vale):
     else:
         assert dados == {M: bien[M]} and "una pagina de 1000 operaciones, y dice que hay mas, no pasa de las 2026-10-10T09:01:10.000" in motivo
     assert len(red.pedidos) <= 4
+
+
+# ------------------------------------------------------------------------------------------------ los numeros en el borde del hueco
+FIN = 4 * 60_000
+
+
+@pytest.mark.parametrize(("horas", "donde"), [
+    ([0, -1], "principio"), ([2, -1], "principio"), ([0, -3, 0], "principio"), ([0, -1, -1, 5], "principio"),
+    ([-1, 0], None), ([1, 0], None), ([0, 0], None), ([-1, -2], None), ([-1, -1, 0], None),
+    ([FIN, FIN - 1], "final"), ([FIN + 2, FIN - 1], "final"), ([FIN, FIN - 3, FIN], "final"),
+    ([FIN - 1, FIN], None), ([FIN + 1, FIN], None), ([FIN, FIN], None), ([FIN - 1, FIN - 2], None)])
+async def test_3_una_operacion_desordenada_justo_en_el_borde(base, horas, donde):  # noqa: F811
+    """Un ms a cada lado. En el borde no se escribe nada y se dice; dentro o fuera no estorba."""
+    resto = [x["timestamp"] - ms(M) for x in mercado(M - 10 * MIN, 30)]
+    corte = min(horas) - 5
+    ops = _numera([h for h in resto if h < corte] + horas + [h for h in resto if h > max(horas) + 5])
+    suyos = await hueco(base, ops)
+    antes = await todo(base)
+    inf, log = await corre(base, Deribit(ops, LUEGO), LUEGO)
+    if donde is None:
+        assert R.codigo(inf) == 0 and await igual_que_la_verdad(base, ops, suyos) == set(suyos)
+    else:
+        assert R.codigo(inf) == 2 and inf["cuenta"]["pendientes"] == 4 and await todo(base) == antes
+        assert "del hueco las operaciones no siguen el orden de su numero" in log and "PENDIENTE" in log
+        _, motivo = lee(Deribit(ops, LUEGO), M, 4)
+        assert f"en el {donde} del hueco" in motivo
+
+
+@pytest.mark.parametrize(("horas", "donde"), [([-1], None), ([0, -1], "principio"), ([-1, 0], None), ([3, -2], "principio")])
+def test_3_si_lo_unico_de_antes_esta_pegado_al_hueco(horas, donde):
+    """Sin nada mas en 6 h se parte de esa, y la guarda es lo unico que ve la de dentro con el numero menor."""
+    ops = _numera([*horas, 30_000, 61_500])
+    dados, motivo = lee(Deribit(ops, LUEGO), M, 1)
+    if donde:
+        assert not dados and f"en el {donde} del hueco" in motivo
+    else:
+        assert (dados, motivo) == (verdad(ops, M, 1), None)
+
+
+# ------------------------------------------------------------------------------------------------ 2000 huecos al azar
+AVERIAS = ("falta", "cortada", "corta y dice que no hay mas", "vacia", "repetida", "desordenada", "doblada", "la de antes", "error")
+
+
+class Averiado(Deribit):
+    """El servidor de siempre, con una averia de vez en cuando. Apunta todo lo que llego a dar."""
+
+    def __init__(self, ops, tope, rnd, cada):
+        super().__init__(ops, LUEGO, tope)
+        self.rnd, self.cada, self.dadas, self.ultima, self.hubo = rnd, cada, set(), None, []
+
+    def json(self, url, params, pausa=0.0):
+        r, rnd = super().json(url, params, pausa), self.rnd
+        x = r["result"]
+        if rnd.random() < self.cada:
+            que = rnd.choice(AVERIAS)
+            self.hubo.append(que)
+            n = len(x["trades"])
+            if que == "falta" and n:
+                quita = {rnd.randrange(n) for _ in range(rnd.choice((1, 1, 3)))}
+                x["trades"] = [y for i, y in enumerate(x["trades"]) if i not in quita]
+            elif que.startswith("corta"):
+                x["trades"] = x["trades"][:rnd.randrange(n + 1)]
+                x["has_more"] = que == "cortada"
+            elif que == "vacia":
+                x["trades"], x["has_more"] = [], rnd.random() < 0.5
+            elif que == "repetida" and self.ultima:
+                x = r["result"] = dict(self.ultima)
+            elif que == "desordenada":
+                x["trades"] = rnd.sample(x["trades"], n)
+            elif que == "doblada":
+                x["trades"] = [z for y in x["trades"] for z in (y, dict(y))]
+            elif que == "la de antes":
+                x["trades"] = [y for y in self.ops if y["timestamp"] < params["start_timestamp"]][-5:]
+            elif que == "error":
+                r = {"jsonrpc": "2.0", "error": {"code": 10028, "message": "too_many_requests"}}
+        self.ultima = r.get("result")
+        if self.ultima and params["sorting"] == "asc":                       # lo que cuenta: sin el ultimo ms, si hay mas
+            x, corte = self.ultima, max((y["timestamp"] for y in self.ultima["trades"]), default=0) + (not self.ultima["has_more"])
+            self.dadas |= {y["trade_seq"] for y in x["trades"] if y["timestamp"] < corte}
+        return r
+
+
+def _al_azar(rnd: random.Random, minutos: int) -> list[dict]:
+    """De 3 minutos antes a 3 despues: calma, rafagas de un ms y numeros que retroceden 1-3 ms, muchos justo en los bordes."""
+    horas: list[int] = []
+    t, fin = -180_000, (minutos + 3) * 60_000
+    while t < fin:
+        horas += [t] * rnd.choice((1, 1, 1, 2, 5))
+        if rnd.random() < 0.25:
+            horas += [t - rnd.randint(1, 3)] * rnd.choice((1, 2)) + [t]
+        t += rnd.choice((1, 2, 40, 900, 7_000, 25_000, 70_000))
+        borde = -(-t // 60_000) * 60_000
+        if rnd.random() < 0.2:
+            t = borde + rnd.randint(-1, 2)
+    return _numera(horas)
+
+
+def _cierto(motivo: str, red: Averiado, ops: list[dict], ini: int, fin: int) -> bool:
+    """Si lo que se dice de por que no se pudo es lo que paso."""
+    u = red.ultima
+    if x := re.search(r"la (\d+) no viene y la (\d+) si", motivo):
+        return int(x[1]) not in red.dadas and int(x[2]) in red.dadas
+    if x := re.search(r"una pagina de (\d+) operaciones, y dice que hay mas, no pasa de", motivo):
+        return u["has_more"] and len(u["trades"]) == int(x[1]) and max((y["timestamp"] for y in u["trades"]), default=0) <= \
+            red.pedidos[-1][1]["start_timestamp"]
+    if "se acaba en la operacion" in motivo:
+        return not u["has_more"]
+    if "ninguna operacion en las 6 h" in motivo:
+        return not u["trades"] and len(red.pedidos) == 2
+    if x := re.search(r"en el (principio|final) del hueco", motivo):
+        borde = ini if x[1] == "principio" else fin
+        dentro_o_despues = [y["trade_seq"] for y in ops if y["timestamp"] >= borde]
+        return min(dentro_o_despues) < max(y["trade_seq"] for y in ops if y["timestamp"] < borde)
+    return "contesta" in motivo and u is None
+
+
+@pytest.mark.parametrize("tanda", range(8))
+def test_4_dos_mil_huecos_al_azar_con_averias(tanda):
+    rnd = random.Random(8_000 + tanda)
+    enteros = parados = limpios = 0
+    for _ in range(250):
+        minutos = rnd.randint(1, 5)
+        ops = _al_azar(rnd, minutos)
+        red = Averiado(ops, rnd.choice((8, 9, 13, 20, 40, 1000)), rnd, rnd.choice((0, 0.1, 0.3)))
+        dados, motivo = lee(red, M, minutos)
+        bien = verdad(ops, M, minutos)
+        assert dados == {t: bien[t] for t in dados}                          # ni un minuto falso
+        if motivo is None:
+            assert dados == bien
+            enteros += 1
+        else:
+            assert _cierto(motivo, red, ops, ms(M), ms(M) + minutos * 60_000), (motivo, red.hubo)
+            parados += 1
+        if not red.hubo:                                                     # sin averia solo para lo que se decidio parar
+            limpios += 1
+            assert motivo is None or "del hueco las operaciones no siguen" in motivo or "no pasa de" in motivo, motivo
+    assert enteros > 60 and parados > 40 and limpios > 60
 
 
 # ------------------------------------------------------------------------------------------------ pararse a medias
