@@ -28,13 +28,13 @@ Tipo declarado en la firma: `StreamingResponse`.
 LEE:
 
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
-  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:970`
 - `orderbook_snapshot` — `sql/schema.sql:388`, 20 columnas
-  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
-  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
+  - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1044`
+  - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1108`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
 
 ## Funciones que la componen
 

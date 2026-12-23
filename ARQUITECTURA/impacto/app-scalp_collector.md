@@ -8,42 +8,42 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_restore_liquidation_heartbeat`](#-restore-liquidation-heartbeat) | 774 | 0 | **12** | 35 ↑ | **12** |
-| [`declare_liquidation_silence`](#declare-liquidation-silence) | 540 | 0 | **19** | 35 ↑ | **19** |
-| [`reset_liquidation_feed_health`](#reset-liquidation-feed-health) | 738 | 0 | **0** | 35 ↑ | **0** |
-| [`owns_global_cleanup`](#owns-global-cleanup) | 1807 | 0 | **0** | 33 ↑ | **0** |
-| [`all_expected_fresh`](#all-expected-fresh) | 786 | 0 | **0** | 28 ↑ | **0** |
-| [`monitor`](#monitor) | 1691 | 0 | **0** | 28 ↑ | **0** |
-| [`persist_liquidation_health_snapshot`](#persist-liquidation-health-snapshot) | 677 | 0 | **0** | 28 ↑ | **0** |
-| [`vigila_canal_mudo`](#vigila-canal-mudo) | 1766 | 0 | **0** | 28 ↑ | **0** |
-| [`persist_scalp_signals`](#persist-scalp-signals) | 1579 | 0 | **5** | 26 ↑ | **5** |
-| [`_write_liquidation_health`](#-write-liquidation-health) | 607 | 0 | **0** | 25 ↑ | **0** |
-| [`_write_combined_minute`](#-write-combined-minute) | 994 | 0 | **7** | 23 ↑ | **7** |
-| [`_write_combined_realtime`](#-write-combined-realtime) | 965 | 0 | **17** | 23 ↑ | **17** |
-| [`_write_trade_rows`](#-write-trade-rows) | 894 | 0 | **0** | 23 ↑ | **0** |
-| [`flush_trades`](#flush-trades) | 794 | 0 | **0** | 23 ↑ | **0** |
-| [`_corre`](#-corre) | 1872 | 0 | **0** | 21 ↑ | **0** |
-| [`_write_combined_books`](#-write-combined-books) | 1097 | 0 | **15** | 21 ↑ | **15** |
-| [`_write_ladders`](#-write-ladders) | 1065 | 0 | **2** | 21 ↑ | **2** |
-| [`binance_loop`](#binance-loop) | 1198 | 0 | **0** | 21 ↑ | **0** |
-| [`binance_market_loop`](#binance-market-loop) | 1318 | 0 | **0** | 21 ↑ | **0** |
-| [`bybit_loop`](#bybit-loop) | 1372 | 0 | **0** | 21 ↑ | **0** |
-| [`cleanup`](#cleanup) | 1842 | 0 | **0** | 21 ↑ | **0** |
-| [`cleanup_expired_rows`](#cleanup-expired-rows) | 1811 | 0 | **7** | 21 ↑ | **7** |
-| [`drenar_minutos`](#drenar-minutos) | 865 | 0 | **0** | 21 ↑ | **0** |
-| [`flush_books`](#flush-books) | 1022 | 0 | **15** | 21 ↑ | **15** |
-| [`flush_liquidations`](#flush-liquidations) | 1167 | 0 | **16** | 21 ↑ | **16** |
-| [`handle_binance`](#handle-binance) | 1257 | 0 | **0** | 21 ↑ | **0** |
-| [`handle_bybit`](#handle-bybit) | 1463 | 0 | **0** | 21 ↑ | **0** |
-| [`mark_exchange_disconnected`](#mark-exchange-disconnected) | 781 | 0 | **0** | 21 ↑ | **0** |
-| [`persist_liquidation_feed_state`](#persist-liquidation-feed-state) | 648 | 0 | **0** | 21 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 842 | 0 | **0** | 18 ↑ | **0** |
-| [`persist_liquidation_event_loss`](#persist-liquidation-event-loss) | 714 | 0 | **0** | 14 ↑ | **0** |
-| [`reconecta_liquidaciones`](#reconecta-liquidaciones) | 1792 | 0 | **0** | 14 ↑ | **0** |
+| [`_restore_liquidation_heartbeat`](#-restore-liquidation-heartbeat) | 775 | 0 | **12** | 35 ↑ | **12** |
+| [`declare_liquidation_silence`](#declare-liquidation-silence) | 541 | 0 | **19** | 35 ↑ | **19** |
+| [`reset_liquidation_feed_health`](#reset-liquidation-feed-health) | 739 | 0 | **0** | 35 ↑ | **0** |
+| [`owns_global_cleanup`](#owns-global-cleanup) | 1811 | 0 | **0** | 33 ↑ | **0** |
+| [`all_expected_fresh`](#all-expected-fresh) | 787 | 0 | **0** | 28 ↑ | **0** |
+| [`monitor`](#monitor) | 1695 | 0 | **0** | 28 ↑ | **0** |
+| [`persist_liquidation_health_snapshot`](#persist-liquidation-health-snapshot) | 678 | 0 | **0** | 28 ↑ | **0** |
+| [`vigila_canal_mudo`](#vigila-canal-mudo) | 1770 | 0 | **0** | 28 ↑ | **0** |
+| [`persist_scalp_signals`](#persist-scalp-signals) | 1583 | 0 | **5** | 26 ↑ | **5** |
+| [`_write_liquidation_health`](#-write-liquidation-health) | 608 | 0 | **0** | 25 ↑ | **0** |
+| [`_write_combined_minute`](#-write-combined-minute) | 992 | 0 | **7** | 23 ↑ | **7** |
+| [`_write_combined_realtime`](#-write-combined-realtime) | 963 | 0 | **17** | 23 ↑ | **17** |
+| [`_write_trade_rows`](#-write-trade-rows) | 892 | 0 | **0** | 23 ↑ | **0** |
+| [`flush_trades`](#flush-trades) | 795 | 0 | **0** | 23 ↑ | **0** |
+| [`_corre`](#-corre) | 1876 | 0 | **0** | 21 ↑ | **0** |
+| [`_write_combined_books`](#-write-combined-books) | 1095 | 0 | **15** | 21 ↑ | **15** |
+| [`_write_ladders`](#-write-ladders) | 1063 | 0 | **2** | 21 ↑ | **2** |
+| [`binance_loop`](#binance-loop) | 1196 | 0 | **0** | 21 ↑ | **0** |
+| [`binance_market_loop`](#binance-market-loop) | 1316 | 0 | **0** | 21 ↑ | **0** |
+| [`bybit_loop`](#bybit-loop) | 1370 | 0 | **0** | 21 ↑ | **0** |
+| [`cleanup`](#cleanup) | 1846 | 0 | **0** | 21 ↑ | **0** |
+| [`cleanup_expired_rows`](#cleanup-expired-rows) | 1815 | 0 | **7** | 21 ↑ | **7** |
+| [`drenar_minutos`](#drenar-minutos) | 863 | 0 | **0** | 21 ↑ | **0** |
+| [`flush_books`](#flush-books) | 1020 | 0 | **15** | 21 ↑ | **15** |
+| [`flush_liquidations`](#flush-liquidations) | 1165 | 0 | **16** | 21 ↑ | **16** |
+| [`handle_binance`](#handle-binance) | 1253 | 0 | **0** | 21 ↑ | **0** |
+| [`handle_bybit`](#handle-bybit) | 1465 | 0 | **0** | 21 ↑ | **0** |
+| [`mark_exchange_disconnected`](#mark-exchange-disconnected) | 782 | 0 | **0** | 21 ↑ | **0** |
+| [`persist_liquidation_feed_state`](#persist-liquidation-feed-state) | 649 | 0 | **0** | 21 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 843 | 0 | **0** | 18 ↑ | **0** |
+| [`persist_liquidation_event_loss`](#persist-liquidation-event-loss) | 715 | 0 | **0** | 14 ↑ | **0** |
+| [`reconecta_liquidaciones`](#reconecta-liquidaciones) | 1796 | 0 | **0** | 14 ↑ | **0** |
 
 ## _restore_liquidation_heartbeat
 
-`app/scalp_collector.py:774` · clave completa `app.scalp_collector._restore_liquidation_heartbeat`
+`app/scalp_collector.py:775` · clave completa `app.scalp_collector._restore_liquidation_heartbeat`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 35** (mas ancha)
 
@@ -169,7 +169,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## declare_liquidation_silence
 
-`app/scalp_collector.py:540` · clave completa `app.scalp_collector.declare_liquidation_silence`
+`app/scalp_collector.py:541` · clave completa `app.scalp_collector.declare_liquidation_silence`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 35** (mas ancha)
 
@@ -302,7 +302,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## reset_liquidation_feed_health
 
-`app/scalp_collector.py:738` · clave completa `app.scalp_collector.reset_liquidation_feed_health`
+`app/scalp_collector.py:739` · clave completa `app.scalp_collector.reset_liquidation_feed_health`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
@@ -414,7 +414,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## owns_global_cleanup
 
-`app/scalp_collector.py:1807` · clave completa `app.scalp_collector.owns_global_cleanup`
+`app/scalp_collector.py:1811` · clave completa `app.scalp_collector.owns_global_cleanup`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 33** (mas ancha)
 
@@ -521,7 +521,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## all_expected_fresh
 
-`app/scalp_collector.py:786` · clave completa `app.scalp_collector.all_expected_fresh`
+`app/scalp_collector.py:787` · clave completa `app.scalp_collector.all_expected_fresh`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -617,7 +617,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## monitor
 
-`app/scalp_collector.py:1691` · clave completa `app.scalp_collector.monitor`
+`app/scalp_collector.py:1695` · clave completa `app.scalp_collector.monitor`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -713,7 +713,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_liquidation_health_snapshot
 
-`app/scalp_collector.py:677` · clave completa `app.scalp_collector.persist_liquidation_health_snapshot`
+`app/scalp_collector.py:678` · clave completa `app.scalp_collector.persist_liquidation_health_snapshot`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -809,7 +809,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## vigila_canal_mudo
 
-`app/scalp_collector.py:1766` · clave completa `app.scalp_collector.vigila_canal_mudo`
+`app/scalp_collector.py:1770` · clave completa `app.scalp_collector.vigila_canal_mudo`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -905,7 +905,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_scalp_signals
 
-`app/scalp_collector.py:1579` · clave completa `app.scalp_collector.persist_scalp_signals`
+`app/scalp_collector.py:1583` · clave completa `app.scalp_collector.persist_scalp_signals`
 
 **Radio exacto: 5 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -1004,7 +1004,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_liquidation_health
 
-`app/scalp_collector.py:607` · clave completa `app.scalp_collector._write_liquidation_health`
+`app/scalp_collector.py:608` · clave completa `app.scalp_collector._write_liquidation_health`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 25** (mas ancha)
 
@@ -1091,7 +1091,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_combined_minute
 
-`app/scalp_collector.py:994` · clave completa `app.scalp_collector._write_combined_minute`
+`app/scalp_collector.py:992` · clave completa `app.scalp_collector._write_combined_minute`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 23** (mas ancha)
 
@@ -1187,7 +1187,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_combined_realtime
 
-`app/scalp_collector.py:965` · clave completa `app.scalp_collector._write_combined_realtime`
+`app/scalp_collector.py:963` · clave completa `app.scalp_collector._write_combined_realtime`
 
 **Radio exacto: 17 rutas** de 105 · **cota superior: 23** (mas ancha)
 
@@ -1293,7 +1293,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_trade_rows
 
-`app/scalp_collector.py:894` · clave completa `app.scalp_collector._write_trade_rows`
+`app/scalp_collector.py:892` · clave completa `app.scalp_collector._write_trade_rows`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
 
@@ -1380,7 +1380,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flush_trades
 
-`app/scalp_collector.py:794` · clave completa `app.scalp_collector.flush_trades`
+`app/scalp_collector.py:795` · clave completa `app.scalp_collector.flush_trades`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 23** (mas ancha)
 
@@ -1467,7 +1467,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _corre
 
-`app/scalp_collector.py:1872` · clave completa `app.scalp_collector._corre`
+`app/scalp_collector.py:1876` · clave completa `app.scalp_collector._corre`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1548,7 +1548,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_combined_books
 
-`app/scalp_collector.py:1097` · clave completa `app.scalp_collector._write_combined_books`
+`app/scalp_collector.py:1095` · clave completa `app.scalp_collector._write_combined_books`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1647,7 +1647,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _write_ladders
 
-`app/scalp_collector.py:1065` · clave completa `app.scalp_collector._write_ladders`
+`app/scalp_collector.py:1063` · clave completa `app.scalp_collector._write_ladders`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1733,7 +1733,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## binance_loop
 
-`app/scalp_collector.py:1198` · clave completa `app.scalp_collector.binance_loop`
+`app/scalp_collector.py:1196` · clave completa `app.scalp_collector.binance_loop`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1814,7 +1814,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## binance_market_loop
 
-`app/scalp_collector.py:1318` · clave completa `app.scalp_collector.binance_market_loop`
+`app/scalp_collector.py:1316` · clave completa `app.scalp_collector.binance_market_loop`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1895,7 +1895,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## bybit_loop
 
-`app/scalp_collector.py:1372` · clave completa `app.scalp_collector.bybit_loop`
+`app/scalp_collector.py:1370` · clave completa `app.scalp_collector.bybit_loop`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -1976,7 +1976,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cleanup
 
-`app/scalp_collector.py:1842` · clave completa `app.scalp_collector.cleanup`
+`app/scalp_collector.py:1846` · clave completa `app.scalp_collector.cleanup`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2058,7 +2058,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cleanup_expired_rows
 
-`app/scalp_collector.py:1811` · clave completa `app.scalp_collector.cleanup_expired_rows`
+`app/scalp_collector.py:1815` · clave completa `app.scalp_collector.cleanup_expired_rows`
 
 **Radio exacto: 7 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2149,7 +2149,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## drenar_minutos
 
-`app/scalp_collector.py:865` · clave completa `app.scalp_collector.drenar_minutos`
+`app/scalp_collector.py:863` · clave completa `app.scalp_collector.drenar_minutos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2231,7 +2231,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flush_books
 
-`app/scalp_collector.py:1022` · clave completa `app.scalp_collector.flush_books`
+`app/scalp_collector.py:1020` · clave completa `app.scalp_collector.flush_books`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2330,7 +2330,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## flush_liquidations
 
-`app/scalp_collector.py:1167` · clave completa `app.scalp_collector.flush_liquidations`
+`app/scalp_collector.py:1165` · clave completa `app.scalp_collector.flush_liquidations`
 
 **Radio exacto: 16 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2429,7 +2429,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## handle_binance
 
-`app/scalp_collector.py:1257` · clave completa `app.scalp_collector.handle_binance`
+`app/scalp_collector.py:1253` · clave completa `app.scalp_collector.handle_binance`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2510,7 +2510,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## handle_bybit
 
-`app/scalp_collector.py:1463` · clave completa `app.scalp_collector.handle_bybit`
+`app/scalp_collector.py:1465` · clave completa `app.scalp_collector.handle_bybit`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2591,7 +2591,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_exchange_disconnected
 
-`app/scalp_collector.py:781` · clave completa `app.scalp_collector.mark_exchange_disconnected`
+`app/scalp_collector.py:782` · clave completa `app.scalp_collector.mark_exchange_disconnected`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2672,7 +2672,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_liquidation_feed_state
 
-`app/scalp_collector.py:648` · clave completa `app.scalp_collector.persist_liquidation_feed_state`
+`app/scalp_collector.py:649` · clave completa `app.scalp_collector.persist_liquidation_feed_state`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 21** (mas ancha)
 
@@ -2753,7 +2753,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## segundos_cubiertos
 
-`app/scalp_collector.py:842` · clave completa `app.scalp_collector.segundos_cubiertos`
+`app/scalp_collector.py:843` · clave completa `app.scalp_collector.segundos_cubiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 18** (mas ancha)
 
@@ -2826,7 +2826,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## persist_liquidation_event_loss
 
-`app/scalp_collector.py:714` · clave completa `app.scalp_collector.persist_liquidation_event_loss`
+`app/scalp_collector.py:715` · clave completa `app.scalp_collector.persist_liquidation_event_loss`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2890,7 +2890,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## reconecta_liquidaciones
 
-`app/scalp_collector.py:1792` · clave completa `app.scalp_collector.reconecta_liquidaciones`
+`app/scalp_collector.py:1796` · clave completa `app.scalp_collector.reconecta_liquidaciones`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
 
