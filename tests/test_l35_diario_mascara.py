@@ -144,7 +144,7 @@ async def test_z4_10_la_racha_se_corta_en_la_sesion_de_contado_con_hueco():
         assert (await pide(conn))["streak"] == 3
         await hueco(conn, *dentro(ULTIMA), feed="spot_trades", market="spot", symbol="BTC", exchange="bybit")
         r = await pide(conn)
-        assert r["streak"] == 0 and r["quick_read"]["available"] is False
+        assert r["streak"] is None and r["quick_read"]["available"] is False  # null: 0 seria una sesion plana (LR7-R)
 
 
 # ---- Z4-11 ----------------------------------------------------------------------------------------------------------
@@ -236,7 +236,7 @@ async def test_la_tabla_es_la_de_session_query_y_la_del_esquema():
 async def test_ausente_sin_filas_sin_hueco_y_cero_medido():
     async with base() as conn:
         vacia = await pide(conn)
-        assert vacia["rows"] == [] and vacia["streak"] == 0 and vacia["data_gaps"]["status"] == "no_data"
+        assert vacia["rows"] == [] and vacia["streak"] is None and vacia["data_gaps"]["status"] == "no_data"
         assert vacia["quick_read"] == {"available": False, "reason": "No hay sesiones cerradas para interpretar."}
         # un cero medido es neutral; el mismo cero con hueco no se sabe, y no es ni cero ni neutral
         await siembra(conn, valores=[*VALORES[:-1], (1000.0, 0.0, 4000.0, 100.0, 101.0)])

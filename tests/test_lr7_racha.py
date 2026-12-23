@@ -55,3 +55,28 @@ def test_plano_es_un_cero_medido(filas, racha, pendiente) -> None:
     r = evaluate_setups({}, filas)
     assert (r["daily_streak"], r["daily_slope"]) == (racha, pendiente)
     assert ("sin dato" in r["daily_flow_source"]) is (racha is None or pendiente is None)
+
+
+@pytest.mark.parametrize("como", ["tabla", "hueco"])
+async def test_la_racha_de_daily_es_null_con_su_motivo(como) -> None:
+    async with l35.base() as c:
+        await l35.siembra(c)
+        antes = await l35.pide(c)
+        assert (antes["streak"], antes["streak_source"]) == (1, "cvd_spot_usd")
+        if como == "tabla":
+            await c.execute("UPDATE daily_session_agg SET cvd_spot_usd=NULL WHERE session_date=$1", l35.ULTIMA)
+        else:
+            await l35.hueco(c, *l35.dentro(l35.ULTIMA), **SPOT)
+        r = await l35.pide(c)
+        assert r["streak"] is None and set(r) == set(antes)
+        assert r["streak_source"] == f"cvd_spot_usd · racha sin dato: la última sesión ({l35.ULTIMA}) va sin CVD spot"
+        await c.execute("DELETE FROM data_gap")
+        await c.execute("UPDATE daily_session_agg SET cvd_spot_usd=0 WHERE session_date=$1", l35.ULTIMA)
+        r = await l35.pide(c)
+        assert (r["streak"], r["streak_source"]) == (0, "cvd_spot_usd"), "un cero medido sigue siendo plano"
+
+
+async def test_sin_sesiones_la_racha_de_daily_no_es_cero() -> None:
+    async with l35.base() as c:
+        r = await l35.pide(c)
+        assert (r["streak"], r["streak_source"]) == (None, "cvd_spot_usd · racha sin dato: no hay sesiones")

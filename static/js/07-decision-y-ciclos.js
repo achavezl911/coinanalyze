@@ -417,7 +417,7 @@ async function loadSection(id, force = false) {
       maybe(`/api/cvd/divergence?symbol=${q}&interval=5min&limit=576`, { rows: [] }),
       maybe(`/api/oi?symbol=${q}&interval=15min&limit=384`, { rows: [] }),
       maybe(`/api/whale/delta?symbol=${q}&interval=15min&limit=384`, { rows: [] }),
-      maybe(`/api/daily?symbol=${q}&days=60`, { rows: [], streak: 0 }),
+      maybe(`/api/daily?symbol=${q}&days=60`, { rows: [], streak: null }),
       // LA MATRIZ DE DELTA SIGUE SUELTA, medido: la ruta sirve DOCE ventanas y el sobre
       // solo CINCO -15s, 1m, 3m, 5m, 15m-. Moverla perderia 30s, 18m, 30m, 1h, 4h, 8h y 1d,
       // que renderDeltaMatrix pinta como filas. Los campos por fila son los mismos; lo que
@@ -527,7 +527,7 @@ async function loadSection(id, force = false) {
     renderScalpHistorial(scalp);
   } else if (id === 'contexto') {
     const [daily, macro, externalMacro, divergences] = await Promise.all([
-      maybe(`/api/daily?symbol=${q}&days=60`, { rows: [], streak: 0 }),
+      maybe(`/api/daily?symbol=${q}&days=60`, { rows: [], streak: null }),
       pedirSobre(q).then(() => delSobre('macro_context', { metrics: [] })),
       pedirSobre(q).then(() => delSobre('external_macro_context', { available: false })),
       pedirSobre(q).then(() => delSobre('divergences', { available: false, windows: {} })),

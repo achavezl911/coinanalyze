@@ -138,6 +138,13 @@ SETUPS: tuple[dict[str, Any], ...] = (
 )
 
 
+def motivo_sin_racha(daily_rows: list[dict[str, Any]]) -> str:
+    """Por que la racha de /api/daily es null y no 0."""
+    if not daily_rows:
+        return " · racha sin dato: no hay sesiones"
+    return f" · racha sin dato: la última sesión ({str(daily_rows[-1].get('session_date'))[:10]}) va sin CVD spot"
+
+
 def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> str:
     """Por que la racha o la pendiente van a null; vacio si se midieron. Un 0 se leeria como «plano» (LR5-N3)."""
     if not daily_rows:
