@@ -426,8 +426,9 @@ async def test_cada_corte_deja_una_linea_con_su_codigo(via, monkeypatch, caplog)
 @pytest.mark.parametrize("via", ["futuros-binance", "futuros-bybit"])
 async def test_un_cierre_en_orden_tambien_se_dice(via, monkeypatch, caplog):
     """`async for` se calla el 1000 y el 1001: el corte no dejaba linea."""
+    fin = ConnectionClosedOK(Close(1001, "mantenimiento"), Close(1001, ""), True)  # lo que lanza recv(), que es lo que lee mensajes (L73-S)
     ops = [_op(M - 60 + s) for s in range(200)]
-    bolsa = Bolsa(monkeypatch, via, ops, [Tramo(M - 61, M - 60, M, error=StopAsyncIteration()), Tramo(M + 1, M + 10, M + 100, para=True)])
+    bolsa = Bolsa(monkeypatch, via, ops, [Tramo(M - 61, M - 60, M, error=fin), Tramo(M + 1, M + 10, M + 100, para=True)])
     conecta = bolsa._conecta
 
     def con_protocolo(conexiones):
@@ -435,7 +436,7 @@ async def test_un_cierre_en_orden_tambien_se_dice(via, monkeypatch, caplog):
 
         def connect(*a, **k):
             x = abre(*a, **k)
-            x.protocol = type("P", (), {"close_exc": ConnectionClosedOK(Close(1001, "mantenimiento"), Close(1001, ""), True)})
+            x.protocol = type("P", (), {"close_exc": fin})
             return x
         return connect
 
