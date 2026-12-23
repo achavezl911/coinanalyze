@@ -1,8 +1,8 @@
 """LR1-R, punto 4: una reunion o una publicacion que su fuente retira sale de macro_event.
 
-Se retira una fila FUTURA cuando una lectura entera de SU pagina ya no la trae y esa lectura cubre su fecha. Cada pagina
-por su lado: el .ics, la anual de BLS y la de la Fed. Una lectura que falla o que viene a medias no retira nada, lo pasado
-no se toca, y queda dicho en el log con su nombre y su fecha. El refresco es el de verdad, contra Postgres (Banco).
+Se retira una fila futura cuando una lectura entera de SU pagina ya no la trae y esa lectura cubre su fecha. Cada pagina
+por su lado: el .ics, la anual de BLS y la de la Fed. Una lectura que falla o que viene a medias no retira nada, y
+queda dicho en el log con su nombre y su fecha. El refresco es el de verdad, contra Postgres (Banco).
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ def test_la_pagina_de_la_fed_dice_que_años_cubre():
 async def test_la_reunion_que_la_fed_retira_sale_y_queda_dicho(banco, caplog):  # noqa: F811
     vieja, pasada = await pon(banco, DICIEMBRE), await pon(banco, utc(2026, 8, 20, 18))
     r = await banco.refresca(fomc=FOMC)
-    assert fomc(r["errors"]) == [] and await estan(banco, vieja, pasada) == [False, True]
+    assert fomc(r["errors"]) == [] and await estan(banco, vieja, pasada) == [False, False]  # la pasada, por MAC-1
     assert retiradas(caplog) == [
         "fomc_fecha_retirada evento='Decisión FOMC' fecha=2027-12-08T19:00:00+00:00 ahora=ninguna fuente la da"]
     assert len(await banco.filas(DECISION)) == 8  # las de 2027
@@ -147,12 +147,12 @@ async def test_en_la_misma_lectura_una_se_mueve_un_dia_y_otra_se_retira(banco, c
         f"fomc_fecha_retirada evento='Decisión FOMC' fecha=2027-11-17T19:00:00+00:00 {ninguna}"])
 
 
-async def test_lo_pasado_no_se_toca_y_el_borde_es_el_instante(banco):  # noqa: F811
+async def test_lo_pasado_y_lo_futuro_salen_y_lo_ajeno_se_queda(banco):  # noqa: F811
     antes = await pon(banco, AHORA - timedelta(microseconds=1))
     await banco.conn.execute(PONE, "fomc-justo", AHORA, DECISION, "Federal Reserve")
     ajena = await pon(banco, DICIEMBRE, fuente="manual")
     await banco.refresca(fomc=FOMC)
-    assert await estan(banco, antes, ("fomc-justo", AHORA), ajena) == [True, False, True]
+    assert await estan(banco, antes, ("fomc-justo", AHORA), ajena) == [False, False, True]
 
 
 @pytest.mark.parametrize(("ahora", "corre"), [

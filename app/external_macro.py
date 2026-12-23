@@ -51,6 +51,8 @@ MAX_AGE_DAYS = {
 # calendario», y lo que publique una no cubre a la otra. Un `source` que no este aqui no cubre a ninguna.
 FUENTES_CALENDARIO = {"BLS calendar": "BLS", "BLS schedule": "BLS", "Federal Reserve": "FOMC"}
 VENTANA_EVENTO = timedelta(hours=72)
+# MAC-1: las fechas pasadas que una pasada puede retirar. Con mas, lo que falla es la lectura y no la tabla: no se toca ninguna.
+TOPE_PASADAS = 3
 CALENDARIO_POR_ACABAR = timedelta(days=14)
 # Los nombres de BLS que se guardan, ENTEROS. Buscando el nombre dentro del titulo, «Employment Situation of Veterans» entraba como NFP.
 EVENTOS_BLS = {
@@ -540,6 +542,37 @@ def retira_fomc(
     movidos = _misma_publicacion(sobran, [e for e in leidos if e[0] not in claves])
     _avisa_retiradas("fomc", sobran, {g[0]: e for g, e in movidos})
     return sobran
+
+
+def _ics_cubre(g: EventoMacro, ics: Sequence[EventoMacro]) -> bool:
+    """El .ics cubre una fecha pasada si trae ENTERO su año (algun evento de los nuestros en cada uno de los doce meses) y ese
+    nombre antes y despues de ella. Sin leer, o a medias, `ics` llega vacio y no cubre nada."""
+    suyas = [e[1] for e in ics if e[2] == g[2]]
+    meses = {e[1].astimezone(EASTERN).month for e in ics if _anio_ny(e[1]) == _anio_ny(g[1])}
+    return len(meses) == 12 and bool(suyas) and min(suyas) < g[1] < max(suyas)
+
+
+def pasadas_sin_fuente(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    fomc_enteros: set[int],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """MAC-1: lo guardado y ya PASADO que no trae la fuente que lo escribio, si esta vez dio entero ese año.
+
+    Cada fuente juzga solo lo suyo. `ics` y `paginas` son solo lecturas enteras; `leidos`, todo lo que se escribe. Una
+    fecha que la pagina anual da y une_bls cambia por la del .ics sigue estando en la pagina: no es de estas.
+    """
+    leidas = {e[:2] for e in (*leidos, *ics, *(e for eventos in paginas.values() for e in eventos))}
+
+    def cubierta(g: EventoMacro) -> bool:
+        if g[4] == FUENTE_BLS:
+            return _ics_cubre(g, ics)
+        return _anio_ny(g[1]) in (fomc_enteros if g[4] == FUENTE_FOMC else paginas)
+
+    return [g for g in guardados if g[1] < ahora and g[:2] not in leidas and cubierta(g)]
 
 
 def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
@@ -1032,6 +1065,7 @@ async def refresh_external_macro(
     bls_ics: list[EventoMacro] = []
     bls_ics_entero = False
     fomc_enteros: set[int] = set()
+    fomc_pasados: set[int] = set()
     bls_paginas: dict[int, list[EventoMacro]] = {}
     errors: list[str] = []
     for (name, _request), result in zip(requests, results, strict=True):
@@ -1074,14 +1108,29 @@ async def refresh_external_macro(
     observations = list({(row[0], row[1]): row for row in observations}.values())
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, ownership):
-            guardados = [tuple(fila) for fila in await conn.fetch(
-                "SELECT event_key, event_at, title, importance::int, source FROM macro_event WHERE source = ANY($1::text[])",
+            filas = await conn.fetch(
+                "SELECT event_key, event_at, title, importance::int, source, fetched_at FROM macro_event WHERE source = ANY($1::text[])",
                 [FUENTE_BLS, FUENTE_BLS_PAGINA, FUENTE_FOMC],
-            )]
+            )
+            guardados = [tuple(fila)[:5] for fila in filas]
             sobran = retira_fomc(calendar_events, fomc_enteros, [g for g in guardados if g[4] == FUENTE_FOMC], ahora)
             de_bls, sobran_bls = une_bls(
                 bls_ics, bls_ics_entero, bls_paginas, [g for g in guardados if g[4] != FUENTE_FOMC], ahora)
             sobran += sobran_bls
+            pasadas = pasadas_sin_fuente(
+                guardados, [*calendar_events, *de_bls], fomc_pasados if fomc_enteros else set(),
+                bls_ics if bls_ics_entero else [], bls_paginas, ahora)
+            if len(pasadas) > TOPE_PASADAS:
+                errors.append(
+                    f"macro_event: {len(pasadas)} fechas pasadas no estan en su fuente y el tope es {TOPE_PASADAS}, no se retira ninguna")
+            else:
+                sobran += pasadas
+                for fila in filas:
+                    if tuple(fila)[:5] in pasadas:  # la fila entera: con esto se vuelve a poner
+                        LOGGER.warning(
+                            "macro_event_pasada_retirada fila=%s",
+                            json.dumps(dict(fila), ensure_ascii=False, default=lambda v: v.isoformat()),
+                        )
             calendar_events = list({(row[0], row[1]): row for row in (*de_bls, *calendar_events)}.values())
             if observations:
                 await conn.executemany(
