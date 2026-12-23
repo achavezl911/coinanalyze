@@ -109,9 +109,10 @@ SESION_LLENA = "compute_session, o las barras del dia UTC hasta la del 2026-06-2
 DIAS_LOTE = 3
 TOPE_LOTE_S = 2.5  # menos que el lock_timeout de los colectores (3 s, app/db.py): ninguno llega a caer esperando a un lote
 PAUSA_S = 0.5  # entre lotes
-MARGEN_PODA = 7  # dias entre lo mas viejo que se pone y lo que la poda borraria hoy: lo que se tarda en escribir y mirar
+PODA_DIAS = 365  # HARD_DATA_RETENTION_DAYS de produccion (harness/checks/K104-tablas.tsv); extrae-historia corre fuera y no la puede leer
+MARGEN_PODA = 14  # dias entre lo mas viejo que se pone y lo que la poda borraria hoy
 DIAS_VIVOS = 60  # mas reciente que esto lo escriben la ingesta, nuestra captura y el job diario (DAILY_LOOKBACK_DAYS, tope 60)
-PAUSA_BYBIT_S = 1.0  # entre llamadas: a tres cada dos segundos contesto con su limite tras 1.137 (2026-12-22)
+PAUSA_BYBIT_S = 2.0  # entre llamadas: a tres cada dos segundos contesto con su limite tras 1.137 (2026-12-22)
 TOPE_FICHERO = 4 * 1024 * 1024 - 200  # TOPE_DIARIO de deploy/140/coin-op, menos la cabecera
 GANA = 0.5  # el desfase que gana deja como mucho la mitad del error del otro; en 1.596 dias de una moneda (2025-07 a 2026-12) el peor es 0,26
 CONTRARIA = 1.5  # y en ninguna hora gana el otro por esto: la peor de 25.848 horas da 1,27
@@ -868,6 +869,11 @@ def _medianoche(dia: date) -> datetime:
     return datetime(dia.year, dia.month, dia.day, tzinfo=UTC)
 
 
+def primer_dia(hoy: date, poda_dias: int) -> date:
+    """El mas viejo que se escribe."""
+    return hoy - timedelta(days=poda_dias - MARGEN_PODA)
+
+
 def _trimestre(dia: date) -> str:
     return f"{dia.year}-T{(dia.month + 2) // 3}"
 
@@ -1321,7 +1327,7 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
     """Lote a lote, cada uno en su transaccion, del dia mas nuevo al mas viejo. Se puede cortar en cualquier momento: el lote a
     medias se deshace solo y la misma orden sigue por donde iba."""
     hoy = (await conn.fetchval("SELECT now()")).astimezone(UTC).date()
-    corte, vivo = hoy - timedelta(days=poda_dias - MARGEN_PODA), hoy - timedelta(days=DIAS_VIVOS)
+    corte, vivo = primer_dia(hoy, poda_dias), hoy - timedelta(days=DIAS_VIVOS)
     print(f"fichero sha256={sha256} dias={len({x.dia for x in dias})} barras={sum(len(x.barras) for x in dias)} "
           f"{'ESCRIBE' if escribe else 'solo muestra (sin --escribe no se escribe nada)'}")
     print(f"la poda borra a los {poda_dias} dias (HARD_DATA_RETENTION_DAYS): entra desde el {corte}, con {MARGEN_PODA} de margen")
@@ -1331,7 +1337,7 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
     fuera = {x.dia for x in dias if x.dia < corte}
     entran = sorted({x.dia for x in dias} - fuera, reverse=True)
     if fuera:
-        print(f"{len(fuera)} dias no entran, del {min(fuera)} al {max(fuera)}: la poda los borraria")
+        print(f"{len(fuera)} dias no entran, del {min(fuera)} al {max(fuera)}: estan a menos de {MARGEN_PODA} de lo que borra la poda")
     vacios = [x for x in dias if x.dia in entran and not x.barras]
     suma, puestos, por_delante, peor = Cuenta(Counter()), 0, defaultdict(set), 0.0
     for i in range(0, len(entran), DIAS_LOTE):
@@ -1379,7 +1385,7 @@ async def repone_historia(conn: asyncpg.Connection, dias: list[Dia], sha256: str
     if sin_escribir:
         print(f"{len(sin_escribir)} dias sin escribir. Si se escribe algo mas viejo quedan en medio: el barrido horario los declarara hueco, y un "
               "hueco calla el OI de las sesiones que toca")
-    return 3 if fuera or sin_escribir else 0
+    return 3 if sin_escribir else 0  # los de la poda no son un fallo: el fichero se saco otro dia, y el borde avanza uno por dia
 
 
 async def _deshace_historia(conn: asyncpg.Connection, lote: int, vivas: list[asyncpg.Record], *, escribe: bool) -> int:
@@ -1457,7 +1463,7 @@ def _dia_utc(texto: str) -> date:
 
 def _cuantos(texto: str) -> int:
     if not re.fullmatch(r"[1-9]\d{0,3}", texto):
-        raise argparse.ArgumentTypeError(f"no es un numero de lotes: {texto!r}")
+        raise argparse.ArgumentTypeError(f"no es un numero de 1 a 9999: {texto!r}")
     return int(texto)
 
 
@@ -1480,7 +1486,9 @@ def argumentos(argv: list[str] | None = None) -> argparse.Namespace:
                    help="lo guardado de 48 h antes a 48 h despues; las bolsas que no se nombran no se miran")
     e.add_argument("--salida", required=True, type=Path)
     x = ordenes.add_parser("extrae-historia", allow_abbrev=False, help="lo mismo por dias enteros; no toca ninguna base")
-    x.add_argument("--desde", required=True, type=_dia_utc, help="el dia UTC mas viejo, AAAA-MM-DD (entra)")
+    x.add_argument("--desde", type=_dia_utc, help="el dia UTC mas viejo, AAAA-MM-DD (entra); por omision, lo que la poda borraria hoy mas "
+                   f"{MARGEN_PODA} dias")
+    x.add_argument("--poda", type=_cuantos, default=PODA_DIAS, metavar="DIAS", help=f"HARD_DATA_RETENTION_DAYS de la base; por omision, {PODA_DIAS}")
     x.add_argument("--hasta", required=True, type=_dia_utc, help="el mas nuevo (entra): el primero que la tabla ya tiene a medias")
     x.add_argument("--publico", required=True, type=Path, metavar="CARPETA", help="donde estan los ficheros de las bolsas")
     x.add_argument("--baja", action="store_true", help="bajar a CARPETA los que falten")
@@ -1502,6 +1510,10 @@ def argumentos(argv: list[str] | None = None) -> argparse.Namespace:
     ordenes_de_escribir[1].add_argument("--lotes", type=_cuantos, metavar="N", help="parar despues de N lotes")
     args = p.parse_args(argv)
     if args.orden == "extrae-historia":
+        borde = primer_dia(datetime.now(UTC).date(), args.poda)
+        if args.desde is None:
+            args.desde = borde
+            print(f"--desde {borde}: la poda borra a los {args.poda} dias, y {MARGEN_PODA} de margen")
         if args.desde > args.hasta:
             x.error("--hasta no puede ser anterior a --desde")
         if args.hasta >= datetime.now(UTC).date() - timedelta(days=1):
