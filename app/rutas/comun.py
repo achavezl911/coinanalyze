@@ -17,7 +17,7 @@ from fastapi import HTTPException, Request
 from app import orderflow_lectura
 from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get_settings
 from app.data_gaps import GapRequirement, blocking_requirement_keys
-from app.interpretation import daily_flow_read
+from app.interpretation import daily_flow_read, motivo_sin_racha
 from app.scalp_logic import as_float
 
 SETTINGS = get_settings()
@@ -310,8 +310,10 @@ async def daily_data(
             for clasificacion in ("flow_direction", "price_response"):
                 if row[clasificacion] is None:  # el CASE de arriba nunca da NULL: la anulo la mascara
                     row[clasificacion] = "sin_dato"
-    streak = 0
-    for row in reversed(values):
+    # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana (LR5-N3).
+    measured = bool(values) and as_float(values[-1].get("cvd_spot_usd")) is not None
+    streak: int | None = 0 if measured else None
+    for row in reversed(values if measured else []):
         spot = as_float(row.get("cvd_spot_usd"))
         if spot is None or spot == 0:
             break
@@ -325,7 +327,7 @@ async def daily_data(
     return {
         "symbol": symbol,
         "streak": streak,
-        "streak_source": "cvd_spot_usd",
+        "streak_source": "cvd_spot_usd" + ("" if measured else motivo_sin_racha(values)),
         "rows": values,
         "through_session_date": (
             str(through_session_date) if through_session_date is not None else None

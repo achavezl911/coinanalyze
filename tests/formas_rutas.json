@@ -3069,7 +3069,7 @@
     "cvd_diff_usd": {"venues,warning": "texto"},
     "cvd_fut_usd,cvd_spot_usd": {"table,venues": "texto"}
    },
-   "streak": 0
+   "streak": "null"
   }
  },
  "dashboard/state": {
