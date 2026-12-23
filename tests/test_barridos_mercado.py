@@ -272,7 +272,9 @@ def test_c_cada_sentencia_devuelve_las_mismas_filas_con_la_muestra(capsys):
                 for i, args in enumerate(juegos):
                     rollup = sentencia.startswith("S4")
                     async with c.transaction():  # now() es el mismo para las dos (healthz, metrics: lag_seconds)
-                        fa = await _filas(c, a[sentencia], _suyos(a[sentencia], args), rollup)
+                        # desde Z3-05 (tren 3) esta lectura acaba en el ultimo minuto cerrado; la de antes, en el abierto
+                        de_antes = (args[0], args[1] - timedelta(minutes=1)) if sentencia.startswith("S2") else args
+                        fa = await _filas(c, a[sentencia], _suyos(a[sentencia], de_antes), rollup)
                         fd = await _filas(c, d[sentencia], _suyos(d[sentencia], args), rollup)
                     if sentencia.startswith("cvd"):
                         fa, fd = _lo_comun(fa, fd)
