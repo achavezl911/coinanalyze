@@ -649,6 +649,34 @@ def test_el_guion_muerto_en_cualquier_paso(b):
     _la_pagina_contesta(b)
 
 
+def test_un_release_que_se_poda_mientras_se_mira(b):
+    """Entre mirar que esta y leerlo, un despliegue lo quita: es uno menos, no un fallo."""
+    b.llama("--escribe")
+    b.release(CAMBIA, "b" * 40)
+    b.llama("--escribe")
+    podado = b.raiz / "opt/coinalyze/releases" / ("abc123de" * 5) / "deploy/nginx/coinalyze.conf"
+    poda = f"""
+import os as _o
+_r = _o.path.realpath
+def _podado(ruta, *a, **k):
+    sale = _r(ruta, *a, **k)
+    if ruta == {str(podado)!r}: _o.unlink(ruta)
+    return sale
+_o.path.realpath = _podado
+"""
+    assert podado.exists()
+    dicho = b.llama(preludio=poda)
+    assert "ya es el del release" in dicho and "fallo sin prever" not in dicho and not podado.exists()
+
+
+def test_el_fichero_que_desaparece_mientras_se_mira(b):
+    for ruta, cual in ((b.vivo, "vivo"), (b.plantilla, "del release")):
+        dicho = b.llama("--escribe", rc=1, preludio=f"import os as _o\n_o.unlink({str(ruta)!r})\n")
+        assert f"El fichero {cual} ha desaparecido" in dicho and "fallo sin prever" not in dicho
+        ruta.write_bytes(b.viejo.encode())
+        ruta.chmod(0o640)
+
+
 # ------------------------------------------------------------------------------------------------ disco lleno y muerte a mitad
 PRELUDIO = r"""
 import os as _o, subprocess as _s, signal as _g
@@ -821,6 +849,40 @@ def test_un_vivo_que_leen_otros_se_dice_y_se_cierra(b):
             assert (f"su modo queda {queda:04o}" in b.llama(*orden)) == sobra
             assert _modos(b) == {queda} and b.recargas == recargas
         assert b.vivo.read_bytes() == b.viejo.encode() and {f.stat().st_mode & 0o7777 for f in b.copias.iterdir()} == {0o600}
+
+
+def test_cerrar_es_tambien_dejarlo_de_root(b):
+    """Quien prueba no es root: se le hace creer que el vivo es de www-data hasta que alguien le ponga el dueño bueno."""
+    preludio = f"""
+import os as _o
+_stat, _suyo, _de = _o.stat, _o.fchown, [33, 33]
+def _s(ruta, *a, **k):
+    e = _stat(ruta, *a, **k)
+    if ruta != {str(b.vivo)!r}: return e
+    class E: st_mode, st_uid, st_gid = e.st_mode, *_de
+    return E
+def _f(fd, uid, gid):
+    if _o.path.samestat(_o.fstat(fd), _stat({str(b.vivo)!r})): _de[:] = uid, gid
+    return _suyo(fd, uid, gid)
+_o.stat, _o.fchown = _s, _f
+import atexit as _a
+_a.register(lambda: open({str(b.tmp / "de")!r}, "w").write(str(_de)))
+"""
+    b.vivo.write_bytes(b.nuevo)
+    dicho = b.llama("--escribe", preludio=preludio)
+    assert "es 0640 de 33:33" in dicho and "ya solo lo lee root" in dicho and (b.tmp / "de").read_text() == str([os.getuid(), os.getgid()])
+
+
+def test_al_deshacer_el_error_de_nginx_no_dice_un_valor_de_la_copia(b):
+    """La copia lleva lo de un release que ya no esta: nada de lo suyo se puede comparar, y nginx lo cita sin comillas."""
+    b.release(REPO.replace("    server_tokens off;", "    server_tokens off;\n    limit_rate 7m;"), "b" * 40)
+    b.llama("--escribe")
+    shutil.rmtree(b.plantilla.parents[2])
+    b.release(REPO, "c" * 40)
+    b.llama("--escribe")
+    (b.averias / "dice").write_text(f"nginx: [emerg] 7m is not 17m in {b.vivo}:36\n")
+    dicho = b.llama("--deshace", "--escribe", rc=3)
+    assert f"*** is not 17m in {b.vivo}:36" in dicho and b.vivo.read_bytes() == b.nuevo
 
 
 @pytest.mark.parametrize("averia", ["recarga", "nginx -t"])
