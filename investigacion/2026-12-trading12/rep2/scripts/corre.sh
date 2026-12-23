@@ -48,10 +48,12 @@ tbalc)
   py d1_umbral.py --usado
   if [ "$BRAZO" != estricto ]; then
     if [ "$BRAZO" = viejo ]; then
-      carriles "d3_vigencia.py a_ballena.py e_continua.py c_tamanos.py confirma.py:usado" "d2_absorcion.py t49.py t48.py a_explora.py mapas_datos.py"
+      carriles "d3_vigencia.py a_ballena.py e_continua.py confirma.py:usado" "d2_absorcion.py t49.py t48.py a_explora.py mapas_datos.py"
+      py c_tamanos.py                                     # pesa el mapas.json que deja mapas_datos.py
       py corrige_oi.py
     elif [ "$BRAZO" = nuevo ]; then
-      carriles "d3_vigencia.py a_ballena.py e_continua.py c_tamanos.py confirma.py:usado" "d2_absorcion.py t49.py t48.py a_explora.py mapas_datos.py"
+      carriles "d3_vigencia.py a_ballena.py e_continua.py confirma.py:usado" "d2_absorcion.py t49.py t48.py a_explora.py mapas_datos.py"
+      py c_tamanos.py                                     # pesa el mapas.json que deja mapas_datos.py
     else
       carriles "a_ballena.py e_continua.py" "t49.py d2_absorcion.py"
     fi
