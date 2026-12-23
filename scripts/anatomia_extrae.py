@@ -88,7 +88,10 @@ def base_de(simbolo: str):
 
 def fichero(archivo: Path, d: str, dia: str, hora: int) -> Path:
     tabla = COBERTURA[1] if d == COBERTURA[0] else C.TABLAS[d][0]
-    return archivo / d / dia / f"{tabla}-{dia.replace('-', '')}T{hora:02d}Z.tsv.gz"
+    p = archivo / d / dia / f"{tabla}-{dia.replace('-', '')}T{hora:02d}Z.tsv.gz"
+    # una hora que crecio despues de archivarse tiene <hora>Z.vN.tsv.gz (tools/archivo/archiva.sh): vale la ultima
+    nuevas = p.parent.glob(p.name.replace(".tsv.gz", ".v*.tsv.gz"))
+    return max(nuevas, key=lambda x: int(x.name.split(".")[1][1:]), default=p)
 
 
 def esperado(d: str, dia: str) -> bool:

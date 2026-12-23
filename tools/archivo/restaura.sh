@@ -2,6 +2,8 @@
 # restaura.sh · UNA HORA (O UN MES DE signal_*) DEL ARCHIVO DE VUELTA A UNA BASE: zcat | COPY FROM STDIN, en una transaccion.
 #   restaura.sh <fichero .tsv.gz del archivo> <dsn de la base destino> [MANIFIESTO.tsv]
 #   restaura.sh --mes <fichero de cualquier version de un mes de signal_*> <dsn> [MANIFIESTO.tsv]
+# Una hora puede tener varias versiones (archiva.sh la repite entera si la base crecio): se carga UNA, la ultima, sea cual sea
+# el fichero que se pida. La ultima es la de su ultima linea del manifiesto; sin manifiesto, la mayor de la carpeta.
 # --mes: todas las versiones del mes (v1..vN, en la carpeta del fichero), de la mas nueva a la mas vieja; de cada una entra
 # solo la fila cuya clave no esta ya: cada fila queda con el valor de su version mas nueva y no se pierde ninguna.
 # La tabla, la hora y la version salen del nombre (<tabla>-AAAAMMDDTHHZ[.vN].tsv.gz, como lo escribe archiva.sh); la
@@ -13,7 +15,7 @@
 # (el sha esta en el deploy.log de 140); el guion compara el numero de columnas y para si no cuadra, pero un ORDEN
 # distinto con el mismo numero solo lo caza un tipo que no casa. Si la tabla es particionada y falta la particion del
 # dia, la crea ensure_temporal_partitions() de esa misma base. No borra nada: si la hora ya estaba, la clave primaria
-# rechaza la carga entera y no entra ni una fila.
+# rechaza la carga entera y no entra ni una fila. orderflow_cinta no tiene clave: si la hora ya tiene alguna fila, no se carga.
 # TODO O NADA (Z5-01): una sola transaccion, tambien con --mes y sus N versiones. DENTRO de ella se comprueba que el tramo
 # crece justo en las filas cargadas, o sea que la fecha de cada fila es del tramo; si algo no cuadra, sale con error y el
 # destino queda como estaba. Va en REPEATABLE READ: lo que otro escriba a la vez no entra en ese recuento. El COMMIT es la
@@ -42,11 +44,18 @@ tabla=${n%-*}; s=${n##*-}
 [[ $s =~ ^[0-9]{8}T[0-9]{2}Z$ ]] || { echo "el nombre no es <tabla>-AAAAMMDDTHHZ[.vN].tsv.gz: $1" >&2; exit 2; }
 hora="${s:0:4}-${s:4:2}-${s:6:2}T${s:9:2}:00:00Z"
 IFS=$'\t' read -r fuente ts periodo filtro clave <<< "$(bash "$(dirname "$0")/archiva.sh" tramo "$tabla" "$hora")"
-[[ ($periodo = '1 hour' && $v = 1 && -z $mes) || ($periodo = '1 month' && ${hora:8} = 01T00:00:00Z) ]] \
+[[ ($periodo = '1 hour' && -z $mes) || ($periodo = '1 month' && ${hora:8} = 01T00:00:00Z) ]] \
   || { echo "el nombre no casa con el tramo de $tabla ($periodo): $1" >&2; exit 2; }
 sql() { psql "$dsn" -X -A -t -q -v ON_ERROR_STOP=1 -c "SET TIME ZONE 'UTC'" -c "$1"; }
 cols=$(sql "SELECT count(*) FROM pg_attribute WHERE attrelid = '$tabla'::regclass AND attnum > 0 AND NOT attisdropped")
 versiones=$v
+if [ "$periodo" = '1 hour' ]; then
+  if [ -n "$m" ]; then ultima=$(grep -c -P "^$tabla\t$hora\t" "$m") || true
+  else ultima=$(ls "$(dirname "$1")" | sed -n -E "s/^$tabla-$s(\.v([0-9]+))?\.tsv\.gz$/\2/p" | sort -n | tail -n 1); fi
+  if [ "${ultima:-1}" -gt "$v" ]; then
+    versiones=$ultima; echo "$tabla $hora: tiene $ultima versiones; se carga la ultima, no la $v" >&2
+  fi
+fi
 if [ -n "$mes" ]; then  # v1..vN en la carpeta, sin huecos; con el manifiesto, N = sus lineas de esa tabla y mes
   versiones=$(ls "$(dirname "$1")" | grep -c -P "^$tabla-${s}(\.v[0-9]+)?\.tsv\.gz$") || true
   [ -n "$m" ] || [ "$versiones" -gt 0 ] || { echo "ningun fichero de ${hora:0:7} en $(dirname "$1")" >&2; exit 1; }
@@ -72,6 +81,7 @@ done
 con_secuencia="attrelid = '$tabla'::regclass AND attnum > 0 AND NOT attisdropped
                AND pg_get_serial_sequence(attrelid::regclass::text, attname) IS NOT NULL"
 identidades=$(sql "SELECT count(*) FROM pg_attribute WHERE $con_secuencia")
+sin_clave=$(sql "SELECT count(*) = 0 FROM pg_index WHERE indrelid = '$tabla'::regclass AND indisprimary")
 carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dentro; solo acaba en COMMIT si todo se pudo leer
   local v
   echo "$BASHPID"  # la primera linea es para vigila: a quien matar si la entrada se para
@@ -85,6 +95,9 @@ carga() {  # $1 = el fichero pedido: el guion entero de psql, con los datos dent
     echo "SELECT set_config('restaura.antes', count(*)::text, true), set_config('restaura.nuevas', '${filas_de[v]}', true)
           FROM $fuente WHERE $filtro;"
     if [ -z "$mes" ]; then
+      [ "$sin_clave" = f ] || echo "DO \$x\$ BEGIN IF current_setting('restaura.antes') <> '0' THEN
+              RAISE EXCEPTION '$tabla no tiene clave y esa hora ya tiene % filas: se repetirian', current_setting('restaura.antes');
+            END IF; END \$x\$;"
       echo "COPY $tabla FROM STDIN;"
       zcat "$(fichero "$1" "$v")" || exit 1
       echo '\.'
