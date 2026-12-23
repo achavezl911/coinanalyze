@@ -42,7 +42,7 @@ from app.scalp_logic import compute_scalp_summary, scalp_context
 from app.sharding import assigned_symbols, symbol_shard
 from app.signal_ledger import persist_signal_observations
 from app.signal_outcomes import materialize_due_signal_outcomes
-from app.signal_visibility import CertificationCursor, run_certification_cycle
+from app.signal_visibility import CertificationCursor, aviso_de_atraso, run_certification_cycle
 
 LOGGER = logging.getLogger(__name__)
 SETTINGS = get_settings()
@@ -1589,11 +1589,33 @@ async def safe_liq_put(item: tuple[datetime, str, str, str, float, float, float,
 
 
 
+# CERT1 · el cursor del bucle que certifica, para que monitor() diga si se atrasa. Vacio si este proceso no certifica.
+CERTIFICACION: dict[str, CertificationCursor] = {}
+CERTIFICACION_DICHA = {"en": 0.0}  # el log lo repite cada CERTIFICACION_REPITE_S; el latido, en cada vuelta
+CERTIFICACION_REPITE_S = 900.0
+
+
+def aviso_certificacion(ahora: float) -> str | None:
+    """Lo que monitor() pone en el latido de scalp si la certificacion lleva demasiado sin acabar una pasada entera."""
+    cursor = CERTIFICACION.get("cursor")
+    aviso = aviso_de_atraso(cursor, ahora) if cursor is not None else None
+    if aviso is None:
+        if CERTIFICACION_DICHA["en"]:
+            LOGGER.warning("certificacion_al_dia: ya acaba pasadas enteras")
+        CERTIFICACION_DICHA["en"] = 0.0
+    elif not CERTIFICACION_DICHA["en"] or ahora - CERTIFICACION_DICHA["en"] >= CERTIFICACION_REPITE_S:
+        CERTIFICACION_DICHA["en"] = ahora
+        LOGGER.error("certificacion_atrasada: %s; sin certificado una señal no cuenta como evidencia", aviso)
+    return aviso
+
+
 async def persist_scalp_signals(
     pool: asyncpg.Pool,
     ownership: ServiceOwnership | None = None,
 ) -> None:
     certification_cursor = CertificationCursor()  # PR 17: la certificacion no vuelve a leer lo ya resuelto
+    if owns_global_cleanup(SETTINGS.COLLECTOR_SHARD_INDEX):
+        CERTIFICACION["cursor"] = certification_cursor
     while True:
         await asyncio.sleep(SETTINGS.SCALP_SIGNAL_INTERVAL_SECONDS)
         try:
@@ -1750,9 +1772,11 @@ async def monitor(
         queue_ok = LIQ_QUEUE.qsize() < int(LIQ_QUEUE.maxsize * 0.8)
         book_ok = all_expected_fresh(book_lags, expected, SETTINGS.BINANCE_BOOK_STALE_SECONDS)
         store_ok = rt_buckets <= SETTINGS.TRADESTORE_MAX_BUCKETS_PER_KEY * len(ACTIVE_SYMBOLS) * 3
+        atrasada = aviso_certificacion(now)  # va lo primero del detalle: los lectores lo cortan (K05, a 110)
         status = (
             "ok"
-            if not ACTIVE_SYMBOLS or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
+            if not ACTIVE_SYMBOLS
+            or (feed_ok and flush_ok and queue_ok and book_ok and store_ok and atrasada is None)
             else "degraded"
         )
         try:
@@ -1763,7 +1787,7 @@ async def monitor(
                     SETTINGS.COLLECTOR_SHARD_INDEX,
                     SETTINGS.COLLECTOR_SHARD_COUNT,
                     status=status,
-                    detail=(f"symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}")[:500],
+                    detail=(f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}")[:500],
                     ownership=ownership,
                 )
                 if ACTIVE_SYMBOLS:
