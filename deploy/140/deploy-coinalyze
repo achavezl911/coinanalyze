@@ -25,7 +25,8 @@ LOG="$LOGDIR/deploy.log"
 ENV_FILE=/etc/coinalyze/coinalyze.env
 BACKUPDIR=/var/backups/coinalyze
 LOCKFILE=/run/lock/deploy-coinalyze.lock
-# Solo se despliega lo que es origin/main en GitHub en ese momento (API publica, solo lectura, sin credenciales).
+# Solo se despliega lo que es origin/main en GitHub en ese momento (API publica, solo lectura, sin credenciales). Con el repositorio
+# privado GitHub no contesta a 140: el release lo entrega 143, que si lo ve y mira alli que sea main (DSYNC-T; recibe).
 GITHUB_API=https://api.github.com
 GITHUB_REPO=achavezl911/coinanalyze
 # El venv del release lo construye el usuario del servicio, no root: pip ejecuta codigo de los paquetes al instalar.
@@ -573,17 +574,140 @@ smoke(){
   done
 }
 
+# Las dos preguntas a GitHub dejan en GITHUB_DICE el codigo HTTP si no fue un 200. curl -f no da el cuerpo de un error, y -w si el codigo.
+GITHUB_DICE=""
+MAIN_SHA=""
 github_main_sha(){
-  local sha
-  sha="$(curl -fsS --proto '=https' -m 20 -H 'Accept: application/vnd.github.sha' \
-    "$GITHUB_API/repos/$GITHUB_REPO/commits/main" | tr -d '[:space:]')" || return 1
-  printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || return 1
-  printf '%s\n' "$sha"
+  local r rc=0
+  MAIN_SHA="" GITHUB_DICE=""
+  r="$(curl -fsS --proto '=https' -m 20 -H 'Accept: application/vnd.github.sha' -w '%{http_code}' \
+    "$GITHUB_API/repos/$GITHUB_REPO/commits/main" | tr -d '[:space:]')" || rc=$?
+  if [ "$rc" = 0 ] && [[ "$r" =~ ^([0-9a-f]{40})(200)?$ ]]; then MAIN_SHA="${BASH_REMATCH[1]}"; return 0; fi
+  [[ ! "$r" =~ ^([0-9]{3})$ ]] || GITHUB_DICE="$r"
+  return 1
 }
 
 # El arbol de ese commit tal como lo sirve GitHub (una carpeta de cabeza <dueno>-<repo>-<sha7>/; la acepta cmd_deploy).
 github_tarball(){
-  curl -fsSL --proto '=https' --proto-redir '=https' -m 300 -o "$2" "$GITHUB_API/repos/$GITHUB_REPO/tarball/$1"
+  GITHUB_DICE="$(curl -fsSL --proto '=https' --proto-redir '=https' -m 300 -w '%{http_code}' -o "$2" \
+    "$GITHUB_API/repos/$GITHUB_REPO/tarball/$1")"
+}
+
+# privado: GitHub contesto, y lo que dijo es que a 140 no se lo ensena. No es lo mismo que no contestar, que sigue negando.
+privado(){ case "$GITHUB_DICE" in 401|403|404) ;; *) return 1 ;; esac; }
+
+# entrega_143 <commit>: la linea que, pegada en 143 como devops, hace el paquete de ese commit, lo copia y lanza aqui el deploy con el. Es
+# lo mismo que hace el workflow, a mano: tambien para un commit que no es main.
+entrega_143(){
+  local x="S=$1; "'. /srv/coinanalyze/harness/env; F="coinalyze-$S.tar"; R=/srv/coinanalyze/repo; A="coinalyze-deploy@$PROD_HOST"; '
+  x+='K="$HOME/.ssh/coinalyze_deploy_ed25519"; git -C "$R" fetch -q origin; '
+  x+='git -C "$R" archive --format=tar --prefix="coinalyze-$S/" -o "/tmp/$F" "$S" && '
+  x+='scp -i "$K" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" "/tmp/$F" "$A:incoming/" && '
+  x+='ssh -i "$K" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" "$A" "sudo -n /usr/local/sbin/deploy-coinalyze deploy '
+  x+='/home/coinalyze-deploy/incoming/$F $(sha256sum < "/tmp/$F" | cut -c1-64) $S"'
+  printf '%s' "$x"
+}
+niega_privado(){  # <commit> <rc>
+  log "para entregarlo, en 143, como devops: $(entrega_143 "$1")"
+  die "repositorio privado o commit inexistente: entregalo desde 143 (GitHub contesta $GITHUB_DICE); $(intacto)" "$2"
+}
+
+# LA ENTREGA (DSYNC-T). recibe <fichero> <sha256> <commit> <destino>: copia lo que trae quien llama a una carpeta de root y mira LA COPIA,
+# que ya nadie mas puede cambiar: la suma, el commit que git archive escribe en la cabecera (lo que lee git get-tar-commit-id), que este
+# entero y que no haya dentro mas que ficheros y carpetas, todos bajo una sola. Si algo no cuadra, rc 3 y lo dice en una linea.
+# El commit de la cabecera caza una equivocacion, no a quien lo falsifique: de quien puede entregar hay que fiarse.
+ENTREGA_MAX=$((1024 * 1024 * 1024))
+recibe(){
+  python3 - "$@" "$ENTREGA_MAX" <<'PY'
+import hashlib
+import os
+import re
+import stat
+import sys
+import tarfile
+
+fichero, suma, commit, destino, tope = sys.argv[1:]
+
+
+def no(texto):
+    print(texto)
+    sys.exit(3)
+
+
+if not re.fullmatch("[0-9a-f]{64}", suma):
+    no("la suma que la acompana no es un sha256")
+try:
+    fd = os.open(fichero, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        no("no es un fichero")
+    h, n = hashlib.sha256(), 0
+    with open(fd, "rb") as de, open(destino, "xb") as a:
+        while trozo := de.read(1 << 20):
+            n += len(trozo)
+            if n > int(tope):
+                no(f"pasa de {tope} bytes")
+            h.update(trozo)
+            a.write(trozo)
+except OSError as e:
+    no(f"no se pudo copiar: {e.strerror}")
+if h.hexdigest() != suma:
+    no("su sha256 no es el que la acompana")  # sin decir cual es: el fichero lo elige quien llama, y lo lee root
+with open(destino, "rb") as f:
+    cabeza = f.read(1024)
+dice = re.match(rb"52 comment=([0-9a-f]{40})\n", cabeza[512:]) if cabeza[156:157] == b"g" else None
+if not dice:
+    no("no dice de que commit es: tiene que ser un tar de git archive <commit>, sin comprimir")
+if dice[1].decode() != commit:
+    no(f"es del commit {dice[1].decode()}")
+carpetas = set()
+try:
+    with tarfile.open(destino, "r:") as t:
+        for m in t:
+            partes = m.name.split("/")
+            if m.name.startswith("/") or ".." in partes:
+                no(f"trae una ruta que se sale de su carpeta: {m.name[:200]!a}")
+            if not (m.isreg() or m.isdir()):
+                no(f"trae algo que no es un fichero ni una carpeta: {m.name[:200]!a}")
+            if m.isreg() and len(partes) == 1:
+                no("no lo trae todo bajo una carpeta (--prefix)")
+            carpetas.add(partes[0])
+        fin = t.offset
+    with open(destino, "rb") as f:
+        f.seek(fin)
+        entero = f.read(1024) == bytes(1024)
+except (tarfile.TarError, ValueError, OSError):
+    entero = False
+if not entero:
+    no("esta cortada: le falta el final")
+if len(carpetas) != 1:
+    no("no lo trae todo bajo una carpeta (--prefix)")
+PY
+}
+
+# El paquete del que salio un release se guarda a su lado, comprimido: de ahi sale un fichero suyo sin preguntar a nadie.
+paquete_de(){ printf '%s/.%s.origen.tgz' "${1%/*}" "${1##*/}"; }
+guarda_paquete(){  # <tgz> <release>
+  chmod 0600 "$1" && pon "$1" "$(paquete_de "$2")" && return 0
+  rm -f "$1" "$(paquete_de "$2")"
+  log "WARNING: no se pudo guardar el paquete del release ${2##*/}"
+}
+
+# La carpeta donde se recibe y se abre lo que entra: $STAGE, $STAGE.tar y $STAGE.tgz. Se borra al salir, acabe como acabe; la que dejo un
+# corte de luz, al abrir la siguiente (el candado garantiza que no es de otra orden en marcha).
+STAGE=""
+abre_stage(){ rm -rf "$RELEASES"/.stage.*; STAGE="$(mktemp -d "$RELEASES/.stage.XXXXXX")"; }
+cierra_stage(){ [ -z "$STAGE" ] || rm -rf "$STAGE" "$STAGE.tar" "$STAGE.tgz" || true; STAGE=""; }
+abre_paquete(){ tar --no-same-owner --no-same-permissions -xzf "$STAGE.tgz" -C "$STAGE"; }
+
+# recibe_y_abre <fichero> <sha256> <commit>: la entrega, mirada, en $STAGE y, comprimida, en $STAGE.tgz. rc 1 y ENTREGA_MAL si no vale.
+ENTREGA_MAL=""
+recibe_y_abre(){
+  ENTREGA_MAL="no se pudo escribir en $RELEASES"
+  abre_stage || return 1
+  ENTREGA_MAL="$(recibe "$@" "$STAGE.tar")" || { ENTREGA_MAL="${ENTREGA_MAL:-no se pudo mirar}"; return 1; }
+  ENTREGA_MAL="no se pudo abrir en $RELEASES"
+  gzip -1 < "$STAGE.tar" > "$STAGE.tgz" && rm -f "$STAGE.tar" && abre_paquete || return 1
+  log "entrega recibida: el release $3, con su suma y su commit comprobados"
 }
 
 as_service(){
@@ -932,7 +1056,7 @@ prune_releases(){
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
     rm -rf "$d"
-    rm -f "$(lista_de "${d%/}")"
+    rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")"
   done
   return 0
 }
@@ -2163,6 +2287,7 @@ deploy_exit_guard(){
   # Con una senal a mitad de un «IFS= read» (asi se espera al smoke), la guarda correria sin separadores: ni una lista se partiria.
   local rc=$? conf=0 duda="" IFS=$' \t\n'
 
+  cierra_stage
   # Otra senal mientras se vuelve atras dejaria parado lo que falte por arrancar, y ya confirmada, sin decir como acabo.
   [ "$DEPLOY_GUARD_ARMED$DEPLOY_CONFIRMING" = 00 ] || sordo_a_senales
   [ "$DEPLOY_GUARD_ARMED" != 1 ] || transition_confirmed || conf=$?
@@ -2222,65 +2347,73 @@ deploy_exit_guard(){
 
 trap deploy_exit_guard EXIT
 
+# cmd_deploy <commit> [<fichero> <sha256>]
 cmd_deploy(){
-  local commit="$1"
+  local commit="$1" fichero="${2:-}"
 
   echo "$commit" | grep -Eq '^[0-9a-f]{40}$' || die "bad commit sha (want the full 40-hex sha): $commit" 2
+  # La entrega se mira entera antes de tocar nada, tambien antes de cerrar una orden a medias.
+  if [ -n "$fichero" ] && ! recibe_y_abre "$fichero" "$3" "$commit"; then
+    [ ! -e "$TRANS" ] || ENTREGA_MAL+="; hay una orden sin acabar, y rollback la cierra sin entrega"
+    die "la entrega no vale: $ENTREGA_MAL; nada se ha tocado" 3
+  fi
   close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   local activo
   activo="$(active_sha)" || die "no se pudo leer $CURRENT; $(intacto)" 11
   [ "$commit" != "$activo" ] || die "commit $commit is already the active release" 17
 
-  # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza).
-  local main_sha=""
-  main_sha="$(github_main_sha)" || main_sha=""
-  [ "$main_sha" = "$commit" ] \
-    || die "commit $commit is not origin/main on GitHub (main=${main_sha:-unreachable})" 16
-  log "commit is origin/main on GitHub"
+  # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza). Si contesta que no lo ensena
+  # (repositorio privado) y hay entrega, que sea main lo miro 143 antes de entregarla.
+  github_main_sha || true
+  if privado; then
+    [ -n "$fichero" ] || niega_privado "$commit" 16
+    log "WARNING: GitHub contesta $GITHUB_DICE y no dice cual es main: que $commit lo sea lo dice quien lo entrega"
+  else
+    [ "$MAIN_SHA" = "$commit" ] \
+      || die "commit $commit is not origin/main on GitHub (main=${MAIN_SHA:-unreachable})" 16
+    log "commit is origin/main on GitHub"
+  fi
   # Antes de construir nada; se vuelve a mirar, ya con todo en el disco, justo antes de parar.
   if [ -n "$activo" ] && [ -d "$RELEASES/$activo" ]; then
     activo_entero "$activo" || niega_sin_vuelta
   fi
 
-  # D-01: el CONTENIDO lo baja root de GitHub para ese sha; quien llama dice una cadena y no entrega nada.
-  local stage
-  stage="$(mktemp -d "$RELEASES/.stage.XXXXXX")"
-  if ! github_tarball "$commit" "$stage.tgz" \
-     || ! tar --no-same-owner --no-same-permissions -xzf "$stage.tgz" -C "$stage"; then
-    rm -rf "$stage" "$stage.tgz"
-    die "could not fetch $commit from GitHub" 3
+  # Sin entrega, el contenido lo baja root de GitHub para ese sha, como siempre (D-01).
+  if [ -z "$fichero" ]; then
+    abre_stage
+    if ! github_tarball "$commit" "$STAGE.tgz" || ! abre_paquete; then
+      ! privado || niega_privado "$commit" 3
+      die "could not fetch $commit from GitHub" 3
+    fi
+    log "source fetched from GitHub ($commit)"
   fi
-  rm -f "$stage.tgz"
-  log "source fetched from GitHub ($commit)"
 
-  local src="$stage"
-  if [ ! -f "$stage/pyproject.toml" ]; then
+  local src="$STAGE"
+  if [ ! -f "$STAGE/pyproject.toml" ]; then
     local only
-    only="$(find "$stage" -maxdepth 1 -mindepth 1 | head -1)"
+    only="$(find "$STAGE" -maxdepth 1 -mindepth 1 | head -1)"
     [ -f "$only/pyproject.toml" ] && src="$only"
   fi
 
   local p
   for p in pyproject.toml requirements.lock sql/schema.sql app static scripts/smoke_test.sh; do
-    [ -e "$src/$p" ] || {
-      rm -rf "$stage"
-      die "incomplete source tree, missing $p" 4
-    }
+    [ -e "$src/$p" ] || die "incomplete source tree, missing $p" 4
   done
 
-  if units_sin_salida "$src" "" "$activo"; then rm -rf "$stage"; die "$SIN_SALIDA" 18; fi
+  if units_sin_salida "$src" "" "$activo"; then die "$SIN_SALIDA" 18; fi
 
   local rel="$RELEASES/$commit"
   SMOKE_PREFER="$rel/scripts/smoke_test.sh"
   # Puede ser uno que ya estuvo, y hasta el que un rollback pediria: desde aqui, y hasta tenerlo en el disco, no vale.
   { echo 'a medias' > "$(lista_de "$rel").nuevo" && pon "$(lista_de "$rel").nuevo" "$(lista_de "$rel")"; } \
-    || { rm -rf "$stage" "$(lista_de "$rel").nuevo"; die "no se pudo escribir en $RELEASES; $(intacto)" 12; }
+    || { rm -f "$(lista_de "$rel").nuevo"; die "no se pudo escribir en $RELEASES; $(intacto)" 12; }
   TOCADO+="${TOCADO:+, }construido el release $commit, sin poner"
   rm -rf "$rel"
   mkdir -p "$rel"
   cp -a "$src/." "$rel/"
-  rm -rf "$stage"
+  guarda_paquete "$STAGE.tgz" "$rel"
+  cierra_stage
 
   # Construido por SERVICE_USER, sin cache ni HOME de root; despues, el release pasa a root:coinalyze de solo lectura.
   chown -R "$SERVICE_USER:$SERVICE_USER" "$rel"
@@ -2520,11 +2653,11 @@ ORDEN="${1:-}"
 case "$ORDEN" in
   deploy)
     shift
-    # Dos firmas: `deploy <commit>` y la del workflow de hoy, `deploy <artifact> <sha256> <commit>`, de la que solo
-    # cuenta el commit: el tar y su suma los trae quien llama, y de eso no se fia (D-01). El codigo, de GitHub.
+    # Dos firmas: `deploy <commit>`, que baja el codigo de GitHub, y `deploy <artifact> <sha256> <commit>`, la del workflow, que lo trae
+    # hecho en 143 con git archive. Hasta DSYNC-T el fichero se ignoraba (D-01): con el repositorio privado es la unica fuente.
     case $# in
       1) cmd_deploy "$1" ;;
-      3) log "caller artifact ignored; the source comes from GitHub"; cmd_deploy "$3" ;;
+      3) [ -n "$1" ] || die "usage: deploy <commit> | deploy <artifact> <sha256> <commit>" 2; cmd_deploy "$3" "$1" "$2" ;;
       *) die "usage: deploy <commit> | deploy <artifact> <sha256> <commit>" 2 ;;
     esac
     ;;
