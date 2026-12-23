@@ -13,19 +13,24 @@ EL SILENCIO NO ES UN CORTE: una moneda sin operaciones entre dos que llegaron po
 
 Lo que va detras de lo ultimo oido aun no se ha oido, este la conexion abierta o cortada. Un minuto se escribe con 125 s de gracia:
 si para entonces no ha llegado nada posterior a el, es que se lee con retraso o que el canal calla, y se escribe lo oido.
+
+`sondea` (L73-R) dice si una conexion callada sigue viva. La usan app/orderflow.py, app/libro.py y, con `mensajes`,
+app/scalp_collector.py: una sola para todos (L73-S).
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
 from collections import Counter, deque
+from collections.abc import AsyncIterator, Awaitable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from websockets.exceptions import ConnectionClosed
+from websockets.exceptions import ConnectionClosed, ConnectionClosedOK
 
 LOGGER = logging.getLogger(__name__)
 
@@ -41,6 +46,9 @@ ATRASO_MAX_MS = 120_000
 CRUCE_S = 1.0
 # Las tiradas se cuentan todas y se dicen juntas, como mucho una linea en este rato.
 AVISO_CADA_S = 60.0
+# L73-R · callada 5 s (el plazo de recv en escucha) se le pregunta, y si en esto no contesta esta muerta: 20 s desde lo ultimo que
+# llego. Con el ping_timeout=20 de antes, entre 20 y 40.
+MUERTA_S = 14.5
 
 
 def a_tiempo(ts_ms: int, ahora_ms: int) -> bool:
@@ -232,3 +240,32 @@ def segundos_cubiertos(ts: int, arranque: float, fin: float | None = None, corte
         return 60
     # al milisegundo: la resta de dos horas de hoy en coma flotante baila en el septimo decimal
     return max(0, min(59, math.floor(round(hasta - desde - segundos_sin_oir(desde, hasta, cortes), 3))))
+
+
+async def sondea(ws: Any, sonda: tuple[Awaitable[float], float] | None) -> tuple[Awaitable[float], float]:
+    """L73-R · ¿sigue viva una conexion de la que no queda nada por leer? `sonda`: el ping sin contestar y cuando se mando (None si
+    desde entonces llego algo). websockets no puede juzgarlo: su pong espera en el socket detras de lo que aun no se ha leido, y
+    con mas de 20 s de retraso en plena rafaga colgaba el mismo (1011) y tiraba lo que quedaba dentro. Aqui la cola esta vacia: si
+    el pong no llega es que nadie contesta. La conexion se corta sin despedida y el siguiente recv() lo dice."""
+    ahora = asyncio.get_running_loop().time()
+    if sonda is None or sonda[0].done():  # type: ignore[attr-defined]
+        return await ws.ping(), ahora
+    if ahora - sonda[1] >= MUERTA_S:
+        ws.transport.abort()
+    return sonda
+
+
+async def mensajes(ws: Any) -> AsyncIterator[str | bytes]:
+    """L73-S · `async for raw in ws` con la conexion vigilada por `sondea` en vez de por el plazo del pong. Acaba o lanza lo mismo:
+    si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError."""
+    sonda = None
+    while True:
+        try:
+            try:
+                raw, sonda = await asyncio.wait_for(ws.recv(), timeout=5), None
+            except TimeoutError:
+                sonda = await sondea(ws, sonda)
+                continue
+        except ConnectionClosedOK:
+            return
+        yield raw

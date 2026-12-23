@@ -157,8 +157,9 @@ def test_d_cierre_de_imports(tmp_path):
         # K132: tambien la poda de la cinta y el juicio de los tamanos
         lg1 = {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"} if modulo != "app.scalp_collector" else set()
         l67 = {"app/libro_reposicion.py"} if modulo == "app.libro" else set()  # la escritura de su tabla
+        l73s = {"app/escucha.py"}  # si una conexion callada sigue viva; no toca la base (scalp ya la importaba)
         pool1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
-        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | pool1, modulo
+        assert _cierre(RAIZ, modulo) == base | ganados | lg1 | l67 | l73s | pool1, modulo
 
 
 # ------------------------------------------------------------------------------------------------------------ (b)

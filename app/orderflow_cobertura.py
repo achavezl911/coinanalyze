@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections import defaultdict
-from collections.abc import Awaitable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_FLOOR, Decimal, InvalidOperation
@@ -26,9 +26,6 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
-# L73-R · callada 5 s (el plazo de recv en escucha) se le pregunta, y si en esto no contesta esta muerta: 20 s desde lo ultimo que
-# llego. Con el ping_timeout=20 de antes, entre 20 y 40.
-MUERTA_S = 14.5
 
 # LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
 # ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
@@ -206,19 +203,6 @@ def es_pong(raw: str | bytes) -> bool:
         return True
     x = json.loads(raw)
     return isinstance(x, dict) and (x.get("ret_msg") == "pong" or x.get("id") == 9)
-
-
-async def sondea(ws: Any, sonda: tuple[Awaitable[float], float] | None) -> tuple[Awaitable[float], float]:
-    """L73-R · ¿sigue viva una conexion de la que no queda nada por leer? `sonda`: el ping sin contestar y cuando se mando (None si
-    desde entonces llego algo). websockets no puede juzgarlo: su pong espera en el socket detras de lo que aun no se ha leido, y
-    con mas de 20 s de retraso en plena rafaga colgaba el mismo (1011) y tiraba lo que quedaba dentro. Aqui la cola esta vacia: si
-    el pong no llega es que nadie contesta. La conexion se corta sin despedida y el siguiente recv() lo dice."""
-    ahora = asyncio.get_running_loop().time()
-    if sonda is None or sonda[0].done():  # type: ignore[attr-defined]
-        return await ws.ping(), ahora
-    if ahora - sonda[1] >= MUERTA_S:
-        ws.transport.abort()
-    return sonda
 
 
 def senal_de_vida(m: Any, raw: str | bytes) -> tuple[str, Decimal] | None:

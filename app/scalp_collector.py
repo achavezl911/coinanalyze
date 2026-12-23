@@ -35,7 +35,7 @@ from app.db import (
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import Escucha
+from app.escucha import Escucha, mensajes
 from app.guardian import Guardian, base_contesta
 from app.libro_local import BookStats, BookStore, now_ms
 from app.logging_setup import configure_logging
@@ -998,12 +998,12 @@ async def binance_loop() -> None:
             # o sea que la retransmision SI recupera. El coste es que un intento sin esperanza
             # tarda 30 s en soltar, y con el reciclado en 23 h los intentos son raros.
             async with websockets.connect(
-                url, open_timeout=30, ping_interval=20, ping_timeout=20, max_size=2_000_000
+                url, open_timeout=30, ping_interval=20, ping_timeout=None, max_size=2_000_000
             ) as ws:
                 LOGGER.info("binance_futures_connected streams=%d", len(streams))
                 BINANCE_WS["ws"] = ws
                 BINANCE_OIDO.update({(s, canal): time.monotonic() for s in ACTIVE_SYMBOLS for canal in ("operaciones", "libro")})
-                async for raw in ws:
+                async for raw in mensajes(ws):
                     ESCUCHA["binance"].mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
                         BINANCE_BOOK_RECONNECT_TOTAL += 1
@@ -1112,7 +1112,7 @@ async def binance_market_loop(
     backoff = WS_RECONNECT_INITIAL_SECONDS
     while True:
         try:
-            async with websockets.connect(url, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+            async with websockets.connect(url, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["binance"] = ws
                 LIQ_FEED_CONNECTED["binance"] = True
                 await persist_liquidation_feed_state(
@@ -1123,7 +1123,7 @@ async def binance_market_loop(
                     ownership=ownership,
                 )
                 LOGGER.info("binance_market_connected streams=%d", len(pairs))
-                async for raw in ws:
+                async for raw in mensajes(ws):
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     await handle_binance(json.loads(raw))
         except asyncio.CancelledError:
@@ -1167,11 +1167,11 @@ async def bybit_loop(
     ESCUCHA["bybit"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
         try:
-            async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
+            async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=None, max_size=2_000_000) as ws:
                 LIQ_WS["bybit"] = ws
                 await ws.send(json.dumps({"op": "subscribe", "args": args}))
                 LOGGER.info("bybit_linear_connected topics=%d", len(args))
-                async for raw in ws:
+                async for raw in mensajes(ws):
                     ESCUCHA["bybit"].mensaje()
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     message = json.loads(raw)
