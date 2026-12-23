@@ -259,3 +259,74 @@ async def test_la_poda_tira_la_particion_vieja_a_los_n_dias(conn):
     assert await conn.fetchval("SELECT to_regclass($1)", f"opciones_oi_p{viva:%Y%m%d}") is not None
     assert await conn.fetchval("SELECT count(*) FROM opciones_oi") == 1
     assert await conn.fetchval("SELECT count(*) FROM opciones_oi_foto") == 1
+
+
+# --------------------------------------------------------------------------------- (f) el reintento dentro de la hora
+
+
+class _Hora:
+    """Un reloj que solo corre al esperar, y la fuente: `dice` contesta segun (moneda, cuantas veces se le ha pedido)."""
+
+    def __init__(self, dice, minuto: int = 5) -> None:
+        self.t = datetime.now(UTC).replace(minute=minuto, second=0, microsecond=0)
+        self.dice, self.pedido, self.esperas = dice, [], []
+        self.dentro = self.peor = 0
+
+    async def _contesta(self, peticion: httpx.Request) -> httpx.Response:
+        self.dentro += 1
+        self.peor = max(self.peor, self.dentro)
+        await asyncio.sleep(0)
+        self.dentro -= 1
+        c = peticion.url.params["currency"]
+        self.pedido.append(c)
+        r = self.dice(c, self.pedido.count(c))
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    async def espera(self, s: float) -> None:
+        self.esperas.append(s)
+        self.t += timedelta(seconds=s)
+
+    async def corre(self, conn) -> dict:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(self._contesta)) as c:
+            return await oo.foto_de_la_hora(_Pool(conn), get_settings(), client=c, reloj=lambda: self.t, espera=self.espera)
+
+
+async def test_lo_que_falto_se_vuelve_a_pedir_en_su_hora_de_uno_en_uno_y_lo_que_llego_no(conn):
+    h = _Hora(lambda c, n: _real(c) if c == "ETH" or n == 3 else httpx.Response(503))
+    r = await h.corre(conn)
+    assert (r["estado"], r["filas"], r["ts"]) == ("ok", 8, h.t.replace(minute=5))
+    assert h.pedido == ["BTC", "ETH", "USDC", "BTC", "USDC", "BTC", "USDC"] and h.peor == 1
+    assert h.esperas == [60.0, 180.0]
+    assert tuple(await conn.fetchrow("SELECT ts, estado, filas, detalle FROM opciones_oi_foto")) == (r["ts"], "ok", 8, "")
+    assert await conn.fetchval("SELECT count(*) FROM opciones_oi") == 8
+
+
+async def test_con_la_fuente_caida_son_cuatro_intentos_y_ni_uno_mas(conn):
+    h = _Hora(lambda c, n: httpx.ReadTimeout("timeout"))
+    r = await h.corre(conn)
+    assert (r["estado"], len(h.pedido), h.esperas) == ("error", 12, [60.0, 180.0, 600.0])
+    assert await conn.fetchval("SELECT count(*) FROM opciones_oi_foto WHERE estado = 'error'") == 1
+
+
+@pytest.mark.parametrize("codigo", [403, 418, 429])
+async def test_a_un_freno_no_se_le_insiste_ni_se_pide_lo_que_quedaba(conn, codigo):
+    h = _Hora(lambda c, n: _real(c) if c == "BTC" else httpx.Response(codigo))
+    r = await h.corre(conn)
+    assert (r["estado"], r["filas"], h.pedido, h.esperas) == ("parcial", 3, ["BTC", "ETH"], [])
+    assert r["faltan"] == ["ETH", "USDC"]
+
+
+@pytest.mark.parametrize(("minuto", "intentos"), [(58, 2), (59, 1)])
+async def test_borde_una_foto_no_se_pone_con_la_hora_de_otra(conn, minuto, intentos):
+    """Reiniciado a las :58, el segundo intento cae a las :59 y vale; el tercero seria ya de la hora siguiente. A las :59, ni el segundo."""
+    h = _Hora(lambda c, n: httpx.Response(503), minuto=minuto)
+    r = await h.corre(conn)
+    assert len(h.pedido) == 3 * intentos and await conn.fetchval("SELECT count(*) FROM opciones_oi_foto") == 1
+    assert await conn.fetchval("SELECT ts FROM opciones_oi_foto") == r["ts"]
+
+
+async def test_la_vuelta_de_cada_hora_usa_el_reintento():
+    import inspect
+    assert '("foto", foto_de_la_hora)' in inspect.getsource(oo.vuelta)
