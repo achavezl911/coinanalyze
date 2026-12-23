@@ -46,6 +46,9 @@ sistema() {
         env -i PATH="$PATH" LC_ALL=C "$@"
     fi
 }
+# pon <nuevo> <destino>: el unico modo de poner un fichero (el mismo en deploy-coinalyze). Si la máquina cae a la mitad,
+# el destino es el de antes entero o el nuevo entero, nunca uno vacío.
+pon(){ sync -- "$1" && mv -fT -- "$1" "$2" && sync -- "${2%/*}"; }
 recarga() { sistema systemctl reload postgresql@17-main; }
 consulta() { sistema runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -P pager=off -d postgres -c "$1"; }
 errores() { consulta 'SELECT sourcefile, sourceline, name, error FROM pg_file_settings WHERE error IS NOT NULL'; }
@@ -68,7 +71,7 @@ salir() {
         echo "Restaurando conf.d desde $copia" >&2
         for f in "${cambios[@]}"; do
             if [[ -f $copia/$f ]]; then
-                mv -fT "$copia/$f" "$conf/$f"
+                pon "$copia/$f" "$conf/$f"
             elif [[ -f $conf/$f ]]; then
                 mv -T "$conf/$f" "$copia/$f.rechazado"
             fi
@@ -152,9 +155,9 @@ instala_conf() {
     for src in "${fuentes[@]}"; do
         f=${src##*/}
         instala postgres 0644 "$src" "$copia/nuevo"
-        if [[ -f $conf/$f ]]; then cp -aT "$conf/$f" "$copia/$f"; fi
+        if [[ -f $conf/$f ]]; then cp -aT "$conf/$f" "$copia/$f"; sync -- "$copia/$f" "$copia" "${copia%/*}"; fi
         cambios+=("$f")
-        mv -fT "$copia/nuevo" "$conf/$f"
+        pon "$copia/nuevo" "$conf/$f"
     done
     recarga
     fallo=$(errores)
@@ -196,15 +199,18 @@ instala_programa() {
     antes=$dst.antes-$(date -u +%Y%m%dT%H%M%SZ)
     [[ ! -e $antes && ! -L $antes ]] || { echo "Ya existe $antes" >&2; exit 1; }
     suma=$(huella "$src")
-    cp -aT "$dst" "$antes"
+    # La copia, en el disco y releída antes de tocar el que hay; un corte a la mitad solo deja un .nuevo o un temporal de más.
+    cp -aT "$dst" "$antes.nuevo"
+    cmp -s "$dst" "$antes.nuevo" || { rm -f -- "$antes.nuevo"; echo "Copia inválida de $dst" >&2; exit 1; }
+    pon "$antes.nuevo" "$antes"
     tmp=$(mktemp "$sbin/.$nombre.XXXXXXXX")
     instala root 0750 "$src" "$tmp"
     [[ $(huella "$tmp") == "$suma" ]] || { echo "Copia inválida de $src" >&2; exit 1; }
-    mv -fT "$tmp" "$dst"
+    pon "$tmp" "$dst"
     if [[ $(huella "$dst") != "$suma" ]]; then
         echo "SHA256 incorrecto en $dst, recuperando $antes" >&2
         cp -aT "$antes" "$tmp"
-        mv -fT "$tmp" "$dst"
+        pon "$tmp" "$dst"
         exit 1
     fi
 }
@@ -337,7 +343,7 @@ recibe_diario() {
     listo=$recibido.listo
     instala root:coinalyze 0640 "$recibido" "$listo"
     [[ $(huella "$listo") == "$suma" ]] || { echo "SHA256 incorrecto en $listo" >&2; exit 1; }
-    mv -fT "$listo" "$fichero"
+    pon "$listo" "$fichero"
     carpeta_nueva=
     printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
 }
@@ -393,6 +399,7 @@ case "$#:${1-}" in
         bloquea_conf
         regular "$conf/$2" || rechaza 'configuración ausente o inválida'
         rm -- "$conf/$2"
+        sync -- "$conf"
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
