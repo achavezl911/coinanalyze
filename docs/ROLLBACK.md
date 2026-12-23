@@ -151,7 +151,8 @@ ahora, y `status`, el log y el `motivo` dicen `sin comprobar` mientras siga ahí
 3. Lanzar otra vez lo que se estaba haciendo, `deploy` o `rollback`. Antes de nada cierra lo que quedó a medias.
 4. Si sale con rc 11 y nombra una orden, lanzar esa, que es `/usr/local/sbin/deploy-coinalyze rollback`. Si nombra dos, es que no se
    puede saber que release estaba activo: se pega la del que tenga que quedar. Ninguna de las que son para 140 necesita GitHub. Si dice
-   `en 143, como devops`, se pega allí.
+   `en 143, como devops`, se pega allí: 140 compara lo que llega con el árbol que guardó cuando aceptó ese release, y tampoco le hace falta GitHub.
+   Solo de un release que puso un desplegador de antes no lo guardó; entonces el mensaje dice que `hace falta que GitHub conteste`.
 5. Mirar el `motivo` de `/var/lib/coinalyze/ultimo-despliegue.json`: si alguna unidad sigue parada, la nombra con la orden que la arranca.
 
 ## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
@@ -212,7 +213,10 @@ tocar nada nuevo.
 ## Rollback automático en un deploy fallido
 
 Redesplegar el commit que ya corre no reconstruye nada: el wrapper sale con rc 17 sin tocar el release. Para volver atrás, `rollback`.
-Si llega con su entrega y al release le falta el fichero de una unidad, ese se rehace con ella.
+Si llega con su entrega y al release le falta el fichero de una unidad, ese se rehace con ella, pero solo si la entrega es de verdad ese commit
+([OPERATIONS.md](OPERATIONS.md#qué-código-entra-en-140-y-quién-lo-decide)). Si no lo es, rc 3 y no se toca nada.
+
+`rollback` nunca pregunta a GitHub: vuelve a un release que ya está en 140. Funciona igual con GitHub caído o con el repositorio privado.
 
 Si el smoke test post-deploy falla, el wrapper hace rollback **solo**, al release anterior,
 reinicia y verifica, y devuelve código de error a GitHub Actions:

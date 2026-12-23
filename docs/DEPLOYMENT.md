@@ -38,19 +38,23 @@ gh run watch
 El workflow (en el runner self-hosted) hace:
 
 1. Guarda: solo `main` + texto de confirmación exacto.
-2. Checkout del commit de `main`.
-3. Construye `coinalyze-<sha>.tgz` (excluye `.git`, `.github`, `.venv`, caches, `graphify-out`).
+2. Checkout del commit de `main`, y comprueba que lo sigue siendo: un aviso temprano, no la guarda.
+3. Construye `coinalyze-<sha>.tar` con `git archive`: lo que hay en ese commit y nada más, con el commit escrito en la cabecera.
 4. Calcula **SHA256**.
 5. Carga la clave de deploy desde el secret `DEPLOY_SSH_KEY`; host key de prod embebida.
 6. `scp` del artefacto a `coinalyze-deploy@<IP_INTERNA>:incoming/`.
-7. `ssh ... sudo -n /usr/local/sbin/deploy-coinalyze deploy <artefacto> <sha256> <commit>` (el wrapper solo usa `<commit>`; acepta también `deploy <commit>`).
-8. Limpia el artefacto remoto y la clave local.
+7. `ssh ... sudo -n /usr/local/sbin/deploy-coinalyze deploy <artefacto> <sha256> <commit>` (acepta también `deploy <commit>`, que baja él el código; las dos instalan lo mismo).
+8. Limpia el artefacto, aquí y en 140, y la clave local.
 
 ## Qué hace el wrapper (trust boundary)
 
 `/usr/local/sbin/deploy-coinalyze` (root:root 0750, **no está en el repo**):
 
-1. Valida que el commit no sea el release activo (rc 17) y que sea `origin/main` en GitHub (rc 16), y **baja él mismo** el árbol de ese commit (`api.github.com/repos/achavezl911/coinanalyze/tarball/<sha>`; rc 3 si no llega). El artefacto y su SHA256 se ignoran.
+1. **Decide él qué entra, y no quien se lo da.** Le pregunta a GitHub qué commit es `main` y qué árbol tiene (rc 16 si el commit no es `main` o
+   si GitHub no lo dice). Con lo que va a instalar ya abierto en una carpeta de root, calcula su árbol: nombres, bytes y permiso de ejecución de cada
+   fichero. Si no es el mismo, rc 3, no toca nada y dice la primera ruta que cambia. Vale igual para el artefacto del workflow y para el código que
+   baja él. El commit que ya corre no se reinstala (rc 17). La regla entera, y qué hacer el día que el repositorio sea privado, en
+   [OPERATIONS.md](OPERATIONS.md#qué-código-entra-en-140-y-quién-lo-decide).
 2. Extrae a `releases/<sha>` y valida rutas requeridas (pyproject, requirements.lock,
    sql/schema.sql, app, static, scripts/smoke_test.sh).
 3. Construye un `.venv` aislado del release.
@@ -89,6 +93,9 @@ reinstalar para que el rollback valga: el nuevo sabe llevar releases viejos. Si 
 `sed -i 's/ .*//' /var/lib/coinalyze/unidades-cambiadas.txt`: la lista lleva ahora un estado detrás de cada nombre, y sin
 quitarlo el viejo no encuentra las unidades y su rollback dice `ROLLBACK_OK` con las unidades equivocadas.
 
+**El repositorio no se hace privado antes del paso 5.** El wrapper de antes ignora el artefacto y baja el código de GitHub sin credencial: con el
+repositorio privado no podría desplegar, ni siquiera el release que trae el nuevo.
+
 ## nginx: paso a mano del dueño
 
 Las unidades systemd las instala el despliegue (paso 7). La configuración de nginx no: si un cambio toca
@@ -107,7 +114,9 @@ nginx -t && systemctl reload nginx
 ## Seguridad clave
 
 - Los agentes IA pueden editar el repo, **pero no** el wrapper ni el sudoers (root, fuera del repo).
-- `coinalyze-deploy` solo puede `sudo` ese wrapper (NOPASSWD, un único binario).
+- `coinalyze-deploy` solo puede `sudo` ese wrapper (NOPASSWD, un único binario). Quien tiene su clave puede pedir que se instale lo que es `main` en
+  GitHub, o que se vuelva al release anterior; no puede elegir otro código. El sha256 y el commit de la cabecera los da el mismo que entrega,
+  así que no prueban nada; el árbol se lo da GitHub a 140.
 - Los secretos productivos viven solo en `/etc/coinalyze/coinalyze.env`; el wrapper los lee como
   root únicamente para backup/schema/smoke.
 - La clave privada de deploy vive en GitHub Secrets, no en disco de forma persistente.
