@@ -175,7 +175,7 @@ cadencia no esta. Por eso las constantes de abajo siguen haciendo falta.
 
 | constante | valor | de `app/config.py` |
 |---|---|---|
-| `BINANCE_BOOK_FORCE_RECONNECT_SECONDS` | 3600 | |
+| `BINANCE_BOOK_FORCE_RECONNECT_SECONDS` | 82_800 | |
 | `BINANCE_BOOK_MAX_EVENT_LAG_SECONDS` | 10 | |
 | `BINANCE_BOOK_STALE_SECONDS` | 15 | |
 | `EXTERNAL_MACRO_REFRESH_SECONDS` | 3600 | |
@@ -189,9 +189,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1027` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:800` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1585` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:1030` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:806` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1621` |
 
 ## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
 
@@ -458,8 +458,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:1002`
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1821`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:1005`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1884`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -477,7 +477,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:972`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:975`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -762,7 +762,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1078`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:1081`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
@@ -775,8 +775,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1046`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1110`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:1049`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:1113`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -857,7 +857,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1643`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1679`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -921,7 +921,7 @@ La escriben:
 
 La escriben:
 
-- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:441`
+- `app.signal_visibility._certify_final_outcomes_once` — **INSERT** en `app/signal_visibility.py:713`
 
 **Si cambia el contenido o el esquema de `signal_outcome_final_visibility`, estas 1 rutas lo notan:**
 
@@ -977,8 +977,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:429`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:449`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
@@ -1037,7 +1037,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:394`, `app/db.py:400`
-- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:308`
+- `signal_research_bundle_visibility` — la escriben 1: `app/signal_visibility.py:590`
 - `signal_walk_forward_manifest` — la escriben 1: `app/signal_walk_forward.py:603`
 - `symbols` — la escriben 1: `app/db.py:319`
 

@@ -53,9 +53,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K111-libro.py:488`, `harness/checks/K111-libro.py:1676`, `harness/checks/K111-libro.py:1681`, `harness/checks/K111-libro.py:1684` _(+12)_ | `harness/checks/K111-banco.py:11`, `harness/checks/K111-banco.py:31`, `harness/checks/K111-banco.py:33`, `harness/checks/K111-banco.py:197` _(+17)_ |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **readme** | — | `README.md:67`, `README.md:70` |
-| **tests** | `tests/js/liq_precio.test.js:99`, `tests/test_espacio_cabeceras.py:66`, `tests/test_hal3_k44_pantallas.py:68`, `tests/test_hal3_k44_pantallas.py:86` _(+11)_ | `tests/js/libro_doble_clic.test.js:2`, `tests/js/libro_hueco_vivo.test.js:2`, `tests/js/libro_perfil_borde.test.js:2`, `tests/test_hal3_k44_pantallas.py:85` _(+2)_ |
+| **tests** | `tests/js/liq_precio.test.js:99`, `tests/js/vivo1_libro_mudo.test.js:94`, `tests/test_espacio_cabeceras.py:66`, `tests/test_hal3_k44_pantallas.py:68` _(+12)_ | `tests/js/libro_doble_clic.test.js:2`, `tests/js/libro_hueco_vivo.test.js:2`, `tests/js/libro_perfil_borde.test.js:2`, `tests/js/vivo1_libro.test.js:2` _(+4)_ |
 
-**No la llama el panel**, pero si 32 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 33 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

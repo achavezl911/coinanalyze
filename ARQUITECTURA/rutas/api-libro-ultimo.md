@@ -94,9 +94,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
 | **herramientas** | `tools/compara_rutas.py:122` | — |
-| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:801` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
+| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/js/vivo1_libro.test.js:25` _(+5)_ | `tests/test_t19_convenio_simbolo.py:70` |
 
-**No la llama el panel**, pero si 9 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 12 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

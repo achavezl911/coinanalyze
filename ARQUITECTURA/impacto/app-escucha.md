@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`segundos_sin_oir`](#segundos-sin-oir) | 54 | 0 | **0** | 13 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 217 | 0 | **0** | 13 ↑ | **0** |
 
-## segundos_sin_oir
+## segundos_cubiertos
 
-`app/escucha.py:54` · clave completa `app.escucha.segundos_sin_oir`
+`app/escucha.py:217` · clave completa `app.escucha.segundos_cubiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 

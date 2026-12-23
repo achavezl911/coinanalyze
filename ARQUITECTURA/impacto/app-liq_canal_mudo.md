@@ -35,7 +35,7 @@ de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 
 Ella o alguien que la llama hasta k=2 escribe:
 
-- `pipeline_heartbeat` — la escribe `app.db.heartbeat_shard`
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat`, `app.db.heartbeat_shard`
 
 Y esas tablas las leen:
 
