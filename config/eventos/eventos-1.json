@@ -1,0 +1,426 @@
+{
+ "version": "eventos-1",
+ "que_es": "cuánto se movió el precio en los primeros minutos de cada IPC, informe de empleo y decisión de la Fed, contra la misma hora de una semana normal",
+ "programas": {"scripts/eventos_congela.py": "aa8985cd93168343f4936b950254d113b4b60e4a28423872e19b6eb9d3843ded", "app/eventos_controles.py": "488ee601da82e825266555e9c1c6995d6e006dc05ec37af2d9594afdd269ddc5"},
+ "calendario": {"ruta": "config/eventos/calendario-1.tsv", "sha256": "c0ef16b5f27de82f325bf84c702665e87e6256b00eee882c84318c240a2607a0", "eventos": 308},
+ "cinta": {"que_es": "cinta pública v2 reparada, velas de 1 min del perpetuo de Binance; el minuto que le falta, de la vela publicada", "ficheros": 191, "sha256": "0fa40c68aaa81a87a5f2069d0d5934595a489fa378fcf91805e21e922f8843d8", "minutos_de_la_vela_publicada": {"BTC": 63, "ETH": 66, "SOL": 66}, "minutos_sin_precio": {"BTC": 159, "ETH": 187, "SOL": 357}},
+ "periodos": {"2020-2021": ["2020-01-01", "2021-12-31"], "2022-2023": ["2022-01-01", "2023-12-31"], "2024-2025": ["2024-01-01", "2025-06-30"]},
+ "servido": {"junta": ["2022-2023", "2024-2025"], "desde": "2022-01-01", "hasta": "2025-06-30"},
+ "tramos_min": [5, 15, 60, 120, 240],
+ "regla": {"medido": "el intervalo del 95 % de la razón deja fuera el 1 en los dos periodos servidos, por el mismo lado, y suman 30 eventos o más", "controles": "el mismo día de la semana y la misma hora de Nueva York, de 1 a 8 semanas a cada lado, sin otro evento a 4 h o menos ni ese día", "min_controles": 4},
+ "horas_de_control": {"CPI": {"eventos": 66, "pierden_alguna": 65, "quedan_mediana": 13.0, "quedan_minimo": 10, "sin_bastantes": 0, "solo_antes_minimo": 4}, "NFP": {"eventos": 66, "pierden_alguna": 66, "quedan_mediana": 12.0, "quedan_minimo": 10, "sin_bastantes": 0, "solo_antes_minimo": 5}, "FOMC": {"eventos": 43, "pierden_alguna": 43, "quedan_mediana": 11.0, "quedan_minimo": 9, "sin_bastantes": 0, "solo_antes_minimo": 4}},
+ "multiplicidad": {"celdas": 45, "con_n_bastante": 30, "medido": 27, "por_azar_en_teoria": 0.038, "por_azar_medido": {"sorteos": 200, "celdas_medido_por_sorteo": 0.05, "sorteos_con_alguna": 8, "maximo_en_un_sorteo": 3, "intervalos_que_dejan_fuera_el_1_pct": 5.46}},
+ "monedas": {
+  "BTC": {
+   "CPI": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 68.7, "mov_p90_pb": 210.0, "normal_p50_pb": 9.98, "normal_p90_pb": 31.0, "razon": 6.23, "lo": 5.15, "hi": 7.57, "razon_p50": 6.04, "razon_p90": 11.4, "subio": 24},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 21.0, "mov_p90_pb": 74.0, "normal_p50_pb": 14.4, "normal_p90_pb": 43.3, "razon": 1.17, "lo": 0.862, "hi": 1.64, "razon_p50": 1.15, "razon_p90": 3.2, "subio": 12},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 108.0, "mov_p90_pb": 318.0, "normal_p50_pb": 9.93, "normal_p90_pb": 31.0, "razon": 7.16, "lo": 5.37, "hi": 9.52, "razon_p50": 7.53, "razon_p90": 17.3, "subio": 13},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 47.3, "mov_p90_pb": 173.0, "normal_p50_pb": 10.4, "normal_p90_pb": 29.5, "razon": 5.16, "lo": 4.0, "hi": 6.6, "razon_p50": 5.0, "razon_p90": 10.5, "subio": 11}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 70.4, "mov_p90_pb": 344.0, "normal_p50_pb": 15.7, "normal_p90_pb": 45.9, "razon": 4.38, "lo": 3.69, "hi": 5.24, "razon_p50": 4.0, "razon_p90": 8.1, "subio": 21},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 26.6, "mov_p90_pb": 147.0, "normal_p50_pb": 19.4, "normal_p90_pb": 67.6, "razon": 1.09, "lo": 0.844, "hi": 1.44, "razon_p50": 0.942, "razon_p90": 2.68, "subio": 14},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 114.0, "mov_p90_pb": 429.0, "normal_p50_pb": 16.6, "normal_p90_pb": 51.3, "razon": 5.15, "lo": 3.97, "hi": 6.71, "razon_p50": 4.85, "razon_p90": 12.4, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 54.9, "mov_p90_pb": 173.0, "normal_p50_pb": 15.2, "normal_p90_pb": 43.6, "razon": 3.54, "lo": 2.91, "hi": 4.32, "razon_p50": 3.32, "razon_p90": 6.48, "subio": 10}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 100.0, "mov_p90_pb": 500.0, "normal_p50_pb": 26.2, "normal_p90_pb": 72.9, "razon": 2.67, "lo": 2.26, "hi": 3.17, "razon_p50": 2.54, "razon_p90": 5.26, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 41.9, "mov_p90_pb": 153.0, "normal_p50_pb": 37.3, "normal_p90_pb": 161.0, "razon": 1.09, "lo": 0.875, "hi": 1.39, "razon_p50": 1.03, "razon_p90": 2.16, "subio": 13},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 100.0, "mov_p90_pb": 549.0, "normal_p50_pb": 26.4, "normal_p90_pb": 71.3, "razon": 3.11, "lo": 2.4, "hi": 4.06, "razon_p50": 3.07, "razon_p90": 7.11, "subio": 10},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 118.0, "mov_p90_pb": 187.0, "normal_p50_pb": 26.0, "normal_p90_pb": 78.6, "razon": 2.19, "lo": 1.87, "hi": 2.56, "razon_p50": 2.22, "razon_p90": 3.28, "subio": 10}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 124.0, "mov_p90_pb": 389.0, "normal_p50_pb": 53.6, "normal_p90_pb": 154.0, "razon": 1.84, "lo": 1.58, "hi": 2.16, "razon_p50": 1.74, "razon_p90": 3.38, "subio": 18},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 63.8, "mov_p90_pb": 193.0, "normal_p50_pb": 47.8, "normal_p90_pb": 214.0, "razon": 1.07, "lo": 0.865, "hi": 1.32, "razon_p50": 0.985, "razon_p90": 1.99, "subio": 12},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 105.0, "mov_p90_pb": 497.0, "normal_p50_pb": 54.0, "normal_p90_pb": 154.0, "razon": 2.08, "lo": 1.63, "hi": 2.69, "razon_p50": 2.03, "razon_p90": 4.63, "subio": 10},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 153.0, "mov_p90_pb": 297.0, "normal_p50_pb": 52.6, "normal_p90_pb": 152.0, "razon": 1.56, "lo": 1.34, "hi": 1.82, "razon_p50": 1.61, "razon_p90": 2.26, "subio": 8}
+     },
+     "240": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 157.0, "mov_p90_pb": 436.0, "normal_p50_pb": 69.2, "normal_p90_pb": 234.0, "razon": 1.57, "lo": 1.37, "hi": 1.83, "razon_p50": 1.46, "razon_p90": 2.72, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 108.0, "mov_p90_pb": 261.0, "normal_p50_pb": 95.1, "normal_p90_pb": 298.0, "razon": 0.972, "lo": 0.804, "hi": 1.17, "razon_p50": 0.987, "razon_p90": 1.7, "subio": 13},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 115.0, "mov_p90_pb": 436.0, "normal_p50_pb": 69.9, "normal_p90_pb": 231.0, "razon": 1.73, "lo": 1.38, "hi": 2.21, "razon_p50": 1.69, "razon_p90": 3.69, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 186.0, "mov_p90_pb": 407.0, "normal_p50_pb": 69.1, "normal_p90_pb": 235.0, "razon": 1.39, "lo": 1.2, "hi": 1.6, "razon_p50": 1.38, "razon_p90": 1.93, "subio": 9}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.46,
+     "razon_p50": 3.6,
+     "razon_p90": 12.8
+    }
+   },
+   "NFP": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 48.1, "mov_p90_pb": 93.7, "normal_p50_pb": 11.2, "normal_p90_pb": 38.5, "razon": 3.59, "lo": 3.16, "hi": 4.09, "razon_p50": 3.65, "razon_p90": 6.47, "subio": 21},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 14.6, "mov_p90_pb": 78.8, "normal_p50_pb": 10.1, "normal_p90_pb": 38.4, "razon": 1.83, "lo": 1.37, "hi": 2.42, "razon_p50": 1.84, "razon_p90": 3.77, "subio": 13},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 54.9, "mov_p90_pb": 85.0, "normal_p50_pb": 11.0, "normal_p90_pb": 40.9, "razon": 3.33, "lo": 2.83, "hi": 3.91, "razon_p50": 3.5, "razon_p90": 5.15, "subio": 13},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 43.5, "mov_p90_pb": 138.0, "normal_p50_pb": 11.6, "normal_p90_pb": 33.0, "razon": 3.97, "lo": 3.18, "hi": 4.99, "razon_p50": 3.99, "razon_p90": 7.27, "subio": 8}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 55.7, "mov_p90_pb": 135.0, "normal_p50_pb": 16.0, "normal_p90_pb": 55.7, "razon": 2.64, "lo": 2.35, "hi": 3.0, "razon_p50": 2.49, "razon_p90": 4.68, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 26.3, "mov_p90_pb": 116.0, "normal_p50_pb": 12.6, "normal_p90_pb": 52.0, "razon": 1.47, "lo": 1.13, "hi": 1.87, "razon_p50": 1.6, "razon_p90": 2.63, "subio": 17},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 55.7, "mov_p90_pb": 136.0, "normal_p50_pb": 19.2, "normal_p90_pb": 60.4, "razon": 2.57, "lo": 2.21, "hi": 3.06, "razon_p50": 2.43, "razon_p90": 3.95, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 54.1, "mov_p90_pb": 130.0, "normal_p50_pb": 16.0, "normal_p90_pb": 50.4, "razon": 2.74, "lo": 2.25, "hi": 3.38, "razon_p50": 2.63, "razon_p90": 4.86, "subio": 9}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 49.9, "mov_p90_pb": 170.0, "normal_p50_pb": 23.0, "normal_p90_pb": 92.2, "razon": 1.79, "lo": 1.61, "hi": 1.99, "razon_p50": 1.67, "razon_p90": 2.89, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 33.3, "mov_p90_pb": 128.0, "normal_p50_pb": 47.6, "normal_p90_pb": 141.0, "razon": 1.12, "lo": 0.907, "hi": 1.35, "razon_p50": 1.14, "razon_p90": 1.88, "subio": 14},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 53.9, "mov_p90_pb": 158.0, "normal_p50_pb": 24.1, "normal_p90_pb": 106.0, "razon": 1.69, "lo": 1.47, "hi": 1.96, "razon_p50": 1.55, "razon_p90": 2.54, "subio": 9},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 42.9, "mov_p90_pb": 164.0, "normal_p50_pb": 22.4, "normal_p90_pb": 86.0, "razon": 1.92, "lo": 1.62, "hi": 2.28, "razon_p50": 1.86, "razon_p90": 2.92, "subio": 11}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 71.4, "mov_p90_pb": 200.0, "normal_p50_pb": 58.1, "normal_p90_pb": 178.0, "razon": 1.33, "lo": 1.2, "hi": 1.46, "razon_p50": 1.32, "razon_p90": 2.12, "subio": 22},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 53.8, "mov_p90_pb": 170.0, "normal_p50_pb": 56.3, "normal_p90_pb": 214.0, "razon": 1.03, "lo": 0.833, "hi": 1.26, "razon_p50": 1.01, "razon_p90": 1.88, "subio": 14},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 64.6, "mov_p90_pb": 186.0, "normal_p50_pb": 50.9, "normal_p90_pb": 172.0, "razon": 1.26, "lo": 1.08, "hi": 1.46, "razon_p50": 1.22, "razon_p90": 2.11, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 83.3, "mov_p90_pb": 239.0, "normal_p50_pb": 70.0, "normal_p90_pb": 184.0, "razon": 1.42, "lo": 1.25, "hi": 1.63, "razon_p50": 1.38, "razon_p90": 2.09, "subio": 10}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 87.7, "mov_p90_pb": 316.0, "normal_p50_pb": 96.8, "normal_p90_pb": 268.0, "razon": 1.2, "lo": 1.06, "hi": 1.34, "razon_p50": 1.19, "razon_p90": 1.93, "subio": 24},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 58.3, "mov_p90_pb": 349.0, "normal_p50_pb": 78.4, "normal_p90_pb": 353.0, "razon": 1.09, "lo": 0.893, "hi": 1.35, "razon_p50": 1.08, "razon_p90": 1.73, "subio": 12},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 72.4, "mov_p90_pb": 281.0, "normal_p50_pb": 90.8, "normal_p90_pb": 257.0, "razon": 1.08, "lo": 0.917, "hi": 1.27, "razon_p50": 1.04, "razon_p90": 1.73, "subio": 13},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 116.0, "mov_p90_pb": 261.0, "normal_p50_pb": 103.0, "normal_p90_pb": 283.0, "razon": 1.37, "lo": 1.19, "hi": 1.6, "razon_p50": 1.31, "razon_p90": 2.01, "subio": 11}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.66,
+     "razon_p50": 2.69,
+     "razon_p90": 6.06
+    }
+   },
+   "FOMC": {
+    "tramos": {
+     "5": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 48.8, "mov_p90_pb": 157.0, "normal_p50_pb": 6.89, "normal_p90_pb": 29.1, "razon": 4.27, "lo": 3.29, "hi": 5.66, "razon_p50": 3.74, "razon_p90": 8.89, "subio": 13},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 46.0, "mov_p90_pb": 139.0, "normal_p50_pb": 12.8, "normal_p90_pb": 44.2, "razon": 3.0, "lo": 1.73, "hi": 4.98, "razon_p50": 3.56, "razon_p90": 9.35, "subio": 10},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 46.3, "mov_p90_pb": 179.0, "normal_p50_pb": 6.55, "normal_p90_pb": 36.4, "razon": 5.19, "lo": 3.45, "hi": 8.03, "razon_p50": 6.41, "razon_p90": 10.3, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 48.8, "mov_p90_pb": 77.0, "normal_p50_pb": 7.07, "normal_p90_pb": 23.0, "razon": 3.29, "lo": 2.38, "hi": 4.52, "razon_p50": 3.39, "razon_p90": 5.4, "subio": 5}
+     },
+     "15": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 47.3, "mov_p90_pb": 159.0, "normal_p50_pb": 14.1, "normal_p90_pb": 44.2, "razon": 3.24, "lo": 2.58, "hi": 4.14, "razon_p50": 2.81, "razon_p90": 6.43, "subio": 11},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 38.9, "mov_p90_pb": 214.0, "normal_p50_pb": 20.6, "normal_p90_pb": 80.0, "razon": 2.31, "lo": 1.44, "hi": 3.65, "razon_p50": 2.56, "razon_p90": 6.76, "subio": 11},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 55.2, "mov_p90_pb": 237.0, "normal_p50_pb": 12.8, "normal_p90_pb": 42.4, "razon": 3.89, "lo": 2.72, "hi": 5.6, "razon_p50": 4.15, "razon_p90": 7.06, "subio": 7},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 36.8, "mov_p90_pb": 90.1, "normal_p50_pb": 15.7, "normal_p90_pb": 44.6, "razon": 2.54, "lo": 1.96, "hi": 3.19, "razon_p50": 2.71, "razon_p90": 4.06, "subio": 4}
+     },
+     "60": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 109.0, "mov_p90_pb": 212.0, "normal_p50_pb": 25.6, "normal_p90_pb": 103.0, "razon": 2.75, "lo": 2.3, "hi": 3.36, "razon_p50": 2.54, "razon_p90": 4.96, "subio": 14},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 91.8, "mov_p90_pb": 349.0, "normal_p50_pb": 24.2, "normal_p90_pb": 112.0, "razon": 2.1, "lo": 1.45, "hi": 3.04, "razon_p50": 1.99, "razon_p90": 4.89, "subio": 11},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 118.0, "mov_p90_pb": 216.0, "normal_p50_pb": 19.7, "normal_p90_pb": 95.0, "razon": 3.19, "lo": 2.36, "hi": 4.34, "razon_p50": 3.36, "razon_p90": 6.07, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 86.4, "mov_p90_pb": 200.0, "normal_p50_pb": 32.3, "normal_p90_pb": 116.0, "razon": 2.27, "lo": 1.88, "hi": 2.73, "razon_p50": 2.35, "razon_p90": 3.27, "subio": 6}
+     },
+     "120": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 156.0, "mov_p90_pb": 400.0, "normal_p50_pb": 43.0, "normal_p90_pb": 134.0, "razon": 2.34, "lo": 1.96, "hi": 2.79, "razon_p50": 2.18, "razon_p90": 3.85, "subio": 12},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 84.0, "mov_p90_pb": 388.0, "normal_p50_pb": 33.3, "normal_p90_pb": 164.0, "razon": 1.77, "lo": 1.28, "hi": 2.39, "razon_p50": 1.92, "razon_p90": 3.42, "subio": 13},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 193.0, "mov_p90_pb": 480.0, "normal_p50_pb": 33.0, "normal_p90_pb": 121.0, "razon": 2.55, "lo": 1.93, "hi": 3.41, "razon_p50": 2.88, "razon_p90": 4.59, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 136.0, "mov_p90_pb": 325.0, "normal_p50_pb": 46.5, "normal_p90_pb": 141.0, "razon": 2.08, "lo": 1.74, "hi": 2.51, "razon_p50": 2.01, "razon_p90": 2.95, "subio": 4}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 196.0, "mov_p90_pb": 507.0, "normal_p50_pb": 47.7, "normal_p90_pb": 143.0, "razon": 2.0, "lo": 1.75, "hi": 2.3, "razon_p50": 1.96, "razon_p90": 2.81, "subio": 16},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 107.0, "mov_p90_pb": 387.0, "normal_p50_pb": 56.6, "normal_p90_pb": 159.0, "razon": 1.73, "lo": 1.46, "hi": 2.07, "razon_p50": 1.71, "razon_p90": 2.6, "subio": 11},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 233.0, "mov_p90_pb": 509.0, "normal_p50_pb": 50.3, "normal_p90_pb": 141.0, "razon": 2.22, "lo": 1.85, "hi": 2.73, "razon_p50": 2.16, "razon_p90": 3.41, "subio": 9},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 131.0, "mov_p90_pb": 345.0, "normal_p50_pb": 43.4, "normal_p90_pb": 151.0, "razon": 1.74, "lo": 1.47, "hi": 2.06, "razon_p50": 1.81, "razon_p90": 2.36, "subio": 7}
+     }
+    },
+    "como_en_vivo": {
+     "n": 28,
+     "razon_p10": 1.35,
+     "razon_p50": 3.53,
+     "razon_p90": 7.65
+    }
+   }
+  },
+  "ETH": {
+   "CPI": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 79.7, "mov_p90_pb": 323.0, "normal_p50_pb": 13.5, "normal_p90_pb": 37.7, "razon": 5.86, "lo": 4.82, "hi": 7.16, "razon_p50": 5.9, "razon_p90": 12.3, "subio": 26},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 23.1, "mov_p90_pb": 81.7, "normal_p50_pb": 19.3, "normal_p90_pb": 59.7, "razon": 1.0, "lo": 0.702, "hi": 1.43, "razon_p50": 0.953, "razon_p90": 3.43, "subio": 12},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 101.0, "mov_p90_pb": 371.0, "normal_p50_pb": 12.2, "normal_p90_pb": 42.1, "razon": 7.02, "lo": 5.3, "hi": 9.31, "razon_p50": 6.43, "razon_p90": 17.4, "subio": 16},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 63.7, "mov_p90_pb": 185.0, "normal_p50_pb": 13.9, "normal_p90_pb": 31.0, "razon": 4.61, "lo": 3.59, "hi": 5.9, "razon_p50": 5.26, "razon_p90": 8.46, "subio": 10}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 116.0, "mov_p90_pb": 380.0, "normal_p50_pb": 17.4, "normal_p90_pb": 67.6, "razon": 4.26, "lo": 3.62, "hi": 5.06, "razon_p50": 3.95, "razon_p90": 8.54, "subio": 23},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 34.3, "mov_p90_pb": 136.0, "normal_p50_pb": 26.9, "normal_p90_pb": 92.8, "razon": 0.97, "lo": 0.725, "hi": 1.3, "razon_p50": 0.912, "razon_p90": 2.62, "subio": 15},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 132.0, "mov_p90_pb": 550.0, "normal_p50_pb": 17.6, "normal_p90_pb": 70.3, "razon": 5.04, "lo": 3.93, "hi": 6.49, "razon_p50": 4.54, "razon_p90": 11.9, "subio": 14},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 111.0, "mov_p90_pb": 223.0, "normal_p50_pb": 17.4, "normal_p90_pb": 48.3, "razon": 3.41, "lo": 2.82, "hi": 4.11, "razon_p50": 3.52, "razon_p90": 5.3, "subio": 9}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 149.0, "mov_p90_pb": 705.0, "normal_p50_pb": 29.9, "normal_p90_pb": 95.2, "razon": 2.65, "lo": 2.26, "hi": 3.13, "razon_p50": 2.33, "razon_p90": 5.91, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 35.6, "mov_p90_pb": 164.0, "normal_p50_pb": 54.5, "normal_p90_pb": 190.0, "razon": 0.979, "lo": 0.794, "hi": 1.23, "razon_p50": 0.944, "razon_p90": 1.63, "subio": 14},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 124.0, "mov_p90_pb": 744.0, "normal_p50_pb": 32.5, "normal_p90_pb": 95.7, "razon": 3.12, "lo": 2.42, "hi": 4.01, "razon_p50": 2.93, "razon_p90": 6.61, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 158.0, "mov_p90_pb": 237.0, "normal_p50_pb": 29.2, "normal_p90_pb": 90.0, "razon": 2.12, "lo": 1.82, "hi": 2.47, "razon_p50": 2.12, "razon_p90": 3.0, "subio": 9}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 186.0, "mov_p90_pb": 402.0, "normal_p50_pb": 64.1, "normal_p90_pb": 212.0, "razon": 1.83, "lo": 1.58, "hi": 2.12, "razon_p50": 1.76, "razon_p90": 3.5, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 289, "mov_p50_pb": 90.2, "mov_p90_pb": 175.0, "normal_p50_pb": 73.2, "normal_p90_pb": 278.0, "razon": 0.988, "lo": 0.813, "hi": 1.2, "razon_p50": 1.02, "razon_p90": 1.59, "subio": 11},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 156.0, "mov_p90_pb": 657.0, "normal_p50_pb": 64.5, "normal_p90_pb": 223.0, "razon": 2.05, "lo": 1.63, "hi": 2.59, "razon_p50": 1.98, "razon_p90": 3.66, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 220.0, "mov_p90_pb": 393.0, "normal_p50_pb": 64.1, "normal_p90_pb": 192.0, "razon": 1.57, "lo": 1.38, "hi": 1.78, "razon_p50": 1.6, "razon_p90": 2.14, "subio": 9}
+     },
+     "240": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 178.0, "mov_p90_pb": 725.0, "normal_p50_pb": 98.6, "normal_p90_pb": 290.0, "razon": 1.56, "lo": 1.37, "hi": 1.78, "razon_p50": 1.42, "razon_p90": 2.66, "subio": 21},
+      "2020-2021": {"n": 24, "controles": 288, "mov_p50_pb": 163.0, "mov_p90_pb": 349.0, "normal_p50_pb": 134.0, "normal_p90_pb": 407.0, "razon": 0.932, "lo": 0.773, "hi": 1.12, "razon_p50": 0.912, "razon_p90": 1.61, "subio": 15},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 144.0, "mov_p90_pb": 747.0, "normal_p50_pb": 80.3, "normal_p90_pb": 286.0, "razon": 1.72, "lo": 1.4, "hi": 2.15, "razon_p50": 1.68, "razon_p90": 2.96, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 220.0, "mov_p90_pb": 417.0, "normal_p50_pb": 114.0, "normal_p90_pb": 291.0, "razon": 1.37, "lo": 1.22, "hi": 1.53, "razon_p50": 1.31, "razon_p90": 1.86, "subio": 9}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.74,
+     "razon_p50": 4.13,
+     "razon_p90": 9.52
+    }
+   },
+   "NFP": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 62.0, "mov_p90_pb": 116.0, "normal_p50_pb": 12.8, "normal_p90_pb": 58.4, "razon": 3.15, "lo": 2.77, "hi": 3.58, "razon_p50": 3.37, "razon_p90": 4.7, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 22.5, "mov_p90_pb": 76.9, "normal_p50_pb": 15.4, "normal_p90_pb": 42.8, "razon": 1.5, "lo": 1.21, "hi": 1.86, "razon_p50": 1.52, "razon_p90": 3.16, "subio": 14},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 54.7, "mov_p90_pb": 109.0, "normal_p50_pb": 11.4, "normal_p90_pb": 58.4, "razon": 3.24, "lo": 2.76, "hi": 3.81, "razon_p50": 3.31, "razon_p90": 4.52, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 63.3, "mov_p90_pb": 118.0, "normal_p50_pb": 15.7, "normal_p90_pb": 58.4, "razon": 3.03, "lo": 2.42, "hi": 3.79, "razon_p50": 3.37, "razon_p90": 4.82, "subio": 8}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 57.0, "mov_p90_pb": 167.0, "normal_p50_pb": 19.5, "normal_p90_pb": 78.0, "razon": 2.45, "lo": 2.17, "hi": 2.77, "razon_p50": 2.45, "razon_p90": 3.65, "subio": 20},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 35.6, "mov_p90_pb": 86.5, "normal_p50_pb": 17.4, "normal_p90_pb": 78.4, "razon": 1.27, "lo": 1.06, "hi": 1.53, "razon_p50": 1.24, "razon_p90": 2.25, "subio": 16},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 50.3, "mov_p90_pb": 168.0, "normal_p50_pb": 20.0, "normal_p90_pb": 80.1, "razon": 2.57, "lo": 2.17, "hi": 3.11, "razon_p50": 2.48, "razon_p90": 4.18, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 62.0, "mov_p90_pb": 131.0, "normal_p50_pb": 19.5, "normal_p90_pb": 78.0, "razon": 2.29, "lo": 1.95, "hi": 2.72, "razon_p50": 2.21, "razon_p90": 3.65, "subio": 9}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 62.9, "mov_p90_pb": 204.0, "normal_p50_pb": 28.7, "normal_p90_pb": 113.0, "razon": 1.65, "lo": 1.5, "hi": 1.84, "razon_p50": 1.6, "razon_p90": 2.28, "subio": 22},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 52.1, "mov_p90_pb": 153.0, "normal_p50_pb": 45.1, "normal_p90_pb": 177.0, "razon": 0.995, "lo": 0.855, "hi": 1.15, "razon_p50": 0.974, "razon_p90": 1.6, "subio": 15},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 82.7, "mov_p90_pb": 226.0, "normal_p50_pb": 26.1, "normal_p90_pb": 109.0, "razon": 1.7, "lo": 1.47, "hi": 2.0, "razon_p50": 1.71, "razon_p90": 2.44, "subio": 10},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 52.8, "mov_p90_pb": 173.0, "normal_p50_pb": 30.3, "normal_p90_pb": 113.0, "razon": 1.6, "lo": 1.4, "hi": 1.84, "razon_p50": 1.59, "razon_p90": 2.25, "subio": 12}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 96.8, "mov_p90_pb": 250.0, "normal_p50_pb": 64.5, "normal_p90_pb": 187.0, "razon": 1.27, "lo": 1.16, "hi": 1.39, "razon_p50": 1.25, "razon_p90": 1.81, "subio": 23},
+      "2020-2021": {"n": 24, "controles": 270, "mov_p50_pb": 126.0, "mov_p90_pb": 272.0, "normal_p50_pb": 57.6, "normal_p90_pb": 226.0, "razon": 1.02, "lo": 0.861, "hi": 1.23, "razon_p50": 0.917, "razon_p90": 2.03, "subio": 15},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 96.8, "mov_p90_pb": 247.0, "normal_p50_pb": 63.5, "normal_p90_pb": 190.0, "razon": 1.27, "lo": 1.11, "hi": 1.45, "razon_p50": 1.22, "razon_p90": 1.8, "subio": 14},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 99.3, "mov_p90_pb": 229.0, "normal_p50_pb": 73.5, "normal_p90_pb": 176.0, "razon": 1.26, "lo": 1.13, "hi": 1.42, "razon_p50": 1.26, "razon_p90": 1.82, "subio": 9}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 113.0, "mov_p90_pb": 392.0, "normal_p50_pb": 109.0, "normal_p90_pb": 313.0, "razon": 1.18, "lo": 1.08, "hi": 1.3, "razon_p50": 1.08, "razon_p90": 1.86, "subio": 23},
+      "2020-2021": {"n": 24, "controles": 266, "mov_p50_pb": 123.0, "mov_p90_pb": 409.0, "normal_p50_pb": 120.0, "normal_p90_pb": 377.0, "razon": 1.13, "lo": 0.954, "hi": 1.35, "razon_p50": 1.03, "razon_p90": 1.84, "subio": 15},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 88.5, "mov_p90_pb": 362.0, "normal_p50_pb": 109.0, "normal_p90_pb": 319.0, "razon": 1.14, "lo": 1.0, "hi": 1.31, "razon_p50": 1.05, "razon_p90": 1.67, "subio": 14},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 128.0, "mov_p90_pb": 393.0, "normal_p50_pb": 120.0, "normal_p90_pb": 285.0, "razon": 1.24, "lo": 1.09, "hi": 1.43, "razon_p50": 1.17, "razon_p90": 1.9, "subio": 9}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.64,
+     "razon_p50": 2.65,
+     "razon_p90": 4.64
+    }
+   },
+   "FOMC": {
+    "tramos": {
+     "5": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 50.0, "mov_p90_pb": 305.0, "normal_p50_pb": 10.2, "normal_p90_pb": 44.2, "razon": 4.16, "lo": 3.2, "hi": 5.44, "razon_p50": 4.19, "razon_p90": 9.0, "subio": 15},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 46.9, "mov_p90_pb": 195.0, "normal_p50_pb": 17.4, "normal_p90_pb": 51.6, "razon": 2.18, "lo": 1.32, "hi": 3.59, "razon_p50": 2.02, "razon_p90": 6.21, "subio": 10},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 56.8, "mov_p90_pb": 330.0, "normal_p50_pb": 10.0, "normal_p90_pb": 44.3, "razon": 5.11, "lo": 3.52, "hi": 7.57, "razon_p50": 4.51, "razon_p90": 11.2, "subio": 9},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 43.7, "mov_p90_pb": 110.0, "normal_p50_pb": 10.5, "normal_p90_pb": 43.7, "razon": 3.17, "lo": 2.24, "hi": 4.36, "razon_p50": 3.37, "razon_p90": 5.35, "subio": 6}
+     },
+     "15": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 59.0, "mov_p90_pb": 237.0, "normal_p50_pb": 16.7, "normal_p90_pb": 57.8, "razon": 3.23, "lo": 2.59, "hi": 4.05, "razon_p50": 2.94, "razon_p90": 7.22, "subio": 13},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 58.1, "mov_p90_pb": 259.0, "normal_p50_pb": 22.8, "normal_p90_pb": 104.0, "razon": 1.81, "lo": 1.16, "hi": 2.89, "razon_p50": 1.36, "razon_p90": 4.79, "subio": 11},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 71.4, "mov_p90_pb": 355.0, "normal_p50_pb": 13.7, "normal_p90_pb": 57.8, "razon": 3.98, "lo": 2.85, "hi": 5.57, "razon_p50": 3.96, "razon_p90": 7.83, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 40.8, "mov_p90_pb": 132.0, "normal_p50_pb": 19.6, "normal_p90_pb": 56.7, "razon": 2.44, "lo": 1.86, "hi": 3.09, "razon_p50": 2.71, "razon_p90": 3.6, "subio": 5}
+     },
+     "60": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 99.0, "mov_p90_pb": 307.0, "normal_p50_pb": 26.9, "normal_p90_pb": 112.0, "razon": 2.79, "lo": 2.35, "hi": 3.38, "razon_p50": 2.57, "razon_p90": 5.09, "subio": 17},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 71.8, "mov_p90_pb": 308.0, "normal_p50_pb": 40.4, "normal_p90_pb": 188.0, "razon": 1.59, "lo": 1.12, "hi": 2.32, "razon_p50": 1.84, "razon_p90": 3.7, "subio": 11},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 114.0, "mov_p90_pb": 395.0, "normal_p50_pb": 24.2, "normal_p90_pb": 112.0, "razon": 3.38, "lo": 2.6, "hi": 4.47, "razon_p50": 3.42, "razon_p90": 6.78, "subio": 10},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 87.4, "mov_p90_pb": 289.0, "normal_p50_pb": 33.7, "normal_p90_pb": 114.0, "razon": 2.16, "lo": 1.81, "hi": 2.53, "razon_p50": 2.17, "razon_p90": 2.69, "subio": 7}
+     },
+     "120": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 169.0, "mov_p90_pb": 505.0, "normal_p50_pb": 54.8, "normal_p90_pb": 151.0, "razon": 2.37, "lo": 2.02, "hi": 2.81, "razon_p50": 2.18, "razon_p90": 4.21, "subio": 14},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 90.4, "mov_p90_pb": 380.0, "normal_p50_pb": 61.2, "normal_p90_pb": 276.0, "razon": 1.31, "lo": 0.966, "hi": 1.81, "razon_p50": 1.37, "razon_p90": 2.71, "subio": 13},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 186.0, "mov_p90_pb": 533.0, "normal_p50_pb": 40.1, "normal_p90_pb": 153.0, "razon": 2.73, "lo": 2.16, "hi": 3.49, "razon_p50": 2.52, "razon_p90": 5.27, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 41.7, "mov_p90_pb": 262.0, "normal_p50_pb": 60.8, "normal_p90_pb": 148.0, "razon": 1.97, "lo": 1.64, "hi": 2.37, "razon_p50": 2.01, "razon_p90": 2.73, "subio": 6}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 207.0, "mov_p90_pb": 673.0, "normal_p50_pb": 52.3, "normal_p90_pb": 214.0, "razon": 1.94, "lo": 1.69, "hi": 2.26, "razon_p50": 1.74, "razon_p90": 3.43, "subio": 17},
+      "2020-2021": {"n": 15, "controles": 166, "mov_p50_pb": 146.0, "mov_p90_pb": 225.0, "normal_p50_pb": 89.8, "normal_p90_pb": 398.0, "razon": 1.16, "lo": 0.927, "hi": 1.47, "razon_p50": 1.12, "razon_p90": 2.06, "subio": 12},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 297.0, "mov_p90_pb": 828.0, "normal_p50_pb": 51.5, "normal_p90_pb": 214.0, "razon": 2.22, "lo": 1.8, "hi": 2.79, "razon_p50": 2.11, "razon_p90": 3.93, "subio": 9},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 142.0, "mov_p90_pb": 544.0, "normal_p50_pb": 53.1, "normal_p90_pb": 215.0, "razon": 1.63, "lo": 1.36, "hi": 1.93, "razon_p50": 1.56, "razon_p90": 2.19, "subio": 8}
+     }
+    },
+    "como_en_vivo": {
+     "n": 28,
+     "razon_p10": 1.45,
+     "razon_p50": 2.86,
+     "razon_p90": 9.27
+    }
+   }
+  },
+  "SOL": {
+   "CPI": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 133.0, "mov_p90_pb": 397.0, "normal_p50_pb": 19.5, "normal_p90_pb": 51.9, "razon": 6.02, "lo": 4.83, "hi": 7.49, "razon_p50": 5.82, "razon_p90": 17.4, "subio": 26},
+      "2020-2021": {"n": 15, "controles": 179, "mov_p50_pb": 42.5, "mov_p90_pb": 94.4, "normal_p50_pb": 30.7, "normal_p90_pb": 101.0, "razon": 0.995, "lo": 0.671, "hi": 1.49, "razon_p50": 1.01, "razon_p90": 2.67, "subio": 10},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 156.0, "mov_p90_pb": 456.0, "normal_p50_pb": 20.9, "normal_p90_pb": 56.1, "razon": 7.24, "lo": 5.19, "hi": 9.99, "razon_p50": 7.78, "razon_p90": 19.7, "subio": 15},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 99.6, "mov_p90_pb": 302.0, "normal_p50_pb": 17.9, "normal_p90_pb": 47.3, "razon": 4.71, "lo": 3.55, "hi": 6.16, "razon_p50": 5.25, "razon_p90": 9.67, "subio": 11}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 187.0, "mov_p90_pb": 546.0, "normal_p50_pb": 28.0, "normal_p90_pb": 92.5, "razon": 4.29, "lo": 3.54, "hi": 5.22, "razon_p50": 4.24, "razon_p90": 11.3, "subio": 24},
+      "2020-2021": {"n": 15, "controles": 179, "mov_p50_pb": 47.9, "mov_p90_pb": 185.0, "normal_p50_pb": 57.1, "normal_p90_pb": 156.0, "razon": 0.935, "lo": 0.691, "hi": 1.29, "razon_p50": 0.775, "razon_p90": 2.1, "subio": 9},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 214.0, "mov_p90_pb": 596.0, "normal_p50_pb": 31.8, "normal_p90_pb": 92.5, "razon": 5.22, "lo": 3.87, "hi": 6.96, "razon_p50": 5.22, "razon_p90": 12.6, "subio": 13},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 130.0, "mov_p90_pb": 337.0, "normal_p50_pb": 24.3, "normal_p90_pb": 91.6, "razon": 3.3, "lo": 2.71, "hi": 4.01, "razon_p50": 3.28, "razon_p90": 5.45, "subio": 11}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 243.0, "mov_p90_pb": 704.0, "normal_p50_pb": 57.1, "normal_p90_pb": 152.0, "razon": 2.72, "lo": 2.29, "hi": 3.26, "razon_p50": 2.58, "razon_p90": 6.02, "subio": 22},
+      "2020-2021": {"n": 15, "controles": 178, "mov_p50_pb": 119.0, "mov_p90_pb": 209.0, "normal_p50_pb": 112.0, "normal_p90_pb": 350.0, "razon": 0.866, "lo": 0.686, "hi": 1.09, "razon_p50": 0.81, "razon_p90": 1.38, "subio": 9},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 322.0, "mov_p90_pb": 822.0, "normal_p50_pb": 57.6, "normal_p90_pb": 162.0, "razon": 3.23, "lo": 2.46, "hi": 4.26, "razon_p50": 3.06, "razon_p90": 6.04, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 154.0, "mov_p90_pb": 371.0, "normal_p50_pb": 57.1, "normal_p90_pb": 142.0, "razon": 2.16, "lo": 1.87, "hi": 2.52, "razon_p50": 2.01, "razon_p90": 3.28, "subio": 10}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 221.0, "mov_p90_pb": 592.0, "normal_p50_pb": 108.0, "normal_p90_pb": 305.0, "razon": 1.92, "lo": 1.66, "hi": 2.27, "razon_p50": 1.77, "razon_p90": 3.48, "subio": 19},
+      "2020-2021": {"n": 15, "controles": 178, "mov_p50_pb": 73.8, "mov_p90_pb": 340.0, "normal_p50_pb": 169.0, "normal_p90_pb": 520.0, "razon": 0.825, "lo": 0.65, "hi": 1.03, "razon_p50": 0.926, "razon_p90": 1.35, "subio": 7},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 240.0, "mov_p90_pb": 892.0, "normal_p50_pb": 115.0, "normal_p90_pb": 356.0, "razon": 2.21, "lo": 1.73, "hi": 2.88, "razon_p50": 2.19, "razon_p90": 3.91, "subio": 11},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 217.0, "mov_p90_pb": 469.0, "normal_p50_pb": 85.2, "normal_p90_pb": 276.0, "razon": 1.59, "lo": 1.41, "hi": 1.82, "razon_p50": 1.44, "razon_p90": 2.21, "subio": 8}
+     },
+     "240": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 527, "mov_p50_pb": 203.0, "mov_p90_pb": 667.0, "normal_p50_pb": 143.0, "normal_p90_pb": 392.0, "razon": 1.59, "lo": 1.38, "hi": 1.86, "razon_p50": 1.47, "razon_p90": 2.52, "subio": 19},
+      "2020-2021": {"n": 15, "controles": 178, "mov_p50_pb": 199.0, "mov_p90_pb": 468.0, "normal_p50_pb": 266.0, "normal_p90_pb": 655.0, "razon": 0.797, "lo": 0.653, "hi": 0.956, "razon_p50": 0.87, "razon_p90": 1.15, "subio": 7},
+      "2022-2023": {"n": 24, "controles": 306, "mov_p50_pb": 194.0, "mov_p90_pb": 987.0, "normal_p50_pb": 153.0, "normal_p90_pb": 405.0, "razon": 1.81, "lo": 1.43, "hi": 2.35, "razon_p50": 1.8, "razon_p90": 3.13, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 221, "mov_p50_pb": 272.0, "mov_p90_pb": 539.0, "normal_p50_pb": 114.0, "normal_p90_pb": 372.0, "razon": 1.34, "lo": 1.2, "hi": 1.51, "razon_p50": 1.24, "razon_p90": 1.77, "subio": 7}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.82,
+     "razon_p50": 4.24,
+     "razon_p90": 9.33
+    }
+   },
+   "NFP": {
+    "tramos": {
+     "5": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 72.3, "mov_p90_pb": 148.0, "normal_p50_pb": 23.0, "normal_p90_pb": 84.1, "razon": 2.86, "lo": 2.44, "hi": 3.35, "razon_p50": 2.81, "razon_p90": 5.62, "subio": 20},
+      "2020-2021": {"n": 15, "controles": 167, "mov_p50_pb": 36.9, "mov_p90_pb": 181.0, "normal_p50_pb": 30.7, "normal_p90_pb": 68.0, "razon": 1.38, "lo": 0.859, "hi": 2.15, "razon_p50": 1.8, "razon_p90": 3.18, "subio": 7},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 70.7, "mov_p90_pb": 147.0, "normal_p50_pb": 23.5, "normal_p90_pb": 87.0, "razon": 2.91, "lo": 2.33, "hi": 3.63, "razon_p50": 2.91, "razon_p90": 4.43, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 78.3, "mov_p90_pb": 151.0, "normal_p50_pb": 23.0, "normal_p90_pb": 75.9, "razon": 2.79, "lo": 2.18, "hi": 3.57, "razon_p50": 2.78, "razon_p90": 5.74, "subio": 8}
+     },
+     "15": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 82.5, "mov_p90_pb": 202.0, "normal_p50_pb": 30.1, "normal_p90_pb": 95.3, "razon": 2.33, "lo": 2.0, "hi": 2.71, "razon_p50": 2.21, "razon_p90": 4.31, "subio": 20},
+      "2020-2021": {"n": 15, "controles": 167, "mov_p50_pb": 46.9, "mov_p90_pb": 274.0, "normal_p50_pb": 35.9, "normal_p90_pb": 132.0, "razon": 1.27, "lo": 0.858, "hi": 1.96, "razon_p50": 1.26, "razon_p90": 2.76, "subio": 9},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 87.0, "mov_p90_pb": 201.0, "normal_p50_pb": 28.6, "normal_p90_pb": 97.7, "razon": 2.36, "lo": 1.9, "hi": 2.95, "razon_p50": 2.25, "razon_p90": 4.61, "subio": 10},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 78.4, "mov_p90_pb": 201.0, "normal_p50_pb": 32.0, "normal_p90_pb": 75.4, "razon": 2.28, "lo": 1.85, "hi": 2.84, "razon_p50": 2.13, "razon_p90": 3.86, "subio": 10}
+     },
+     "60": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 90.0, "mov_p90_pb": 285.0, "normal_p50_pb": 47.1, "normal_p90_pb": 170.0, "razon": 1.63, "lo": 1.44, "hi": 1.84, "razon_p50": 1.63, "razon_p90": 2.83, "subio": 23},
+      "2020-2021": {"n": 15, "controles": 164, "mov_p50_pb": 69.2, "mov_p90_pb": 263.0, "normal_p50_pb": 132.0, "normal_p90_pb": 259.0, "razon": 1.08, "lo": 0.809, "hi": 1.51, "razon_p50": 1.03, "razon_p90": 2.04, "subio": 11},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 93.0, "mov_p90_pb": 301.0, "normal_p50_pb": 47.1, "normal_p90_pb": 170.0, "razon": 1.59, "lo": 1.32, "hi": 1.93, "razon_p50": 1.62, "razon_p90": 2.66, "subio": 9},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 79.7, "mov_p90_pb": 256.0, "normal_p50_pb": 47.7, "normal_p90_pb": 170.0, "razon": 1.67, "lo": 1.41, "hi": 2.0, "razon_p50": 1.63, "razon_p90": 2.54, "subio": 14}
+     },
+     "120": {
+      "clase": "MEDIDO",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 140.0, "mov_p90_pb": 337.0, "normal_p50_pb": 105.0, "normal_p90_pb": 278.0, "razon": 1.28, "lo": 1.15, "hi": 1.42, "razon_p50": 1.3, "razon_p90": 1.92, "subio": 22},
+      "2020-2021": {"n": 15, "controles": 164, "mov_p50_pb": 205.0, "mov_p90_pb": 357.0, "normal_p50_pb": 157.0, "normal_p90_pb": 339.0, "razon": 0.961, "lo": 0.716, "hi": 1.32, "razon_p50": 0.866, "razon_p90": 1.7, "subio": 9},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 151.0, "mov_p90_pb": 400.0, "normal_p50_pb": 88.9, "normal_p90_pb": 263.0, "razon": 1.24, "lo": 1.06, "hi": 1.46, "razon_p50": 1.25, "razon_p90": 1.89, "subio": 12},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 118.0, "mov_p90_pb": 306.0, "normal_p50_pb": 120.0, "normal_p90_pb": 279.0, "razon": 1.34, "lo": 1.17, "hi": 1.53, "razon_p50": 1.4, "razon_p90": 1.86, "subio": 10}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 42, "controles": 521, "mov_p50_pb": 154.0, "mov_p90_pb": 422.0, "normal_p50_pb": 163.0, "normal_p90_pb": 443.0, "razon": 1.16, "lo": 1.04, "hi": 1.29, "razon_p50": 1.12, "razon_p90": 1.79, "subio": 24},
+      "2020-2021": {"n": 15, "controles": 161, "mov_p50_pb": 303.0, "mov_p90_pb": 693.0, "normal_p50_pb": 272.0, "normal_p90_pb": 547.0, "razon": 1.06, "lo": 0.853, "hi": 1.36, "razon_p50": 0.99, "razon_p90": 1.66, "subio": 10},
+      "2022-2023": {"n": 24, "controles": 305, "mov_p50_pb": 141.0, "mov_p90_pb": 413.0, "normal_p50_pb": 164.0, "normal_p90_pb": 409.0, "razon": 1.08, "lo": 0.924, "hi": 1.25, "razon_p50": 1.04, "razon_p90": 1.64, "subio": 16},
+      "2024-2025": {"n": 18, "controles": 216, "mov_p50_pb": 166.0, "mov_p90_pb": 410.0, "normal_p50_pb": 152.0, "normal_p90_pb": 472.0, "razon": 1.27, "lo": 1.07, "hi": 1.5, "razon_p50": 1.29, "razon_p90": 1.87, "subio": 8}
+     }
+    },
+    "como_en_vivo": {
+     "n": 42,
+     "razon_p10": 1.35,
+     "razon_p50": 2.49,
+     "razon_p90": 4.54
+    }
+   },
+   "FOMC": {
+    "tramos": {
+     "5": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 86.2, "mov_p90_pb": 265.0, "normal_p50_pb": 14.8, "normal_p90_pb": 62.1, "razon": 3.9, "lo": 3.01, "hi": 5.09, "razon_p50": 3.42, "razon_p90": 7.81, "subio": 13},
+      "2020-2021": {"n": 11, "controles": 114, "mov_p50_pb": 56.4, "mov_p90_pb": 232.0, "normal_p50_pb": 25.5, "normal_p90_pb": 95.9, "razon": 2.29, "lo": 1.31, "hi": 3.92, "razon_p50": 2.91, "razon_p90": 4.91, "subio": 8},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 101.0, "mov_p90_pb": 300.0, "normal_p50_pb": 15.0, "normal_p90_pb": 61.5, "razon": 4.64, "lo": 3.2, "hi": 6.8, "razon_p50": 5.4, "razon_p90": 9.16, "subio": 8},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 53.4, "mov_p90_pb": 172.0, "normal_p50_pb": 14.2, "normal_p90_pb": 61.4, "razon": 3.09, "lo": 2.12, "hi": 4.45, "razon_p50": 3.27, "razon_p90": 6.63, "subio": 5}
+     },
+     "15": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 114.0, "mov_p90_pb": 311.0, "normal_p50_pb": 32.1, "normal_p90_pb": 85.3, "razon": 3.08, "lo": 2.48, "hi": 3.82, "razon_p50": 2.92, "razon_p90": 6.58, "subio": 14},
+      "2020-2021": {"n": 11, "controles": 114, "mov_p50_pb": 70.8, "mov_p90_pb": 461.0, "normal_p50_pb": 42.2, "normal_p90_pb": 128.0, "razon": 1.83, "lo": 1.09, "hi": 3.13, "razon_p50": 1.99, "razon_p90": 4.36, "subio": 7},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 137.0, "mov_p90_pb": 317.0, "normal_p50_pb": 27.2, "normal_p90_pb": 87.6, "razon": 3.6, "lo": 2.65, "hi": 4.91, "razon_p50": 3.56, "razon_p90": 7.19, "subio": 10},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 79.2, "mov_p90_pb": 189.0, "normal_p50_pb": 33.3, "normal_p90_pb": 64.1, "razon": 2.5, "lo": 1.91, "hi": 3.24, "razon_p50": 2.52, "razon_p90": 4.29, "subio": 4}
+     },
+     "60": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 151.0, "mov_p90_pb": 459.0, "normal_p50_pb": 51.7, "normal_p90_pb": 199.0, "razon": 2.63, "lo": 2.23, "hi": 3.12, "razon_p50": 2.74, "razon_p90": 4.69, "subio": 17},
+      "2020-2021": {"n": 11, "controles": 112, "mov_p50_pb": 157.0, "mov_p90_pb": 358.0, "normal_p50_pb": 86.1, "normal_p90_pb": 255.0, "razon": 1.41, "lo": 1.01, "hi": 2.01, "razon_p50": 1.5, "razon_p90": 2.34, "subio": 9},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 151.0, "mov_p90_pb": 434.0, "normal_p50_pb": 50.1, "normal_p90_pb": 171.0, "razon": 3.09, "lo": 2.42, "hi": 3.92, "razon_p50": 3.19, "razon_p90": 5.54, "subio": 10},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 137.0, "mov_p90_pb": 521.0, "normal_p50_pb": 58.7, "normal_p90_pb": 207.0, "razon": 2.12, "lo": 1.74, "hi": 2.57, "razon_p50": 1.96, "razon_p90": 2.88, "subio": 7}
+     },
+     "120": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 253.0, "mov_p90_pb": 590.0, "normal_p50_pb": 79.4, "normal_p90_pb": 241.0, "razon": 2.28, "lo": 1.96, "hi": 2.66, "razon_p50": 2.3, "razon_p90": 4.12, "subio": 14},
+      "2020-2021": {"n": 11, "controles": 111, "mov_p50_pb": 143.0, "mov_p90_pb": 384.0, "normal_p50_pb": 110.0, "normal_p90_pb": 493.0, "razon": 1.24, "lo": 0.953, "hi": 1.65, "razon_p50": 1.26, "razon_p90": 2.04, "subio": 8},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 343.0, "mov_p90_pb": 632.0, "normal_p50_pb": 76.6, "normal_p90_pb": 289.0, "razon": 2.52, "lo": 1.99, "hi": 3.17, "razon_p50": 2.57, "razon_p90": 4.32, "subio": 7},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 218.0, "mov_p90_pb": 499.0, "normal_p50_pb": 85.3, "normal_p90_pb": 200.0, "razon": 1.98, "lo": 1.63, "hi": 2.38, "razon_p50": 2.05, "razon_p90": 2.74, "subio": 7}
+     },
+     "240": {
+      "clase": "SIN CALIBRAR",
+      "servido": {"n": 28, "controles": 300, "mov_p50_pb": 344.0, "mov_p90_pb": 690.0, "normal_p50_pb": 89.2, "normal_p90_pb": 325.0, "razon": 1.84, "lo": 1.6, "hi": 2.12, "razon_p50": 1.82, "razon_p90": 3.17, "subio": 16},
+      "2020-2021": {"n": 11, "controles": 105, "mov_p50_pb": 191.0, "mov_p90_pb": 418.0, "normal_p50_pb": 170.0, "normal_p90_pb": 763.0, "razon": 1.15, "lo": 0.918, "hi": 1.47, "razon_p50": 1.07, "razon_p90": 1.81, "subio": 9},
+      "2022-2023": {"n": 16, "controles": 168, "mov_p50_pb": 499.0, "mov_p90_pb": 703.0, "normal_p50_pb": 69.7, "normal_p90_pb": 297.0, "razon": 1.99, "lo": 1.6, "hi": 2.47, "razon_p50": 2.1, "razon_p90": 3.35, "subio": 9},
+      "2024-2025": {"n": 12, "controles": 132, "mov_p50_pb": 268.0, "mov_p90_pb": 538.0, "normal_p50_pb": 102.0, "normal_p90_pb": 338.0, "razon": 1.66, "lo": 1.38, "hi": 1.98, "razon_p50": 1.68, "razon_p90": 2.27, "subio": 7}
+     }
+    },
+    "como_en_vivo": {
+     "n": 28,
+     "razon_p10": 1.26,
+     "razon_p50": 2.94,
+     "razon_p90": 7.66
+    }
+   }
+  }
+ }
+}
