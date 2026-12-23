@@ -1094,6 +1094,10 @@ async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta |
                 pasada = True
         except ServiceOwnershipLost:
             raise
+        except asyncio.CancelledError:  # L73: la parada corto al escritor con el COMMIT ya mandado; volver a mandarlo repetia el lote
+            if pasada and not reintenta_ambiguo:
+                del cola[:len(lote)]
+            raise
         except Exception:
             if not pasada or reintenta_ambiguo:
                 raise
