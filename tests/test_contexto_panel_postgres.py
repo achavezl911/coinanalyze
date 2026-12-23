@@ -323,6 +323,16 @@ async def test_el_dolar_que_se_publica_tarde(conn, mercado):
     assert viejo["corr60"] is None and viejo["motivo"] == "sin dato: el último valor es del 2026-02-27, hace más de 12 días" and viejo["lo"] is None
 
 
+async def test_eth_btc_deja_de_darse_a_los_tres_dias_sin_vela(conn):
+    t = en(date(2026, 3, 10), 12)
+    vistas = []
+    for medianoche in (date(2026, 3, 10), date(2026, 3, 9)):
+        await conn.execute("DELETE FROM ohlcv WHERE symbol = $1 AND interval = '5min' AND ts = $2", simbolo("ETH"), en(medianoche) - CINCO)
+        x = (await corr(conn, t))["externas"][4]
+        vistas.append((x["ultimo_dia"], x["corr60"] is not None, x["motivo"]))
+    assert vistas == [("2026-03-08", True, None), ("2026-03-07", False, "sin dato: el último valor es del 2026-03-07, hace más de 2 días")]
+
+
 async def test_un_festivo_alarga_el_tramo_y_no_cuenta_como_cero(conn, mercado):
     t = en(date(2026, 3, 20), 12)
     n0 = (await corr(conn, t))["externas"][0]

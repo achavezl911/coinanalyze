@@ -3,6 +3,7 @@ Contra Postgres y contra otra cuenta, tests/test_contexto_panel_postgres.py."""
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import hashlib
 import json
@@ -12,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from app import contexto_congelado, correlacion, estacional
+from app import contexto_congelado, correlacion, daily_agg, estacional
+from app.config import get_settings
 from app.contexto_congelado import CORRELACION, PERFIL, congelado
 from app.correlacion_pasada import TRAMO, tramos
 from scripts import contexto_congela as guion
@@ -123,6 +125,14 @@ def test_lo_externo_pide_30_tramos_y_un_valor_fresco(n, edad, hay):
     assert hay or r["motivo"].startswith("sin dato: ")
 
 
+def test_el_intervalo_es_el_de_fisher_por_el_factor_de_su_serie():
+    assert correlacion.intervalo(0.5, 60, 1.0) == pytest.approx((0.28186, 0.66899), abs=1e-4)
+    assert correlacion.intervalo(0.5, 60, 1.25) == pytest.approx((0.22112, 0.70330), abs=1e-4)
+    una, otra, series = _ext(60, 1, "nasdaq"), _ext(60, 1, "ethbtc"), congelado(CORRELACION)["series"]
+    assert una["corr60"] == otra["corr60"] and series["ethbtc"]["factor"] > series["nasdaq"]["factor"] >= 1
+    assert otra["lo"] < una["lo"] < una["hi"] < otra["hi"]
+
+
 def test_junto_a_cada_externa_va_lo_que_se_midio_del_dia_siguiente():
     """«No dice nada» solo donde el 0 cae en su intervalo del 99 %. ETH/BTC no: su -0,06 se dice, y que es casi nada."""
     textos = {s: _ext(60, 1, s)["texto"] for s in congelado(CORRELACION)["series"]}
@@ -194,6 +204,42 @@ def test_al_empezar_la_hora_no_hay_dato_y_un_minuto_sin_llegar_no_es_una_falta_h
 def test_los_dias_seguidos_van_de_31_en_31_y_un_salto_corta():
     dias = [D + DIA * k for k in range(TRAMO + 1)] + [D + DIA * 50]
     assert tramos(dias) == [(D, D + DIA * (TRAMO - 1)), (D + DIA * TRAMO,) * 2, (D + DIA * 50,) * 2] and tramos([]) == []
+
+
+async def test_el_diario_lanza_la_pasada_en_cada_ciclo_y_al_parar_no_la_deja_viva(monkeypatch):
+    """_corre de verdad, con el ciclo, la base y la espera de mentira: dos ciclos y la orden de parar."""
+    anteriores, vueltas = [], []
+
+    class Nada:
+        def __init__(self, *_a, **_k): ...
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_a): return None
+        async def close(self): ...
+        def progreso(self): ...
+
+    async def dame(*_a, **_k):
+        return Nada()
+
+    async def dormida(*_a, **_k):
+        await asyncio.sleep(3600)
+
+    async def ciclo(*_a, **_k):
+        vueltas.append(1)
+
+    async def espera(stop, *_a, **_k):
+        if len(vueltas) == 2:
+            stop.set()
+        return stop.is_set()
+
+    def lanza(anterior, *_a):
+        anteriores.append(anterior)
+        return anterior or asyncio.create_task(dormida())
+    for nombre, falso in {"acquire_service_lock": dame, "create_pool": dame, "monitor_service_lock": dormida, "CoinalyzeClient": Nada, "cycle": ciclo,
+                          "PostgresSlidingWindowRateLimiter": Nada, "wait_for_stop_or_lock_loss": espera, "lanza_correlacion": lanza}.items():
+        monkeypatch.setattr(daily_agg, nombre, falso)
+    monkeypatch.setattr(daily_agg.conexiones, "empieza_la_parada", lambda _pool: None)
+    await asyncio.wait_for(daily_agg._corre(get_settings(), Nada()), 20)
+    assert len(vueltas) == len(anteriores) == 2 and anteriores[0] is None and anteriores[1].cancelled()
 
 
 # --------------------------------------------------------------------------------------------------------- lo congelado

@@ -19,23 +19,23 @@ Handler `correlacion_ruta` · `app/rutas/contexto_panel.py:26` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `clase` | literal en app/correlacion.py:252 |
-| `corte` | literal en app/correlacion.py:252 |
-| `dia` | literal en app/correlacion.py:252 |
-| `externas` | literal en app/correlacion.py:255 |
-| `fuente` | literal en app/correlacion.py:252 |
-| `pares` | literal en app/correlacion.py:254 |
-| `pares.beta` | literal en app/correlacion.py:127 |
-| `pares.del_simbolo` | literal en app/correlacion.py:120 |
-| `pares.distancia_semana` | literal en app/correlacion.py:126 |
-| `pares.hoy` | literal en app/correlacion.py:121 |
-| `pares.media30` | literal en app/correlacion.py:123 |
-| `pares.par` | literal en app/correlacion.py:120 |
-| `pares.percentil` | literal en app/correlacion.py:129 |
-| `pares.texto` | literal en app/correlacion.py:131 |
-| `que` | literal en app/correlacion.py:253 |
-| `symbol` | literal en app/correlacion.py:252 |
-| `version` | literal en app/correlacion.py:252 |
+| `clase` | literal en app/correlacion.py:257 |
+| `corte` | literal en app/correlacion.py:257 |
+| `dia` | literal en app/correlacion.py:257 |
+| `externas` | literal en app/correlacion.py:260 |
+| `fuente` | literal en app/correlacion.py:257 |
+| `pares` | literal en app/correlacion.py:259 |
+| `pares.beta` | literal en app/correlacion.py:131 |
+| `pares.del_simbolo` | literal en app/correlacion.py:124 |
+| `pares.distancia_semana` | literal en app/correlacion.py:130 |
+| `pares.hoy` | literal en app/correlacion.py:125 |
+| `pares.media30` | literal en app/correlacion.py:127 |
+| `pares.par` | literal en app/correlacion.py:124 |
+| `pares.percentil` | literal en app/correlacion.py:133 |
+| `pares.texto` | literal en app/correlacion.py:136 |
+| `que` | literal en app/correlacion.py:258 |
+| `symbol` | literal en app/correlacion.py:257 |
+| `version` | literal en app/correlacion.py:257 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -64,7 +64,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.correlacion.respuesta` — `app/correlacion.py:239`
+- `app.correlacion.respuesta` — `app/correlacion.py:244`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.contexto_panel._foto` — `app/rutas/contexto_panel.py:21`
@@ -73,23 +73,23 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (21)</summary>
 
 - `app.contexto_congelado.congelado` — `app/contexto_congelado.py:15`
-- `app.correlacion._coma` — `app/correlacion.py:43`
-- `app.correlacion._externa` — `app/correlacion.py:160`
-- `app.correlacion._iso` — `app/correlacion.py:39`
-- `app.correlacion._log` — `app/correlacion.py:191`
-- `app.correlacion.conocido_en` — `app/correlacion.py:146`
-- `app.correlacion.esperados_hoy` — `app/correlacion.py:85`
-- `app.correlacion.externas` — `app/correlacion.py:212`
-- `app.correlacion.fijado_en` — `app/correlacion.py:155`
-- `app.correlacion.intervalo` — `app/correlacion.py:73`
-- `app.correlacion.lunes_festivo` — `app/correlacion.py:136`
-- `app.correlacion.media_fisher` — `app/correlacion.py:57`
-- `app.correlacion.medianoche` — `app/correlacion.py:47`
-- `app.correlacion.par` — `app/correlacion.py:92`
-- `app.correlacion.pearson` — `app/correlacion.py:61`
-- `app.correlacion.percentil` — `app/correlacion.py:79`
-- `app.correlacion.tramos` — `app/correlacion.py:195`
-- `app.correlacion.z_de` — `app/correlacion.py:52`
+- `app.correlacion._coma` — `app/correlacion.py:44`
+- `app.correlacion._externa` — `app/correlacion.py:165`
+- `app.correlacion._iso` — `app/correlacion.py:40`
+- `app.correlacion._log` — `app/correlacion.py:196`
+- `app.correlacion.conocido_en` — `app/correlacion.py:151`
+- `app.correlacion.esperados_hoy` — `app/correlacion.py:86`
+- `app.correlacion.externas` — `app/correlacion.py:217`
+- `app.correlacion.fijado_en` — `app/correlacion.py:160`
+- `app.correlacion.intervalo` — `app/correlacion.py:74`
+- `app.correlacion.lunes_festivo` — `app/correlacion.py:141`
+- `app.correlacion.media_fisher` — `app/correlacion.py:58`
+- `app.correlacion.medianoche` — `app/correlacion.py:48`
+- `app.correlacion.par` — `app/correlacion.py:93`
+- `app.correlacion.pearson` — `app/correlacion.py:62`
+- `app.correlacion.percentil` — `app/correlacion.py:80`
+- `app.correlacion.tramos` — `app/correlacion.py:200`
+- `app.correlacion.z_de` — `app/correlacion.py:53`
 - `app.datos.correlacion_dia.de_las_velas` — `app/datos/correlacion_dia.py:61`
 - `app.datos.correlacion_dia.lee` — `app/datos/correlacion_dia.py:77`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`

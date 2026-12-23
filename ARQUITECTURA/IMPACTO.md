@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 1050 funciones con radio, 453 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1052 funciones con radio, 453 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **130** de las 1050 escriben alguna tabla
+Solo **130** de las 1052 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -88,7 +88,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-1050 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1052 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -589,24 +589,24 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.carry.coste_de_carry`](impacto/app-carry.md) | `app/carry.py:72` | 1 | **0** | 0 | **1** |
 | [`app.carry.matriz_de_carry`](impacto/app-carry.md) | `app/carry.py:100` | 1 | **0** | 0 | **1** |
 | [`app.carry.quien_paga`](impacto/app-carry.md) | `app/carry.py:89` | 1 | **0** | 0 | **1** |
-| [`app.correlacion._coma`](impacto/app-correlacion.md) | `app/correlacion.py:43` | 1 | **0** | 0 | **1** |
-| [`app.correlacion._externa`](impacto/app-correlacion.md) | `app/correlacion.py:160` | 1 | **0** | 0 | **1** |
-| [`app.correlacion._iso`](impacto/app-correlacion.md) | `app/correlacion.py:39` | 1 | **0** | 0 | **1** |
-| [`app.correlacion._log`](impacto/app-correlacion.md) | `app/correlacion.py:191` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.conocido_en`](impacto/app-correlacion.md) | `app/correlacion.py:146` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.esperados_hoy`](impacto/app-correlacion.md) | `app/correlacion.py:85` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.externas`](impacto/app-correlacion.md) | `app/correlacion.py:212` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.fijado_en`](impacto/app-correlacion.md) | `app/correlacion.py:155` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.intervalo`](impacto/app-correlacion.md) | `app/correlacion.py:73` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.lunes_festivo`](impacto/app-correlacion.md) | `app/correlacion.py:136` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.media_fisher`](impacto/app-correlacion.md) | `app/correlacion.py:57` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.medianoche`](impacto/app-correlacion.md) | `app/correlacion.py:47` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.par`](impacto/app-correlacion.md) | `app/correlacion.py:92` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.pearson`](impacto/app-correlacion.md) | `app/correlacion.py:61` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.percentil`](impacto/app-correlacion.md) | `app/correlacion.py:79` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.respuesta`](impacto/app-correlacion.md) | `app/correlacion.py:239` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.tramos`](impacto/app-correlacion.md) | `app/correlacion.py:195` | 1 | **0** | 0 | **1** |
-| [`app.correlacion.z_de`](impacto/app-correlacion.md) | `app/correlacion.py:52` | 1 | **0** | 0 | **1** |
+| [`app.correlacion._coma`](impacto/app-correlacion.md) | `app/correlacion.py:44` | 1 | **0** | 0 | **1** |
+| [`app.correlacion._externa`](impacto/app-correlacion.md) | `app/correlacion.py:165` | 1 | **0** | 0 | **1** |
+| [`app.correlacion._iso`](impacto/app-correlacion.md) | `app/correlacion.py:40` | 1 | **0** | 0 | **1** |
+| [`app.correlacion._log`](impacto/app-correlacion.md) | `app/correlacion.py:196` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.conocido_en`](impacto/app-correlacion.md) | `app/correlacion.py:151` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.esperados_hoy`](impacto/app-correlacion.md) | `app/correlacion.py:86` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.externas`](impacto/app-correlacion.md) | `app/correlacion.py:217` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.fijado_en`](impacto/app-correlacion.md) | `app/correlacion.py:160` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.intervalo`](impacto/app-correlacion.md) | `app/correlacion.py:74` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.lunes_festivo`](impacto/app-correlacion.md) | `app/correlacion.py:141` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.media_fisher`](impacto/app-correlacion.md) | `app/correlacion.py:58` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.medianoche`](impacto/app-correlacion.md) | `app/correlacion.py:48` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.par`](impacto/app-correlacion.md) | `app/correlacion.py:93` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.pearson`](impacto/app-correlacion.md) | `app/correlacion.py:62` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.percentil`](impacto/app-correlacion.md) | `app/correlacion.py:80` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.respuesta`](impacto/app-correlacion.md) | `app/correlacion.py:244` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.tramos`](impacto/app-correlacion.md) | `app/correlacion.py:200` | 1 | **0** | 0 | **1** |
+| [`app.correlacion.z_de`](impacto/app-correlacion.md) | `app/correlacion.py:53` | 1 | **0** | 0 | **1** |
 | [`app.correlacion_pasada.pasada`](impacto/app-correlacion_pasada.md) | `app/correlacion_pasada.py:34` | 0 | **1** | 1 | **1** |
 | [`app.datos.correlacion_dia.de_las_velas`](impacto/app-datos-correlacion_dia.md) | `app/datos/correlacion_dia.py:61` | 1 | **0** | 1 ↑ | **1** |
 | [`app.datos.correlacion_dia.guarda`](impacto/app-datos-correlacion_dia.md) | `app/datos/correlacion_dia.py:69` | 0 | **1** | 1 | **1** |
@@ -651,15 +651,17 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.vista.precio_ahora`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:165` | 1 | **0** | 0 | **1** |
 | [`app.estacional._iso`](impacto/app-estacional.md) | `app/estacional.py:36` | 1 | **0** | 0 | **1** |
 | [`app.estacional._suma`](impacto/app-estacional.md) | `app/estacional.py:106` | 1 | **0** | 0 | **1** |
-| [`app.estacional._veces`](impacto/app-estacional.md) | `app/estacional.py:211` | 1 | **0** | 0 | **1** |
+| [`app.estacional._veces`](impacto/app-estacional.md) | `app/estacional.py:236` | 1 | **0** | 0 | **1** |
+| [`app.estacional._viernes_santo`](impacto/app-estacional.md) | `app/estacional.py:147` | 1 | **0** | 0 | **1** |
 | [`app.estacional.ahora`](impacto/app-estacional.md) | `app/estacional.py:116` | 1 | **0** | 0 | **1** |
-| [`app.estacional.apertura_ny`](impacto/app-estacional.md) | `app/estacional.py:147` | 1 | **0** | 0 | **1** |
+| [`app.estacional.apertura_ny`](impacto/app-estacional.md) | `app/estacional.py:170` | 1 | **0** | 0 | **1** |
 | [`app.estacional.casilla`](impacto/app-estacional.md) | `app/estacional.py:78` | 1 | **0** | 0 | **1** |
 | [`app.estacional.cuantil`](impacto/app-estacional.md) | `app/estacional.py:53` | 1 | **0** | 0 | **1** |
+| [`app.estacional.festivo_ny`](impacto/app-estacional.md) | `app/estacional.py:157` | 1 | **0** | 0 | **1** |
 | [`app.estacional.medianoche`](impacto/app-estacional.md) | `app/estacional.py:40` | 1 | **0** | 0 | **1** |
 | [`app.estacional.perfiles`](impacto/app-estacional.md) | `app/estacional.py:96` | 1 | **0** | 0 | **1** |
 | [`app.estacional.relativas`](impacto/app-estacional.md) | `app/estacional.py:60` | 1 | **0** | 0 | **1** |
-| [`app.estacional.respuesta`](impacto/app-estacional.md) | `app/estacional.py:176` | 1 | **0** | 0 | **1** |
+| [`app.estacional.respuesta`](impacto/app-estacional.md) | `app/estacional.py:200` | 1 | **0** | 0 | **1** |
 | [`app.estacional.t975`](impacto/app-estacional.md) | `app/estacional.py:48` | 1 | **0** | 0 | **1** |
 | [`app.estacional.tipo_de`](impacto/app-estacional.md) | `app/estacional.py:44` | 1 | **0** | 0 | **1** |
 | [`app.estructura_cerrada.leer`](impacto/app-estructura_cerrada.md) | `app/estructura_cerrada.py:20` | 1 | **0** | 0 | **1** |

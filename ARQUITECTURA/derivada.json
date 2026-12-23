@@ -1119,93 +1119,93 @@
     },
     "app.correlacion._coma": {
       "fichero": "app/correlacion.py",
-      "linea": 43,
-      "sitio": "`app/correlacion.py:43`"
+      "linea": 44,
+      "sitio": "`app/correlacion.py:44`"
     },
     "app.correlacion._externa": {
+      "fichero": "app/correlacion.py",
+      "linea": 165,
+      "sitio": "`app/correlacion.py:165`"
+    },
+    "app.correlacion._iso": {
+      "fichero": "app/correlacion.py",
+      "linea": 40,
+      "sitio": "`app/correlacion.py:40`"
+    },
+    "app.correlacion._log": {
+      "fichero": "app/correlacion.py",
+      "linea": 196,
+      "sitio": "`app/correlacion.py:196`"
+    },
+    "app.correlacion.conocido_en": {
+      "fichero": "app/correlacion.py",
+      "linea": 151,
+      "sitio": "`app/correlacion.py:151`"
+    },
+    "app.correlacion.esperados_hoy": {
+      "fichero": "app/correlacion.py",
+      "linea": 86,
+      "sitio": "`app/correlacion.py:86`"
+    },
+    "app.correlacion.externas": {
+      "fichero": "app/correlacion.py",
+      "linea": 217,
+      "sitio": "`app/correlacion.py:217`"
+    },
+    "app.correlacion.fijado_en": {
       "fichero": "app/correlacion.py",
       "linea": 160,
       "sitio": "`app/correlacion.py:160`"
     },
-    "app.correlacion._iso": {
-      "fichero": "app/correlacion.py",
-      "linea": 39,
-      "sitio": "`app/correlacion.py:39`"
-    },
-    "app.correlacion._log": {
-      "fichero": "app/correlacion.py",
-      "linea": 191,
-      "sitio": "`app/correlacion.py:191`"
-    },
-    "app.correlacion.conocido_en": {
-      "fichero": "app/correlacion.py",
-      "linea": 146,
-      "sitio": "`app/correlacion.py:146`"
-    },
-    "app.correlacion.esperados_hoy": {
-      "fichero": "app/correlacion.py",
-      "linea": 85,
-      "sitio": "`app/correlacion.py:85`"
-    },
-    "app.correlacion.externas": {
-      "fichero": "app/correlacion.py",
-      "linea": 212,
-      "sitio": "`app/correlacion.py:212`"
-    },
-    "app.correlacion.fijado_en": {
-      "fichero": "app/correlacion.py",
-      "linea": 155,
-      "sitio": "`app/correlacion.py:155`"
-    },
     "app.correlacion.intervalo": {
       "fichero": "app/correlacion.py",
-      "linea": 73,
-      "sitio": "`app/correlacion.py:73`"
+      "linea": 74,
+      "sitio": "`app/correlacion.py:74`"
     },
     "app.correlacion.lunes_festivo": {
       "fichero": "app/correlacion.py",
-      "linea": 136,
-      "sitio": "`app/correlacion.py:136`"
+      "linea": 141,
+      "sitio": "`app/correlacion.py:141`"
     },
     "app.correlacion.media_fisher": {
       "fichero": "app/correlacion.py",
-      "linea": 57,
-      "sitio": "`app/correlacion.py:57`"
+      "linea": 58,
+      "sitio": "`app/correlacion.py:58`"
     },
     "app.correlacion.medianoche": {
       "fichero": "app/correlacion.py",
-      "linea": 47,
-      "sitio": "`app/correlacion.py:47`"
+      "linea": 48,
+      "sitio": "`app/correlacion.py:48`"
     },
     "app.correlacion.par": {
       "fichero": "app/correlacion.py",
-      "linea": 92,
-      "sitio": "`app/correlacion.py:92`"
+      "linea": 93,
+      "sitio": "`app/correlacion.py:93`"
     },
     "app.correlacion.pearson": {
       "fichero": "app/correlacion.py",
-      "linea": 61,
-      "sitio": "`app/correlacion.py:61`"
+      "linea": 62,
+      "sitio": "`app/correlacion.py:62`"
     },
     "app.correlacion.percentil": {
       "fichero": "app/correlacion.py",
-      "linea": 79,
-      "sitio": "`app/correlacion.py:79`"
+      "linea": 80,
+      "sitio": "`app/correlacion.py:80`"
     },
     "app.correlacion.respuesta": {
       "fichero": "app/correlacion.py",
-      "linea": 239,
-      "sitio": "`app/correlacion.py:239`"
+      "linea": 244,
+      "sitio": "`app/correlacion.py:244`"
     },
     "app.correlacion.tramos": {
       "fichero": "app/correlacion.py",
-      "linea": 195,
-      "sitio": "`app/correlacion.py:195`"
+      "linea": 200,
+      "sitio": "`app/correlacion.py:200`"
     },
     "app.correlacion.z_de": {
       "fichero": "app/correlacion.py",
-      "linea": 52,
-      "sitio": "`app/correlacion.py:52`"
+      "linea": 53,
+      "sitio": "`app/correlacion.py:53`"
     },
     "app.cutoffs.tramo_certificado": {
       "fichero": "app/cutoffs.py",
@@ -1794,8 +1794,13 @@
     },
     "app.estacional._veces": {
       "fichero": "app/estacional.py",
-      "linea": 211,
-      "sitio": "`app/estacional.py:211`"
+      "linea": 236,
+      "sitio": "`app/estacional.py:236`"
+    },
+    "app.estacional._viernes_santo": {
+      "fichero": "app/estacional.py",
+      "linea": 147,
+      "sitio": "`app/estacional.py:147`"
     },
     "app.estacional.ahora": {
       "fichero": "app/estacional.py",
@@ -1804,8 +1809,8 @@
     },
     "app.estacional.apertura_ny": {
       "fichero": "app/estacional.py",
-      "linea": 147,
-      "sitio": "`app/estacional.py:147`"
+      "linea": 170,
+      "sitio": "`app/estacional.py:170`"
     },
     "app.estacional.casilla": {
       "fichero": "app/estacional.py",
@@ -1816,6 +1821,11 @@
       "fichero": "app/estacional.py",
       "linea": 53,
       "sitio": "`app/estacional.py:53`"
+    },
+    "app.estacional.festivo_ny": {
+      "fichero": "app/estacional.py",
+      "linea": 157,
+      "sitio": "`app/estacional.py:157`"
     },
     "app.estacional.medianoche": {
       "fichero": "app/estacional.py",
@@ -1834,8 +1844,8 @@
     },
     "app.estacional.respuesta": {
       "fichero": "app/estacional.py",
-      "linea": 176,
-      "sitio": "`app/estacional.py:176`"
+      "linea": 200,
+      "sitio": "`app/estacional.py:200`"
     },
     "app.estacional.t975": {
       "fichero": "app/estacional.py",
@@ -8432,7 +8442,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:43",
+        "sitio": "app/correlacion.py:44",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8450,7 +8460,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:160",
+        "sitio": "app/correlacion.py:165",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8471,7 +8481,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:39",
+        "sitio": "app/correlacion.py:40",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8490,7 +8500,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:191",
+        "sitio": "app/correlacion.py:196",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8508,7 +8518,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:146",
+        "sitio": "app/correlacion.py:151",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8526,7 +8536,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:85",
+        "sitio": "app/correlacion.py:86",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8544,7 +8554,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:212",
+        "sitio": "app/correlacion.py:217",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8563,7 +8573,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:155",
+        "sitio": "app/correlacion.py:160",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8581,7 +8591,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:73",
+        "sitio": "app/correlacion.py:74",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8599,7 +8609,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:136",
+        "sitio": "app/correlacion.py:141",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8617,7 +8627,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:57",
+        "sitio": "app/correlacion.py:58",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8639,7 +8649,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:47",
+        "sitio": "app/correlacion.py:48",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8657,7 +8667,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:92",
+        "sitio": "app/correlacion.py:93",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8675,7 +8685,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:61",
+        "sitio": "app/correlacion.py:62",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8693,7 +8703,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:79",
+        "sitio": "app/correlacion.py:80",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8710,7 +8720,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:239",
+        "sitio": "app/correlacion.py:244",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8728,7 +8738,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:195",
+        "sitio": "app/correlacion.py:200",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -8748,7 +8758,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/correlacion.py:52",
+        "sitio": "app/correlacion.py:53",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29659,7 +29669,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/estacional.py:211",
+        "sitio": "app/estacional.py:236",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.estacional._viernes_santo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.estacional.apertura_ny",
+          "app.estacional.festivo_ny"
+        ],
+        "por_llamada": [
+          "/api/estacional"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/estacional.py:147",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29695,7 +29723,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/estacional.py:147",
+        "sitio": "app/estacional.py:170",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29732,6 +29760,24 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/estacional.py:53",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.estacional.festivo_ny": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.estacional.apertura_ny",
+          "app.estacional.respuesta"
+        ],
+        "por_llamada": [
+          "/api/estacional"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/estacional.py:157",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29802,7 +29848,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/estacional.py:176",
+        "sitio": "app/estacional.py:200",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -55525,7 +55571,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 612,
+    "funciones_alcanzables": 614,
     "rutas": 107,
     "rutas_con_campos": 97,
     "rutas_sin_campos": 10,
@@ -57632,23 +57678,23 @@
     {
       "camino": "/api/correlacion",
       "campos": {
-        "clase": "literal en app/correlacion.py:252",
-        "corte": "literal en app/correlacion.py:252",
-        "dia": "literal en app/correlacion.py:252",
-        "externas": "literal en app/correlacion.py:255",
-        "fuente": "literal en app/correlacion.py:252",
-        "pares": "literal en app/correlacion.py:254",
-        "pares.beta": "literal en app/correlacion.py:127",
-        "pares.del_simbolo": "literal en app/correlacion.py:120",
-        "pares.distancia_semana": "literal en app/correlacion.py:126",
-        "pares.hoy": "literal en app/correlacion.py:121",
-        "pares.media30": "literal en app/correlacion.py:123",
-        "pares.par": "literal en app/correlacion.py:120",
-        "pares.percentil": "literal en app/correlacion.py:129",
-        "pares.texto": "literal en app/correlacion.py:131",
-        "que": "literal en app/correlacion.py:253",
-        "symbol": "literal en app/correlacion.py:252",
-        "version": "literal en app/correlacion.py:252"
+        "clase": "literal en app/correlacion.py:257",
+        "corte": "literal en app/correlacion.py:257",
+        "dia": "literal en app/correlacion.py:257",
+        "externas": "literal en app/correlacion.py:260",
+        "fuente": "literal en app/correlacion.py:257",
+        "pares": "literal en app/correlacion.py:259",
+        "pares.beta": "literal en app/correlacion.py:131",
+        "pares.del_simbolo": "literal en app/correlacion.py:124",
+        "pares.distancia_semana": "literal en app/correlacion.py:130",
+        "pares.hoy": "literal en app/correlacion.py:125",
+        "pares.media30": "literal en app/correlacion.py:127",
+        "pares.par": "literal en app/correlacion.py:124",
+        "pares.percentil": "literal en app/correlacion.py:133",
+        "pares.texto": "literal en app/correlacion.py:136",
+        "que": "literal en app/correlacion.py:258",
+        "symbol": "literal en app/correlacion.py:257",
+        "version": "literal en app/correlacion.py:257"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -60735,35 +60781,35 @@
     {
       "camino": "/api/estacional",
       "campos": {
-        "ahora": "literal en app/estacional.py:204",
+        "ahora": "literal en app/estacional.py:229",
         "ahora.motivo": "asignado en app/estacional.py:139",
         "ahora.n": "asignado en app/estacional.py:134",
-        "apertura_ny": "literal en app/estacional.py:204",
-        "apertura_ny.fecha": "literal en app/estacional.py:152",
-        "apertura_ny.hora_utc": "literal en app/estacional.py:152",
-        "apertura_ny.motivo": "literal en app/estacional.py:152",
-        "apertura_ny.utc": "literal en app/estacional.py:152",
-        "clase": "literal en app/estacional.py:201",
-        "corte": "literal en app/estacional.py:201",
-        "estudio": "literal en app/estacional.py:205",
-        "estudio.congelado_de_2025": "literal en app/estacional.py:206",
-        "estudio.desde": "literal en app/estacional.py:205",
-        "estudio.hasta": "literal en app/estacional.py:205",
-        "estudio.horas": "literal en app/estacional.py:205",
-        "estudio.version": "literal en app/estacional.py:205",
-        "fuente": "literal en app/estacional.py:201",
-        "perfiles": "literal en app/estacional.py:204",
-        "que": "literal en app/estacional.py:201",
-        "symbol": "literal en app/estacional.py:201",
-        "texto": "literal en app/estacional.py:207",
-        "tipo_de_dia": "literal en app/estacional.py:204",
-        "unidad": "literal en app/estacional.py:202",
-        "variable": "literal en app/estacional.py:201",
-        "ventana": "literal en app/estacional.py:203",
-        "ventana.desde": "literal en app/estacional.py:203",
-        "ventana.dias": "literal en app/estacional.py:203",
-        "ventana.hasta": "literal en app/estacional.py:203",
-        "ventana.primera_hora_guardada": "literal en app/estacional.py:203"
+        "apertura_ny": "literal en app/estacional.py:229",
+        "apertura_ny.fecha": "literal en app/estacional.py:176",
+        "apertura_ny.hora_utc": "literal en app/estacional.py:176",
+        "apertura_ny.motivo": "literal en app/estacional.py:176",
+        "apertura_ny.utc": "literal en app/estacional.py:176",
+        "clase": "literal en app/estacional.py:226",
+        "corte": "literal en app/estacional.py:226",
+        "estudio": "literal en app/estacional.py:230",
+        "estudio.congelado_de_2025": "literal en app/estacional.py:231",
+        "estudio.desde": "literal en app/estacional.py:230",
+        "estudio.hasta": "literal en app/estacional.py:230",
+        "estudio.horas": "literal en app/estacional.py:230",
+        "estudio.version": "literal en app/estacional.py:230",
+        "fuente": "literal en app/estacional.py:226",
+        "perfiles": "literal en app/estacional.py:229",
+        "que": "literal en app/estacional.py:226",
+        "symbol": "literal en app/estacional.py:226",
+        "texto": "literal en app/estacional.py:232",
+        "tipo_de_dia": "literal en app/estacional.py:229",
+        "unidad": "literal en app/estacional.py:227",
+        "variable": "literal en app/estacional.py:226",
+        "ventana": "literal en app/estacional.py:228",
+        "ventana.desde": "literal en app/estacional.py:228",
+        "ventana.dias": "literal en app/estacional.py:228",
+        "ventana.hasta": "literal en app/estacional.py:228",
+        "ventana.primera_hora_guardada": "literal en app/estacional.py:228"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -60771,10 +60817,12 @@
         "app.estacional._iso",
         "app.estacional._suma",
         "app.estacional._veces",
+        "app.estacional._viernes_santo",
         "app.estacional.ahora",
         "app.estacional.apertura_ny",
         "app.estacional.casilla",
         "app.estacional.cuantil",
+        "app.estacional.festivo_ny",
         "app.estacional.medianoche",
         "app.estacional.perfiles",
         "app.estacional.relativas",
@@ -60792,10 +60840,12 @@
         "app.estacional._iso",
         "app.estacional._suma",
         "app.estacional._veces",
+        "app.estacional._viernes_santo",
         "app.estacional.ahora",
         "app.estacional.apertura_ny",
         "app.estacional.casilla",
         "app.estacional.cuantil",
+        "app.estacional.festivo_ny",
         "app.estacional.medianoche",
         "app.estacional.perfiles",
         "app.estacional.relativas",
@@ -76191,7 +76241,7 @@
         {
           "funcion": "app.correlacion.externas",
           "origen": "constante EXTERNAS_SQL",
-          "sitio": "app/correlacion.py:206"
+          "sitio": "app/correlacion.py:211"
         },
         {
           "funcion": "app.external_macro.external_macro_context",
@@ -76962,7 +77012,7 @@
         {
           "funcion": "app.correlacion.externas",
           "origen": "constante PRECIOS_SQL",
-          "sitio": "app/correlacion.py:209"
+          "sitio": "app/correlacion.py:214"
         },
         {
           "funcion": "app.daily_agg._store_baseline",
@@ -77067,17 +77117,17 @@
         {
           "funcion": "app.estacional.respuesta",
           "origen": "constante VOLUMEN_SQL",
-          "sitio": "app/estacional.py:159"
+          "sitio": "app/estacional.py:183"
         },
         {
           "funcion": "app.estacional.respuesta",
           "origen": "constante VOLATILIDAD_SQL",
-          "sitio": "app/estacional.py:165"
+          "sitio": "app/estacional.py:189"
         },
         {
           "funcion": "app.estacional.respuesta",
           "origen": "constante MINUTOS_SQL",
-          "sitio": "app/estacional.py:173"
+          "sitio": "app/estacional.py:197"
         },
         {
           "funcion": "app.estructura_cerrada.leer",

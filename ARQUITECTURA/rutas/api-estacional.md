@@ -21,35 +21,35 @@ Handler `estacional_ruta` · `app/rutas/contexto_panel.py:37` (cuerpo hasta la 4
 
 | campo | de donde sale |
 |---|---|
-| `ahora` | literal en app/estacional.py:204 |
+| `ahora` | literal en app/estacional.py:229 |
 | `ahora.motivo` | asignado en app/estacional.py:139 |
 | `ahora.n` | asignado en app/estacional.py:134 |
-| `apertura_ny` | literal en app/estacional.py:204 |
-| `apertura_ny.fecha` | literal en app/estacional.py:152 |
-| `apertura_ny.hora_utc` | literal en app/estacional.py:152 |
-| `apertura_ny.motivo` | literal en app/estacional.py:152 |
-| `apertura_ny.utc` | literal en app/estacional.py:152 |
-| `clase` | literal en app/estacional.py:201 |
-| `corte` | literal en app/estacional.py:201 |
-| `estudio` | literal en app/estacional.py:205 |
-| `estudio.congelado_de_2025` | literal en app/estacional.py:206 |
-| `estudio.desde` | literal en app/estacional.py:205 |
-| `estudio.hasta` | literal en app/estacional.py:205 |
-| `estudio.horas` | literal en app/estacional.py:205 |
-| `estudio.version` | literal en app/estacional.py:205 |
-| `fuente` | literal en app/estacional.py:201 |
-| `perfiles` | literal en app/estacional.py:204 |
-| `que` | literal en app/estacional.py:201 |
-| `symbol` | literal en app/estacional.py:201 |
-| `texto` | literal en app/estacional.py:207 |
-| `tipo_de_dia` | literal en app/estacional.py:204 |
-| `unidad` | literal en app/estacional.py:202 |
-| `variable` | literal en app/estacional.py:201 |
-| `ventana` | literal en app/estacional.py:203 |
-| `ventana.desde` | literal en app/estacional.py:203 |
-| `ventana.dias` | literal en app/estacional.py:203 |
-| `ventana.hasta` | literal en app/estacional.py:203 |
-| `ventana.primera_hora_guardada` | literal en app/estacional.py:203 |
+| `apertura_ny` | literal en app/estacional.py:229 |
+| `apertura_ny.fecha` | literal en app/estacional.py:176 |
+| `apertura_ny.hora_utc` | literal en app/estacional.py:176 |
+| `apertura_ny.motivo` | literal en app/estacional.py:176 |
+| `apertura_ny.utc` | literal en app/estacional.py:176 |
+| `clase` | literal en app/estacional.py:226 |
+| `corte` | literal en app/estacional.py:226 |
+| `estudio` | literal en app/estacional.py:230 |
+| `estudio.congelado_de_2025` | literal en app/estacional.py:231 |
+| `estudio.desde` | literal en app/estacional.py:230 |
+| `estudio.hasta` | literal en app/estacional.py:230 |
+| `estudio.horas` | literal en app/estacional.py:230 |
+| `estudio.version` | literal en app/estacional.py:230 |
+| `fuente` | literal en app/estacional.py:226 |
+| `perfiles` | literal en app/estacional.py:229 |
+| `que` | literal en app/estacional.py:226 |
+| `symbol` | literal en app/estacional.py:226 |
+| `texto` | literal en app/estacional.py:232 |
+| `tipo_de_dia` | literal en app/estacional.py:229 |
+| `unidad` | literal en app/estacional.py:227 |
+| `variable` | literal en app/estacional.py:226 |
+| `ventana` | literal en app/estacional.py:228 |
+| `ventana.desde` | literal en app/estacional.py:228 |
+| `ventana.dias` | literal en app/estacional.py:228 |
+| `ventana.hasta` | literal en app/estacional.py:228 |
+| `ventana.primera_hora_guardada` | literal en app/estacional.py:228 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -67,27 +67,29 @@ LEE:
 
 ## Funciones que la componen
 
-19 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+21 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.estacional.respuesta` — `app/estacional.py:176`
+- `app.estacional.respuesta` — `app/estacional.py:200`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.contexto_panel._foto` — `app/rutas/contexto_panel.py:21`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
 
-<details><summary>Alcanzables de forma indirecta (14)</summary>
+<details><summary>Alcanzables de forma indirecta (16)</summary>
 
 - `app.contexto_congelado.congelado` — `app/contexto_congelado.py:15`
 - `app.estacional._iso` — `app/estacional.py:36`
 - `app.estacional._suma` — `app/estacional.py:106`
-- `app.estacional._veces` — `app/estacional.py:211`
+- `app.estacional._veces` — `app/estacional.py:236`
+- `app.estacional._viernes_santo` — `app/estacional.py:147`
 - `app.estacional.ahora` — `app/estacional.py:116`
-- `app.estacional.apertura_ny` — `app/estacional.py:147`
+- `app.estacional.apertura_ny` — `app/estacional.py:170`
 - `app.estacional.casilla` — `app/estacional.py:78`
 - `app.estacional.cuantil` — `app/estacional.py:53`
+- `app.estacional.festivo_ny` — `app/estacional.py:157`
 - `app.estacional.medianoche` — `app/estacional.py:40`
 - `app.estacional.perfiles` — `app/estacional.py:96`
 - `app.estacional.relativas` — `app/estacional.py:60`
@@ -169,10 +171,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.estacional._iso` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional._suma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional._veces` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
+| `app.estacional._viernes_santo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.ahora` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.apertura_ny` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.casilla` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.cuantil` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
+| `app.estacional.festivo_ny` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.medianoche` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.perfiles` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |
 | `app.estacional.relativas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-estacional.md) |

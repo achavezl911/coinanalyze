@@ -29,7 +29,7 @@
 | `/api/desk/state` | GET | 26 | 13 | 91 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 53 | [ficha](rutas/api-entradas.md) |
-| `/api/estacional` | GET | 29 | 1 | 19 | [ficha](rutas/api-estacional.md) |
+| `/api/estacional` | GET | 29 | 1 | 21 | [ficha](rutas/api-estacional.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
 | `/api/external-macro` | GET | 1 | 6 | 62 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
