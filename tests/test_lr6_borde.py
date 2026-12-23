@@ -360,14 +360,16 @@ async def test_6_la_rebaja_en_la_base(conn):  # noqa: F811
     assert await conn.fetchval("SELECT count(*) FROM data_gap WHERE symbol='ETH' AND exchange=$1", v) == 1
 
 
-async def test_6_un_minuto_declarado_por_cinta_no_se_rebaja(conn):  # noqa: F811
-    """orderflow_tope afirma que el minuto tiene sus 60 s (K04 lo comprueba): bajarlo dejaria ese hueco sin prueba."""
+async def test_6_un_minuto_declarado_por_cinta_tambien_se_rebaja(conn):  # noqa: F811
+    """HAL-2 (LR6-N3): orderflow_tope afirma que el minuto tiene sus 60 s (K04 lo comprueba); al bajarlo, su hueco deja de decirlo."""
     await conn.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) "
                        "VALUES ($1,'okx_swap','BTC',60,9,true)", of._ts(M))
     await of.declara_hueco(conn, "okx_swap", "BTC", M, M + 60, "queue_full",
                            "orderflow: 3 operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras", of.TOPE)
-    assert not await of.rebaja_minuto(conn, "okx_swap", "BTC", M, 60, 40, "disconnect", "prueba")
-    assert (await _como(conn, "okx_swap", "BTC", M))[0][0] == 60
+    assert await of.rebaja_minuto(conn, "okx_swap", "BTC", M, 60, 40, "disconnect", "prueba")
+    assert (await _como(conn, "okx_swap", "BTC", M))[0][0] == 40
+    assert {f["m"] for f in await conn.fetch("SELECT recovery_metadata->>'method' AS m FROM data_gap WHERE symbol='BTC'")} == {
+        "orderflow_sin_cobertura"}
 
 
 # ----------------------------------------------------------------------------------------- 7 · piezas

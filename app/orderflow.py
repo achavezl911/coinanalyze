@@ -883,18 +883,19 @@ REBAJA_SQL = """
 UPDATE orderflow_cobertura c SET segundos = $5, escrito = now()
  WHERE symbol = $1 AND ts = $2 AND venue = $3 AND definitivo AND segundos = $4 AND segundos > $5
    AND NOT (segundos = 60 AND EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3
-                      AND g.symbol = $1 AND g.start_ts <= $2 AND g.end_ts > $2))
+                      AND g.symbol = $1 AND g.start_ts <= $2 AND g.end_ts > $2 AND g.evidence_type <> 'queue_full'))
 RETURNING true"""
 
 
 async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minuto: int, antes: int, segundos: int,
                         evidencia: str, motivo: str) -> bool:
     """LR6: un minuto ya cerrado del que se supo despues que se oyo menos: bajan sus segundos y se declara su hueco. Nunca al
-    reves, y solo si sigue con los `antes` que se le escribieron. Con 60 s y un hueco encima no se toca: o es orderflow_tope, que
-    afirma esos 60 y ya lo declara, o el minuto se repuso desde el historico, que la tiene (L73-R)."""
+    reves, y solo si sigue con los `antes` que se le escribieron. Con 60 s y un hueco que no es de cinta (queue_full) no se toca: se
+    repuso desde el historico, que la tiene (L73-R). El que perdio cinta tambien baja (LR6-N3): su hueco deja de afirmar los 60 s."""
     if not await conn.fetchval(REBAJA_SQL, activo, _ts(minuto), venue, antes, segundos):
         return False
     await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, motivo)
+    await DG.tope_a_cobertura(conn, venue, activo, _ts(minuto))
     return True
 
 

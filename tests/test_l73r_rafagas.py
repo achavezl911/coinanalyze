@@ -448,7 +448,8 @@ async def test_repetida_no_es_que_falte(esquema):  # noqa: F811
 
 @pytest.mark.parametrize("como", ["repuesto", "tope", "ya corto"])
 async def test_el_minuto_que_ya_tiene_su_hueco_no_se_toca(esquema, k04, como, monkeypatch):  # noqa: F811
-    """Repuesto desde el historico (la tiene), con orderflow_tope (afirma sus 60 s) o con menos de 60 (ya declarado)."""
+    """Repuesto desde el historico (la tiene) o con menos de 60 (ya declarado). Con orderflow_tope si baja (union con LR6-N3 de
+    HAL-2): la operacion no esta en sus celdas, asi que su hueco deja de afirmar los 60 s."""
     _, c = esquema
     alm = _alm()
     if como == "tope":
@@ -467,8 +468,13 @@ async def test_el_minuto_que_ya_tiene_su_hueco_no_se_toca(esquema, k04, como, mo
     antes, huecos = await _minuto(c), await c.fetch("SELECT * FROM data_gap ORDER BY id")
     alm.anade(V, [_op(T0 + 6, "tarde")], T0 + 140)
     assert await of.vuelca(_Pool(c), None, alm, T0 + 140, T0)
-    assert await _minuto(c) == (antes[0], antes[1], 1, True)
-    assert await c.fetch("SELECT * FROM data_gap ORDER BY id") == huecos
+    assert await _minuto(c) == (59 if como == "tope" else antes[0], antes[1], 1, True)
+    if como == "tope":
+        assert {(h["evidence_type"], json.loads(h["recovery_metadata"])["method"]) for h in await c.fetch(
+            "SELECT * FROM data_gap WHERE symbol='BTC' AND start_ts<=$1 AND end_ts>$1", of._ts(T0))} == {
+                ("queue_full", of.SIN_COBERTURA), ("disconnect", of.SIN_COBERTURA)}
+    else:
+        assert await c.fetch("SELECT * FROM data_gap ORDER BY id") == huecos
     if como != "repuesto":
         rc, texto = k04()
         assert rc == 0, texto

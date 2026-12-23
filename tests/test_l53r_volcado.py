@@ -127,11 +127,8 @@ async def test_4_la_respuesta_perdida_de_cualquier_commit_acaba_como_sin_perderl
         # L73-R (3): si el COMMIT sin respuesta es el de un lote de cinta, quien lo mando no sabe que entro y declara sus minutos
         dudas += (suyas := [f for f in foto["huecos"] if f[2] == Q_])
         foto["huecos"] = [f for f in foto["huecos"] if f not in suyas]
-        espera, cero = buena, datetime.fromtimestamp(INICIO, UTC)
-        if any(f[1] == "ETH" and f[3] == cero for f in suyas):  # ese minuto ya tiene su hueco: la que llega tarde no abre otro
-            espera = {**buena, "huecos": [f for f in buena["huecos"] if f[:4] != (V, "ETH", D_, cero)],
-                      "cobertura": [(*f[:3], 60, *f[4:]) if f[:3] == (cero, V, "ETH") else f for f in buena["cobertura"]]}
-        assert foto == espera, f"COMMIT {k} de {total}"
+        # Union con LR6-N3 (HAL-2): tambien si es el de ETH en el minuto 0, que baja por la que llego tarde aunque ya tenga ese hueco
+        assert foto == buena, f"COMMIT {k} de {total}"
     assert dudas and {f[0] for f in dudas} == {V}
     await pool.c.close()
 
