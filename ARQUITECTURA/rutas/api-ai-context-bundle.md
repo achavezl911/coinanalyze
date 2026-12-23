@@ -213,17 +213,17 @@ Llamadas directas del handler:
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.daily_agg.sesiones_por_version` — `app/daily_agg.py:105`
 - `app.daily_agg.versiones_de_veredicto` — `app/daily_agg.py:96`
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1792`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1771`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1776`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1834`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1813`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
 - `app.db._ingest_required_max_ages` — `app/db.py:49`
@@ -446,7 +446,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K20-cincoxx.sh:143`, `harness/checks/K31-eslabon5.sh:65` | — |
-| **tests** | `tests/test_bot_avliq.py:165`, `tests/test_bot_estructura.py:51`, `tests/test_k20_barrido.py:290`, `tests/test_rutas_mercado.py:53` | `tests/genera_dorado_estructura.py:7`, `tests/test_bot_estructura.py:4`, `tests/test_contrato_rutas.py:31`, `tests/test_contrato_rutas.py:32` _(+4)_ |
+| **tests** | `tests/test_bot_avliq.py:165`, `tests/test_bot_estructura.py:51`, `tests/test_k20_barrido.py:290`, `tests/test_rutas_mercado.py:53` | `tests/genera_dorado_estructura.py:7`, `tests/test_bot_estructura.py:4`, `tests/test_contrato_rutas.py:31`, `tests/test_contrato_rutas.py:32` _(+5)_ |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

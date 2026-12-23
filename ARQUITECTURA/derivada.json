@@ -1133,8 +1133,8 @@
     },
     "app.data_gaps._anula_diario": {
       "fichero": "app/data_gaps.py",
-      "linea": 1787,
-      "sitio": "`app/data_gaps.py:1787`"
+      "linea": 1792,
+      "sitio": "`app/data_gaps.py:1792`"
     },
     "app.data_gaps._aware_utc": {
       "fichero": "app/data_gaps.py",
@@ -1143,8 +1143,8 @@
     },
     "app.data_gaps._huecos_diarios": {
       "fichero": "app/data_gaps.py",
-      "linea": 1771,
-      "sitio": "`app/data_gaps.py:1771`"
+      "linea": 1776,
+      "sitio": "`app/data_gaps.py:1776`"
     },
     "app.data_gaps._validated_window": {
       "fichero": "app/data_gaps.py",
@@ -1173,8 +1173,8 @@
     },
     "app.data_gaps.enmascara_diario": {
       "fichero": "app/data_gaps.py",
-      "linea": 1829,
-      "sitio": "`app/data_gaps.py:1829`"
+      "linea": 1834,
+      "sitio": "`app/data_gaps.py:1834`"
     },
     "app.data_gaps.expected_buckets": {
       "fichero": "app/data_gaps.py",
@@ -1183,8 +1183,8 @@
     },
     "app.data_gaps.ventana_de_sesion": {
       "fichero": "app/data_gaps.py",
-      "linea": 1808,
-      "sitio": "`app/data_gaps.py:1808`"
+      "linea": 1813,
+      "sitio": "`app/data_gaps.py:1813`"
     },
     "app.datos.ohlcv.finales": {
       "fichero": "app/datos/ohlcv.py",
@@ -11708,7 +11708,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1156",
+        "sitio": "app/data_gaps.py:1161",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -11761,7 +11761,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1787",
+        "sitio": "app/data_gaps.py:1792",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -12003,7 +12003,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1478",
+        "sitio": "app/data_gaps.py:1483",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12078,7 +12078,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1485",
+        "sitio": "app/data_gaps.py:1490",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12166,7 +12166,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1554",
+        "sitio": "app/data_gaps.py:1559",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12294,7 +12294,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:791",
+        "sitio": "app/data_gaps.py:796",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12363,7 +12363,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1411",
+        "sitio": "app/data_gaps.py:1416",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12427,7 +12427,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1771",
+        "sitio": "app/data_gaps.py:1776",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -12466,7 +12466,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1236",
+        "sitio": "app/data_gaps.py:1241",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12553,7 +12553,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:1246",
+        "sitio": "app/data_gaps.py:1251",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12619,7 +12619,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1562",
+        "sitio": "app/data_gaps.py:1567",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12701,7 +12701,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:1261",
+        "sitio": "app/data_gaps.py:1266",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12786,7 +12786,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:1583",
+        "sitio": "app/data_gaps.py:1588",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -12850,7 +12850,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1467",
+        "sitio": "app/data_gaps.py:1472",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13096,7 +13096,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:797",
+        "sitio": "app/data_gaps.py:802",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13176,7 +13176,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:845",
+        "sitio": "app/data_gaps.py:850",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13348,7 +13348,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1658",
+        "sitio": "app/data_gaps.py:1663",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13456,7 +13456,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:1075",
+        "sitio": "app/data_gaps.py:1080",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13536,7 +13536,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:724",
+        "sitio": "app/data_gaps.py:726",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13669,7 +13669,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1829",
+        "sitio": "app/data_gaps.py:1834",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -13849,7 +13849,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:997",
+        "sitio": "app/data_gaps.py:1002",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -13908,7 +13908,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:952",
+        "sitio": "app/data_gaps.py:957",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14372,7 +14372,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/data_gaps.py:1269",
+        "sitio": "app/data_gaps.py:1274",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14434,7 +14434,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1329",
+        "sitio": "app/data_gaps.py:1334",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14491,7 +14491,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1624",
+        "sitio": "app/data_gaps.py:1629",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14565,7 +14565,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1677",
+        "sitio": "app/data_gaps.py:1682",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14668,7 +14668,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1192",
+        "sitio": "app/data_gaps.py:1197",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -14720,7 +14720,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/data_gaps.py:1808",
+        "sitio": "app/data_gaps.py:1813",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -57669,6 +57669,7 @@
             "tests/test_k20_barrido.py:16",
             "tests/test_k20_barrido.py:266",
             "tests/test_k20_barrido.py:280",
+            "tests/test_ngxt_rutas_largas.py:5",
             "tests/test_rutas_operacion.py:3"
           ]
         }
@@ -57676,7 +57677,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 6,
-        "n_menciones": 8,
+        "n_menciones": 9,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -61191,7 +61192,7 @@
         "checks": {
           "llamadas": [
             "harness/checks/K106-banco.py:52",
-            "harness/checks/K107-control.bash:73",
+            "harness/checks/K107-control.bash:74",
             "harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:35",
             "harness/checks/K107-el-resultado-que-sale-de-su-plan.sh:37",
             "harness/checks/K107-resultado.py:204",
@@ -62308,15 +62309,15 @@
         },
         "tests": {
           "llamadas": [
-            "tests/nginx_casos.py:21",
-            "tests/nginx_casos.py:78",
-            "tests/nginx_casos.py:87",
-            "tests/nginx_casos.py:294",
-            "tests/nginx_casos.py:320",
-            "tests/nginx_casos.py:383",
-            "tests/nginx_casos.py:394",
-            "tests/nginx_casos.py:398",
-            "tests/nginx_casos.py:400",
+            "tests/nginx_casos.py:22",
+            "tests/nginx_casos.py:79",
+            "tests/nginx_casos.py:88",
+            "tests/nginx_casos.py:295",
+            "tests/nginx_casos.py:321",
+            "tests/nginx_casos.py:384",
+            "tests/nginx_casos.py:395",
+            "tests/nginx_casos.py:399",
+            "tests/nginx_casos.py:401",
             "tests/pool1_carga.py:35",
             "tests/test_bot_avliq.py:40",
             "tests/test_bot_r3.py:343",
@@ -62331,6 +62332,7 @@
             "tests/test_nginx_instala.py:196",
             "tests/test_nginx_instala.py:252",
             "tests/test_nginx_instala.py:263",
+            "tests/test_nginx_instala_real.py:141",
             "tests/test_pg_reinicio.py:223",
             "tests/test_pool1_ranuras.py:270",
             "tests/test_pool1_ranuras.py:277",
@@ -62360,7 +62362,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 45,
+        "n_llamadas": 46,
         "n_menciones": 22,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -72969,13 +72971,18 @@
         },
         "tests": {
           "llamadas": [
-            "tests/nginx_casos.py:349",
+            "tests/nginx_casos.py:350",
+            "tests/test_nginx_instala_real.py:292",
+            "tests/test_nginx_instala_real.py:302",
+            "tests/test_ngxt_rutas_largas.py:30",
+            "tests/test_ngxt_rutas_largas.py:194",
             "tests/test_posicion.py:263",
             "tests/test_rutas_mercado.py:52",
             "tests/test_rutas_operacion.py:74",
             "tests/test_rutas_operacion.py:75"
           ],
           "menciones": [
+            "tests/test_ngxt_rutas_largas.py:103",
             "tests/test_rutas_operacion.py:3",
             "tests/test_rutas_operacion.py:70"
           ]
@@ -72983,8 +72990,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
-        "n_menciones": 3,
+        "n_llamadas": 14,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -75152,10 +75159,12 @@
             "tests/js/flujo_trazos.test.js:2",
             "tests/js/l76a_rechazos.test.js:55",
             "tests/js/l76a_rechazos.test.js:223",
-            "tests/nginx_casos.py:21",
-            "tests/nginx_casos.py:349",
-            "tests/nginx_casos.py:358",
-            "tests/nginx_casos.py:373",
+            "tests/nginx_casos.py:22",
+            "tests/nginx_casos.py:350",
+            "tests/nginx_casos.py:359",
+            "tests/nginx_casos.py:374",
+            "tests/nginx_casos.py:1023",
+            "tests/nginx_casos.py:1051",
             "tests/test_espacio_cabeceras.py:57",
             "tests/test_hal3_k44_pantallas.py:68",
             "tests/test_hal3_k44_pantallas.py:128",
@@ -75190,7 +75199,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 76,
+        "n_llamadas": 78,
         "n_menciones": 47,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -75707,6 +75716,7 @@
             "tests/js/harness.js:168",
             "tests/test_la_puerta.py:3",
             "tests/test_la_puerta.py:128",
+            "tests/test_nginx_instala_real.py:291",
             "tests/test_rutas_operacion.py:5"
           ]
         }
@@ -75714,7 +75724,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 24,
-        "n_menciones": 10,
+        "n_menciones": 11,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -76270,12 +76280,12 @@
         {
           "funcion": "app.data_gaps.close_partitioned_gap",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1097"
+          "sitio": "app/data_gaps.py:1102"
         },
         {
           "funcion": "app.data_gaps._load_gap",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1239"
+          "sitio": "app/data_gaps.py:1244"
         },
         {
           "funcion": "app.data_gaps.blocking_requirement_keys",
@@ -76290,12 +76300,12 @@
         {
           "funcion": "app.data_gaps.recover_unresolved_gaps",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1340"
+          "sitio": "app/data_gaps.py:1345"
         },
         {
           "funcion": "app.data_gaps.buckets_de_captura",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1663"
+          "sitio": "app/data_gaps.py:1668"
         },
         {
           "funcion": "app.data_gaps._cubierto_por_otro_detector",
@@ -76310,22 +76320,12 @@
         {
           "funcion": "app.data_gaps.concilia_contra_tabla",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:741"
+          "sitio": "app/data_gaps.py:746"
         },
         {
           "funcion": "app.data_gaps.concilia_contra_tabla",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:741"
-        },
-        {
-          "funcion": "app.data_gaps.concilia_contra_tabla",
-          "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:753"
-        },
-        {
-          "funcion": "app.data_gaps.concilia_contra_tabla",
-          "origen": "literal",
-          "sitio": "app/data_gaps.py:753"
+          "sitio": "app/data_gaps.py:746"
         },
         {
           "funcion": "app.data_gaps.concilia_contra_tabla",
@@ -76340,12 +76340,22 @@
         {
           "funcion": "app.data_gaps.concilia_contra_tabla",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/data_gaps.py:767"
+          "sitio": "app/data_gaps.py:763"
         },
         {
           "funcion": "app.data_gaps.concilia_contra_tabla",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:767"
+          "sitio": "app/data_gaps.py:763"
+        },
+        {
+          "funcion": "app.data_gaps.concilia_contra_tabla",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/data_gaps.py:772"
+        },
+        {
+          "funcion": "app.data_gaps.concilia_contra_tabla",
+          "origen": "literal",
+          "sitio": "app/data_gaps.py:772"
         },
         {
           "funcion": "app.datos.data_gap.declara_hueco",
@@ -76444,7 +76454,7 @@
         {
           "funcion": "app.data_gaps.AdaptadorCaptura.fetch",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1508"
+          "sitio": "app/data_gaps.py:1513"
         },
         {
           "funcion": "app.derivados.declara_parada_anterior",
@@ -77965,7 +77975,7 @@
         {
           "funcion": "app.data_gaps._guardadas",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1416"
+          "sitio": "app/data_gaps.py:1421"
         },
         {
           "funcion": "app.datos.open_interest.quita",
@@ -78306,7 +78316,7 @@
         {
           "funcion": "app.data_gaps._guardadas",
           "origen": "literal",
-          "sitio": "app/data_gaps.py:1420"
+          "sitio": "app/data_gaps.py:1425"
         },
         {
           "funcion": "app.datos.predicted_funding_rate.retencion",
