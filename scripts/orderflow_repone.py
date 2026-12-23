@@ -51,9 +51,9 @@ Binance (API) y Coinbase numeran cada operacion de una en una: los numeros tiene
 primera de despues. Si uno falta, se vuelve a pedir una vez; si sigue sin venir, el minuto solo vale si lo leido suma el volumen de la vela
 de 1 minuto que publica la bolsa, y la salida lo dice («probado por la vela»). Lo que no se prueba no se escribe: ese minuto queda
 PENDIENTE con su motivo, y los demas de la corrida se escriben. Los numeros de Bitget no son seguidos: ahi CADA minuto tiene que sumar el
-volumen de su vela (medido del 19 al 21 de diciembre de 2026, tres monedas: 12.960 minutos y todos iguales, sin redondeo). Lo mismo el
-fichero de bybit_linear, que no trae numero (otros 12.960, tambien iguales). El de bybit_spot numera sus filas desde la 1: donde salte,
-y en el final del dia (ningun numero dice cual es la ultima), decide la vela.
+volumen de su vela (medido del 19 al 21 de diciembre de 2026, tres monedas: 12.960 minutos y todos iguales, sin redondeo). Lo mismo los
+ficheros de Bybit: el de bybit_linear no trae numero (otros 12.960, tambien iguales), y el de bybit_spot numera sus filas desde la 1, pero
+una operacion perdida antes de numerar no deja salto. Donde salte, y en el final del dia, la salida lo dice.
 Un minuto del contraste sin probar no cuenta ni a favor ni en contra.
 
 OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
@@ -878,7 +878,9 @@ def _bybit(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[F
 
 
 def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
-    return con_prueba(_bybit, red, venue, activo, ini, fin, siempre=venue == "bybit_linear")
+    """Los dos ficheros, cada minuto contra su vela. El numero de fila de bybit_spot no basta: lo pone quien escribe el fichero, y una
+    operacion perdida antes de numerar no deja salto (18 de 25 corridas de la auditoria escribian un minuto corto)."""
+    return con_prueba(_bybit, red, venue, activo, ini, fin, siempre=True)
 
 
 def _mira_el_final(dia: date, ultima: int, fin: int) -> None:

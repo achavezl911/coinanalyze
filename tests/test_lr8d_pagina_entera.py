@@ -326,14 +326,15 @@ class _Todas(Ficheros):
 
 
 def test_2_bybit_spot_el_numero_de_fila():
-    """Del 1 en adelante, de uno en uno. Un dia entero solo pregunta a la vela por su final; sin la 1, o sin una de en medio, el motivo."""
+    """Del 1 en adelante, de uno en uno. Con el dia entero cada minuto pasa por su vela y solo el final lleva motivo; sin la 1, o sin una
+    de en medio, el motivo lo dice."""
     v, ops = "bybit_spot", [(F0 + 5 + i * 60_000, D(1)) for i in range(1440)]
     lineas = [CAB[v], *(fila(v, i + 1, t, PRECIO, q) for i, (t, q) in enumerate(ops))]
     red = _Todas({str(DIAS[1]): lineas}, ops)
     dado, paro = lee(red, v, ms(M), ms(M + 5 * MIN))
-    assert paro is None and red.velas == 0 and not any(x[2] or x[3] for x in dado.values())
+    assert paro is None and red.velas == 1 and not any(x[2] or x[3] for x in dado.values())
     dado, _ = lee(red, v, F1 - 120_000, F1)
-    assert red.velas == 1 and [bool(x[3]) for x in dado.values()] == [False, True] and "acaba en la 1440" in dado[F1 - 60_000][3]
+    assert red.velas == 2 and [bool(x[3]) for x in dado.values()] == [False, True] and "acaba en la 1440" in dado[F1 - 60_000][3]
     dado, _ = lee(_Todas({str(DIAS[1]): lineas[:1] + lineas[2:]}, ops), v, F0, F0 + 180_000)
     assert [bool(x[2]) for x in dado.values()] == [True, False, False] and "la fila 1 lleva el numero 2 y no el 1" in dado[F0][2]
     i = 9 * 60 + 2
@@ -341,6 +342,17 @@ def test_2_bybit_spot_el_numero_de_fila():
     assert [bool(x[2]) for x in dado.values()] == [False, False, True, False, False]
     # el 09:01 y el 09:03 tocan el salto, y su vela los prueba
     assert [bool(x[3]) for x in dado.values()] == [False, True, False, True, False] and "suma 0 y su vela publica 1" in dado[ms(M + 2 * MIN)][2]
+
+
+def test_2_bybit_spot_una_fila_perdida_antes_de_numerar():
+    """El fichero sale numerado del 1 en adelante, sin salto, y le falta una operacion: solo lo ve la vela."""
+    v, ops = "bybit_spot", [(F0 + 5 + i * 20_000, D(1)) for i in range(4320)]
+    i = (9 * 60 + 2) * 3 + 1
+    quedan = ops[:i] + ops[i + 1:]
+    red = _Todas({str(DIAS[1]): [CAB[v], *(fila(v, n + 1, t, PRECIO, q) for n, (t, q) in enumerate(quedan))]}, ops)
+    dado, paro = lee(red, v, ms(M), ms(M + 5 * MIN))
+    assert paro is None and [bool(x[2]) for x in dado.values()] == [False, False, True, False, False]
+    assert dado[ms(M + 2 * MIN)][2] == "lo leido suma 2 y su vela publica 3"
 
 
 def test_2_usdm_una_fila_de_menos_no_tira_el_dia():
