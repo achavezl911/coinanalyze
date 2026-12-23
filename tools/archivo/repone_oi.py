@@ -33,11 +33,13 @@ LA HISTORIA (L77) es lo mismo por dias UTC enteros y muchos: lo de antes de que 
 viejo, en lotes de DIAS_LOTE dias, cada uno con su transaccion, su tope de tiempo y su numero para deshacerlo. Se corta y se
 sigue con la misma orden. Donde estan las barras que medimos (--propias: el espejo y el archivo horario) van esas, valor por
 valor; lo publico, solo donde no las hay. Un resumen ya medido no se cambia: si el que sale de las barras no es identico al
-guardado, ese dia no se escribe y se dice. Con eso la pasada horaria lo rehace igual, y no hace falta ninguna marca. El dia sin
-resumen sale de las barras nuevas, con las funciones del job. No pasa de lo que borraria la poda, menos MARGEN_PODA dias. La fuente se juzga trimestre a trimestre
-contra los cierres diarios que produccion ya tenia, cada uno en su instante: hasta la sesion del 2026-06-28 son del dia UTC, y
-despues, de la sesion de Nueva York. Y barra a barra contra las que medimos. Bybit no tiene cierres guardados antes de julio: vale
-si su formula da nuestras barras y su cociente con Binance no da ningun salto; el trimestre del salto y los anteriores no salen.
+guardado, ese dia no se escribe y se dice. Con eso la pasada horaria lo rehace igual, y no hace falta ninguna marca. Solo se
+completa el que se quedo a medias: el de las barras que siguen vivas, o el de las ultimas del dia cuando la poda ya se las
+llevo. El dia sin resumen sale de las barras nuevas, con las funciones del job. No pasa de lo que borraria la poda, menos
+MARGEN_PODA dias. La fuente se juzga trimestre a trimestre contra los cierres diarios que produccion ya tenia, cada uno en su
+instante: hasta la sesion del 2026-06-28 son del dia UTC, y despues, de la sesion de Nueva York. Y barra a barra contra las
+que medimos. Bybit no tiene cierres guardados antes de julio: vale si su formula da nuestras barras y su cociente con Binance
+no da ningun salto; el trimestre del salto y los anteriores no salen.
 
 rc: 0 bien · 1 base ocupada o error, sin escribir nada · 2 fichero o argumentos malos · 3 algo no es lo esperado ·
 4 la conexion se perdio AL CONFIRMAR: no se sabe si escribio (el mensaje dice que orden lo contesta).
@@ -1223,7 +1225,7 @@ class Cuenta:
     sin_dato: int = 0
     hechos: int = 0  # dias de open_interest_daily que no tenian resumen y salen de las barras nuevas
     identicos: int = 0  # los que ya lo tenian, y las barras dan el mismo
-    completados: int = 0  # los que lo tenian de las barras vivas, y ganan las que les faltaban
+    completados: int = 0  # los que lo tenian de las barras vivas, o de las ultimas antes de la poda, y ganan las que les faltaban
     rechazados: list[str] = field(default_factory=list)  # los que no se escriben
     sesiones: int = 0
     huecos: int = 0
@@ -1287,7 +1289,7 @@ async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_d
     viejas = {serie: await _guardadas(conn, *serie, _medianoche(primero), _medianoche(ultimo + timedelta(days=1)))
               for serie in dict.fromkeys((x.tabla, x.symbol) for x in lote)}
     hay: Buckets = {serie: set(v) for serie, v in viejas.items()}
-    # Un resumen guardado manda: o las barras dan ese mismo, o es el de las barras que siguen vivas y gana las que le faltaban
+    # Un resumen guardado manda: o las barras dan ese mismo, o es el de una parte de ellas que se conoce y gana las que le faltaban
     # (la pasada horaria haria lo mismo). Si no, el dia no se escribe: esa pasada lo cambiaria por otro
     resumen = {id(x): _clave_dia(x.tabla, x.symbol, x.dia) for x in lote}
     antes = await _dias_guardados(conn, resumen.values())
@@ -1300,7 +1302,10 @@ async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_d
         if not entran or f is None or suyo == resume(vivas | {ts: x.barras[ts] for ts in entran}):
             cuenta.identicos += bool(entran and f)
             cuenta.hechos += bool(entran and not f)
-        elif suyo == resume(vivas):
+        # o el de sus N ultimas barras, cuando la poda ya no ha dejado ninguna: el 2026-07-23 se resumio con 10 muestras, de las
+        # 23:10Z a las 23:55Z, y esas barras ya no estan en la tabla. Es nuestro si sale identico de las N ultimas del fichero, que
+        # ahi son las que medimos: lo publico no trae el recorrido de dentro. Si baila una cifra o las N son otras, no se escribe
+        elif suyo == resume(vivas) or (not vivas and suyo == resume(dict(sorted(x.barras.items())[-f["samples"]:]))):
             cuenta.completados += 1
         else:
             cuenta.rechazados.append(f"{x.tabla} {x.clave}: el resumen guardado ({f['samples']} muestras) no es el que sale de sus barras")

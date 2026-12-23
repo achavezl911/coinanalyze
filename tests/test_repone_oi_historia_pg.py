@@ -5,6 +5,7 @@ atras: de ahi sale lo publico. Las sesiones viejas tienen OI menos dos. Las fech
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import hashlib
 import math
 import os
@@ -216,8 +217,8 @@ async def test_pone_lo_que_falta_y_no_toca_ningun_resumen_medido(c, d0, tmp_path
 
 
 async def test_el_dia_cuyo_resumen_no_es_el_de_sus_barras_no_se_escribe_y_se_dice(c, d0, tmp_path, capsys) -> None:
-    """Un resumen de los restos de un dia a medio podar (10 muestras), uno al que solo le baila una cifra, y uno de lo publico
-    donde habia uno medido: los tres se quedan como estan, sin barras. Los demas salen."""
+    """Un resumen que dice 10 muestras y no es el de sus diez ultimas barras, uno al que solo le baila una cifra, y uno de lo
+    publico donde habia uno medido: los tres se quedan como estan, sin barras. Los demas salen."""
     await c.execute("UPDATE open_interest_daily SET samples=10 WHERE day=$1 AND symbol=$2 AND source='bybit'", d0 - UN_DIA, BTC)
     await c.execute("UPDATE open_interest_daily SET oi_high=oi_high*(1+1e-15::float8) WHERE day=$1 AND symbol=$2 AND source='coinalyze'", d0 - 2 * UN_DIA, ETH)
     cifras = "SELECT day, symbol, source, oi_open, oi_high, oi_low, oi_close, samples FROM open_interest_daily WHERE day <> $1 ORDER BY 1, 2, 3"
@@ -235,6 +236,73 @@ async def test_el_dia_cuyo_resumen_no_es_el_de_sus_barras_no_se_escribe_y_se_dic
     assert await c.fetchval("SELECT count(*) FROM oi_bybit WHERE symbol=$1 AND ts < $2", BTC, m(d0)) == 3 * 288
     await d.rollup_open_interest_daily(c)
     assert await c.fetch(cifras, d0) == antes
+
+
+MEDIDAS = 10  # las del 2026-07-23: de 23:10Z a 23:55Z
+
+
+async def _a_medias(c, tmp_path, dia: date, d0: date, cuales=slice(-MEDIDAS, None)) -> list[r.Dia]:
+    """`dia` como el 2026-07-23 de 140: de el solo medimos las diez ultimas barras, ya podadas, y su resumen es el de `cuales`. Las
+    otras 278 del fichero son publicas."""
+    dias = []
+    for x in historia(tmp_path / "h.tsv", dia - UN_DIA, d0, propias=(d0 - dia).days - 1 if dia < d0 else 1)[0]:
+        if x.dia == dia:
+            medidas = nuestras(x.tabla, x.symbol, dia)
+            x = dataclasses.replace(x, barras=x.barras | dict(sorted(medidas.items())[-MEDIDAS:]))
+            suyo = r.resume(dict(sorted(medidas.items())[cuales]))
+            assert suyo["samples"] == MEDIDAS
+            await c.execute("UPDATE open_interest_daily SET oi_open=$1, oi_high=$2, oi_low=$3, oi_close=$4, samples=$5 "
+                            "WHERE day=$6 AND symbol=$7 AND source=$8", *suyo.values(), dia, x.symbol, r.TABLAS[x.tabla][1])
+        dias.append(x)
+    return dias
+
+
+async def _resumenes(c, *dias: date) -> list[tuple]:
+    return [tuple(f) for f in await c.fetch("SELECT day, symbol, source, oi_open, oi_high, oi_low, oi_close, samples FROM open_interest_daily "
+                                            "WHERE day = ANY($1::date[]) ORDER BY 1, 2, 3", dias)]
+
+
+async def test_el_dia_del_que_solo_se_midieron_sus_ultimas_barras_se_completa_y_vuelve(c, d0, tmp_path, capsys) -> None:
+    dia, enteros = d0 - 5 * UN_DIA, [d0 - i * UN_DIA for i in range(1, 5)]
+    dias = await _a_medias(c, tmp_path, dia, d0)
+    antes, medidos = await _foto(c), await _resumenes(c, *enteros)
+    for escribe in (False, True):
+        assert await _pone(c, dias, escribe=escribe) == 0
+        # las seis de D0, que tenia 287, y las seis de este dia; los cuatro enteros de en medio, identicos
+        assert "identicos=24, completados=12;" in (dicho := capsys.readouterr().out) and "NO SE ESCRIBE" not in dicho
+    assert await _resumenes(c, *enteros) == medidos
+    completo = await _resumenes(c, dia)
+    assert completo == sorted((dia, x.symbol, r.TABLAS[x.tabla][1], *r.resume(x.barras).values()) for x in dias if x.dia == dia)
+    assert {f[-1] for f in completo} == {288}
+    await _hora(c)
+    assert await _resumenes(c, dia, *enteros) == sorted(completo + medidos) and await _huecos_oi(c) == []
+    for lote in range(await c.fetchval("SELECT max(lote) FROM reparacion_diaria"), 0, -1):
+        assert await r.deshace(c, lote, escribe=True) == 0
+    vivos = [str(d0 + i * UN_DIA) for i in (1, 2, 3)]  # a estos la pasada horaria les renovo el sello
+    assert {t: [x for x in v if t != "open_interest_daily" or not any(y in x for y in vivos)] for t, v in (await _foto(c)).items()} == {
+        t: [x for x in v if t != "open_interest_daily" or not any(y in x for y in vivos)] for t, v in antes.items()}
+
+
+@pytest.mark.parametrize("como", ["baila una cifra", "son las primeras", "son las penultimas", "le quedan barras vivas"])
+async def test_el_resumen_a_medias_que_no_es_el_de_sus_ultimas_barras_no_se_escribe(c, d0, tmp_path, capsys, como) -> None:
+    dia = d0 if como == "le quedan barras vivas" else d0 - 5 * UN_DIA
+    cuales = {"son las primeras": slice(0, MEDIDAS), "son las penultimas": slice(-MEDIDAS - 1, -1)}.get(como, slice(-MEDIDAS, None))
+    dias = await _a_medias(c, tmp_path, dia, d0, cuales)
+    malos = [f"{t} {s}/{dia}" for t in TABLAS for s in SERIES]
+    if como == "baila una cifra":
+        await c.execute("UPDATE open_interest_daily SET oi_low=oi_low*(1-1e-15::float8) WHERE day=$1 AND symbol=$2 AND source='bybit'", dia, ETH)
+        malos = [f"oi_bybit {ETH}/{dia}"]
+    antes = await _resumenes(c, dia)
+    barras = "SELECT count(*) FROM {} WHERE symbol=$1 AND ts >= $2 AND ts < $3"
+    habia = {x: await c.fetchval(barras.format(x.split()[0]), x.split()[1].split("/")[0], m(dia), m(dia + UN_DIA)) for x in malos}
+    for escribe in (False, True):
+        assert await _pone(c, dias, escribe=escribe) == 3
+        dicho = capsys.readouterr().out
+        assert {x.split(": ")[0] for x in dicho.splitlines() if x.startswith("NO SE ESCRIBE")} == {f"NO SE ESCRIBE {x}" for x in malos}, dicho
+    for x, n in habia.items():
+        assert await c.fetchval(barras.format(x.split()[0]), x.split()[1].split("/")[0], m(dia), m(dia + UN_DIA)) == n
+    suyas = {(s, r.TABLAS[t][1]) for t, s in (x.split("/")[0].split() for x in malos)}
+    assert [f for f in await _resumenes(c, dia) if f[1:3] in suyas] == [f for f in antes if f[1:3] in suyas]
 
 
 async def test_un_dia_sin_instante_claro_se_queda_sin_escribir_y_los_demas_salen(c, d0, tmp_path, capsys) -> None:
