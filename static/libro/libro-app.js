@@ -179,6 +179,7 @@ function abreVivo() {
     if (VIVO.ws !== ws) return;
     VIVO.canal = 'websocket';
     VIVO.motivoWs = null;
+    VIVO.fallo = null; // era del sondeo, que se para aqui y ya no lo borraria
     paraSondeo();
     pintaEstado();
   };
@@ -198,8 +199,10 @@ function abreVivo() {
   ws.onclose = (ev) => {
     if (VIVO.ws !== ws) return;
     VIVO.ws = null;
+    // el navegador da el mismo codigo (1006) por las tres causas: se dicen las tres, no una
     VIVO.motivoWs = VIVO.canal === 'websocket' ? 'se cerró (código ' + ev.code + ')'
-      : 'no abre (código ' + ev.code + '): la red no lo deja pasar';
+      : 'no abre (código ' + ev.code + '): puede ser el límite de cuatro páginas a la vez, la contraseña o la red';
+    VIVO.canal = 'sondeo'; // desde ya, aunque el primer sondeo falle: el websocket no es el canal
     arrancaSondeo();
     VIVO.reintento = setTimeout(() => { if (VIVO.tic !== null) abreVivo(); }, REINTENTO_WS_S * 1000);
     pintaEstado();

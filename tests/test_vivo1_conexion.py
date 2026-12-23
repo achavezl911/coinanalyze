@@ -19,3 +19,7 @@ def _node(fichero, casos):
 
 def test_el_panel_dice_que_el_directo_no_llega_y_vuelve_solo():
     _node("vivo1_conexion.test.js", 17)
+
+
+def test_el_libro_dice_las_tres_causas_y_no_una():
+    _node("vivo1_libro.test.js", 4)
