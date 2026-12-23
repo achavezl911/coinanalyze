@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import asyncpg
 import pytest
+from reloj_fijo import RelojFijo
 
 from app.scalp_collector import _write_combined_books
 from app.scalp_logic import _binned, macro_context, scalp_context
@@ -71,9 +72,10 @@ async def _insert_book(
 
 
 @pytest.mark.asyncio
-async def test_future_venue_book_cannot_contaminate_combined() -> None:
+async def test_future_venue_book_cannot_contaminate_combined(monkeypatch) -> None:
     conn, schema = await _connect("test_pr23_combined_book", full_schema=True)
     try:
+        await RelojFijo(monkeypatch).en(conn)  # libros de hace 1 y 2 s: una pausa de la maquina los hacia viejos
         now = await conn.fetchval("SELECT clock_timestamp()")
         await _insert_book(
             conn,

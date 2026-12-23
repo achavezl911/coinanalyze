@@ -24,6 +24,7 @@ from types import SimpleNamespace
 import asyncpg
 import httpx
 import pytest
+from reloj_fijo import RelojFijo, calienta
 
 from app import derivados as d
 
@@ -310,8 +311,10 @@ async def ruta(base, monkeypatch):
         yield base, cliente
 
 
-async def test_c_la_ruta_ok_viejo_sin_dato_y_no_store(ruta):
+async def test_c_la_ruta_ok_viejo_sin_dato_y_no_store(ruta, monkeypatch):
     conn, cliente = ruta
+    await calienta(cliente)
+    await RelojFijo(monkeypatch).en(conn)  # 3 s contra un limite de 15: una pausa de la maquina la hacia vieja
     ahora = (await conn.fetchval("SELECT extract(epoch FROM now())::float8"))
     await conn.executemany(d.FILA_SQL, [muestra("binance_usdm", "BTC", ahora - 3).fila(),
                                         muestra("bybit_linear", "BTC", ahora - 60).fila(),
