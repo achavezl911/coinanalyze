@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 3 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 26 | 19 | 0 |
+| [`data_gap`](#data-gap) | 27 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -318,13 +318,14 @@ La escriben:
 - `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:31`
 - `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
 - `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
-- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:407`
-- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:414`
+- `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:400`
+- `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:417`
+- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:424`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
-- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:436`
-- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:446`
-- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:455`
-- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:456`
+- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:446`
+- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:456`
+- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:465`
+- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:466`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
@@ -1008,8 +1009,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1049`, `app/daily_agg.py:691`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1202`, `app/libro.py:1476`
-- `libro_foto` — la escriben 1: `app/libro.py:1198`
+- `libro_cobertura` — la escriben 2: `app/libro.py:1204`, `app/libro.py:1478`
+- `libro_foto` — la escriben 1: `app/libro.py:1200`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
@@ -1018,18 +1019,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:882`, `app/daily_agg.py:882`, `app/daily_agg.py:920`
-- `orderflow_celda` — la escriben 6: `app/orderflow.py:1008`, `app/orderflow.py:1009`, `app/orderflow.py:1043`, `app/orderflow.py:1048`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1528`, `app/orderflow.py:162`
-- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1014`, `app/orderflow.py:1051`, `app/orderflow.py:1058`, `app/orderflow.py:1126`
-- `orderflow_grande` — la escriben 3: `app/orderflow.py:1062`, `app/orderflow.py:1483`, `app/orderflow.py:998`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1491`, `app/orderflow.py:169`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1551`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:221`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1591`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1499`, `app/orderflow.py:295`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1671`, `app/orderflow.py:401`
+- `orderflow_celda` — la escriben 6: `app/orderflow.py:1007`, `app/orderflow.py:1008`, `app/orderflow.py:1042`, `app/orderflow.py:1047`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1527`, `app/orderflow.py:162`
+- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1013`, `app/orderflow.py:1050`, `app/orderflow.py:1057`, `app/orderflow.py:1125`
+- `orderflow_grande` — la escriben 3: `app/orderflow.py:1061`, `app/orderflow.py:1482`, `app/orderflow.py:997`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1490`, `app/orderflow.py:169`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1550`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1494`, `app/orderflow.py:221`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1590`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1498`, `app/orderflow.py:295`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1670`, `app/orderflow.py:401`
 - `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:385`, `app/orderflow.py:405`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1878`, `app/orderflow.py:1881`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1877`, `app/orderflow.py:1880`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:394`, `app/db.py:400`
