@@ -11,6 +11,7 @@ REINICIO = CONF.with_name("20-coinalyze-reinicio.conf")
 ROLES = RAIZ / "deploy/140/roles.sql"
 BOT = "coinalyze-ai"
 FILA_BOT = f"rol {BOT}"
+ORDEN_BOT = "coin-op log-bot-calla --escribe (si no conoce el verbo, antes coin-op puerta-instala)"
 # LOG-1: los ajustes de un rol o de una base mandan sobre conf.d y pg_settings solo enseña los de la sesión que
 # pregunta. Se leen los que tocan al rol del bot y a todos (setrole 0): tiene que estar el suyo y ninguno más.
 BOT_SQL = f"""SELECT '{FILA_BOT}', coalesce(string_agg(c, ' ' ORDER BY c), ''), NULL, false
@@ -93,6 +94,7 @@ def comprueba():
         raise ValueError(f"prodsql rc={r.returncode} sin medida de pg_settings")
 
     fallos = []
+    falta_bot = False
     pendientes = set()
     for fila in r.stdout.splitlines():
         nombre, resto = fila.split("|", 1)
@@ -110,6 +112,7 @@ def comprueba():
         if esperado is not None and not coincide(esperado, servido, unidad):
             literal = f"{servido} {unidad}" if unidad else repr(servido)
             fallos.append(f"{nombre} esperado {esperado}, servido {literal}")
+            falta_bot = falta_bot or (nombre == FILA_BOT and esperado.strip("'") not in servido.split())
     if recarga and not fallos:
         raise ValueError("faltan filas de pg_settings para " + ", ".join(recarga))
     if presente:
@@ -128,7 +131,9 @@ def comprueba():
                 continue
             fallos.append(f"{nombre} no servido")
     if fallos:
-        print("ROJO: " + "; ".join(fallos))
+        # LOG-1-R: el rol solo se cambia por la puerta de 140; si alli aun no conoce el verbo, antes hay que instalarla.
+        orden = f"; en 140, como root: {ORDEN_BOT}" if falta_bot else ""
+        print("ROJO: " + "; ".join(fallos) + orden)
         return 1
     if not presente:
         print(f"AMBAR: {REINICIO.name} sin instalar")

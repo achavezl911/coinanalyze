@@ -83,6 +83,13 @@ coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
+**El log de Postgres sin los datos del bot** (140, como root). `coin-op log-bot-calla` dice qué tiene puesto el rol
+`coinalyze-ai` y qué haría; con `--escribe` le pone `log_error_verbosity = terse`, y el log guarda el mensaje de un error
+y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repetir. Lo que había queda guardado en
+`/var/lib/coin-op`, y `--deshace --escribe` lo devuelve (si nadie lo cambió después). No reinicia el bot, que lo toma al
+conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
+`coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
