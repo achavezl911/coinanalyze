@@ -307,6 +307,12 @@ El rc 4 y el aviso de «otra transacción» significan lo mismo que en `repara-d
 5 minutos atrasada, y en diciembre volvieron a salir con la buena. `extrae` y `extrae-historia` bajan por eso las velas de 1 minuto y lo
 deciden día a día. Un día sin respuesta clara no se escribe.
 
+## Una hora del archivo con varias versiones
+
+Si a una hora ya archivada le llegan filas, o una reposición reescribe las que tenía, `archiva.sh` la guarda otra vez entera en
+`<hora>Z.v2.tsv.gz` (`.v3`…) y añade otra línea a `MANIFIESTO.tsv`; no toca el fichero de antes. **Vale la última**, y es la que carga
+`restaura.sh` se pida la que se pida. Mira una vez al día; borrar `/mnt/archivo/coinalyze/.REPASADO.tsv` le obliga a mirarlo todo.
+
 ## Devolver al archivo el libro hondo de noviembre y diciembre
 
 `libro_honda` no se archivó del 2026-11-04 al 2026-12-18 13:00Z. En el nodo quedan nueve copias viejas con sus particiones, en
