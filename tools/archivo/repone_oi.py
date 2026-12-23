@@ -3,7 +3,7 @@
     repone_oi.py extrae --desde T --hasta T --publico CARPETA [--baja] --vecinos TABLA=CSV ... --salida FICHERO
     repone_oi.py repone FICHERO --sha256 H [--escribe] [--dsn DSN]
     repone_oi.py repone --deshace LOTE [--escribe] [--dsn DSN]
-    repone_oi.py extrae-historia --desde DIA --hasta DIA --publico CARPETA [--baja] --sesiones CSV --dias CSV --salida CARPETA
+    repone_oi.py extrae-historia [--desde DIA] --hasta DIA --publico CARPETA [--baja] --propias CARPETA --sesiones CSV --salida CARPETA
     repone_oi.py repone-historia FICHERO --sha256 H [--lotes N] [--escribe] [--dsn DSN]
     repone_oi.py repone-historia --deshace LOTE [--escribe] [--dsn DSN]
 
@@ -35,7 +35,9 @@ sigue con la misma orden. Donde estan las barras que medimos (--propias: el espe
 valor; lo publico, solo donde no las hay. Un resumen ya medido no se cambia: si el que sale de las barras no es identico al
 guardado, ese dia no se escribe y se dice. Con eso la pasada horaria lo rehace igual, y no hace falta ninguna marca. El dia sin
 resumen sale de las barras nuevas, con las funciones del job. No pasa de lo que borraria la poda, menos MARGEN_PODA dias. La fuente se juzga trimestre a trimestre
-contra los cierres diarios que produccion ya tenia.
+contra los cierres diarios que produccion ya tenia, cada uno en su instante: hasta la sesion del 2026-06-28 son del dia UTC, y
+despues, de la sesion de Nueva York. Y barra a barra contra las que medimos. Bybit no tiene cierres guardados antes de julio: vale
+si su formula da nuestras barras y su cociente con Binance no da ningun salto; el trimestre del salto y los anteriores no salen.
 
 rc: 0 bien · 1 base ocupada o error, sin escribir nada · 2 fichero o argumentos malos · 3 algo no es lo esperado ·
 4 la conexion se perdio AL CONFIRMAR: no se sabe si escribio (el mensaje dice que orden lo contesta).
@@ -63,6 +65,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +119,7 @@ PAUSA_BYBIT_S = 2.0  # entre llamadas: a tres cada dos segundos contesto con su 
 TOPE_FICHERO = 4 * 1024 * 1024 - 200  # TOPE_DIARIO de deploy/140/coin-op, menos la cabecera
 GANA = 0.5  # el desfase que gana deja como mucho la mitad del error del otro; en 1.596 dias de una moneda (2025-07 a 2026-12) el peor es 0,26
 CONTRARIA = 1.5  # y en ninguna hora gana el otro por esto: la peor de 25.848 horas da 1,27
+ESCALON = math.log(1.25)  # Bybit entre Binance, de un dia a otro: el mayor de 2026 es del 17 % (SOL); una cuenta en otra unidad seria del 100 %
 LECTURAS_MINIMAS = 144  # medio dia
 CLAVE_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d[05]:00Z")
 NADIE = "0" * 64  # el origen de un dia que no se escribe
@@ -1003,7 +1007,7 @@ def juzga(guardado: dict[tuple[str, datetime], float], fotos: dict[datetime, Fot
     Dos cosas: ningun cierre a mas de P99_MAXIMO, y que sean de ESE instante y no del de al lado. Lo segundo lo dice la
     dispersion alrededor de su mediana, no la mediana: lo de ETH lleva un escalon fijo del 0,077 %, tan grande como lo que se
     mueve en 5 min, y con siete cierres la etiqueta corrida pasaba por suerte."""
-    dichas, motivos, juzgados = [], [], 0
+    dichas, motivos = [], []
     por_trimestre: dict[str, list[tuple[float, datetime]]] = defaultdict(list)
     for (_, ts), v in guardado.items():
         por_trimestre[_trimestre((ts - CINCO).date())].append((v, ts))
@@ -1017,7 +1021,6 @@ def juzga(guardado: dict[tuple[str, datetime], float], fotos: dict[datetime, Fot
             if exige and t in trimestres:
                 motivos.append(f"{t}: hacen falta {REFERENCIAS_MINIMAS} cierres guardados y hay {len(difs[0])}")
             continue
-        juzgados += 1
         baile = {paso: math.sqrt(statistics.fmean((y - statistics.median(x)) ** 2 for y in x)) for paso, x in razones.items()}
         dichas.append(f"{t}: mediana={statistics.median(difs[0]):.4f} % peor={difs[0][-1]:.4f} % n={len(difs[0])}; dispersion={baile[0]:.4f} %, "
                       f"y con las fotos de al lado {baile[-1]:.4f} y {baile[1]:.4f}")
@@ -1025,9 +1028,32 @@ def juzga(guardado: dict[tuple[str, datetime], float], fotos: dict[datetime, Fot
             motivos.append(f"{t}: lo guardado no casa mejor con la foto de su instante que con las de al lado")
         elif difs[0][-1] > P99_MAXIMO:
             motivos.append(f"{t}: la peor diferencia es {difs[0][-1]:.3f} % y el tope {P99_MAXIMO} %")
-    if not juzgados and not motivos:
-        motivos.append(f"ningun trimestre tiene {REFERENCIAS_MINIMAS} cierres guardados con que comparar")
     return dichas, "; ".join(motivos) or None
+
+
+def juzga_propias(propias: dict[datetime, Propia], fotos: dict[datetime, Foto]) -> tuple[list[str], str | None]:
+    """Lo publico contra las barras que medimos, una a una: la formula es la del proveedor y la etiqueta, la de su instante."""
+    contraste = contrasta({ts: dict(zip(CAMPOS, p.valores, strict=True)) for ts, p in propias.items()}, fotos)
+    dichas = [f"contra las nuestras, {campo} con la foto de {paso * 5:+d} min: mediana={mediana:.4f} % p99={p99:.4f} % n={n} baile={baile:.4f} %"
+              for (campo, paso), (mediana, p99, n, baile) in sorted(contraste.items(), key=lambda x: x[1][3])[:2]]
+    n = contraste.get(("oi_close", 1), (0, 0, 0))[2]
+    motivo = _motivo_de_parar(contraste, (n, n))
+    return dichas, motivo and f"contra las barras que medimos, {motivo}"
+
+
+def escalon(bybit: dict[datetime, Foto], binance: dict[datetime, Foto], dias: Iterable[date]) -> tuple[list[str], str | None]:
+    """(lineas, el trimestre mas nuevo que no vale o None): el OI de Bybit entre el de Binance en cada cierre de dia, del mas nuevo al
+    mas viejo. Lo mas nuevo esta juzgado con nuestras barras; hasta un salto, lo demas es lo mismo. Del salto hacia atras, no se sabe."""
+    razones = [(dia, bybit[fin].usd / binance[fin].usd) for dia in sorted(dias, reverse=True)
+               if (fin := _medianoche(dia + timedelta(days=1))) in bybit and fin in binance]
+    if len(razones) < 2:
+        return ["sin cierres de dia de las dos bolsas con que comparar"], _trimestre(max(dias))
+    saltos = [(abs(math.log(a / b)), viejo, a, b) for (_, a), (viejo, b) in pairwise(razones)]
+    peor = max(saltos)
+    dichas = [f"Bybit entre Binance en {len(razones)} cierres de dia: de {min(r for _, r in razones):.3f} a {max(r for _, r in razones):.3f}; el mayor "
+              f"salto de un dia a otro, {math.expm1(peor[0]) * 100:.1f} % ({peor[1]})"]
+    malo = next((_trimestre(viejo) for salto, viejo, _, _ in saltos if salto > ESCALON), None)
+    return dichas, malo
 
 
 def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
@@ -1036,31 +1062,48 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
     nuestras = lee_propias(args.propias)
     lineas: dict[tuple[date, str, str], str] = {}
     parada = False
+    trimestres = {_trimestre(d) for d in dias}
+    hoy = datetime.now(UTC).date()
+
+    def trae(tabla: str, symbol: str, piden: set[date]) -> tuple[dict[date, DiaPublico], dict[datetime, Foto]]:
+        cerrados = sorted(d for d in piden if d < hoy)
+        if args.baja and (n := baja(args.publico, [(tabla, symbol)], cerrados, con_calma(pide))):
+            print(f"{tabla} {symbol}: {n} ficheros bajados a {args.publico}")
+        publicos = {dia: dia_publico(args.publico, tabla, symbol, dia) for dia in cerrados}
+        fotos = {ts: f for p in publicos.values() for ts, f in p.fotos.items()}
+        malas = [ts for p in publicos.values() for ts in p.malas]
+        limpias = sin_averias(fotos, malas)
+        for x in dice_desfases(f"{tabla} {symbol}", {dia: p.desfase for dia, p in publicos.items()}):
+            print(x)
+        print(f"{tabla} {symbol}: {len(malas)} lecturas a cero o rotas; {len(fotos) - len(limpias)} fotos apartadas a su lado")
+        return publicos, limpias
+
+    con_la_vispera = {*dias, args.desde - timedelta(days=1), args.hasta + timedelta(days=1)}
+    de_binance: dict[str, dict[datetime, Foto]] = {}
     for tabla in args.tabla or TABLAS:
         motivos, suyas, sin_foto = [], {}, 0
         fuera: list[str] = []
+        escalones: list[str] = []
         for symbol in rd.SIMBOLOS:
-            trimestres = {_trimestre(d) for d in dias}
             referencias = {k: v for k, v in guardado.get((tabla, symbol), {}).items()  # los demas no juzgan nada de esto, y habria que bajarlos
                            if _trimestre((k[1] - CINCO).date()) in trimestres}
-            piden = {*dias, args.hasta + timedelta(days=1)} | ({args.desde - timedelta(days=1)} if tabla == "open_interest" else set())
-            piden |= {(ts + paso * CINCO).date() for _, ts in referencias for paso in (-1, 0, 1)}
-            piden = sorted(d for d in piden if d < datetime.now(UTC).date())
-            if args.baja and (n := baja(args.publico, [(tabla, symbol)], piden, con_calma(pide))):
-                print(f"{tabla} {symbol}: {n} ficheros bajados a {args.publico}")
-            publicos = {dia: dia_publico(args.publico, tabla, symbol, dia) for dia in piden}
-            fotos = {ts: f for p in publicos.values() for ts, f in p.fotos.items()}
-            malas = [ts for p in publicos.values() for ts in p.malas]
-            limpias = sin_averias(fotos, malas)
-            for x in dice_desfases(f"{tabla} {symbol}", {dia: p.desfase for dia, p in publicos.items()}):
-                print(x)
+            juzgan = {(ts + paso * CINCO - atras).date() for _, ts in referencias for paso in (-1, 0, 1) for atras in (timedelta(0), CINCO)}
+            publicos, limpias = trae(tabla, symbol, juzgan | (con_la_vispera if tabla == "open_interest" else con_la_vispera - {args.desde - timedelta(days=1)}))
             propias = nuestras.get((tabla, symbol), {})
-            dichas, motivo = juzga(referencias, limpias, trimestres, exige=tabla == "open_interest")
-            print(f"{tabla} {symbol}: {len(malas)} lecturas a cero o rotas; {len(fotos) - len(limpias)} fotos apartadas a su lado")
-            for x in dichas:
-                print(f"{tabla} {symbol}: {x}")
-            if motivo:
-                motivos.append(f"{symbol}: {motivo}")
+            juicios = [juzga(referencias, limpias, trimestres, exige=tabla == "open_interest"), juzga_propias(propias, limpias)]
+            if tabla == "open_interest":
+                de_binance[symbol] = limpias
+            else:  # antes de lo nuestro, Bybit no tiene ningun cierre guardado
+                if symbol not in de_binance:
+                    de_binance[symbol] = trae("open_interest", symbol, con_la_vispera)[1]
+                dichas, malo = escalon(limpias, de_binance[symbol], dias)
+                juicios.append((dichas, None))
+                escalones += [malo] if malo else []
+            for dichas, motivo in juicios:
+                for x in dichas:
+                    print(f"{tabla} {symbol}: {x}")
+                if motivo:
+                    motivos.append(f"{symbol}: {motivo}")
             for dia in dias:
                 buckets = [_medianoche(dia) + i * CINCO for i in range(BUCKETS_DIA)]
                 medidas = {ts: p for ts in buckets if (p := propias.get(ts))}
@@ -1082,6 +1125,13 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
                                                  *(h for ts in publicas for t_ in (ts, ts + CINCO) for h in limpias[t_].origen)]))
                 suyas[dia, tabla, symbol] = "\t".join((tabla, f"{symbol}/{dia}", escribe_barras(
                     dia, {ts: p.valores for ts, p in medidas.items()} | publicas), "; ".join(de), origen)) if medidas or publicas else ""
+        if escalones:  # el trimestre del salto y lo que hay detras, que sin el quedaria suelto
+            malo = max(escalones)
+            suyas = {k: x for k, x in suyas.items() if _trimestre(k[0]) > malo}
+            parada = True
+            print(f"{tabla}: Bybit entre Binance da un salto en {malo}: ese trimestre y los anteriores se quedan fuera")
+            if not suyas:
+                motivos.append("no queda ningun trimestre")
         vacios = [k for k, x in suyas.items() if not x]
         if vacios:
             motivos.append(f"{len(vacios)} dias sin ninguna barra; el primero, {min(vacios)[0]}")

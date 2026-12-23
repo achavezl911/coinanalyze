@@ -46,11 +46,9 @@ def guardados(ruta: Path, que: str, filas) -> Path:
     return ruta
 
 
-def sesiones(ruta: Path, *, primero=date(2026, 6, 24), n=16, por=1.0001, paso=0, solo=None, simbolos=SERIES) -> Path:
-    from app.daily_agg import session_bounds
-
+def sesiones(ruta: Path, *, primero=date(2026, 6, 24), n=16, por=1.0001, paso=0, solo=None, simbolos=SERIES, ventana=r.ventana_de) -> Path:
     return guardados(ruta, "session_date", [
-        (dia, s, "", repr(cierre(session_bounds(dia)[1] + paso * CINCO) * (por if solo in (None, dia) else 1)))
+        (dia, s, "", repr(cierre(ventana(dia)[1] + paso * CINCO) * (por if solo in (None, dia) else 1)))
         for s in simbolos for dia in (primero + timedelta(days=i) for i in range(n))])
 
 
@@ -60,17 +58,24 @@ def dias(ruta: Path, *, n=6, fuente="bybit", por=1.0) -> Path:
                                    for s in SERIES for dia in (date(2026, 7, 1) + timedelta(days=i) for i in range(n))])
 
 
+def nuestras(desde=None, n=286, por=1.0, tablas=tuple(r.TABLAS)) -> dict:
+    """Lo que medimos: el ultimo dia del tramo menos sus dos primeras barras, con su recorrido de verdad."""
+    return {(t, s): {ts: r.Propia(tuple(x * por for x in verdad(ts, t).values()), "espejo", SHA)
+                     for ts in ((desde or medianoche(HASTA) + 2 * CINCO) + i * CINCO for i in range(n))} for t in tablas for s in SERIES}
+
+
 @pytest.fixture
 def corre(tmp_path, monkeypatch, capsys):
     publico = tmp_path / "publico"
     publico.mkdir()
 
-    def _corre(*args, ses=None, dia=None, desde=DESDE, hasta=HASTA, pide=bolsa):
+    def _corre(*args, ses=None, dia=None, desde=DESDE, hasta=HASTA, pide=bolsa, propias=None):
+        monkeypatch.setattr(r, "lee_propias", lambda carpeta: nuestras() if propias is None else propias)
         monkeypatch.setattr(r.extrae_historia, "__kwdefaults__", {"pide": pide})
         monkeypatch.setattr(r, "PAUSA_BYBIT_S", 0)
         salida = tmp_path / f"salida{len(list(tmp_path.iterdir()))}"
         rc = r.main(["extrae-historia", "--desde", str(desde), "--hasta", str(hasta), "--publico", str(publico), "--baja",
-                     "--sesiones", str(ses or sesiones(tmp_path / "s.csv")), "--dias", str(dia or dias(tmp_path / "d.csv")),
+                     "--propias", "p", "--sesiones", str(ses or sesiones(tmp_path / "s.csv")), "--dias", str(dia or dias(tmp_path / "d.csv")),
                      "--salida", str(salida), *args])
         ficheros = sorted(salida.iterdir()) if salida.exists() else []
         return rc, capsys.readouterr().out, [r.dias_de(f.read_text(), f.name) for f in ficheros]
@@ -87,9 +92,12 @@ def test_salen_todos_los_dias_de_lo_mas_nuevo_a_lo_mas_viejo_con_la_formula_del_
         assert sorted(x.barras) == _dia(x.dia)
         for ts, (o, h, b, c) in x.barras.items():
             v = verdad(ts, x.tabla)
-            assert (o, c) == pytest.approx((v["oi_open"], v["oi_close"]), rel=1e-12) and (h, b) == (max(o, c), min(o, c))
+            assert (o, c) == pytest.approx((v["oi_open"], v["oi_close"]), rel=1e-12)
+            propia = ts >= medianoche(HASTA) + 2 * CINCO
+            assert (o, h, b, c) == tuple(v.values()) if propia else (h, b) == (max(o, c), min(o, c))
+        assert x.fuente.startswith("286 propias (espejo); 2 con apertura") if x.dia == HASTA else "propias" not in x.fuente
     # y dice de que trimestre salio cada juicio: Bybit no tiene nada guardado del segundo
-    assert "open_interest BTCUSDT_PERP.A: 2026-T2: mediana=0.0100 % peor=0.0100 % n=7" in dicho
+    assert "open_interest BTCUSDT_PERP.A: 2026-T2: mediana=0.0100 % peor=0.0100 % n=7; dispersion=0.0000 %" in dicho
     assert "oi_bybit BTCUSDT_PERP.A: 2026-T2: solo 0 cierres guardados con que comparar" in dicho
 
 
@@ -104,7 +112,8 @@ def test_el_tope_a_un_lado_y_al_otro_y_un_solo_dia_basta(corre, tmp_path, por, r
 
 
 @pytest.mark.parametrize(("como", "motivo"), [
-    (dict(paso=1), "casa mejor con la foto de al lado"),
+    (dict(paso=1), "no casa mejor con la foto de su instante"),
+    (dict(paso=-1), "no casa mejor con la foto de su instante"),
     (dict(primero=date(2026, 7, 1)), "2026-T2: hacen falta 5 cierres guardados y hay 0"),  # un trimestre del tramo sin juez
     (dict(n=11), "2026-T3: hacen falta 5 cierres guardados y hay 4"),
     (dict(simbolos=(BTC, ETH)), "SOLUSDT_PERP.A: 2026-T2: hacen falta 5"),  # una moneda para a las tres
@@ -117,10 +126,15 @@ def test_sin_juicio_o_con_mal_juicio_no_sale_la_tabla(corre, tmp_path, como, mot
 def test_bybit_se_juzga_con_lo_suyo(corre, tmp_path) -> None:
     rc, dicho, (leidos,) = corre(dia=dias(tmp_path / "x.csv", por=1.0051))
     assert rc == 3 and {x.tabla for x in leidos} == {"open_interest"} and "PARA oi_bybit" in dicho
-    rc, dicho, (leidos,) = corre(dia=dias(tmp_path / "y.csv", fuente="coinalyze"))  # sin nada de Bybit, tampoco sale
-    assert rc == 3 and "PARA oi_bybit" in dicho and "ningun trimestre tiene 5 cierres" in dicho
-    rc, dicho, (leidos,) = corre(dia=dias(tmp_path / "z.csv", n=4))  # ni con uno menos de los que hacen falta
-    assert rc == 3 and "PARA oi_bybit" in dicho
+    # sin ningun cierre suyo guardado lo juzgan las barras que medimos, y sin ellas no sale
+    assert corre(dia=dias(tmp_path / "y.csv", fuente="coinalyze"))[0] == 0
+    for n, rc_ in ((144, 0), (143, 3)):
+        rc, dicho, _ = corre(propias=nuestras(n=286, tablas=("open_interest",)) | nuestras(n=n, tablas=("oi_bybit",)))
+        assert rc == rc_ and ("PARA oi_bybit" in dicho) is (rc_ == 3), dicho
+    rc, dicho, (leidos,) = corre(propias=nuestras(tablas=("open_interest",)) | nuestras(por=1.0051, tablas=("oi_bybit",)))
+    assert rc == 3 and {x.tabla for x in leidos} == {"open_interest"} and "contra las barras que medimos, el p99 es 0.510 %" in dicho
+    rc, dicho, (leidos,) = corre(propias=nuestras(tablas=("oi_bybit",)) | nuestras(por=1.0051, tablas=("open_interest",)))
+    assert rc == 3 and {x.tabla for x in leidos} == {"oi_bybit"}
 
 
 def _con_ceros(ts: datetime, columna: int):
@@ -164,7 +178,7 @@ def test_al_primer_limite_de_bybit_se_para_y_despues_sigue(corre, como) -> None:
         return bolsa(url)
     rc, dicho, ficheros = corre(pide=pide)
     assert rc == 2 and "Bybit pide parar" in dicho and len(pedidos) == 5 and not ficheros  # ni una llamada mas
-    assert len([f for f in corre.publico.iterdir() if "bybit" in f.name]) == 4
+    assert len([f for f in corre.publico.iterdir() if "bybit" in f.name]) == 4  # y lo bajado se queda
     rc, dicho, (leidos,) = corre(pide=pide)
     assert rc == 0 and len(leidos) == 24 and len(set(pedidos)) == len(pedidos) - 1  # solo se repite la que no llego
 
@@ -172,9 +186,9 @@ def test_al_primer_limite_de_bybit_se_para_y_despues_sigue(corre, como) -> None:
 def test_las_llamadas_a_bybit_van_espaciadas_y_las_demas_no() -> None:
     esperas = []
     pide = r.con_calma(lambda url: b"{}", esperas.append)
-    for url in (r.BYBIT + "kline?x", r.VISION.format(par="BTCUSDT", fichero="x"), r.BYBIT + "open-interest?x"):
+    for url in (r.BYBIT + "kline?x", r.VISION.format(par="BTCUSDT", fichero="x"), r.VISION_VELAS.format(par="BTCUSDT", fichero="x"), r.BYBIT + "open-interest?x"):
         pide(url)
-    assert esperas == [r.PAUSA_BYBIT_S] * 2 and r.PAUSA_BYBIT_S >= 1
+    assert esperas == [r.PAUSA_BYBIT_S] * 2 and r.PAUSA_BYBIT_S >= 2
 
 
 def test_la_ultima_barra_del_tramo_usa_la_foto_del_dia_siguiente(corre) -> None:
@@ -189,8 +203,8 @@ def test_la_ultima_barra_del_tramo_usa_la_foto_del_dia_siguiente(corre) -> None:
 
 def test_se_parte_por_dias_enteros_sin_pasar_del_tope(corre, monkeypatch) -> None:
     _, _, (todo,) = corre()
-    un_dia = sum(len(r.escribe_barras(x.dia, x.barras)) + 400 for x in todo if x.dia == HASTA)
-    monkeypatch.setattr(r, "TOPE_FICHERO", 2 * un_dia)
+    dos_dias = sum(len(r.escribe_barras(x.dia, x.barras)) + 400 for x in todo if x.dia >= date(2026, 7, 1))
+    monkeypatch.setattr(r, "TOPE_FICHERO", dos_dias)
     rc, _, ficheros = corre()
     assert rc == 0 and [sorted({x.dia for x in f}) for f in ficheros] == [[date(2026, 7, 1), HASTA], [DESDE, date(2026, 6, 30)]]
 
@@ -218,7 +232,7 @@ def tres(dia="2026-07-01", **mas) -> list[str]:
 
 def test_ida_y_vuelta_al_mismo_bit() -> None:
     dia = date(2026, 7, 1)
-    barras = {ts: (o, max(o, c), min(o, c), c) for i, ts in enumerate(_dia(dia)) if i % 5
+    barras = {ts: (o, max(o, c) * (1 + (i % 2) / 3e3), min(o, c) * (1 - (i % 3) / 7e3), c) for i, ts in enumerate(_dia(dia)) if i % 5
               for o, c in [(1e9 / 3 + i, 1e9 / 7 + i * 1.1)]}
     assert r.lee_barras(dia, r.escribe_barras(dia, barras)) == barras
 
@@ -234,6 +248,9 @@ def test_ida_y_vuelta_al_mismo_bit() -> None:
     (fichero(*tres(barras=" ".join(["0.0:3.0", *["2.0:3.0"] * 287]))), "no es una cantidad"),
     (fichero(*tres(barras=" ".join(["2.0:nan", *["2.0:3.0"] * 287]))), "no es un numero finito"),
     (fichero(*tres(barras=" ".join(["2.0", *["2.0:3.0"] * 287]))), "barra 0"),
+    (fichero(*tres(barras=" ".join(["2.0:3.0:3.0", *["2.0:3.0"] * 287]))), "barra 0"),
+    (fichero(*tres(barras=" ".join(["2.0:2.9:1.0:3.0", *["2.0:3.0"] * 287]))), "no cubren la apertura y el cierre"),
+    (fichero(*tres(barras=" ".join(["2.0:3.0:2.1:3.0", *["2.0:3.0"] * 287]))), "no cubren la apertura y el cierre"),
     (fichero(*tres(tabla="ohlcv")), "tabla fuera de la lista"),
     (fichero(*tres("2026-7-1")), "no es symbol/AAAA-MM-DD"),
     (fichero(*tres(sha="x")), "sha256 del origen invalido"),
@@ -251,9 +268,10 @@ def test_el_orden_de_las_lineas_da_igual() -> None:
 
 
 @pytest.mark.parametrize("args", [
-    ["extrae-historia", "--desde", "2026-07-02", "--hasta", "2026-07-01", "--publico", "p", "--salida", "s"],
-    ["extrae-historia", "--desde", "2026-07-02", "--hasta", str(datetime.now(UTC).date() - timedelta(days=1)), "--publico", "p", "--salida", "s"],
-    ["extrae-historia", "--desde", "hoy", "--hasta", "2026-07-01", "--publico", "p", "--salida", "s"],
+    ["extrae-historia", "--desde", "2026-07-02", "--hasta", "2026-07-01", "--publico", "p", "--propias", "p", "--salida", "s"],
+    ["extrae-historia", "--desde", "2026-07-02", "--hasta", str(datetime.now(UTC).date() - timedelta(days=1)), "--publico", "p", "--propias", "p", "--salida", "s"],
+    ["extrae-historia", "--desde", "hoy", "--hasta", "2026-07-01", "--publico", "p", "--propias", "p", "--salida", "s"],
+    ["extrae-historia", "--desde", "2026-07-01", "--hasta", "2026-07-01", "--publico", "p", "--salida", "s"],  # sin las nuestras
     ["repone-historia"], ["repone-historia", "f"], ["repone-historia", "f", "--sha256", SHA, "--deshace", "1"],
     ["repone-historia", "--deshace", "1", "--lotes", "2"], ["repone-historia", "f", "--sha256", SHA, "--lotes", "0"],
     ["repone", "f", "--sha256", SHA, "--lotes", "2"]])
