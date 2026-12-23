@@ -1,7 +1,8 @@
 """M2: como se cuentan las ventanas de config/volatilidad/toques-1.json (scripts/toques_tabla.py). Sin cinta ni red.
 
 La tabla entera se rehace byte a byte con `scripts/toques_tabla.py --comprueba`, que pide la cinta publica del UCS. Aqui se
-comprueba lo que decide sin ella: que sus cuentas de contraste son las del estudio y cada regla con series plantadas."""
+comprueba lo que decide sin ella: cada regla con series plantadas, y que lo que conto el programa con la cinta del estudio
+(fixtures/toques_contraste_m2.json) son sus cuentas. Con otra cinta esa diferencia se mide y se dice, y no decide."""
 import csv
 import hashlib
 import json
@@ -54,25 +55,33 @@ def _m2():
                 for x in csv.DictReader(f, delimiter="\t") if x["sigma"] == "suma"}
 
 
-def test_las_celdas_1_1_y_2_1_cuentan_lo_mismo_que_m2(tabla):
+@pytest.fixture(scope="module")
+def contraste():
+    return json.loads((RAIZ / "tests/fixtures/toques_contraste_m2.json").read_text(encoding="utf-8"))
+
+
+def test_las_celdas_1_1_y_2_1_cuentan_lo_mismo_que_m2(contraste):
     estudio = _m2()
-    mias = {tuple(f[:6]): f[6:10] for f in tabla["contraste_m2"]["filas"]}
+    mias = {tuple(f[:6]): f[6:10] for f in contraste["filas"]}
     pedidas = {k for k in estudio if k[2] == 0}
     assert {k[1] for k in pedidas} == {8, 24, 72, 216} and len(pedidas) == 3 * 4 * 3 * 2 * 2
     assert {k: mias[k] for k in pedidas} == {k: estudio[k] for k in pedidas}
     assert mias == estudio and len(mias) == 576                         # y las otras tres fases
+    assert G.contra_m2(contraste["filas"]) == "contra M2.tsv: 576 de 576 filas iguales; ventanas de más, 0; la frecuencia se aparta 0.00 puntos (mediana) y 0.00 (máximo)"
+    otras = [[*f[:6], f[6] + 10, *f[7:]] if f[0] == "SOL" else f for f in contraste["filas"]]          # otra cinta: se dice cuanto y no lanza
+    assert G.contra_m2(otras).startswith("contra M2.tsv: 384 de 576 filas iguales; ventanas de más, 1920; ")
 
 
-def test_los_margenes_de_contraste_son_los_del_estudio_sin_ensanchar(tabla):
+def test_los_margenes_de_contraste_son_los_del_estudio_sin_ensanchar(contraste):
     lado, vistos = {"L": "largo", "C": "corto"}, 0
-    mias = {tuple(f[:6]): f[10:] for f in tabla["contraste_m2"]["filas"]}
+    mias = {tuple(f[:6]): f[10:] for f in contraste["filas"]}
     with (RAIZ / "investigacion/2026-12-revision/M2.tsv").open(encoding="utf-8") as f:
         for x in csv.DictReader(f, delimiter="\t"):
             if x["sigma"] == "suma":
                 suyas = mias[x["activo"], int(x["h"]), int(x["hora"]), x["tramo"], lado[x["lado"]], int(x["ratio"])]
                 assert suyas == pytest.approx([1e4 * float(x[k]) for k in ("TP_li", "TP_ls", "SL_li", "SL_ls", "V_li", "V_ls")], abs=0.5 + 1e-5)
                 vistos += 6
-    assert vistos == 3456 and "sin ensanchar" in tabla["contraste_m2"]["texto"]
+    assert vistos == 3456
 
 
 def test_el_fichero_es_el_que_escribe_el_programa_y_cabe(tabla):

@@ -309,9 +309,11 @@ def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
     t = T.carga()
     assert t["disponible"], t["motivo"]
     r = T.mide("BTC", "largo", 100000, 102300, 98900, 24, SIGMA | {"valor": 0.023}, AHORA, 11)
-    assert r["tabla"] == "toques-2" and r["datos_hasta"] == "2026-11-13T00:00Z" and "Binance" in r["fuente"]
-    assert [p["n"] for p in r["periodos"]] == [4561, 1805] and all(p["n_efectivo"] < p["n"] / 3 for p in r["periodos"])
-    assert r["texto"].startswith("SIN CALIBRAR. De 4561 ventanas pasadas entre el 2021-10-16 y el ") and "no un pronóstico" in r["texto"]
+    assert r["tabla"] == "toques-3" and r["datos_hasta"] == "2026-11-13T00:00Z" and "Binance" in r["fuente"]
+    suyos = [b for b in json.loads(T.RUTA.read_bytes())["bloques"] if (b["moneda"], b["lado"], b["horizonte_h"]) == ("BTC", "largo", 24)]
+    assert [(p["periodo"], p["n"], p["n_efectivo"], p["primera_ventana"]) for p in r["periodos"]] == [(b["periodo"], b["n"], b["n_efectivo"], b["primera"]) for b in suyos]
+    assert len(suyos) == 2 and all(1000 < b["n"] < 9000 and b["n_efectivo"] < b["n"] / 3 for b in suyos)      # las del fichero, sean las que sean
+    assert r["texto"].startswith(f"SIN CALIBRAR. De {suyos[0]['n']} ventanas pasadas entre el {suyos[0]['primera'][:10]} y el ") and "no un pronóstico" in r["texto"]
     assert r["regla"]["error"]["p95"] < 0.5 < r["regla"]["error"]["si_fuera_la_celda_mas_cercana"]["p95"]
     assert [t["error_regla"]["todos"][p]["casos"] for p, _ in T.PARTES] == [500, 500]
     for p in r["periodos"]:

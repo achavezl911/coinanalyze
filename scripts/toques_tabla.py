@@ -37,14 +37,21 @@ paso fijo de 0,17 dejaria sin detalle los stops cortos. Lleva el 1 y el 2 exacto
 
 EL MARGEN: remuestrear G meses da un intervalo estrecho en una cantidad conocida (la varianza de G datos se queda en
 (G - 1) / G y los extremos son los de una normal). Cada mitad, de la frecuencia al extremo, se ensancha por
-raiz(G / (G - 1)) x t(0,975; G - 1) / 1,96. Es una correccion fijada de antemano, no ajustada a lo que cubre; lo que cubre
-de verdad lo mide scripts/toques_simula.py con un paseo sin deriva y va en la tabla (COBERTURA). `contraste_m2` conserva el
-metodo del estudio, sin ensanchar, porque su trabajo es dar los numeros de M2.tsv.
+raiz(G / (G - 1)) x t(0,975; G - 1) / 1,96. No basta: remuestrear meses los trata como sueltos, y los errores de la sigma
+duran mas de un mes. Por eso cada mitad se multiplica ademas por EXTRA, un factor fijo por plazo y cifra: el menor, de 0,05
+en 0,05, con el que el margen contiene la verdad al menos el 94 % de las veces con 16 y con 45 meses, en todas las celdas
+juntas y en las corrientes (USUALES), en un paseo sin deriva cuya volatilidad recuerda lo que la de la cinta
+(scripts/toques_simula.py, el paseo «dura»). Se fijo con el paseo, nunca con las cuentas de la cinta.
+La cinta solo puede quitar: UN ANO CONTRA TODOS. Cada 12 meses de cada moneda dan su margen, y se mira cuantas veces
+contiene la media de todos los anos. La cifra que no llegue al 90 % a un plazo se queda sin margen a ese plazo, con su motivo.
+Lo que cubre va en la tabla (COBERTURA): la menor de las que dan los dos paseos. `contraste_m2` conserva el metodo del
+estudio, sin ensanchar, porque su trabajo es compararse con M2.tsv; con otra cinta la diferencia se dice y no decide.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -486,9 +493,10 @@ def contraste_m2(partes: dict, moneda: str) -> list[list]:
     return filas
 
 
-def construye(cintas: dict, huellas: dict, fuente: str, avisa=lambda *_: None) -> dict:
+def construye(cintas: dict, fuente: dict, avisa=lambda *_: None, contraste: list | None = None) -> dict:
+    """La tabla. `contraste`: si se da, ahi quedan las cuentas con el metodo del estudio, que no van en ella."""
     casos = casos_al_azar()
-    bloques, exactos, contraste, fijas = {}, {}, [], []
+    bloques, exactos, referencia, anual = {}, {}, [], {h: np.zeros((4, 2), int) for h in HORIZONTES}
     for moneda, cinta in cintas.items():
         rv = varianza_5m(cinta["c"])
         prevista = {f: modelo(dias(rv, f), f) for f in FASES}
@@ -511,7 +519,8 @@ def construye(cintas: dict, huellas: dict, fuente: str, avisa=lambda *_: None) -
                     i = len(PASOS) + 2 * z                                # pares objetivo, stop
                     exactos[k, p["id"]] = cuenta(v, vale, casos[k]["lado"], np.array([i]), np.array([i + 1]), pasos)[0]
             avisa(moneda, h)
-        contraste += contraste_m2(partes, moneda)
+        if contraste is not None:
+            contraste += contraste_m2(partes, moneda)
     completa = set(cintas) == set(MONEDAS)
     return {
         "version": T.VERSION, "estado": T.ESTADO, "hecha_por": "scripts/toques_tabla.py",
@@ -521,14 +530,16 @@ def construye(cintas: dict, huellas: dict, fuente: str, avisa=lambda *_: None) -
         "rejilla_sigma": {"objetivo": list(PASOS), "stop": list(PASOS_STOP)}, "columnas": list(T.COLUMNAS), "periodos": list(PERIODOS),
         "dias_malos": {m: sorted(DIAS_MALOS[m]) for m in cintas},
         "error_regla": error_regla(casos, exactos, bloques) if completa else None,
-        "margen": {"texto": "95 % por meses enteros remuestreados, cada mitad ensanchada por raíz(G/(G-1)) x t(0,975; G-1) / 1,96; G = meses del bloque",
-                   "no_se_da": T.REGLA_MARGEN, "cobertura": COBERTURA},
-        "sin_sigma": {"texto": "barreras fijas de 2 % x raiz(dias) en logaritmo, stop a 1 y objetivo a `ratio`: la referencia de puntua()",
-                      "columnas": ["moneda", "lado", "horizonte_h", "ratio", "periodo", "n", "objetivo", "stop"], "filas": fijas},
-        "contraste_m2": {"texto": "celdas 1:1 y 2:1 por fase y tramo, sin quitar dias defectuosos: tienen que ser las de M2.tsv (sigma suma). "
-                                  "Margen con el metodo original del estudio, sin ensanchar, en diezmilesimas",
-                         "columnas": ["moneda", "horizonte_h", "fase", "tramo", "lado", "ratio", "n", "objetivo", "stop", "mismo_minuto", *T.COLUMNAS[3:9]],
-                         "filas": contraste},
+        "margen": {"texto": "95 % por meses enteros remuestreados, cada mitad ensanchada por raíz(G/(G-1)) x t(0,975; G-1) / 1,96 y por un factor "
+                            "fijo por plazo y cifra, porque los errores de la σ duran más de un mes; G = meses del bloque",
+                   "no_se_da": T.REGLA_MARGEN, "cobertura": COBERTURA,
+                   "factor_fijo": {str(h): dict(zip(CIFRAS, EXTRA[h], strict=True)) for h in HORIZONTES},
+                   "un_ano": {"texto": "de los márgenes hechos con 12 meses seguidos de la cinta, en las distancias corrientes: cuántos contienen la media de todos los años, y cuántos son",
+                              "medido": {str(h): dict(zip(CIFRAS, x.tolist(), strict=True))
+                                         for h, x in anual.items()}}},
+        "sin_sigma": {"texto": "barreras fijas en logaritmo, objetivo a `ratio` veces el stop: 2 % x raiz(dias) («escalado») y 2,5 % («fijo»). La referencia de la nota",
+                      "stops": {str(h): stops(h) for h in HORIZONTES},
+                      "columnas": ["moneda", "lado", "horizonte_h", "cual", "ratio", "periodo", "n", "objetivo", "stop"], "filas": referencia},
         "bloques": list(bloques.values()),
     }
 
@@ -552,6 +563,29 @@ def escribe(tabla: dict) -> str:
         cabeza = j({a: x for a, x in b.items() if a != "celdas"})[:-1]
         trozos.append(f'{cabeza},"celdas":[\n' + ",\n".join(j(f) for f in b["celdas"]) + "\n]}")
     return "\n".join([*lineas, ",\n".join(trozos), "]}"]) + "\n"
+
+
+def contra_m2(contraste: list[list]) -> str:
+    """Lo que se apartan de M2.tsv las mismas celdas contadas con esta cinta. Se dice y no decide: con la cinta de entonces, nada."""
+    lado, iguales, puntos, ventanas_ = {"L": "largo", "C": "corto"}, 0, [], 0
+    mias = {tuple(f[:6]): f[6:10] for f in contraste}
+    with M2.open(encoding="utf-8") as f:
+        for x in csv.DictReader(f, delimiter="\t"):
+            clave = (x["activo"], int(x["h"]), int(x["hora"]), x["tramo"], lado[x["lado"]], int(x["ratio"]))
+            if x["sigma"] == "suma" and clave in mias:
+                suyas, mia = [int(x[k]) for k in ("N", "nTP", "nSL", "empates")], mias[clave]
+                iguales, ventanas_ = iguales + (suyas == mia), ventanas_ + mia[0] - suyas[0]
+                puntos.append(100 * max(abs(mia[k] / mia[0] - suyas[k] / suyas[0]) for k in (1, 2)))
+    return (f"contra M2.tsv: {iguales} de {len(puntos)} filas iguales; ventanas de más, {ventanas_}; la frecuencia se aparta "
+            f"{np.median(puntos):.2f} puntos (mediana) y {max(puntos):.2f} (máximo)")
+
+
+def escribe_fichero(ruta: Path, contenido: str) -> None:
+    """Entero o nada: una parada a medias deja el que habia."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    provisional = ruta.with_name(ruta.name + A_MEDIAS)
+    provisional.write_text(contenido, encoding="utf-8")
+    os.replace(provisional, ruta)
 
 
 def main(argv: list[str] | None = None) -> int:
