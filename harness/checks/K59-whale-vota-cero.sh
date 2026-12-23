@@ -38,7 +38,18 @@
 #       tiene a diario- tiene que SEGUIR votando: whale_intensity no nula, alguna
 #       distinta de cero, y su score replicandose igual. Un arreglo que anule el
 #       componente siempre no se distingue de haberlo borrado.
-#   NOMED si no queda ningun simbolo juzgable en alguno de los dos brazos.
+#   3 · LA CINTA CORTA NO VOTA (HAL-3). Un simbolo al que le falta de cierto mas del 2 % de los segundos de contado de
+#       toda ventana del arco no tiene medicion: whale_intensity es NULL, y si trae un numero es ROJO.
+#   NOMED si no queda ningun simbolo juzgable en alguno de los dos brazos, y dice por que. Una falta probada manda
+#   sobre el NOMED: el que un brazo no tenga con que probarse no tapa lo que otro ya probo.
+#
+# POR QUE SALIO ROJO LA NOCHE DEL 2026-12-23 CON EL PROGRAMA SANO (HAL-3). El control positivo exigia voto a todo simbolo
+# con importes de sobra, sin mirar dos cosas que el programa si mira:
+#   · los SEGUNDOS CUBIERTOS. metrics.py bloquea la pata de contado por debajo del 98 % de las 24 h, y entonces no hay
+#     voto aunque sobren importes. El corte de luz del 12-22 (10:02Z-12:06Z, 126 min sin cinta) es el 8,75 %: hasta que
+#     salio de la ventana ningun simbolo podia votar. Volvera con cualquier hueco de contado de mas de 28 min en 24 h.
+#   · QUE FILAS suma. El programa lee solo la combinada de las dos bolsas; las cotas sumaban ademas la de cada bolsa, o
+#     sea el DOBLE: con el mercado quieto, un simbolo con entre medio umbral y uno salia «garantizado» sin estarlo.
 #
 # DE QUE ARBOL: datos de 140 (prodsql, solo lectura). Codigo del repo de 143. El espejo no
 # sirve: no tiene productor corriendo y sus filas se paran en el 2026-08-13.
@@ -68,18 +79,38 @@ rc=$?
 [ $rc -eq 0 ] && [ -n "$filas" ] || {
   echo "NO MEDIDO: 140 no devolvio snapshots (rc=$rc). $(printf '%s' "$filas" | head -1)"; exit 2; }
 
-# cota SUPERIOR: arco entero.  cota INFERIOR: interseccion de todas las ventanas de 24 h.
+# cota SUPERIOR: arco entero.  cota INFERIOR: interseccion de todas las ventanas de 24 h, hasta el corte del minuto.
+# MARGEN: lo que un snapshot pudo no ver y la tabla de ahora si tiene -su ultimo minuto escrito tarde, o un corte tomado
+# un minuto antes de publicar-. Se quita de la cota baja y se suma a los segundos que pudieron faltarle.
+# Las filas, las que lee metrics.py: la combinada con sus dos bolsas. El segundo sin declarar no esta cubierto.
+#   falta_arco   segundos sin cubrir en TODO el arco: a ninguna ventana le faltan mas (mas el MARGEN)
+#   falta_comun  segundos sin cubrir en la interseccion: a ninguna ventana le faltan menos
+#   repuestos    tramos de contado repuestos despues de empezar el arco: el snapshot de antes no los vio
+MARGEN='2 minutes'
 cotas=$(TODO=1 "$B/bin/prodsql" "
-WITH v AS (SELECT now() - interval '$VENTANA' AS ini, now() AS fin)
-SELECT a.symbol,
-       coalesce(sum(a.inst_buy_usd + a.inst_sell_usd)
-                FILTER (WHERE a.ts >= v.ini - interval '24 hours'), 0) AS cota_alta,
-       coalesce(sum(a.inst_buy_usd + a.inst_sell_usd)
-                FILTER (WHERE a.ts >= v.fin - interval '24 hours' AND a.ts <= v.ini), 0) AS cota_baja
-FROM spot_trades_agg a, v
-WHERE a.ts >= v.ini - interval '24 hours'
-GROUP BY a.symbol
+WITH v AS (
+  SELECT date_trunc('minute', now() - interval '$VENTANA') - interval '24 hours' - interval '$MARGEN' AS arco_ini,
+         date_trunc('minute', now()) AS arco_fin,
+         date_trunc('minute', now()) - interval '24 hours' AS comun_ini,
+         date_trunc('minute', now() - interval '$VENTANA') - interval '$MARGEN' AS comun_fin,
+         now() - interval '$VENTANA' - interval '$MARGEN' AS ini
+), m AS (
+  SELECT a.symbol, a.inst_buy_usd + a.inst_sell_usd AS inst, LEAST(COALESCE(a.covered_seconds, 0), 60) AS cubiertos,
+         a.ts >= v.comun_ini AND a.ts < v.comun_fin AS comun
+  FROM spot_trades_agg a, v
+  WHERE a.exchange = 'combined' AND a.venue_count = 2 AND a.interval = '1min' AND a.ts >= v.arco_ini AND a.ts < v.arco_fin
+)
+SELECT m.symbol, sum(m.inst), coalesce(sum(m.inst) FILTER (WHERE m.comun), 0),
+       extract(epoch FROM v.arco_fin - v.arco_ini)::bigint - sum(m.cubiertos),
+       extract(epoch FROM v.comun_fin - v.comun_ini)::bigint - coalesce(sum(m.cubiertos) FILTER (WHERE m.comun), 0),
+       (SELECT count(*) FROM data_gap g WHERE g.feed = 'spot_trades' AND g.symbol = m.symbol
+           AND g.recovered_at >= v.ini AND g.start_ts < v.arco_fin AND g.end_ts > v.arco_ini)
+FROM m, v
+GROUP BY m.symbol, v.arco_ini, v.arco_fin, v.comun_ini, v.comun_fin, v.ini
 " 2>&1)
+rc=$?
+[ $rc -eq 0 ] || {
+  echo "NO MEDIDO: 140 no devolvio las cotas de spot_trades_agg (rc=$rc). $(printf '%s' "$cotas" | head -1)"; exit 2; }
 [ -n "$cotas" ] || { echo "NO MEDIDO: spot_trades_agg no devolvio importes"; exit 2; }
 
 printf '%s\n===COTAS===\n%s\n' "$filas" "$cotas" \
@@ -102,8 +133,16 @@ for l in crudo[1].splitlines():
     if not l.strip():
         continue
     p = l.split("|")
-    if len(p) == 3:
-        cotas[p[0]] = (float(p[1]), float(p[2]))
+    if len(p) == 6:
+        cotas[p[0]] = tuple(float(x) for x in p[1:])
+
+# La vara de metrics.py (COBERTURA_MINIMA), escrita aqui a proposito y no importada: si alguien la sube alli y con eso
+# calla el voto, este check tiene que verlo. tests/test_hal3_k59_cobertura.py cae si dejan de ser la misma.
+COBERTURA_MINIMA = 0.98
+DIA = 86400
+TOLERA = DIA - COBERTURA_MINIMA * DIA  # segundos que le pueden faltar a una ventana medida: 1728
+MARGEN = 120                           # el de la consulta
+SIN_CINTA = (0.0, 0.0, DIA, DIA, 0)    # ni un minuto combinado en el arco: falta todo, y eso no es un importe de cero
 
 CAMPOS = ("cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h", "oi_chg_24h_pct", "fr_avg",
           "long_liq_24h", "short_liq_24h", "whale_intensity")
@@ -130,27 +169,26 @@ def base(simbolo):
     return simbolo.split("USDT")[0]
 
 fallos = []
-sin_actividad, con_actividad, a_caballo = [], [], []
+sin_actividad, con_actividad, a_caballo, cinta_corta = [], [], [], []
 for simbolo in sorted({f["symbol"] for f in filas}):
     b = base(simbolo)
     umbral = WHALE_THRESHOLD_MAP.get(b)
-    if umbral is None or b not in cotas:
-        a_caballo.append("%s (sin umbral o sin importes)" % simbolo); continue
-    alta, baja = cotas[b]
-    if alta < umbral:
+    if umbral is None:
+        a_caballo.append("%s (sin umbral)" % simbolo); continue
+    alta, baja, falta_arco, falta_comun, repuestos = cotas.get(b, SIN_CINTA)
+    if falta_comun > TOLERA:
+        cinta_corta.append((simbolo, falta_comun))
+    elif alta < umbral:
         sin_actividad.append((simbolo, b, alta, umbral))
-    elif baja >= umbral:
-        con_actividad.append((simbolo, b, baja, umbral))
-    else:
+    elif baja < umbral:
         a_caballo.append("%s (cotas %.0f..%.0f alrededor de %.0f)" % (simbolo, baja, alta, umbral))
-
-if not sin_actividad:
-    print("NO MEDIDO: ningun simbolo esta claramente SIN actividad por encima de su "
-          "umbral, que es el caso que este check juzga. A caballo: %s"
-          % ("; ".join(a_caballo) or "ninguno")); sys.exit(2)
-if not con_actividad:
-    print("NO MEDIDO: ningun simbolo esta claramente CON actividad, asi que no hay "
-          "control positivo. A caballo: %s" % ("; ".join(a_caballo) or "ninguno")); sys.exit(2)
+    elif falta_arco + MARGEN > TOLERA:
+        a_caballo.append("%s (le faltan de %.0f a %.0f s de contado segun la ventana, y el voto pide no pasar de %.0f)"
+                         % (simbolo, falta_comun, falta_arco + MARGEN, TOLERA))
+    elif repuestos:
+        a_caballo.append("%s (%d tramo(s) de contado repuestos dentro del arco)" % (simbolo, repuestos))
+    else:
+        con_actividad.append((simbolo, b, baja, umbral))
 
 # --- 1 · EL PORTON ------------------------------------------------------------------
 for simbolo, b, alta, umbral in sin_actividad:
@@ -162,6 +200,15 @@ for simbolo, b, alta, umbral in sin_actividad:
                       "0.0 exacto) y spot_trades_agg da %.0f USD inst sobre el arco "
                       "entero, por debajo del umbral de %.0f. Es un cero servido donde no "
                       "hubo medicion" % (simbolo, len(ceros), len(suyas), exactos, alta, umbral))
+
+# --- 3 · LA CINTA CORTA NO VOTA ------------------------------------------------------
+for simbolo, falta in cinta_corta:
+    suyas = [f for f in filas if f["symbol"] == simbolo]
+    votan = [f for f in suyas if f["whale_intensity"] is not None]
+    if votan:
+        fallos.append("%s: %d de %d snapshots traen whale_intensity con %.0f s de contado sin cubrir en toda ventana de "
+                      "24 h, y por encima de %.0f no hay medicion: es un voto sobre una cinta a medias"
+                      % (simbolo, len(votan), len(suyas), falta, TOLERA))
 
 # --- CONTROL POSITIVO: el que SI tiene actividad tiene que seguir votando -------------
 for simbolo, b, baja, umbral in con_actividad:
@@ -212,11 +259,22 @@ if fallos:
         print("      " + x)
     sys.exit(1)
 
+# --- SIN CON QUE PROBARLO no es «el voto esta roto», y tampoco es verde ---------------
+no_juzgados = ["%s (sin medicion: %.0f s de contado sin cubrir en 24 h, tope %.0f; su NULL es el que toca)"
+               % (s, falta, TOLERA) for s, falta in cinta_corta] + a_caballo
+if not sin_actividad:
+    print("NO MEDIDO: ningun simbolo esta claramente SIN actividad por encima de su "
+          "umbral, que es el caso que este check juzga. No juzgados: %s"
+          % ("; ".join(no_juzgados) or "ninguno")); sys.exit(2)
+if not con_actividad:
+    print("NO MEDIDO: ningun simbolo esta claramente CON actividad y con su cinta entera, asi que no hay "
+          "control positivo. No juzgados: %s" % ("; ".join(no_juzgados) or "ninguno")); sys.exit(2)
+
 print("VERDE: %d snapshots, %d replicados desde sus cinco entradas. Sin actividad y por "
       "tanto SIN VOTO: %s. Con actividad y VOTANDO: %s.%s"
       % (len(filas), len(filas) - len(descuadres),
          ", ".join(s for s, _, _, _ in sin_actividad),
          ", ".join(s for s, _, _, _ in con_actividad),
-         (" No juzgados: " + "; ".join(a_caballo)) if a_caballo else ""))
+         (" No juzgados: " + "; ".join(no_juzgados)) if no_juzgados else ""))
 '
 exit $?
