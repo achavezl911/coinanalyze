@@ -12,6 +12,11 @@ LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer, y un
   el repaso      al arrancar, tras un fallo y una vez por hora: se lee toda la historia que hace falta, se parte del ultimo cambio
                  escrito hace mas de JUICIO y se vuelve a recorrer. Lo que la tabla no dice de los ultimos tres dias se añade.
 Asi una parada de horas, un dato que llego tarde o una vela reparada acaban en el mismo sitio: una fila nueva, nunca una cambiada.
+La memoria es exacta (cambio_estado.memoria), asi que dura lo que dure un estado, y lleva la firma de lo leido cada dia: sin otro dato
+no hay version 2.
+
+SI LA LECTURA ENTERA NO CABE en LIMITE_S, se lee por dias, el mas nuevo primero, PRESUPUESTO_S por vuelta; lo leido no se vuelve a
+pedir. Si habia estado en memoria se sigue con el; si no, cada clase se mira en cuanto tiene su historia, y las que faltan lo dicen.
 
 EL MOTIVO, en `caso`: a_su_hora; tarde (nadie pudo juzgar esa marca a su hora: pasada parada o dato que falto); reparada (se juzgo
 con otros datos). Tras un arranque no se sabe si se habia juzgado: es tarde. La demora exacta es escrito_en - conocido_en.
@@ -142,7 +147,8 @@ ON CONFLICT (symbol) DO UPDATE SET fallo_desde = COALESCE(cambio_estado.fallo_de
 
 @dataclass(slots=True)
 class Moneda:
-    """Lo que se lleva en memoria entre vueltas; se rehace entera en cada repaso."""
+    """Lo que se lleva en memoria entre vueltas; se rehace entera en cada repaso. `falta_desde`: con la lectura por dias a medias, lo
+    leido llega de ahi a ahora; None, esta entera."""
 
     serie: k.Serie
     repasado: int
@@ -264,40 +270,128 @@ class Pasada:
     async def vuelta(self, conn: asyncpg.Connection, symbols: tuple[str, ...], ownership: ServiceOwnership | None = None,
                      *, ahora: datetime | None = None) -> int:
         """Una vuelta de todas las monedas. Devuelve cuantas filas escribio. `ahora`, solo en las pruebas: el reloj es el de la base."""
-        n = 0
-        for i, symbol in enumerate(symbols):
-            async with fenced_transaction(conn, ownership):
-                r = await conn.fetchrow(_AHORA)  # el mismo reloj que pone escrito_en
-                if r["hay_giros"] != self.hay_giros:
-                    self.monedas.clear()
-                    self.hay_giros = r["hay_giros"]
-                if not await conn.fetchval(_CERROJO, symbol):
-                    continue
-                n += await self._moneda(conn, symbol, ahora or r["ahora"], i)
+        return sum([await self.una(conn, symbol, i, ownership, ahora=ahora) for i, symbol in enumerate(symbols)])
+
+    async def una(self, conn: asyncpg.Connection, symbol: str, turno: int, ownership: ServiceOwnership | None = None,
+                  *, ahora: datetime | None = None) -> int:
+        """La vuelta de una moneda, en su transaccion."""
+        async with fenced_transaction(conn, ownership):
+            r = await conn.fetchrow(_AHORA)  # el mismo reloj que pone escrito_en
+            if r["hay_giros"] != self.hay_giros:
+                self.monedas.clear()
+                self.por_dias.clear()
+                self.hay_giros = r["hay_giros"]
+            if not await conn.fetchval(_CERROJO, symbol):
+                return 0
+            n = await self._moneda(conn, symbol, ahora or r["ahora"], turno)
+        self.fallos.pop(symbol, None)
         return n
 
+    # ---------------------------------------------------------------------------------------------------------------- leer
+    async def _lee(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, desde: tuple[Any, ...], giros: bool = True) -> list[Any]:
+        """Una lectura con su limite. Si vence, lo dice con TimeoutError y la transaccion sigue viva."""
+        sql = LECTURA_SQL + (GIROS_SQL if self.hay_giros and giros else SIN_GIROS_SQL)
+        try:
+            async with conn.transaction():
+                return list(await conn.fetch(sql, symbol, WS_SYMBOL_MAP[symbol], ahora, *desde, timeout=LIMITE_S))
+        except asyncpg.QueryCanceledError as exc:
+            raise TimeoutError("la base corto la lectura") from exc
+
+    async def _cola(self, conn: asyncpg.Connection, symbol: str, m: Moneda, ahora: datetime) -> None:
+        """Lo de las ultimas horas, a la serie que ya hay."""
+        m.serie.hasta = int(ahora.timestamp())
+        larga = ahora - COLA_LARGA
+        filas = await self._lee(conn, symbol, ahora, (ahora - COLA, larga, larga, ahora - timedelta(hours=12), ahora - timedelta(hours=12),
+                                                      None, larga, larga.date() - timedelta(days=9)))
+        m.serie.giros = {} if self.hay_giros else None
+        carga(m.serie, filas)
+        m.leida = ahora
+
+    async def _historia(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, hora: int, guardado: Guardado,
+                        juicio: int) -> Moneda | None:
+        """La historia del repaso, entera o lo que lleve leido. None si el dia mas nuevo tampoco cabe y aun no hay nada."""
+        fondo = ahora - HISTORIA
+        cortas = (ahora - PAGOS_DE, ahora - VELAS4H_DE, datetime.fromtimestamp(juicio, UTC), ahora - timedelta(seconds=REPASO))
+        cobertura = datetime.fromtimestamp(min(guardado.hasta or juicio, juicio) - k.HORA, UTC)
+        m = self.por_dias.get(symbol)
+        if m is None:
+            m = Moneda(k.Serie(int(fondo.timestamp()), int(ahora.timestamp())), hora, fondo=fondo, leida=ahora)
+            m.serie.giros = {} if self.hay_giros else None
+            try:
+                filas = await self._lee(conn, symbol, ahora, (fondo, fondo, cobertura, *cortas, fondo.date() - timedelta(days=9)))
+            except TimeoutError:
+                LOGGER.warning("cambios_por_dias symbol=%s", symbol)
+                m.falta_desde = ahora
+                self.por_dias[symbol] = m
+            else:
+                m.escritos = carga(m.serie, filas)
+                return m
+        elif m.falta_desde != m.leida:
+            if ahora - (m.leida or ahora) > COLA:  # estuvo parada: lo leido ya no llega hasta ahora
+                del self.por_dias[symbol]
+                return await self._historia(conn, symbol, ahora, hora, guardado, juicio)
+            await self._cola(conn, symbol, m, ahora)
+        fin = _reloj() + PRESUPUESTO_S
+        while m.falta_desde is not None and _reloj() < fin:
+            z = m.falta_desde
+            if z == m.leida:  # la primera pieza: el dia de hoy y todo lo que es corto
+                a = datetime.fromtimestamp((int(z.timestamp()) - 1) // PIEZA * PIEZA, UTC)
+                filas = await self._lee(conn, symbol, z, (a, a, cobertura, *cortas, a.date() - timedelta(days=9)))
+                m.escritos = carga(m.serie, filas)
+            else:
+                a = max(z - timedelta(seconds=PIEZA), m.fondo or fondo)
+                carga(m.serie, await self._lee(conn, symbol, z, (a, a) + (None,) * 5 + (a.date() - timedelta(days=9),), giros=False), cobertura=False)
+            m.falta_desde = None if a <= (m.fondo or fondo) else a
+        if m.falta_desde is None:
+            # Cada cola deja solo sus horas de lo que se recorre de seguido (los cortes, los giros) y de lo ya escrito: el repaso los pide enteros
+            larga = ahora - COLA_LARGA
+            m.serie.giros = {} if self.hay_giros else None
+            m.escritos = carga(m.serie, await self._lee(conn, symbol, ahora, (ahora - COLA, larga, cobertura, *cortas, larga.date() - timedelta(days=9))))
+            self.por_dias.pop(symbol, None)
+        return m
+
+    # --------------------------------------------------------------------------------------------------------------- juzgar
     async def _moneda(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, turno: int) -> int:
         activo, t = WS_SYMBOL_MAP[symbol], int(ahora.timestamp())
         hora = (t - (20 + 5 * turno) * 60) // k.HORA  # el repaso, lejos de la hora en punto y cada moneda en su minuto
         m, guardado = self.monedas.get(symbol), abre_guardado(await conn.fetchrow(ESTADO_SQL, symbol))
         faltan: list[tuple[k.Clase, k.Cambio, int, str]] = []
-        for c in k.CLASES.values():
-            hasta = t - (ESPERA_COBERTURA if c.nombre.startswith("hueco") else 0)
-            if not entero:
-                est = m.estados[c.nombre]
-                hechos = k.avanza(c, est, k.marcas(c, s, activo, est.vista, hasta), t)
-                faltan += [(c, h, 1, motivo(c, h, 1, t, None)) for h in hechos]
-                continue
-            suyas = escritos.get(c.nombre, {})
-            juicio = t - JUICIO
-            previa = max((f for f in suyas.values() if f.e <= juicio), key=lambda f: f.e, default=None)
-            est = k.arranque(c, previa, juicio - k.HORA if c.nombre.startswith("hueco") else t - REPASO)
-            hechos = k.avanza(c, est, k.marcas(c, s, activo, est.vista, hasta), t)
-            nueva.estados[c.nombre] = est
-            vieja = m.estados[c.nombre] if m else None
-            firme = primero(s, c.nombre) + c.historia
-            faltan += [(c, h, v, motivo(c, h, v, t, vieja))
-                       for h, v in k.compara(c.nombre, hechos, suyas, juicio, est.vista if c.gracia else t, firme)]
+        memoria, pendientes = None, []
+        if m is not None:
+            await self._cola(conn, symbol, m, ahora)
+            for c, est in ((k.CLASES[n], est) for n, est in m.estados.items()):
+                faltan += [(c, h, 1, motivo(c, h, 1, t, None)) for h in k.avanza(c, est, k.marcas(c, m.serie, WS_SYMBOL_MAP[symbol], est.vista, _hasta(c, t)), t)]
+        if m is None or m.repasado != hora:
+            # Lo que se juzga: tres dias, o desde la ultima vuelta buena si hace mas (hasta donde llega lo que se lee)
+            mirado = t if guardado.mirado is None else int(guardado.mirado.timestamp())
+            juicio = max(min(t - JUICIO, mirado), t - REPASO)
+            try:
+                nueva = await self._historia(conn, symbol, ahora, hora, guardado, juicio)
+            except TimeoutError:  # ni un dia cabe
+                if m is None:
+                    raise
+                nueva = None
+            if nueva is not None and nueva.falta_desde is None:
+                ahora_mismo = {(h.clase, h.e): por for _, h, _, por in faltan}  # lo que acaba de ver este minuto no es una reparacion
+                faltan = [(c, h, v, ahora_mismo.get((h.clase, h.e), por) if v == 1 else por)
+                          for c, h, v, por in self._repasa(nueva, symbol, t, juicio, guardado, m, list(k.CLASES))]
+                memoria = True
+                nueva.repasado, m = hora, nueva
+            elif m is None and nueva is not None:  # a medias y sin memoria: lo que ya tiene su historia
+                hechas = [c for c in k.CLASES if c in nueva.estados]
+                for c, est in ((k.CLASES[n], nueva.estados[n]) for n in hechas):
+                    faltan += [(c, h, 1, motivo(c, h, 1, t, None)) for h in k.avanza(c, est, k.marcas(c, nueva.serie, WS_SYMBOL_MAP[symbol], est.vista, _hasta(c, t)), t)]
+                desde = int(nueva.falta_desde.timestamp())
+                inicio = guardado.hasta or t - REPASO
+                listas = [c for c in k.CLASES if c not in hechas and (not k.CLASES[c].hondo or desde <= inicio - k.CLASES[c].historia)]
+                faltan += self._repasa(nueva, symbol, t, juicio, guardado, None, listas)
+                quedan = -(-(desde - int((nueva.fondo or ahora).timestamp())) // k.DIA)
+                pendientes = [{"clase": c, "desde": mirado, "hasta": None,
+                               "motivo": f"se está leyendo su historia, un día detrás de otro: faltan {quedan} de {HISTORIA.days} días"}
+                              for c in k.CLASES if c not in nueva.estados]
+                m = nueva
+            if m is nueva and nueva is not None and nueva.falta_desde is None:
+                self.monedas[symbol] = nueva
         n = 0
         for c, h, version, por in sorted(faltan, key=lambda x: x[1].e):
             caso = json.dumps({**h.caso, "motivo": por, "logica": k.LOGICA}, ensure_ascii=False, allow_nan=False)
