@@ -28,6 +28,7 @@ PASO, GRACIA = timedelta(minutes=5), timedelta(minutes=2)  # GRACIA: lo que tard
 DIA, RETORNOS_DIA = timedelta(days=1), 288
 PARES = (("BTC", "ETH"), ("BTC", "SOL"), ("ETH", "SOL"))
 HOY_MIN, DIA_MIN, MES, MES_MIN, ANO, ANO_MIN = 60, 270, 30, 25, 365, 30
+ANO_MEDIDO = 300  # los extremos del año se midieron con más de 300 de sus 365 días (scripts/contexto_congela.py, F2): con menos, SIN CALIBRAR
 
 VENTANA, VENTANA_MIN = 60, 30  # retornos entre días de mercado
 SALTO_MAX = 5  # días naturales entre dos valores seguidos: más no es un festivo, es un hueco de la fuente
@@ -113,7 +114,10 @@ def par(a: str, b: str, dias: Mapping[date, Mapping[str, Any]], t: datetime, est
     texto = [f"Hoy, {_coma(d['corr'])} con {d['n']} tramos de 5 min." if vale_hoy else "Hoy, sin dato.",
              f"Media de 30 días, {_coma(media)}; la semana siguiente se aparta de ella {_coma(distancia)} de media." if media is not None
              else "Media de 30 días, sin dato."]
-    if puesto is not None and d["n"] < DIA_MIN:
+    corto, a_medias = len(ano) <= ANO_MEDIDO, d["n"] < DIA_MIN
+    if puesto is not None and corto:
+        texto.append(f"Su puesto en el año, SIN CALIBRAR: solo hay {len(ano)} días guardados{', y hoy va a medias' if a_medias else ''}.")
+    elif puesto is not None and a_medias:
         texto.append(f"El día va a medias: con {HOY_MIN} tramos cae en un extremo del año {round(100 * estudio['extremos_con_60_retornos'])} de cada 100 "
                      f"veces, y entero, {round(100 * estudio['extremos_con_288_retornos'])}.")
     return {
@@ -127,6 +131,7 @@ def par(a: str, b: str, dias: Mapping[date, Mapping[str, Any]], t: datetime, est
         "beta": {"que": f"lo que se mueve {b} por cada 1 % de {a}", "hoy": round(d["beta"], 3) if vale_hoy else None,
                  "mediana30": round(median(x["beta"] for x in usados), 3) if media is not None else None, "n": len(usados)},
         "percentil": {"valor": puesto, "n": len(ano), "dias": ANO,
+                      "clase": "sin dato" if puesto is None else "SIN CALIBRAR" if corto else "DESCRIPTOR",
                       "motivo": None if puesto is not None else motivo_hoy or f"sin dato: {len(ano)} días guardados; hacen falta {ANO_MIN}"},
         "texto": " ".join(texto),
     }

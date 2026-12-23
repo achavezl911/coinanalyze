@@ -2647,7 +2647,7 @@
       "dias,enteros,usados": "num"
      },
      "par,texto": "texto",
-     "percentil": {"dias,n": "num", "motivo": "texto", "valor": "null"}
+     "percentil": {"clase,motivo": "texto", "dias,n": "num", "valor": "null"}
     }
    }
   },
@@ -2677,7 +2677,7 @@
       "enteros,usados": 0
      },
      "par,texto": "texto",
-     "percentil": {"dias": 365, "motivo": "texto", "n": 0, "valor": "null"}
+     "percentil": {"clase,motivo": "texto", "dias": 365, "n": 0, "valor": "null"}
     }
    }
   }

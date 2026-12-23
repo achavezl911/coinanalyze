@@ -64,7 +64,18 @@ def test_la_media_pide_25_dias_de_270_tramos_y_el_ano_30(buenos, n_dia, media, a
 
 
 def test_un_dia_a_medias_dice_que_los_extremos_son_mas_faciles_y_uno_entero_no():
-    assert "va a medias" in _par(269, 30)["texto"] and "va a medias" not in _par(270, 30)["texto"]
+    assert "va a medias" in _par(269, 301)["texto"] and "va a medias" not in _par(270, 301)["texto"]
+
+
+@pytest.mark.parametrize(("buenos", "n_hoy", "clase", "dice", "calla"), [
+    (29, 200, "sin dato", None, "puesto"), (30, 200, "SIN CALIBRAR", "SIN CALIBRAR: solo hay 30 días guardados, y hoy va a medias.", "36 de cada 100"),
+    (151, 288, "SIN CALIBRAR", "SIN CALIBRAR: solo hay 151 días guardados.", "a medias"), (300, 200, "SIN CALIBRAR", "solo hay 300 días", "de cada 100"),
+    (301, 200, "DESCRIPTOR", "36 de cada 100", "SIN CALIBRAR"), (365, 288, "DESCRIPTOR", None, "SIN CALIBRAR")])
+def test_un_puesto_sacado_de_pocos_dias_no_se_lee_como_el_de_un_ano(buenos, n_hoy, clase, dice, calla):
+    """Producción guarda velas de 5 min desde julio de 2026: hasta mayo de 2027 el puesto sale de menos de 300 días."""
+    p = _par(n_hoy, buenos)
+    assert (p["percentil"]["clase"], p["percentil"]["n"]) == (clase, buenos)
+    assert (dice or "") in p["texto"] and calla not in p["texto"] and len(p["texto"]) < 240
 
 
 # ---------------------------------------------------------------------------------------------------------------- lo externo

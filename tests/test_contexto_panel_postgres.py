@@ -362,6 +362,12 @@ async def test_en_fin_de_semana_se_compara_con_fines_de_semana(conn):
     assert pedida["tipo_de_dia"] == "fin_de_semana" and pedida["ahora"] == lun["ahora"] and pedida["perfiles"] == lun["perfiles"]
 
 
+async def test_lo_normal_de_pocos_dias_lo_dice_en_el_texto(conn):
+    """Con menos de 30 días de fin de semana por hora, SIN CALIBRAR también en la frase, no solo en la casilla."""
+    lab, fin = [(await esta(conn, en(date(2026, 3, 16), 9, 30), fecha=f))["texto"] for f in (None, date(2026, 3, 15))]
+    assert fin.startswith("Lo normal a las 09 UTC, SIN CALIBRAR: ") and lab.startswith("Lo normal a las 09 UTC: ")
+
+
 async def test_un_minuto_que_falta_en_la_hora_en_curso_no_se_compara(conn):
     t = en(date(2026, 3, 11), 14, 25)
     entera = (await esta(conn, t))["ahora"]

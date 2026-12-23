@@ -194,7 +194,8 @@ async def respuesta(conn: asyncpg.Connection, symbol: str, variable: str, t: dat
     dia, envejecido = fecha or hoy, estudio["envejece"][1]
     normal = dos[tipo_de(dia)][hora.hour]
     primera = min((f["hora"] for f in filas), default=None)
-    dice = [f"Lo normal a las {hora.hour:02d} UTC: {_veces(normal['valor'])} la media de los 30 días anteriores ({normal['n']} días)." if normal["n"]
+    ojo = ", SIN CALIBRAR" if normal["clase"] == "SIN CALIBRAR" else ""
+    dice = [f"Lo normal a las {hora.hour:02d} UTC{ojo}: {_veces(normal['valor'])} la media de los 30 días anteriores ({normal['n']} días)." if normal["n"]
             else f"Lo normal a las {hora.hour:02d} UTC, sin dato."]
     dice.append(f"Esta hora lleva {_veces(actual['valor'])} lo de esos mismos minutos." if actual["valor"] is not None else "Esta hora, sin dato.")
     return {
