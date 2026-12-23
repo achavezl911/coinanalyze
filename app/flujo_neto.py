@@ -7,7 +7,7 @@ from typing import Any
 import asyncpg
 
 from app.config import get_settings
-from app.orderflow import VENUES_CELDA, VENUES_SPOT, carga_config
+from app.orderflow import AJENOS, VENUES_CELDA, VENUES_SPOT, carga_config
 from app.orderflow_lectura import Peticion, activo_de, instante, iso, ventana
 
 RANGOS = {"15m": 15, "1h": 60, "4h": 240, "24h": 1440}
@@ -28,6 +28,19 @@ SELECT width_bucket(m.ts, $2::timestamptz[]) AS tramo, m.venue,
  GROUP BY tramo, m.venue
 """
 
+# LR8-B: los minutos repuestos cuya cuenta no es la del vivo (app.orderflow.AJENOS). Su compra y su venta valen; de las grandes solo
+# estan las que se oyeron. `sin_oir` son los que nadie oyo: en grandes no son un minuto medido. Primero cuales son, que sale de data_gap
+# y casi siempre es ninguno; solo si los hay se vuelve a orderflow_minuto, y a esos minutos.
+HAY_AJENOS_SQL = f"SELECT array_agg(DISTINCT a.ts) FROM ({AJENOS.format(symbol='$1', desde='$2', hasta='$3')}) a"
+AJENOS_SQL = f"""
+SELECT width_bucket(m.ts, $2::timestamptz[]) AS tramo, m.venue, count(*) AS ajenos, count(*) FILTER (WHERE a.operaciones = 0) AS sin_oir
+  FROM orderflow_minuto m
+  JOIN orderflow_minuto_hecha h ON h.symbol = m.symbol AND h.ts = date_bin('1 hour', m.ts, timestamptz '2000-01-01 00:00:00+00')
+  JOIN ({AJENOS.format(symbol="$1", desde="$3", hasta="$4")}) a ON a.venue = m.venue AND a.ts = m.ts
+ WHERE m.symbol = $1 AND m.ts >= $3 AND m.ts < $4 AND m.ts = ANY($5::timestamptz[])
+ GROUP BY tramo, m.venue
+"""
+
 
 def _grupo(dias, nombre, validos):
     sufijo = "_grande" if nombre == "grandes" else ""
@@ -36,6 +49,8 @@ def _grupo(dias, nombre, validos):
     for dia, filas in enumerate(dias):
         if nombre != "grandes":
             filas = [f for f in filas if (f["venue"] in VENUES_SPOT) == (nombre == "spot")]
+        else:
+            filas = [f for f in filas if f["minutos"] > f["sin_oir"]]
         if filas:
             c = sum(f["compra" + sufijo] for f in filas)
             v = sum(f["venta" + sufijo] for f in filas)
@@ -70,7 +85,8 @@ def _rango(dias, inicio, fin, ahora, vigente):
     esperados = cobertura["minutos_venue_esperados"]
     validos = {dia for dia, muestra in enumerate(dias[1:], 1)
                if sum(f["minutos"] for f in muestra) * 10 >= esperados * 9}
-    grupos = {g: _grupo(dias, g, validos) for g in ("futuros", "spot", "grandes")}
+    con_grandes = {dia for dia in validos if sum(f["minutos"] - f["sin_oir"] for f in dias[dia]) * 10 >= esperados * 9}
+    grupos = {g: _grupo(dias, g, con_grandes if g == "grandes" else validos) for g in ("futuros", "spot", "grandes")}
     # Si no hubo grandes, N1 guarda NULL. En ese caso se informa el corte vigente del activo.
     umbrales = {f[k] for f in filas for k in ("minimo", "maximo") if f[k] is not None}
     grandes = grupos["grandes"]
@@ -123,10 +139,19 @@ async def neto(conn: asyncpg.Connection, *, symbol: str, rango: str | None, desd
     try:
         await conn.execute("SET LOCAL jit = off")
         filas = await conn.fetch(TRAMOS_SQL, activo, cortes, cortes[0], fin)
+        cuales = await conn.fetchval(HAY_AJENOS_SQL, activo, cortes[0], fin)
+        marcas = {(f["tramo"], f["venue"]): f for f in await conn.fetch(AJENOS_SQL, activo, cortes, cortes[0], fin, cuales)} if cuales else {}
     finally:
         # Al descubrir el tipo timestamptz[] el controlador puede fijar jit a nivel
         # de sesion. Revertir esta lectura restaura tambien ese ajuste en el pool.
         await tx.rollback()
+
+    filas = [{"sin_oir": 0, "ajenos": 0, **f, **marcas.get((f["tramo"], f["venue"]), {})} for f in filas]
+    ajenos = {r: sum(f["ajenos"] for f in filas if inicios[r] <= cortes[f["tramo"] - 1] < fin) for r in inicios}
+    dicho = "" if not any(ajenos.values()) else (
+        " Minutos-venue de OKX repuestos desde su historico, que no dice que ejecuciones son de una misma orden: " +
+        ", ".join(f"{n} en {r}" for r, n in ajenos.items() if n) + "; en ellos la compra y la venta estan enteras y de las grandes solo estan "
+        "las que se oyeron en vivo.")
 
     rangos = {}
     vigente = carga_config()["grandes_usd"][activo]
@@ -136,5 +161,5 @@ async def neto(conn: asyncpg.Connection, *, symbol: str, rango: str | None, desd
         rangos[r]["fin_ts"] = iso(fin) if cierre else None
     return {"symbol": activo, "dias_previos": DIAS_PREVIOS,
             "regla": "Rangos [desde, hasta) hasta la ultima hora publicada por N1. Desvio poblacional "
-                     "contra la misma franja UTC de dias con al menos el 90 % de los minutos-venue esperados.",
+                     "contra la misma franja UTC de dias con al menos el 90 % de los minutos-venue esperados." + dicho,
             "rangos": rangos}
