@@ -401,6 +401,19 @@ async def declara_hueco_derivados(conn: asyncpg.Connection, venue: str, activo: 
     return await conn.execute(HUECO_DERIVADOS_SQL, venue, activo, evidencia, desde, hasta, motivo, mercado,
                               granularidad, json.dumps(motivos) if motivos else None)
 
+# ------------------------------------------------------------------------------------------ scripts/spot_repone.py
+# La marca de un tramo repuesto en spot_trades_agg: nace cerrada (recovered), asi que no tapa nada, y dice de donde salio.
+MARCA_SPOT_SQL = """
+INSERT INTO data_gap(feed,feed_class,exchange,market,symbol,granularity,start_ts,end_ts,evidence_type,
+                     detection_reason,detection_source,status,resolved_at,recovered_at,recovered_by,
+                     resolution_reason,recovery_metadata)
+VALUES ('spot_trades','event_stream',$1,'spot',$2,'event',$3,$4,'disconnect',
+        'minutos que faltaban o quedaron cortos en spot_trades_agg',$5,'recovered',now(),now(),$5,
+        'repuesto desde el fichero publico del dia, con contraste previo',jsonb_build_object('repone', $6::jsonb))
+RETURNING id"""
+QUITA_MARCAS_SPOT_SQL = "DELETE FROM data_gap WHERE id = ANY($1::bigint[]) AND feed = 'spot_trades' AND detection_source = $2"
+
+
 async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str, desde: datetime, hasta: datetime,
                                         simbolos: list[str]) -> Any:
     """Cuantas filas acababan en `desde` y ahora acaban en `hasta`."""
@@ -434,3 +447,13 @@ async def quita_sueltos(conn: asyncpg.Connection, venue: str, claves: list[tuple
          WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = m.symbol AND g.start_ts = m.ts
            AND g.detection_source = $4 AND g.id <> ALL($5::bigint[])""",
                        [c[0] for c in claves], [c[1] for c in claves], venue, fuente, habia)
+
+
+async def marca_spot(conn: asyncpg.Connection, venue: str, activo: str, desde: datetime, hasta: datetime, fuente: str,
+                     meta: str) -> Any:
+    """La fila de un tramo repuesto de spot_trades_agg. Devuelve su id."""
+    return await conn.fetchval(MARCA_SPOT_SQL, venue, activo, desde, hasta, fuente, meta)
+
+
+async def quita_marcas_spot(conn: asyncpg.Connection, ids: list[int], fuente: str) -> str:
+    return await conn.execute(QUITA_MARCAS_SPOT_SQL, ids, fuente)

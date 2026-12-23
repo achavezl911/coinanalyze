@@ -1760,12 +1760,11 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
     salida["spot_trades_agg"] = {
         "pregunta": "quien escribe spot_trades_agg",
         "escritores": [f"{e['verbo']} {e['sitio']}" for e in esc],
-        "esperado": "2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py",
-        "cuadra": (sorted(e["verbo"] for e in esc) == ["DELETE", "INSERT", "INSERT"]
-                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
-                           and e["verbo"] == "INSERT") == 2
-                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
-                           and e["verbo"] == "DELETE") == 1),
+        # 2 INSERT y 1 DELETE -> 4 y 2 (LR10): reponer un minuto, y quitar y devolver filas al deshacer un lote. Lo que da
+        # poder al control sigue igual: todos en el modulo dueno. Se cuentan sitios: la combinada la lanzan dos funciones.
+        "esperado": "4 INSERT y 2 DELETE, los seis en app/datos/spot_trades_agg.py",
+        "cuadra": (sorted(v for v, _ in {(e["verbo"], e["sitio"]) for e in esc}) == ["DELETE"] * 2 + ["INSERT"] * 4
+                   and all(e["sitio"].startswith("app/datos/spot_trades_agg.py:") for e in esc)),
     }
 
     # 3 · liquidations_realtime: su modulo escritor, app/datos/liquidations_realtime.py (abajo, F2 PR 23), y 15 lectoras.

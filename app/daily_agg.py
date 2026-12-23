@@ -437,6 +437,48 @@ async def compute_session(
     return True
 
 
+# Las tres cifras de una sesion que salen de spot_trades_agg. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
+SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes")
+
+
+async def pon_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, cvd: float | None,
+                             inst: float | None, minutos: int | None, en: datetime) -> str:
+    return await conn.execute(
+        """
+        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, updated_at=$6
+        WHERE symbol=$1 AND session_date=$2
+        """,
+        symbol, session_date_value, cvd, inst, minutos, en,
+    )
+
+
+async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date) -> bool:
+    """Las cifras de contado de una sesion YA guardada, con los minutos que hay ahora (scripts/spot_repone.py).
+
+    Las calcula compute_session, con sus reglas de cobertura y de no perder una cifra completa, en un punto de retorno que
+    se deshace: de la fila solo cambian las tres de contado, y las demas (velas, OI, funding, liquidaciones) se quedan como
+    estaban aunque su fuente haya cambiado. False, sin tocar nada, si la sesion no tiene fila o la fila es anterior a la
+    cuenta de cobertura."""
+    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
+    if not await conn.fetchval(
+        "SELECT session_coverage_version IN (1,2) FROM daily_session_agg WHERE symbol=$1 AND session_date=$2",
+        symbol, session_date_value,
+    ):
+        return False
+    antes = await conn.fetchrow(leida, symbol, session_date_value)
+    vuelta = conn.transaction()
+    await vuelta.start()
+    try:
+        await compute_session(conn, symbol, WS_SYMBOL_MAP[symbol], session_date_value)
+        nueva = await conn.fetchrow(leida, symbol, session_date_value)
+    finally:
+        await vuelta.rollback()
+    if nueva == antes:
+        return False
+    await pon_spot_de_sesion(conn, symbol, session_date_value, *nueva, await conn.fetchval("SELECT clock_timestamp()"))
+    return True
+
+
 async def _cierre_por_corregir(
     conn: asyncpg.Connection, symbol: str, session_date_value: date
 ) -> bool:
