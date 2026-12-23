@@ -30,7 +30,7 @@ SIETE = {"Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options",
          "Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy"}
 # {nombre: (como esta escrito en nginx, lo que vale)}
 TOKENS = {
-    "hexadecimal": ("0123456789abcdef" * 4,) * 2,
+    "hexadecimal": (os.urandom(8).hex() * 4,) * 2,  # al azar: se busca en todo /proc, y uno fijo lo lleva la orden de cualquiera
     "con de todo": (r'''"a/b&c\\d|e\"f'g h#i;j{k}l.*[m]"''', r'''a/b&c\d|e"f'g h#i;j{k}l.*[m]'''),
     "comillas simples": (r"""'x"y\'z & /s/&/\\1'""", r"""x"y'z & /s/&/\1"""),
 }
