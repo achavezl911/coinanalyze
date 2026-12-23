@@ -467,6 +467,7 @@ ORDENES = ("  dejar la del release: coin-op nginx-instala --escribe\n"
 OCULTO = "«valor oculto»"
 # De los releases: sus directivas, las palabras de ellas, sus comentarios y sus directivas con hueco (con {puesto: hueco}).
 publicas, palabras, comentados, moldes = set(), set(), set(), []
+plantillas = []  # y sus ficheros enteros
 # Del vivo y de la copia: lo que cae en un hueco, lo que no está en ningún release, y de eso lo que lleva comillas o saltos.
 secretos, privados, raros = set(), set(), set()
 
@@ -605,6 +606,7 @@ def encaja(d, plantilla, puestos):
 
 
 def conoce(conf):
+    plantillas.append(conf)
     for _, d in planas(conf.directivas):
         publicas.add(clave(d))
         palabras.update((d.nombre, *(a for a in d.args if not HUECO.search(a))))
@@ -735,12 +737,55 @@ def rellena(repo, vivo, conocido):
     return datos
 
 
-def cuenta_usos(antes, despues, repo):
-    valores = {h: {} for _, d in planas(repo.directivas) for a in d.args for h in HUECO.findall(a)}
-    for _, d in planas(antes.directivas):
+def valores_en(conf):
+    """{hueco: {valor: [trozo, ...]}} de un fichero ya relleno, por lo que llevan los releases en ese puesto."""
+    valores = {}
+    for _, d in planas(conf.directivas):
         for k, h in huecos_en(d).items():
             if (t := d.trozos[k]).limpio and not HUECO.search(t.limpio):
                 valores.setdefault(h, {}).setdefault(t.limpio, []).append(t)
+    return valores
+
+
+def con_los_de_hoy(copia, vivo):
+    """La copia con los valores que lleva hoy el vivo en sus huecos y lo demás igual; None si no se sabe cuáles son o dónde van."""
+    hoy, cambios = valores_en(vivo), []
+    for h, suyos in valores_en(copia).items():
+        if len(suyos) != 1 or len(hoy.get(h, ())) != 1:
+            return None
+        (viejo, trozos), (nuevo, de_hoy) = *suyos.items(), *hoy[h].items()
+        # El valor viejo también en una directiva que no es de un release: no se sabe si hay que cambiarlo ahí.
+        if viejo != nuevo and any(viejo in a for _, d in planas(copia.directivas) for k, a in enumerate(d.args) if k not in huecos_en(d)):
+            return None
+        cambios += [(t.ini, t.fin, de_hoy[0].crudo) for t in trozos]
+    if not cambios:
+        return None
+    texto = copia.texto
+    for ini, fin, crudo in sorted(cambios, reverse=True):
+        texto = texto[:ini] + crudo + texto[fin:]
+    return texto.encode("utf-8", "surrogateescape")
+
+
+def reconoce(vivo, conf_vivo, copias):
+    """Si el vivo lo dejó este verbo, byte a byte, aunque después cambiara el token: es el fichero de un release de la máquina,
+    o una copia que se devolvió, con los valores que lleva el propio vivo. Lo demás lo cambió alguien a mano."""
+    if any(huella(vivo) in (c["antes"], c["nuevo"]) for c in copias if c):
+        return True
+    for p in plantillas:
+        try:
+            if rellena(p, conf_vivo, conocido=True) == vivo:
+                return True
+        except Alto:
+            continue  # le falta un valor, o no se sabe rellenar
+    for c in filter(None, copias):
+        datos = bytes_de(f"{COPIAS}/{c['copia']}")
+        if datos and huella(datos) == c["antes"] and con_los_de_hoy(lee(datos, "una copia"), conf_vivo) == vivo:
+            return True
+    return False
+
+
+def cuenta_usos(antes, despues, repo):
+    valores = {h: {} for _, d in planas(repo.directivas) for a in d.args for h in HUECO.findall(a)} | valores_en(antes)
     for h, vistos in valores.items():
         if not vistos:
             di(f"Usos de {h.strip('_')}: no se saben; el fichero de ahora no lo lleva como ningún release.")
@@ -1164,17 +1209,28 @@ def principal():
         nuevo = bytes_de(f"{COPIAS}/{copia['copia']}")
         if nuevo is None or huella(nuevo) != copia["antes"]:
             raise Alto(2, f"La copia {copia['copia']} falta o no es la que se guardó. No se ha cambiado nada.")
-        if ahora not in (copia["antes"], copia["nuevo"]):
-            raise Alto(2, "El fichero vivo ha cambiado después de instalarlo: volver a la copia perdería ese cambio (o un token\n"
-                          f"nuevo). No se ha cambiado nada. La copia: {COPIAS}/{copia['copia']}")
         conf_nueva = lee(nuevo, "la copia")
         aprende(conf_nueva)
+        if ahora not in (copia["antes"], copia["nuevo"]):
+            # Con el token cambiado después, la copia vuelve con el de hoy: con el suyo, la página se quedaría sin la API.
+            nuevo, mal = con_los_de_hoy(conf_nueva, conf_vivo), None
+            if not reconoce(vivo, conf_vivo, copias):
+                mal = ("ha cambiado después de instalarlo, y no es el de ningún release de la máquina con otro token:\n"
+                       "volver a la copia perdería ese cambio")
+            elif nuevo is None:
+                mal = "lleva otro token que la copia, y no se sabe ponerlo en ella"
+            if mal:
+                raise Alto(2, f"El fichero vivo {mal}. No se ha cambiado nada. Para dejar la copia con el token de hoy:\n"
+                              f"  install -o root -g root -m 0640 {COPIAS}/{copia['copia']} {VIVO} &&\n"
+                              f"    bash {os.path.dirname(RELEASES)}/current/scripts/configure_secrets.sh --solo-nginx")
+            conf_nueva = lee(nuevo, "la copia")
+            di("El token del fichero vivo cambió después de instalarlo: la copia vuelve con el de hoy, y lo demás como estaba.")
     else:
         if mal := sin_clave(repo):
             raise Alto(2, f"Con el fichero del release la página quedaría abierta sin clave: {mal}. No se ha escrito nada.")
-        # Lo que este verbo ha puesto o ha devuelto a su sitio, en cualquiera de sus corridas, no lo cambió nadie a mano, byte a
-        # byte. El «antes» de una que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
-        nuevo = rellena(repo, conf_vivo, conocido=any(ahora in (c["antes"], c["nuevo"]) for c in copias if c))
+        # Lo que este verbo ha puesto o ha devuelto a su sitio, en cualquiera de sus corridas, no lo cambió nadie a mano. El «antes» de una
+        # que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
+        nuevo = rellena(repo, conf_vivo, conocido=reconoce(vivo, conf_vivo, copias))
         conf_nueva = lee(nuevo, "el fichero nuevo")
     if vivo == nuevo:
         di("El fichero vivo ya es " + ("el de antes." if DESHACE else "el del release."))
