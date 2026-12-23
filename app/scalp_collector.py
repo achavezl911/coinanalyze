@@ -28,6 +28,7 @@ from app.db import (
     acquire_service_lock,
     create_pool,
     fenced_transaction,
+    heartbeat,
     heartbeat_shard,
     mark_feed_shard_connected,
     mark_feed_shard_degraded,
@@ -1776,20 +1777,27 @@ async def monitor(
         status = (
             "ok"
             if not ACTIVE_SYMBOLS
-            or (feed_ok and flush_ok and queue_ok and book_ok and store_ok and atrasada is None)
+            or (feed_ok and flush_ok and queue_ok and book_ok and store_ok)
             else "degraded"
         )
+        detalle = f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}"[:500]
         try:
             async with pool.acquire() as conn:
-                await heartbeat_shard(
-                    conn,
-                    "scalp",
-                    SETTINGS.COLLECTOR_SHARD_INDEX,
-                    SETTINGS.COLLECTOR_SHARD_COUNT,
-                    status=status,
-                    detail=(f"{atrasada + ';' if atrasada else ''}symbols={','.join(ACTIVE_SYMBOLS) or 'none'};{detail}")[:500],
-                    ownership=ownership,
-                )
+                # Certificacion atrasada: «degraded» solo la fila de ESTE proceso (scalp:0/1), que ven healthz, el vigia y K05. La
+                # de «scalp» la leen data_confidence y los feeds: con ella, DECIDE decia NO EVALUABLE con las capturas buenas.
+                async with conn.transaction() if atrasada else contextlib.nullcontext():
+                    await heartbeat_shard(
+                        conn,
+                        "scalp",
+                        SETTINGS.COLLECTOR_SHARD_INDEX,
+                        SETTINGS.COLLECTOR_SHARD_COUNT,
+                        status=status,
+                        detail=detalle,
+                        ownership=ownership,
+                    )
+                    if atrasada:
+                        fila = f"scalp:{SETTINGS.COLLECTOR_SHARD_INDEX}/{SETTINGS.COLLECTOR_SHARD_COUNT}"
+                        await heartbeat(conn, fila, status="degraded", detail=detalle)
                 if ACTIVE_SYMBOLS:
                     await persist_liquidation_health_snapshot(conn, ownership)
         except ServiceOwnershipLost:
