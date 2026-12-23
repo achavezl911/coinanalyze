@@ -386,11 +386,12 @@ class Cinta:
     lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
     conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
 
-    __slots__ = ("fallo", "textos")
+    __slots__ = ("fallo", "parada", "textos")
 
     def __init__(self) -> None:
         self.textos: list[str] = []
         self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
+        self.parada = False  # lo ultimo que se intento escribir fallo; hasta que la base confirme otro lote nadie espera sitio
 
     def encola(self, ts_ms: int, venue: str, op: Op) -> None:
         self.textos.append(f"{ts_ms}{SEP}{venue}{SEP}{op.activo}{SEP}{op.precio}{SEP}{op.base}{SEP}{op.usd}{SEP}{op.compra}"
@@ -411,7 +412,18 @@ class Cinta:
 
     def __delitem__(self, i: slice) -> None:
         del self.textos[i]
-        self.fallo = self.fallo and bool(self.textos)
+        self.fallo, self.parada = self.fallo and bool(self.textos), False
+
+    async def espera_sitio(self, tope: int) -> float:
+        """L73-R · el lector no lee mas hasta que la cinta baje de `tope`: lo que falta por leer espera en el socket, que no se
+        pierde, y no aqui, donde pasado CINTA_TOPE se tira. Solo si la base escribe: si no, se sigue leyendo y lo que no cabe se
+        declara (L73). Devuelve los segundos que espero. Es un sueno corto cada vez: la parada lo corta como a cualquier otro y
+        el pulso del guardian sigue."""
+        tic = asyncio.get_running_loop().time
+        desde = tic()
+        while len(self.textos) >= tope and not self.parada:
+            await asyncio.sleep(0.02)
+        return tic() - desde
 
 
 def sobran(alm: Almacen, minutos: int, ops: int) -> set[int]:
