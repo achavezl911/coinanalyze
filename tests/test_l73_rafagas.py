@@ -217,6 +217,43 @@ def test_lo_que_no_es_json_sigue_siendo_un_error(raw):
         of.interpreta(V, raw)
 
 
+@pytest.mark.parametrize("cinta_o_grandes", ["cinta", "grandes"])
+@pytest.mark.parametrize("donde", ["en la sentencia", "con el COMMIT mandado"])
+async def test_parar_a_mitad_de_un_lote_no_lo_repite_ni_lo_pierde(esquema, monkeypatch, donde, cinta_o_grandes):  # noqa: F811
+    """La parada cancela al escritor y vuelca lo que quede. Si el corte pillaba el COMMIT en camino, la base ya tenia el lote y
+    la parada lo volvia a escribir: en 20 paradas en plena rafaga, la base repitio 10.043 filas."""
+    esq, c = esquema
+    pool, alm, en_ello = await _pool(esq), _alm(T0), asyncio.Event()
+    alm.umbral = dict.fromkeys(of.ACTIVOS, D(1) if cinta_o_grandes == "grandes" else D(10**12))
+    alm.anade(V, [_op(T0 + i / 100, f"{i:05d}") for i in range(of.LOTE_FILAS + 500)], T0 + 30)
+    real = of.fenced_transaction
+
+    @contextlib.asynccontextmanager
+    async def lenta(conn, own):
+        async with real(conn, own):
+            yield
+        if donde != "en la sentencia" and not en_ello.is_set():  # confirmado en la base; la respuesta no ha llegado
+            en_ello.set()
+            await asyncio.sleep(3600)
+    monkeypatch.setattr(of, "fenced_transaction", lenta)
+    tr = c.transaction()
+    await tr.start()
+    if donde == "en la sentencia":  # espera al candado: la sentencia, en camino
+        await c.execute(f"LOCK TABLE orderflow_{'grande' if cinta_o_grandes == 'grandes' else 'cinta'} IN ACCESS EXCLUSIVE MODE")
+        asyncio.get_running_loop().call_later(1.0, en_ello.set)
+    escritor = asyncio.create_task(of.vuelca(pool, None, alm, T0 + 31, T0))
+    await en_ello.wait()
+    escritor.cancel()
+    await asyncio.gather(escritor, return_exceptions=True)
+    await tr.rollback()
+    assert await of.vuelca(pool, None, alm, T0 + 31, T0, apagando=True)
+    ids = [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY ctid")]
+    assert ids == [f"{i:05d}" for i in range(of.LOTE_FILAS + 500)]
+    if cinta_o_grandes == "grandes":
+        assert await c.fetchval("SELECT count(*) FROM orderflow_grande") == of.LOTE_FILAS + 500
+    await pool.close()
+
+
 # ------------------------------------------------------------------------------------------- topes
 async def test_lo_repetido_lo_tardio_y_lo_de_fuera_de_orden_van_como_siempre(esquema):  # noqa: F811
     esq, c = esquema
