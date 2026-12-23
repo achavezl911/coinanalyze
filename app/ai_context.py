@@ -18,7 +18,12 @@ from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbea
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
-from app.interpretation import cvd_swing_read, evaluate_setups, notas_de_lo_callado
+from app.interpretation import (
+    cvd_sesiones_de_la_cota,
+    cvd_swing_read,
+    evaluate_setups,
+    notas_de_lo_callado,
+)
 from app.metrics import corte_de_las_liquidaciones, enmascara_para_leer, sesiones_con_hueco
 from app.scalp_logic import (
     _ALERT_HORIZONS,
@@ -979,7 +984,7 @@ async def _armar_sobre(
     summary = compute_scalp_summary(ctx)
     confidence = await data_confidence_row(conn, symbol)
     daily_rows = await daily_data(conn, symbol, 730)
-    await enmascara_para_leer(conn, symbol, daily_rows, lectura_90=True)
+    await enmascara_para_leer(conn, symbol, daily_rows, lectura_90=cvd_sesiones_de_la_cota)
     setup = None
     if snap and limits["include_setup"]:
         setup = evaluate_setups(snap, daily_rows[-60:])
@@ -1104,7 +1109,7 @@ async def _armar_sobre(
     }
     if setup:
         # compact_dict quita la clave de un null, y aqui el null dice «sin dato» (LR5-N3)
-        payload["setup"] = compact_dict(setup) | {k: None for k in ("daily_streak", "daily_slope") if setup.get(k, 0) is None}
+        payload["setup"] = compact_dict(setup) | {k: None for k in ("daily_streak", "daily_slope") if k in setup and setup[k] is None}
     if limits["include_recent_signals"]:
         payload["recent_signals"] = await recent_signals(conn, symbol, int(limits["signals"]))
     if limits["daily_sessions"]:

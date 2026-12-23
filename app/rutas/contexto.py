@@ -18,7 +18,7 @@ from app.config import SUPPORTED_SYMBOLS
 from app.daily_agg import BASELINE_METRICS
 from app.datos.ohlcv import tabla_finales
 from app.external_macro import align_with_internal, external_macro_context
-from app.interpretation import cvd_swing_read, evaluate_setups
+from app.interpretation import cvd_sesiones_de_la_cota, cvd_swing_read, evaluate_setups
 from app.rutas.comun import (
     SETTINGS,
     _orderflow,
@@ -752,7 +752,7 @@ async def dashboard_state(request: Request, symbol: str) -> dict[str, Any]:
             tasa_base["motivo"] = f"sin dato: la consulta fallo ({type(exc).__name__})"
         if snap:
             daily_result = await daily_data(conn, selected, 730)
-            await enmascara_para_leer(conn, selected, daily_result["rows"], lectura_90=True)
+            await enmascara_para_leer(conn, selected, daily_result["rows"], lectura_90=cvd_sesiones_de_la_cota)
             setup_result = evaluate_setups(snap, daily_result["rows"][-60:])
             cvd_swing = cvd_swing_read(daily_result["rows"])
     return {
