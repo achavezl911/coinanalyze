@@ -101,6 +101,7 @@ FUTURO_MAX_S = 3600  # una operacion fechada mas alla de esto es basura, no un r
 # por fila de cinta (Cinta; 517 hasta L73) y ~90 por operacion de un minuto abierto (sus ids y sus celdas); una grande, ~600.
 LOTE_FILAS, LOTE_CINTA = 2000, 10_000  # filas por sentencia y transaccion, tambien con atasco; la 2a, si hay tanta cinta y la base va bien (L73)
 CINTA_TOPE = 200_000  # ~27 MB, como los 60.000 de antes de L73; lo que no cabe se cuenta y su minuto se declara queue_full
+FRENA_DESDE = CINTA_TOPE - 20_000  # L73-R: desde aqui, si la base escribe, los lectores esperan sitio en vez de tirar
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
 CEDE_CADA, CEDE_DESDE = 128, 60_000  # L73: con tantas filas esperando, cada conexion suelta el bucle cada tantos mensajes
 # El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
@@ -989,7 +990,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
     except ServiceOwnershipLost:
         raise
     except Exception as exc:
-        alm.atasco, alm.cinta.fallo = isinstance(exc, (*ERRORES_DE_BASE, TimeoutError)), True
+        alm.atasco = isinstance(exc, (*ERRORES_DE_BASE, TimeoutError))
+        alm.cinta.fallo = alm.cinta.parada = True
         LOGGER.exception("orderflow_flush_failed cinta=%d grandes=%d minutos=%d", len(alm.cinta), len(alm.grandes),
                          len(alm.minutos))
         return False
@@ -1262,6 +1264,8 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     precios[op.activo] = op.precio
                                 alm.anade(venue, ops, ahora, alm.lee(venue, ops, ahora))
                                 salud["ultimo"][venue] = ahora
+                                if len(alm.cinta) >= FRENA_DESDE:  # lo que se espera no es silencio del venue
+                                    ultimo += await alm.cinta.espera_sitio(FRENA_DESDE)
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
                         seguidos += 1  # con mensajes en cola, recv() no suelta el bucle y el escritor lo pide seis veces por lote
