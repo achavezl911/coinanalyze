@@ -255,7 +255,9 @@ def test_e_arquitectura_controles():
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]
     assert k0["por_tabla_k0"] == k0["rutas_que_leen_spot_trades_agg"] == cb["write_minute_k0"]["por_tabla_k0"]
     # la cota k<=2 sigue siendo la de _write_minute, la misma que en la base, y MAYOR que k=0
-    assert k0["por_tabla_k2_cota"] == cb["write_minute_k0"]["por_tabla_k2_cota"] > len(k0["por_tabla_k0"]) == 12
+    # 2026-12-23 (LR7-S): la lectora numero 13 es GET /api/daily, que dice a que sesiones les faltan minutos (aceptada por el dueno).
+    # Es la unica que se suma en la fixture: a k=0 pasan de 12 a 13, y la cota, de 19 a 20.
+    assert k0["por_tabla_k2_cota"] == cb["write_minute_k0"]["por_tabla_k2_cota"] > len(k0["por_tabla_k0"]) == 13
     funciones = derivada["impacto"]["funciones"]
     impacto = funciones["app.datos.spot_trades_agg.escribe_minuto"]
     assert impacto["por_tabla_k0"] == k0["por_tabla_k0"] and impacto["tablas_k0"] == ["spot_trades_agg"]
