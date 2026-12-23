@@ -167,11 +167,22 @@ def value_area(totales: dict[Decimal, Decimal]) -> tuple[Decimal, Decimal, Decim
     return orden[lo], orden[hi], vol
 
 
+def ajenos_sql(desde: str, hasta: str) -> str:
+    """LR8-B: los minutos repuestos cuya cuenta de operaciones es de otra fuente (el historico de OKX trae cada ejecucion suelta), por la
+    marca que deja scripts/orderflow_repone.py en data_gap. Su volumen vale; su cuenta no se suma ni se compara con la cinta."""
+    return f"""(SELECT DISTINCT g.exchange AS venue, g.symbol, m.ts FROM data_gap g,
+                      jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x,
+                      generate_series((x->>0)::timestamptz, (x->>1)::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
+               WHERE g.feed = 'orderflow' AND g.start_ts < '{hasta}' AND g.end_ts > '{desde}')"""
+
+
 def recalcula(destino: str, activo: str, desde: datetime, hasta: datetime, paso: Decimal, marco_min: int,
               unidad: str) -> dict:
     filas = sql(destino, f"""SELECT extract(epoch FROM ts)::bigint, nivel, compra_base, venta_base, compra_usd,
-                                    venta_usd, compras, ventas
-                               FROM orderflow_celda WHERE symbol='{activo}' AND ts >= '{_ts(desde)}'
+                                    venta_usd, CASE WHEN a.ts IS NULL THEN compras ELSE 0 END,
+                                    CASE WHEN a.ts IS NULL THEN ventas ELSE 0 END
+                               FROM orderflow_celda LEFT JOIN {ajenos_sql(_ts(desde), _ts(hasta))} a USING (venue, symbol, ts)
+                              WHERE symbol='{activo}' AND ts >= '{_ts(desde)}'
                                 AND ts < '{_ts(hasta)}'""")
     cob = sql(destino, f"""SELECT extract(epoch FROM ts)::bigint, segundos, definitivo FROM orderflow_cobertura
                             WHERE symbol='{activo}' AND ts >= '{_ts(desde)}' AND ts < '{_ts(hasta)}'""")
@@ -363,8 +374,10 @@ def juzga_sesiones(db: str, activo: str, q: dict, sv: dict, hasta: datetime) -> 
             malos.append(f"{quien} {_iso(s)}: corte {x.get('corte')} en curso {x.get('en_curso')}; aqui {_iso(corte)} "
                          f"{corte < e}")
         mio: dict[Decimal, list] = {}
-        for n, c, v, o in sql(db, f"""SELECT nivel, sum(compra_base), sum(venta_base), sum(compras + ventas)
-                                        FROM orderflow_celda WHERE symbol='{activo}' AND ts >= '{_ts(s)}'
+        for n, c, v, o in sql(db, f"""SELECT nivel, sum(compra_base), sum(venta_base),
+                                             coalesce(sum(compras + ventas) FILTER (WHERE a.ts IS NULL), 0)
+                                        FROM orderflow_celda LEFT JOIN {ajenos_sql(_ts(s), _ts(corte))} a USING (venue, symbol, ts)
+                                       WHERE symbol='{activo}' AND ts >= '{_ts(s)}'
                                          AND ts < '{_ts(corte)}' GROUP BY nivel"""):
             z = mio.setdefault((Decimal(n) / paso).to_integral_value(rounding="ROUND_FLOOR") * paso,
                                [Decimal(0), Decimal(0), 0])
@@ -775,13 +788,16 @@ def juzga() -> int:
         # puede guardar operaciones del proceso que se fue, cuyas celdas se perdieron con el, y la regla es que las
         # celdas esten CONTENIDAS en su cinta (nunca mas volumen ni mas operaciones que ella). Lo que esa regla no
         # ve, dicho: una celda de un minuto de arranque a la que le FALTA volumen.
-        comp, dist, mins, sobra, mins_arr = una(db, f"""
+        # Los de ajenos_sql no se comparan: su volumen repuesto no tiene cinta y su cuenta es de otra fuente. Se dice cuantos son.
+        comp, dist, mins, sobra, mins_arr, mins_aj = una(db, f"""
             WITH p AS (SELECT symbol, paso FROM orderflow_paso),
+            aj AS (SELECT venue, symbol, ts FROM {ajenos_sql(wc, f_)} z WHERE ts >= '{wc}' AND ts < '{f_}'),
             c AS (SELECT venue, symbol, ts, EXISTS (
                          SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = c.venue
                             AND g.symbol = c.symbol AND g.evidence_type = 'collector_outage'
                             AND g.start_ts <= c.ts AND g.end_ts >= c.ts + interval '1 minute') AS arranque
-                    FROM orderflow_cobertura c WHERE definitivo AND ts >= '{wc}' AND ts < '{f_}'),
+                    FROM orderflow_cobertura c WHERE definitivo AND ts >= '{wc}' AND ts < '{f_}'
+                     AND (venue, symbol, ts) NOT IN (SELECT venue, symbol, ts FROM aj)),
             cin AS (SELECT t.venue, t.symbol, date_trunc('minute', t.ts) AS ts, floor(t.precio / p.paso) * p.paso AS nivel,
                            sum(t.base) FILTER (WHERE t.compra) cb, sum(t.base) FILTER (WHERE NOT t.compra) vb,
                            sum(t.usd) FILTER (WHERE t.compra) cu, sum(t.usd) FILTER (WHERE NOT t.compra) vu,
@@ -802,8 +818,10 @@ def juzga() -> int:
                    (SELECT count(*) FROM c WHERE NOT arranque),
                    count(*) FILTER (WHERE arranque AND c_nc IS NOT NULL AND (t_nc IS NULL OR c_cb > t_cb OR c_vb > t_vb
                                         OR c_cu > t_cu OR c_vu > t_vu OR c_nc > t_nc OR c_nv > t_nv)),
-                   (SELECT count(*) FROM c WHERE arranque)
+                   (SELECT count(*) FROM c WHERE arranque), (SELECT count(*) FROM aj)
               FROM j""")
+        if int(mins_aj):
+            info.append(f"(b) {mins_aj} minutos-venue-activo repuestos con la cuenta de otra fuente: fuera de la comparacion con la cinta")
         if int(mins) == 0:
             nomed.append("(b) ningun minuto (salvo arranques) en la ventana de la cinta: no hay celdas que recalcular")
         elif int(dist):
@@ -823,7 +841,8 @@ def juzga() -> int:
                       JOIN (SELECT venue, symbol, date_trunc('minute', ts) ts, min(precio) lo, max(precio) hi
                               FROM orderflow_cinta WHERE ts >= '{wc}' AND ts < '{f_}'
                              GROUP BY 1, 2, 3) r USING (venue, symbol, ts)
-                     WHERE x.nivel < floor(r.lo / p.paso) * p.paso OR x.nivel > floor(r.hi / p.paso) * p.paso),
+                      LEFT JOIN {ajenos_sql(wc, f_)} aj USING (venue, symbol, ts)
+                     WHERE aj.ts IS NULL AND (x.nivel < floor(r.lo / p.paso) * p.paso OR x.nivel > floor(r.hi / p.paso) * p.paso)),
                    (SELECT count(*) FROM orderflow_cobertura c
                       LEFT JOIN (SELECT venue, symbol, ts, sum(compras + ventas) n FROM orderflow_celda
                                   WHERE ts >= '{w}' AND ts < '{f_}' GROUP BY 1, 2, 3) x
