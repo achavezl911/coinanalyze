@@ -175,6 +175,15 @@ def test_a_216_horas_se_dice_desde_hoy_que_no_se_podra_comprobar_aunque_alguien_
     assert r["calibracion"] == {"stops_comprobados_pct": None, "motivo": "a 216 horas no se podrá comprobar: harían falta unos 16 años de datos nuevos"}
 
 
+def test_a_72_horas_la_respuesta_dice_que_una_tabla_que_acierta_puede_quedarse_sin_calibrar_y_a_los_demas_plazos_no():
+    """La frase, escrita aqui a proposito: si desaparece de la respuesta, nadie le dice al dueno lo que vale un «no cumple»."""
+    frase = "A 72 horas, una tabla que acierta se queda SIN CALIBRAR hasta una de cada cuatro veces."
+    for h, sg in ((4, .01), (8, .014), (24, .023), (72, .04), (216, .07)):
+        r = T.mide("BTC", "largo", 1e5, 1e5 * math.exp(sg), 1e5 * math.exp(-sg), h, SIGMA | {"valor": sg, "horizonte_h": h}, AHORA)
+        assert r["disponible"], r["motivo"]
+        assert r["texto"].endswith(f" {T.NO_VE} {frase}") if h == 72 else "que acierta" not in r["texto"], h
+
+
 def test_las_dos_coberturas_dicen_que_son_del_margen_y_no_del_objetivo():
     r = _pide()
     dicho = r["regla"]["margen_medido_con"]

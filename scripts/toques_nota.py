@@ -32,6 +32,9 @@ LO QUE NO VE. Una tabla equivocada en 5 puntos en una sola moneda pasa a menudo:
 respuesta (app/toques.py NO_VE). Y A 216 H NO SE PODRA COMPROBAR: harian falta unos 16 anos de datos nuevos; no se lee nunca, y se dice
 desde hoy (app/toques.py NO_COMPROBABLES).
 
+Y A 72 H UNA TABLA QUE ACIERTA SE QUEDA SIN CALIBRAR HASTA UNA DE CADA CUATRO VECES: en el paseo duro pasa el 74 % con el stop escalado y el
+81 % con el fijo (600 porvenires). A ese plazo, «no cumple» no quiere decir que la tabla este equivocada (app/toques.py NO_LLEGA).
+
 QUE GANA. Cada plazo y stop pasa o no por su cuenta. La etiqueta de un plazo vale para la banda que va del menor al mayor de sus
 stops que hayan pasado (app/toques.py BANDAS) y para ningun otro: si pasa uno solo, para esa distancia y nada mas.
 

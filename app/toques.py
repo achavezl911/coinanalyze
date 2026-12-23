@@ -55,6 +55,7 @@ BANDAS: dict[int, tuple[float, float] | None] = {4: None, 8: None, 24: None, 72:
 # A estos plazos la nota no se lee: con los anos que hay hasta su limite no distingue una tabla que acierta de una que no
 NO_COMPROBABLES = (216,)
 NO_VE = "Una tabla equivocada en 5 puntos solo en SOL pasaría la nota entre 14 y 34 de cada 100 veces."
+NO_LLEGA = {72: " A 72 horas, una tabla que acierta se queda SIN CALIBRAR hasta una de cada cuatro veces."}
 # Las dos coberturas de periodos[].margen se leen como una tasa de aciertos si no se dice de que son
 DEL_MARGEN = ("cobertura_medida_pct y un_ano_contiene_la_media_pct son del margen y no del objetivo: cuántos márgenes de cada 100 contienen la "
               "frecuencia que tienen que contener, no cuántas veces se llega al objetivo")
@@ -384,7 +385,7 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
                   "margen": tabla["margen"]["texto"], "margen_no_se_da": REGLA_MARGEN,
                   "margen_medido_con": f"{tabla['margen']['cobertura']['paseo']}. {DEL_MARGEN}"},
         "texto": f"{estado}. {' '.join(frases)} Es lo que pasó, no un pronóstico. "
-                 + (f"A {horizonte_h} horas no se podrá comprobar." if horizonte_h in NO_COMPROBABLES else NO_VE),
+                 + (f"A {horizonte_h} horas no se podrá comprobar." if horizonte_h in NO_COMPROBABLES else NO_VE + NO_LLEGA.get(horizonte_h, "")),
         "fuente": tabla["fuente"]["texto"], "datos_hasta": tabla["fuente"]["hasta"]}
 
 

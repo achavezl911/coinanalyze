@@ -87,6 +87,13 @@ def test_la_regla_es_la_dicha_palabra_por_palabra_y_sus_numeros_son_los_del_prog
     assert datetime(2032, 1, 1, tzinfo=UTC) == N.LIMITE and N.REGLA["extra"] == {str(h): list(G.EXTRA[h][:3]) for h in N.MINIMOS}
 
 
+def test_la_nota_dice_que_a_72_horas_una_tabla_que_acierta_puede_quedarse_sin_calibrar():
+    """Va sellado con el programa: desde el 2027-01-01 ya no se puede anadir."""
+    dicho = " ".join(N.__doc__.split())
+    assert ("A 72 H UNA TABLA QUE ACIERTA SE QUEDA SIN CALIBRAR HASTA UNA DE CADA CUATRO VECES: en el paseo duro pasa el 74 % con el stop escalado "
+            "y el 81 % con el fijo (600 porvenires). A ese plazo, «no cumple» no quiere decir que la tabla este equivocada") in dicho
+
+
 def test_ocho_puntos_al_reves_en_largos_y_cortos_ya_no_pasan():
     casos = _casos(_mueve(8, largo=1, corto=-1))
     y, p = np.eye(3)[[c["salio"] for c in casos]], np.array([c["tabla"] for c in casos])
