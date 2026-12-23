@@ -441,13 +441,13 @@ class Cinta:
     lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
     conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
 
-    __slots__ = ("dudosas", "fallo", "parada", "textos")
+    __slots__ = ("dudosas", "esperan", "fallo", "parada", "textos")
 
     def __init__(self) -> None:
         self.textos: list[str] = []
         self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
         self.parada = False  # lo ultimo que se intento escribir fallo; hasta que la base confirme otro lote nadie espera sitio
-
+        self.esperan: list[object] = []  # los lectores que esperan sitio, el que antes llego el primero (uno por conexion)
         self.dudosas: dict[tuple[str, str, int], int] = {}  # (venue, activo, minuto) -> filas de un COMMIT sin respuesta
 
     def duda(self, lote: list[str]) -> None:
@@ -478,15 +478,23 @@ class Cinta:
         del self.textos[i]
         self.fallo, self.parada = self.fallo and bool(self.textos), False
 
-    async def espera_sitio(self, tope: int) -> float:
+    async def espera_sitio(self, tope: int, plazo: float) -> float:
         """L73-R · el lector no lee mas hasta que la cinta baje de `tope`: lo que falta por leer espera en el socket, que no se
         pierde, y no aqui, donde pasado CINTA_TOPE se tira. Solo si la base escribe: si no, se sigue leyendo y lo que no cabe se
         declara (L73). Devuelve los segundos que espero. Es un sueno corto cada vez: la parada lo corta como a cualquier otro y
-        el pulso del guardian sigue."""
-        tic = asyncio.get_running_loop().time
+        el pulso del guardian sigue.
+        L73-S · `plazo`: lo que le falta a esta conexion para ir FRENA_S tarde; cumplido, vuelve a leer aunque no haya sitio. Sin
+        el, con una bolsa que ya no espera y tiene la cinta llena, las puntuales esperaban sin fin (binance_spot, 81,5 s, y esa
+        cuelga al minuto sin pong). Entra primero la que antes llego. La que entra lee hasta que la cinta se llena, y entonces se
+        pone la ultima: ninguna entra dos veces mientras otra espera, por mucho que traiga."""
+        tic, turno = asyncio.get_running_loop().time, object()
         desde = tic()
-        while len(self.textos) >= tope and not self.parada:
-            await asyncio.sleep(0.02)
+        self.esperan.append(turno)
+        try:
+            while tic() < desde + plazo and not self.parada and (len(self.textos) >= tope or self.esperan[0] is not turno):
+                await asyncio.sleep(min(0.02, desde + plazo - tic()))
+        finally:
+            self.esperan.remove(turno)
         return tic() - desde
 
 

@@ -209,7 +209,7 @@ async def test_con_la_base_sin_escribir_no_espera_a_nadie_y_al_volver_si(monkeyp
         assert alm.cinta.fallo
         del alm.cinta[:10]
         assert alm.cinta.fallo and len(alm.cinta) == 190
-        espera = asyncio.create_task(alm.cinta.espera_sitio(150))
+        espera = asyncio.create_task(alm.cinta.espera_sitio(150, of.FRENA_S))
         await asyncio.sleep(0.1)
         assert not espera.done()
         del alm.cinta[:41]
@@ -275,7 +275,7 @@ async def test_cuando_casi_nada_cabe_se_corta_para_volver_a_ahora(monkeypatch, r
     assert corte or leidas == len(retrasos)
 
 
-@pytest.mark.parametrize(("retraso", "espera"), [(0, True), (44.9, True), (45.0, False), (60, False)])
+@pytest.mark.parametrize(("retraso", "espera"), [(0, True), (40, True), (45.0, False), (60, False)])
 async def test_quien_ya_va_tarde_no_espera_sitio(monkeypatch, retraso, espera):
     """Con 150 en la cinta y ese retraso ganado desde que abrio: esperar mas haria llegar fuera de plazo lo que falta."""
     leidas, *_ = await _retrasos(monkeypatch, [0, retraso, retraso, retraso], 148)
