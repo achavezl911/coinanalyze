@@ -301,28 +301,28 @@ La escriben:
 
 La escriben:
 
-- `app.datos.data_gap.cierra_partido` — **UPDATE** en `app/datos/data_gap.py:114`
-- `app.datos.data_gap.marca_irrecuperable` — **UPDATE** en `app/datos/data_gap.py:132`
-- `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:140`
-- `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:147`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:157`
-- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:180`
-- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:206`
-- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:225`
-- `app.datos.data_gap.archiva_sin_eventos` — **UPDATE** en `app/datos/data_gap.py:233`
-- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:242`
-- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:251`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:297`
-- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:297`
-- `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:30`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:330`
-- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:330`
-- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:418`
-- `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:42`
-- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:428`
-- `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:49`
-- `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:67`
-- `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:87`
+- `app.datos.data_gap.cierra_partido` — **UPDATE** en `app/datos/data_gap.py:115`
+- `app.datos.data_gap.marca_irrecuperable` — **UPDATE** en `app/datos/data_gap.py:133`
+- `app.datos.data_gap.apunta_fallo` — **UPDATE** en `app/datos/data_gap.py:141`
+- `app.datos.data_gap.marca_recuperado` — **UPDATE** en `app/datos/data_gap.py:148`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:158`
+- `app.datos.data_gap.declara_hueco` — **UPDATE** en `app/datos/data_gap.py:181`
+- `app.datos.data_gap.declara_hueco_derivados` — **UPDATE** en `app/datos/data_gap.py:208`
+- `app.datos.data_gap.alarga_silencio_liquidaciones` — **UPDATE** en `app/datos/data_gap.py:230`
+- `app.datos.data_gap.archiva_sin_eventos` — **UPDATE** en `app/datos/data_gap.py:238`
+- `app.datos.data_gap.repone` — **UPDATE** en `app/datos/data_gap.py:247`
+- `app.datos.data_gap.repone_suelto` — **INSERT** en `app/datos/data_gap.py:256`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:302`
+- `app.datos.data_gap.archiva_horizonte` — **UPDATE** en `app/datos/data_gap.py:302`
+- `app.datos.data_gap.registra` — **INSERT** en `app/datos/data_gap.py:31`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
+- `app.datos.data_gap.archiva_ausencia` — **UPDATE** en `app/datos/data_gap.py:335`
+- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:423`
+- `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
+- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:433`
+- `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
+- `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
+- `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
 
 **Si cambia el contenido o el esquema de `data_gap`, estas 19 rutas lo notan:**
 
@@ -352,7 +352,7 @@ La escriben:
 
 La escriben:
 
-- `app.derivados.escribe` — **INSERT** en `app/derivados.py:600`
+- `app.derivados.escribe` — **INSERT** en `app/derivados.py:642`
 
 **Si cambia el contenido o el esquema de `derivados_vivo`, estas 1 rutas lo notan:**
 
