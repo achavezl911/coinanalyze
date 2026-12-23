@@ -54307,8 +54307,8 @@
             "tests/test_bot_avliq.py:144",
             "tests/test_bot_avliq.py:264",
             "tests/test_bot_avliq.py:290",
-            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_duenos_tabla_2_r1.py:50",
+            "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
@@ -55096,7 +55096,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -55645,7 +55645,7 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2.py:252",
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -55844,11 +55844,11 @@
             "tests/test_compara_rutas.py:123",
             "tests/test_compara_rutas.py:163",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_duenos_tabla_2_r1.py:55"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -56315,7 +56315,7 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
-            "tests/test_duenos_tabla_2_r1.py:51",
+            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:307",
@@ -60735,13 +60735,13 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:49",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -61911,7 +61911,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
             "tests/test_rutas_mercado.py:259",
@@ -62149,7 +62149,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -66338,21 +66338,24 @@
       "consumidores": {
         "tests": {
           "llamadas": [
+            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_rutas_mercado.py:57",
             "tests/test_t51_rutas.py:21",
             "tests/test_t51r_lectura.py:89",
             "tests/test_t51r_lectura.py:109"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2_r1.py:143",
+            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:144",
+            "tests/test_duenos_tabla_2_r1.py:147",
             "tests/test_t51_rutas.py:1"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
-        "n_menciones": 2,
+        "n_llamadas": 5,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -71070,7 +71073,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [

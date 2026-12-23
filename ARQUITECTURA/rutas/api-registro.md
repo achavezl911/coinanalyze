@@ -109,9 +109,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21`, `tests/test_t51r_lectura.py:89`, `tests/test_t51r_lectura.py:109` | `tests/test_duenos_tabla_2_r1.py:143`, `tests/test_t51_rutas.py:1` |
+| **tests** | `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21`, `tests/test_t51r_lectura.py:89` _(+1)_ | `tests/test_duenos_tabla_2_r1.py:48`, `tests/test_duenos_tabla_2_r1.py:144`, `tests/test_duenos_tabla_2_r1.py:147`, `tests/test_t51_rutas.py:1` |
 
-**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
