@@ -116,6 +116,13 @@ shift 3
 exec "$@"
 """
 
+# sync sin esperar al disco: falla con lo mismo que el de verdad, lo que no esta y /dev/full. Que se sincroniza y en que orden, en
+# test_dsync_corte.py.
+SYNC = """#!/bin/sh
+[ "$1" != -- ] || shift
+for f; do [ -e "$f" ] && [ ! -c "$f" ] || { echo "sync: $f" >&2; exit 1; }; done
+"""
+
 # pg_dump en formato plano acaba con esta marca (y en 17.6+ un \unrestrict detras): un volcado sin ella esta a medias.
 PG_DUMP_BUENO = "#!/bin/sh\nprintf 'volcado\\n--\\n-- PostgreSQL database dump complete\\n--\\n\\n\\\\unrestrict k\\n'\n"
 
@@ -150,6 +157,7 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     _x(bin_ / "psql", "#!/bin/sh\necho 0\n")
     _x(bin_ / "chown", "#!/bin/sh\necho \"$*\" >> \"$SB/chown.log\"\n")
     _x(bin_ / "runuser", RUNUSER)
+    _x(bin_ / "sync", SYNC)
     app = sb / "opt"
     (app / "releases").mkdir(parents=True)
     _release(app / "releases" / VIEJO)
