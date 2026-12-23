@@ -1235,18 +1235,29 @@ units_repara(){
   return "$rc"
 }
 
-# units_paradas <destino>...: de las que no valian, las que no corren entran en PENDIENTES: las arranca arranca_pendientes, y si no
-# arrancan las nombra el desenlace.
+# units_paradas <destino>...: de las que no valian, las que por eso no corren entran en PENDIENTES (las arranca arranca_pendientes, y
+# si no arrancan las nombra el desenlace). «Por eso» es que esta habilitada y no ha arrancado desde que arranco la maquina, o que corria
+# al empezar la orden que se cierra. La que arranco y despues se paro la paro alguien: se nombra y se deja como esta. No va al
+# desenlace: lo que ahi se manda arrancar lo arranca la siguiente orden (lee_pendientes).
 units_paradas(){
-  local dst u
+  local dst u q desde que
   for dst in "$@"; do
     u="${dst%.service}"
     units_propia "$dst" || continue
     [ ! -f "$UNIT_DIR/$dst" ] || [[ "$(< "$UNIT_DIR/$dst")" != *Type=oneshot* ]] || continue
-    case " ${SERVICES[*]} " in *" $u "*) ;; *) unidad_esta is-enabled --quiet "$dst" || continue ;; esac
-    ! unidad_esta is-active --quiet "$u" || continue
-    log "WARNING: units: $u estaba PARADA, y su unidad $dst no valia"
-    case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
+    q=0; corre "$u" || q=$?
+    [ "$q" != 2 ] || log "WARNING: units: systemd no dice si $u corre, y su unidad $dst no valia"
+    [ "$q" = 1 ] || [[ "$q $SYSTEMD_DICE" == "0 activating"* ]] || continue
+    desde="$(systemctl show -p ActiveEnterTimestampMonotonic --value "$u" 2>/dev/null)" || desde=""
+    if [ "$q" = 0 ] || [[ " ${CORRIAN[*]} " == *" $u "* ]] || { [ "$desde" = 0 ] && unidad_esta is-enabled --quiet "$dst"; }; then
+      log "WARNING: units: $u estaba PARADA, y su unidad $dst no valia"
+      case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
+    elif [ "$desde" != 0 ]; then
+      que="ya habia arrancado desde que arranco la maquina, y despues se paro"
+      [ -n "$desde" ] || que="systemd no dice si llego a arrancar"
+      a_mano "$u"
+      log "WARNING: units: $u esta parada, y no por su unidad: $que; la reparacion no la arranca. Para arrancarla: $A_MANO"
+    fi
   done
 }
 
