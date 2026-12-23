@@ -83,19 +83,29 @@ class Sin(p72.Canal):
         return self.textos[que]
 
 
-async def _pregunta(c, tmp_path):
-    def corre(canal):
-        return p72.puerta(b, canal, tmp_path, tmp_path / "no", tmp_path / "no.tsv")
+def _corre(canal, tmp_path):
+    return p72.puerta(b, canal, tmp_path, tmp_path / "no", tmp_path / "no.tsv")
+
+
+def _consultas(tmp_path) -> dict[str, str]:
     canal = Sin()
-    corre(canal)
-    textos = {}
-    for que, q in canal.consultas.items():
-        *topes, pide = q.split("; ")
-        for x in topes:
-            await c.execute(x.replace("SET ", "SET LOCAL "))
+    _corre(canal, tmp_path)
+    return canal.consultas
+
+
+async def _pregunta(c, tmp_path):
+    """Lo que se mira aqui es lo que contestan, no lo que tardan: con la maquina cargada alguna pasaba de su limite y la prueba
+    caia. Cada consulta tiene que traer el suyo, el de puerta72, y se le da diez veces mas; que el limite corta lo dice
+    test_el_limite_de_cada_consulta_corta."""
+    consultas, textos = _consultas(tmp_path), {}
+    for que, q in consultas.items():
+        limite, jit, pide = q.split("; ")
+        assert (limite, jit) == (f"SET statement_timeout={p72.CONSULTA_MS}", "SET jit=off"), que
+        await c.execute(f"SET LOCAL statement_timeout={10 * p72.CONSULTA_MS}")
+        await c.execute(jit.replace("SET ", "SET LOCAL "))
         assert await c.fetchval("SHOW jit") == "off"
         textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(pide))
-    return corre(Sin(textos)), textos, canal.consultas
+    return _corre(Sin(textos), tmp_path), textos, consultas
 
 
 async def _hueco(c, feed, venue, activo, desde, hasta, prueba, motivo):
@@ -292,6 +302,21 @@ async def test_la_noche_y_el_proveedor(base, tmp_path):
     assert c.veredicto == "no" and p.proveedor == 4  # de los 30 min, los 20 de dentro
     faltan = c.datos["faltan"]
     assert len(faltan) == 5 and sum("perdido (tamaños)" in x for x in faltan) == 3 and sum("sin flujo medido" in x for x in faltan) == 2
+
+
+async def test_el_limite_de_cada_consulta_corta(base, tmp_path, monkeypatch):
+    """Las once, con el limite que ellas mismas ponen y cien veces mas lentas que el: ninguna llega a contestar."""
+    monkeypatch.setattr(p72, "CONSULTA_MS", 100)
+    consultas = _consultas(tmp_path)
+    assert len(consultas) == 11
+    await base.execute("SET LOCAL statement_timeout=0")
+    for que, q in consultas.items():
+        limite, _, consulta = q.split("; ")
+        with pytest.raises(asyncpg.QueryCanceledError):
+            async with base.transaction():
+                await base.execute(limite)
+                await base.fetch(f"SELECT pg_sleep(10)::text UNION ALL SELECT NULL FROM ({consulta}) x")
+                pytest.fail(f"{que}: sin limite")
 
 
 async def test_todas_van_por_un_indice_de_tiempo(base, tmp_path):
