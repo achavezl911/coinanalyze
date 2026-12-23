@@ -406,6 +406,9 @@ def test_la_frase_del_minuto_fuerte_solo_cuando_pasa(faltan, fuertes, dicho) -> 
     for k, (n, m) in enumerate(zip(faltan, fuertes, strict=True)):
         filas[-10 - k]["cobertura_90"] = {"faltan": n, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
                                           "fuertes": m, "margen": {"cvd_spot_usd": 1.0}}
+    # la que no cuenta no entra en la suma: sus minutos ya estan dichos aparte
+    filas[-30]["cobertura_90"] = {"faltan": 600, "esperados": 1440, "cuenta": False, "calla": ["cvd_spot_usd"], "caben": 14,
+                                  "valores": {}, "fuertes": None, "margen": {}}
     texto = aviso(cvd_swing_read(filas))
     assert ("más volumen de su hora" in texto) is (dicho is not None)
     assert dicho is None or f" En las que cuentan {dicho} entre los 5 de más volumen de su hora. Con el volumen" in texto
