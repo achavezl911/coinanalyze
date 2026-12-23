@@ -1,12 +1,12 @@
 # TCONF-F: the wrapper of the future reading, over the study repeated on the repaired tape
 
-1. **The wrapper is finished and every long test passes** (`../tconf/tablas/PRUEBAS.tsv`: @FILAS@ rows, 0 FALLA). Clean, it gives the same verdicts and figures as `confirma.py` alone: 30 of 30 cells in 2027 and 4 of 4 in 2028. With each kind of hole, and with all of them together, it gives the figures counted by hand.
+1. **The wrapper is finished and every long test passes** (`../tconf/tablas/PRUEBAS.tsv`: 122 rows, 0 FALLA). Clean, it gives the same verdicts and figures as `confirma.py` alone: 30 of 30 cells in 2027 and 4 of 4 in 2028. With each kind of hole, and with all of them together, it gives the figures counted by hand.
 2. **34 cells wait for new days:** 30 on 2027-09-24 and 4 on 2028-12-24. Nothing after 2026-11-12 was measured, and no class was given or taken away.
 3. **Needs a decision: the month rule leaves two frozen cells without a valid fit.** Applied to 2023, C9 (ETH 15 min) keeps 27 weeks and C10 (ETH 1 h) 23, under the minimum of 30. That is the reason C11 and C12 left. Both stay frozen for now: the amendment, written before measuring, neither gives nor removes classes.
 4. **The derived tape carries the early open-interest label too.** From 2026-07-21 to 2026-11-12 its open interest equals the bad copy in 99,016 of 99,016 comparable readings and the republished files in 0. The study reads open interest from the tape, so downloading the daily files again does not cure it. No frozen cell reads those days.
 5. **Your base is rebuilt from one copy**, 357 files downloaded again. All 2,592 readings of 11-13 to 11-15 change, and 99,071 more since 07-21. **Frozen cells that change: 0 of 34.**
 6. **Your two rules are in the study's code**, with a new freeze, before any reading. The month rule moves nothing in the selection or in the used sample; in the 2023 fit it touches 9 of 19 cells. The open-interest rule recovers BTC 19, ETH 9 and SOL 140 readings, as the audit said.
-7. **The rehearsal gives REP-1's figure in 32 of 34 cells, C24 included (-4.79).** C35 and C36 differ in the second digit because the random placebo is drawn again; not one zone of the selection changed.
+7. **The rehearsal gives REP-1's figure in 32 of 34 cells, C24 included (-4.79).** C35 and C36 move by 0.06 and 0.21 points because the random placebo is drawn again; not one zone of the selection changed.
 8. **The two FALLA rows are gone.** The fault was in the test, as the former session said. With a two-hour hole `confirma.py` alone reads the bad day (61 days instead of 60) and the wrapper does not.
 9. **The 2028 scenarios had never finished.** The test itself crashed after about 20 minutes: its leak detector looked at the 21st cell of a reading that has 4. Fixed in the test; the wrapper did not change.
 10. **`cinta.py:77` is now guarded:** without that line, or with it one day late, a test goes red.
@@ -69,13 +69,13 @@ One line the list did not have: `RESPUESTAS.md:10` still quoted 46 % and 12 of 2
 | What | Result |
 |---|---|
 | 2027 scenarios: clean, tape, price, seconds, **month (new)**, all together | 6 of 6; six cells against a hand count (C6, one-day candles, is new) |
-| 2028 scenarios: clean, open interest, price window, all together | @DOS@ |
-| Clean, both through the real `base.py` from invented source files | @CRUDO@ |
+| 2028 scenarios: clean, open interest, price window, all together | 4 of 4; C35 against a hand count, and the four cells against `confirma.py` with the open interest cleaned by hand |
+| Clean, both through the real `base.py` from invented source files | 30 of 30 cells identical |
 | New month scenario: 16 days of a 31-day month lose 80 minutes each | The month leaves the one-day cell (n 275 → 244) and no other frame |
-| Quick tests | @RAPIDAS@ |
-| Planted faults | @MUTANTES@ |
+| Quick tests | `tconff` 12, `tconf` 30, `tfluc` 41, `rep1` 17: all pass |
+| Planted faults | 11 of 11 in the amendment and 15 of 15 in the wrapper are caught. One survived the first time (a candle that does not fit in the window); I added its test |
 
-Times on a busy machine: 2027 scenarios, 4 to 7 minutes each. The 2028 ones take @TIEMPO@, so I split them in four steps (`larga.py oi:mira`, `:lee`, `:solo`, `:cuenta`).
+Times on a busy machine: 2027 scenarios, 4 to 7 minutes each. The 2028 ones take 23 to 59, so I split them in four steps (`larga.py oi:mira`, `:lee`, `:solo`, `:cuenta`).
 
 ## What could not be measured, and from when
 

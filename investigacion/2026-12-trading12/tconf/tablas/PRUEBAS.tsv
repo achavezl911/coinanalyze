@@ -1,5 +1,5 @@
 escenario	que	n	n_a_mano	igual	sale	cifra	a_mano
-limpio, con base.py	envoltorio = confirma.py solo	32	32	True	bien		
+limpio, con base.py	envoltorio = confirma.py solo	30	30	True	bien		
 limpio, con base.py	los casos que conto mira son los que leyo	0	0	True	bien		
 limpio	mira no deja ninguna medida en disco	0	0	True	bien		
 limpio	cifras de la lectura en lo que dice mira	0	0	True	bien		

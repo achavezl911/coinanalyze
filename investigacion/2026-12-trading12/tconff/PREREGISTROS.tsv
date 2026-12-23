@@ -1,0 +1,6 @@
+utc	fichero	sha256	nota
+2026-12-23T10:56:51Z	../tconf/preregistro/PROTOCOLO.md	a25a470a3466945cecdfee7ab5b3010ea4fa4e1a1e65427b94408f8c7a25f1d9	enmienda 1: 30 celdas en 2027 y las dos reglas nuevas del estudio; antes de cambiar codigo
+2026-12-23T10:56:51Z	../tfluc/preregistro/ENMIENDA-1.md	e89a104259ec4e7891c2178cc663edbec2f77f570d5c0e8a8eb96a0023363b90	Enmienda 1: regla del mes y regla del OI, aceptadas por el operador; antes de programarlas y de medir que cambian
+2026-12-23T11:00:48Z	../tfluc/scripts/base.py	e026a9637f8f822cebb3ebe01dea8bc876eeaccff8b5b68218205a58624a5826	Enmienda 1 programada: el OI y el funding de su propia fila, y la regla del mes solo en el tramo futuro. Antes de medir que cambian y de leer ningun dia de la ventana
+2026-12-23T11:00:48Z	../tfluc/scripts/e.py	ae1bb16cf74b3287345d09182d95b457c3d858446ea1a93eecb7ba0c93a9735f	Enmienda 1 programada: el OI y el funding de su propia fila, y la regla del mes solo en el tramo futuro. Antes de medir que cambian y de leer ningun dia de la ventana
+2026-12-23T11:00:48Z	../tfluc/scripts/empuje.py	67e98000e61a5de70612187118939294822a7d17b722cd6a1a4bd9c9e3738715	Enmienda 1 programada: el OI y el funding de su propia fila, y la regla del mes solo en el tramo futuro. Antes de medir que cambian y de leer ningun dia de la ventana
