@@ -4,6 +4,7 @@ Antes, un hueco de mas de 48 h se quedaba sin reponer: HTTP 400 y PENDIENTE para
 ficheros, por HTTP desde esta maquina y con la Red de verdad; la API, con su doble."""
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import http.server
@@ -12,13 +13,14 @@ import json
 import random
 import threading
 import zipfile
+import zlib
 from collections import namedtuple
 from datetime import datetime, timedelta
 from decimal import Decimal as D
 
 import pytest
 from test_lr2_copia import base, copias, todo  # noqa: F401 -- base es una fixture
-from test_orderflow_repone import RedMuestra
+from test_orderflow_repone import RedMuestra, es_vela, velas_de
 from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
     DIA,
     MIN,
@@ -68,13 +70,25 @@ class Dos(R.Red):
 
     def __init__(self, que: dict, pedidos: list):
         super().__init__(intentos=1)
-        self.que, self.pedidos, self.filas, self.falla, self.api = que, pedidos, [], None, 0
+        self.que, self.pedidos, self.filas, self.falla, self.api, self.velas = que, pedidos, [], None, 0, 0
 
     def json(self, url, params, pausa=0.0):
+        if es_vela(url):
+            self.velas += 1
+            return velas_de(url, params, self.lo_operado())
         self.api += 1
         if self.falla:
             raise R.Pendiente(f"HTTP {self.falla}")
         return RedMuestra(V, self.filas).json(url, params)
+
+    def lo_operado(self) -> list[tuple]:
+        """Lo de los ficheros publicados y lo de la API."""
+        ops = [(x["T"], x["q"]) for x in self.filas]
+        for x in self.que.values():
+            with contextlib.suppress(zipfile.BadZipFile, UnicodeError, TypeError, ValueError, IndexError, zlib.error):
+                z = zipfile.ZipFile(io.BytesIO(x))
+                ops += [(int(c[5]), D(c[2])) for c in (f.split(",") for f in z.read(z.namelist()[0]).decode().split()[1:])]
+        return ops
 
     def zips(self) -> list[str]:
         return [x[-14:-4] for x in self.pedidos if x.endswith(".zip")]
@@ -298,9 +312,8 @@ def cambia(lineas: list[str], i: int, columna: int, valor) -> list[str]:
 
 
 MALOS = {
-    "una fila de menos en medio": (lambda x: x[:700] + x[701:], "la operacion 1700 no sigue a la 1698, fila 700"),
     "una fila repetida": (lambda x: x[:700] + [x[699]] + x[700:], "la operacion 1698 no sigue a la 1698"),
-    "dos filas cambiadas de sitio": (lambda x: x[:700] + [x[701], x[700]] + x[702:], "la operacion 1700 no sigue a la 1698"),
+    "dos filas cambiadas de sitio": (lambda x: x[:700] + [x[701], x[700]] + x[702:], "la operacion 1699 no sigue a la 1700"),
     "una del dia siguiente": (lambda x: [*x, *filas([(ms(MANANA), 100000, 1, True)], 2440)], "operacion de otro dia"),
     "una del dia anterior": (lambda x: [CAB, *filas([(ms(DIA, -1), 100000, 1, True)], 999), *x[1:]], "operacion de otro dia"),
     "vuelve a un minuto anterior": (lambda x: cambia(x, 701, 5, ms(DIA, 600 * 60_000)), "vuelve a un minuto anterior"),
@@ -431,7 +444,7 @@ async def test_2_un_hueco_que_cruza_la_medianoche_lee_los_dos_ficheros(base, red
     publica(red, DIA)
     publica(red, MANANA, desde=2440)
     inf, log = await corre(base, red, hasta=MANANA + H)
-    assert R.codigo(inf) == 0 and red.zips() == ["2026-10-10", "2026-10-11"]
+    assert R.codigo(inf) == 0 and red.zips() == ["2026-10-10", "2026-10-11", "2026-10-11"]     # el segundo, primero solo su principio
     assert [await suma(base, t) for t in minutos] == [debe(t) for t in minutos]
     assert "T00:02, del fichero diario: contraste cuadra (el de la corrida, porque empieza con el fichero del dia)" in log
     (k,) = await marcas(base)
@@ -454,7 +467,7 @@ async def test_2_lo_que_empieza_a_las_00_vale_con_el_contraste_de_la_vispera(bas
     publica(red, MANANA)
     inf, log = await corre(base, red, MANANA, MANANA + H, n=5 if con_operaciones else 4)
     if con_operaciones:
-        assert R.codigo(inf) == 0 and len(inf["minutos"]) == 2 and red.zips() == ["2026-10-10", "2026-10-11"]
+        assert R.codigo(inf) == 0 and len(inf["minutos"]) == 2 and red.zips() == ["2026-10-10", "2026-10-11", "2026-10-11"]
     else:
         assert R.codigo(inf) == 1 and inf["minutos"] == [] and "en el contraste de antes no hubo operaciones" in log
 
@@ -484,12 +497,15 @@ def test_3_el_fichero_y_la_api_dan_las_mismas_operaciones(red):
     ops[0] = (ms(DIA), *ops[0][1:])
     publica(red, DIA, [CAB, *filas(ops, 77)])
     red.filas = como_api([(ms(DIA, -9), 90000, 1, True), *ops, (ms(MANANA), 90000, 1, True)], 76)
+    publica(red, DIA - timedelta(days=1), [CAB, *filas(
+        [(ms(DIA - timedelta(days=1), 9), 90000, 1, True), (ms(DIA, -9), 90000, 1, True)], 75)])          # LR8-D: los de al lado prueban los bordes
+    publica(red, MANANA, [CAB, *filas([(ms(MANANA), 90000, 1, True)], 77 + len(ops))])
     dias = R.DiasUsdm()
     for a, b in [(0, 1440), (0, 1), (1439, 1440), (600, 700), (100, 101)]:
         lados = ms(DIA + a * MIN), ms(DIA + b * MIN)
         del_dia = list(dias.ops(red, V, "BTC", *lados))
         assert del_dia == list(R.binance(red, V, "BTC", *lados)) and len(del_dia) == sum(lados[0] <= o[0] < lados[1] for o in ops)
-    assert red.zips() == ["2026-10-10"]
+    assert red.zips() == ["2026-10-09", "2026-10-10", "2026-10-11"] and red.velas == 0
     dias.close()
 
 
@@ -553,7 +569,7 @@ async def test_4_con_dos_activos_tampoco_se_baja_dos_veces(base, red, temporales
     assert temporales[1] == [2] and all(f.closed for f in temporales[0])
 
 
-@pytest.mark.parametrize("como", ["zip cortado", "bajada cortada", "la base se cae", "una fila de menos"])
+@pytest.mark.parametrize("como", ["zip cortado", "bajada cortada", "la base se cae", "una fila repetida"])
 async def test_4_el_temporal_se_borra_tambien_tras_un_error(base, red, temporales, monkeypatch, como):  # noqa: F811
     await un_hueco(base)
     nombre = publica(red, DIA)
@@ -561,8 +577,8 @@ async def test_4_el_temporal_se_borra_tambien_tras_un_error(base, red, temporale
         red.que[nombre] = ("cortada", red.que[nombre])
     elif como == "zip cortado":
         publica(red, DIA, red.que[nombre][:9000])
-    elif como == "una fila de menos":
-        publica(red, DIA, [CAB, *filas(cada_minuto(DIA))][:700] + filas(cada_minuto(DIA))[700:])
+    elif como == "una fila repetida":
+        publica(red, DIA, [CAB, *filas(cada_minuto(DIA))][:700] + filas(cada_minuto(DIA))[698:])
     else:
         async def cae(*a):
             assert not temporales[0][-1].closed                               # aqui aun lo necesita

@@ -276,7 +276,7 @@ def quita(azar, x: list) -> list:
     return x[:a] + x[a + k:]
 
 
-@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
+@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear", "binance_usdm"])
 def test_1_mil_ficheros_sin_alguna_fila_ni_un_minuto_corto(v):
     azar = random.Random(f"LR8-D fichero {v}")
     bien = sin_probar = parados = tocados = 0
@@ -340,6 +340,37 @@ def test_2_bybit_spot_el_numero_de_fila():
     assert [bool(x[2]) for x in dado.values()] == [False, False, True, False, False]
     # el 09:01 y el 09:03 tocan el salto, y su vela los prueba
     assert [bool(x[3]) for x in dado.values()] == [False, True, False, True, False] and "suma 0 y su vela publica 1" in dado[ms(M + 2 * MIN)][2]
+
+
+def test_2_usdm_una_fila_de_menos_no_tira_el_dia():
+    """Antes, un salto de numero en cualquier hora dejaba el dia entero sin valer. Ahora cuesta su minuto."""
+    ops = [(i + 700, F0 + 5 + i * 30_000, D(1)) for i in range(2880)]
+    vecinos = {DIAS[0]: VISPERA, DIAS[2]: [(3580, F1 + 5, D(1)), (3581, F1 + 6, D(1))]}
+    todas = [o[1:] for o in ops]
+    i = (9 * 60 + 2) * 2 + 1
+    red = Visor({**vecinos, DIAS[1]: ops[:i] + ops[i + 1:]}, todas)
+    dias = R.DiasUsdm()
+    dado, paro = lee(red, "binance_usdm", ms(M), ms(M + 5 * MIN), dias.ops)
+    assert paro is None and [bool(x[2]) for x in dado.values()] == [False, False, True, False, False]
+    assert [bool(x[3]) for x in dado.values()] == [False, False, False, True, False]
+    assert f"tras la operacion {699 + i} viene la {701 + i}" in dado[ms(M + 2 * MIN)][2] and "suma 1 y su vela publica 2" in dado[ms(M + 2 * MIN)][2]
+    # lejos del salto, ni la mira
+    red.velas = 0
+    assert not any(x[2] or x[3] for x in lee(red, "binance_usdm", ms(M + 60 * MIN), ms(M + 65 * MIN), dias.ops)[0].values()) and red.velas == 0
+    # los bordes del dia, con el fichero de al lado, que se lee una vez
+    for a in (F0, F1 - 120_000):
+        for _ in range(2):
+            assert not any(x[2] or x[3] for x in lee(red, "binance_usdm", a, a + 120_000, dias.ops)[0].values()) and red.velas == 0
+    zips = [p for p in red.pedidos if p.endswith(".zip")]
+    assert sorted(zips) == sorted(f"BTCUSDT-aggTrades-{d}.zip" for d in (DIAS[0], DIAS[1], DIAS[1], DIAS[2]))
+    dias.close()
+    for corta, a, texto in ((ops[1:], F0, "empieza en la operacion 701, y el del 2026-10-09 acaba en la 699"),
+                            (ops[:-1], F1 - 60_000, "acaba en la operacion 3578, y el del 2026-10-11 empieza en la 3580")):
+        dado, _ = lee(Visor({**vecinos, DIAS[1]: corta}, todas), "binance_usdm", a, a + 60_000, R.DiasUsdm().ops)
+        assert texto in dado[a][2] and "suma 1 y su vela publica 2" in dado[a][2]
+    for a, texto in ((F0, "el del 2026-10-09 no se pudo leer"), (F1 - 60_000, "el del 2026-10-11 no se pudo leer")):
+        dado, _ = lee(Visor({DIAS[1]: ops}, todas), "binance_usdm", a, a + 60_000, R.DiasUsdm().ops)
+        assert texto in dado[a][3] and not dado[a][2]                                     # sin el de al lado, la vela
 
 
 # ------------------------------------------------------------------------------------------------- la corrida entera
