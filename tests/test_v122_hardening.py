@@ -6,6 +6,7 @@ import time
 import pytest
 
 import app.scalp_collector as scalp
+from app import libro_local
 from app.scalp_collector import (
     BookResyncRequired,
     BookStore,
@@ -47,7 +48,7 @@ async def test_tradestore_prunes_overflow_per_symbol_exchange(monkeypatch: pytes
 
 @pytest.mark.asyncio
 async def test_bookstore_lags_are_per_symbol_and_exchange(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(scalp, "now_ms", lambda: 20_000)
+    monkeypatch.setattr(libro_local, "now_ms", lambda: 20_000)
     books = BookStore()
     await books.set_snapshot("BTCUSDT_PERP.A", "binance", [["100", "1"]], [["101", "1"]], 5_000)
     assert (await books.symbol_exchange_lags())[("BTCUSDT_PERP.A", "binance")] == 15

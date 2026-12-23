@@ -30,3 +30,18 @@ funcion app.orderflow.rebaja_minuto escribe data_gap  # HAL-2 (LR6-N3): por tope
 funcion app.external_macro.une_bls.cubre_el_ics retirada  # MAC-2: su cuenta la hace _ics_alcanza
 funcion app.escucha.Escucha.oido retirada
 funcion app.escucha.Escucha.vuelta retirada
+funcion app.scalp_collector.BookStore.__init__ pasa a app.libro_local.BookStore.__init__
+funcion app.scalp_collector.BookStore.apply_delta pasa a app.libro_local.BookStore.apply_delta
+funcion app.scalp_collector.BookStore.drop_exchange pasa a app.libro_local.BookStore.drop_exchange
+funcion app.scalp_collector.BookStore.ladders pasa a app.libro_local.BookStore.ladders
+funcion app.scalp_collector.BookStore.set_snapshot pasa a app.libro_local.BookStore.set_snapshot
+funcion app.scalp_collector.BookStore.snapshot pasa a app.libro_local.BookStore.snapshot
+funcion app.scalp_collector.BookStore.symbol_exchange_lags pasa a app.libro_local.BookStore.symbol_exchange_lags
+funcion app.scalp_collector.LocalBook.__init__ pasa a app.libro_local.LocalBook.__init__
+funcion app.scalp_collector.LocalBook._levels pasa a app.libro_local.LocalBook._levels
+funcion app.scalp_collector.LocalBook.apply_delta pasa a app.libro_local.LocalBook.apply_delta
+funcion app.scalp_collector.LocalBook.reset pasa a app.libro_local.LocalBook.reset
+funcion app.scalp_collector.LocalBook.stats pasa a app.libro_local.LocalBook.stats
+funcion app.scalp_collector.LocalBook.stats.imb pasa a app.libro_local.LocalBook.stats.imb
+funcion app.scalp_collector.LocalBook.stats.notional pasa a app.libro_local.LocalBook.stats.notional
+funcion app.scalp_collector.now_ms pasa a app.libro_local.now_ms

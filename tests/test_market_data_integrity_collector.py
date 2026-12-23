@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 
 import app.scalp_collector as scalp
+from app.libro_local import LocalBook
 from app.scalp_collector import (
     BookResyncRequired,
     BookStore,
-    LocalBook,
     bybit_liquidated_position_side,
     handle_binance,
     handle_bybit,
