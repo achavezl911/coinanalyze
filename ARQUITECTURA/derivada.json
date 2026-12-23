@@ -5659,7 +5659,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:237",
+        "sitio": "app/bot/vigia.py:242",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5692,7 +5692,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:432",
+        "sitio": "app/bot/vigia.py:437",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5724,7 +5724,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:978",
+        "sitio": "app/bot/vigia.py:1001",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5761,7 +5761,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:204",
+        "sitio": "app/bot/vigia.py:209",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5792,7 +5792,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1186",
+        "sitio": "app/bot/vigia.py:1209",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5816,6 +5816,7 @@
         "llamadores_hasta_k": [
           "app.bot.vigia._desde",
           "app.bot.vigia._disco",
+          "app.bot.vigia._externo",
           "app.bot.vigia._muestras",
           "app.bot.vigia._nodo",
           "app.bot.vigia._ojos",
@@ -5843,7 +5844,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:547",
+        "sitio": "app/bot/vigia.py:570",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5874,7 +5875,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:879",
+        "sitio": "app/bot/vigia.py:902",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5907,7 +5908,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:212",
+        "sitio": "app/bot/vigia.py:217",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5940,7 +5941,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:497",
+        "sitio": "app/bot/vigia.py:523",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5971,7 +5972,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:296",
+        "sitio": "app/bot/vigia.py:301",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6002,7 +6003,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:243",
+        "sitio": "app/bot/vigia.py:248",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6033,7 +6034,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:381",
+        "sitio": "app/bot/vigia.py:386",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6067,7 +6068,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:653",
+        "sitio": "app/bot/vigia.py:676",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6098,7 +6099,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:408",
+        "sitio": "app/bot/vigia.py:413",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6127,7 +6128,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:983",
+        "sitio": "app/bot/vigia.py:1006",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6158,7 +6159,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:892",
+        "sitio": "app/bot/vigia.py:915",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6188,7 +6189,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:746",
+        "sitio": "app/bot/vigia.py:769",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6217,7 +6218,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1194",
+        "sitio": "app/bot/vigia.py:1217",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6249,7 +6250,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:646",
+        "sitio": "app/bot/vigia.py:669",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6280,7 +6281,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:368",
+        "sitio": "app/bot/vigia.py:373",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6313,7 +6314,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:554",
+        "sitio": "app/bot/vigia.py:577",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6343,7 +6344,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:860",
+        "sitio": "app/bot/vigia.py:883",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6372,7 +6373,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:792",
+        "sitio": "app/bot/vigia.py:815",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6403,7 +6404,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:634",
+        "sitio": "app/bot/vigia.py:657",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6434,7 +6435,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:781",
+        "sitio": "app/bot/vigia.py:804",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6464,7 +6465,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:671",
+        "sitio": "app/bot/vigia.py:694",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6493,7 +6494,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:805",
+        "sitio": "app/bot/vigia.py:828",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6523,7 +6524,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:736",
+        "sitio": "app/bot/vigia.py:759",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6552,7 +6553,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:702",
+        "sitio": "app/bot/vigia.py:725",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6580,7 +6581,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1218",
+        "sitio": "app/bot/vigia.py:1241",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6609,7 +6610,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:622",
+        "sitio": "app/bot/vigia.py:645",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6639,7 +6640,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:720",
+        "sitio": "app/bot/vigia.py:743",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6668,7 +6669,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1033",
+        "sitio": "app/bot/vigia.py:1056",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6701,7 +6702,7 @@
           "/api/healthz",
           "/api/posicion"
         ],
-        "sitio": "app/bot/vigia.py:1057",
+        "sitio": "app/bot/vigia.py:1080",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6735,7 +6736,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:755",
+        "sitio": "app/bot/vigia.py:778",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6763,7 +6764,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1206",
+        "sitio": "app/bot/vigia.py:1229",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6792,7 +6793,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:141",
+        "sitio": "app/bot/vigia.py:146",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6823,7 +6824,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:258",
+        "sitio": "app/bot/vigia.py:263",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6854,7 +6855,38 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:449",
+        "sitio": "app/bot/vigia.py:454",
+        "solo_por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "tablas_escritas": {
+          "bot_estado": [
+            "app.bot.vigia.pasada",
+            "app.datos.bot.estado_vigia"
+          ],
+          "bot_evento": [
+            "app.bot.vigia.pasada",
+            "app.datos.bot.evento_vigia"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.vigia.reparte_externo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.vigia.pasada",
+          "app.bot.vigia.principal"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/healthz",
+          "/api/posicion"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vigia.py:468",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6885,7 +6917,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:373",
+        "sitio": "app/bot/vigia.py:378",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6916,7 +6948,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:897",
+        "sitio": "app/bot/vigia.py:920",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6947,7 +6979,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:593",
+        "sitio": "app/bot/vigia.py:616",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -6979,7 +7011,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:572",
+        "sitio": "app/bot/vigia.py:595",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7011,7 +7043,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:344",
+        "sitio": "app/bot/vigia.py:349",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7042,7 +7074,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:1025",
+        "sitio": "app/bot/vigia.py:1048",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7073,7 +7105,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:607",
+        "sitio": "app/bot/vigia.py:630",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7103,7 +7135,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:662",
+        "sitio": "app/bot/vigia.py:685",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7131,7 +7163,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/vigia.py:666",
+        "sitio": "app/bot/vigia.py:689",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -73715,22 +73747,22 @@
         {
           "funcion": "app.bot.vigia.mira_fuentes",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1039"
+          "sitio": "app/bot/vigia.py:1062"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1077"
+          "sitio": "app/bot/vigia.py:1100"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1078"
+          "sitio": "app/bot/vigia.py:1101"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1084"
+          "sitio": "app/bot/vigia.py:1107"
         },
         {
           "funcion": "app.posicion.posicion",
@@ -77232,22 +77264,22 @@
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1085"
+          "sitio": "app/bot/vigia.py:1108"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1087"
+          "sitio": "app/bot/vigia.py:1110"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1111"
+          "sitio": "app/bot/vigia.py:1134"
         },
         {
           "funcion": "app.bot.vigia.pasada",
           "origen": "literal",
-          "sitio": "app/bot/vigia.py:1112"
+          "sitio": "app/bot/vigia.py:1135"
         }
       ]
     },
