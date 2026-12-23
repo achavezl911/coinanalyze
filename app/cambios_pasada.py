@@ -244,10 +244,11 @@ def detalle(estados: Mapping[str, k.Estado]) -> str:
 def lee_detalle(texto: str | None) -> list[tuple[str, int, str]]:
     """Lo contrario de `detalle`: (clase, desde, letra)."""
     out = []
-    for trozo in (texto or "").split():
-        cuando, _, clases = trozo.partition(":")
-        if cuando[:-1].isdigit() and cuando[-1] in k.MOTIVOS:
-            out += [(c, 60 * int(cuando[:-1]), cuando[-1]) for c in (k.CLASES if clases == "*" else clases.split(",")) if c in k.CLASES]
+    for c, est in estados.items():
+        for a, z, letra in est.callados:
+            out.append({"clase": c, "desde": a, "hasta": z, "motivo": k.MOTIVOS[letra]})
+        if est.sin:  # sin registro de tendencias no hay un «desde»
+            out.append({"clase": c, "desde": None if est.sin[1] == "r" else est.sin[0], "hasta": None, "motivo": k.MOTIVOS[est.sin[1]]})
     return out
 
 

@@ -159,9 +159,35 @@ class Estado:
     vista: int = 0  # ultima marca juzgada
     candidato: str | None = None
     veces: int = 0
-    mudo: tuple[int, int] | None = None  # primera y ultima marca sin dato desde que se vio por ultima vez el estado bueno
+    mudo: tuple[int | None, int, int] | None = None  # desde que se vio el estado bueno: ultima leida, primera y ultima sin dato
     sin: tuple[int, str] | None = None  # sin dato AHORA: desde que marca y por que
+    callados: list[tuple[int, int, str]] = field(default_factory=list)  # silencios ya acabados: primera marca sin dato, la que volvio, motivo
     mudas: set[int] = field(default_factory=set)  # marcas juzgadas sin dato
+    huella: dict[int, int] = field(default_factory=dict)  # dia -> suma de lo leido en sus marcas
+
+    def firma(self, e: int, valor: Any) -> None:
+        self.huella[e // DIA] = zlib.crc32(f"{e} {_plano(valor)};".encode(), self.huella.get(e // DIA, 0))
+
+    def guarda(self) -> dict[str, Any]:
+        """Para llevarlo a la base y rehacer desde aqui; sin las marcas mudas, que solo dicen el motivo de una fila de ahora mismo."""
+        x = asdict(self)
+        del x["mudas"]
+        return x
+
+    @classmethod
+    def rehaz(cls, x: Mapping[str, Any]) -> Estado:
+        y = dict(x)
+        y["mudo"], y["sin"] = (tuple(v) if v else None for v in (y["mudo"], y["sin"]))
+        y["callados"] = [tuple(v) for v in y["callados"]]
+        y["huella"] = {int(d): v for d, v in y["huella"].items()}
+        return cls(**y)
+
+
+def _plano(x: Any) -> str:
+    """Lo leido, en siete cifras: lo que dos sumas en otro orden mueven en la decimosexta no es otro dato."""
+    if isinstance(x, float):
+        return f"{x:.7g}"
+    return f"({' '.join(map(_plano, x))})" if isinstance(x, tuple) else str(x)
 
 
 @dataclass(slots=True)
@@ -197,17 +223,22 @@ def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora:
     for e, valor, nota in marcas:
         if e <= est.vista:
             continue
+        if est.mudo and valor is not None and c.calla and est.a != c.inicial and e - est.desde >= c.calla:
+            est.a = c.inicial  # a lo que se rearma solo le dio tiempo mientras nadie miraba: lo que se lee ahora es otra cosa
         leido = SIN_DATO if valor is None else c.lee(valor, est)
         if leido == SIN_DATO:
             if ahora is not None and ahora - e < c.gracia:
                 break
             est.vista = e
             est.sin = (est.sin[0] if est.sin else e, nota)
-            est.mudo = (est.mudo[0] if est.mudo else e, e)
+            est.mudo = (*est.mudo[:2], e) if est.mudo else (est.buena, e, e)
             est.mudas.add(e)
             est.candidato, est.veces = None, 0
             continue
-        est.vista, est.sin = e, None
+        est.firma(e, valor)
+        if est.sin:
+            est.callados.append((est.sin[0], e, est.sin[1]))
+        est.vista, est.buena, est.sin = e, e, None
         if leido is None or leido == est.a:
             est.candidato, est.veces = None, 0
             if leido is not None:
@@ -228,7 +259,8 @@ def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora:
             continue
         datos = {k: v for k, v in caso.items() if k != "n"}
         if mudo:
-            datos["silencio"] = {"desde": iso(mudo[0]), "hasta": iso(mudo[1])}
+            desde = mudo[1] if mudo[0] is None else mudo[0]
+            datos["silencio"] = {"desde": iso(desde), "hasta": iso(est.visto), "minutos": max((mudo[2] - desde) // 60, 1)}
         out.append(Cambio(e, c.nombre, antes, leido, c.lados.get(leido, 0), caso["n"], datos))
     return out
 
@@ -243,6 +275,9 @@ def epoch(texto: str) -> int:
 
 # ----------------------------------------------------------------------------------------------- saltos: OI y ordenes grandes
 SUBE, BAJA, REARMA, SALTO_CALLA = 4.0, 2.0, "normal", 4 * HORA
+OI_VELAS = 12  # los 60 minutos en que se mide el cambio de los contratos
+OI_LAPSO_MAX = 2 * DIA + HORA  # hasta aqui se ha medido que la linea crece con la raiz del tiempo (t52a/tablas/LAPSO_OI.tsv)
+SIN_CLASE = "sin clasificar"
 
 
 def lee_salto(valor: tuple[float, ...], est: Estado, arriba: str, abajo: str) -> str:
@@ -269,13 +304,24 @@ def salto_oi(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
         i = e // VELA - 1 - s.i0
         if not (0 <= i < len(d)) or not x[i] > 0:
             yield e, None, "l"
-        elif d[i] != d[i]:
-            yield e, None, "g"
-        elif zz[i][0] != zz[i][0]:
-            yield e, None, "h"
+            continue
+        j = buenas[i - OI_VELAS] if i >= OI_VELAS else -1
+        sd, n = normal[i]
+        if j < 0:
+            yield e, None, "h" if sd != sd else "g"
+            continue
+        velas_, d = i - j, lx[i] - lx[j]
+        if sd == sd and velas_ * VELA <= OI_LAPSO_MAX:
+            yield e, (d / (sd * math.sqrt(velas_ / OI_VELAS)), math.expm1(d), n, velas_ * VELA), ""
+        elif velas_ >= 2 * OI_VELAS or (velas_ > OI_VELAS and buenas[i - 1] == j):  # callo una hora o mas
+            yield e, (None, math.expm1(d), n, velas_ * VELA), ""
         else:
             yield e, (zz[i][0], math.expm1(d[i]), zz[i][1]), ""
 
+def lee_salto_oi(v: tuple[Any, ...], est: Estado) -> str:
+    if v[0] is None:
+        return SIN_CLASE if abs(v[1]) >= 5e-5 else REARMA  # menos de 0,01 % se dice 0,00 %: son los mismos contratos
+    return lee_salto(v, est, "sube", "baja")
 
 def caso_salto_oi(v: tuple[float, float, int], est: Estado) -> dict[str, Any]:
     return {"z": round(v[0], 2), "cambio_pct": round(100 * v[1], 2), "n": v[2]}
@@ -822,6 +868,11 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         quien = "Entra gente nueva" if a == "sube" else "Se cierran posiciones"
         dice = (f"Los contratos abiertos {'suben' if a == 'sube' else 'bajan'} de golpe un {numero(abs(caso['cambio_pct']))} % en {activo} "
                 f"(contados en monedas). {quien}, no se sabe de qué lado.")
+        if "en_minutos" in caso:
+            dice = (f"Hay un {numero(abs(cambio))} % {'más' if cambio > 0 else 'menos'} de contratos abiertos en {activo} (contados en monedas) que "
+                    f"{cuanto(caso['en_minutos'])} antes, en la última lectura con que comparar. ")
+            dice += (f"No hay con qué decir si es mucho o poco para ese tiempo: {SIN_CLASE}." if a == SIN_CLASE else
+                     f"Es más de lo habitual para ese tiempo. {quien}, no se sabe de qué lado.")
     elif familia == "pasivo":
         que = "Ventas agresivas absorbidas y spot comprando" if a == "acumulacion" else "Compras agresivas absorbidas y spot vendiendo"
         dice = f"{que}, en {MARCOS[resto][1]}."
@@ -904,3 +955,23 @@ def reparte(filas: Sequence[Mapping[str, Any]], tope: int = TOPE_HORA) -> tuple[
     mas = [{"hora": iso(h), "n": len(g) - tope, "ids": [f["id"] for f in g[tope:]], "clases": sorted({f["clase"] for f in g[tope:]}),
             "texto": f"y {len(g) - tope} cambio{'s' if len(g) - tope > 1 else ''} más"} for h, g in sorted(por.items()) if len(g) > tope]
     return sorted(caben, key=lambda f: (f["e"], f["id"])), mas
+
+
+# ------------------------------------------------------------------------------------------- lo que no se pudo mirar
+MEMORIA_S = DIA  # lo que un silencio ya acabado sigue en la lista
+
+
+def junta_silencios(*listas: Sequence[Mapping[str, Any]], ahora: int) -> list[dict[str, Any]]:
+    """Los silencios de varias listas ({clase, desde, hasta, motivo}, en segundos; hasta None = sigue), sin repetir: los que se pisan son
+    uno. Los que acabaron hace mas de un dia se van. Primero los que siguen; luego, el que acabo mas tarde."""
+    por: dict[str, list[dict[str, Any]]] = {}
+    for x in sorted((dict(x) for y in listas for x in y), key=lambda x: (x["desde"] is not None, x["desde"] or 0)):
+        suyos = por.setdefault(x["clase"], [])
+        u = suyos[-1] if suyos else None
+        if u is None or u["desde"] is None or (u["hasta"] is not None and u["hasta"] < x["desde"]):
+            suyos.append(x)
+        elif x["hasta"] is None or (u["hasta"] is not None and x["hasta"] > u["hasta"]):
+            u["hasta"], u["motivo"] = x["hasta"], x["motivo"]
+    orden = {c: i for i, c in enumerate(CLASES)}
+    quedan = [x for g in por.values() for x in g if x["hasta"] is None or x["hasta"] > ahora - MEMORIA_S]
+    return sorted(quedan, key=lambda x: (x["hasta"] is not None, -(x["hasta"] or 0), orden[x["clase"]]))

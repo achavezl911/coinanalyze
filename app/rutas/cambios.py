@@ -62,16 +62,39 @@ def clases_pedidas(clases: str | None) -> list[str]:
     return out
 
 
-def sin_mirar(latido: Any, clases: list[str], ahora: datetime) -> list[dict[str, Any]]:
-    """Las clases que no se pudieron mirar, desde cuando y por que. Si la pasada no corre, ninguna se esta mirando."""
-    if latido is None:
-        return [{"clase": c, "desde": None, "motivo": "la pasada que mira los cambios no ha corrido nunca en esta base"} for c in clases]
-    if latido["status"] != "ok" or ahora - latido["updated_at"] > PARADA:
-        desde = _hora(latido["updated_at"])
-        por = "la última pasada falló" if latido["status"] != "ok" else "la pasada que mira los cambios está parada"
-        return [{"clase": c, "desde": desde, "motivo": por} for c in clases]
-    return [{"clase": c, "desde": None if letra == "r" else k.iso(e), "motivo": k.MOTIVOS[letra]}  # sin registro no hay un «desde»
-            for c, e, letra in lee_detalle(latido["detail"]) if c in clases]
+def sin_mirar(estado: Any, clases: list[str], ahora: datetime) -> list[dict[str, Any]]:
+    """Las clases que no se pudieron mirar, desde cuando y por que; con `hasta`, las que ya volvieron hace menos de un dia. Si la pasada
+    falla o no corre, ninguna se esta mirando desde el primer fallo, o desde la ultima vuelta buena."""
+    if estado is None:
+        return [{"clase": c, "desde": None, "hasta": None, "motivo": "la pasada que mira los cambios no ha corrido nunca en esta base"} for c in clases]
+    lista = k.json.loads(estado["sin_mirar"])
+    desde, por = estado["fallo_desde"], "la pasada que mira los cambios está fallando"
+    if desde is None and ahora - estado["mirado_en"] > PARADA:
+        desde, por = estado["mirado_en"], "la pasada que mira los cambios está parada"
+    if desde is not None:
+        ya = {x["clase"] for x in lista if x["hasta"] is None}
+        lista += [{"clase": c, "desde": int(desde.timestamp()), "hasta": None, "motivo": por} for c in k.CLASES if c not in ya]
+    return [{"clase": x["clase"], "desde": None if x["desde"] is None else k.iso(x["desde"]), "hasta": None if x["hasta"] is None else k.iso(x["hasta"]),
+             "motivo": x["motivo"]} for x in k.junta_silencios(lista, ahora=int(ahora.timestamp())) if x["clase"] in clases]
+
+
+async def despues(conn: asyncpg.Connection, symbol: str, cortes: list[dict[str, Any]], ahora: datetime) -> dict[int, tuple[str, dict[str, Any]]]:
+    """id -> lo que dice hoy la cobertura de cada corte escrito. Lo que queda sin datos entre un corte y el siguiente es del primero."""
+    if not cortes:
+        return {}
+    t = int(ahora.timestamp()) // 60 * 60
+    nuevas = {f["id"]: [b for b in f["caso"]["bolsas"] if b not in f["caso"].get("ya_callaban", ())] for f in cortes}
+    inicio = {f["id"]: k.epoch(f["caso"]["inicio"]) for f in cortes}
+    pide = [(i, b, inicio[i], min([t, inicio[i] + SIGUE, *(inicio[j] for j in inicio if inicio[j] > inicio[i] and b in nuevas[j])]))
+            for i in inicio for b in nuevas[i]]
+    filas = await conn.fetch(COBERTURA_SQL, WS_SYMBOL_MAP[symbol], [x[0] for x in pide], [x[1] for x in pide],
+                             [datetime.fromtimestamp(x[2], UTC) for x in pide], [datetime.fromtimestamp(x[3], UTC) for x in pide])
+    huecos: dict[int, dict[str, tuple[int, int] | None]] = {}
+    for f in filas:
+        huecos.setdefault(f["id"], {})[f["venue"]] = None if f["desde"] is None else (f["desde"], f["hasta"])
+    poda = await conn.fetchval(PODA_SQL, WS_SYMBOL_MAP[symbol])
+    return {i: k.que_paso_despues(nuevas[i], inicio[i], huecos[i], t) if poda is None or inicio[i] >= int(poda.timestamp()) else
+            ("La cobertura de esas horas ya no se guarda: no se puede decir qué pasó después.", None) for i in inicio}
 
 
 async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: list[str], ahora: datetime) -> dict[str, Any]:
