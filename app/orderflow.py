@@ -65,7 +65,8 @@ from app.db import (
 )
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import DESFASE_S, Cobertura, Lectura, _escritos, es_pong, hora_de_vida  # noqa: F401
+from app.orderflow_cobertura import DESFASE_S, Lectura, Minuto, Op, _escritos, es_pong, hora_de_vida
+from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
 from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
 from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
@@ -500,17 +501,6 @@ INVERSOS = {"BTC-PERPETUAL", "ETH-PERPETUAL"}
 ACTIVO_DE = {v: {inst: a for a, inst in m.instrumentos.items()} for v, m in MERCADOS.items()}
 
 
-@dataclass(frozen=True, slots=True)
-class Op:
-    activo: str
-    ts_ms: int
-    precio: Decimal
-    base: Decimal
-    usd: Decimal
-    compra: bool  # True = el agresor compro
-    id: str
-
-
 def _d(valor: object) -> Decimal:
     """Decimal desde el TEXTO (o desde el Decimal que ya dejo json con parse_float). Nunca desde un float."""
     if isinstance(valor, Decimal):
@@ -622,19 +612,6 @@ def carga_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------------------------- almacen
-@dataclass
-class Minuto:
-    celdas: dict[Decimal, list[Any]] = field(default_factory=dict)  # nivel -> [cb, vb, cu, vu, nc, nv]
-    ids: set[str] = field(default_factory=set)
-    ops: int = 0
-    tardias: int = 0
-    escrito: bool = False
-    sucio: bool = False
-    segundos: int | None = None
-    revision: int = 0  # sube con cada operacion que entra
-    enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
-
-
 class Almacen(Lectura):
     """Solo los minutos ABIERTOS (hasta REESCRIBE_S tras su cierre) viven en memoria; la cinta, hasta su lote."""
 
@@ -701,7 +678,7 @@ class Almacen(Lectura):
     def cierra(self, venue: str, t: float) -> None:
         """Cierra la conexion de `venue` y apunta el silencio final de cada activo que llevaba mudo y, de los demas, lo que
         va de donde se sabe que se le oyo a donde se cierra (LR6)."""
-        cob = self.coberturas[venue]
+        cob, t = self.coberturas[venue], self.al_cortar(venue, t)
         if cob.abierta():
             apertura, suyas = cob.tramos[-1][0], self.suya.get(venue, {})
             fin = max(t, apertura)  # type: ignore[type-var]
@@ -1260,14 +1237,13 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                     if pinger is not None:
                         pinger.cancel()
         except asyncio.CancelledError:
-            alm.cierra(venue, alm.hasta(venue, time.time()))
+            alm.cierra(venue, time.time())
             raise
         except Silencio as exc:
-            alm.vivo.pop(venue, None)  # un pong prueba que el venue no tenia mas que mandar, no que sirviera el canal
-            alm.cierra(venue, alm.hasta(venue, ultimo))
+            alm.cierra(venue, ultimo)
             LOGGER.warning("orderflow_silencio venue=%s %s", venue, exc)
         except Exception as exc:  # noqa: BLE001
-            alm.cierra(venue, alm.hasta(venue, time.time()))
+            alm.cierra(venue, time.time())
             LOGGER.warning("orderflow_disconnected venue=%s error=%s code=%s", venue, type(exc).__name__,
                            getattr(exc, "code", None))
         salud["caidas"][venue] += 1
