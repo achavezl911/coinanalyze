@@ -163,8 +163,8 @@ def test_r1_c_texto_propio_partido_por_dos_huecos(tmp_path):
     y {agg_table}, con las tablas puestas y las constantes como $n, como lo guarda pg_stat_statements."""
     trozo = ("1|1|), rt_span AS ( SELECT e.exchange,s.lo,s.hi FROM exchanges e CROSS JOIN LATERAL ( SELECT MIN(ts) AS "
              "lo,MAX(ts) AS hi FROM futures_trades_realtime WHERE symbol=$1 AND exchange=e.exchange AND (exchange <> $5 "
-             "OR venue_count=$6) AND ts <= $4::timestamptz AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*$7)"
-             "::bigint ) s WHERE s.lo IS NOT NULL ), agg_span AS ( SELECT "  # SL-A: el texto que sirve desde Z3-27
+             "OR venue_count=$6) AND ts <= (SELECT ts FROM cerrado) "
+             ") s WHERE s.lo IS NOT NULL ), agg_span AS ( SELECT "  # SL-A: el texto que sirve desde Z3-27; HAL-2: con `cerrado`
              "e.exchange,s.lo,s.hi FROM exchanges e CROSS JOIN LATERAL ( SELECT MIN(ts) AS lo,MAX(ts) AS hi FROM "
              "futures_trades_agg WHERE symbol=$1 AND exchange=e.exchange AND interval=$8")
     fuente = (RAIZ / "app/scalp_logic.py").read_text(encoding="utf-8")

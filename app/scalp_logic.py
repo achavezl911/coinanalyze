@@ -2651,6 +2651,13 @@ def _flow_coverage_reason(item: dict[str, Any]) -> str:
 _AGG_CUBIERTOS = segundos_cubiertos_sql("t.covered_seconds")
 
 
+def _ultimo_cubo(tabla: str, corte: str) -> str:
+    """SLA-N7: el inicio del ultimo cubo de 5 s que cuenta en `corte`, UNO para las tres series. El que contiene el corte solo
+    entra si entra su fila combinada; juzgado venue a venue, el que ya no opero despues lo contaba y la combinada no."""
+    return (f"SELECT COALESCE(MAX(ts),{corte}::timestamptz-interval '5 seconds') AS ts FROM {tabla}"
+            f" WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND ts > {corte}::timestamptz-interval '5 seconds' AND ts <= {corte}::timestamptz AND {_evento_hasta(corte)}")
+
+
 async def _flow_windows(
     conn: asyncpg.Connection,
     symbol: str,
@@ -2685,6 +2692,8 @@ async def _flow_windows(
         -- JOIN + GROUP BY el planificador no sabe que el rango sale de choice y recorria la
         -- historia ENTERA del simbolo (90 dias de spot_trades_agg en 140) tres veces por
         -- llamada: /api/hypothesis pasaba de los 20 s del canal. Mismas filas, mismas sumas.
+        ), cerrado AS (
+          {_ultimo_cubo(realtime_table, "$4")}
         ), rt_span AS (
           SELECT e.exchange,s.lo,s.hi
           FROM exchanges e CROSS JOIN LATERAL (
@@ -2692,7 +2701,7 @@ async def _flow_windows(
             FROM {realtime_table}
             WHERE symbol=$1 AND exchange=e.exchange
               AND (exchange <> 'combined' OR venue_count=2)
-              AND ts <= $4::timestamptz AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND ts <= (SELECT ts FROM cerrado)
           ) s
           WHERE s.lo IS NOT NULL
         ), agg_span AS (
@@ -2754,8 +2763,7 @@ async def _flow_windows(
             FROM {realtime_table} t
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
-              AND t.ts >= c.window_start
-              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND t.ts >= c.window_start AND t.ts <= (SELECT ts FROM cerrado)
           ) x
           WHERE c.realtime_complete AND x.rows > 0
           UNION ALL
@@ -2784,10 +2792,8 @@ async def _flow_windows(
             FROM {realtime_table} t
             WHERE t.symbol=$1 AND t.exchange=c.exchange
               AND (c.exchange <> 'combined' OR t.venue_count=2)
-              AND t.ts >= GREATEST(
-                c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start)
-              )
-              AND t.ts <= $4 AND last_event_ms <= (EXTRACT(EPOCH FROM $4::timestamptz)*1000)::bigint
+              AND t.ts >= GREATEST(c.window_start,COALESCE(c.agg_hi+interval '1 minute',c.window_start))
+              AND t.ts <= (SELECT ts FROM cerrado)
           ) x
           WHERE NOT c.realtime_complete AND x.rows > 0
         )
@@ -2959,23 +2965,15 @@ async def _cvd_src(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     parts = []
     for lab, sec in _CVD_WINDOWS:
-        parts.append(
-            f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
-            f"AND ts <= $2) "
-            f"AS w_{lab}"
-        )
-        parts.append(
-            f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
-            f"AND ts <= $2) "
-            f"AS v_{lab}"
-        )
+        parts.append(f"SUM(d) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS w_{lab}")
+        parts.append(f"SUM(gross) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' AND ts <= $2) AS v_{lab}")
         parts.append(
             f"COUNT(*) FILTER (WHERE ts >= $2::timestamptz-interval '{sec} seconds' "
             f"AND ts <= $2) "
             f"AS n_{lab}"
         )
     cols = ", ".join(parts)
-    iv = "AND interval='1min' " if is_agg else f"AND {_evento_hasta('$2')} "
+    iv = "AND interval='1min' " if is_agg else f"AND ts <= ({_ultimo_cubo(table, '$2')}) "
     rows = await conn.fetch(
         f"SELECT exchange, {cols} FROM ("
         f"  SELECT exchange, ts, buy_vol_usd - sell_vol_usd AS d, "
