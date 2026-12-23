@@ -1,6 +1,7 @@
 """Los segundos en que una conexion estuvo entregando, por minuto. Lo usan app/orderflow.py y app/libro.py. Salio de
 app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos, Op y Minuto salieron despues por lo
-mismo: _escritos apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla."""
+mismo: _escritos apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla. AJENOS, tambien por lo mismo
+(LR8-B-R)."""
 
 from __future__ import annotations
 
@@ -24,6 +25,20 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
+
+# LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
+# ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
+# lo que se oyo. {desde} y {hasta}, minutos en punto.
+# Un minuto es una fila aunque dos huecos lo lleven marcado, cada uno a su manera: la que dice que se oyo menos, para restarlo una vez.
+VENUES_CUENTA_AJENA = ("okx_spot", "okx_swap")
+AJENOS = """
+SELECT DISTINCT ON (g.exchange, m.ts) g.exchange AS venue, m.ts, coalesce((x->>2)::int, 0) AS segundos, coalesce((x->>3)::bigint, 0) AS operaciones,
+       coalesce((x->>4)::numeric, 0) AS usd
+  FROM data_gap g, jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x,
+       generate_series((x->>0)::timestamptz, (x->>1)::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
+ WHERE g.feed = 'orderflow' AND g.exchange IN ('okx_spot', 'okx_swap') AND g.symbol = {symbol}
+   AND g.start_ts < {hasta} AND g.end_ts > {desde} AND m.ts >= {desde} AND m.ts < {hasta}
+ ORDER BY g.exchange, m.ts, operaciones, segundos, usd"""
 
 
 @dataclass(frozen=True, slots=True)

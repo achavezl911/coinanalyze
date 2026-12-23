@@ -67,7 +67,9 @@ from app.db import (
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
+    AJENOS,
     DESFASE_S,
+    VENUES_CUENTA_AJENA,  # noqa: F401
     Cinta,
     Lectura,
     Minuto,
@@ -122,19 +124,6 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # OF-1b (campana 149) · las celdas sumadas por hora (orderflow_celda_hora) y su marca (orderflow_hora_hecha).
 VENUES_CELDA = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap",
                 "coinbase_spot", "bitget_usdt", "deribit_perp")  # los nueve del CHECK de orderflow_celda
-# LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
-# ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
-# lo que se oyo. {desde} y {hasta}, minutos en punto.
-# Un minuto es una fila aunque dos huecos lo lleven marcado, cada uno a su manera: la que dice que se oyo menos, para restarlo una vez.
-VENUES_CUENTA_AJENA = ("okx_spot", "okx_swap")
-AJENOS = """
-SELECT DISTINCT ON (g.exchange, m.ts) g.exchange AS venue, m.ts, coalesce((x->>2)::int, 0) AS segundos, coalesce((x->>3)::bigint, 0) AS operaciones,
-       coalesce((x->>4)::numeric, 0) AS usd
-  FROM data_gap g, jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x,
-       generate_series((x->>0)::timestamptz, (x->>1)::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
- WHERE g.feed = 'orderflow' AND g.exchange IN ('okx_spot', 'okx_swap') AND g.symbol = {symbol}
-   AND g.start_ts < {hasta} AND g.end_ts > {desde} AND m.ts >= {desde} AND m.ts < {hasta}
- ORDER BY g.exchange, m.ts, operaciones, segundos, usd"""
 # 10 min (app/config.py, para que Settings le ate ORDERFLOW_VUELTA_MARGEN_S). P3: la ultima escritura de un minuto
 # llega <= 234 s despues de su inicio.
 HORA_MARGEN = timedelta(seconds=ORDERFLOW_HORA_MARGEN_S)
