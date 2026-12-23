@@ -54,11 +54,15 @@ LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
 # Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
-RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}
+# 2026-12-23 (LR6): la poda de los silencios va con la de las conexiones y los puentes, al confirmarse un cierre.
+RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete",
+             "app.orderflow.Almacen.poda_mudos": "app.orderflow_cobertura.Lectura.cerrados_hasta"}
 # Movidas de modulo sin cambiarles una linea: se miden donde viven ahora, y la de antes tiene que haber desaparecido.
 # 2026-12-22 (tren 6): app/bot/servicio.py pasaba de su tope de lineas (K132).
 MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
-           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas"}
+           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas",
+           # 2026-12-23 (LR6): lo que se sabe de cada conexion, junto (K132)
+           "app.orderflow.Almacen._desde": "app.orderflow_cobertura.Lectura._desde"}
 
 
 def _generador():
