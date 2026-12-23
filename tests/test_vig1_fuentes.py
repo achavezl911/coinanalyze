@@ -532,6 +532,56 @@ async def test_la_pasada_entera_y_el_estado(db, tmp_path: pathlib.Path, monkeypa
     assert mal["libro"].startswith("3 de 6 series al dia (bybit_linear sin lectura buena desde las ")
 
 
+class Matada(BaseException):
+    """La pasada muere aqui, como con un SIGKILL: nada de lo que viene detras corre."""
+
+
+@con_base
+async def test_matada_justo_despues_de_enviar_no_repite(db, tmp_path: pathlib.Path, monkeypatch):
+    """Lo enviado se guarda ANTES de tocar la base: una pasada muerta tras Telegram (y sin publicar su estado) no lo repite."""
+    monkeypatch.setattr(vigia, "_systemctl_show", lambda *_a: None)
+    monkeypatch.setattr(vigia, "DESPLIEGUE", tmp_path / "no")
+    ahora, enviados = await _ahora(db), []
+    await _planta(db, ahora, timedelta(minutes=200))
+    await db.execute("DELETE FROM bot_estado")
+
+    def responde(r):
+        enviados.append(json.loads(r.content)["text"])
+        return httpx.Response(200, json={"ok": True})
+
+    async def conecta():
+        return Prestada(db)
+
+    async def muere(_db, escritura):
+        escritura.close()
+        raise Matada
+
+    e = {"TELEGRAM_BOT_TOKEN": "1:p", "TELEGRAM_CHAT_ID": "-1", "BOT_INFORMES": str(tmp_path)}
+
+    async def pasada(t):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(responde)) as http:
+            return await vigia.pasada(e, http, {"ActiveState": "active"}, conecta, tmp_path / "estado.json", t, disco_libre=10**12, fuentes=True)
+
+    # los avisos de siempre (el parte, el informe), antes: aqui muere el de las fuentes
+    monkeypatch.setattr(vigia, "lee_fuentes", _nada_que_leer)
+    await pasada(ahora - timedelta(minutes=5))
+    monkeypatch.setattr(vigia, "lee_fuentes", inf.lee_fuentes)
+    escribe = vigia.en_la_base
+    monkeypatch.setattr(vigia, "en_la_base", muere)
+    enviados.clear()
+    with pytest.raises(Matada):
+        await pasada(ahora)
+    assert len(enviados) == 1 and "bybit_linear" in enviados[0], enviados
+    monkeypatch.setattr(vigia, "en_la_base", escribe)
+    for n in range(1, 7):
+        await pasada(ahora + timedelta(seconds=n))
+    assert len(enviados) == 1, enviados
+
+
+async def _nada_que_leer(*_a):
+    return {"series": {}, "latidos": {}, "filas": [], "sin_leer": {}}
+
+
 def test_ni_healthz_ni_despliegue_cambian():
     """La decision 5: la API, la base y el despliegue no saben nada de esto."""
     raiz = pathlib.Path(__file__).parents[1]
