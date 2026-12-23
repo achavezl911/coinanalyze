@@ -472,6 +472,41 @@ def test_deshacer_sin_copia_o_con_la_copia_estropeada(b):
     assert "falta" in b.llama("--deshace", "--escribe", rc=2) and b.vivo.read_bytes() == b.nuevo
 
 
+# ------------------------------------------------------------------------------------------------ el token cambia despues
+def _la_pagina_contesta(b):
+    for ruta in RUTAS[::2]:
+        assert (b.pide(ruta, None)[0], b.pide(ruta)[0]) == (401, 200), ruta
+
+
+def test_el_guion_muerto_en_cualquier_paso(b):
+    """--solo-nginx hace en nginx lo mismo que el guion entero. Muerto en cada paso, de golpe o por las buenas: el fichero es el de
+    antes o el nuevo, enteros; nada que lea otro (lo mira `guion`), nada a medias si se lo pidieron, y la siguiente acaba."""
+    b.llama("--escribe")
+    antes = b.vivo.read_bytes()
+    b.pon_en_el_entorno()
+    b.release(REPO)
+    b.guion("--solo-nginx")
+    pasos, vistos = len(b.pasos), set()
+    assert b.vivo.read_bytes() == b.nuevo and any(x.startswith("mv ") for x in b.pasos)
+    assert (b.tmp / "duenos").read_text() == f"chown root:root {b.sitios}/.coinalyze.secretos\n"
+    for senal, cuando in (("KILL", "antes"), ("KILL", "despues"), ("TERM", "antes"), ("TERM@", "despues"), ("HUP@", "antes"),
+                          ("INT@", "despues")):
+        for corte in range(1, pasos + 1, 3 if senal == "TERM" else 1):
+            b.vivo.write_bytes(antes)
+            b.vivo.chmod(0o644)
+            b.guion("--solo-nginx", rc=None, corte=corte, senal=senal, cuando=cuando)
+            assert b.rc or senal != "KILL", b.pasos[-1]
+            hay = b.vivo.read_bytes()
+            assert hay in (antes, b.nuevo) and b.vivo.stat().st_mode & 0o7777 == (0o640 if hay == b.nuevo else 0o644)
+            restos = [f for f in b.sitios.iterdir() if f != b.vivo]
+            assert not restos or senal == "KILL" and [f.name for f in restos] == [".coinalyze.secretos"], (senal, b.pasos[-1])
+            vistos |= {(hay == b.nuevo, bool(restos))}
+    assert vistos == {(False, False), (False, True), (True, False)}
+    b.guion("--solo-nginx")
+    assert [f.name for f in b.sitios.iterdir()] == ["coinalyze"] and b.vivo.read_bytes() == b.nuevo
+    _la_pagina_contesta(b)
+
+
 # ------------------------------------------------------------------------------------------------ disco lleno y muerte a mitad
 PRELUDIO = r"""
 import os as _o, subprocess as _s, signal as _g
