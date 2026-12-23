@@ -1,4 +1,5 @@
--- deploy/140/roles.sql · el rol de LECTURA del arnes (F1 X2). Lo ejecuta el dueno EN 140 COMO ROOT, una vez, ANTES de
+-- deploy/140/roles.sql · el rol de LECTURA del arnes (F1 X2) y, al final, el log del rol del bot (LOG-1).
+-- El de lectura lo ejecuta el dueno EN 140 COMO ROOT, una vez, ANTES de
 -- desplegar el PR que trae su bloque de GRANT (sql/schema.sql, al final). Desde el nodo, envuelto en
 -- `pct exec 140 -- sh -c '...'`. Sin secretos: entra por el socket con `peer` (pg_hba.conf: `local all all peer`).
 --
@@ -22,3 +23,16 @@ ALTER ROLE coinalyze_ro SET statement_timeout = '60s';
 ALTER ROLE coinalyze_ro SET lock_timeout = '5s';
 ALTER ROLE coinalyze_ro SET idle_in_transaction_session_timeout = '120s';
 GRANT pg_read_all_stats TO coinalyze_ro;
+
+-- LOG-1 · el rol del bot y de su vigia (peer, "coinalyze-ai"; lo crea el operador, aqui solo se ajusta si existe). Una fila
+-- rechazada imprime sus valores en el log («Failing row contains (...)», «Key (...)=(...)», el trozo de un JSON invalido):
+-- con terse el log guarda el mensaje y la sentencia, sin DETAIL, HINT ni CONTEXT. Solo este rol: los demas los conservan.
+-- Vale para las sesiones NUEVAS: despues, `systemctl restart coinalyze-bot`. Lo comprueba K127.
+-- Marcha atras: runuser -u postgres -- psql -d coinalyze -c 'ALTER ROLE "coinalyze-ai" RESET log_error_verbosity'
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN
+        ALTER ROLE "coinalyze-ai" SET log_error_verbosity = terse;
+    END IF;
+END
+$$;
