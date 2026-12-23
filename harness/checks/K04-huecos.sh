@@ -295,8 +295,15 @@ fi
 #   - la de mas de una hora: eso es una caida, no una fila nula;
 #   - la serie ENTERA si espera mas de 48 cubos distintos, el 2 % de los 2.400 que caben en 200 h (medido en 140 en 16 noches:
 #     SOL, 14 de mediana y 38 de maximo; BTC y ETH, 3): un proveedor que falla a ratos no se esconde aqui.
+# v12, 2026-12-23 (HAL1-S): Y SOLO SI EL DATO FALTA. Un hueco con todos sus cubos ya en su tabla no espera a nadie: el dato llego y
+# lo que fallo es nuestro cierre. ROJO. Que un cubo «esta» lo dice el criterio con que cierra scripts/recupera_huecos.py, que es
+# FeedPlan._almacenado_en: hay fila de ese symbol, interval 5min y ts exacto en la tabla que su plan declara para ese feed y esa
+# bolsa. Sin mirar nulos: las columnas de dato de las seis tablas son NOT NULL. De un hueco con parte de sus cubos se cuentan y se
+# fechan solo los que faltan, y sigue aparte: reconcile_cadence_coverage no cierra una fila hasta tenerlos todos. Un feed y bolsa sin
+# plan no se le piden a nadie: el CASE da NULL, no cuenta como espera, y es ROJO.
 # Todo sale de UNA consulta: entre dos, una fila que se cierra cambiaria la resta.
 ESPERA_CUBOS=48
+esta() { echo "EXISTS (SELECT 1 FROM $1 t WHERE t.symbol = e.symbol AND t.interval = '5min' AND t.ts = b)"; }
 espera=$("$B/bin/prodsql" "WITH v AS (
     SELECT id, feed, feed_class, exchange, symbol, granularity, start_ts, end_ts FROM data_gap
      WHERE status='unresolved' AND start_ts < now()-interval '24 hours'),
@@ -304,8 +311,14 @@ espera=$("$B/bin/prodsql" "WITH v AS (
            AND feed IN ('ohlcv_5min', 'open_interest_5min', 'funding_rate', 'predicted_funding_rate', 'long_short_ratio')
            AND end_ts - start_ts <= interval '1 hour'
            AND end_ts > now() - CASE feed WHEN 'long_short_ratio' THEN interval '224 hours' ELSE interval '216 hours' END),
-  s AS (SELECT feed, exchange, symbol, count(DISTINCT id) AS filas, count(DISTINCT b) AS cubos, min(start_ts) AS primero
+  s AS (SELECT feed, exchange, symbol, count(DISTINCT id) AS filas, count(DISTINCT b) AS cubos, min(b) AS primero
           FROM e, generate_series(start_ts, end_ts - interval '1 second', interval '5 minutes') b
+         WHERE NOT CASE WHEN feed = 'ohlcv_5min' THEN $(esta ohlcv)
+                        WHEN feed = 'long_short_ratio' THEN $(esta long_short_ratio)
+                        WHEN feed = 'open_interest_5min' AND exchange = 'binance' THEN $(esta open_interest)
+                        WHEN feed = 'open_interest_5min' AND exchange = 'bybit' THEN $(esta oi_bybit)
+                        WHEN feed = 'funding_rate' AND exchange = 'binance' THEN $(esta funding_rate)
+                        WHEN feed = 'predicted_funding_rate' AND exchange = 'binance' THEN $(esta predicted_funding_rate) END
          GROUP BY 1, 2, 3 HAVING count(DISTINCT b) <= $ESPERA_CUBOS)
   SELECT (SELECT count(*) FROM v) || '|' || coalesce(sum(filas), 0) || '|' || coalesce(string_agg(
            feed || ' ' || exchange || ' ' || symbol || ': ' || cubos || ' cubo(s), el mas viejo de '
