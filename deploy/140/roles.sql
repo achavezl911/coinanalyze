@@ -27,8 +27,8 @@ GRANT pg_read_all_stats TO coinalyze_ro;
 -- LOG-1 · el rol del bot y de su vigia (peer, "coinalyze-ai"; lo crea el operador, aqui solo se ajusta si existe). Una fila
 -- rechazada imprime sus valores en el log («Failing row contains (...)», «Key (...)=(...)», el trozo de un JSON invalido):
 -- con terse el log guarda el mensaje y la sentencia, sin DETAIL, HINT ni CONTEXT. Solo este rol: los demas los conservan.
--- Vale para las sesiones NUEVAS: despues, `systemctl restart coinalyze-bot`. Lo comprueba K127.
--- Marcha atras: runuser -u postgres -- psql -d coinalyze -c 'ALTER ROLE "coinalyze-ai" RESET log_error_verbosity'
+-- Esta linea es para una maquina hecha desde cero. En la que ya corre lo pone, y lo deshace, `coin-op log-bot-calla`: este
+-- fichero no se ejecuta a mano para eso. Vale para las sesiones NUEVAS: despues, `systemctl restart coinalyze-bot`. K127.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN

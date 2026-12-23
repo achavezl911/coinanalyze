@@ -111,6 +111,13 @@ llega a la API. Salidas: 0 hecho o nada que hacer, 1 no se pudo empezar, 2 no va
 nada), 3 se probó y se volvió a lo de antes, 4 quedó algo por mirar, y lo dice. Si se corta a medias, el fichero está
 entero, el viejo o el nuevo: la misma orden sin `--escribe` dice cuál y cómo acabar o volver.
 
+**El log de Postgres sin los datos del bot** (140, como root). `coin-op log-bot-calla` dice qué tiene puesto el rol
+`coinalyze-ai` y qué haría; con `--escribe` le pone `log_error_verbosity = terse`, y el log guarda el mensaje de un error
+y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repetir. Lo que había queda guardado en
+`/var/lib/coin-op`, y `--deshace --escribe` lo devuelve (si nadie lo cambió después). No reinicia el bot, que lo toma al
+conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
+`coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las

@@ -1,6 +1,7 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi y repone-oi-historia.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi, repone-oi-historia y
+# log-bot-calla.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -12,6 +13,8 @@
 # lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
 # nginx-instala pone la configuración de nginx del release con los valores de la máquina,
 # que toma del fichero vivo y no enseña; recarga, nunca reinicia.
+# log-bot-calla le pone al rol del bot un solo ajuste (log_error_verbosity = terse) y --deshace lo deja
+# como estaba. No toca permisos, contraseñas ni otros ajustes, y no reinicia el bot.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -1175,6 +1178,101 @@ PY
     return "$rc"
 }
 
+# LOG-1: el detalle de un error de Postgres lleva la fila entera; con terse el log guarda el mensaje y la sentencia.
+# El rol solo se cambia aquí o, en una máquina desde cero, con roles.sql.
+rol_bot=coinalyze-ai
+# El ajuste propio del rol: su valor, «nada» si no lo tiene y vacío si no existe el rol.
+ajuste_bot() {
+    consulta "SELECT coalesce((SELECT split_part(c, '=', 2) FROM pg_db_role_setting s, unnest(s.setconfig) c
+        WHERE s.setrole = r.oid AND s.setdatabase = 0 AND split_part(c, '=', 1) = 'log_error_verbosity'), 'nada')
+        FROM pg_roles r WHERE rolname = '$rol_bot'"
+}
+# Los demás ajustes del rol, también los que tenga solo dentro de una base.
+otros_bot() {
+    consulta "SELECT CASE WHEN s.setdatabase = 0 THEN '' ELSE 'en la base ' || coalesce(d.datname, '?') || ': ' END || c
+        FROM pg_db_role_setting s CROSS JOIN unnest(s.setconfig) c LEFT JOIN pg_database d ON d.oid = s.setdatabase
+        WHERE s.setrole = (SELECT oid FROM pg_roles WHERE rolname = '$rol_bot')
+        AND NOT (s.setdatabase = 0 AND split_part(c, '=', 1) = 'log_error_verbosity') ORDER BY 1"
+}
+# Lo que toma una conexión nueva del bot: rol en su base, rol, base, todos y, si nadie dice nada, el servidor.
+vigor_bot() {
+    consulta "SELECT coalesce((SELECT split_part(c, '=', 2) FROM pg_db_role_setting s, unnest(s.setconfig) c
+        WHERE split_part(c, '=', 1) = 'log_error_verbosity'
+        AND s.setrole IN (0, (SELECT oid FROM pg_roles WHERE rolname = '$rol_bot'))
+        AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = 'coinalyze'))
+        ORDER BY s.setrole DESC, s.setdatabase DESC LIMIT 1),
+        (SELECT reset_val FROM pg_settings WHERE name = 'log_error_verbosity'))"
+}
+
+log_bot() {
+    local carpeta=$raiz/var/lib/coin-op modo=pone escribe= ahora otros antes= meta=terse orden= vigor tmp
+    local fichero=$carpeta/log-bot-calla.antes
+    case "$#:$*" in
+        0:) ;;
+        1:--escribe) escribe=1 ;;
+        1:--deshace) modo=deshace ;;
+        '2:--deshace --escribe') modo=deshace escribe=1 ;;
+        *) rechaza 'opciones inválidas' ;;
+    esac
+    exec 8<"$sbin"
+    flock -n 8 || { echo 'Otra operación en curso' >&2; exit 1; }
+    ahora=$(ajuste_bot)
+    [[ -n $ahora ]] || rechaza "no existe el rol $rol_bot"
+    if [[ -e $carpeta || -L $carpeta ]]; then
+        [[ -d $carpeta && $(readlink -f "$carpeta") == "$carpeta" ]] || rechaza "$carpeta no es una carpeta"
+    fi
+    if [[ -e $fichero || -L $fichero ]]; then
+        regular "$fichero" || rechaza "$fichero no es un fichero regular"
+        antes=$(head -c 20 "$fichero")
+        [[ ${antes,,} =~ ^(nada|terse|default|verbose)$ ]] || rechaza "no se entiende lo guardado en $fichero"
+    fi
+    otros=$(otros_bot)
+    printf 'rol %s: log_error_verbosity=%s\n' "$rol_bot" "$ahora"
+    printf 'otros ajustes del rol, que no se tocan: %s\n' "${otros:-ninguno}"
+    printf 'guardado de antes: %s\n' "${antes:-no hay}"
+    if [[ $modo == deshace ]]; then
+        [[ -n $antes ]] || rechaza 'no hay nada que deshacer: este verbo no ha cambiado el rol'
+        meta=$antes
+        [[ $ahora == "$meta" || $ahora == terse ]] || rechaza "el rol tiene ahora $ahora, que no lo puso este verbo: no se toca"
+    fi
+    if [[ $ahora != "$meta" ]]; then
+        orden="ALTER ROLE \"$rol_bot\" SET log_error_verbosity = '$meta'"
+        if [[ $meta == nada ]]; then orden="ALTER ROLE \"$rol_bot\" RESET log_error_verbosity"; fi
+    fi
+    if [[ -z $escribe ]]; then
+        if [[ -n $orden && $modo == pone ]]; then printf 'guardaría «%s» en %s\n' "$ahora" "$fichero"; fi
+        printf 'haría: %s\n' "${orden:-nada, el rol ya está así}"
+        return
+    fi
+    if [[ -n $orden && $modo == pone ]]; then
+        # Lo que hay se guarda, y llega al disco, antes de cambiarlo. Una corrida cortada aquí no estorba: la siguiente
+        # vuelve a guardar lo que haya entonces.
+        mkdir -p -m 0700 -- "$carpeta"
+        rm -f -- "$carpeta"/.log-bot-calla.*
+        tmp=$(mktemp "$carpeta/.log-bot-calla.XXXXXXXX")
+        printf '%s\n' "$ahora" > "$tmp"
+        sync -- "$tmp"
+        mv -fT "$tmp" "$fichero"
+        sync -- "$carpeta" "$raiz/var/lib"
+    fi
+    if [[ -n $orden ]]; then
+        consulta "$orden"
+        printf 'hecho: %s\n' "$orden"
+    else
+        echo 'nada que cambiar: el rol ya está así'
+    fi
+    ahora=$(ajuste_bot) vigor=$(vigor_bot)
+    printf 'en vigor: rol %s log_error_verbosity=%s; una conexión nueva suya toma %s\n' "$rol_bot" "$ahora" "$vigor"
+    [[ $ahora == "$meta" ]] || { echo "el rol no quedó en $meta" >&2; exit 1; }
+    if [[ $modo == deshace ]]; then
+        rm -- "$fichero"
+    elif [[ $vigor != terse ]]; then
+        echo 'otro ajuste del rol manda sobre este: míralo arriba' >&2
+        exit 1
+    fi
+    echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'
+}
+
 shopt -s nullglob
 case "$#:${1-}" in
     1:estado) estado ;;
@@ -1191,6 +1289,7 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
+    [1-3]:log-bot-calla) log_bot "${@:2}" ;;
     [3-5]:repara-diario|[34]:repone-oi|[3-6]:repone-oi-historia) diario "$@" ;;
     [123]:nginx-instala) nginx_instala "${@:2}" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
