@@ -98,7 +98,7 @@ FORMAS = {
 def test_la_cabecera_escrita_de_otra_forma_se_cambia_bien(b, cual, args):
     """Antes, si no era `proxy_set_header X-Internal-Token algo;` en una linea, no cambiaba nada y decia que si."""
     forma = b.adapta(REPO).replace(LINEA, FORMAS[cual])
-    assert forma.count(FORMAS[cual]) == 4
+    assert forma.count(FORMAS[cual]) == 5
     b.vivo.write_text(forma.replace(HUECO, "un-token-de-antes"))
     assert "Hecho: nginx tiene cargado el token de " in b.guion(*args)
     quiere = forma.replace(f"'{HUECO}'", HUECO).replace(HUECO, f'"{b.token}"')

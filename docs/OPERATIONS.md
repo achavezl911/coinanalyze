@@ -146,6 +146,12 @@ Con cualquier rc 2 el fichero se queda como está: se dice su modo y, si alguien
 Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
 entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2.
 
+**Lo que no acaba, en nginx.** Un websocket o un stream necesita su bloque en `deploy/nginx/coinalyze.conf`: detrás de
+`location /` el websocket no abre y un stream se junta y se corta a los 30 s. Hoy son dos, `/api/stream` (el panel viejo, `/panel`) y
+`/api/libro/vivo` (`/libro`), y `tests/test_ngxt_rutas_largas.py` falla si el programa tiene otro sin bloque. Los dos gastan de la
+misma cuenta: cuatro conexiones a la vez por dirección, sumadas. La quinta recibe un 503 de nginx: `/libro` pasa a pedir el libro
+cada segundo y reintenta el websocket cada 30; `/panel` se queda sin sus cifras en vivo hasta recargarlo.
+
 **El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
 `0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
 falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Solo dice «Hecho» después

@@ -260,5 +260,5 @@ def test_d_nginx_pone_la_contrasena_a_todo_el_servidor_y_la_ruta_cae_en_location
     conf = (RAIZ / "deploy/nginx/coinalyze.conf").read_text()
     servidor = conf[conf.index("listen 8443"):]
     assert "auth_basic_user_file /etc/nginx/coinalyze.htpasswd;" in servidor and "auth_basic off" not in conf
-    assert re.findall(r"(?m)^\s*location\s+([^{]*?)\s*\{", servidor) == ["= /api/stream", "= /flujo", "/static/", "/"]
+    assert re.findall(r"(?m)^\s*location\s+([^{]*?)\s*\{", servidor) == ["= /api/stream", "= /api/libro/vivo", "= /flujo", "/static/", "/"]
     assert not RUTA.startswith("/static/")  # L76-A: el location nuevo es solo de los ficheros; esta ruta sigue en el raiz
