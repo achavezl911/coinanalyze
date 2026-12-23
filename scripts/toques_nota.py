@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import fcntl
 import hashlib
 import importlib
 import json
@@ -346,18 +347,33 @@ def ruta_lectura(carpeta: Path, h: int, cual: str) -> Path:
     return carpeta / f"lectura-{h}h-{cual}.json"
 
 
+EMPEZADA = "empezada y sin acabar"
 
-def reserva(carpeta: Path, h: int, ahora: datetime) -> Path:
-    """Crea la lectura ANTES de calcular nada; FileExistsError si ya la hay, aunque quedase a medias."""
-    ruta = ruta_lectura(carpeta, h)
+
+def reserva(ruta: Path, lo_que_se_sabe: dict) -> dict:
+    """Crea la lectura ANTES de calcular nada; FileExistsError si ya la hay. Devuelve lo que ha escrito."""
+    escrito = lo_que_se_sabe | {"estado": EMPEZADA}
     with ruta.open("x", encoding="utf-8") as f:
-        f.write(json.dumps({"horizonte_h": h, "estado": "empezada y sin acabar", "momento": ahora.isoformat()}, ensure_ascii=False) + "\n")
-    return ruta
+        f.write(json.dumps(escrito, ensure_ascii=False) + "\n")
+    return escrito
+
+
+def empezada(ruta: Path) -> dict | None:
+    """Lo que dejo escrito una lectura que se paro antes de guardar ninguna cifra; {} si se paro antes de escribir. None si es otra
+    cosa: una lectura hecha, o un fichero que no se entiende y no se toca."""
+    crudo = ruta.read_bytes()
+    if not crudo.strip():
+        return {}
+    try:
+        x = json.loads(crudo)
+    except ValueError:
+        return None
+    return x if isinstance(x, dict) and x.get("estado") == EMPEZADA else None
 
 
 def acaba(ruta: Path, lectura: dict) -> None:
     provisional = ruta.with_suffix(".tmp")
-    provisional.write_text(json.dumps(lectura, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    provisional.write_text(json.dumps(lectura, ensure_ascii=False, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     os.replace(provisional, ruta)
 
 
@@ -471,7 +487,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
         return no(malo)
     hasta = max(t for t in fines_de_mes() if t <= ahora)
     tabla, primer_dia = json.loads(T.RUTA.read_bytes()), (DESDE - G.ORIGEN).days
-    por_sigma, huellas, sin_contar = {SIGMA_SERVIDA: [], "estudio": []}, {}, {}
+    servida, estudio, huellas, sin_contar = [], [], {}, {}
     for m in G.MONEDAS:
         cinta = G.lee_cinta(a.cinta, m, hasta)
         if len(cinta["c"]) < (hasta - G.ORIGEN) / timedelta(minutes=1):
