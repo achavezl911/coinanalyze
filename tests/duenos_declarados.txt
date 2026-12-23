@@ -19,4 +19,5 @@ funcion app.correlacion_pasada.pasada escribe correlacion_dia  # T56-B: la tarea
 funcion app.datos.correlacion_dia.guarda escribe correlacion_dia
 funcion app.datos.correlacion_dia.poda escribe correlacion_dia
 ruta /api/correlacion lee correlacion_dia
+ruta /api/correlacion lee external_macro_observation
 ruta /api/correlacion lee ohlcv
