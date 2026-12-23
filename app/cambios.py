@@ -69,7 +69,11 @@ class Serie:
         self.grandes: dict[int, dict[int, float]] = {}  # hora -> escalon -> compras menos ventas, en USD
         self.tramos: dict[str, list[tuple[int, int]]] = {}  # venue -> minutos buenos seguidos, [ini, fin)
         self.oidas: dict[str, int] = {}  # venue -> su primer minuto bueno: antes no se sabe si callaba o aun no se escuchaba
-        self.funding: dict[int, float] = {}  # hora del pago -> fraccion por 8 h
+        self.tasas: dict[int, float] = {}  # hora -> la tasa que daba la serie a su media hora, como fraccion de su propio plazo
+        self.proximos: set[int] = set()  # las horas de pago que la bolsa anuncio (derivados_vivo.funding_proximo)
+        self.funding: dict[int, float] = {}  # hora del pago -> fraccion por 8 h, sea cual sea su plazo
+        self.cada: dict[int, int] = {}  # hora del pago -> segundos desde el anterior; sin decir, 8 h
+        self.pagos: list[int] | None = None  # las horas en que tocaba pagar, con tasa o sin ella; None = 00, 08 y 16 UTC
         self.velas4h: dict[int, tuple[float, float, float, float]] = {}
         self.giros: dict[str, list[tuple[int, str, str]]] | None = None  # marco -> (conocido, de, a); None = no hay registro
         self.memoria: dict[Any, Any] = {}
@@ -123,8 +127,8 @@ def _acumula(x: Sequence[float]) -> tuple[list[float], list[int]]:
     return ac, an
 
 
-def desviaciones(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[float, int]]:
-    """Por cada valor, (cuantas desviaciones tipicas de los `ventana` ANTERIORES mide, cuantos habia). NaN con menos de `minimo`."""
+def normales(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[float, int]]:
+    """Por cada valor, (la desviacion tipica de los `ventana` ANTERIORES, cuantos habia). NaN con menos de `minimo` o si no se mueven."""
     ac, an = _acumula(d)
     a2, _ = _acumula([y * y for y in d])
     out = []
@@ -138,6 +142,11 @@ def desviaciones(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[fl
                 z = y / math.sqrt(var)
         out.append((z, n))
     return out
+
+
+def desviaciones(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[float, int]]:
+    """Por cada valor, (cuantas desviaciones tipicas de los `ventana` ANTERIORES mide, cuantos habia). NaN con menos de `minimo`."""
+    return [(y / s, n) for y, (s, n) in zip(d, normales(d, ventana, minimo), strict=True)]
 
 
 def cuantil(x: Sequence[float], q: float) -> float:
@@ -693,8 +702,14 @@ def pon_pagos(s: Serie) -> None:
 
 
 def funding(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
-    """Cada pago de Binance (00, 08 y 16 UTC): la tasa por 8 h y el 95 %, el 5 % y la mitad de los 80 dias anteriores."""
-    for e in cubos(a - SABIDO, z - SABIDO, PAGO):
+    """Cada pago de Binance: la tasa por 8 h; el 95 %, el 5 % y la mitad de los 90 dias anteriores, y cada cuanto se paga."""
+    def sabidos() -> tuple[list[int], list[float]]:
+        ts = sorted(s.funding)
+        return ts, [s.funding[t] for t in ts]
+
+    ts, fs = s.de("sabidos", sabidos)
+    es = cubos(a - SABIDO, z - SABIDO, PAGO) if s.pagos is None else s.pagos[bisect_right(s.pagos, a - SABIDO):bisect_right(s.pagos, z - SABIDO)]
+    for e in es:
         f = s.funding.get(e)
         if f is None:
             yield e + SABIDO, None, "l"
@@ -707,7 +722,7 @@ def funding(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
                 return NAN, NAN, NAN, len(x)
             return cuantil(x, 0.95), cuantil(x, 0.05), cuantil(x, 0.5), len(x)
 
-        yield e + SABIDO, (f, *s.de(("pagos", e), hace), e), ""
+        yield e + SABIDO, (f, *s.de(("pagos", e), hace), e, s.cada.get(e, PAGO) // HORA), ""
 
 
 def funding_extremo(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
@@ -730,13 +745,21 @@ def lee_extremo(v: tuple[Any, ...], est: Estado) -> str:
     return "normal"
 
 
+def lee_intervalo(v: tuple[Any, ...], est: Estado) -> str:
+    return f"cada {v[6]} h"
+
+
+def caso_intervalo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    return {"cada_h": v[6], "pago": iso(v[5]), "n": 2}
+
+
 def caso_signo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
-    return {"tasa_8h_pct": round(100 * v[0], 5), "pago": iso(v[5]), "n": 1}
+    return {"tasa_8h_pct": round(100 * v[0], 5), "cada_h": v[6], "pago": iso(v[5]), "n": 1}
 
 
 def caso_extremo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
     return {"tasa_8h_pct": round(100 * v[0], 5), "linea_pct": round(100 * (v[1] if v[0] > 0 else v[2]), 5), "mitad": v[3],
-            "pago": iso(v[5]), "n": v[4]}
+            "cada_h": v[6], "pago": iso(v[5]), "n": v[4]}
 
 
 # ----------------------------------------------------------------------------------------- huecos por bolsa y registro de T32
@@ -946,9 +969,9 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         cada = "" if caso["cada_h"] == 8 else f", cobrado cada {horas(caso['cada_h'])}"
         dice = (f"El funding de Binance ({numero(caso['tasa_8h_pct'], 4)} % por 8 horas{cada}) está entre el 5 % más {a} de los últimos {EXTREMO_DIAS} días. "
                 "Medido, no dice qué hará el precio.")
-    elif a == "sin datos":
-        dice = (f"Sin datos de {BOLSA[resto]} desde las {hhmm(caso['inicio'])}. Lo que dependa de esa bolsa sale como sin dato, "
-                "no como cero.")
+    elif clase == "funding_intervalo":
+        dice = (f"Binance pasa a cobrar el funding de {activo} cada {horas(caso['cada_h'])} (antes, {de.replace(' h', ' horas')}). "
+                "Aquí la tasa se sigue dando por 8 horas.")
     else:
         dice = f"Vuelven los datos de {BOLSA[resto]} a las {hhmm(caso['inicio'])}"
         dice += f", tras {caso['minutos_sin_dato']} minutos sin ellos." if "minutos_sin_dato" in caso else "."
@@ -957,6 +980,36 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice += (f" Entre el {x['desde'][:10]} a las {hhmm(x['desde'])} y el {x['hasta'][:10]} a las {hhmm(x['hasta'])} no hubo dato: "
                  "el cambio pudo ser antes.")
     return dice
+
+
+def horas(n: int) -> str:
+    return "hora" if n == 1 else f"{n} horas"
+
+
+def que_paso_despues(nuevas: Sequence[str], inicio: int, huecos: Mapping[str, tuple[int, int] | None], ahora: int) -> tuple[str, dict[str, Any]]:
+    """Lo que dice AHORA la cobertura de un corte ya escrito. `huecos`: por bolsa, el primer tramo de cinco minutos o mas sin datos desde
+    su inicio hasta el corte siguiente; None si no queda ninguno, o sea, se repuso. Uno que empieza ahora mismo es de un corte que aun no
+    tiene su linea."""
+    huecos = {b: None if h is not None and h[0] >= max(ahora - 600, inicio + 60) else h for b, h in huecos.items()}
+    repuestas = [b for b in nuevas if huecos[b] is None]
+    parte = [b for b in nuevas if (h := huecos[b]) is not None and h[0] > inicio + SEGUIDOS * 60]
+    faltan = {b: h[1] for b in nuevas if (h := huecos[b]) is not None and b not in parte}
+    callan = [b for b in faltan if faltan[b] >= min(ahora - 60 * (SEGUIDOS - 1), inicio + DIA)]  # se mira un dia detras de cada corte
+    trozos = []
+    if repuestas:
+        trozos.append("Se repuso después." if len(repuestas) == len(nuevas) else f"Se repuso después lo de {bolsas(repuestas)}.")
+    if parte:
+        trozos.append(f"Se repuso después solo en parte lo de {bolsas(parte)}.")
+    vuelven = [b for b in faltan if b not in callan]
+    if vuelven and not callan:
+        ultima = max(faltan[b] for b in vuelven)
+        quien = "Volvieron los datos" if len(vuelven) == len(nuevas) else f"Lo de {bolsas(vuelven)} sigue faltando; volvieron los datos"
+        trozos.append(f"{quien} a las {hhmm(iso(ultima))}, tras {cuanto((ultima - inicio) // 60)}.")
+    elif callan:
+        cuando = "Todavía no hay" if ahora - inicio < DIA else "Un día después seguía sin haber"
+        trozos.append(f"{cuando} datos de {bolsas(callan)}.")
+    return " ".join(trozos), {"mirada": iso(ahora), "repuestas": repuestas, "repuestas_en_parte": parte,
+                              "faltan_hasta": {b: None if b in callan else iso(z) for b, z in faltan.items()}}
 
 
 def medido(clase: str, a: str) -> dict[str, Any]:

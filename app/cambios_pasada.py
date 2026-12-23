@@ -69,9 +69,9 @@ SELECT 'spot', extract(epoch FROM date_bin('5 minutes', ts, 'epoch'))::bigint, N
    AND (covered_seconds IS NULL OR covered_seconds >= 54)
  GROUP BY 2 HAVING count(*) = 5
 UNION ALL
-SELECT 'oi', extract(epoch FROM m.ts)::bigint - 300, NULL, ARRAY[d.oi_base::float8]
+SELECT 'oi', extract(epoch FROM m.ts)::bigint - 300, NULL, ARRAY[d.oi_base::float8, extract(epoch FROM d.funding_proximo)::float8]
   FROM generate_series(date_bin('5 minutes', $4::timestamptz, 'epoch') + interval '5 minutes', $3::timestamptz, interval '5 minutes') AS m(ts)
- CROSS JOIN LATERAL (SELECT v.oi_base FROM derivados_vivo v
+ CROSS JOIN LATERAL (SELECT v.oi_base, v.funding_proximo FROM derivados_vivo v
                       WHERE v.symbol = $2 AND v.venue = 'binance_usdm' AND v.ts < m.ts AND v.ts >= m.ts - interval '2 minutes'
                         AND v.recibido <= m.ts
                       ORDER BY v.ts DESC LIMIT 1) d
@@ -197,6 +197,8 @@ def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
             spot.append((t, x[0]))
         elif que == "oi":
             s.pon("oi", t, x[0])
+            if x[1] is not None and x[1] % k.HORA == 0 and 0 < x[1] - t <= k.PAGO + k.VELA:
+                s.proximos.add(int(x[1]))
         elif que == "tamano":
             s.tamanos.setdefault(t, {})[int(clave)] = x[0]
         elif que == "orden":
@@ -205,8 +207,8 @@ def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
                 hora[int(clave)] = x[0]
         elif que == "tramo":
             tramos.setdefault(clave, []).append((t, int(x[0])))
-        elif que == "pago":
-            s.funding[t] = x[0]
+        elif que == "tasa":
+            s.tasas[t] = x[0]
         elif que == "vela4h":
             s.velas4h[t] = tuple(x)
         elif que == "giro":
@@ -218,10 +220,12 @@ def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
     for t, usd in spot:  # el contado se guarda en USD: a monedas, como el de futuros, con el cierre de esa vela
         c = s.en("c", t + k.VELA)
         s.pon("ds", t, usd / c if c == c else None)
-    s.tramos = {v: sorted(x) for v, x in tramos.items()}
-    for v, x in s.tramos.items():
-        s.oidas.setdefault(v, x[0][0])
-    if s.giros is not None:
+    if cobertura:
+        s.tramos = {v: sorted(x) for v, x in tramos.items()}
+        for v, x in s.tramos.items():
+            s.oidas.setdefault(v, x[0][0])
+    k.pon_pagos(s)
+    if s.giros is not None and cobertura:
         s.giros = {m: sorted(x) for m, x in giros.items()}
     s.memoria.clear()
     return escritos
@@ -232,7 +236,7 @@ def primero(s: k.Serie, clase: str) -> float:
     if clase.startswith(("tendencia", "hueco")):
         return 0
     if clase.startswith("funding"):
-        return min(s.funding, default=k.math.inf)
+        return min(s.tasas, default=k.math.inf)
     if clase == "ballena":
         return min(s.grandes, default=k.math.inf)
     if clase == "regimen_vol":
