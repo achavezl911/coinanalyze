@@ -37,6 +37,10 @@ async def base():
     tr = c.transaction()
     await tr.start()
     try:
+        # las particiones de estos dias que trae el esquema: una ventana de ahora mismo chocaria con ellas (se deshace al acabar)
+        for p in await c.fetch("SELECT inhrelid::regclass::text FROM pg_inherits WHERE inhparent IN ('orderflow_minuto'::regclass, "
+                               "'derivados_vivo'::regclass)"):
+            await c.execute(f"DROP TABLE {p[0]}")
         await c.execute(f"CREATE TABLE p72_minuto PARTITION OF orderflow_minuto FOR VALUES FROM ('{A - 2 * MIN}') TO ('{B + MIN}')")
         # tambien un minuto antes y uno despues de la ventana, incompletos: no tienen que salir
         for t in ("libro_cobertura", "orderflow_cobertura"):
@@ -169,10 +173,13 @@ async def test_lg2t_1_los_derivados_con_las_escrituras_de_verdad(base, tmp_path)
     serie = col.series[("bybit_linear", "BTC")]
     for s in col.series.values():
         s.muestra = derivados.Muestra(s.venue, s.symbol, int(t.timestamp() * 1000), t.timestamp() + 0.5, *[Decimal(1)] * 4, 1)
-    serie.motivo = "ReadTimeout: "
+    for i in range(4):
+        col._anota(serie, t.timestamp() + 5 * (i + 1), "ReadTimeout: ")
     col.corte(t.timestamp() + 20.6)
     col.huecos = {k: x for k, x in col.huecos.items() if k[:2] == ("bybit_linear", "BTC")}
     await derivados.escribe(pool, None, col)
+    for i in range(4, 60):  # LG2-U: el hueco es del venue solo mientras se le siga preguntando
+        col._anota(serie, t.timestamp() + 5 * (i + 1), "ReadTimeout: ")
     col._recibe(serie, dataclasses.replace(serie.muestra, recibido=t.timestamp() + 301))
     await derivados.escribe(pool, None, col)
     p, textos, _ = await _pregunta(base, tmp_path)
