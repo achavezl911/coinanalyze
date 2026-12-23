@@ -54953,8 +54953,8 @@
             "harness/checks/K44-control.bash:603",
             "harness/checks/K44-control.bash:648",
             "harness/checks/K44-control.bash:693",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:223",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:766",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:231",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:780",
             "harness/checks/K72-campos.js:33",
             "harness/checks/K84-dos-matrices-una-cifra.sh:203",
             "harness/checks/K84-dos-matrices-una-cifra.sh:257"
@@ -57862,7 +57862,7 @@
             "harness/checks/K44-control.bash:240",
             "harness/checks/K44-control.bash:246",
             "harness/checks/K44-control.bash:694",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:168",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:176",
             "harness/checks/K72-campos.js:46",
             "harness/checks/K72-campos.js:52",
             "harness/checks/K72-campos.js:58",
@@ -57879,7 +57879,7 @@
             "harness/checks/K44-control.bash:254",
             "harness/checks/K44-control.bash:628",
             "harness/checks/K44-control.bash:720",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:858",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:872",
             "harness/checks/K72-campos.js:6",
             "harness/checks/K72-el-campo-que-no-llega.sh:10",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:13",
@@ -63325,6 +63325,7 @@
           ],
           "menciones": [
             "tests/test_entradas_vista.py:1",
+            "tests/test_hal3_k106_presupuesto.py:1",
             "tests/test_l37r1_k102_hueco.py:241",
             "tests/test_rutas_operacion.py:4"
           ]
@@ -63333,7 +63334,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 2,
-        "n_menciones": 5,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -68365,7 +68366,7 @@
             "harness/checks/K44-control.bash:571",
             "harness/checks/K44-control.bash:604",
             "harness/checks/K44-control.bash:649",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:169",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:177",
             "harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:286",
             "harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:287"
           ],
@@ -68839,7 +68840,7 @@
             "harness/checks/K44-control.bash:394",
             "harness/checks/K44-control.bash:468",
             "harness/checks/K44-control.bash:513",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:170"
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:178"
           ],
           "menciones": [
             "harness/checks/K44-control.bash:362"
@@ -71569,8 +71570,8 @@
         "checks": {
           "llamadas": [
             "harness/checks/K43-foto-unica.sh:170",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:753",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:757"
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:767",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:771"
           ],
           "menciones": []
         },
@@ -72929,6 +72930,7 @@
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_espacio_cabeceras.py:75",
             "tests/test_espacio_cabeceras.py:77",
+            "tests/test_hal3_k44_pantallas.py:204",
             "tests/test_l76a_nginx_k123.py:105",
             "tests/test_l76a_nginx_k123.py:106",
             "tests/test_ruta_a_ruta_paginas.py:14",
@@ -72945,7 +72947,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 27,
+        "n_llamadas": 28,
         "n_menciones": 15,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -73047,10 +73049,7 @@
             "harness/checks/K44-control.bash:1217",
             "harness/checks/K44-control.bash:1218",
             "harness/checks/K44-control.bash:1224",
-            "harness/checks/K44-control.bash:1228",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:267",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:385",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:479"
+            "harness/checks/K44-control.bash:1228"
           ],
           "menciones": [
             "harness/checks/K109-banco.py:9",
@@ -73082,11 +73081,7 @@
             "harness/checks/K123-banco.py:7",
             "harness/checks/K123-banco.py:10",
             "harness/checks/K123-banco.py:14",
-            "harness/checks/K123-el-espacio-de-varios-graficos.sh:13",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:48",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:248",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:331",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:335"
+            "harness/checks/K123-el-espacio-de-varios-graficos.sh:13"
           ]
         },
         "herramientas": {
@@ -73121,6 +73116,7 @@
             "tests/nginx_casos.py:358",
             "tests/nginx_casos.py:373",
             "tests/test_espacio_cabeceras.py:57",
+            "tests/test_hal3_k44_pantallas.py:68",
             "tests/test_l76a_nginx_k123.py:35",
             "tests/test_l76a_nginx_k123.py:75",
             "tests/test_l76a_nginx_k123.py:94",
@@ -73140,14 +73136,15 @@
             "tests/js/libro_pantalla.test.js:8",
             "tests/test_espacio_cabeceras.py:1",
             "tests/test_espacio_cabeceras.py:3",
+            "tests/test_hal3_k44_pantallas.py:85",
             "tests/test_rutas_operacion.py:5"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 74,
-        "n_menciones": 44,
+        "n_llamadas": 72,
+        "n_menciones": 41,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73216,10 +73213,7 @@
             "harness/checks/K123-espacio.py:338",
             "harness/checks/K44-control.bash:1186",
             "harness/checks/K44-control.bash:1187",
-            "harness/checks/K44-control.bash:1197",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:267",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:385",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:481"
+            "harness/checks/K44-control.bash:1197"
           ],
           "menciones": [
             "harness/checks/K111-banco.py:11",
@@ -73242,10 +73236,7 @@
             "harness/checks/K120-liq.py:12",
             "harness/checks/K120-liq.py:235",
             "harness/checks/K123-banco.py:14",
-            "harness/checks/K123-el-espacio-de-varios-graficos.sh:13",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:48",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:248",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:342"
+            "harness/checks/K123-el-espacio-de-varios-graficos.sh:13"
           ]
         },
         "herramientas": {
@@ -73265,6 +73256,13 @@
           "llamadas": [
             "tests/js/liq_precio.test.js:99",
             "tests/test_espacio_cabeceras.py:66",
+            "tests/test_hal3_k44_pantallas.py:68",
+            "tests/test_hal3_k44_pantallas.py:86",
+            "tests/test_hal3_k44_pantallas.py:92",
+            "tests/test_hal3_k44_pantallas.py:139",
+            "tests/test_hal3_k44_pantallas.py:166",
+            "tests/test_hal3_k44_pantallas.py:204",
+            "tests/test_hal3_k44_pantallas.py:213",
             "tests/test_libro.py:679",
             "tests/test_ruta_a_ruta_paginas.py:15",
             "tests/test_rutas_mercado.py:55",
@@ -73275,6 +73273,7 @@
             "tests/js/libro_doble_clic.test.js:2",
             "tests/js/libro_hueco_vivo.test.js:2",
             "tests/js/libro_perfil_borde.test.js:2",
+            "tests/test_hal3_k44_pantallas.py:85",
             "tests/test_k122_esquema_lector.py:18",
             "tests/test_rutas_operacion.py:5"
           ]
@@ -73282,8 +73281,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 27,
-        "n_menciones": 31,
+        "n_llamadas": 31,
+        "n_menciones": 29,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73377,9 +73376,8 @@
             "harness/checks/K44-control.bash:1249",
             "harness/checks/K44-control.bash:1256",
             "harness/checks/K44-control.bash:1294",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:267",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:385",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:477"
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:256",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:359"
           ],
           "menciones": [
             "harness/checks/K102-control.bash:270",
@@ -73398,7 +73396,6 @@
             "harness/checks/K123-el-espacio-de-varios-graficos.sh:13",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:48",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:50",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:248",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:200"
           ]
         },
@@ -73418,6 +73415,7 @@
           "llamadas": [
             "tests/js/mesa_remate.test.js:84",
             "tests/test_espacio_cabeceras.py:66",
+            "tests/test_hal3_k44_pantallas.py:126",
             "tests/test_la_puerta.py:43",
             "tests/test_la_puerta.py:130",
             "tests/test_ruta_a_ruta_paginas.py:11",
@@ -73434,7 +73432,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 52,
-        "n_menciones": 21,
+        "n_menciones": 20,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73615,15 +73613,13 @@
             "harness/checks/K44-control.bash:930",
             "harness/checks/K44-control.bash:943",
             "harness/checks/K44-control.bash:946",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:267",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:385",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:483"
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:256",
+            "harness/checks/K44-el-sobre-que-nadie-pide.sh:359"
           ],
           "menciones": [
             "harness/checks/K102-sobre-plantado.py:258",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:48",
             "harness/checks/K44-el-sobre-que-nadie-pide.sh:50",
-            "harness/checks/K44-el-sobre-que-nadie-pide.sh:248",
             "harness/checks/K90-la-senal-no-dura-su-rotulo.sh:200"
           ]
         },
@@ -73669,8 +73665,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 25,
-        "n_menciones": 11,
+        "n_llamadas": 24,
+        "n_menciones": 10,
         "sin_ninguno": false,
         "solo_mencion": false
       },

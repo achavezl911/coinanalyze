@@ -50,13 +50,13 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+9)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:248` _(+1)_ |
+| **checks** | `harness/checks/K102-sobre-plantado.py:262`, `harness/checks/K43-control.bash:179`, `harness/checks/K44-control.bash:918`, `harness/checks/K44-control.bash:919` _(+8)_ | `harness/checks/K102-sobre-plantado.py:258`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:48`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:50`, `harness/checks/K90-la-senal-no-dura-su-rotulo.sh:200` |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel-html** | — | `static/index.html:89` |
 | **readme** | — | `README.md:63` |
 | **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:64`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:47` _(+7)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:128`, `tests/test_rutas_operacion.py:5` |
 
-**No la llama el panel**, pero si 25 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 24 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)

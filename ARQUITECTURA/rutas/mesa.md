@@ -50,10 +50,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:630` _(+39)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1126`, `harness/checks/K102-decide-lo-primero.sh:122` _(+14)_ |
+| **checks** | `harness/checks/K102-control.bash:275`, `harness/checks/K102-control.bash:286`, `harness/checks/K102-control.bash:288`, `harness/checks/K102-control.bash:630` _(+38)_ | `harness/checks/K102-control.bash:270`, `harness/checks/K102-control.bash:272`, `harness/checks/K102-control.bash:1126`, `harness/checks/K102-decide-lo-primero.sh:122` _(+13)_ |
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **readme** | — | `README.md:60` |
-| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:43`, `tests/test_la_puerta.py:130` _(+4)_ | `tests/test_la_puerta.py:3`, `tests/test_rutas_operacion.py:5` |
+| **tests** | `tests/js/mesa_remate.test.js:84`, `tests/test_espacio_cabeceras.py:66`, `tests/test_hal3_k44_pantallas.py:126`, `tests/test_la_puerta.py:43` _(+5)_ | `tests/test_la_puerta.py:3`, `tests/test_rutas_operacion.py:5` |
 
 **No la llama el panel**, pero si 52 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

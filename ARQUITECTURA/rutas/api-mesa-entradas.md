@@ -206,7 +206,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K102-mesa.py:481`, `harness/checks/K106-plantados.py:549` |
-| **tests** | `tests/test_entradas_vista.py:155`, `tests/test_rutas_mercado.py:53` | `tests/test_entradas_vista.py:1`, `tests/test_l37r1_k102_hueco.py:241`, `tests/test_rutas_operacion.py:4` |
+| **tests** | `tests/test_entradas_vista.py:155`, `tests/test_rutas_mercado.py:53` | `tests/test_entradas_vista.py:1`, `tests/test_hal3_k106_presupuesto.py:1`, `tests/test_l37r1_k102_hueco.py:241`, `tests/test_rutas_operacion.py:4` |
 
 **No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
