@@ -17,3 +17,4 @@
 # ---- lineas declaradas, debajo de esta ----
 ruta /api/eventos lee macro_event
 ruta /api/eventos lee ohlcv
+funcion app.bot.eventos.apunta escribe bot_evento

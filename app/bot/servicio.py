@@ -39,6 +39,7 @@ from app.bot import auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
+from app.bot import eventos as evs
 from app.bot import informativas as inf
 from app.bot import seguimiento as seg
 from app.bot import sesgo as ses
@@ -456,7 +457,9 @@ class Bot:
         self.seguimiento_c, sg = seg.Config.desde(e)
         self.seguimiento = self.estado["seguimiento"] = seg.nuevo()
         self.seguimiento_cache: dict = {}  # las colas de 30 d por activo, fijadas a las 00:00Z (no se guarda)
-        av = av + sg
+        eventos_c, sv = evs.Config.desde(e)
+        self.eventos = evs.Avisador(eventos_c)  # T54-B: IPC, empleo y Fed, BOT_EVENTOS=apagado|sombra|enviar
+        av = av + sg + sv
         for a in avisos + av:
             self.anota("CONFIGURACION", a, "configuracion")
 
@@ -1964,7 +1967,8 @@ class Bot:
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
                              self.cada("reintentos", 1, self.tic_reintentos),
                              self.cada("liquidaciones", self.estructura_u.intervalo_liq, self.tic_liquidaciones),
-                             self.cada("seguimiento", 60, self.tic_seguimiento))
+                             self.cada("seguimiento", 60, self.tic_seguimiento),
+                             self.cada("eventos", 60, lambda: self.eventos.tic(self)))
 
 
 async def principal():
