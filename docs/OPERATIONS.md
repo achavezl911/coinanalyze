@@ -48,21 +48,49 @@ sudo -n /usr/local/sbin/deploy-coinalyze status
 cat /var/lib/coinalyze/deployment.json
 ```
 
-## Entregar un release a mano, desde 143
+## Qué código entra en 140, y quién lo decide
 
-El workflow entrega el release a 140: un `git archive` del commit, su sha256 y el commit. El desplegador lo copia a una carpeta de root y mira la copia
-**antes de tocar nada**: tienen que cuadrar el sha256 y el commit de la cabecera, el tar tiene que estar entero, y dentro solo puede haber ficheros y
-carpetas bajo una sola (ni enlaces, ni rutas que se salgan). Si algo no cuadra, rc 3.
+En 140 solo entra lo que GitHub dice que es `main`, y lo comprueba 140, no quien se lo entrega.
 
-`deploy <commit>`, sin fichero, baja el árbol de GitHub, y eso solo vale mientras el repositorio sea público. Si GitHub contesta 401, 403 o 404, sale con
-`repositorio privado o commit inexistente: entregalo desde 143` y deja en el log la línea entera que hay que pegar en 143, como `devops`: hace el
-`git archive`, lo copia a `incoming/` y lanza el deploy.
+El workflow hace el paquete en 143 (`git archive`) y se lo pasa a 140 con su sha256 y su commit. 140 lo copia y lo abre en una carpeta de root, y entonces:
 
-- **Que el commit sea `main`** lo dice GitHub a 140 mientras el repositorio sea público. Con él privado lo mira el workflow, y a mano, quien pega la línea.
-- **Quien tiene la clave de `coinalyze-deploy` decide qué código corre en 140**, también lo que el despliegue ejecuta como root (`scripts/smoke_test.sh`, las
-  unidades): el sha256 lo da el mismo que entrega, y el commit de la cabecera caza una equivocación, no a quien lo falsifique.
-- **Orden al instalar el desplegador que sabe esto:** merge, deploy y `coin-op desplegador-instala`, como siempre. El de antes ignora el fichero y baja de
-  GitHub, así que el repositorio no se hace privado hasta después. El nuevo no acepta el fichero del workflow de antes (`tar czf`): rc 3, sin tocar nada.
+1. le pregunta a GitHub qué commit es `main`;
+2. le pregunta qué **árbol** tiene ese commit: un número que sale de los nombres, los bytes y el permiso de ejecución de todos sus ficheros, y que cambia si
+   cambia cualquiera de ellos;
+3. calcula ese número con lo que ha abierto, y compara.
+
+Solo si son iguales se instala. Quien tenga la clave de `coinalyze-deploy` puede pedir un despliegue, pero no elegir el código.
+
+| sale | qué pasa | qué hacer |
+|---|---|---|
+| rc 3, `su arbol no es el de <commit>: ...` | lo que llegó no es ese commit. Dice la primera ruta distinta. No se ha tocado nada | repetir el workflow. Si se repite, **alguien o algo cambió el paquete por el camino**: mirar 143 antes de volver a intentarlo |
+| rc 3, otra cosa (`cortada`, `su sha256 no es...`) | el paquete llegó mal | repetir el workflow |
+| rc 16, `main=unreachable` o `no dice que arbol tiene` | GitHub no contesta, falla, o se le ha preguntado demasiado desde esta IP | esperar y repetir. Lo que corre sigue corriendo |
+| rc 16, `main=<otro>` | `main` ya es otro commit | lanzar un despliegue nuevo |
+| rc 16, `repositorio privado o commit inexistente` | GitHub no se lo enseña a 140 | lo que sigue |
+
+### El día que el repositorio sea privado
+
+GitHub deja de contestar a quien pregunta sin credencial, y 140 deja de desplegar: rc 16, y lo que corre sigue corriendo. `rollback` no pregunta a
+GitHub y funciona igual. Para volver a desplegar, 140 necesita una credencial **solo de lectura**. La crea y la pone el dueño, si decide hacerlo:
+
+1. Antes de hacerlo privado, tener ya instalado en 140 este desplegador (`coin-op desplegador-instala`, [DEPLOYMENT.md](DEPLOYMENT.md)).
+2. En GitHub, un *fine-grained personal access token* para **este repositorio y ninguno más**, con un solo permiso: *Contents: Read-only*. Apuntar cuándo caduca.
+3. En 140, como root: `(umask 077; cat > /etc/coinalyze/github-lectura)`, pegarla, Intro y Ctrl-D. Así no queda en el historial de la consola.
+4. El fichero tiene que ser de root, con permisos 0600, no ser un enlace, y tener dentro la credencial y nada más, en una línea. Si algo de eso falla, 140 no
+   la usa, y el mensaje dice qué.
+
+140 solo la usa cuando GitHub le niega la respuesta sin ella, se la da a GitHub y a nadie más, y no la escribe en ningún sitio. Si caduca o se retira, el mensaje
+dice que GitHub contesta lo mismo `tambien con la credencial`: se crea otra y se repite el paso 3.
+
+### Entregar un release a mano, desde 143
+
+Hace falta cuando a un release que **ya está en 140** se le estropeó una unidad en un corte de luz y en 140 no queda otra copia entera. El desplegador lo dice y
+da la línea entera que se pega en 143, como `devops`: hace el `git archive`, lo copia a `incoming/` y lanza el deploy con él.
+
+- Para eso no hace falta que GitHub conteste: al aceptar un release, 140 guarda su árbol al lado (`releases/.<sha>.arbol`), y la entrega se compara con ese.
+- De los releases que puso un desplegador de antes no se guardó. Con ellos sí hace falta que GitHub conteste, y el mensaje lo dice.
+- Un release que 140 no ha aceptado nunca no entra por aquí: se le pide lo mismo que a cualquier despliegue.
 
 ## Estado y logs de producción
 
