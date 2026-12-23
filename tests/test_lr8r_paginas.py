@@ -172,8 +172,8 @@ def test_3_mil_operaciones_en_un_milisegundo(n, vale):
 
 
 @pytest.mark.parametrize(("n", "vale"), [(4, True), (5, False), (9, False)])
-async def test_3_en_el_servidor_normal_tampoco_para_la_corrida(base, n, vale):  # noqa: F811
-    """El mismo ms que llena la pagina, dentro de las 24 h: antes era un RuntimeError y se quedaban sin hacer los demas activos."""
+async def test_3_con_lo_de_hace_dos_horas_tampoco_para_la_corrida(base, n, vale):  # noqa: F811
+    """El mismo ms que llena la pagina: antes de LR8-R era un RuntimeError y se quedaban sin hacer los demas activos."""
     ops = [x for x in mercado(M - 10 * MIN, 30) if x["timestamp"] != ms(M, 20_000)]
     ops = _numera(sorted([x["timestamp"] - ms(M) for x in ops] + [20_000] * n))
     suyos = await hueco(base, ops)
@@ -323,10 +323,10 @@ def test_4_dos_mil_huecos_al_azar_con_averias(tanda):
 # ------------------------------------------------------------------------------------------------ que fuente, segun la hora
 @pytest.mark.parametrize("venue", sorted(R.FUENTES))
 def test_6_la_fuente_de_una_hora(venue):
-    """Un microsegundo a cada lado de lo que guarda cada servidor. Los demas venues tienen una sola."""
+    """Un microsegundo a cada lado de lo que guarda la API de binance_usdm. Los demas venues tienen una sola a cualquier edad."""
     dias, us = R.DiasUsdm(), timedelta(microseconds=1)
-    guarda, otra = {"deribit_perp": (R.API_DERIBIT, R.deribit_historico), "binance_usdm": (R.API_USDM, dias.ops)}.get(
-        venue, (timedelta(days=20), R.FUENTES[venue]))
+    guarda, otra = (R.API_USDM, dias.ops) if venue == "binance_usdm" else (timedelta(hours=23), R.FUENTES[venue])
+    assert venue != V or otra is R.deribit_historico
     for hace in (timedelta(0), guarda - us, guarda):
         assert R.fuente_de(venue, LUEGO - hace, LUEGO, dias) is R.FUENTES[venue]
     for hace in (guarda + us, timedelta(days=30)):
@@ -340,7 +340,6 @@ def test_6_un_minuto_suelto_y_viejo_sale_igual_que_en_la_corrida():
     lee_uno = R.fuente_de(V, M, LUEGO, R.DiasUsdm())
     ((_, acc),) = R.por_minuto(lee_uno(red, V, "BTC", ms(M), ms(M + MIN)), ms(M) // 1000, ms(M) // 1000 + 60, D(1), D(10**9), V)
     assert (acc.celdas, acc.ops) == verdad(ops, M, 1)[M] and red.hosts() == {"history.deribit.com"}
-    assert list(R.FUENTES[V](red, V, "BTC", ms(M), ms(M + MIN))) == []       # el normal ya no lo tiene: sin error, y vacio
 
 
 # ------------------------------------------------------------------------------------------------ pararse a medias

@@ -117,7 +117,6 @@ async def test_4_en_los_demas_la_cuenta_sigue_mandando(base, monkeypatch, venue)
                 yield OF.Op(activo, t + k, D(px), D(b), D(px) * D(b), compra, f"{t}-{k}")
     monkeypatch.setitem(R.FUENTES, venue, lee)
     monkeypatch.setattr(R, "API_USDM", timedelta(days=9))
-    monkeypatch.setattr(R, "API_DERIBIT", timedelta(days=9))
     for t in ANTES:
         await oido(base, venue, t)
     await hueco(base, venue, M, M + 2 * MIN)

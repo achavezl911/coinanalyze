@@ -323,6 +323,15 @@ def _gz(texto):
 
 T_MUESTRA = datetime(2026, 12, 4, 21, 46, tzinfo=UTC)
 M0, M1 = ms(T_MUESTRA), ms(T_MUESTRA, 60)
+
+
+def _con_vecinas(crudo: str) -> list[dict]:
+    """La fila de Deribit entre la de antes y la de despues, con sus trade_seq seguidos: sin ellas no se sabe si el minuto esta entero."""
+    x = json.loads(crudo)
+    fila = lambda n, t: {"timestamp": t, "_crudo": json.dumps({**x, "trade_seq": x["trade_seq"] + n, "timestamp": t, "trade_id": f"v{n}"})}  # noqa: E731
+    return [fila(-1, M0 - 5000), {"timestamp": x["timestamp"], "_crudo": crudo}, fila(1, M1 + 5000)]
+
+
 _DERIBIT_BTC = ('{"timestamp":TS_,"price":48046.5,"direction":"sell","index_price":48034.47,'
                 '"instrument_name":"BTC-PERPETUAL","trade_seq":334697207,"amount":400.0,"mark_price":48041.0,'
                 '"tick_direction":2,"trade_id":"482870710","contracts":40.0}').replace("TS_", str(M0 + 194))
@@ -364,10 +373,10 @@ MUESTRAS = {
         {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade", "instId": "SOLUSDT"},
          "data": [{"ts": str(M0 + 39917), "price": "61.143", "size": "3742.6", "side": "sell",
                    "tradeId": "1512863723120500940"}], "ts": M0 + 39920}),
-    "deribit_perp": ("BTC", RedMuestra("deribit_perp", [{"timestamp": M0 + 194, "_crudo": _DERIBIT_BTC}]),
+    "deribit_perp": ("BTC", RedMuestra("deribit_perp", _con_vecinas(_DERIBIT_BTC)),
                      '{"jsonrpc":"2.0","method":"subscription","params":{"channel":"trades.BTC-PERPETUAL.100ms",'
                      '"data":[' + _DERIBIT_BTC + "]}}"),
-    "deribit_perp/SOL": ("SOL", RedMuestra("deribit_perp", [{"timestamp": M0 + 300, "_crudo": _DERIBIT_SOL}]),
+    "deribit_perp/SOL": ("SOL", RedMuestra("deribit_perp", _con_vecinas(_DERIBIT_SOL)),
                          '{"jsonrpc":"2.0","method":"subscription","params":{"channel":'
                          '"trades.SOL_USDC-PERPETUAL.100ms","data":[' + _DERIBIT_SOL + "]}}"),
     "binance_usdm": ("BTC", RedMuestra("binance_usdm", [
