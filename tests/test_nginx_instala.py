@@ -119,7 +119,7 @@ def test_un_vivo_que_no_se_entiende(b, cual, mal, linea):  # noqa: F811
 @pytest.mark.parametrize(("antes", "despues", "dice"), [
     ("Token __API_INTERNAL_TOKEN__;", 'Token "Bearer __API_INTERNAL_TOKEN__";', "que no es un argumento entero"),
     ("# L76-A:", "# __API_INTERNAL_TOKEN__ L76-A:", "dentro de un comentario"),
-    ("Token __API_INTERNAL_TOKEN__;", "Token __OTRO_VALOR__;", "OTRO_VALOR (líneas 50, 76, 91, 104 del release) no tiene valor"),
+    ("Token __API_INTERNAL_TOKEN__;", "Token __OTRO_VALOR__;", "OTRO_VALOR (líneas 50, 72, 95, 110, 123 del release) no tiene valor"),
 ])
 def test_los_huecos_salen_del_fichero_del_release(b, antes, despues, dice):  # noqa: F811
     b.release(REPO.replace(antes, despues))
@@ -132,7 +132,7 @@ def test_un_hueco_nuevo_se_toma_del_vivo_sin_tocar_la_puerta(b):  # noqa: F811
     assert HUECO not in PUERTA.read_text() and "API_INTERNAL_TOKEN" not in PUERTA.read_text()
     b.release(REPO.replace("client_max_body_size 16k;", "client_max_body_size __TOPE_CUERPO__;"))
     dicho = b.llama()
-    assert "Usos de TOPE_CUERPO: 1 antes, 1 después" in dicho and "Usos de API_INTERNAL_TOKEN: 5 antes, 4 después" in dicho
+    assert "Usos de TOPE_CUERPO: 1 antes, 1 después" in dicho and "Usos de API_INTERNAL_TOKEN: 6 antes, 5 después" in dicho
     b.llama("--escribe")
     assert b.vivo.read_bytes() == b.nuevo.replace(b"__TOPE_CUERPO__", b"16k")
 

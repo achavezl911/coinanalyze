@@ -14,6 +14,7 @@ import resource
 import shutil
 import signal
 import time
+from pathlib import Path
 
 import pytest
 from nginx_banco import HUECO, REPO, SIETE, SIN_STATIC, TOKENS, Banco, inventa
@@ -61,7 +62,7 @@ def test_del_viejo_al_nuevo_y_vuelta_byte_a_byte(pon, cual):
     assert b.foto() == foto and b.llamadas == [] and not b.copias.exists()  # mirar no escribe ni pregunta a nginx
     assert "+    location /static/ {" in dicho and "+        proxy_set_header X-Internal-Token «valor oculto»;" in dicho
     assert dicho.count("-# ***") == 2 and "apunte" not in dicho and "No se ha escrito nada" in dicho
-    assert "Usos de API_INTERNAL_TOKEN: 5 antes, 4 después:" in dicho
+    assert "Usos de API_INTERNAL_TOKEN: 6 antes, 5 después:" in dicho
     assert "  location /static/: 0 antes, 1 después" in dicho and "  comentarios: 2 antes, 0 después" in dicho
     assert "location /:" not in dicho
 
@@ -236,7 +237,7 @@ def test_un_release_posterior_de_otra_forma_no_ensena_el_token(b, cual, podado):
     dicho = b.llama("--deshace")
     assert "proxy_set_header " in dicho and "«valor oculto»;" in dicho and "+# ***" in dicho
     if cual in ("otra cabecera", "sin el hueco") and not podado:
-        assert "Usos de API_INTERNAL_TOKEN: 4 antes, 5 después:" in dicho and "location /static/: 1 antes, 0 después" in dicho
+        assert "Usos de API_INTERNAL_TOKEN: 5 antes, 6 después:" in dicho and "location /static/: 1 antes, 0 después" in dicho
     else:
         assert "0 antes, 0 después" not in dicho  # lo que no se sabe contar no es un cero
     b.llama("--escribe", rc=None)
@@ -441,7 +442,7 @@ def test_el_token_que_falta_o_no_es_uno(b, cual):
     b.vivo.write_bytes(texto.encode())
     dicho = b.llama("--escribe", rc=2)
     assert ("API_INTERNAL_TOKEN tiene 2 valores distintos en el fichero vivo (líneas " if cual == "dos valores" else
-            "API_INTERNAL_TOKEN (líneas 50, 76, 91, 104 del release) no tiene valor") in dicho
+            "API_INTERNAL_TOKEN (líneas 50, 72, 95, 110, 123 del release) no tiene valor") in dicho
     assert "OTRO-TOKEN" not in dicho and b.vivo.read_bytes() == texto.encode() and b.llamadas == []
 
 
@@ -993,3 +994,97 @@ def test_la_marca_no_lleva_valores_y_una_marca_rota_no_estorba(b):
     assert b.vivo.read_bytes() == b.nuevo
     _sin_restos(b)
 
+
+
+# ------------------------------------------------------------------------------------------------ el libro vivo (NGX-T)
+# Lo que 140 tiene puesto a mano desde noviembre, letra por letra; el token, inventado.
+BLOQUE_140 = f"""    location = /api/libro/vivo {{
+        limit_conn coinalyze_sse 4;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host 127.0.0.1;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Internal-Token {HUECO};
+        proxy_read_timeout 3600s;
+    }}
+"""
+# La pagina del release de 19ca909a; sin /static/ es la que hubo hasta el (60709d1d).
+P_19CA = (Path(__file__).parent / "fixtures/nginx-19ca909a.conf").read_text(encoding="utf-8")
+P_6070 = re.sub(r"    # L76-A: .*?\n    \}\n\n", "", P_19CA, count=1, flags=re.S)
+PAGINAS = {"19ca909a": P_19CA, "60709d1d": P_6070}
+
+
+def _la_de_140(b, pagina="60709d1d", al_final=False, bloque=BLOQUE_140) -> str:
+    """El vivo de 140: la pagina de un release y el bloque a mano, con el token de la maquina."""
+    antes, marca, resto = PAGINAS[pagina].rpartition("}\n" if al_final else "    # /flujo es la unica")
+    assert marca
+    texto = f"{antes}\n{bloque}{marca}{resto}" if al_final else f"{antes}{bloque}\n{marca}{resto}"
+    b.vivo.write_text(b.adapta(texto).replace(HUECO, b.crudo))
+    return b.vivo.read_text()
+
+
+@pytest.mark.parametrize("al_final", [False, True], ids=["tras el stream", "al final"])
+@pytest.mark.parametrize("pagina", PAGINAS)
+def test_la_pagina_de_140_con_el_bloque_a_mano_se_cierra(b, pagina, al_final):
+    vivo = _la_de_140(b, pagina, al_final)
+    # con la pagina de antes se paraba, y con razon: el release no traia el bloque
+    b.release(P_19CA, "1" * 40)
+    dicho = b.llama("--escribe", rc=2)
+    linea = vivo.split("\n").index("    location = /api/libro/vivo {") + 1
+    assert f"línea {linea}: location" in dicho and b.vivo.read_text() == vivo
+    # con la de ahora dice que cambia
+    b.release(REPO, "2" * 40)
+    foto, dicho = b.foto(), b.llama()
+    assert b.foto() == foto and "No se ha escrito nada" in dicho and "+    # NGX-T: el libro vivo es un websocket." in dicho
+    faltaba = pagina == "60709d1d"
+    assert ("+    location /static/ {" in dicho) == faltaba
+    assert f"Usos de API_INTERNAL_TOKEN: {5 - faltaba} antes, 5 después" in dicho and "location = /api/libro/vivo:" not in dicho
+    if not al_final:  # en su sitio: ni una linea se quita
+        assert not [x for x in dicho.split("\n") if x.startswith("-") and x != "--- vivo"]
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.vivo.stat().st_mode & 0o7777 == 0o640 and b.recargas == 1
+    nuevo = b.vivo.read_text()
+    assert f"X-Internal-Token {b.crudo};" in nuevo[nuevo.index("= /api/libro/vivo {"):nuevo.index("# /flujo es")]
+    for ruta in ("/api/libro/vivo", *RUTAS):
+        assert b.pide(ruta, None)[0] == 401
+        codigo, cab = b.pide(ruta)
+        assert codigo == 200 and set(cab) >= SIETE, ruta
+    _sin_restos(b)
+    assert "ya es el del release" in b.llama("--escribe") and b.llamadas == []  # repetido
+    b.llama("--deshace", "--escribe")
+    assert b.vivo.read_text() == vivo
+
+
+FIN_DEL_BLOQUE = "        proxy_read_timeout 3600s;\n    }\n\n    #"
+OTRA_MANO = {
+    "otro bloque": ("    location / {", "    location = /api/otra/viva {\n        return 404;\n    }\n\n    location / {", "location"),
+    "el bloque dos veces": ("    location / {", BLOQUE_140 + "\n    location / {", "location"),
+    "una linea de mas en el": (FIN_DEL_BLOQUE, "        proxy_send_timeout 9s;\n" + FIN_DEL_BLOQUE, "proxy_send_timeout"),
+    "un segundo mas en el": (FIN_DEL_BLOQUE, FIN_DEL_BLOQUE.replace("3600", "3601"), "proxy_read_timeout"),
+    "cinco en vez de cuatro": ("/api/libro/vivo {\n        limit_conn coinalyze_sse 4;",
+                               "/api/libro/vivo {\n        limit_conn coinalyze_sse 5;", "limit_conn"),
+}
+
+
+@pytest.mark.parametrize("cual", OTRA_MANO)
+def test_otra_mano_encima_del_bloque_sigue_parando(b, cual):
+    vivo, (a, c, nombre) = _la_de_140(b), OTRA_MANO[cual]
+    assert vivo.count(a) == 1
+    vivo = vivo.replace(a, c.replace(HUECO, b.crudo).replace(":8000", f":{b.api}"))
+    b.vivo.write_text(vivo)
+    for args in ((), ("--escribe",)):
+        dicho = b.llama(*args, rc=2)
+        assert "directivas que el del release no tiene" in dicho and re.search(rf"^línea \d+: {nombre}$", dicho, re.M), dicho
+        assert b.vivo.read_text() == vivo and b.llamadas == []
+
+
+def test_el_bloque_a_mano_sin_el_token_recibe_el_de_los_demas(b):
+    """Falta en el vivo y no en el release: no se pierde ningun cambio, y el bloque queda entero."""
+    _la_de_140(b, bloque=re.sub(r".*X-Internal-Token.*\n", "", BLOQUE_140))
+    assert "Usos de API_INTERNAL_TOKEN: 3 antes, 5 después" in b.llama()
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo

@@ -124,7 +124,7 @@ async def libro_cobertura(
     )
 
 
-# OF-4b (campana 145) · el libro VIVO por GET, para cuando el websocket no pasa (el nginx de 140 no lleva Upgrade): lo
+# OF-4b (campana 145) · el libro VIVO por GET, para cuando el websocket no abre (o nginx da un 503 al quinto): lo
 # ultimo que la API oyo del relevo, sin tocar la base por peticion; los parametros, los del websocket. La pantalla lo
 # sondea cada segundo.
 @router.get("/api/libro/ultimo")
