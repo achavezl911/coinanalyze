@@ -20,6 +20,8 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   recupera (DATOS B) el latido del recuperador de huecos (scripts/recupera_huecos.py, RECUPERA_LATIDO): que late cada
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
+  fuentes  (VIG-1) orderflow, libro y derivados*, que healthz solo informa: cada una con mas de 30 o 60 min sin una lectura
+           buena, un aviso al caer y otro al volver; las reglas, junto a FUENTE_MIN; su estado, en estado.json «fuentes»
   ojos     (fase 1, PR 3: T5 A) healthz, api, unidad:<u>, reinicios:<u>, memoria:<u>, memoria_host y despliegue; la tabla de
            umbrales, junto a UNIDADES; el contrato de lo visto, en lee_ojos(); las rachas, en recuerda()
 Un aviso cuando un problema APARECE y otro cuando se VA (estado en $STATE_DIRECTORY/estado.json), no una rafaga; si el
@@ -39,12 +41,26 @@ import os
 import pathlib
 import shutil
 import subprocess
+import time
 from datetime import UTC, datetime, timedelta
 
 import asyncpg
 import httpx
 
 from app.bot.errores import limpia, nombra
+from app.bot.informativas import (
+    FUENTES_ATRAS,
+    FUENTES_SQL,
+    FUENTES_VENTANA,
+    INFORMATIVAS,
+    SIN_LECTURA,
+    hora_cdmx,
+    hora_iso,
+    lee_fuentes,
+    nombra_series,
+    por_latido,
+    vence,
+)
 from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, semana_iso
 from app.datos import bot as B
 
@@ -738,15 +754,221 @@ async def lee_ojos(entorno: dict, http: httpx.AsyncClient) -> dict:
             "host": lee_meminfo(MEMINFO), "despliegue": despliegue, "causa_despliegue": causa_despliegue}
 
 
+# VIG-1 · LAS FUENTES INFORMATIVAS QUE CALLAN. healthz no pone degraded por orderflow, libro ni derivados* (una bolsa callada
+# no deshace un despliegue) y fallan_healthz() tampoco las mira: una bolsa podia llevar dos dias muerta sin que nadie lo
+# dijera. Aqui se juzga cada serie (servicio, venue, activo) por su ultima lectura BUENA (informativas.lee_fuentes), nunca por
+# el latido. Umbrales (P5: aqui, una vez), y valen incluidos:
+#   30 min  la cinta (orderflow) y el libro       60 min  lo demas
+#   JUNTAS  lo que cae con menos de esto de diferencia es UNA caida: un aviso, y otro cuando ha vuelto todo (si a los JUNTAS
+#           de volver lo primero aun falta algo, se dice lo que vuelve y lo que sigue)
+# No es un aviso nuevo (ya hay otro que lo cuenta):
+#   - mientras esten en pie «base», «unidad:coinalyze-<servicio>» u «orderflow» (la cinta entera parada: 5 min). Si aquel se
+#     resuelve y la fuente sigue callada, su plazo cuenta desde ahi
+#   - la caida que empezo a menos de CONOCIDA de un despliegue (el ts de ultimo-despliegue.json, su final) o con la maquina
+#     apagada: desde la ultima pasada anterior al arranque hasta CONOCIDA despues de el. Sale en /estado y en el parte
+# La caida entera que cabe entre dos pasadas se ve en las filas y se dice al volver, en un solo mensaje.
+# La cobertura de un minuto se escribe hasta FUENTE_TARDE despues de que empiece: para lo que sigue callado, los 30 min se
+# cuentan hasta ahora menos eso. Si no, un corte de 29 min saldria como de 30 en la pasada que cae antes de que se escriba.
+FUENTE_MIN = {"orderflow": 30, "libro": 30}
+FUENTE_TARDE = timedelta(minutes=3)
+FUENTE_MIN_RESTO = 60
+JUNTAS = CONOCIDA = timedelta(minutes=10)
+OLVIDO = timedelta(days=30)  # una fuente sin una lectura buena en esto (retirada) deja de seguirse
+PASADA = timedelta(minutes=5)  # el timer
+INIT = pathlib.Path("/proc/1/stat")
+
+
+def umbral_fuente(serie: str) -> timedelta:
+    return timedelta(minutes=FUENTE_MIN.get(serie.split(" ")[0], FUENTE_MIN_RESTO))
+
+
+def lee_arranque(ahora: datetime) -> datetime | None:
+    """Cuando arranco la maquina: ahora menos lo que lleva vivo PID 1 (como tools/vigia143.py: 140 tambien es un
+    contenedor), o None si no se puede leer."""
+    try:
+        tics = int(INIT.read_bytes().rpartition(b")")[2].split()[19])
+        return ahora - timedelta(seconds=max(time.clock_gettime(time.CLOCK_BOOTTIME) - tics / os.sysconf("SC_CLK_TCK"), 0))
+    except (OSError, ValueError, IndexError, OverflowError):
+        return None
+
+
+def _visto(serie: str, ahora: datetime) -> datetime:
+    """Hasta cuando se sabe que una serie sigue callada."""
+    return ahora - FUENTE_TARDE if serie.split(" ")[0] in FUENTE_MIN else ahora
+
+
+def _servicio(serie: str) -> str:
+    return serie.split(" ")[0]
+
+
+def _memoria(previa) -> dict:
+    """El estado de las fuentes tal como sale de estado.json (o de bot_estado); lo que no tiene su forma se descarta."""
+    p = previa if isinstance(previa, dict) else {}
+    horas = {c: {k: t for k, x in p[c].items() if (t := hora_iso(x))} if isinstance(p.get(c), dict) else {}
+             for c in ("ultimas", "leidos", "cubre", "conocidas")}
+    caidas = []
+    for c in p["caidas"] if isinstance(p.get("caidas"), list) else []:
+        if isinstance(c, dict) and isinstance(c.get("series"), dict) and isinstance(c.get("vueltas"), dict):
+            caidas.append({k: {s: t for s, x in c[k].items() if (t := hora_iso(x))} for k in ("series", "vueltas")}
+                          | {"avisada": hora_iso(c.get("avisada"))})
+    return horas | {"caidas": caidas}
+
+
+def desde_fuentes(ahora: datetime, m: dict) -> dict:
+    """{servicio: desde cuando leerlo}: FUENTES_VENTANA antes de la ultima vez que se leyo, para que no quede nada sin ver."""
+    return {s: max(ahora - FUENTES_ATRAS, min(ahora, m["leidos"].get(s, ahora - FUENTES_ATRAS)) - FUENTES_VENTANA) for s in FUENTES_SQL}
+
+
+def sigue_fuentes(ahora: datetime, m: dict, lectura: dict | None, tapados: set, despliegue: datetime | None = None,
+                  apagon: tuple[datetime, datetime] | None = None) -> dict:
+    """El estado de las fuentes tras esta pasada: las ultimas lecturas buenas y las caidas por contar. Pura. m: _memoria();
+    lectura: lee_fuentes(), None si no se pudo; tapados: los servicios que otro aviso en pie ya cuenta; despliegue: el ts del
+    ultimo; apagon: (ultima pasada antes del arranque, arranque)."""
+    ult, caidas = dict(m["ultimas"]), [c | {"series": dict(c["series"]), "vueltas": dict(c["vueltas"])} for c in m["caidas"]]
+    cubre = {s: t for s, t in m["cubre"].items() if ahora - t < FUENTES_ATRAS} | dict.fromkeys(tapados, ahora)
+    if lectura is None:
+        return m | {"cubre": cubre}
+    latidos = por_latido(lectura)
+    vistos = {*lectura["filas"], *latidos}
+    series = lectura["series"] | {s: {"primera": t, "ultima": min(t, ahora), "huecos": []} for s, (ok, t) in latidos.items() if ok}
+    # sin pasadas recientes, el latido que se ve ahora no dice que callara entre medias (las filas si)
+    a_ciegas = ahora - m["leidos"].get("latidos", ahora - OLVIDO) > 3 * PASADA
+    cerrados = []  # (serie, desde, hasta): los huecos acabados desde la pasada anterior
+    for s, x in series.items():
+        antes = ult.get(s)
+        if antes is not None and not (s in latidos and a_ciegas):
+            nuevos = [(a, b) for a, b in x["huecos"] if a >= antes]
+            if x["primera"] - antes >= SIN_LECTURA:
+                nuevos.insert(0, (antes, x["primera"]))
+            cerrados += [(s, a, b) for a, b in nuevos]
+        ult[s] = max(antes or x["ultima"], x["ultima"])
+    # lo que ya no se espera: el contrato vencido, lo retirado, y la fuente que ahora se lee de otra manera (filas o latido)
+    fuera = {s for s, t in ult.items() if ahora - t >= OLVIDO or ((v := vence(s)) and v <= ahora)
+             or (_servicio(s) in vistos and (" " in s) == (_servicio(s) in latidos))}
+    ult = {s: t for s, t in ult.items() if s not in fuera}
+    cerrados = [c for c in cerrados if c[0] not in fuera]
+    abiertas = set()
+    for c in caidas:
+        c["series"] = {s: t for s, t in c["series"].items() if s not in fuera}
+        for s, desde in c["series"].items():
+            if s in c["vueltas"]:
+                continue
+            if ult.get(s, desde) > desde:
+                c["vueltas"][s] = next((b for x, a, b in cerrados if x == s and a >= desde), ult[s])
+                cerrados = [(x, a, b) for x, a, b in cerrados if x != s or a > desde]
+            else:
+                abiertas.add(s)
+
+    def conocida(s: str, desde: datetime) -> bool:
+        return (m["conocidas"].get(s) == desde or (despliegue is not None and abs(desde - despliegue) < CONOCIDA)
+                or (apagon is not None and apagon[0] - PASADA <= desde < apagon[1] + CONOCIDA))
+
+    conocidas = {s: t for s, t in ult.items() if conocida(s, t)}
+    # candidatas: lo callado ahora y lo que ya volvio. «cumple»: paso su umbral, sin contar lo que tapo otro aviso
+    posibles = [(s, t, None) for s, t in ult.items() if _servicio(s) in vistos and s not in abiertas and ahora - t >= SIN_LECTURA]
+    posibles = [p for p in posibles + cerrados if not conocida(p[0], p[1]) and (cubre.get(_servicio(p[0])) or p[1]) < (p[2] or ahora)]
+    posibles.sort(key=lambda p: (p[1], p[0]))
+    cumplen = [(s, a) for s, a, b in posibles if (b or _visto(s, ahora)) - max(a, cubre.get(_servicio(s), a)) >= umbral_fuente(s)]
+    while cumplen:
+        t0 = cumplen[0][1]
+        juntas = [p for p in posibles if abs(p[1] - t0) < JUNTAS]
+        caidas.append({"series": {s: a for s, a, _ in juntas}, "vueltas": {s: b for s, _, b in juntas if b}, "avisada": None})
+        posibles = [p for p in posibles if p not in juntas]
+        dentro = {(s, a) for s, a, _ in juntas}
+        cumplen = [c for c in cumplen if c not in dentro]
+    return {"ultimas": ult, "leidos": m["leidos"] | dict.fromkeys([*lectura["filas"], "latidos"], ahora), "cubre": cubre, "conocidas": conocidas,
+            "caidas": [c for c in caidas if c["series"]]}
+
+
+def _dura(d: timedelta) -> str:
+    n = int(d.total_seconds() // 60)
+    return f"{n} min" if n < 120 else f"{n // 60} h {n % 60} min"
+
+
+def avisos_fuentes(ahora: datetime, m: dict) -> list[tuple[str, dict]]:
+    """[(texto, el estado si llega)] de lo que falta por decir. Pura. Un mensaje para lo que cayo y otro para lo que volvio."""
+    out, todas = [], m["ultimas"]
+
+    def linea(series: dict, vueltas: dict) -> str:
+        if faltan := {s: t for s, t in series.items() if s not in vueltas}:
+            series = faltan
+        desde = min(series.values())
+        if faltan:
+            return (f"- {nombra_series(series, todas)}: sin lectura buena desde las {hora_cdmx(desde, ahora)},"
+                    f" hace {_dura(ahora - desde)}")
+        hasta = max(vueltas[s] for s in series)
+        return (f"- {nombra_series(series, todas)}: {_dura(hasta - desde)} sin lectura buena, de las {hora_cdmx(desde, ahora)}"
+                f" a las {hora_cdmx(hasta, ahora)}")
+
+    nuevas = [c for c in m["caidas"] if c["avisada"] is None]
+    if nuevas:
+        enteras = [c for c in nuevas if c["series"].keys() <= c["vueltas"].keys()]  # ya volvio todo: un solo aviso
+        vivas = [c for c in nuevas if c not in enteras]
+        texto = "FUENTES DE DATOS de 140 · ALERTA\n" + "\n".join(linea(c["series"], c["vueltas"]) for c in vivas) if vivas else ""
+        if enteras:
+            texto += ("\n" if vivas else "FUENTES DE DATOS de 140 · ") + "cayeron y ya han vuelto:\n" + "\n".join(
+                linea(c["series"], c["vueltas"]) for c in enteras)
+        if vivas:
+            texto += "\n(aviso una vez por caida; aviso otra cuando vuelvan)"
+        m = m | {"caidas": [c | {"avisada": c["avisada"] or ahora} for c in m["caidas"] if c not in enteras]}
+        out.append((texto, m))
+    lineas, quedan = [], []
+    for c in m["caidas"]:
+        faltan = {s: t for s, t in c["series"].items() if s not in c["vueltas"]}
+        vuelven = {s: t for s, t in c["series"].items() if s in c["vueltas"]}
+        if not vuelven or (faltan and (c["avisada"] == ahora or ahora - min(c["vueltas"][s] for s in vuelven) < JUNTAS)):
+            quedan.append(c)
+            continue
+        lineas.append(linea(vuelven, c["vueltas"]) + (f"; siguen sin lectura: {nombra_series(faltan, todas)}" if faltan else ""))
+        if faltan:
+            quedan.append(c | {"series": faltan, "vueltas": {}})
+    if lineas:
+        out.append(("FUENTES DE DATOS de 140 · de vuelta\n" + "\n".join(lineas), m | {"caidas": quedan}))
+    return out
+
+
+def tapados_por(problemas_: dict, notificados: dict) -> set:
+    """Los servicios informativos cuyo silencio ya cuenta otro aviso: la base, su unidad parada o la cinta entera."""
+    claves = {*problemas_, *notificados}
+    servicios = {*FUENTES_SQL, *INFORMATIVAS}
+    return {s for s in servicios if "base" in claves or f"unidad:coinalyze-{s.split(':')[0]}" in claves
+            or (s == "orderflow" and "orderflow" in claves)}
+
+
+async def mira_fuentes(db, ahora: datetime, previo: dict, tapados: set, despliegue: dict | None, arranque: datetime | None) -> dict:
+    """Lee las fuentes y devuelve su estado (sigue_fuentes). Sin base, lo de antes. estado.json perdido: lo que quedo en
+    bot_estado, para no repetir ni perder un aviso."""
+    previa, ts, lectura = previo.get("fuentes"), _hora(previo.get("ts")), None
+    try:
+        if db is not None and not isinstance(previa, dict):
+            fila = await db.fetchval("SELECT estado FROM bot_estado WHERE clave = 'vigia'")
+            fila = json.loads(fila) if isinstance(fila, str) else fila
+            if isinstance(fila, dict):
+                previa, ts = fila.get("fuentes"), _hora(fila.get("ts"))
+        m = _memoria(previa)
+        if db is not None:
+            lectura = await lee_fuentes(db, ahora, desde_fuentes(ahora, m))
+    except (TimeoutError, OSError, ValueError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
+        print(f"CAUSA=VIGIA_FUENTES {type(e).__name__} {limpia(str(e))[:120]}", flush=True)
+        m = _memoria(previa)
+    d = _hora((despliegue or {}).get("ts"))
+    m = sigue_fuentes(ahora, m, lectura, tapados, d if d and d.tzinfo else None,
+                      (ts, arranque) if ts and arranque and ts < arranque else None)
+    # sin base ya lo dice su aviso («base»): aqui solo lo que fallo con ella contestando
+    return m | {"sin_leer": lectura["sin_leer"] if lectura else {} if db is None else dict.fromkeys(FUENTES_SQL, "fallo la lectura")}
+
+
 async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, conecta, estado_f: pathlib.Path,
                  ahora: datetime | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
                  nodo: dict | None | bool = False, recupera: dict | None | bool = False, orderflow: bool = False,
-                 ojos: bool = False, disco: dict | None | bool = False) -> dict:
+                 ojos: bool = False, disco: dict | None | bool = False, fuentes: bool = False,
+                 arranque: datetime | None = None) -> dict:
     """Una pasada del interruptor. conecta(): la conexion a la base (o lanza). Devuelve lo que publica. disco_libre,
     respaldo, disco y nodo los lee principal() (disco_raiz, unidad_respaldo, mide_disco, lee_nodo); a None, sin juzgar;
     nodo a False (o cualquier otra cosa que no sea dict ni None), no se mira. orderflow: mirar
     si el colector de order-flow escribe (si no se puede leer, sin juzgar: no da la base por caida). ojos: mirar ademas
-    healthz, la API, las UNIDADES, la memoria y el ultimo despliegue (lee_ojos)."""
+    healthz, la API, las UNIDADES, la memoria y el ultimo despliegue (lee_ojos). fuentes: mirar ademas las informativas
+    (mira_fuentes); arranque: cuando arranco la maquina (lee_arranque), para lo que cayo con ella apagada."""
     ahora = ahora or datetime.now(UTC)
     previo = lee_estado(estado_f)
     notificados = previo.get("notificados", {}) if isinstance(previo.get("notificados"), dict) else {}
@@ -826,9 +1048,30 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         # la pasada moria sin guardar y el aviso se repetia cada 5 min
         escribe_estado(estado_f, js({**previo, "notificados": notificados, "envio": envio}))
         await en_la_base(db, B.evento_vigia(db, js({"texto": texto})))
+    calladas = None
+    if fuentes:
+        calladas = await mira_fuentes(None if base_error else db, ahora, previo, tapados_por(actuales, notificados),
+                                      (vistos or {}).get("despliegue"), arranque)
+        for texto, si_llega in avisos_fuentes(ahora, calladas):
+            ok = False
+            if token and chat:
+                try:
+                    ok = await Telegram(token, chat, http).manda(texto)
+                except httpx.HTTPError as e:
+                    print(f"CAUSA=VIGIA_TELEGRAM {type(e).__name__}", flush=True)
+            envio = {"ok": ok, "ts": ahora.isoformat()}
+            print(f"aviso {'enviado' if ok else 'NO enviado'}: {texto.splitlines()[0]}", flush=True)
+            if not ok:
+                break  # la caida se queda sin avisar en el estado: se reintenta en la siguiente pasada
+            calladas = si_llega
+            escribe_estado(estado_f, js({**previo, "notificados": notificados, "envio": envio, "fuentes": _guarda(calladas)}))
+            await en_la_base(db, B.evento_vigia(db, js({"texto": texto})))
     publica = {"ts": ahora.isoformat(), "problemas": actuales, "notificados": notificados, "envio": envio,
                "canal": "puente" if token and chat else "sin canal",
                "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto)}
+    if calladas is not None:
+        publica["fuentes"] = _guarda(calladas)
+        publica["sin_juzgar"] |= {f"fuentes:{s}": f"fuentes: no pude leer las lecturas de {s} ({c})" for s, c in calladas["sin_leer"].items()}
     if mira_nodo:  # desde cuando cuenta nodo_mudo si el fichero calla (recuerda_nodo)
         publica["nodo"] = {"visto": nodo_visto}
     if memoria is not None:  # y cuando se aviso cada despliegue en pie (repite)
@@ -841,6 +1084,14 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
         await en_la_base(db, B.estado_vigia(db, ahora, js(publica)))
         await db.close()
     return publica
+
+
+def _guarda(m: dict) -> dict:
+    """El estado de las fuentes para estado.json: las horas, en ISO."""
+    def iso(x):
+        return {k: iso(v) for k, v in x.items()} if isinstance(x, dict) else [iso(v) for v in x] if isinstance(x, list) \
+            else x.isoformat() if isinstance(x, datetime) else x
+    return iso({k: v for k, v in m.items() if k != "sin_leer"})
 
 
 async def en_la_base(db, escritura) -> None:
@@ -863,14 +1114,16 @@ async def principal():
         p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10), carpeta / "estado.json",
                          ahora, disco_libre=uso.free if uso else None, respaldo=unidad_respaldo(), nodo=lee_nodo(),
                          recupera=lee_recupera(), orderflow=True, ojos=True,
-                         disco=mide_disco(carpeta / "disco.jsonl", ahora, uso))
+                         disco=mide_disco(carpeta / "disco.jsonl", ahora, uso), fuentes=True, arranque=lee_arranque(ahora))
     print(linea_diario(p), flush=True)
 
 
 def linea_diario(p: dict) -> str:
     """La linea de cada pasada en el diario; sin API_INTERNAL_TOKEN lo dice (P19): healthz y api, sin juzgar."""
     sin_token = SIN_TOKEN in str((p.get("sin_juzgar") or {}).get("api"))
+    calladas = sorted({s for c in (p.get("fuentes") or {}).get("caidas", []) for s in c["series"] if s not in c["vueltas"]})
     return (f"vigia: {len(p['problemas'])} problema(s) {sorted(p['problemas'])} · avisados {sorted(p['notificados'])}"
+            + (f" · fuentes sin lectura buena: {nombra_series(calladas, calladas)}" if calladas else "")
             + (" · sin API_INTERNAL_TOKEN: healthz y api sin juzgar" if sin_token else ""))
 
 

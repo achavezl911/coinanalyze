@@ -145,6 +145,22 @@ y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repe
 conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
 `coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
 
+### Una fuente que calla (VIG-1)
+
+`/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
+despliegue. Quien lo dice es `coinalyze-bot-vigia` (cada 5 min), por Telegram: un aviso cuando una bolsa lleva 30 min (cinta y
+libro; con los 3 que tarda en escribirse un minuto) o 60 (lo demás) sin una lectura **buena**, y otro cuando vuelve, con lo que
+duró. Lo que cae a la vez es un solo aviso. La lectura buena sale de las filas (`orderflow_cobertura`, `libro_cobertura`,
+`derivados_vivo`), no del latido; `/estado` y el parte dicen «sin lectura buena desde las HH:MM (CDMX)».
+
+No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue o con la máquina apagada; eso solo sale en
+`/estado` y en el parte. El rol del bot tiene que poder leer las tres tablas; sin permiso, juzga el servicio entero por su latido
+y la línea `sin juzgar: fuentes: …` del diario lo dice:
+
+```bash
+journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
+```
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
