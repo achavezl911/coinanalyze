@@ -2,22 +2,23 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-6 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+7 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_trozos`](#-trozos) | 918 | 0 | **0** | 19 ↑ | **0** |
-| [`_ts`](#-ts) | 831 | 0 | **0** | 19 ↑ | **0** |
-| [`declara_hueco`](#declara-hueco) | 835 | 0 | **19** | 19 | **19** |
-| [`declara_parada_anterior`](#declara-parada-anterior) | 1101 | 0 | **0** | 19 ↑ | **0** |
-| [`escribe_minutos`](#escribe-minutos) | 843 | 0 | **0** | 19 ↑ | **0** |
-| [`nivel_de`](#nivel-de) | 609 | 1 | **0** | 0 | **1** |
+| [`_trozos`](#-trozos) | 899 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 791 | 0 | **0** | 19 ↑ | **0** |
+| [`declara_hueco`](#declara-hueco) | 795 | 0 | **19** | 19 | **19** |
+| [`declara_parada_anterior`](#declara-parada-anterior) | 1088 | 0 | **0** | 19 ↑ | **0** |
+| [`escribe_minutos`](#escribe-minutos) | 803 | 0 | **0** | 19 ↑ | **0** |
+| [`rebaja_minuto`](#rebaja-minuto) | 888 | 0 | **0** | 19 ↑ | **0** |
+| [`nivel_de`](#nivel-de) | 601 | 1 | **0** | 0 | **1** |
 
 ## _trozos
 
-`app/orderflow.py:918` · clave completa `app.orderflow._trozos`
+`app/orderflow.py:899` · clave completa `app.orderflow._trozos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -42,7 +43,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.orderflow.declara_hueco`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 
 Y esas tablas las leen:
 
@@ -93,7 +94,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/orderflow.py:831` · clave completa `app.orderflow._ts`
+`app/orderflow.py:791` · clave completa `app.orderflow._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -118,7 +119,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.datos.data_gap.declara_hueco`, `app.orderflow.declara_hueco`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
 Y esas tablas las leen:
@@ -166,11 +167,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 8 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## declara_hueco
 
-`app/orderflow.py:835` · clave completa `app.orderflow.declara_hueco`
+`app/orderflow.py:795` · clave completa `app.orderflow.declara_hueco`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -212,7 +213,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.datos.data_gap.declara_hueco`, `app.orderflow.declara_hueco`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
 Y esas tablas las leen:
@@ -260,11 +261,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 5 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## declara_parada_anterior
 
-`app/orderflow.py:1101` · clave completa `app.orderflow.declara_parada_anterior`
+`app/orderflow.py:1088` · clave completa `app.orderflow.declara_parada_anterior`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -343,7 +344,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minutos
 
-`app/orderflow.py:843` · clave completa `app.orderflow.escribe_minutos`
+`app/orderflow.py:803` · clave completa `app.orderflow.escribe_minutos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -371,7 +372,87 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.orderflow.declara_hueco`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
+- `service_ownership` — la escribe `app.db.acquire_service_lock`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+**19 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## rebaja_minuto
+
+`app/orderflow.py:888` · clave completa `app.orderflow.rebaja_minuto`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+Escribe **ella misma**: `orderflow_cobertura`
+
+Y esas tablas las leen:
+
+
+
+### Por tabla · k<=2 — 19 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.orderflow.declara_hueco`
+- `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
+- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
 
 Y esas tablas las leen:
@@ -423,7 +504,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## nivel_de
 
-`app/orderflow.py:609` · clave completa `app.orderflow.nivel_de`
+`app/orderflow.py:601` · clave completa `app.orderflow.nivel_de`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 

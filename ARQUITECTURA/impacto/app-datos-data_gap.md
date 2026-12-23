@@ -830,7 +830,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_cobertura` — la escribe `app.libro.escribe_minuto`
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
-- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`
+- `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`
 
 Y esas tablas las leen:
 
@@ -877,7 +877,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 8 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## marca_irrecuperable
 
