@@ -1,0 +1,13 @@
+id	que	estado	motivo
+-	hipotesis de mercado nuevas	ninguna	el encargo prepara la lectura de 36 celdas ya congeladas por tfluc; aqui no se prueba ninguna
+V1	(b) la racha de OI son solo las lecturas <= 0	descartada antes de programar	base.py ya las ha convertido en «no hay»: desde fuera no se distinguen de una lectura que no llego
+V2	(b) cuenta como racha cualquier lectura que falta	elegida	mas estricta que la regla, nunca menos; en el futuro inventado limpio no quita ninguna lectura
+V3	(b) comparar con la ultima lectura aceptada	descartada por una prueba	la regla dice «la ultima buena de antes de la racha»; la primera version comparaba con la aceptada y se corrigio antes de correr ningun escenario con huecos
+V4	(c) ventana que acaba cuando el caso se resuelve	descartada antes de programar	el caso se quedaria o no segun lo pronto que se toco: es elegir por lo que paso
+V5	(c) ventana fija de T - 1 min a T + 3 dias + 60 min	elegida para C35	es la que el codigo congelado exige al final del dato
+V6	(c) quitar la zona antes de gq.py (borrarla de gc_*.parquet)	descartada antes de programar	quita tambien esa zona de las que se trasplantan como placebo y cambia el sorteo de todos los demas casos
+V7	(c) para C36, ademas 168 h hacia atras	elegida	r.ultima_visita lee un minuto sin precio como «no se visito» y no tiene regla para el hueco
+V8	(d) quitar solo el rato malo de los segundos	descartada antes de programar	el codigo congelado lee un segundo sin dato como 0
+V9	(d) quitar el dia del fichero en vez de dejarlo vacio	descartada antes de programar	moveria los dias siguientes de sitio; vacio, e2.py y r.py lo saltan solos
+V10	contar los casos corriendo los guiones congelados y tirando la cifra	descartada antes de programar	calcularia el resultado antes de leer; cuentas.py no lo calcula y la prueba exige que sus n sean las de la lectura
+V11	sellar al terminar, como confirma.py	descartada antes de programar	un corte a la mitad dejaria tablas a la vista y la lectura sin gastar
