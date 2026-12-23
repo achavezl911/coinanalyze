@@ -13,6 +13,7 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
            ExecMainStatus, ExecMainExitTimestamp; ver juicio_respaldo). No se lista /var/backups/coinalyze: es 700 root
   nodo     (fase 1, PR 5: T6 B) pool_nodo, archivo, fuera_nodo y nodo_mudo sobre NODO_JSON, que EMPUJA el nodo cada hora
            (deploy/nodo/nodo-json.sh); el contrato v:1, en lee_nodo(). Sustituye a la marca vacia respaldo-nodo.ok
+  externo  (L50-S) en el mismo nodo.json, el segundo disco del nodo (USB) y sus dos copias: ver _externo()
   informe  el semanal de la semana ISO, pasado su lunes a las 13:30Z (con la causa que dejo 143 si no llego)
   bybit    (remate 7) con Bybit activo y el bot latiendo, el ultimo tic de Bybit COMPLETO de hace <= BYBIT_MIN minutos: si
            la identidad o cualquier paso revienta cada minuto, el latido sigue y sin esto nadie lo veria. (Remate 8) sin
@@ -80,6 +81,9 @@ GB = 10**9
 #   pool_nodo   data_pct o meta_pct del pool fino del nodo >= POOL_PCT
 #   archivo     el ultimo .enc del archivo del nodo con mas de NODO_MAX_H, su sha256 que no cuadra, o libre_gb < ARCHIVO_MIN_GB
 #   fuera_nodo  el acuse de la copia fuera del nodo (lo rellena PR 7: hasta entonces null y sin juzgar); sha_ok falso, mal
+#   externo     el disco externo sin montar, o NODO_MUDO_H sin contestar; su ultima copia cifrada mas de EXTERNO_ATRASO_H mas
+#               vieja que la del archivo, o con otro tamano u otra suma; algo del archivo de mercado sin copiar mas de
+#               EXTERNO_ATRASO_H despues de escrito; o libre_gb < EXTERNO_MIN_GB
 #   nodo_mudo   ts de nodo.json con mas de NODO_MUDO_H, o el fichero ausente o ilegible NODO_MUDO_H despues de la ultima
 #               lectura buena (o de la primera pasada que lo busco; en estado.json, «nodo»)
 DISCO_PCT = 20
@@ -91,8 +95,10 @@ POOL_PCT = 80
 ARCHIVO_MIN_GB = 100
 NODO_MAX_H = 36  # el nodo copia cada dia: 36 h sin un .enc nuevo es una copia perdida con margen
 NODO_MUDO_H = 3  # la tarea del nodo escribe cada hora: tres sin llegar
+EXTERNO_ATRASO_H = 36  # las dos copias son diarias: a las 36 h se perdio una pasada
+EXTERNO_MIN_GB = 20
 NODO_JSON = pathlib.Path("/var/lib/coinalyze-bot/nodo.json")  # lo empuja el nodo (pct push + mv), 644 root
-CLAVES_NODO = ("pool_nodo", "archivo", "fuera_nodo", "nodo_mudo")
+CLAVES_NODO = ("pool_nodo", "archivo", "fuera_nodo", "externo", "nodo_mudo")
 RECUPERA_LATIDO = pathlib.Path("/var/lib/coinalyze-recupera/latido.json")  # lo escribe el recuperador tras cada corrida
 RECUPERA_MAX_MIN = 90  # corre cada 30 min: tres corridas sin latir
 RECUPERA_RELOJ_H = 12  # ohlcv 1min se sirve ~24 h: con menos de 12 h, que lo mire una persona
@@ -449,6 +455,45 @@ def recuerda_nodo(ahora: datetime, nodo, previa) -> str:
     return visto.isoformat() if visto else ahora.isoformat()
 
 
+def _externo(ts: datetime, x, archivo) -> tuple[str | None, str | None]:
+    """-> (problema, sin juzgar) del disco externo del nodo. Pura. x: «externo» de nodo.json; ts, su hora: todo se juzga como
+    estaba entonces (si el nodo calla lo dice nodo_mudo); archivo: el _hora() del ultimo .enc del archivo, con el que se compara."""
+    if not isinstance(x, dict):
+        return None, "externo: nodo.json no trae el disco externo (en el nodo corre un nodo-json.sh anterior)"
+    c, m = (x.get(k) if isinstance(x.get(k), dict) else {} for k in ("copias", "archivo"))
+    visto, ultimo, falta = (h if h and h.tzinfo else None for h in map(_hora, (x.get("visto_ts"), c.get("ultimo_ts"), m.get("falta_ts"))))
+    desde = f"{visto:%m-%d %H:%MZ}" if visto else "no se sabe cuando"
+    if x.get("montado") is False:
+        return (f"disco externo del nodo: no esta montado, o el montado no es el suyo (visto bien por ultima vez: {desde}). Estan paradas"
+                " las dos copias: la cifrada diaria y la del archivo de mercado"), None
+    malas, sj = [], x.get("montado") is not True
+    if visto and ts - visto > timedelta(hours=NODO_MUDO_H):
+        malas.append(f"no contesta, o no a todo, desde {desde} (umbral {NODO_MUDO_H} h): no se sabe como estan sus copias")
+    enc = f"{c.get('ultimo_enc') or 'de nombre ilegible'}, del {ultimo:%m-%d %H:%MZ}" if ultimo else "sin fecha"
+    n = _numero(c.get("n_enc"))
+    if n == 0:
+        malas.append("copia cifrada diaria: no hay ninguna")
+    elif ultimo and archivo and archivo - ultimo > timedelta(hours=EXTERNO_ATRASO_H):
+        malas.append(f"copia cifrada diaria: no llega ninguna desde la ultima ({enc}), {int((archivo - ultimo).total_seconds() // 3600)} h"
+                     f" mas vieja que la del archivo del nodo (umbral {EXTERNO_ATRASO_H} h)")
+    if c.get("tamano_ok") is False:
+        malas.append(f"copia cifrada diaria: la ultima ({enc}) no mide lo mismo que en el archivo del nodo")
+    if c.get("suma_ok") is False:
+        malas.append(f"copia cifrada diaria: el .sha256 de la ultima ({enc}) falta o no es el del archivo del nodo")
+    atraso = _numero(m.get("atraso_h"))
+    if atraso is not None and atraso > EXTERNO_ATRASO_H:
+        malas.append(f"copia del archivo de mercado: atrasada {int(atraso)} h (umbral {EXTERNO_ATRASO_H} h); falta lo escrito desde"
+                     f" {f'{falta:%m-%d %H:%MZ}' if falta else 'no se sabe cuando'} ({m.get('falta') or 'de nombre ilegible'})")
+    libre = _numero(x.get("libre_gb"))
+    if libre is not None and libre < EXTERNO_MIN_GB:
+        malas.append(f"quedan {libre:.0f} GB libres (umbral {EXTERNO_MIN_GB} GB)")
+    if malas:
+        return "disco externo del nodo: " + "; ".join(malas), None
+    if sj or None in (n, ultimo, archivo, atraso, libre) or not all(isinstance(c.get(k), bool) for k in ("tamano_ok", "suma_ok")):
+        return None, "externo: el nodo no pudo medir algo del disco externo o de sus copias"
+    return None, None
+
+
 def _nodo(ahora: datetime, n: dict | None, visto: str | None) -> tuple[dict, dict]:
     """-> (problemas, sin juzgar) de CLAVES_NODO. Pura. n: nodo.json leido (lee_nodo), None si no se pudo leer. Un campo
     suelto ausente deja SU clave sin juzgar; el fichero entero callado es nodo_mudo (P2: el silencio del nodo es lo que hoy
@@ -485,6 +530,11 @@ def _nodo(ahora: datetime, n: dict | None, visto: str | None) -> tuple[dict, dic
         mal["archivo"] = "archivo del nodo: " + "; ".join(malas)
     elif ultimo is None or libre is None or not isinstance(a.get("sha_ok"), bool):
         sj["archivo"] = "archivo: nodo.json sin ultimo_ts, sha_ok o libre_gb del archivo"
+    malo, duda = _externo(ts, n.get("externo"), ultimo)
+    if malo:
+        mal["externo"] = malo
+    elif duda:
+        sj["externo"] = duda
     f = n.get("fuera")
     if isinstance(f, dict) and f.get("sha_ok") is False:
         mal["fuera_nodo"] = f"la copia fuera del nodo ({f.get('fichero')}, acuse {f.get('acuse_ts')}): su sha256 no cuadra"
@@ -628,6 +678,13 @@ def lee_nodo(f: pathlib.Path = NODO_JSON) -> dict | None:
       archivo  {"libre_gb": num|null, "n_enc": int|null, "ultimo_enc": str|null, "ultimo_ts": ISO|null,
                 "sha_ok": bool|null}  /mnt/archivo y el ultimo .enc contra su .sha256           -> archivo
       fuera    null hasta PR 7; despues {"acuse_ts": ISO, "fichero": str, "sha_ok": bool}       -> fuera_nodo
+      externo  opcional (L50-S; sin el, sin juzgar): el disco externo del nodo                   -> externo
+               {"visto_ts": ISO|null  la ultima vez que contesto a todo (o la primera que se le busco),
+                "montado": bool|null  montaje y testigo; en false, lo demas es null, "libre_gb": num|null,
+                "copias": {"n_enc": int|null, "ultimo_enc": str|null, "ultimo_ts": ISO|null, "tamano_ok": bool|null,
+                           "suma_ok": bool|null}  la copia cifrada mas nueva contra la del mismo nombre del archivo,
+                "archivo": {"falta": str|null, "falta_ts": ISO|null, "atraso_h": num|null}}  lo mas viejo del archivo de
+                           mercado que no esta en la copia, cuando se escribio y cuantas horas hace; 0 h, no falta nada
     Un campo null o ausente deja su clave sin juzgar; el fichero entero que falta o no se lee, nodo_mudo a las NODO_MUDO_H.
     Fijado por tests/test_vigia_nodo.py (ESQUEMA_V1)."""
     try:

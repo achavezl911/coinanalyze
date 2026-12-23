@@ -34,6 +34,11 @@ ESQUEMA_V1 = {
     "archivo": {"libre_gb": (NUM, None), "n_enc": (int, None), "ultimo_enc": (str, None), "ultimo_ts": (ISO, None),
                 "sha_ok": (bool, None)},
     "fuera": (None, {"acuse_ts": (ISO,), "fichero": (str,), "sha_ok": (bool,)}),
+    # L50-S: el guion de antes no lo manda (tests/test_l50s_copia_externa.py)
+    "externo": {"visto_ts": (ISO, None), "montado": (bool, None), "libre_gb": (NUM, None),
+                "copias": {"n_enc": (int, None), "ultimo_enc": (str, None), "ultimo_ts": (ISO, None), "tamano_ok": (bool, None),
+                           "suma_ok": (bool, None)},
+                "archivo": {"falta": (str, None), "falta_ts": (ISO, None), "atraso_h": (NUM, None)}},
 }
 
 
@@ -61,7 +66,11 @@ def _doc(**cambios) -> dict:
          "pool": {"nombre": "pve/data", "data_pct": 59.1, "meta_pct": 3.2},
          "archivo": {"libre_gb": 740, "n_enc": 12, "ultimo_enc": "x.enc",
                      "ultimo_ts": (AHORA - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), "sha_ok": True},
-         "fuera": None}
+         "fuera": None,
+         "externo": {"visto_ts": (AHORA - timedelta(minutes=58)).strftime("%Y-%m-%dT%H:%M:%SZ"), "montado": True, "libre_gb": 610,
+                     "copias": {"n_enc": 12, "ultimo_enc": "x.enc", "ultimo_ts": (AHORA - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                "tamano_ok": True, "suma_ok": True},
+                     "archivo": {"falta": None, "falta_ts": None, "atraso_h": 0}}}
     for k, v in cambios.items():
         d[k] = d[k] | v if isinstance(v, dict) and isinstance(d[k], dict) else v
     return d
@@ -213,6 +222,7 @@ esac
     (arch / "coinalyze-140").mkdir(parents=True)
     (arch / ".DISCO-ARCHIVO").touch()
     return {"PATH": f"{b}:{os.environ['PATH']}", "ARCHIVO": str(arch), "ESTADO": str(tmp_path / "estado"),
+            "EXTERNO": str(tmp_path / "externo"),  # sin montar: ver tests/test_l50s_copia_externa.py
             "_ct": str(ct), "_copias": str(arch / "coinalyze-140")}
 
 
@@ -245,7 +255,7 @@ def test_la_tarea_del_nodo_deja_un_json_que_cumple(tmp_path):
     assert (a["libre_gb"], a["n_enc"], a["ultimo_enc"], a["sha_ok"]) == (740, 2, "coinalyze-full-b.tar.gz.enc", True)
     assert vigia.lee_nodo(pathlib.Path(env["_ct"] + "/var/lib/coinalyze-bot/nodo.json")) == doc
     ahora = datetime.fromisoformat(doc["ts"])
-    assert not set(vigia.CLAVES_NODO) & set(_p(doc, ahora))
+    assert set(vigia.CLAVES_NODO) & set(_p(doc, ahora)) == {"externo"}  # aqui no hay disco externo
     # Z5-28: si su .sha256 cambia, lo comprobado ya no vale y se recalcula (antes se recordaba solo el nombre)
     pathlib.Path(env["_copias"] + "/coinalyze-full-b.tar.gz.enc.sha256").write_text("0" * 64 + "  x\n")
     assert _corre(env)["archivo"]["sha_ok"] is False

@@ -195,6 +195,28 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### Las dos copias del disco externo del nodo
+
+El nodo tiene un segundo disco físico (USB, `/mnt/externo`) con la copia cifrada diaria (`coinalyze/copias`) y la del archivo de
+mercado (`archivo-nodo`). `deploy/nodo/nodo-json.sh` lo mira cada hora y lo pone en `nodo.json`, y `coinalyze-bot-vigia` avisa por
+Telegram, una vez al caer y otra al volver, si:
+
+- el disco no está montado, o lleva más de 3 h sin contestar;
+- la cifrada más nueva tiene más de 36 h menos que la del archivo del nodo, o no mide lo mismo, o su `.sha256` no es el mismo;
+- algo del archivo de mercado lleva más de 36 h escrito y sin copiar;
+- quedan menos de 20 GB.
+
+El aviso dice cuál de las dos copias es y desde cuándo. No se lee el contenido de ninguna copia. Del archivo de mercado se comparan
+los dos `MANIFIESTO.tsv` y los ficheros de los dos últimos días cerrados: uno más viejo que se borre de la copia no se ve aquí.
+
+El guion no llega con el despliegue: lo pone el operador en el nodo, en `/root/coinalyze-nodo/nodo-json.sh`. Hasta entonces la clave
+`externo` sale «sin juzgar». Comprobar en el nodo, como root:
+
+```bash
+sha256sum /root/coinalyze-nodo/nodo-json.sh   # el de deploy/nodo/nodo-json.sh del release
+systemctl start coinalyze-nodo-json.service && pct exec 140 -- cat /var/lib/coinalyze-bot/nodo.json
+```
+
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
