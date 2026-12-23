@@ -20,8 +20,8 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   recupera (DATOS B) el latido del recuperador de huecos (scripts/recupera_huecos.py, RECUPERA_LATIDO): que late cada
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
-  fuentes  (VIG-1) orderflow, libro y derivados*, que healthz solo informa: cada una con mas de 30 o 60 min sin una lectura
-           buena, un aviso al caer y otro al volver; las reglas, junto a FUENTE_MIN; su estado, en estado.json «fuentes»
+  fuentes  (VIG-1) orderflow, libro y derivados*, que healthz solo informa: entera, con 30 o 60 min sin una lectura
+           buena (una parte, 180), un aviso al caer y otro al volver; las reglas, junto a FUENTE_MIN; su estado, en estado.json «fuentes»
   ojos     (fase 1, PR 3: T5 A) healthz, api, unidad:<u>, reinicios:<u>, memoria:<u>, memoria_host y despliegue; la tabla de
            umbrales, junto a UNIDADES; el contrato de lo visto, en lee_ojos(); las rachas, en recuerda()
 Un aviso cuando un problema APARECE y otro cuando se VA (estado en $STATE_DIRECTORY/estado.json), no una rafaga; si el
