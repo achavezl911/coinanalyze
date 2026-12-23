@@ -6,6 +6,7 @@ los estados y cambios que dan scripts/familias.py y scripts/mide_f7.py del estud
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import gzip
 import importlib.util
@@ -571,6 +572,159 @@ async def test_g3_el_dia_en_curso_no_entra_ni_obliga_a_recalcular(conn):
     await planta(conn, "daily", en_curso(manana))
     assert max(await T._dias(conn, SOL, manana - SEG))[0] == hoy - timedelta(days=1)
     assert max(await T._dias(conn, SOL, manana))[0] == hoy
+
+
+# ------------------------------------------------------------------------------------------- dos peticiones que se cruzan
+def _guardado(fotos, leida=FIN):
+    return T.Marco(None, {}, FIN, None, FIN, None, FIN, leida, fotos)
+
+
+V, W, X, Y = (9, 0), (10, -1), (10, 0), (11, -3)  # cuatro fotos en orden: con el mismo xmax, la que ve menos en marcha es posterior
+
+
+@pytest.mark.parametrize("mia, otra, queda", [
+    ((X, X), (W, W), "mia"), ((W, W), (X, X), "otra"), ((X, X), (X, X), "mia"), ((Y, Y), (X, X), "mia"), ((X, X), (Y, Y), "otra"),
+    ((V, W), (W, X), "otra"), ((W, X), (V, W), "mia"),  # una acaba en la foto en que empieza la otra: hay orden
+    ((V, X), (W, W), "dudosa"), ((W, W), (V, X), "dudosa"), ((V, X), (W, Y), "dudosa"),
+    (None, (X, X), "dudosa"), ((X, X), None, "dudosa"), (None, None, "dudosa")])
+def test_j_de_dos_lecturas_se_queda_la_de_despues(mia, otra, queda):
+    """El borde: una foto a cada lado. Si las lecturas se solapan o no se sabe, la que queda se vuelve a mirar entera."""
+    la_mia, la_otra, lector = _guardado(mia), _guardado(otra), T.Lector()
+    lector.memoria[SOL, "4h"] = la_otra
+    lector._guarda((SOL, "4h"), None, la_mia)
+    fin = lector.memoria[SOL, "4h"]
+    if queda == "dudosa":
+        assert fin.revisado is None and fin.fotos == ((min(mia[0], otra[0]), max(mia[1], otra[1])) if mia and otra else None)
+    else:
+        assert fin is (la_mia if queda == "mia" else la_otra)
+    # sin cruce (lo guardado es lo que habia al empezar) manda la mia, diga lo que diga la foto: la base pudo volver de una copia
+    lector.memoria[SOL, "4h"] = la_otra
+    lector._guarda((SOL, "4h"), la_otra, la_mia)
+    assert lector.memoria[SOL, "4h"] is la_mia
+
+
+async def test_j2_las_fotos_de_la_base_van_en_su_orden(abre):
+    """Transacciones que empiezan, acaban y se deshacen en cualquier orden: la foto nunca va hacia atras, y avanza con cada una que acaba."""
+    mira, *otras = [await abre() for _ in range(5)]
+    azar, abiertas, antes, acabadas = random.Random(5), {}, None, 0
+    await mira.execute("CREATE TABLE t (x int)")
+    for _ in range(200):
+        c = azar.choice(otras)
+        acaba = c in abiertas
+        if acaba:
+            tr = abiertas.pop(c)
+            await (tr.commit() if azar.random() < 0.7 else tr.rollback())
+            acabadas += 1
+        else:
+            abiertas[c] = c.transaction()
+            await abiertas[c].start()
+            await c.execute("INSERT INTO t VALUES (1)")
+        (foto, otra) = T._fotos([await mira.fetch("SELECT pg_current_snapshot() AS foto")])
+        assert foto == otra and (antes is None or (foto > antes if acaba else foto >= antes)), (antes, foto, acaba)
+        antes = foto
+    assert acabadas > 80
+    for tr in abiertas.values():
+        await tr.rollback()
+
+
+CRUCES = int(os.getenv("TENDENCIA_CRUCES", "400"))  # la entrega de T32-A-S los corrio con 2.000
+
+
+class Peticion:
+    """Una llamada a Lector.leer que se para antes y despues de cada sentencia, hasta que le dan paso."""
+
+    def __init__(self, conn, lector, symbol, ahora):
+        self.conn, self.args, self.lector = conn, (symbol, ("1h",), ahora), lector
+        self.tarea, self.llego, self.paso, self.leyo = None, asyncio.Event(), asyncio.Event(), False
+
+    async def _parada(self):
+        self.llego.set()
+        await self.paso.wait()
+        self.paso.clear()
+
+    async def fetch(self, sql, *args):
+        await self._parada()
+        filas = await self.conn.fetch(sql, *args)
+        self.leyo = True
+        await self._parada()
+        return filas
+
+    async def fetchval(self, sql, *args):
+        return await self.conn.fetchval(sql, *args)
+
+    async def sigue(self):
+        """Hasta la parada siguiente o el final. La primera vez, empieza."""
+        self.llego.clear()
+        if self.tarea is None:
+            self.tarea = asyncio.create_task(self.lector.leer(self, *self.args))
+        else:
+            self.paso.set()
+        espera = asyncio.create_task(self.llego.wait())
+        await asyncio.wait({self.tarea, espera}, return_when=asyncio.FIRST_COMPLETED)
+        espera.cancel()
+        return not self.tarea.done()
+
+
+@pytest.mark.parametrize("symbol, periodo, cruces", [(SOL, 20, 3 * CRUCES // 4), (BTC, 1500, CRUCES // 4)])
+async def test_j3_se_cruzan_con_una_reparacion_en_medio(abre, symbol, periodo, cruces):
+    """Dos o tres peticiones a la vez, paradas y seguidas en un orden al azar, con velas viejas que se reparan entre medias. Lo que
+    queda en la memoria es lo que se leyo despues. En la segunda serie el ultimo cambio esta lejos y se mira mas atras (varias
+    sentencias): cuando las lecturas se solapan, la llamada siguiente mira entera y no dice nada mas viejo que lo ya dicho."""
+    conn, *otras = [await abre() for _ in range(4)]
+    velas = horas(700, periodo)
+    await planta(conn, "5min", [(ts + i * 5 * MIN, h, lo, c) for ts, h, lo, c in velas for i in range(12)], symbol)
+    await conn.execute("ANALYZE ohlcv")
+    viejas, reciente = [velas[-100], velas[-400]], velas[-10]  # la segunda, solo si se mira mas atras de las 171
+    azar, version, al_reves, dudosas = random.Random(symbol), {v[0]: 0 for v in (*viejas, reciente)}, 0, 0
+
+    async def repara(v):
+        version[v[0]] += 1
+        await conn.execute("UPDATE ohlcv SET high=$1 WHERE symbol=$2 AND interval='5min' AND ts=$3", v[1] + version[v[0]] / 2**20, symbol, v[0])
+
+    def vio(m):
+        """La version de cada vela vieja que hay en una lectura."""
+        js = [(v[0] - m.velas.desde) // m.velas.paso for v in viejas]
+        return [round((m.velas.alto[j] - v[1]) * 2**20) if j >= 0 else 0 for j, v in zip(js, viejas, strict=True)]
+
+    for _ in range(cruces):
+        lector, hora = T.Lector(), FIN + 5 * MIN
+        como = azar.choice(("fria", "hora nueva", "cola", "tibia"))
+        if como != "fria":  # lo guardado es de la hora de antes, o le falta la reparacion de una vela de la cola
+            await lector.leer(conn, symbol, ("1h",), hora)
+            if como == "hora nueva":
+                lector.memoria[symbol, "1h"] = T.replace(lector.memoria[symbol, "1h"], revisado=hora - 65 * MIN)
+            elif como == "cola":
+                await repara(reciente)
+        todas = [Peticion(c, lector, symbol, hora + i * SEG) for i, c in enumerate(otras[: azar.choice((2, 3))])]
+        vivas, acaban, faltan = list(todas), [], azar.choice((1, 1, 2, 3))
+        frena = azar.choice((1, 8))  # la mitad de las veces, la que ya leyo se queda atras
+        while vivas:
+            if faltan and any(p.leyo for p in vivas) and azar.random() < 0.6:  # con alguna que ya leyo y no ha acabado
+                await repara(azar.choice(viejas[: 1 if symbol == SOL else 2]))
+                if como == "tibia":  # quien ya miro la cola acaba con lo guardado; quien la mira ahora lo lee todo
+                    await repara(reciente)
+                faltan -= 1
+                continue
+            p = azar.choices(vivas, [1 if p.leyo else frena for p in vivas])[0]
+            if not await p.sigue():
+                vivas.remove(p)
+                acaban.append(p)
+        vistas = [vio(p.tarea.result()["1h"]) for p in acaban]
+        guardada = lector.memoria[symbol, "1h"]
+        dudosa = guardada.revisado is None
+        lo_mas = [max(x) for x in zip(*vistas, strict=True)]
+        dudosas += dudosa
+        al_reves += vistas[-1] != lo_mas  # acabo la ultima y habia leido algo mas viejo
+        assert dudosa or vio(guardada) == lo_mas, (vistas, vio(guardada))
+        assert dudosa or guardada.leida in [p.tarea.result()["1h"].leida for p, v in zip(acaban, vistas, strict=True) if v == lo_mas]
+        despues = (await lector.leer(conn, symbol, ("1h",), hora + 60 * SEG))["1h"]
+        assert all(a >= b for a, b in zip(vio(despues), lo_mas, strict=True)), (vistas, vio(despues))
+        if dudosa:
+            assert vio(despues) == [version[v[0]] for v in viejas] and despues.leida == hora + 60 * SEG
+            assert lector.memoria[symbol, "1h"].revisado is not None
+    print(f"{symbol}: {cruces} cruces, en {al_reves} acabo la ultima la que habia leido algo mas viejo, {dudosas} dudosas")
+    assert al_reves > (cruces // 25 if symbol == SOL else 0)
+    assert dudosas == 0 if symbol == SOL else 0 < dudosas < cruces
 
 
 # ------------------------------------------------------------------------------------------------- el contrato por HTTP

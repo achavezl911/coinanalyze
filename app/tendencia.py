@@ -25,6 +25,8 @@ mismas sentencias que las velas: no puede ser de otras.
   viejo, era casi todo el tiempo de la respuesta. Una vela de hace MAS de dos dias que se repara tarda en verse, como
   mucho, una hora (en 15m, un cuarto): `ventana_leida_at` dice, por marco, cuando se leyo entera por ultima vez. El
   registro (app/tendencia_registro.py) la mira entera en cada vuelta.
+  De dos peticiones que se cruzan se queda en la memoria la que leyo DESPUES, acabe cuando acabe (Lector._guarda). El
+  orden lo da la base: la foto (snapshot) con que cada sentencia vio las velas.
 
 No lee filas de operaciones del dueno y no dice que hacer: describe lo que ya paso."""
 
@@ -283,7 +285,7 @@ def lee(v: Velas) -> dict[str, Lectura]:
 _VELAS = """
 SELECT date_bin($3::interval, ts, '2020-01-01T00:00:00Z'::timestamptz) AS abre, count(*)::int AS piezas, max(high) AS alto,
        min(low) AS bajo, (array_agg(close ORDER BY ts DESC))[1] AS cierre,
-       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella
+       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella, pg_current_snapshot() AS foto
 FROM ohlcv
 WHERE symbol=$1 AND interval=$2 AND ts >= $4 AND ts < $5
   AND ts = date_bin($6::interval, ts, '2020-01-01T00:00:00Z'::timestamptz)
@@ -293,7 +295,7 @@ GROUP BY 1
 # parte por sus limites y cada marco junta sus tramos.
 _HUELLAS = """
 SELECT width_bucket(ts, $5::timestamptz[]) AS tramo, count(*) AS piezas,
-       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella
+       bit_xor(hash_record_extended(ROW(ts, high, low, close), 0)) AS huella, pg_current_snapshot() AS foto
 FROM ohlcv
 WHERE symbol=$1 AND interval=$2 AND ts >= $3 AND ts < $4
   AND ts = date_bin($6::interval, ts, '2020-01-01T00:00:00Z'::timestamptz)
@@ -326,6 +328,19 @@ def _junta_huellas(filas: Any) -> tuple[int, int | None]:
     return sum(f["piezas"] for f in filas), reduce(xor, (f["huella"] for f in filas)) if filas else None
 
 
+Foto = tuple[int, int]
+
+
+def _fotos(sentencias: list[Any]) -> tuple[Foto, Foto] | None:
+    """La foto mas vieja y la mas nueva de las sentencias de una lectura; None si no se sabe (alguna no trajo filas, o son
+    las diarias). Cada transaccion que acaba sube el primer numero sin repartir (xmax) o deja una menos de las que corrian
+    por debajo de el: el par ordena las fotos como se tomaron."""
+    if not sentencias or not all(sentencias):
+        return None
+    fotos = [(xmax, -len(corren)) for _, xmax, corren in (filas[0]["foto"] for filas in sentencias)]
+    return min(fotos), max(fotos)
+
+
 def _junta_dias(marco: str, dias: list[tuple]) -> list[tuple]:
     paso = timedelta(minutes=MARCOS[marco][0])
     grupos: dict[datetime, list[tuple]] = {}
@@ -344,8 +359,9 @@ class Marco:
     huella: Any
     cola_desde: datetime  # lo que se mira en cada llamada, y su huella
     cola: Any
-    revisado: datetime  # la hora en que se miro la ventana entera
+    revisado: datetime | None  # la hora en que se miro la ventana entera; None = la proxima llamada la mira
     leida: datetime  # el corte de la llamada que la leyo entera: lo reparado antes de ese instante esta dentro
+    fotos: tuple[Foto, Foto] | None  # entre que fotos de la base se leyo entera
     nueva: bool = True
 
 
@@ -362,46 +378,64 @@ class Lector:
         limites = {m: abre_la_que_corre(m, ahora) for m in marcos}
         dias = await _dias(conn, symbol, ahora) if any(MARCOS[m][1] == "daily" for m in marcos) else []
         de_los_dias = hash(tuple(dias))
-        vivos = {}
+        vivos, vistas = {}, {m: self.memoria.get((symbol, m)) for m in marcos}
         for m in marcos:
-            r = self.memoria.get((symbol, m)) if ventana == VENTANA else None
+            r = vistas[m] if ventana == VENTANA else None
             if r and r.limite == limites[m] and not (r.velas.en_gracia and ahora - limites[m] >= GRACIA):
                 vivos[m] = r
         hora = abre_la_que_corre("1h", ahora)
         # Si la cola ya es toda la ventana (las diarias, y la de 3m casi siempre), cada llamada la lee entera
         enteras = {m for m, r in vivos.items() if self.siempre_entera or r.revisado != hora or r.cola_desde == r.velas.desde}
         guardados = {m: r.velas.desde if m in enteras else r.cola_desde for m, r in vivos.items() if MARCOS[m][1] != "daily"}
-        ahora_son = await self._huellas(conn, symbol, guardados, limites)
+        ahora_son, fotos = await self._huellas(conn, symbol, guardados, limites)
         fuera = {}
         for m in marcos:
             r = vivos.get(m)
             if r and (r.huella if m in enteras else r.cola) == ahora_son.get(m, de_los_dias):
-                fuera[m] = self.memoria[symbol, m] = replace(r, nueva=False, revisado=hora, leida=ahora if m in enteras else r.leida)
+                fuera[m] = replace(r, nueva=False)
+                if m in enteras:
+                    fuera[m] = replace(fuera[m], revisado=hora, leida=ahora, fotos=fotos.get(m))
+                    self._guarda((symbol, m), r, fuera[m])
                 continue
             fuera[m] = await self._calcula(conn, symbol, m, limites[m], ahora, ventana, dias, de_los_dias)
             if ventana == VENTANA:
-                self.memoria[symbol, m] = fuera[m]
+                self._guarda((symbol, m), vistas[m], fuera[m])
         return fuera
 
+    def _guarda(self, clave: tuple[str, str], vista: Marco | None, mia: Marco) -> None:
+        """Guarda `mia` salvo que otra peticion haya dejado, mientras esta leia, algo leido despues. `vista` = lo que habia al
+        empezar: si sigue ahi, es de antes. Si no se sabe cual leyo despues, o las lecturas se solapan (mirar mas atras son
+        varias sentencias), se queda esta y la proxima llamada mira la ventana entera."""
+        otra = self.memoria.get(clave)
+        if otra is not None and otra is not vista:
+            a, b = mia.fotos, otra.fotos
+            if a is None or b is None:
+                mia = replace(mia, revisado=None, fotos=None)
+            elif a[0] < b[1]:
+                if a[1] <= b[0]:
+                    return
+                mia = replace(mia, revisado=None, fotos=(min(a[0], b[0]), max(a[1], b[1])))
+        self.memoria[clave] = mia
+
     async def _huellas(self, conn: asyncpg.Connection, symbol: str, desde: dict[str, datetime],
-                       limites: dict[str, datetime]) -> dict[str, tuple[int, int | None]]:
-        fuera = {}
+                       limites: dict[str, datetime]) -> tuple[dict[str, tuple[int, int | None]], dict[str, tuple[Foto, Foto] | None]]:
+        fuera, fotos = {}, {}
         for base in ("1min", "5min"):
             ms = [m for m in desde if MARCOS[m][1] == base]
             if not ms:
                 continue
             cortes = sorted({desde[m] for m in ms} | {limites[m] for m in ms})
-            tramos = {f["tramo"]: f for f in await conn.fetch(
-                _HUELLAS, symbol, base, cortes[0], cortes[-1], cortes, timedelta(minutes=BASE_MIN[base]))}
+            filas = await conn.fetch(_HUELLAS, symbol, base, cortes[0], cortes[-1], cortes, timedelta(minutes=BASE_MIN[base]))
+            tramos = {f["tramo"]: f for f in filas}
             for m in ms:
                 suyos = [tramos[k] for k in range(cortes.index(desde[m]) + 1, cortes.index(limites[m]) + 1) if k in tramos]
-                fuera[m] = _junta_huellas(suyos)
-        return fuera
+                fuera[m], fotos[m] = _junta_huellas(suyos), _fotos([filas])
+        return fuera, fotos
 
     async def _calcula(self, conn: asyncpg.Connection, symbol: str, marco: str, limite: datetime, ahora: datetime,
                        ventana: int, dias: list[tuple], de_los_dias: int) -> Marco:
         minutos, base = MARCOS[marco]
-        paso, leidas, leido_desde = timedelta(minutes=minutos), [], limite
+        paso, sentencias, leido_desde = timedelta(minutes=minutos), [], limite
         while True:
             desde = max(limite - ventana * paso, ORIGEN)
             if base == "daily":
@@ -410,8 +444,8 @@ class Lector:
                 cola: Any = huella
                 filas = _junta_dias(marco, dias)
             else:
-                leidas += await conn.fetch(_VELAS, symbol, base, paso, desde, leido_desde, timedelta(minutes=BASE_MIN[base]))
-                leido_desde = desde
+                sentencias.append(await conn.fetch(_VELAS, symbol, base, paso, desde, leido_desde, timedelta(minutes=BASE_MIN[base])))
+                leido_desde, leidas = desde, [f for filas in sentencias for f in filas]
                 filas = [tuple(f)[:5] for f in leidas]
                 huella = _junta_huellas(leidas)
                 cola_desde = max(desde, abre_la_que_corre(marco, limite - COLA))
@@ -425,7 +459,7 @@ class Lector:
                                              await conn.fetchval(_HAY_ANTES, symbol, base, desde)):
                 ventana *= AMPLIA
                 continue
-            return Marco(v, lecturas, limite, huella, cola_desde, cola, abre_la_que_corre("1h", ahora), ahora)
+            return Marco(v, lecturas, limite, huella, cola_desde, cola, abre_la_que_corre("1h", ahora), ahora, _fotos(sentencias))
 
 
 # ------------------------------------------------------------------------------------------------ la respuesta
