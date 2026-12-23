@@ -72,6 +72,13 @@ class Conexion:
 
 
 # ------------------------------------------------------------------------------------------------- averia 1: no deshace un despliegue
+def test_un_silencio_sin_lectura_buena_antes_empieza_en_su_primera_marca():
+    """Tras un arranque se sabe el estado por la tabla, pero no cuando se leyo: el silencio empieza en la primera marca sin dato."""
+    c = SimpleNamespace(nombre="x", inicial=None, calla=0, gracia=0, veces={}, lados={}, lee=lambda v, est: v, caso=lambda v, est: {"n": 1})
+    (h,) = k.avanza(c, k.Estado("a"), [(300, None, "h"), (600, None, "h"), (900, "b", "")])
+    assert (h.de, h.a, h.caso["silencio"]) == ("a", "b", {"desde": k.iso(300), "hasta": k.iso(900), "minutos": 5})
+
+
 async def test_el_silencio_dice_cuanto_duro(base):  # noqa: F811
     """De la ultima marca buena a la que volvio, y los minutos cuentan desde la primera sin dato, no desde la ultima."""
     await planta_oi(base, llano(dias=38, salto=1))
