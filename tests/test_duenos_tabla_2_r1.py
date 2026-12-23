@@ -330,6 +330,8 @@ DE_LLAMADAS = {
                          ["funcion a.G pasa a b.G", "funcion a.H pasa a b.H"], []),
     "se muda y la callan": (_h("a.F:t b.G a.H a.D:t app.datos.t.pon:t", "", "b.G:a.F a.H:a.F a.D:app.datos.t.pon"), [],
                             ["funcion a.G pasa a b.G", "funcion a.H ya no llama a b.G"], []),
+    "se muda la que llama, y calla": (_h("a.F:t a.G b.H a.D:t app.datos.t.pon:t", "", "a.G:a.F b.H:a.F a.D:app.datos.t.pon"), [],
+                                      ["funcion a.H pasa a b.H", "funcion b.H ya no llama a a.G"], []),
     "la callan con el nombre viejo": (_h("a.F:t b.G a.H a.D:t app.datos.t.pon:t", "", "b.G:a.F a.H:a.F a.D:app.datos.t.pon"),
                                       ["funcion a.G pasa a b.G", "funcion a.H ya no llama a a.G"], [], []),
     # la escritura de app/datos es de quien la llama: una linea y no dos; si por otra la sigue escribiendo, la de la llamada
@@ -339,7 +341,12 @@ DE_LLAMADAS = {
     "la llamada deja de escribir": (_h("a.F a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H:a.F,a.G a.D:app.datos.t.pon"), [],
                                     ["funcion a.F ya no escribe t"], []),
 }
-TODOS = {**{c: (FOTO, *x) for c, x in CASOS.items()}, **{c: (FOTO_LL, *x) for c, x in DE_LLAMADAS.items()}}
+# dejar de escribir una tabla no tapa otra llamada perdida: ni la de otra tabla de app/datos, ni la que no es de app/datos
+FOTO_DOS = _h("a.F:t a.G:t a.D:t,u app.datos.t.pon:t app.datos.u.pon:u", "", "a.G:a.F a.D:app.datos.t.pon,app.datos.u.pon")
+TODOS = {**{c: (FOTO, *x) for c, x in CASOS.items()}, **{c: (FOTO_LL, *x) for c, x in DE_LLAMADAS.items()},
+         "deja de escribir y de llamar": (FOTO_DOS, _h("a.F:t a.G a.D:u app.datos.t.pon:t app.datos.u.pon:u", "", "a.G: a.D:"), [],
+                                          ["funcion a.D ya no escribe t", "funcion a.G ya no escribe t",
+                                           "funcion a.D ya no llama a app.datos.u.pon", "funcion a.G ya no llama a a.F"], [])}
 
 
 @pytest.mark.parametrize("caso", TODOS)
