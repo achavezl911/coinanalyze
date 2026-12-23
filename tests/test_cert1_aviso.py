@@ -34,6 +34,11 @@ async def test_d_solo_cuenta_la_pasada_entera_de_las_dos():
         assert cursor.salidas.entera and cursor.ultima_entera == -1.0
         await run_certification_cycle(c, cursor=cursor)
         assert cursor.ultima_entera == pytest.approx(time.monotonic(), abs=30)
+        # las observaciones se quedan en el lote y las salidas, sin nada que hacer, llegan al final: no es entera
+        await c.execute("DELETE FROM signal_research_bundle_visibility")
+        cursor = CertificationCursor(ultima_entera=-1.0)
+        await run_certification_cycle(c, batch_size=5, cursor=cursor)
+        assert cursor.salidas.entera and not cursor.observaciones.entera and cursor.ultima_entera == -1.0
     finally:
         await _fuera(c, esquema)
 
