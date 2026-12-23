@@ -157,7 +157,7 @@ LEE:
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
-  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1821`
+  - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1845`
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `liquidations_realtime` — `sql/schema.sql:440`, 9 columnas

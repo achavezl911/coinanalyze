@@ -18,7 +18,7 @@
       "app.scalp_collector.persist_scalp_signals": [
         {
           "constante": "SCALP_SIGNAL_INTERVAL_SECONDS",
-          "sitio": "app/scalp_collector.py:1585",
+          "sitio": "app/scalp_collector.py:1607",
           "valor": "10"
         }
       ]
@@ -21167,6 +21167,7 @@
           "app.scalp_collector.persist_scalp_signals",
           "app.scalp_collector.reset_liquidation_feed_health",
           "app.scalp_collector.vigila_canal_mudo",
+          "app.signal_visibility._por_tramos",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.ws_collector._write_minute",
@@ -21784,6 +21785,7 @@
           "app.scalp_collector.persist_scalp_signals",
           "app.scalp_collector.reset_liquidation_feed_health",
           "app.scalp_collector.vigila_canal_mudo",
+          "app.signal_visibility._por_tramos",
           "app.signal_visibility.certify_final_outcomes",
           "app.signal_visibility.certify_research_bundles",
           "app.signal_visibility.run_certification_cycle",
@@ -44148,7 +44150,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1872",
+        "sitio": "app/scalp_collector.py:1896",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -44944,6 +44946,96 @@
         "total": 28,
         "total_exacto": 0
       },
+      "app.scalp_collector.aviso_certificacion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.scalp_collector._corre",
+          "app.scalp_collector.monitor"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/ai/context/liq-burst",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/price-barriers",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/liquidations",
+          "/api/scalp/orderbook",
+          "/api/scalp/signals",
+          "/api/scalp/summary",
+          "/api/stream",
+          "/api/structure",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/scalp_collector.py:1585",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/ai/context/liq-burst",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/price-barriers",
+          "/api/quality/feeds",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/liquidations",
+          "/api/scalp/orderbook",
+          "/api/scalp/signals",
+          "/api/scalp/summary",
+          "/api/stream",
+          "/api/structure",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "liquidations_realtime": [
+            "app.scalp_collector.flush_liquidations"
+          ],
+          "orderbook_snapshot": [
+            "app.scalp_collector.flush_books"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat_shard"
+          ],
+          "scalp_signal_snapshot": [
+            "app.scalp_collector.persist_scalp_signals"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 28,
+        "total_exacto": 0
+      },
       "app.scalp_collector.binance_loop": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -45194,7 +45286,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1842",
+        "sitio": "app/scalp_collector.py:1866",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -45278,7 +45370,7 @@
           "/api/mesa/decide",
           "/api/price-barriers"
         ],
-        "sitio": "app/scalp_collector.py:1811",
+        "sitio": "app/scalp_collector.py:1835",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46067,7 +46159,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1691",
+        "sitio": "app/scalp_collector.py:1713",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46164,7 +46256,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1807",
+        "sitio": "app/scalp_collector.py:1831",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46480,7 +46572,7 @@
           "/api/scalp/signals",
           "/metrics"
         ],
-        "sitio": "app/scalp_collector.py:1579",
+        "sitio": "app/scalp_collector.py:1599",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46556,7 +46648,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1792",
+        "sitio": "app/scalp_collector.py:1816",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -46792,7 +46884,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/scalp_collector.py:1766",
+        "sitio": "app/scalp_collector.py:1790",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -53276,7 +53368,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:177",
+        "sitio": "app/signal_visibility.py:262",
         "solo_por_tabla": [
           "/api/signals/visibility"
         ],
@@ -53305,7 +53397,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:186",
+        "sitio": "app/signal_visibility.py:272",
         "solo_por_tabla": [
           "/api/signals/visibility"
         ],
@@ -53334,7 +53426,7 @@
         "por_tabla_k0": [
           "/api/signals/visibility"
         ],
-        "sitio": "app/signal_visibility.py:329",
+        "sitio": "app/signal_visibility.py:610",
         "solo_por_tabla": [
           "/api/signals/visibility"
         ],
@@ -53349,6 +53441,88 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.signal_visibility._por_tramos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.signal_visibility.certify_final_outcomes",
+          "app.signal_visibility.certify_research_bundles",
+          "app.signal_visibility.run_certification_cycle"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/signal_visibility.py:426",
+        "solo_por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "tablas_escritas": {
+          "signal_outcome_final_visibility": [
+            "app.signal_visibility._certify_final_outcomes_once"
+          ],
+          "signal_research_bundle_visibility": [
+            "app.signal_visibility._certify_research_bundles_once"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.signal_visibility._primera_pendiente": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.signal_visibility._arranque_salidas",
+          "app.signal_visibility._certify_final_outcomes_once",
+          "app.signal_visibility.certify_final_outcomes"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/signal_visibility.py:294",
+        "solo_por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "tablas_escritas": {
+          "signal_outcome_final_visibility": [
+            "app.signal_visibility._certify_final_outcomes_once"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.signal_visibility._queda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.signal_visibility._certify_final_outcomes_once",
+          "app.signal_visibility._certify_research_bundles_once",
+          "app.signal_visibility.certify_final_outcomes",
+          "app.signal_visibility.certify_research_bundles"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/signal_visibility.py:290",
+        "solo_por_tabla": [
+          "/api/signals/visibility"
+        ],
+        "tablas_escritas": {
+          "signal_outcome_final_visibility": [
+            "app.signal_visibility._certify_final_outcomes_once"
+          ],
+          "signal_research_bundle_visibility": [
+            "app.signal_visibility._certify_research_bundles_once"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
       "app.signal_visibility._ultima_vieja": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -53362,7 +53536,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:197",
+        "sitio": "app/signal_visibility.py:283",
         "solo_por_tabla": [
           "/api/signals/visibility"
         ],
@@ -53390,7 +53564,7 @@
           "/api/signals/visibility"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:192",
+        "sitio": "app/signal_visibility.py:278",
         "solo_por_tabla": [
           "/api/signals/visibility"
         ],
@@ -53404,6 +53578,56 @@
         },
         "tablas_k0": [],
         "total": 1,
+        "total_exacto": 0
+      },
+      "app.signal_visibility.aviso_de_atraso": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.scalp_collector.aviso_certificacion",
+          "app.scalp_collector.monitor"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/signal_visibility.py:253",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cvd",
+          "/api/cvd/spot",
+          "/api/data-confidence",
+          "/api/desk/state",
+          "/api/healthz",
+          "/api/liquidations",
+          "/api/mesa/decide",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/quality/feeds",
+          "/api/whale/delta",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "pipeline_heartbeat": [
+            "app.db.heartbeat_shard"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 14,
         "total_exacto": 0
       },
       "app.signal_visibility.certify_final_outcomes": {
@@ -53427,7 +53651,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:484",
+        "sitio": "app/signal_visibility.py:761",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -53477,7 +53701,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:462",
+        "sitio": "app/signal_visibility.py:735",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -53542,7 +53766,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/signal_visibility.py:503",
+        "sitio": "app/signal_visibility.py:783",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -75364,7 +75588,7 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1821",
+          "sitio": "app/scalp_collector.py:1845",
           "verbo": "DELETE"
         }
       ],
@@ -75397,7 +75621,7 @@
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1821"
+          "sitio": "app/scalp_collector.py:1845"
         },
         {
           "funcion": "app.scalp_logic.price_barriers",
@@ -76898,7 +77122,7 @@
         {
           "funcion": "app.scalp_collector.persist_scalp_signals",
           "origen": "literal",
-          "sitio": "app/scalp_collector.py:1643",
+          "sitio": "app/scalp_collector.py:1665",
           "verbo": "INSERT"
         }
       ],
@@ -77001,7 +77225,7 @@
         {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:229"
+          "sitio": "app/signal_visibility.py:498"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_execution_integrity",
@@ -77191,24 +77415,39 @@
           "sitio": "app/signal_replay.py:173"
         },
         {
-          "funcion": "app.signal_visibility._certify_research_bundles_once",
+          "funcion": "app.signal_visibility._primera_pendiente",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:229"
+          "sitio": "app/signal_visibility.py:300"
+        },
+        {
+          "funcion": "app.signal_visibility._arranque_observaciones",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:341"
+        },
+        {
+          "funcion": "app.signal_visibility._arranque_salidas",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:390"
         },
         {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:285"
+          "sitio": "app/signal_visibility.py:498"
+        },
+        {
+          "funcion": "app.signal_visibility._certify_research_bundles_once",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:559"
+        },
+        {
+          "funcion": "app.signal_visibility._certify_research_bundles_once",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:574"
         },
         {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:347"
-        },
-        {
-          "funcion": "app.signal_visibility._certify_final_outcomes_once",
-          "origen": "literal",
-          "sitio": "app/signal_visibility.py:372"
+          "sitio": "app/signal_visibility.py:637"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
@@ -77311,24 +77550,39 @@
           "sitio": "app/signal_outcomes.py:488"
         },
         {
+          "funcion": "app.signal_visibility._primera_pendiente",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:300"
+        },
+        {
+          "funcion": "app.signal_visibility._arranque_salidas",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:375"
+        },
+        {
+          "funcion": "app.signal_visibility._arranque_salidas",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:390"
+        },
+        {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:229"
+          "sitio": "app/signal_visibility.py:498"
         },
         {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:347"
+          "sitio": "app/signal_visibility.py:637"
         },
         {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:372"
+          "sitio": "app/signal_visibility.py:670"
         },
         {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:403"
+          "sitio": "app/signal_visibility.py:682"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
@@ -77353,7 +77607,7 @@
         {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:441",
+          "sitio": "app/signal_visibility.py:714",
           "verbo": "INSERT"
         }
       ],
@@ -77364,9 +77618,19 @@
           "sitio": "app/rutas/senales.py:568"
         },
         {
+          "funcion": "app.signal_visibility._arranque_salidas",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:356"
+        },
+        {
+          "funcion": "app.signal_visibility._arranque_salidas",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:390"
+        },
+        {
           "funcion": "app.signal_visibility._certify_final_outcomes_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:372"
+          "sitio": "app/signal_visibility.py:637"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
@@ -77487,7 +77751,7 @@
         {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:229"
+          "sitio": "app/signal_visibility.py:498"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",
@@ -78972,15 +79236,20 @@
         {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:308",
+          "sitio": "app/signal_visibility.py:589",
           "verbo": "INSERT"
         }
       ],
       "lectores": [
         {
+          "funcion": "app.signal_visibility._arranque_observaciones",
+          "origen": "literal",
+          "sitio": "app/signal_visibility.py:323"
+        },
+        {
           "funcion": "app.signal_visibility._certify_research_bundles_once",
           "origen": "literal",
-          "sitio": "app/signal_visibility.py:229"
+          "sitio": "app/signal_visibility.py:498"
         },
         {
           "funcion": "app.signal_walk_forward._fetch_period_grid_v2",

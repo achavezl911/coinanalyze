@@ -2,24 +2,28 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-8 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+12 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`run_certification_cycle`](#run-certification-cycle) | 503 | 0 | **0** | 26 ↑ | **0** |
-| [`certify_final_outcomes`](#certify-final-outcomes) | 484 | 0 | **0** | 11 ↑ | **0** |
-| [`certify_research_bundles`](#certify-research-bundles) | 462 | 0 | **0** | 11 ↑ | **0** |
-| [`_avanza`](#-avanza) | 177 | 0 | **0** | 1 ↑ | **0** |
-| [`_aware_utc`](#-aware-utc) | 186 | 0 | **0** | 1 ↑ | **0** |
-| [`_certify_final_outcomes_once`](#-certify-final-outcomes-once) | 329 | 0 | **1** | 1 | **1** |
-| [`_ultima_vieja`](#-ultima-vieja) | 197 | 0 | **0** | 1 ↑ | **0** |
-| [`_validate_batch_size`](#-validate-batch-size) | 192 | 0 | **0** | 1 ↑ | **0** |
+| [`run_certification_cycle`](#run-certification-cycle) | 783 | 0 | **0** | 26 ↑ | **0** |
+| [`aviso_de_atraso`](#aviso-de-atraso) | 253 | 0 | **0** | 14 ↑ | **0** |
+| [`certify_final_outcomes`](#certify-final-outcomes) | 761 | 0 | **0** | 11 ↑ | **0** |
+| [`certify_research_bundles`](#certify-research-bundles) | 735 | 0 | **0** | 11 ↑ | **0** |
+| [`_avanza`](#-avanza) | 262 | 0 | **0** | 1 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 272 | 0 | **0** | 1 ↑ | **0** |
+| [`_certify_final_outcomes_once`](#-certify-final-outcomes-once) | 610 | 0 | **1** | 1 | **1** |
+| [`_por_tramos`](#-por-tramos) | 426 | 0 | **0** | 1 ↑ | **0** |
+| [`_primera_pendiente`](#-primera-pendiente) | 294 | 0 | **0** | 1 ↑ | **0** |
+| [`_queda`](#-queda) | 290 | 0 | **0** | 1 ↑ | **0** |
+| [`_ultima_vieja`](#-ultima-vieja) | 283 | 0 | **0** | 1 ↑ | **0** |
+| [`_validate_batch_size`](#-validate-batch-size) | 278 | 0 | **0** | 1 ↑ | **0** |
 
 ## run_certification_cycle
 
-`app/signal_visibility.py:503` · clave completa `app.signal_visibility.run_certification_cycle`
+`app/signal_visibility.py:783` · clave completa `app.signal_visibility.run_certification_cycle`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -109,9 +113,73 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## aviso_de_atraso
+
+`app/signal_visibility.py:253` · clave completa `app.signal_visibility.aviso_de_atraso`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 14 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `pipeline_heartbeat` — la escribe `app.db.heartbeat_shard`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+**14 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/data-confidence`](../rutas/api-data-confidence.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/healthz`](../rutas/api-healthz.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+- [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## certify_final_outcomes
 
-`app/signal_visibility.py:484` · clave completa `app.signal_visibility.certify_final_outcomes`
+`app/signal_visibility.py:761` · clave completa `app.signal_visibility.certify_final_outcomes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -171,7 +239,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## certify_research_bundles
 
-`app/signal_visibility.py:462` · clave completa `app.signal_visibility.certify_research_bundles`
+`app/signal_visibility.py:735` · clave completa `app.signal_visibility.certify_research_bundles`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 11** (mas ancha)
 
@@ -231,7 +299,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _avanza
 
-`app/signal_visibility.py:177` · clave completa `app.signal_visibility._avanza`
+`app/signal_visibility.py:262` · clave completa `app.signal_visibility._avanza`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -270,7 +338,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _aware_utc
 
-`app/signal_visibility.py:186` · clave completa `app.signal_visibility._aware_utc`
+`app/signal_visibility.py:272` · clave completa `app.signal_visibility._aware_utc`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -309,7 +377,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _certify_final_outcomes_once
 
-`app/signal_visibility.py:329` · clave completa `app.signal_visibility._certify_final_outcomes_once`
+`app/signal_visibility.py:610` · clave completa `app.signal_visibility._certify_final_outcomes_once`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
 
@@ -344,9 +412,125 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _por_tramos
+
+`app/signal_visibility.py:426` · clave completa `app.signal_visibility._por_tramos`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 1 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `signal_outcome_final_visibility` — la escribe `app.signal_visibility._certify_final_outcomes_once`
+- `signal_research_bundle_visibility` — la escribe `app.signal_visibility._certify_research_bundles_once`
+
+Y esas tablas las leen:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _primera_pendiente
+
+`app/signal_visibility.py:294` · clave completa `app.signal_visibility._primera_pendiente`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 1 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `signal_outcome_final_visibility` — la escribe `app.signal_visibility._certify_final_outcomes_once`
+
+Y esas tablas las leen:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _queda
+
+`app/signal_visibility.py:290` · clave completa `app.signal_visibility._queda`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 1 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (1 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `signal_outcome_final_visibility` — la escribe `app.signal_visibility._certify_final_outcomes_once`
+- `signal_research_bundle_visibility` — la escribe `app.signal_visibility._certify_research_bundles_once`
+
+Y esas tablas las leen:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/signals/visibility`](../rutas/api-signals-visibility.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## _ultima_vieja
 
-`app/signal_visibility.py:197` · clave completa `app.signal_visibility._ultima_vieja`
+`app/signal_visibility.py:283` · clave completa `app.signal_visibility._ultima_vieja`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
@@ -385,7 +569,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _validate_batch_size
 
-`app/signal_visibility.py:192` · clave completa `app.signal_visibility._validate_batch_size`
+`app/signal_visibility.py:278` · clave completa `app.signal_visibility._validate_batch_size`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 1** (mas ancha)
 
