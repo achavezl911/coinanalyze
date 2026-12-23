@@ -58,7 +58,8 @@ RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete"}
 # Movidas de modulo sin cambiarles una linea: se miden donde viven ahora, y la de antes tiene que haber desaparecido.
 # 2026-12-22 (tren 6): app/bot/servicio.py pasaba de su tope de lineas (K132).
 MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
-           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas"}
+           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas",
+           "app.bot.servicio.limpia": "app.bot.errores.limpia"}  # LOG-1-R: con el texto de los errores, para el bot y su vigia
 
 
 def _generador():
