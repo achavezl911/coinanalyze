@@ -865,13 +865,64 @@ mira_unidades(){
   [ -z "$lines" ] || mapfile -t FUENTES <<< "$lines"
 }
 
-# La orden que rehace <origen> en <release>: el fichero de ese commit, de donde salio el release entero.
+# rehace <release> <suma|-> <origen> <destino>: la orden que pone ese fichero como estaba, de lo que hay en esta maquina: el mismo en otro
+# release, o el del paquete del que salio este. Se dice solo de una copia ya mirada. Con suma «-» no se sabe cual era, y solo vale su
+# paquete. rc 1 si no hay ninguna: entonces lo trae 143 (salida_143).
 rehace(){
-  local ref="${1##*/}" x
-  [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || ref=main
-  printf -v x "curl -fsSL --proto '=https' -H 'Accept: application/vnd.github.raw+json' --create-dirs -o %q %q" \
-    "$1/$2" "$GITHUB_API/repos/$GITHUB_REPO/contents/$2?ref=$ref"
+  local o x p s
+  if [ "$2" != - ]; then
+    for o in "$RELEASES"/*/; do
+      [ "$o" != "$1/" ] && fichero_vale "$o$3" "$2" "$4" || continue
+      printf -v x 'install -D -m 0644 %q %q' "$o$3" "$1/$3"
+      printf '%s' "$x"
+      return 0
+    done
+  fi
+  p="$(paquete_de "$1")"
+  [ -s "$p" ] && s="$(tar -xzOf "$p" --wildcards "*/$3" 2>/dev/null | sha256sum)" || return 1
+  s="${s%% *}"
+  if [ "$2" = - ]; then [ "$s" != "$(sha256sum < /dev/null | cut -c1-64)" ] || return 1; else [ "$s" = "$2" ] || return 1; fi
+  printf -v x 'mkdir -p %q && tar -xzOf %q --wildcards %q > %q' "$1/${3%/*}" "$p" "*/$3" "$1/$3"
   printf '%s' "$x"
+}
+
+# di_salida <release> <orden> [despues]: por donde se sale, al final de su linea, para pegarla. Sin orden (alguna unidad no esta entera en
+# ninguna parte de esta maquina) la salida es entregar ese release desde 143, que rehace las que falten (repara_con_entrega).
+di_salida(){
+  if [ -n "$2" ]; then log "para salir, como root${3-, esto y repetir la orden}: $2"
+  elif [[ "${1##*/}" =~ ^[0-9a-f]{40}$ ]]; then
+    log "aqui no queda una copia entera; para salir, en 143, como devops, esto; si acaba en DEPLOY_OK ya esta puesto, y si no, quedan las unidades rehechas, y repetir la orden: $(entrega_143 "${1##*/}")"
+  else log "aqui no queda una copia entera, y ${1##*/} no es un commit que 143 pueda entregar"; fi
+}
+
+# repara_con_entrega <release>: la entrega es de un release que ya esta. Las unidades suyas que no sean las que se pusieron vuelven a serlo;
+# de la que no consta cual era, vale la de la entrega. El paquete del activo, si no lo tiene o no esta entero, pasa a ser este.
+repara_con_entrega(){
+  local rel="$1" lista de linea suma src dst lines
+  local -A era=()
+  lista="$(lista_de "$rel")"
+  [ -d "$rel" ] && [ "$(head -c 8 "$lista" 2>/dev/null)" != 'a medias' ] || return 0
+  for de in "$STAGE"/*/; do de="${de%/}"; done
+  [ -f "$de/$MANIFEST" ] && lines="$(units_manifest "$de")" && mira_unidades "$rel" || return 0
+  for linea in "${FUENTES[@]}"; do read -r suma src dst <<< "$linea"; era[$src]="$suma"; done
+  while read -r src dst; do
+    suma="${era[$src]:--}"
+    if [ "$suma" = - ]; then ! cmp -s "$de/$src" "$rel/$src" || continue
+    elif fichero_vale "$rel/$src" "$suma" "$dst" || ! fichero_vale "$de/$src" "$suma" "$dst"; then continue; fi
+    { mkdir -p "$rel/${src%/*}" && cp "$de/$src" "$rel/$src.nuevo" && chmod 0644 "$rel/$src.nuevo" && pon "$rel/$src.nuevo" "$rel/$src"; } \
+      || { rm -f "$rel/$src.nuevo"; log "WARNING: units: no se pudo rehacer $src en el release ${rel##*/}"; continue; }
+    TOCADO+="${TOCADO:+, }rehecho $src en el release ${rel##*/} con la entrega"
+    log "units: $src, en el release ${rel##*/}, rehecho con la entrega"
+    [ ! -s "$lista" ] || { reapunta "$rel" "$src" "$dst" > "$lista.nuevo" && pon "$lista.nuevo" "$lista"; } || rm -f "$lista.nuevo" "$lista"
+  done <<< "$MANIFEST -"$'\n'"$lines"
+  # Solo el del activo, que se entrega para esto: el de otro puede acabar negado, y lo negado no se queda.
+  [ "$CURRENT" -ef "$rel" ] && ! gzip -t "$(paquete_de "$rel")" 2>/dev/null || return 0
+  cp "$STAGE.tgz" "$STAGE.tar" && guarda_paquete "$STAGE.tar" "$rel"
+}
+# La lista con lo que mide y suma ahora <origen>.
+reapunta(){
+  { awk -v s="$2" '!($1 == "unidad" ? $3 == s : $2 == s)' "$(lista_de "$1")" \
+      && printf '%s %s\n' "$(stat -c %s "$1/$2")" "$2" && printf 'unidad %s %s %s\n' "$(sha256sum < "$1/$2" | cut -c1-64)" "$2" "$3"; } | sort
 }
 # vaciados <release>: «1 fichero» por cada vacio que no tendria que estarlo: en otro release ese tiene algo dentro, o ningun otro lo tiene
 # y no es de los que nacen vacios. Es lo que se puede saber del que puso un envoltorio de antes, que no apuntaba lo que media nada.
@@ -911,7 +962,7 @@ RELEASE_MAL=""
 RELEASE_SALIDA=""
 RELEASE_FALTA=()
 release_entero(){
-  local lista difiere mide f src dst falta=" " unidades="" salida=""
+  local lista difiere mide f src dst falta=" " unidades="" salida="" x sin_copia=""
   RELEASE_MAL="" RELEASE_SALIDA="" RELEASE_FALTA=()
   lista="$(lista_de "$1")"
   if [ ! -s "$lista" ]; then
@@ -931,8 +982,9 @@ release_entero(){
     ! fichero_vale "$1/$src" "$mide" "$dst" || continue
     falta="${falta/" $src "/ }"
     unidades+="${unidades:+, }$src ($FICHERO_MAL)"
-    salida+="${salida:+ && }$(rehace "$1" "$src")"
+    if x="$(rehace "$1" "$mide" "$src" "$dst")"; then salida+="${salida:+ && }$x"; else sin_copia=1; fi
   done <<< "$difiere"
+  [ -z "$sin_copia" ] || salida=""  # rehacer algunas no saca: la entrega las rehace todas
   [ -z "$unidades" ] || { RELEASE_MAL="no tiene bien: $unidades"; RELEASE_SALIDA="$salida"; }
   if [ "$falta" != " " ]; then
     falta="${falta% }"
@@ -991,7 +1043,7 @@ niega_danado(){
   [ -z "$linea" ] || log "danado en $1:$linea"
   printf -v orden '%q rollback' "$0"
   if [ "$q" = 2 ] && [ "${#UNITS_SIN[@]}" = 0 ]; then
-    log "para salir, como root: $RELEASE_SALIDA && ${orden% *} status"
+    di_salida "$RELEASES/$1" "$RELEASE_SALIDA${RELEASE_SALIDA:+ && ${orden% *} status}" ""
     return 0
   fi
   prev="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null)" || prev=""
@@ -1519,7 +1571,7 @@ dejadas(){
 # se sale. En una vuelta, la que el anterior no tenia se retira, y la que cambio vuelve de su .prev.
 SIN_SALIDA=""
 units_sin_salida(){
-  local dst est linea suma src hay cambiadas=() de=() no=() salida=""
+  local dst est linea suma src hay x sin_copia="" cambiadas=() de=() no=() salida=""
   SIN_SALIDA=""
   [ "${#UNITS_SIN[@]}" -gt 0 ] || return 1
   [ -z "${2:-}" ] || lee_lista cambiadas units_confirmed || cambiadas=()
@@ -1539,12 +1591,14 @@ units_sin_salida(){
     no+=("$dst")
     for linea in "${de[@]}"; do
       read -r suma src est <<< "$linea"
-      [ "$est" != "$dst" ] || salida+="${salida:+ && }$(rehace "$RELEASES/$3" "$src")"
+      [ "$est" = "$dst" ] || continue
+      if x="$(rehace "$RELEASES/$3" "$suma" "$src" "$dst")"; then salida+="${salida:+ && }$x"; else sin_copia=1; fi
     done
   done
   [ "${#no[@]}" -gt 0 ] || return 1
   SIN_SALIDA="unidades: ${no[*]}: no vale la instalada, ni la del release activo $3, ni la trae el que entra; $(intacto)"
-  log "para salir, como root, esto y repetir la orden: $salida"
+  [ -z "$sin_copia" ] || salida=""
+  di_salida "$RELEASES/$3" "$salida"
 }
 
 # Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
@@ -2357,6 +2411,7 @@ cmd_deploy(){
     [ ! -e "$TRANS" ] || ENTREGA_MAL+="; hay una orden sin acabar, y rollback la cierra sin entrega"
     die "la entrega no vale: $ENTREGA_MAL; nada se ha tocado" 3
   fi
+  [ -z "$fichero" ] || repara_con_entrega "$RELEASES/$commit"
   close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   local activo
@@ -2588,7 +2643,7 @@ cmd_rollback(){
   fi
   # Uno que ya no esta lo dice do_rollback_to. Que el activo no este entero no lo niega: volver es lo que lo arregla.
   [ ! -d "$RELEASES/$target" ] || release_entero "$RELEASES/$target" || {
-    [ -z "$RELEASE_SALIDA" ] || log "para salir, como root, esto y repetir la orden: $RELEASE_SALIDA"
+    [ "$(head -c 8 "$(lista_de "$RELEASES/$target")")" = 'a medias' ] || di_salida "$RELEASES/$target" "$RELEASE_SALIDA"
     die "el release $target $RELEASE_MAL; $(intacto)" 12
   }
   ! units_sin_salida "$RELEASES/$target" vuelta "$cur" || die "$SIN_SALIDA" 18
