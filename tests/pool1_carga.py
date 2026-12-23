@@ -1,6 +1,6 @@
 """POOL-1 · la carga de tests/test_pool1_ranuras.py: un Postgres propio, tres servicios (la API entera, el colector ws y el bot)
 sobre su pool de verdad, y las cuatro formas de quedarse sin base. No es una prueba: `python tests/pool1_carga.py 20` corre las
-300 rondas de la entrega (3 servicios x 5 momentos x 20) y despues los reinicios y la fuga de conexiones.
+360 rondas (3 servicios x 6 momentos x 20) y despues los reinicios y la fuga de conexiones.
 """
 
 from __future__ import annotations
@@ -29,7 +29,8 @@ from tools.banco_carga.banco import BD, Cluster  # noqa: E402
 
 PUERTO = 5599
 SERVICIOS = ("api", "ws", "bot")
-MOMENTOS = ("consulta", "transaccion", "copy", "acquire", "reset")
+MOMENTOS = ("consulta", "transaccion", "copy", "acquire", "reset", "clavadas")
+ESTADOS = ("transaccion", "consulta", "ociosa")  # en los que el momento «clavadas» tiene una sesion de cada cuando llega el corte
 TOPE_S = 30.0  # nadie sigue colgado pasado esto
 RUTAS = ("/api/healthz", "/api/ohlcv?symbol=BTC", "/api/daily?symbol=BTC", "/api/cvd?symbol=BTC", "/api/scalp/liquidations?symbol=BTC")
 
@@ -201,6 +202,55 @@ def _del_momento(momento: str, pool: conexiones.Pool, g: random.Random):
     return {"copy": copia, "transaccion": transaccion, "acquire": coge, "reset": suelta, "consulta": consulta}[momento]
 
 
+class Clavadas:
+    """Tres plazas quietas a proposito hasta que las corten, una en cada estado de ESTADOS: con la transaccion abierta y nada en
+    curso, con una consulta que espera un cerrojo que tiene otra sesion, y tomada sin pedir nada. Son funciones de carga() como
+    las demas: despues del corte dan vueltas normales, y la que no vuelva cuenta como colgada."""
+
+    VISTAS = ("SELECT count(*) FILTER (WHERE pid=$1 AND state='idle in transaction') "
+              "+ count(*) FILTER (WHERE pid=$2 AND state='active' AND wait_event_type='Lock') "
+              "+ count(*) FILTER (WHERE pid=$3 AND state='idle') AS n FROM pg_stat_activity")
+
+    def __init__(self, base: Base, pool: conexiones.Pool) -> None:
+        self.base, self.pool, self.suelta, self.pids = base, pool, asyncio.Event(), {}
+
+    async def __aenter__(self) -> Clavadas:
+        self.otra = await asyncpg.connect(self.base.dsn(), timeout=TOPE_S)
+        await self.otra.execute("SELECT pg_advisory_lock(1)")
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        self.suelta.set()
+        await self.otra.close()  # y con ella su cerrojo
+
+    async def transaccion(self) -> str:
+        async with self.pool.acquire() as c, c.transaction():
+            await c.fetchval("SELECT 1")
+            self.pids["transaccion"] = c.get_server_pid()
+            await self.suelta.wait()
+        return "clavada"
+
+    async def consulta(self) -> str:
+        async with self.pool.acquire() as c:
+            await c.execute("SET lock_timeout=0")  # el pool pone 3 s
+            self.pids["consulta"] = c.get_server_pid()
+            await c.execute("SELECT pg_advisory_xact_lock(1)")
+        return "clavada"
+
+    async def ociosa(self) -> str:
+        async with self.pool.acquire() as c:
+            await c.fetchval("SELECT 1")
+            self.pids["ociosa"] = c.get_server_pid()
+            await self.suelta.wait()
+        return "clavada"
+
+    async def en_su_sitio(self) -> None:
+        """Vuelve cuando Postgres ve a las tres como se dice; desde ahi no se mueven solas."""
+        async with asyncio.timeout(TOPE_S):
+            while len(self.pids) < 3 or await self.otra.fetchval(self.VISTAS, *(self.pids[e] for e in ESTADOS)) < 3:
+                await asyncio.sleep(0.005)
+
+
 @contextlib.asynccontextmanager
 async def carga(fs: list, cuenta: collections.Counter, copias: int = 1):
     """Cada funcion da vueltas en su tarea; un fallo se cuenta y se sigue, como los bucles de los servicios. Al salir espera a
@@ -244,15 +294,22 @@ async def entero(pool: conexiones.Pool) -> bool:
 
 
 async def rondas(base: Base, quien: str, momento: str, n: int, semilla: int = 1, pon=setattr) -> dict:
-    """n rondas: la carga normal del servicio mas la del momento, y a mitad se cierran sus sesiones."""
+    """n rondas: la carga normal del servicio mas la del momento, y a mitad se cierran sus sesiones: en los cinco primeros momentos
+    donde las pille; en «clavadas», cuando hay una en cada estado."""
     g = random.Random(f"{quien}{momento}{semilla}")
     cuenta, en, mal, sobran = collections.Counter(), collections.Counter(), 0, 0
     async with servicio(quien, base.dsn(), pon) as (pool, fs):
         for _ in range(n):
-            async with carga([*fs, *[_del_momento(momento, pool, g)] * 4], cuenta):
-                await asyncio.sleep(0.01 + 0.05 * g.random())
-                en += await base.corta(f"pool1-{quien}")
-                await asyncio.sleep(0.02)
+            if momento == "clavadas":
+                tres = Clavadas(base, pool)
+                async with carga([*fs, tres.transaccion, tres.consulta, tres.ociosa], cuenta), tres:
+                    await tres.en_su_sitio()
+                    en += await base.corta(f"pool1-{quien}")
+            else:
+                async with carga([*fs, *[_del_momento(momento, pool, g)] * 4], cuenta):
+                    await asyncio.sleep(0.01 + 0.05 * g.random())
+                    en += await base.corta(f"pool1-{quien}")
+                    await asyncio.sleep(0.02)
             mal += not await entero(pool)
             sobran = max(sobran, await base.conexiones(f"pool1-{quien}") - 4)
     return {"rondas": n, "colgadas": cuenta.pop("colgadas"), "incompleto": mal, "de_mas": max(0, sobran), "cortadas_en": dict(en),
