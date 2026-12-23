@@ -1,0 +1,16 @@
+# Quien escribe y quien lee cada tabla: lo que tu rama cambia a proposito. UN hecho por linea, debajo de la raya.
+#
+#   ruta /camino lee tabla
+#   ruta /camino ya no lee tabla
+#   ruta /camino retirada
+#   funcion app.modulo.funcion escribe tabla
+#   funcion app.modulo.funcion ya no escribe tabla
+#   funcion app.modulo.funcion retirada
+#   funcion app.modulo.funcion pasa a app.otro.funcion
+#
+# Lo de antes esta en tests/fixtures/duenos_hechos.json, y ese no lo toca una rama. Si un cambio no esta declarado, la
+# prueba tests/test_duenos_tabla_2_r1.py cae y dice la linea exacta; para verlas todas: python tests/duenos_hechos.py
+# Una linea que no casa con ningun cambio tambien es ROJA: se quita. Detras de « # » va, si quieres, el porque.
+# Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
+# Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
+# ---- lineas declaradas, debajo de esta ----

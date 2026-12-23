@@ -1,228 +1,436 @@
-"""PR 22 R1: lo que escribe app/datos/<tabla>.py cuenta como escritura k=0 de su llamador directo.
+"""Quien escribe y quien lee cada tabla es lo que dice la foto (tests/fixtures/duenos_hechos.json) mas las lineas de
+tests/duenos_declarados.txt, y nada mas. Las reglas estan en tests/duenos_hechos.py.
 
-El generador corre en proceso sobre app/ y sql/ (sin el detector de consumidores, que no toca el impacto) y se compara
-con tests/fixtures/cota_por_tabla_lote3.json: lo que el generador del lote 3 SIN PR 21/22 mide en su arbol (el de
-origin/main 58ccd65, cota_por_tabla_58ccd65.json, ya no es la base: el lote 3 junta PR 22 con main y otras ramas).
-No usa el historial de git: corre igual con un clon de profundidad 1.
-(a) por funcion, tablas y rutas de k=0 y de la cota k<=2 iguales a las de main, salvo CAMBIAN (codigo de verdad). Cada
-    funcion de main se busca donde vive (las app.api.X del lote 5 en app/rutas/); una que no esta en ninguna, FALLA.
-(b) una pura nueva cuyo valor guarda insert_snapshot: las mismas rutas que en main.
-(c) _write_minute con una escritura propia nueva a ohlcv: write_minute_k0 False; sin ella, True.
+El generador corre en proceso sobre app/ y sql/ (sin consumidores ni campos, que no entran en estos hechos). No usa el
+historial de git: corre igual con un clon de profundidad 1.
+(a) los hechos del arbol; la cota por tabla que publica el generador, derivada aparte de esos hechos; y sus controles.
+(b) averias puestas en una copia del arbol: cada una pide SU linea y ninguna mas.
+(c) las lineas: que valen, que sobra, mudanzas, orden y repeticion, y las cinco ramas de verdad que cambiaron algo.
+(d) la orden del operador: asienta la foto y vacia las lineas en un commit, o no toca nada.
+
+Hasta el 2026-12-23 aqui se guardaban la cota y las rutas de cada funcion del lote 3: una lectora nueva las movia a
+docenas, y que una funcion dejara de escribir una tabla no se veia si la escribia otra a dos saltos.
 """
 
 from __future__ import annotations
 
-import importlib.machinery
-import importlib.util
-import json
+import ast
+import itertools
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
+import duenos_hechos as D
 import pytest
 
-RAIZ = Path(__file__).resolve().parents[1]
-MAIN = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_lote3.json").read_text())
-# L33-R: /api/hypothesis recorre el libro del mercado pedido, asi que lee tambien orderbook_depth. La medida de main es
-# anterior; es la unica lectora que se anade, y con ella todo lo demas tiene que seguir igual.
-MAIN["lectoras"]["orderbook_depth"] = ["/api/hypothesis", *MAIN["lectoras"]["orderbook_depth"]]
-METRICAS = ["funding_rate", "oi_bybit", "open_interest", "predicted_funding_rate"]
-# Las unicas que cambian, y por codigo: en main el INSERT de upsert_ohlc_metric es un f-string ({table}) que el
-# generador no resuelve; PR 22 lo parte en 4 literales en app/datos/<metrica>.py y las 4 tablas aparecen en su k=0 y
-# en la cota de quien llega a ella a k<=2. Ganan esas 4 tablas y sus rutas; no pierden nada.
-CAMBIAN = {
-    "app.ingest.upsert_ohlc_metric", "app.ingest.ingest_metrics_cycle", "app.ingest.upsert_liquidations",
-    "app.ingest.upsert_long_short", "app.ingest.source_response_buckets", "app.ingest._liquidation_history_observation",
-    "app.ingest._coverage_heartbeat_detail", "app.ingest._reconcile_response_cadence", "app.ingest.finite",
-    "app.ingest.publish_snapshot", "app.ingest.rows_for", "app.ingest.valid_ts", "app.cutoffs.ClosedCutoff.at",
-    "app.data_gaps.reconcile_cadence_coverage", "app.db.assert_service_ownership", "app.db.fenced_transaction",
-    "app.db.heartbeat", "app.db.heartbeat_component", "app.external_macro._get", "app.external_macro.parse_bls_calendar",
-    "app.external_macro.parse_coinglass_etf", "app.external_macro.parse_fomc_calendar", "app.external_macro.parse_fred_csv",
-    "app.external_macro.parse_stablecoin_history", "app.external_macro.refresh_external_macro",
-    "app.metrics.certified_metrics_cutoff", "app.metrics.compute_and_store_all",
-}
-# Lectoras posteriores al fixture, por tabla. 2026-12-21 (AV-LIQ): solo GET /api/ai/context/liq-burst, y solo como
-# lectora de liquidations_realtime. Cualquier otra lectora nueva, o esta en otra tabla, tiene que seguir cayendo.
-# 2026-12-22 (LR3): la rafaga mira el latido del canal, y las series que contesta declared_series_response quedan como
-# lectoras de daily_session_agg por barridos_de_sesion. Solo la llama con filas ralas: en verdad la lee /api/liquidations.
-# 2026-12-22 (L56-R): GET /api/dashboard/state, por la tasa base: la version 2 del resultado parte del mid_px del libro.
-SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
-LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
-                       "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"]}
-# 2026-12-23 (LR7): GET /api/daily busca que minutos le faltan a cada sesion: lee tambien ohlcv y spot_trades_agg. La ganan
-# quienes escriben alguna de las dos a k<=2: estas 23, y de las que ya cambiaban, las que tambien las escriben.
-DE_LR7 = {"ohlcv": ["/api/daily"], "spot_trades_agg": ["/api/daily"]}
-LR7 = {f"app.{x}" for x in (
-    "daily_agg._store_baseline", "daily_agg.cycle", "daily_agg.materialize_daily_verdict_outcomes", "daily_agg.persist_verdicts",
-    "daily_agg.refresh_baselines", "daily_agg.retencion_senales", "daily_agg.rollup_open_interest_daily",
-    "daily_agg.ventana_barrido_5m", "escucha.segundos_sin_oir", "ingest._reconcile_persisted_cadence",
-    "ingest.barrido_cadencia_persistido", "ingest.ingest_ohlcv_cycle", "ingest.rollup_ohlcv_5m", "ingest.upsert_ohlcv",
-    "ingest.ventana_barrido_cadencia", "interpretation.evaluate_setups", "scalp_logic.swing_score", "ws_collector._base_contesta",
-    "ws_collector._cortes", "ws_collector._write_minute", "ws_collector.drain_closed_minutes", "ws_collector.flush_minute",
-    "ws_collector.segundos_cubiertos")}
-# LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
-# generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
-MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
-# Retiradas a proposito despues del fixture, con quien hace ahora su trabajo. Solo valen si no escribian en ninguna tabla.
-# 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
-# 2026-12-23 (LR6): la poda de los silencios va con la de las conexiones y los puentes, al confirmarse un cierre.
-RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete",
-             "app.orderflow.Almacen.poda_mudos": "app.orderflow_cobertura.Lectura.cerrados_hasta",
-             # 2026-12-22 (L67): los niveles entran de una vez, con lo que se anade y se quita contado
-             "app.libro.Lado.pon": "app.libro.LadoContado.aplica",
-             "app.libro.Libro.pon": "app.libro.LadoContado.aplica"}
-# Movidas de modulo sin cambiarles una linea: se miden donde viven ahora, y la de antes tiene que haber desaparecido.
-# 2026-12-22 (tren 6): app/bot/servicio.py pasaba de su tope de lineas (K132).
-MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
-           "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas",
-           # 2026-12-23 (LR6): lo que se sabe de cada conexion, junto (K132)
-           "app.orderflow.Almacen._desde": "app.orderflow_cobertura.Lectura._desde",
-           "app.bot.servicio.limpia": "app.bot.errores.limpia"}  # LOG-1-R: con el texto de los errores, para el bot y su vigia
-
-L67 = [f"app.{x}" for x in (
-    "config.get_settings", "db.acquire_service_lock", "db.create_pool", "db.heartbeat_owned", "db.monitor_service_lock",
-    "db.read_db_identity", "db.sync_market_catalog", "db.wait_for_stop_or_lock_loss", "guardian.base_contesta", "libro._olvida",
-    "libro._ts", "libro.declara_hueco", "libro.declara_parada_anterior", "libro.escribe_minuto", "libro.vuelca",
-    "partitioning.apply_temporal_retention", "partitioning.ensure_temporal_partitions")]
-L67_CAMBIAN = {"app.db.assert_service_ownership", "app.db.fenced_transaction"}
-
-
-def _generador():
-    loader = importlib.machinery.SourceFileLoader("arquitectura_r1", str(RAIZ / "harness/bin/arquitectura"))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    a = importlib.util.module_from_spec(spec)
-    loader.exec_module(a)
-    a.consumidores_de = lambda repo, camino: {}  # recorre el repo entero y no entra en el impacto
-    return a
-
-
-A = _generador()
-
-
-def _mide(arbol: Path) -> dict:
-    return A.construye(arbol, ["app"])
-
-
-def _copia(tmp: Path) -> Path:
-    for sub in ("app", "sql"):
-        shutil.copytree(RAIZ / sub, tmp / sub)
-    return tmp
-
-
-def _rutas(tablas: list[str], de_lr7: dict = DE_LR7) -> list[str]:
-    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, []) + LECTORAS_TRAS_LOTE3.get(t, []) + de_lr7.get(t, [])})
-
-
-def _donde_viven(arbol: Path) -> tuple[dict, list]:
-    """Clave de main -> clave donde vive hoy; una app.api.X movida (lote 5) vive en UN app.rutas.<modulo>.X, y una
-    app.orderflow.X movida (LG1, tren 7) en UN app.orderflow_<cobertura|juicio|poda>.X."""
-    mods = A.carga_modulos(arbol, ["app"])
-    A.resuelve_imports(mods)
-    funcs = set(A.indexa_funciones(mods))
-    donde, faltan = {}, []
-    for clave in MAIN["funciones"]:
-        if clave in RETIRADAS:
-            assert clave not in funcs and RETIRADAS[clave] in funcs and MAIN["funciones"][clave] == [[], []], clave
-            continue
-        if clave in MOVIDAS:
-            assert clave not in funcs and clave in MAIN["funciones"], clave
-        cand = [f for f in (clave, MOVIDAS.get(clave)) if f in funcs]
-        if not cand and clave.startswith("app.api."):
-            cand = [f for f in funcs if f.startswith("app.rutas.")
-                    and f.split(".", 3)[3:] == [clave.removeprefix("app.api.")]]
-        if not cand and clave.startswith("app.orderflow."):  # K132: salieron de app/orderflow.py tal cual
-            cand = [f for f in funcs if f in {f"app.orderflow_{m}.{clave.removeprefix('app.orderflow.')}"
-                                              for m in ("cobertura", "juicio", "poda")}]
-        if len(cand) == 1:
-            donde[clave] = cand[0]
-        else:
-            faltan.append(clave)
-    return donde, faltan
+RAIZ = D.RAIZ
+A = "/" + "api" + "/"  # partido: un camino entero escrito en tests/ contaria como consumidor de la ruta en ARQUITECTURA/
+GENERADOR = D.generador()
 
 
 @pytest.fixture(scope="module")
-def rama() -> dict:
-    return _mide(RAIZ)
+def rama() -> D.Medida:
+    return D.mide(GENERADOR, RAIZ)
 
 
-def test_a_cota_igual_que_en_main(rama):
-    imp = rama["impacto"]["funciones"]
-    donde, faltan = _donde_viven(RAIZ)
-    assert faltan == []  # ninguna funcion de main desaparece
-    distintas, ganan_daily = {}, set()
-    for clave, (k0, cota) in MAIN["funciones"].items():
-        if clave in RETIRADAS:
-            continue
-        i = imp.get(donde[clave], {})
-        ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
-                 i.get("por_tabla", []))
-        if set(ahora[3]) - set(_rutas(ahora[1], de_lr7={})) == {"/api/daily"}:
-            ganan_daily.add(clave)
-        if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
-            distintas[clave] = ahora
-    assert ganan_daily - CAMBIAN - set(L67) == LR7, sorted((ganan_daily - CAMBIAN - set(L67)) ^ LR7)
-    # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
-    # el hueco y el latido
-    k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
-    assert (k0, sorted(set(cota) - set(MAIN["funciones"]["app.sharding.symbol_shard"][1]))) == (
-        [], ["data_gap", "market_feed_health", "market_feed_health_shard"])
-    # SL-C-R2: entradas/resultados.py escribe sus instantes con resolutor.iso; a un salto se guarda el resultado
-    k0, cota, *_ = distintas.pop("app.entradas.resolutor.iso")
-    assert (k0, cota) == ([], ["entrada_resultado"])
-    # L67: el colector del libro guarda tambien libro_reposicion; a dos saltos de esa escritura quedan estas, y solo ganan esa tabla
-    for clave in L67:
-        k0, cota, *_ = distintas.pop(clave)
-        # L73: orderflow.py pregunta con base_contesta si la base contesta; a dos saltos se escribe su cobertura
-        nuevas = ["libro_reposicion"] + (["orderflow_cobertura"] if clave == "app.guardian.base_contesta" else [])
-        assert (k0, sorted(set(cota) ^ set(MAIN["funciones"][clave][1]))) == (MAIN["funciones"][clave][0], nuevas), clave
-    assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
-    for clave, (k0, cota, rk0, rcota) in distintas.items():
-        k0_main, cota_main = MAIN["funciones"][clave]
-        mas = ["libro_reposicion"] if clave in L67_CAMBIAN else []
-        assert sorted(set(cota) - set(cota_main)) == sorted(METRICAS + mas) and set(cota_main) <= set(cota), clave
-        assert set(k0_main) <= set(k0) and set(k0) - set(k0_main) <= set(METRICAS), clave
-        assert set(_rutas(cota_main)) <= set(rcota) and set(rcota) <= set(_rutas(cota_main + METRICAS)), clave
-        assert set(_rutas(k0_main)) <= set(rk0) and set(rk0) <= set(_rutas(k0_main + METRICAS)), clave
-    assert imp["app.ingest.upsert_ohlc_metric"]["tablas_k0"] == METRICAS
-    c = rama["controles"]
-    assert c["compute_snapshot"]["cuadra"] and len(c["compute_snapshot"]["por_tabla"]) == 9
-    assert c["compute_snapshot"]["por_tabla"] == MAIN["lectoras"]["metrics_snapshot"]
+def _lineas(faltan) -> list[str]:
+    return [linea for _, linea in faltan]
 
 
-def test_a_control_funcion_que_desaparece(tmp_path):
-    arbol = _copia(tmp_path)
-    f = arbol / "app/rutas/scalp.py"
-    texto = f.read_text()
-    assert texto.count("def _slippage_para(") == 1 and "app.api._slippage_para" in MAIN["funciones"]
-    f.write_text(texto.replace("def _slippage_para(", "def _slippage_otra("))
-    assert _donde_viven(arbol)[1] == ["app.api._slippage_para"]
+# ------------------------------------------------------------------------------------------------------------ (a)
+def test_a_los_hechos_son_la_foto_mas_lo_declarado(rama):
+    faltan, sobran = D.juzga(D.lee_foto(), D.declaradas(), rama.hechos, rama.sitio)
+    if faltan or sobran:
+        pytest.fail(D.mensaje(faltan, sobran), pytrace=False)
 
 
-def test_b_pura_nueva_guardada_por_insert_snapshot(tmp_path):
-    arbol = _copia(tmp_path)
-    f = arbol / "app/metrics.py"
-    ancla = "        await insert_snapshot(conn, snap)\n"
-    texto = f.read_text()
-    assert texto.count(ancla) == 1
-    f.write_text(texto.replace(ancla, "        snap = _pura_r1(snap)\n" + ancla)
-                 + "\n\ndef _pura_r1(snap):\n    return snap\n")
-    i = _mide(arbol)["impacto"]["funciones"].get("app.metrics._pura_r1", {})
-    assert len(MAIN["mutante_insert_snapshot"]) == 9
-    assert i.get("por_tabla", []) == MAIN["mutante_insert_snapshot"]
+def test_a_la_cota_del_generador_es_la_que_sale_de_los_hechos(rama):
+    foto, lineas = D.lee_foto(), D.declaradas()
+    if any(D.juzga(foto, lineas, rama.hechos)):
+        pytest.fail("la cota se deriva de los hechos y estos no cuadran: primero, test_a_los_hechos", pytrace=False)
+    publicada = rama.derivada["impacto"]["funciones"]
+    derivada = D.cota(D.esperado(foto, lineas, rama.hechos), rama.llama)
+    assert set(publicada) <= set(derivada) and len(publicada) > 0
+    distintas = {}
+    for f, suya in derivada.items():
+        dice = {k: publicada[f][k] for k in suya} if f in publicada else {**suya, "por_tabla": []}
+        if dice != suya:
+            distintas[f] = [(k, dice[k], suya[k]) for k in suya if dice[k] != suya[k]]
+    assert not distintas, (len(distintas), dict(itertools.islice(distintas.items(), 3)))
 
 
-@pytest.mark.parametrize("planta", [False, True])
-def test_c_write_minute_k0_ve_su_escritura_propia(tmp_path, rama, planta):
-    if not planta:
-        assert rama["controles"]["write_minute_k0"]["cuadra"] is True
-        return
-    arbol = _copia(tmp_path)
-    f = arbol / "app/ws_collector.py"
-    ancla = "                    await spot_trades_agg.escribe_minuto(\n"
-    texto = f.read_text()
-    assert texto.count(ancla) == 1
-    f.write_text(texto.replace(ancla, "                    await conn.execute(\"DELETE FROM ohlcv WHERE false\")\n"
-                               + ancla))
-    d = _mide(arbol)
-    assert "ohlcv" in d["impacto"]["funciones"]["app.ws_collector._write_minute"]["tablas_k0"]
-    assert d["controles"]["write_minute_k0"]["cuadra"] is False
+# Escritoras que hoy no llama nadie. SOLO ENCOGE: una que se queda sin llamador se quita («funcion F retirada»).
+SIN_LLAMADOR = {"app.db.mark_feed_connected"}
+
+
+def test_a_quien_escribe_tiene_quien_la_llame(rama):
+    solas = D.sin_quien_la_nombre(RAIZ, rama) - SIN_LLAMADOR
+    assert not solas, {f: sorted(rama.hechos["funciones"][f]) for f in solas}
+
+
+def test_a_controles_del_generador(rama):
+    c = rama.derivada["controles"]
+    lectoras = sorted(r for r, tablas in rama.hechos["rutas"].items() if "metrics_snapshot" in tablas)
+    assert c["compute_snapshot"]["cuadra"] is True and c["compute_snapshot"]["por_tabla"] == lectoras
+    assert A + "snapshot" in lectoras
+    assert c["write_minute_k0"]["cuadra"] is True and c["todos_cuadran"] is True
+
+
+# ------------------------------------------------------------------------------------------------------------ (b)
+# Las averias de la auditoria. (funcion, tabla) que empieza a escribirla: siete de app.orderflow, con y sin rutas que la
+# lean, y tres de fuera que escriben la suma por minuto del order-flow.
+EMPIEZAN = [("app.orderflow.suma_ordenes", "orderflow_minuto"), ("app.orderflow.suma_minutos", "orderflow_orden"),
+            ("app.orderflow.suma_horas", "orderflow_grande"), ("app.orderflow.vuelca", "ohlcv"),
+            ("app.orderflow.poda", "metrics_snapshot"), ("app.orderflow.hereda_minuto", "orderflow_umbral"),
+            ("app.orderflow._umbrales_activo", "liquidations_realtime"),
+            ("app.libro.vuelca", "orderflow_minuto"), ("app.daily_agg.cycle", "orderflow_minuto"),
+            ("app.scalp_collector.flush_trades", "orderflow_minuto")]
+# y cinco que dejan de escribirla, aunque otra a dos saltos la siga escribiendo
+DEJAN = [("app.orderflow.suma_minutos", "orderflow_minuto_hecha"), ("app.orderflow.suma_ordenes", "orderflow_orden_hecha"),
+         ("app.orderflow.suma_horas", "orderflow_hora_hecha"), ("app.orderflow._poda_vuelta", "orderflow_minuto_hecha"),
+         ("app.orderflow.vuelca", "orderflow_cobertura")]
+MINUTO = ("app.ws_collector._write_minute", "ohlcv")  # y la del control write_minute_k0
+
+
+def _averias(m: D.Medida) -> tuple[list, list]:
+    """EMPIEZAN y DEJAN en el arbol de hoy. La que ya no tiene sentido (se mudo, se retiro, ya la escribe o ya no) deja su
+    sitio a otra parecida: cambiar a proposito una de estas funciones se declara en una linea, y no toca esta prueba."""
+    escribe = m.hechos["funciones"]
+    con_otra_dentro = {f.rsplit(".", 1)[0] for f in escribe}
+    sueltas = [f for f in sorted(escribe) if not m.sitio[f].startswith("app/datos/") and f not in con_otra_dentro
+               and f.rsplit(".", 1)[0] not in escribe]
+    todas = sorted({t for tablas in escribe.values() for t in tablas})
+    empiezan = [(f, t) for f, t in EMPIEZAN if f in escribe and t in todas and t not in escribe[f]]
+    empiezan += [(f, "orderflow_minuto") for f in sueltas if escribe[f] and "orderflow_minuto" not in escribe[f]
+                 and f not in {g for g, _ in [*empiezan, MINUTO]}][:len(EMPIEZAN) - len(empiezan)]
+    dejan = [(f, t) for f, t in DEJAN if t in escribe.get(f, ())]
+    dejan += [(f, t) for f in sueltas for t in sorted(escribe[f]) if (f, t) not in dejan and _quien(m, f, t)
+              and all(e["origen"].startswith(("literal", "constante ")) for e in _quien(m, f, t))
+              and not any(t in escribe[g] for g in m.llama[f] if m.sitio[g].startswith("app/datos/"))
+              and f not in {g for g, _ in [*empiezan, *dejan, MINUTO]}][:len(DEJAN) - len(dejan)]
+    return empiezan, dejan
+
+
+def _quien(m: D.Medida, f: str, t: str) -> list[dict]:
+    """Las sentencias con que `f`, en su propio cuerpo, escribe `t`."""
+    d = m.derivada
+    escritores = d["tablas"][t]["escritores_del_arbol"] if t in d["tablas"] else d["tablas_sin_ruta"][t]["escritores"]
+    return [e for e in escritores if e["funcion"] == f]
+
+
+def _nodo(arbol: Path, m: D.Medida, f: str) -> tuple[Path, str, ast.AST]:
+    fichero = m.sitio[f].split(":")[0]
+    ruta = arbol / fichero
+    texto = ruta.read_text()
+    nodo = ast.parse(texto)
+    for nombre in f.removeprefix(fichero.removesuffix(".py").replace("/", ".") + ".").split("."):
+        nodo = next(n for n in nodo.body if getattr(n, "name", "") == nombre)
+    return ruta, texto, nodo
+
+
+def _mete(arbol: Path, m: D.Medida, f: str, sentencia: str) -> None:
+    """`sentencia`, la ultima de la funcion."""
+    ruta, texto, nodo = _nodo(arbol, m, f)
+    lineas = texto.splitlines(keepends=True)
+    lineas.insert(nodo.end_lineno, " " * nodo.body[-1].col_offset + sentencia + "\n")
+    ruta.write_text("".join(lineas))
+
+
+def _quita(arbol: Path, m: D.Medida, f: str, t: str) -> None:
+    """Cada sentencia con que `f` escribe `t` pasa a ser «SELECT 1»: el literal, o el nombre de la constante que lo lleva."""
+    constantes = {e["origen"].removeprefix("constante ") for e in _quien(m, f, t) if e["origen"].startswith("constante ")}
+    ruta, texto, nodo = _nodo(arbol, m, f)
+    crudo = texto.encode().splitlines(keepends=True)
+    trozos = [n for n in ast.walk(nodo) if isinstance(n, ast.Name) and n.id in constantes or
+              isinstance(n, ast.Constant) and isinstance(n.value, str)
+              and re.search(rf"\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+(ONLY\s+)?{t}\b", n.value, re.I)]
+    assert trozos, (f, t)
+    for n in sorted(trozos, key=lambda n: (n.lineno, n.col_offset), reverse=True):
+        antes, despues = crudo[n.lineno - 1][:n.col_offset], crudo[n.end_lineno - 1][n.end_col_offset:]
+        crudo[n.lineno - 1:n.end_lineno] = [antes + b'"SELECT 1"' + despues]
+    ruta.write_bytes(b"".join(crudo))
+
+
+@pytest.fixture(scope="module")
+def averiado(tmp_path_factory, rama) -> D.Medida:
+    """El arbol con todas las averias a la vez: cada una es un hecho distinto, asi que se piden todas y solo esas."""
+    arbol = tmp_path_factory.mktemp("averiado")
+    for sub in ("app", "sql"):
+        shutil.copytree(RAIZ / sub, arbol / sub, ignore=shutil.ignore_patterns("__pycache__"))
+    empiezan, dejan = _averias(rama)
+    for f, t in dejan:
+        _quita(arbol, rama, f, t)
+    for f, t in [*empiezan, MINUTO]:
+        _mete(arbol, rama, f, f'await conn.execute("DELETE FROM {t} WHERE false")')
+    guarda = _guarda(rama)  # y una pura nueva cuyo valor guarda quien escribe metrics_snapshot
+    _mete(arbol, rama, guarda, "_pura_r1(None)")
+    with (arbol / rama.sitio[guarda].split(":")[0]).open("a") as fichero:
+        fichero.write("\n\ndef _pura_r1(snap):\n    return snap\n")
+    return D.mide(GENERADOR, arbol)
+
+
+def _guarda(m: D.Medida) -> str:
+    return min(f for f, tablas in m.hechos["funciones"].items() if "metrics_snapshot" in tablas and not m.sitio[f].startswith("app/datos/"))
+
+
+def test_b_cada_averia_pide_su_linea_y_ninguna_mas(rama, averiado):
+    empiezan, dejan = _averias(rama)
+    assert (len(empiezan), len(dejan)) == (10, 5)
+    # contra el arbol sin averiar y no contra la foto: lo que tu rama tenga por declarar es cosa de (a)
+    faltan, sobran = D.juzga(rama.hechos, [], averiado.hechos, averiado.sitio)
+    assert sobran == {}
+    assert sorted(_lineas(faltan)) == sorted([f"funcion {f} escribe {t}" for f, t in [*empiezan, MINUTO]]
+                                             + [f"funcion {f} ya no escribe {t}" for f, t in dejan])
+
+
+def test_b_pura_nueva_guardada_por_quien_escribe_la_foto(rama, averiado):
+    i = averiado.derivada["impacto"]["funciones"][_guarda(rama).rsplit(".", 1)[0] + "._pura_r1"]
+    assert i["tablas_k0"] == []
+    assert set(i["por_tabla"]) >= {r for r, tablas in rama.hechos["rutas"].items() if "metrics_snapshot" in tablas} != set()
+
+
+def test_b_write_minute_k0_ve_su_escritura_propia(averiado):
+    assert "ohlcv" in averiado.derivada["impacto"]["funciones"]["app.ws_collector._write_minute"]["tablas_k0"]
+    assert averiado.derivada["controles"]["write_minute_k0"]["cuadra"] is False
+
+
+# ------------------------------------------------------------------------------------------------------------ (c)
+def _h(funciones: str = "", rutas: str = "") -> D.Hechos:
+    """«a.F:t1,t2 a.G» -> {a.F: {t1, t2}, a.G: {}}."""
+    def lee(texto):
+        return {k: set(filter(None, v.split(","))) for k, _, v in (x.partition(":") for x in texto.split())}
+    return {"funciones": lee(funciones), "rutas": lee(rutas)}
+
+
+FOTO = _h("a.F:t a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia")
+CASOS = {  # nombre: (el arbol, las lineas declaradas, las que se piden, las que sobran)
+    "igual": (FOTO, [], [], []),
+    # ausente: el hecho esta y la linea no
+    "escribe": (_h("a.F:t,u a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [], ["funcion a.F escribe u"], []),
+    "ya no escribe": (_h("a.F a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [], ["funcion a.F ya no escribe t"], []),
+    "cambia de tabla": (_h("a.F:u a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [],
+                        ["funcion a.F escribe u", "funcion a.F ya no escribe t"], []),
+    "nueva que escribe": (_h("a.F:t a.F.dentro a.G:u a.H b.N:t,u", "/r:t,u /s:t /vacia"), [],
+                          ["funcion b.N escribe t", "funcion b.N escribe u"], []),
+    "nueva que no escribe": (_h("a.F:t a.F.dentro a.G:u a.H b.N", "/r:t,u /s:t /vacia"), [], [], []),
+    "retirada": (_h("a.F:t a.F.dentro a.G:u", "/r:t,u /s:t /vacia"), [], ["funcion a.H retirada"], []),
+    "retirada con las de dentro": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), [], ["funcion a.F retirada"], []),
+    "mudada con las de dentro": (_h("b.F:t b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [], ["funcion a.F pasa a b.F"], []),
+    "mudada, y la de dentro no va": (_h("b.F:t a.G:u a.H", "/r:t,u /s:t /vacia"), [],
+                                     ["funcion a.F pasa a b.F", "funcion a.F.dentro retirada"], []),
+    "mudada y cambiada": (_h("b.F:t,u b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [],
+                          ["funcion a.F pasa a b.F", "funcion b.F escribe u"], []),
+    "la nueva hace otra cosa": (_h("b.F:u b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), [],
+                                ["funcion a.F retirada", "funcion b.F escribe u"], []),
+    "dos nuevas iguales": (_h("b.F:t c.F:t a.G:u a.H", "/r:t,u /s:t /vacia"), [],
+                           ["funcion a.F retirada", "funcion b.F escribe t", "funcion c.F escribe t"], []),
+    "lee": (_h("a.F:t a.F.dentro a.G:u a.H", "/r:t,u /s:t,u /vacia"), [], ["ruta /s lee u"], []),
+    "ya no lee": (_h("a.F:t a.F.dentro a.G:u a.H", "/r:t /s:t /vacia"), [], ["ruta /r ya no lee u"], []),
+    "ruta nueva": (_h("a.F:t a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia /n:t"), [], ["ruta /n lee t"], []),
+    "ruta nueva sin tablas": (_h("a.F:t a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia /n"), [], [], []),
+    "ruta retirada": (_h("a.F:t a.F.dentro a.G:u a.H", "/s:t"), [], ["ruta /r retirada", "ruta /vacia retirada"], []),
+    # tarde: la linea se queda cuando la foto ya lo dice, o cuando el cambio se deshizo
+    "ya en la foto": (FOTO, ["funcion a.F escribe t", "ruta /s lee t"], [], ["funcion a.F escribe t", "ruta /s lee t"]),
+    "deshecho": (FOTO, ["funcion a.F ya no escribe t", "funcion a.H retirada", "funcion a.F pasa a b.F", "ruta /s ya no lee t"], [],
+                 ["funcion a.F pasa a b.F", "funcion a.F ya no escribe t", "funcion a.H retirada", "ruta /s ya no lee t"]),
+    "no existe": (FOTO, ["funcion a.Z escribe t", "funcion a.Z ya no escribe t", "funcion a.Z retirada", "funcion a.Z pasa a a.Y",
+                         "ruta /z lee t", "ruta /z ya no lee t", "ruta /z retirada", "funcion a.F escribe zz"], [],
+                  ["funcion a.F escribe zz", "funcion a.Z escribe t", "funcion a.Z pasa a a.Y", "funcion a.Z retirada",
+                   "funcion a.Z ya no escribe t", "ruta /z lee t", "ruta /z retirada", "ruta /z ya no lee t"]),
+    "no se entiende": (FOTO, ["a.F escribe t", "funcion a.F lee t", "ruta /r escribe t", "funcion a.F escribe", "ruta /r pasa a /s"], [],
+                       ["a.F escribe t", "funcion a.F escribe", "funcion a.F lee t", "ruta /r escribe t", "ruta /r pasa a /s"]),
+    # una linea dice lo contrario de lo que hay: ella sobra y la buena se pide
+    "al reves": (_h("a.F:t,u a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F ya no escribe u"],
+                 ["funcion a.F escribe u"], ["funcion a.F ya no escribe u"]),
+    "las dos a la vez": (_h("a.F:t,u a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"),
+                         ["funcion a.F escribe u", "funcion a.F ya no escribe u"], [], ["funcion a.F ya no escribe u"]),
+    # mudanzas y lineas de otra rama, con el nombre viejo o con el nuevo
+    "nombre viejo": (_h("b.F:t,u b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"),
+                     ["funcion a.F pasa a b.F", "funcion a.F escribe u"], [], []),
+    "nombre nuevo": (_h("b.F:t,u b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"),
+                     ["funcion a.F pasa a b.F", "funcion b.F escribe u"], [], []),
+    "dos mudanzas seguidas": (_h("c.F:t c.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"),
+                              ["funcion b.F pasa a c.F", "funcion a.F pasa a b.F"], [], []),
+    "mudada y luego retirada": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F", "funcion b.F retirada"], [], []),
+    "deja de escribir y luego se retira": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"),
+                                           ["funcion a.F ya no escribe t", "funcion a.F retirada"], [], []),
+    "a una que ya estaba": (_h("a.G:u,t a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a a.G", "funcion a.G escribe t"],
+                            ["funcion a.F retirada"], ["funcion a.F pasa a a.G"]),
+    "copiada y no mudada": (_h("a.F:t a.F.dentro b.F:t a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F"],
+                            ["funcion b.F escribe t"], ["funcion a.F pasa a b.F"]),
+    "a dos sitios": (_h("b.F:t b.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F", "funcion a.F pasa a c.F"],
+                     [], ["funcion a.F pasa a c.F"]),
+    "dos a la misma": (_h("b.F:t,u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F", "funcion a.G pasa a b.F"],
+                       ["funcion a.F retirada", "funcion a.G retirada", "funcion b.F escribe t", "funcion b.F escribe u"],
+                       ["funcion a.F pasa a b.F", "funcion a.G pasa a b.F"]),
+    "retirada con el nombre viejo": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F", "funcion a.F retirada"],
+                                     [], ["funcion a.F pasa a b.F"]),
+    "en redondo": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F", "funcion b.F pasa a a.F"],
+                   ["funcion a.F retirada"], ["funcion a.F pasa a b.F", "funcion b.F pasa a a.F"]),
+    "a una que no esta": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F"], ["funcion a.F retirada"],
+                          ["funcion a.F pasa a b.F"]),
+}
+
+
+@pytest.mark.parametrize("caso", CASOS)
+def test_c_que_se_pide_y_que_sobra(caso):
+    arbol, lineas, pide, sobra = CASOS[caso]
+    for orden in itertools.islice(itertools.permutations(lineas), 24):  # el orden da igual, y repetir una linea tambien
+        faltan, sobran = D.juzga(FOTO, [*orden, *orden], arbol)
+        assert (_lineas(faltan), sorted(sobran)) == (pide, sobra), orden
+    assert D.juzga(FOTO, [x for x in lineas if x not in sobra] + pide, arbol) == ([], {})  # haciendole caso, verde
+
+
+@pytest.mark.parametrize("caso", [c for c, (_, _, pide, _) in CASOS.items() if pide])
+def test_c_el_mensaje_lleva_la_linea_exacta(caso):
+    arbol, lineas, pide, sobra = CASOS[caso]
+    m = D.mensaje(*D.juzga(FOTO, lineas, arbol))
+    assert [x.strip() for x in m.splitlines() if x.startswith("      ")][:len(pide)] == pide
+    assert "tests/duenos_declarados.txt" in m and "regener" not in m.lower() and "asienta" not in m
+
+
+# Lo que cambiaron de verdad las cinco ramas que esta prueba paro: (la foto y el arbol de cada una, solo en lo que
+# difieren; las lineas que se le piden hoy). LR8-R no toca app/: ninguna.
+FLUJO = A + "impacto-flujo"
+RAMAS = {
+    "T33-A": (_h(), _h("", f"{FLUJO}:ohlcv,orderflow_cobertura,orderflow_minuto,orderflow_minuto_hecha"),
+              [f"ruta {FLUJO} lee {t}" for t in ("ohlcv", "orderflow_cobertura", "orderflow_minuto", "orderflow_minuto_hecha")]),
+    "L67": (_h("app.libro.Lado.pon app.libro.Libro.pon"), _h("app.libro_reposicion.escribe:libro_reposicion app.libro.LadoContado.aplica"),
+            ["funcion app.libro.Lado.pon retirada", "funcion app.libro.Libro.pon retirada",
+             "funcion app.libro_reposicion.escribe escribe libro_reposicion"]),
+    "LR6": (_h("app.orderflow.Almacen._desde app.orderflow.Almacen.hasta app.orderflow.Almacen.poda_mudos"),
+            _h("app.orderflow_cobertura.Lectura._desde app.orderflow_cobertura.Lectura.hasta app.orderflow.rebaja_minuto:orderflow_cobertura"),
+            ["funcion app.orderflow.Almacen._desde pasa a app.orderflow_cobertura.Lectura._desde",
+             "funcion app.orderflow.Almacen.hasta pasa a app.orderflow_cobertura.Lectura.hasta",
+             "funcion app.orderflow.Almacen.poda_mudos retirada",
+             "funcion app.orderflow.rebaja_minuto escribe orderflow_cobertura"]),
+    "LR8-R": (_h(), _h(), []),
+    "T32-A": (_h("", f"{A}tendencia:"), _h("app.tendencia_registro.Registro.vuelta:tendencia_giro", f"{A}tendencia:tendencia_giro"),
+              ["funcion app.tendencia_registro.Registro.vuelta escribe tendencia_giro", f"ruta {A}tendencia lee tendencia_giro"]),
+}
+
+
+@pytest.mark.parametrize("nombre", RAMAS)
+def test_c_las_cinco_ramas_piden_una_linea_por_hecho(nombre):
+    foto, arbol, lineas = RAMAS[nombre]
+    assert _lineas(D.juzga(foto, [], arbol)[0]) == lineas
+    hechos = sum(1 if k not in arbol[de] else len(foto[de].get(k, set()) ^ arbol[de][k])
+                 for de in foto for k in foto[de] | arbol[de])
+    assert len(lineas) <= hechos
+
+
+@pytest.mark.parametrize("una, otra", list(itertools.permutations([r for r in RAMAS if r != "LR8-R"], 2)))
+def test_c_dos_ramas_se_juntan_con_las_lineas_de_las_dos(una, otra):
+    juntos = [{de: {**RAMAS[una][i][de], **RAMAS[otra][i][de]} for de in ("funciones", "rutas")} for i in (0, 1)]
+    lineas = RAMAS[una][2] + RAMAS[otra][2]
+    assert D.juzga(juntos[0], lineas, juntos[1]) == ([], {})
+    for i, linea in enumerate(lineas):  # y sin una cualquiera, se pide esa
+        assert _lineas(D.juzga(juntos[0], lineas[:i] + lineas[i + 1:], juntos[1])[0]) == [linea]
+
+
+def test_c_la_mudada_es_la_que_mas_se_parece():
+    dos = D.juzga(_h("a.F:t,u,v b.F:t"), [], _h("c.F:t"))[0]
+    assert _lineas(dos) == ["funcion a.F retirada", "funcion b.F pasa a c.F"]
+    assert "pasa a <la nueva>" in dos[0][0]  # y si no era esa, el mensaje dice como se declara
+
+
+def test_c_como_se_lee_el_fichero():
+    assert D.lineas_de("# nota\n\n  función  a.F   escribe t  # por que\nruta /r lee u\n") == ["funcion a.F escribe t", "ruta /r lee u"]
+    assert (RAIZ / D.DECLARADOS).read_text().count(D.MARCA) == 1
+    assert not D.lineas_de(D._cabecera((RAIZ / D.DECLARADOS).read_text()))  # los ejemplos de la cabecera no declaran nada
+
+
+def test_c_la_cota_sube_dos_llamadores_y_ni_uno_mas():
+    # pura <- uno <- dos <- tres; cada una llama a otra que escribe su tabla
+    llama = {"pura": set(), "uno": {"pura", "e1"}, "dos": {"uno", "e2"}, "tres": {"dos", "e3"}, "e1": set(), "e2": set(), "e3": set()}
+    c = D.cota(_h("pura uno dos tres e1:t1 e2:t2 e3:t3", "/r1:t1 /r2:t2 /r3:t3 /otra:zz"), llama)
+    assert c["pura"] == {"tablas_k0": [], "por_tabla_k0": [], "tablas_escritas": {"t1": ["e1"], "t2": ["e2"]}, "por_tabla": ["/r1", "/r2"]}
+    assert c["uno"]["por_tabla"] == ["/r1", "/r2", "/r3"] and c["e1"]["por_tabla_k0"] == ["/r1"]
+
+
+def test_c_una_escritora_a_la_que_ya_no_llama_nadie(tmp_path):
+    fuentes = {
+        "app/uno.py": "def F():\n    G()\n\n\ndef G():\n    pass\n\n\ndef H():\n    H()\n\n\ndef K():\n    pass\n\n\nclass C:\n    def m(self):\n        pass\n",
+        "app/otro.py": "def H():\n    pass\n\n\nH()\nx.m()\n",  # la H de aqui no es la de uno, que solo se llama a si misma
+        "tools/t.py": "from app import uno\n\nuno.F()\n",
+    }
+    for f, texto in fuentes.items():
+        (tmp_path / f).parent.mkdir(exist_ok=True)
+        (tmp_path / f).write_text(texto)
+    sitio = {f"app.uno.{f}": "app/uno.py:1" for f in ("F", "G", "H", "K", "C.m")} | {"app.otro.H": "app/otro.py:1"}
+    m = D.Medida(_h(" ".join(f"{f}:t" for f in sitio)), {}, sitio, {})
+    assert D.sin_quien_la_nombre(tmp_path, m) == {"app.uno.H", "app.uno.K"}
+    m.hechos["funciones"]["app.uno.K"] = set()  # la que no escribe no se mira
+    assert D.sin_quien_la_nombre(tmp_path, m) == {"app.uno.H"}
+
+
+# ------------------------------------------------------------------------------------------------------------ (d)
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """Un repo pequeno con el arbol fijo de K88, la foto de ayer y una linea declarada."""
+    for k, v in {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_AUTHOR_NAME": "op", "GIT_AUTHOR_EMAIL": "op@x",
+                 "GIT_COMMITTER_NAME": "op", "GIT_COMMITTER_EMAIL": "op@x"}.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setattr(D, "RAIZ", tmp_path)
+    monkeypatch.setattr(D, "PRUEBAS", ("tests/test_mini.py",))
+    monkeypatch.setattr(D, "generador", lambda _de=D.generador: _de(RAIZ / "harness/bin/arquitectura"))
+    for sub in ("app", "sql"):
+        shutil.copytree(RAIZ / "harness/checks/K88-datos" / sub, tmp_path / sub, ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / "tests/fixtures").mkdir(parents=True)
+    (tmp_path / "tests/test_mini.py").write_text("def test_mini():\n    assert True\n")
+    (tmp_path / ".gitignore").write_text("__pycache__/\n")
+    hechos = D.mide(D.generador(), tmp_path).hechos
+    f = next(f for f, tablas in sorted(hechos["funciones"].items()) if tablas)
+    t = min(hechos["funciones"][f])
+    ayer = {**hechos, "funciones": {**hechos["funciones"], f: hechos["funciones"][f] - {t}}}
+    (tmp_path / D.FOTO).write_text(D.texto_de_foto(ayer))
+    (tmp_path / D.DECLARADOS).write_text(f"# ayuda\n{D.MARCA}# la de mi rama\nfuncion {f} escribe {t}  # a proposito\n")
+    assert D.juzga(D.lee_foto(tmp_path), D.declaradas(tmp_path), hechos) == ([], {})
+    assert D._git("init", "-q").returncode == D._git("add", "-A").returncode == D._git("commit", "-qm", "ayer").returncode == 0
+    return tmp_path, hechos, f"funcion {f} escribe {t}"
+
+
+def _estado(repo: Path) -> tuple[str, ...]:
+    return (D._git("rev-parse", "HEAD").stdout, D._git("status", "--porcelain").stdout, (repo / D.FOTO).read_text(),
+            (repo / D.DECLARADOS).read_text())
+
+
+def test_d_asienta_en_un_commit(repo, monkeypatch, capsys):
+    raiz, hechos, linea = repo
+    monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
+    assert D.asienta() == 0, capsys.readouterr().out
+    assert D.lee_foto(raiz) == hechos and (raiz / D.DECLARADOS).read_text() == "# ayuda\n" + D.MARCA
+    assert D._git("status", "--porcelain").stdout == ""
+    assert D._git("diff", "--name-only", "HEAD~1", "HEAD").stdout.split() == [str(D.DECLARADOS), str(D.FOTO)]
+    assert linea in D._git("log", "-1", "--format=%b").stdout.splitlines()
+    antes = _estado(raiz)
+    assert D.asienta() == 0 and _estado(raiz) == antes  # otra vez: nada que asentar, y ningun commit
+
+
+@pytest.mark.parametrize("estorbo", ["modificado", "sin seguir", "en el indice", "pruebas rojas", "sin pruebas", "git no deja"])
+def test_d_no_asienta_ni_toca_nada(repo, monkeypatch, capsys, estorbo):
+    raiz, _, _ = repo
+    monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
+    if estorbo == "modificado":
+        (raiz / "tests/test_mini.py").write_text("def test_mini():\n    assert 1\n")
+    elif estorbo in ("sin seguir", "en el indice"):
+        (raiz / "otro.txt").write_text("x\n")
+        if estorbo == "en el indice":
+            D._git("add", "otro.txt")
+    elif estorbo in ("pruebas rojas", "sin pruebas"):
+        (raiz / "tests/test_mini.py").write_text("def test_mini():\n    assert False\n" if estorbo == "pruebas rojas" else "")
+        D._git("commit", "-qam", estorbo)
+    else:
+        gancho = raiz / ".git/hooks/pre-commit"
+        gancho.parent.mkdir(exist_ok=True)
+        gancho.write_text("#!/bin/sh\nexit 1\n")
+        gancho.chmod(0o755)
+    antes = _estado(raiz)
+    assert D.asienta() == 1 and _estado(raiz) == antes
+    assert "NO SE ASIENTA" in capsys.readouterr().out
+
+
+def test_d_la_orden_sin_nombre_no_escribe(tmp_path):
+    p = subprocess.run([D.sys.executable, str(RAIZ / "tests/duenos_hechos.py"), "--asiento"], capture_output=True, text=True, cwd=tmp_path)
+    assert p.returncode == 2 and "--asienta" in p.stdout
