@@ -101,12 +101,15 @@ que dicen 60 s y tienen menos volumen que el fichero: primero así y, si lo que 
 .venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot --venue okx_swap
 ```
 
-Y después la reposición, igual: primero sin `--escribe`.
+Y después la reposición, igual: primero sin `--escribe`. Una orden por bolsa: `coin-op` solo admite un `--venue`.
 
 ```bash
-coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot --venue okx_swap
-coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot --venue okx_swap
-coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot --venue okx_swap
+coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 ```
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.

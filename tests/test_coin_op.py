@@ -666,6 +666,16 @@ def test_repone_cinta_y_su_diario_incluso_si_falla(m, opciones, rc):
     assert "salida del diario" in texto
 
 
+def test_las_ordenes_de_repone_cinta_del_manual_las_admite_la_puerta(m):
+    """LR8-B-R: docs/OPERATIONS.md daba las de OKX con dos --venue, y la puerta solo admite uno. Cada orden escrita, tal cual."""
+    manual = (Path(__file__).resolve().parents[1] / "docs/OPERATIONS.md").read_text(encoding="utf-8")
+    ordenes = [x.split()[1:] for x in manual.splitlines() if x.startswith("coin-op repone-cinta --desde 2")]
+    assert {x[6] for x in ordenes} >= {"binance_usdm", "okx_spot", "okx_swap"}
+    for orden in ordenes:
+        m.llama(*orden)
+        m.llama(*orden, "--escribe")
+
+
 def test_repone_cinta_los_venues_y_el_nombre_son_los_de_la_herramienta():
     raiz = DEPLOY.parents[1]
     venues = re.search(r"local venues='([^']+)'", (DEPLOY / "coin-op").read_text())[1]
