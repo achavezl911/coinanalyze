@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 from base_l61 import BTC, ETH, RAIZ, SIMBOLOS, SOL, Base, base_propia, con_base, reparto  # noqa: F401
+from reloj_fijo import RelojFijo
 from test_db import _test_settings
 
 from app import db, relevo
@@ -525,8 +526,9 @@ def test_liquidaciones_un_latido_propio_viejo_no_tapa_ni_inventa(con_base, repar
 
 
 @pytest.mark.parametrize(("hace", "declara"), [(80 * S, False), (91 * S, True)])
-def test_liquidaciones_el_mismo_reparto_conserva_su_tope(con_base, reparto, hace, declara):  # noqa: F811
+def test_liquidaciones_el_mismo_reparto_conserva_su_tope(con_base, reparto, hace, declara, monkeypatch):  # noqa: F811
     async def caso(b: Base) -> None:
+        await RelojFijo(monkeypatch).en(b.conn)  # 80 s contra un tope de 90: una pausa de la maquina lo pasaba
         await _latido_liq(b, I2, 2, timedelta(days=9))  # otro reparto, de antes
         latido = await _latido_liq(b, 0, 1, hace)
         reparto(0, 1)
