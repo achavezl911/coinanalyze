@@ -226,6 +226,10 @@ class Sujeto:
         return [x.split("|") for x in out.splitlines() if x.strip()]
 
 
+# Las que una reposicion reescribe con las mismas filas: `reescrita` en tools/archivo/archiva.sh
+REESCRITAS = {"orderflow_cobertura", "libro_cobertura", "orderflow_celda"}
+
+
 def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], list[str]]:
     lineas = texto.rstrip("\n").split("\n")
     malas, vistas, repetidas = [], Counter(), set()
@@ -238,14 +242,14 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
             assert len(c) == 6 and re.fullmatch(r"[0-9a-f]{64}", c[4])
             lee(c[1])
             k, nueva = (c[0], c[1]), (int(c[2]), lee(c[5]))
-            if k in m and nueva[0] <= m[k][0]:
+            if k in m and nueva[0] <= m[k][0] and not (k[0] in REESCRITAS and nueva[0] == m[k][0] and nueva[1] > m[k][1]):
                 repetidas.add(k)
             m[k] = nueva
             vistas[k] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
     # Vale la ultima linea. Un mes de signal_* puede tener varias versiones cualesquiera (archiva.sh senales); una hora, solo si
-    # cada una trae MAS filas que la anterior: es la unica razon por la que archiva.sh la vuelve a archivar.
+    # cada una trae MAS filas que la anterior o, en REESCRITAS, las mismas y despues: por nada mas la vuelve a archivar archiva.sh.
     malas += [f"{t} {h} esta {vistas[t, h]} veces" for t, h in sorted(repetidas) if not t.startswith("signal_")]
     return m, malas
 

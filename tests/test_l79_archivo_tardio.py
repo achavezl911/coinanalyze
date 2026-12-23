@@ -315,8 +315,8 @@ async def test_en_un_dia_normal_todo_sale_igual_y_no_se_cuenta_la_cinta(base, tm
     dia = dia_cerrado()
     await dia_de_cinta(conn, dia)
     await ta.planta(conn, dia + 22 * H1)
-    await conn.execute("""INSERT INTO libro_cobertura(ts, venue, symbol, segundos, fotos)
-        SELECT $1::timestamptz + m * interval '1 minute', 'okx_swap', 'BTC', 60, 600 FROM generate_series(0, 200) m""", dia + 20 * H1)
+    await conn.execute("""INSERT INTO libro_cobertura(ts, venue, symbol, segundos, fotos, escrito)
+        SELECT $1::timestamptz + m * interval '1 minute', 'okx_swap', 'BTC', 60, 600, $1::timestamptz + (m + 2) * interval '1 minute' FROM generate_series(0, 200) m""", dia + 20 * H1)
     await asienta(conn)
     pases = []
     for nombre, texto in (("con", None), ("sin", sin_repaso())):
