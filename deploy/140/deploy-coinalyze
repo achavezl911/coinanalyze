@@ -749,27 +749,50 @@ rehace(){
     "$1/$2" "$GITHUB_API/repos/$GITHUB_REPO/contents/$2?ref=$ref"
   printf '%s' "$x"
 }
+# vaciados <release>: «1 fichero» por cada vacio que no tendria que estarlo: en otro release ese tiene algo dentro, o ningun otro lo tiene
+# y no es de los que nacen vacios. Es lo que se puede saber del que puso un envoltorio de antes, que no apuntaba lo que media nada.
+vaciados(){
+  local f o visto
+  while IFS= read -r f; do
+    visto=""
+    for o in "$RELEASES"/*/; do
+      [ "$o" != "$1/" ] && [ -f "$o$f" ] || continue
+      visto=1
+      [ ! -s "$o$f" ] || { printf '1 %s\n' "$f"; continue 2; }
+    done
+    [ -z "$visto" ] || continue
+    case "${f##*/}" in __init__.py|*.typed|REQUESTED|.gitkeep|*.pyc) ;; *) printf '1 %s\n' "$f" ;; esac
+  done < <(find "$1" -type f -empty -printf '%P\n')
+}
+# apunta <release> <lista>: lo que mide. Con «sospecha», de lo vaciado consta que media algo: no vale hasta que lo mida.
+apunta(){
+  local malos=""
+  [ "${3:-}" != sospecha ] || malos="$(vaciados "$1")" || return 1
+  [ -n "$malos" ] || { medidas "$1" > "$2"; return; }
+  { medidas "$1" | grep -vxF -f <(sed 's/^1 /0 /' <<< "$malos"); printf '%s\n' "$malos"; } | sort > "$2"
+}
 release_al_disco(){
   local lista
   lista="$(lista_de "$1")"
   find "$1" \( -type f -o -type d \) -print0 | xargs -0 -n 200 -P 8 sync -- || return 1
-  medidas "$1" > "$lista.nuevo" && [ -s "$lista.nuevo" ] && unidades_de "$1" "${2:-}" >> "$lista.nuevo" && pon "$lista.nuevo" "$lista" && return 0
+  apunta "$1" "$lista.nuevo" "${2:-}" && [ -s "$lista.nuevo" ] && unidades_de "$1" "${2:-}" >> "$lista.nuevo" && pon "$lista.nuevo" "$lista" && return 0
   rm -f "$lista.nuevo"
   return 1
 }
 
-# release_entero <release>: releido, tiene todo lo que tenia al ponerlo en el disco. Si no, rc 1 y RELEASE_MAL dice que le pasa.
+# release_entero <release> [sospecha]: releido, tiene todo lo que tenia al ponerlo en el disco. Si no, rc 1 y RELEASE_MAL dice que le pasa.
 # El que construyo un envoltorio de antes no tiene lista: se sincroniza aqui, una sola vez. RELEASE_SALIDA es la orden para salir de
 # ahi, si la hay. rc 2: lo unico que no vale son ficheros de unidades (o el manifiesto), y con las instaladas bien se puede seguir.
 RELEASE_MAL=""
 RELEASE_SALIDA=""
+RELEASE_FALTA=()
 release_entero(){
   local lista difiere mide f src dst falta=" " unidades="" salida=""
-  RELEASE_MAL="" RELEASE_SALIDA=""
+  RELEASE_MAL="" RELEASE_SALIDA="" RELEASE_FALTA=()
   lista="$(lista_de "$1")"
   if [ ! -s "$lista" ]; then
     log "release ${1##*/} sin lista de lo que tiene: se pone en el disco ahora, una sola vez"
-    release_al_disco "$1" || { RELEASE_MAL="no se pudo poner en el disco"; return 1; }
+    release_al_disco "$1" "${2:-}" || { RELEASE_MAL="no se pudo poner en el disco"; return 1; }
     TOCADO+="${TOCADO:+, }apuntado lo que mide el release ${1##*/}"
   fi
   if [ "$(head -n 1 "$lista")" = 'a medias' ]; then RELEASE_MAL="se quedo a medio construir; desplegarlo otra vez lo rehace"; return 1; fi
@@ -777,7 +800,7 @@ release_entero(){
   [ -n "$difiere" ] || return 0
   while read -r mide f; do  # el que crecio no lo corto nadie: lo edito alguien. Las lineas «unidad» salen todas, y las ultimas
     if [ "$mide" != unidad ]; then
-      [ -f "$1/$f" ] && [ "$(stat -c %s "$1/$f")" -ge "$mide" ] || falta+="$f "
+      [ -f "$1/$f" ] && [ "$(stat -c %s "$1/$f")" -ge "$mide" ] || { falta+="$f "; RELEASE_FALTA+=("$f"); }
       continue
     fi
     read -r mide src dst <<< "$f"
@@ -825,6 +848,50 @@ niega_sin_vuelta(){
   [ -z "$VUELTA_SALIDA" ] || log "si el anterior tampoco esta entero, como root, esto y repetir la orden: $VUELTA_SALIDA"
   die "$VUELTA_MAL: sin el no habria a donde volver; $(intacto)" 11
 }
+
+# UN «OK» SIN HABER MIRADO (DSYNC-S). Lo que cierra una orden que murio no dice «OK» ni «entero» porque lo digan deployment.json y
+# current: el corte pudo vaciar el release que nombran. niega_danado <release>: rc 0 si no esta entero; lo nombra todo y da la salida.
+# Se sale volviendo al anterior con un rollback, que no pide que el activo este entero; o, si solo son ficheros de unidades y las
+# instaladas valen, rehaciendolos. Con «cierra», antes de dar la salida se cierra la transicion confirmada.
+DANADO=""
+niega_danado(){
+  local q=0 f linea="" orden z prev dst est juego=() sobran=""
+  release_entero "$RELEASES/$1" sospecha || q=$?
+  [ "$q" != 0 ] || return 1
+  DANADO="el release activo $1 $RELEASE_MAL"
+  [ -z "${2:-}" ] || close_transition || DANADO+="; su transicion esta confirmada y no se pudo cerrar"
+  for f in "${RELEASE_FALTA[@]}"; do
+    linea+=" $f"
+    [ "${#linea}" -lt 300 ] || { log "danado en $1:$linea"; linea=""; }
+  done
+  [ -z "$linea" ] || log "danado en $1:$linea"
+  printf -v orden '%q rollback' "$0"
+  if [ "$q" = 2 ] && [ "${#UNITS_SIN[@]}" = 0 ]; then
+    log "para salir, como root: $RELEASE_SALIDA && ${orden% *} status"
+    return 0
+  fi
+  prev="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" 2>/dev/null)" || prev=""
+  # La que perdio en el corte su copia de antes haria que el rollback se negara: fuera de la lista, la pone el release al que se vuelve.
+  lee_lista juego units_confirmed || juego=()
+  for linea in "${juego[@]}"; do
+    read -r dst est <<< "$linea"
+    [ "$est" = nueva ] || existe "$UNIT_DIR/$dst.prev" || sobran+="${sobran:+;}\|^${dst//./[.]} |d"
+  done
+  [ -z "$sobran" ] || printf -v orden 'sed -i %q %q && %s' "$sobran" "$UNITS_CHANGED_FILE" "$orden"
+  if [ -n "$prev" ] && [ "$prev" != "$1" ] && [ -d "$RELEASES/$prev" ]; then
+    log "para salir, como root: $orden"
+    return 0
+  fi
+  while IFS= read -r z; do  # el anterior no consta o ya no esta: el mas nuevo de los otros
+    z="${z%/}"; z="${z##*/}"
+    [ "$z" != "$1" ] && [ "$(head -c 8 "$(lista_de "$RELEASES/$z")" 2>/dev/null)" != 'a medias' ] || continue
+    log "deployment.json no nombra un anterior que este; para salir a $z, como root:"
+    a_mano_el "$1" "$z" "$orden"
+    return 0
+  done < <(ls -1dt "$RELEASES"/*/ 2>/dev/null)
+  log "no hay otro release al que salir; para dar este por bueno como esta, como root: $RELEASE_SALIDA"
+}
+
 vuelta_en_disco(){
   local linea suma src dst en=("$APP_ROOT" "$RELEASES" "${STATE%/*}")
   activo_entero "$1" || return 1
@@ -1882,6 +1949,56 @@ a_mano_el(){
   log "$linea"
 }
 
+# cierra_confirmada <rota>: el smoke de aquella orden paso antes del corte; lo que hay ahora se vuelve a mirar. Si el release no esta entero,
+# la transicion se cierra, que es lo que deja volver con un rollback, pero nadie dice «OK»: rc 4. Entero: sus unidades en su sitio, lo que
+# el corte dejo parado, arrancado, y su smoke. El desenlace va antes de cerrar.
+cierra_confirmada(){
+  local sin="la transicion a $DEPLOY_CANDIDATE esta confirmada y no se pudo cerrar" u q desde humo=1 siguen=()
+  units_repara "$DEPLOY_CANDIDATE" || true
+  [ "$1" = 0 ] || lee_lista CORRIAN deploy_units || true  # rehecha: quien corria no consta
+  if niega_danado "$DEPLOY_CANDIDATE" cierra; then
+    TOCADO="cerrada la orden anterior, que quedo a medias"
+    no_se_sigue "$DANADO"
+    return 4
+  fi
+  for u in "${CORRIAN[@]}"; do
+    q=0
+    if instalada "$u"; then corre "$u" || q=$?; fi
+    if [ "$q" = 1 ]; then
+      desde="$(systemctl show -p ActiveEnterTimestampMonotonic --value "$u" 2>/dev/null)" || desde=""
+      if [ "$1" != 0 ] && [ "$desde" != 0 ]; then
+        units_dejada "$u.service" "ya habia arrancado desde que arranco la maquina, y despues se paro"
+        continue
+      fi
+      # La que sigue sin valer (un release de antes del manifiesto no trae ninguna) no se pregunta: queda entre las PARADAS.
+      if [ "$1" != 0 ] && fichero_vale "$UNIT_DIR/$u.service" - "$u.service"; then
+        q=0; unidad_esta is-enabled --quiet "$u" || q=$?
+        [ "$q" != 1 ] || { units_dejada "$u.service" "esta deshabilitada"; continue; }
+      fi
+      case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
+    fi
+    siguen+=("$u")
+  done
+  CORRIAN=("${siguen[@]}")
+  arranca_pendientes
+  SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
+  [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
+  trap corta_juicio HUP INT TERM
+  smoke || humo=""
+  quedan_paradas enteras
+  if [ -n "$humo" ]; then
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok \
+      "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas); la orden murio ya confirmada y sin cerrar"
+  else
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico \
+      "${PARADAS:+$PARADAS; }la orden murio ya confirmada y sin cerrar; ahora su smoke no pasa: ${SMOKE_LAST:-?}$(dejadas)"
+  fi
+  TOCADO="lo que llego a cerrarse de ella"
+  close_transition || { no_se_sigue "$sin"; return 4; }
+  [ -n "$humo" ] || return "$(($1 + 3))"
+  return "$1"
+}
+
 # La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
 # antes que nada. Corre en un subshell. Con 10 mas, la transicion estaba rota y se rehizo. rc 0 cerrada y sana; 3 deshecha, pero el release anterior no quedo sano; 4 no se pudo, y
 # el desenlace lo dice. Con cualquier otro murio sin llegar a escribirlo.
@@ -1914,16 +2031,7 @@ recover_interrupted(){
   [ "$conf" != 2 ] || [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ] || conf=1
   case "$conf" in
     0) log "la transicion a $DEPLOY_CANDIDATE estaba confirmada y sin cerrar: se cierra"
-       # El desenlace puede ser aun el «en curso» de esa orden, o el de otra: el suyo es «ok», porque solo se confirma tras el smoke.
-       lee_desenlace
-       if [[ "$DESENLACE" != *"\"candidato\": \"$DEPLOY_CANDIDATE\""* || "$DESENLACE" != *'"resultado": "ok"'* ]]; then
-         quedan_paradas enteras
-         write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok \
-           "smoke OK${PARADAS:+; $PARADAS}; la orden murio ya confirmada y sin cerrar"
-       fi
-       TOCADO="lo que llego a cerrarse de ella"
-       close_transition || { no_se_sigue "la transicion a $DEPLOY_CANDIDATE esta confirmada y no se pudo cerrar"; return 4; }
-       return "$rota" ;;
+       cierra_confirmada "$rota"; return ;;
     2) no_se_sigue "no se pudo saber si la transicion a $DEPLOY_CANDIDATE, donde sigue current, llego a confirmarse"; return 4 ;;
   esac
   log "la orden anterior ($origen, a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
@@ -1971,6 +2079,9 @@ close_interrupted(){
     case "$RECOVERED" in 10|13) ROTA=1; RECOVERED="$((RECOVERED - 10))" ;; esac
     trap - HUP INT TERM
     lee_pendientes
+    # Corrio en un subshell: lo que repuso y lo que dejo parado, de su desenlace.
+    if [[ "$DESENLACE" == *'"resultado": "ok"'* && "$DESENLACE" =~ unidades\ repuestas:\ ([^\;\"]+) ]]; then UNITS_REPUESTAS="${BASH_REMATCH[1]}"; fi
+    if [[ "$DESENLACE" =~ siguen\ paradas:\ ([^\(]+)\ \( ]]; then IFS=', ' read -r -a UNITS_DEJADAS <<< "${BASH_REMATCH[1]}"; fi
     case "$RECOVERED" in
       0|3) TOCADO="cerrada la orden anterior, que quedo a medias" ;;
       *) TOCADO="lo que llego a deshacerse de la orden anterior"
@@ -2308,14 +2419,19 @@ cmd_deploy(){
 
 cmd_rollback(){
   # El destino se lee ANTES de cerrar una orden interrumpida: es el que deployment.json ensena a quien lanza esto.
-  local target="" activo
+  local target="" activo x sin=" " juzga=""
   [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)" || true
+  for x in "$RELEASES"/*/; do [ -s "$(lista_de "${x%/}")" ] || sin+="${x%/} "; done  # de estos no consta lo que median
+  [ -e "$TRANS" ] || [ ! -e "$UNITS_WIP" ] || juzga=1
   close_interrupted
   # Con la transicion rota, rollback la repara y ahi se queda: seguir hasta el release de antes seria otra vuelta, que nadie ha visto.
   if [ "$ROTA" = 1 ]; then
     activo="$(active_sha)" || activo=""
+    ! niega_danado "$activo" || die "$DANADO; $(intacto)" 11
     [ "$RECOVERED" = 0 ] || die "reparado: current y unidades estan en $activo, pero no quedo sano (ver $RESULT)" 13
-    log "reparado: el release activo es $activo, entero; si ademas se quiere volver al anterior, repetir rollback"
+    x="entero"
+    [[ "$sin" != *" $RELEASES/$activo "* ]] || x="de antes de que se apuntara lo que mide cada uno: ningun fichero vaciado, y pasa su smoke"
+    log "reparado: el release activo es $activo, $x; si ademas se quiere volver al anterior, repetir rollback"
     echo "ROLLBACK_OK to $activo"
     return 0
   fi
@@ -2327,8 +2443,11 @@ cmd_rollback(){
   [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || die "current release is invalid ($cur)" 12
   if [ "$cur" = "$target" ]; then
     # Cerrar la orden interrumpida ya ha vuelto ahi; sin eso, no hay a donde volver.
-    [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no quedo sano (ver $RESULT)" 13
     [ -n "$RECOVERED" ] || die "el release al que volver ($target) ya es el activo" 12
+    ! niega_danado "$target" || die "$DANADO; $(intacto)" 11
+    [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no quedo sano (ver $RESULT)" 13
+    # Perdida la transicion entera, solo habia unidades que devolver: nadie lo ha juzgado.
+    [ -z "$juzga" ] || smoke || die "current y unidades estan ya en $target, pero no pasa su smoke" 13
     echo "ROLLBACK_OK to $target"
     return 0
   fi
