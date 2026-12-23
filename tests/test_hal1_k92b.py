@@ -5,10 +5,15 @@ unidad, y las filas de una tabla solo si la consulta la nombra."""
 from __future__ import annotations
 
 import os
+import re
 import subprocess
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from l76a_base import ayer, esquema, nombre  # noqa: F401 -- las fixtures
+
+from app import scalp_collector, ws_collector
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = ROOT / "harness/checks"
@@ -25,16 +30,21 @@ case "$1" in *"LEFT JOIN $TABLA_DOBLE a "*) cat "$DOBLES/filas" ;; *) echo "ERRO
 
 
 def _corre(tmp: Path, check: Path, cov: int, ventanas: int = 8, unidad="coinalyze-scalp.service",
-           tabla="futures_trades_agg", **env) -> tuple[int, str]:
-    """`ventanas` paradas de hh:16:55 a hh:17:14, y el minuto 16 de cada una con `cov` segundos (caben 55)."""
-    for nombre, texto in (("prod", PROD), ("prodsql", PRODSQL)):
-        (tmp / nombre).write_text(texto)
-        (tmp / nombre).chmod(0o755)
+           tabla="futures_trades_agg", para="55.000000", otras=55, **env) -> tuple[int, str]:
+    """`ventanas` paradas de hh:16:55 a hh:17:14, y el minuto 16 de la ultima con `cov` segundos (caben 55); `otras`, las demas."""
     journal, filas = [], []
     for h in range(ventanas):
         d = f"2026-12-20T{h:02d}"
-        journal += [f"{d}:16:55+00:00 systemd[1]: Stopping {unidad}...", f"{d}:17:14+00:00 systemd[1]: Started {unidad}."]
-        filas += [f"{d}:15|0|6|60", f"{d}:16|5|6|{cov if h == ventanas - 1 else 55}", f"{d}:17|14|6|46"]
+        journal += [f"{d}:16:{para}+00:00 systemd[1]: Stopping {unidad}...", f"{d}:17:14.000000+00:00 systemd[1]: Started {unidad}."]
+        filas += [f"{d}:15|0|6|60", f"{d}:16|5|6|{cov if h == ventanas - 1 else otras}", f"{d}:17|14|6|46"]
+    return _lanza(tmp, check, journal, filas, unidad, tabla, **env)
+
+
+def _lanza(tmp: Path, check: Path, journal: list[str], filas: list[str], unidad: str, tabla: str, prodsql: str = PRODSQL,
+           **env) -> tuple[int, str]:
+    for guion, texto in (("prod", PROD), ("prodsql", prodsql)):
+        (tmp / guion).write_text(texto)
+        (tmp / guion).chmod(0o755)
     (tmp / "journal").write_text("\n".join(journal) + "\n")
     (tmp / "filas").write_text("\n".join(filas) + "\n")
     limpio = {k: v for k, v in os.environ.items() if not k.startswith("K92")}
@@ -51,6 +61,73 @@ def test_el_minuto_de_la_parada_en_futuros(tmp_path, cov, rc_esperado):
     assert rc == rc_esperado, sale
     if rc:
         assert "1 minuto(s) de futures_trades_agg declaran MAS cobertura" in sale and f"07:16 caido=5s permite<=55 dice={cov}" in sale
+
+
+@pytest.mark.parametrize(("para", "bien"), [("51.801379", 52), ("59.997463", 60), ("51.903747", 52), ("58.621133", 59)])
+def test_las_cuatro_paradas_que_acusaba_sin_que_nadie_mintiera(tmp_path, para, bien):
+    """Produccion, 2026-12-16 a 12-22: cuatro minutos bien escritos, y K92b los daba por mentira. Uno mas si lo es."""
+    rc, sale = _corre(tmp_path, K92B, bien, para=para, otras=bien)
+    assert "ROJO" not in sale and rc == (0 if bien < 60 else 2), sale  # en el 59,997 no hay nada que exhibir: no gana un verde
+    if bien < 60:
+        rc, sale = _corre(tmp_path, K92B, bien + 1, para=para, otras=bien)
+        assert rc == 1 and f"permite<={bien} dice={bien + 1}" in sale and "ROJO (VIVO): 1 minuto(s)" in sale, sale
+
+
+@pytest.mark.parametrize("colector", [scalp_collector, ws_collector], ids=lambda m: m.__name__)
+@pytest.mark.parametrize("lado", ["para", "arranca"])
+def test_lo_que_permite_es_la_cuenta_del_colector(tmp_path, colector, lado):
+    """Si un colector cambia como redondea, esto falla: lo que K92 permite sale de su misma cuenta, en las dos puntas."""
+    segundos = ["0.300000", "30.401000", "42.399000", "51.801379", "52.500000", "55.000000"]
+    journal, filas, bien = [], [], {}
+    for h, x in enumerate(segundos):
+        d = f"2026-12-20T{h:02d}"
+        ini, fin = (f"16:{x.zfill(9)}", "18:00.000000") if lado == "para" else ("16:00.000000", f"17:{x.zfill(9)}")
+        journal += [f"{d}:{ini}+00:00 systemd[1]: Stopping coinalyze-scalp.service...",
+                    f"{d}:{fin}+00:00 systemd[1]: Started coinalyze-scalp.service."]
+        m = f"{d}:16" if lado == "para" else f"{d}:17"
+        ts, t = (int(datetime.fromisoformat(f"{m}:00+00:00").timestamp()), float(x))
+        bien[m] = (max(colector.segundos_cubiertos(ts, inicio=0.0, fin=ts + t + tarde) for tarde in (0.0, 0.05, 0.1))
+                   if lado == "para" else colector.segundos_cubiertos(ts, inicio=ts + t))
+        filas += [f"{d}:14|0|6|60", f"{m}|30|6|61"]
+    rc, sale = _lanza(tmp_path, K92B, journal, filas, "coinalyze-scalp.service", "futures_trades_agg")
+    assert rc == 1 and {m: int(n) for m, n in re.findall(r"(\S+) caido=30s permite<=(\d+) dice=61", sale)} == bien, sale
+
+
+def test_sin_fraccion_en_la_marca_solo_se_acusa_lo_que_no_cabe_en_ese_segundo(tmp_path):
+    assert _corre(tmp_path, K92B, 56, para="55")[0] == 0
+    rc, sale = _corre(tmp_path, K92B, 57, para="55")
+    assert rc == 1 and "permite<=56 dice=57" in sale, sale
+
+
+def test_el_journal_se_pide_con_microsegundos():
+    k92 = (CHECKS / "K92-el-minuto-que-miente.sh").read_text()
+    assert k92.count("-o short-iso-precise ") == 1 and "-o short-iso " not in k92
+
+
+async def test_con_la_consulta_de_verdad_contra_la_base(esquema, nombre, tmp_path):  # noqa: F811
+    """Las paradas de produccion y la tabla de verdad: ninguna miente, y con un segundo de mas en una sola, esa."""
+    _, c = esquema
+    dia, journal = datetime.fromtimestamp(ayer(), scalp_collector.UTC), []
+    casos = [(8, "51.903747", 52), (12, "58.621133", 59), (15, "59.997463", 60), (17, "51.801379", 52)]
+    async def fila(m, cov):
+        await c.execute("INSERT INTO futures_trades_agg(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,large_buy_usd,"
+                        "large_sell_usd,trade_count,covered_seconds) VALUES ($1,'BTCUSDT_PERP.A','binance',1,'1min',1,1,0,0,5,$2)", m, cov)
+    for h, para, cov in casos:
+        m = dia + timedelta(hours=h, minutes=26)
+        journal += [f"{m:%Y-%m-%dT%H:%M}:{para}+00:00 systemd[1]: Stopping coinalyze-scalp.service...",
+                    f"{m + timedelta(minutes=1):%Y-%m-%dT%H:%M}:08.804230+00:00 systemd[1]: Started coinalyze-scalp.service."]
+        for k, x in ((-1, 60), (0, cov), (1, 51), (2, 60)):
+            await fila(m + timedelta(minutes=k), x)
+    def corre():
+        return _lanza(tmp_path, K92B, journal, [], "coinalyze-scalp.service", "futures_trades_agg",
+                      PGOPTIONS=f"-c search_path={nombre},public -c timezone=UTC",
+                      prodsql='#!/bin/sh\nexec psql -X -q -At -v ON_ERROR_STOP=1 -d "$TEST_DATABASE_URL" -c "$1"\n')
+    rc, sale = corre()
+    assert rc == 2 and "poblacion: 8 minuto(s) tocados por 4 ventana(s)" in sale and "solo hubo 3 ocasion(es)" in sale, sale
+    assert "control: 8 de 8 minutos intactos declaran 60" in sale and "15:26(caido=1s cov=60)" in sale, sale
+    await c.execute("UPDATE futures_trades_agg SET covered_seconds=53 WHERE ts=$1", dia + timedelta(hours=8, minutes=26))
+    rc, sale = corre()
+    assert rc == 1 and "ROJO (VIVO): 1 minuto(s)" in sale and "08:26 caido=9s permite<=52 dice=53" in sale, sale
 
 
 def test_k92_sigue_mirando_el_contado(tmp_path):

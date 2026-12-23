@@ -86,6 +86,13 @@
 # A una ocasion por semana medida, este check tarda semanas en poder firmar un verde. Es el
 # precio correcto: el anterior lo firmaba en cinco dias sin haber medido nada.
 #
+# EL SEGUNDO DE LA PARADA, CON SU FRACCION (HAL1-R, 2026-12-23). Quien escribe redondea al segundo mas cercano
+# (segundos_cubiertos, en app/ws_collector.py y app/scalp_collector.py) y este check leia el journal en segundos enteros:
+# una parada en el 51,801 escribe 52, y aqui salia «permite<=51». En futures_trades_agg, 4 de 6 ocasiones eran ROJO sin
+# que ninguna mintiera. Ahora el journal se pide con microsegundos y lo que se permite es esa misma cuenta, redondeo
+# incluido; tests/test_hal1_k92b.py la compara con la del programa. Lo que no se sabe del instante cuenta a favor del
+# acusado: los RETRASO s que tarda el colector en apuntar la parada y, si la marca viene sin fraccion, su segundo entero.
+#
 # Corre contra 140 por prodsql y por el journal. Sin ninguno de los dos, NOMED.
 set -uo pipefail
 B=/srv/coinanalyze/harness
@@ -155,7 +162,7 @@ esac
 # desde ahi el tope es invisible-, y se cuentan en 140 con un awk que ademas ya filtra: una
 # sola orden, ni una redireccion (bin/prod deniega '>').
 TOPE_N=${K92_TOPE_N:-2000}
-paradas=$("$PROD" "journalctl -u $UNIT --since '-$DIAS days' --utc -o short-iso --no-hostname -n $TOPE_N | awk '{n++} /Stopping|Started/{print} END{printf \"K92TOTAL %d\\n\", n+0}'" 2>&1); rc=$?
+paradas=$("$PROD" "journalctl -u $UNIT --since '-$DIAS days' --utc -o short-iso-precise --no-hostname -n $TOPE_N | awk '{n++} /Stopping|Started/{print} END{printf \"K92TOTAL %d\\n\", n+0}'" 2>&1); rc=$?
 if [ "$rc" != "0" ]; then
   echo "NO MEDIDO: no se pudo leer el journal (rc=$rc): $(printf '%s' "$paradas" | tail -1 | cut -c1-110)"
   exit 2
@@ -175,7 +182,7 @@ fi
 # es el arranque de la maquina y tampoco abre ventana.
 ventanas=$(printf '%s\n' "$paradas" | python3 -c '
 import re, sys
-RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\S*\s.*?(Stopping|Started)")
+RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)\S*\s.*?(Stopping|Started)")
 ini, out, abiertas = None, [], 0
 for l in sys.stdin:
     m = RE.match(l)
@@ -207,6 +214,35 @@ n_par=$(printf '%s\n' "$pares" | grep -c . || true)
 # JOURNAL, que es el instrumento externo: la tabla no opina sobre cuando se paro el colector.
 cruzan=$(printf '%s\n' "$pares" | awk '{ if (substr($1,1,16) != substr($2,1,16)) print substr($1,1,16) }')
 n_cruzan=$(printf '%s\n' "$cruzan" | grep -c . || true)
+
+# LO QUE PUEDE DECLARAR CADA MINUTO TOCADO: la cuenta del colector -redondeo de Python incluido- con la parada lo mas tarde
+# y el arranque lo mas pronto que admite la marca. RETRASO es lo que va de la linea «Stopping» de systemd al instante que
+# apunta el proceso: medido en 140 en 19 paradas de los dos colectores, del 12-17 al 12-22, entre -23 y 60 ms (la linea del
+# ultimo volcado sale a los 5 o 10 s justos de ese instante).
+permisos=$(printf '%s\n' "$pares" | python3 -c '
+import sys
+from datetime import datetime, timezone
+RETRASO = 0.1
+def hora(x):
+    return datetime.fromisoformat(x).replace(tzinfo=timezone.utc).timestamp()
+permite = {}
+for l in sys.stdin:
+    if not l.strip():
+        continue
+    a, b = l.split()
+    para, arranca = hora(a) + RETRASO + ("." not in a), hora(b)
+    m = hora(a) // 60 * 60
+    while m < arranca:
+        parado = max(0.0, min(arranca, m + 60) - max(para, m))
+        permite[m] = min(permite.get(m, 60), max(0, min(60, int(round(60 - parado)))))
+        m += 60
+for m, p in sorted(permite.items()):
+    print(datetime.fromtimestamp(m, timezone.utc).strftime("%Y-%m-%dT%H:%M"), p)
+' 2>&1); rc=$?
+if [ "$rc" != "0" ]; then
+  echo "NO MEDIDO: no se pudo calcular lo que permite cada parada: $(printf '%s' "$permisos" | tail -1 | cut -c1-110)"
+  exit 2
+fi
 
 if [ "$n_par" -eq 0 ]; then
   # CERO VENTANAS NO ES CERO DEFECTOS: es que no hay con que medir. Sin ventana no hay
@@ -240,8 +276,8 @@ cand AS (
 --  ejecutaria como sustitucion de orden. Tambien lo enseño correr el check.)
 sol AS (
   SELECT c.min,
-         COALESCE(MAX(CASE WHEN v.t0 IS NULL THEN 0 ELSE GREATEST(0, EXTRACT(EPOCH FROM (
-             LEAST(v.t1, c.min + interval '1 minute') - GREATEST(v.t0, c.min))))::int END), 0) AS caido
+         COALESCE(MAX(CASE WHEN v.t0 IS NULL THEN 0 ELSE CEIL(GREATEST(0, EXTRACT(EPOCH FROM (
+             LEAST(v.t1, c.min + interval '1 minute') - GREATEST(v.t0, c.min)))))::int END), 0) AS caido
   FROM cand c
   LEFT JOIN v ON v.t1 > c.min AND v.t0 < c.min + interval '1 minute'
   GROUP BY c.min
@@ -283,11 +319,12 @@ while IFS='|' read -r min caido nf cov; do
     continue
   fi
   sujetos=$((sujetos+1))
-  # OCASION = minuto de una ventana que CRUZA el borde y que ademas TIENE fila. Es la unica
-  # poblacion que pudo exhibir el defecto, y por tanto la unica que puede probar que ya no pasa.
+  # OCASION = minuto de una ventana que CRUZA el borde, que TIENE fila y al que se le permite menos de 60: una parada en
+  # el 59,997 escribe 60 sin mentir. Es la unica poblacion que pudo exhibir el defecto y puede probar que ya no pasa.
   # No filtra el sujeto: el minuto se sigue juzgando igual, cruce o no cruce.
-  printf '%s\n' "$cruzan" | grep -qx "$min" && ocasiones=$((ocasiones+1))
-  permitido=$((60 - caido))
+  permitido=$(printf '%s\n' "$permisos" | sed -n "s/^$min //p")
+  case "$permitido" in ''|*[!0-9]*) echo "NO MEDIDO: el minuto $min sale tocado y ninguna parada del journal lo toca"; exit 2 ;; esac
+  [ "$permitido" -lt 60 ] && printf '%s\n' "$cruzan" | grep -qx "$min" && ocasiones=$((ocasiones+1))
   if [ "$cov" -gt "$permitido" ]; then
     # UNA LINEA POR MINUTO, no separado por espacios: el detalle lleva espacios dentro y
     # contando por palabras salian 3 mentirosos donde hay 1.
