@@ -45,7 +45,18 @@ async def _snapshots(con, minutos=(29, 20, 10, 1)) -> None:
             await con.execute("UPDATE metrics_snapshot SET ts=$1 WHERE ts > $2 AND symbol=$3", t, ahora, simbolo)
 
 
-async def _corre(tmp_path, *, importes=SOBRADO, sin=None, toca=None, despues=None, minutos=(29, 20, 10, 1)):
+async def _corre(tmp_path, **como):
+    """Si el minuto cambia a mitad se repite: la cinta se planta hasta el minuto de antes y el check mira now(), que ya es otro."""
+    for vez in range(4):
+        empieza = datetime.now(UTC).replace(second=0, microsecond=0)
+        (aparte := tmp_path / str(vez)).mkdir()
+        sale = await _corre_una_vez(aparte, **como)
+        if datetime.now(UTC).replace(second=0, microsecond=0) == empieza:
+            return sale
+    raise AssertionError("cuatro veces seguidas cambio el minuto a mitad: esta maquina va demasiado lenta para esta prueba")
+
+
+async def _corre_una_vez(tmp_path, *, importes=SOBRADO, sin=None, toca=None, despues=None, minutos=(29, 20, 10, 1)):
     arnes(tmp_path)
     async with esquema(*TABLAS) as (con, dsn):
         for base in WHALE_THRESHOLD_MAP:

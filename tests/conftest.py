@@ -148,3 +148,13 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         asyncio.run(_borra(_CLONADA["origen"], _CLONADA["destino"]))
         os.environ["TEST_DATABASE_URL"] = _CLONADA.pop("origen")
         _CLONADA.clear()
+
+
+@pytest.fixture(autouse=True)
+def _sin_la_conexion_de_otra_prueba():
+    """29 pruebas acaban binance_loop a mitad y dejan su conexion falsa en BINANCE_WS (en marcha, solo queda asi al apagar). Mas de
+    BINANCE_MUDO_S despues, el monitor() de otra prueba del mismo proceso la daba por callada y lo decia en el log (CI de PR 387)."""
+    yield
+    if colector := sys.modules.get("app.scalp_collector"):
+        colector.BINANCE_WS.clear()
+        colector.BINANCE_OIDO.clear()
