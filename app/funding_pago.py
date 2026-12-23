@@ -5,8 +5,8 @@ coinalyze-derivados (app/derivados.py la arranca como tarea no critica): ese ser
 bolsas, ya tiene el cerrojo `derivados` con el que se escribe aqui y ya lee el freno (418/429) de cada una, que va por IP.
 
 CUANDO: a los PASADA_S segundos de cada hora en punto (los pagos caen siempre en una hora en punto, cada 8, 4, 2 o 1 h) y al
-arrancar; si una bolsa no contesta o falta un pago que tocaba, cada REINTENTO_S. Cada pasada vuelve a pedir los ultimos
-REPASO, o desde el ultimo pago guardado si es mas viejo (el servicio estuvo parado).
+arrancar; si una bolsa no contesta o un pago que tocaba no ha llegado (tambien dentro de GRACIA, cuando aun no falta), cada
+REINTENTO_S, contados desde que empezo la pasada. Cada pasada vuelve a pedir los ultimos REPASO, o desde el ultimo pago guardado si es mas viejo (el servicio estuvo parado).
 
 EL INTERVALO sale de los pagos, no de una constante: las horas desde el pago anterior (`intervalos`). Sube (4 h -> 8 h) y no
 se sabe si la bolsa cambio o si falta un pago: queda sin saber hasta que el pago siguiente lo confirma. Mas de 8 h no es un
@@ -153,9 +153,9 @@ def intervalos(horas: Sequence[datetime]) -> list[int | None]:
     return fuera
 
 
-def faltan(horas: Sequence[datetime], ahora: datetime) -> list[tuple[datetime, int]]:
+def faltan(horas: Sequence[datetime], ahora: datetime, gracia: timedelta = GRACIA) -> list[tuple[datetime, int]]:
     """Los pagos que tocaban y no estan: (hora, cada cuantas horas tocaban). Entre dos pagos, los que caben al ritmo que
-    habia; detras del ultimo, los que ya pasaron hace mas de GRACIA."""
+    habia; detras del ultimo, los que ya pasaron hace mas de `gracia`."""
     fuera: list[tuple[datetime, int]] = []
     ritmo = INTERVALO_MAX_H
     for k, (ts, h) in enumerate(zip(horas, intervalos(horas), strict=True)):
@@ -168,7 +168,7 @@ def faltan(horas: Sequence[datetime], ahora: datetime) -> list[tuple[datetime, i
                 toca += ritmo * HORA
     if horas:
         toca = horas[-1] + ritmo * HORA
-        while toca + GRACIA <= ahora:
+        while toca + gracia <= ahora:
             fuera.append((toca, ritmo))
             toca += ritmo * HORA
     return fuera
@@ -258,6 +258,7 @@ class Resultado:
     nuevos: int = 0
     ultimo: datetime | None = None
     faltan: list[datetime] = field(default_factory=list)  # tocaban, no estan y su hueco sigue abierto
+    espera: bool = False  # el siguiente ya tocaba y no ha llegado, aunque aun no falte (GRACIA)
     corregidos: list[str] = field(default_factory=list)
 
 
@@ -280,6 +281,7 @@ async def guarda(conn: asyncpg.Connection, venue: str, activo: str, pagos: list[
     if nuevos:
         await conn.executemany(PAGO_SQL, nuevos)
     r.nuevos, r.ultimo = len(nuevos), horas[-1] if horas else None
+    r.espera = any(ts > horas[-1] for ts, _ in faltan(horas, ahora, timedelta(0)))
     presentes = set(horas)
     huecos = {f["start_ts"]: dict(f) for f in await conn.fetch(HUECOS_SQL, venue, activo)}
     for ts, ritmo in faltan(horas, ahora):
@@ -352,6 +354,7 @@ class Pagos:
 
     async def vuelta(self, pool: Any, own: ServiceOwnership | None, reloj: Any = time.time) -> None:
         """Las nueve series, una detras de otra: son nueve peticiones cortas y una sola conexion de la base."""
+        inicio = reloj()
         for venue in VENUES:
             for activo in ACTIVOS:
                 try:
@@ -359,7 +362,7 @@ class Pagos:
                 except Exception as exc:  # noqa: BLE001 - una serie que falla no quita las demas; el latido lo dice
                     LOGGER.exception("funding_pago_serie_failed venue=%s symbol=%s", venue, activo)
                     self.mal[(venue, activo)] = f"{type(exc).__name__}: {exc}"[:160]
-        self.proxima = proxima_pasada(reloj(), bool(self.mal) or any(r.faltan for r in self.series.values()))
+        self.proxima = proxima_pasada(inicio, bool(self.mal) or any(r.faltan or r.espera for r in self.series.values()))
 
     def estado(self) -> tuple[str, str]:
         errores = [f"{v} {a}: {m}" for (v, a), m in self.mal.items()]
@@ -367,10 +370,11 @@ class Pagos:
                     for (v, a), r in self.series.items() if r.faltan]
         errores += [f"corregido por la bolsa: {c}" for r in self.series.values() for c in r.corregidos]
         ultimos = [r.ultimo for r in self.series.values() if r.ultimo]
+        esperan = sum(1 for r in self.series.values() if r.espera and not r.faltan)
         return ("degraded" if errores else "ok"), (
             f"{'; '.join(errores)}{' · ' if errores else ''}series={sum(1 for r in self.series.values() if r.ultimo)}/"
             f"{len(VENUES) * len(ACTIVOS)} escritos={self.escritos} "
-            f"ultimo={f'{max(ultimos):%Y-%m-%dT%H:%MZ}' if ultimos else 'sin dato'}")[:500]
+            f"ultimo={f'{max(ultimos):%Y-%m-%dT%H:%MZ}' if ultimos else 'sin dato'}{f' esperan={esperan}' if esperan else ''}")[:500]
 
 
 async def tarea(pool: Any, own: ServiceOwnership, pagos: Pagos) -> None:

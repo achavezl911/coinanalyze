@@ -12,7 +12,7 @@ from decimal import Decimal
 
 import asyncpg
 import pytest
-from t57_bolsas import H, base_que_se_deshace, planta, serie
+from t57_bolsas import H, Pool, base_que_se_deshace, planta, serie
 from test_t57_funding_pago import Banco
 
 from app import funding_bolsas as fb
@@ -156,3 +156,54 @@ async def test_a_manda_lo_ultimo_visto_y_volver_a_lo_guardado_se_calla(conn):
     await cambia(conn, BI, "BTC", T0 - 8 * H, "0.0001", "0.0001", T0 + 4 * H)
     assert (await dicen(T0 + 4 * H))[0] == [0.010001] and (await dicen(T0 + 3 * H))[0] == [0.03, 0.010001]
     assert "corregidos" not in await fb.funding_bolsas(conn, "ETH", T0 + 4 * H)
+
+
+# --------------------------------------------------------------------------------------------- (b)
+@pytest.mark.parametrize(("publica_s", "entra_s", "hueco"), [
+    (89, 90, None), (90, 90, None), (91, 390, None), (100, 390, None), (390, 390, None), (391, 690, None), (540, 690, None),
+    (660, 690, None), (690, 690, None), (691, 990, "recovered")])
+async def test_b_un_pago_tardio_se_pide_cada_5_minutos_desde_que_tocaba(banco, publica_s, entra_s, hueco):
+    """El reloj lo mueve la propia tarea: cada pasada es a la hora que dejo dicha la anterior."""
+    toca = T0 + 8 * H
+    await banco.pasa(T0 + 90 * S)
+    for v in fp.VENUES:
+        for a in fp.ACTIVOS:
+            if (v, a) != (OK, "SOL"):
+                banco.bolsas.pagos[v, a][toca] = "0.0002"
+    banco.pagos.proxima = (toca + 90 * S).timestamp()
+    pasadas = []
+    while not pasadas or (await banco.filas(OK, "SOL"))[-1][0] != toca:
+        assert len(pasadas) < 5, pasadas
+        ahora = datetime.fromtimestamp(banco.pagos.proxima, UTC)
+        if ahora >= toca + publica_s * S:
+            banco.bolsas.pagos[OK, "SOL"][toca] = "0.0002"
+        estado, detalle = await banco.pasa(ahora)
+        pasadas.append(int((ahora - toca).total_seconds()))
+        if pasadas[-1] < publica_s:
+            falta = ahora >= toca + fp.GRACIA
+            assert estado == ("degraded" if falta else "ok") and ("falta el pago" in detalle) is falta
+            assert ("esperan=1" in detalle) is not falta
+    assert pasadas == list(range(90, entra_s + 1, 300)) and (estado, "esperan" in detalle) == ("ok", False)
+    assert [h[3] for h in await banco.huecos()] == ([hueco] if hueco else [])
+    assert banco.pagos.proxima == (toca + H + 90 * S).timestamp()  # y ya no hay prisa
+
+
+async def test_b_los_5_minutos_cuentan_desde_que_empezo_la_pasada(banco):
+    """Una bolsa que tarda no retrasa la peticion siguiente de las otras."""
+    banco.bolsas.pagos[BI, "BTC"].pop(T0)
+    banco.bolsas.pagos[BI, "BTC"][T0 - 96 * H] = "0.0001"
+    t = [(T0 + 90 * S).timestamp()]
+
+    def reloj():
+        t[0] += 5
+        return t[0]
+
+    await banco.pagos.vuelta(Pool(banco.conn), None, reloj)
+    assert banco.pagos.proxima == (T0 + 95 * S).timestamp() + fp.REINTENTO_S and t[0] - T0.timestamp() > 130
+
+
+@pytest.mark.parametrize(("ahora_s", "espera", "faltan"), [(-1, False, 0), (0, True, 0), (599, True, 0), (600, True, 1)])
+async def test_b_espera_desde_la_hora_exacta_y_falta_desde_la_gracia(conn, ahora_s, espera, faltan):
+    pagos = [(T0 - k * 4 * H, Decimal("0.0001")) for k in range(5)]
+    r = await fp.guarda(conn, BI, "BTC", pagos, T0 - 72 * H, T0 + 4 * H + ahora_s * S)
+    assert (r.espera, len(r.faltan)) == (espera, faltan)
