@@ -119,8 +119,12 @@ app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guar
 app/orderflow_cobertura.py	Lectura._desde	self.retro.get(venue, 0)	1	0 es verdad	lo que ha retrocedido el reloj desde que se abrio la conexion de ahora: solo se apunta si retrocede, y al cerrarla se borra
 app/orderflow_lectura.py	<modulo>	coalesce(sum(o.usd) filter(where o.usd >= mg.usd), 0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
 app/orderflow_lectura.py	<modulo>	coalesce(sum(segundos), 0)	2	0 es verdad	suma de segundos de las filas que hay
+app/orderflow_lectura.py	cobertura	menos.get(venue, 0)	1	0 es verdad	cuenta: lo que se resta de ese venue por minutos repuestos con la cuenta ajena; sin ninguno, 0
+app/orderflow_lectura.py	footprint	menos.get((inicio, f['n']), 0)	1	0 es verdad	cuenta: lo que se resta de ese nivel por minutos repuestos con la cuenta ajena; sin ninguno, 0
 app/orderflow_lectura.py	grandes_ahora	por[m, t, c][cu] or Decimal(0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
 app/orderflow_lectura.py	grandes_zona	f['f:usd_{t}'] or Decimal(0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
+app/orderflow_lectura.py	perfil	menos.get(f['n'], 0)	1	0 es verdad	cuenta: lo que se resta de ese nivel por minutos repuestos con la cuenta ajena; sin ninguno, 0
+app/orderflow_lectura.py	sesiones	menos.get((f['s'], f['n']), 0)	1	0 es verdad	cuenta: lo que se resta de ese nivel por minutos repuestos con la cuenta ajena; sin ninguno, 0
 app/orderflow_lectura.py	tamanos	vol.get((f['venue'], f['compra']), Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	q_n.get(n, Decimal(0))	1	0 es verdad	acumulador
 app/orderflow_lectura.py	vwap	u_n.get(n, Decimal(0))	1	0 es verdad	acumulador
