@@ -112,3 +112,12 @@ oi	C35 envoltorio	8885	8885	True	bien	-2.67265	-2.672653
 oi	C35 confirma.py solo	8865	8885	False	bien	-2.62993	-2.672653
 oi	envoltorio = confirma.py solo con el OI limpiado a mano	4	4	True	bien		
 ventana	mira no deja ninguna medida en disco	0	0	True	bien		
+ventana	cifras de la lectura en lo que dice mira	0	0	True	bien		
+ventana	los casos que conto mira son los que leyo	0	0	True	bien		
+ventana	C35 envoltorio	8870	8870	True	bien	-2.61108	-2.6110775
+ventana	C35 confirma.py solo	8883	8870	False	bien	-2.60531	-2.6110775
+todo2	mira no deja ninguna medida en disco	0	0	True	bien		
+todo2	cifras de la lectura en lo que dice mira	0	0	True	bien		
+todo2	los casos que conto mira son los que leyo	0	0	True	bien		
+todo2	C35 envoltorio	8870	8870	True	bien	-2.60067	-2.6006719
+todo2	C35 confirma.py solo	8863	8870	False	bien	-2.54736	-2.6006719
