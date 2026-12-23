@@ -840,8 +840,13 @@ def juzga_celdas(x: dict, rojos: list, nomed: list, info: list) -> None:
     a, b = q["desde"], q["hasta"]
     vs = ",".join(f"'{v}'" for v in sorted(set(q["venues"].split(","))) if re.fullmatch(r"[a-z_]+", v))
     w = f"symbol='{e['activo']}' AND venue IN ({vs}) AND ts >= '{a}' AND ts < '{b}'"
+    # LR8-B: de un minuto repuesto cuya cuenta es de otra fuente (app/orderflow.py, AJENOS) lo servido no cuenta las operaciones
+    ajeno = ("EXISTS (SELECT 1 FROM data_gap g, jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x "
+             "WHERE g.feed = 'orderflow' AND g.exchange = c.venue AND g.symbol = c.symbol AND c.ts >= (x->>0)::timestamptz "
+             f"AND c.ts < (x->>1)::timestamptz AND g.start_ts < '{b}' AND g.end_ts > '{a}')")
     celdas = sql("SELECT extract(epoch FROM ts)::bigint, nivel, compra_base, venta_base, compra_usd, venta_usd, "
-                 f"compras, ventas FROM orderflow_celda WHERE {w}")
+                 f"CASE WHEN {ajeno} THEN 0 ELSE compras END, CASE WHEN {ajeno} THEN 0 ELSE ventas END "
+                 f"FROM orderflow_celda c WHERE {w}")
     cob = sql(f"SELECT extract(epoch FROM ts)::bigint, segundos FROM orderflow_cobertura WHERE {w}")
     base = D(sql(f"SELECT paso FROM orderflow_paso WHERE symbol='{e['activo']}'")[0][0])
     if not celdas:
