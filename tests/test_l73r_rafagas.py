@@ -248,6 +248,40 @@ async def test_lo_que_se_espera_no_es_silencio_del_venue(monkeypatch):
         assert ws.i >= 151 and salud["caidas"][V] == 0
 
 
+# ------------------------------------------------------------------------------------------- (2) demasiado tarde
+async def _retrasos(monkeypatch, retrasos: list[float], hay: int = 0) -> tuple:
+    """`escucha` leyendo operaciones que tardan esos segundos en llegar a leerse, con `hay` filas ya en la cinta (sitio desde 150)."""
+    async with _leyendo(monkeypatch, 0) as (alm, salud, _tarea, ws):
+        alm.cinta.extend((of._ts(T0), V, "BTC", D(1), D(1), D(1), True, f"x{i}") for i in range(hay))
+        ahora = [T0 + 1_000.0]
+        monkeypatch.setattr(of, "time", SimpleNamespace(time=lambda: ahora[0]))
+        ws.transport = SimpleNamespace(abort=lambda: cortes.append(ws.i))
+        cortes: list[int] = []
+        for i, r in enumerate(retrasos):
+            ws.mensajes.append(_msj(i, round((ahora[0] - r) * 1000)))
+        for _ in range(200):
+            await asyncio.sleep(0.001)
+        return ws.i, cortes, salud["caidas"][V], len(alm.cinta) - hay
+
+
+@pytest.mark.parametrize(("retrasos", "corte"), [
+    ([0, 50, 99.9, 100.0], None), ([0, 50, 100.1, 0], 3),  # el borde, y la tercera es la que corta
+    ([30, 130.0], None), ([30, 130.1], 2),  # cuenta desde lo que tardaba al abrir...
+    ([300, 300, 400.0], None), ([300, 250, 350.1], 3),  # ...que un reloj torcido no la corte para siempre
+])
+async def test_cuando_casi_nada_cabe_se_corta_para_volver_a_ahora(monkeypatch, retrasos, corte):
+    leidas, cortes, caidas, _ = await _retrasos(monkeypatch, retrasos)
+    assert (cortes, caidas) == (([corte], 1) if corte else ([], 0))
+    assert corte or leidas == len(retrasos)
+
+
+@pytest.mark.parametrize(("retraso", "espera"), [(0, True), (44.9, True), (45.0, False), (60, False)])
+async def test_quien_ya_va_tarde_no_espera_sitio(monkeypatch, retraso, espera):
+    """Con 150 en la cinta y ese retraso ganado desde que abrio: esperar mas haria llegar fuera de plazo lo que falta."""
+    leidas, *_ = await _retrasos(monkeypatch, [0, retraso, retraso, retraso], 148)
+    assert leidas == (2 if espera else 4)
+
+
 # ------------------------------------------------------------------------------------------- (3) el COMMIT sin respuesta
 def _oye(alm: of.Almacen, desde: float, hasta: float) -> None:
     """La conexion de V entrega de `desde` a `hasta`, y se oye a sus tres activos cada 5 s."""

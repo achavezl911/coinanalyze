@@ -11,7 +11,7 @@ from collections import defaultdict
 from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 from math import inf
 from typing import TYPE_CHECKING, Any
 
@@ -69,6 +69,14 @@ class Minuto:
     enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
 
 
+class Silencio(Exception):
+    """La conexion no trae nada (app/orderflow.py)."""
+
+
+class Tarde(Exception):
+    """Lo que se lee llega ya fuera de plazo: se corta para volver a la hora de ahora (app/orderflow.py)."""
+
+
 def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
     """Los mismos segundos en tramos que no se pisan, en orden (los que solo se tocan se dejan como estan)."""
     out: list[tuple[float, float]] = []
@@ -78,6 +86,15 @@ def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]
         else:
             out.append((a, b))
     return out
+
+
+def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
+    """Borde inferior del nivel que contiene `precio`: floor(precio/paso)*paso, exacto en Decimal."""
+    return (precio / paso).to_integral_value(rounding=ROUND_FLOOR) * paso
+
+
+def _ts(segundos: int) -> datetime:
+    return datetime.fromtimestamp(segundos, UTC)
 
 
 class Cobertura:
