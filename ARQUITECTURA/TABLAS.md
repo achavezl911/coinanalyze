@@ -29,6 +29,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_pago`](#funding-pago) | 1 | 4 | 0 |
+| [`funding_pago_correccion`](#funding-pago-correccion) | 1 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
@@ -70,11 +71,11 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 77 tablas del esquema |
+| | de 78 tablas del esquema |
 |---|---|
-| de SERIE | **48** |
+| de SERIE | **49** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
-| de serie que NO declaran ninguna | **41** |
+| de serie que NO declaran ninguna | **42** |
 
 | tabla | columnas de cobertura |
 |---|---|
@@ -86,7 +87,7 @@ Definiciones, escritas antes del recuento:
 | `spot_trades_agg` | `covered_seconds`, `venue_count` |
 | `spot_trades_realtime` | `venue_count` |
 
-**Las 41 de serie SIN cobertura declarada.** No es un defecto por si mismo
+**Las 42 de serie SIN cobertura declarada.** No es un defecto por si mismo
 —una tabla de eventos periodicos puede no necesitarla—, pero es lo que impide
 distinguir un periodo vacio de uno no medido:
 
@@ -102,6 +103,7 @@ distinguir un periodo vacio de uno no medido:
 - `derivados_vivo`
 - `external_api_rate_event`
 - `funding_pago`
+- `funding_pago_correccion`
 - `funding_rate`
 - `libro_cobertura`
 - `libro_foto`
@@ -216,7 +218,7 @@ solape un reinicio pasa por completo), que leen las paradas del journal y no de 
 
 ### bot_estado
 
-`sql/schema.sql:4012`, 3 columnas.
+`sql/schema.sql:4014`, 3 columnas.
 
 La escriben:
 
@@ -348,7 +350,7 @@ La escriben:
 
 ### derivados_vivo
 
-`sql/schema.sql:3607`, 10 columnas.
+`sql/schema.sql:3609`, 10 columnas.
 
 La escriben:
 
@@ -431,17 +433,31 @@ La escriben:
 
 ### funding_pago
 
-`sql/schema.sql:4262`, 6 columnas.
+`sql/schema.sql:4264`, 6 columnas.
 
 La escriben:
 
-- `app.funding_pago.guarda` — **INSERT** en `app/funding_pago.py:237`
+- `app.funding_pago.guarda` — **INSERT** en `app/funding_pago.py:248`
 
 **Si cambia el contenido o el esquema de `funding_pago`, estas 4 rutas lo notan:**
 
 - [`/api/base/trimestrales`](rutas/api-base-trimestrales.md)
 - [`/api/carry/bolsas`](rutas/api-carry-bolsas.md)
 - [`/api/carry/matriz`](rutas/api-carry-matriz.md)
+- [`/api/funding/bolsas`](rutas/api-funding-bolsas.md)
+
+### funding_pago_correccion
+
+`sql/schema.sql:4279`, 6 columnas.
+
+La escriben:
+
+- `app.funding_pago.guarda` — **INSERT** en `app/funding_pago.py:256`
+
+**Si cambia el contenido o el esquema de `funding_pago_correccion`, estas 3 rutas lo notan:**
+
+- [`/api/base/trimestrales`](rutas/api-base-trimestrales.md)
+- [`/api/carry/bolsas`](rutas/api-carry-bolsas.md)
 - [`/api/funding/bolsas`](rutas/api-funding-bolsas.md)
 
 ### funding_rate

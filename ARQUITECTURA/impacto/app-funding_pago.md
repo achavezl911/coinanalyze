@@ -8,16 +8,16 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_serie`](#-serie) | 312 | 0 | **0** | 23 ↑ | **0** |
-| [`carga`](#carga) | 384 | 0 | **0** | 23 ↑ | **0** |
-| [`faltan`](#faltan) | 154 | 0 | **0** | 23 ↑ | **0** |
-| [`guarda`](#guarda) | 258 | 0 | **23** | 23 | **23** |
-| [`intervalos`](#intervalos) | 138 | 3 | **0** | 23 ↑ | **3** |
-| [`tarea`](#tarea) | 365 | 0 | **0** | 22 ↑ | **0** |
+| [`_serie`](#-serie) | 334 | 0 | **0** | 23 ↑ | **0** |
+| [`carga`](#carga) | 408 | 0 | **0** | 23 ↑ | **0** |
+| [`faltan`](#faltan) | 161 | 0 | **0** | 23 ↑ | **0** |
+| [`guarda`](#guarda) | 274 | 0 | **23** | 23 | **23** |
+| [`intervalos`](#intervalos) | 145 | 3 | **0** | 23 ↑ | **3** |
+| [`tarea`](#tarea) | 389 | 0 | **0** | 22 ↑ | **0** |
 
 ## _serie
 
-`app/funding_pago.py:312` · clave completa `app.funding_pago.Pagos._serie`
+`app/funding_pago.py:334` · clave completa `app.funding_pago.Pagos._serie`
 
 **Radio exacto: 0 rutas** de 108 · **cota superior: 23** (mas ancha)
 
@@ -42,6 +42,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -100,7 +101,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## carga
 
-`app/funding_pago.py:384` · clave completa `app.funding_pago.carga`
+`app/funding_pago.py:408` · clave completa `app.funding_pago.carga`
 
 **Radio exacto: 0 rutas** de 108 · **cota superior: 23** (mas ancha)
 
@@ -125,6 +126,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -183,7 +185,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## faltan
 
-`app/funding_pago.py:154` · clave completa `app.funding_pago.faltan`
+`app/funding_pago.py:161` · clave completa `app.funding_pago.faltan`
 
 **Radio exacto: 0 rutas** de 108 · **cota superior: 23** (mas ancha)
 
@@ -208,6 +210,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -266,7 +269,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## guarda
 
-`app/funding_pago.py:258` · clave completa `app.funding_pago.guarda`
+`app/funding_pago.py:274` · clave completa `app.funding_pago.guarda`
 
 **Radio exacto: 23 rutas** de 108 · **cota superior: 23** (igual al exacto)
 
@@ -278,7 +281,7 @@ _ninguna ruta la ejecuta._
 
 ### Por tabla · k=0 — 23 rutas · **exacto**
 
-Escribe **ella misma**: `data_gap`, `funding_pago`
+Escribe **ella misma**: `data_gap`, `funding_pago`, `funding_pago_correccion`
 
 Y esas tablas las leen:
 
@@ -312,6 +315,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -370,7 +374,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## intervalos
 
-`app/funding_pago.py:138` · clave completa `app.funding_pago.intervalos`
+`app/funding_pago.py:145` · clave completa `app.funding_pago.intervalos`
 
 **Radio exacto: 3 rutas** de 108 · **cota superior: 23** (mas ancha)
 
@@ -397,6 +401,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -448,11 +453,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## tarea
 
-`app/funding_pago.py:365` · clave completa `app.funding_pago.tarea`
+`app/funding_pago.py:389` · clave completa `app.funding_pago.tarea`
 
 **Radio exacto: 0 rutas** de 108 · **cota superior: 22** (mas ancha)
 

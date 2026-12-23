@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 984 funciones con radio, 438 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 988 funciones con radio, 438 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **116** de las 984 escriben alguna tabla
+Solo **116** de las 988 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -59,6 +59,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | [`entrada_resultado`](TABLAS.md#entrada-resultado) | 1 | **2** | 2 |
 | [`external_macro_observation`](TABLAS.md#external-macro-observation) | 2 | **3** | 0 |
 | [`funding_pago`](TABLAS.md#funding-pago) | 1 | **4** | 0 |
+| [`funding_pago_correccion`](TABLAS.md#funding-pago-correccion) | 1 | **3** | 0 |
 | [`funding_rate`](TABLAS.md#funding-rate) | 2 | **7** | 0 |
 | [`futures_trades_agg`](TABLAS.md#futures-trades-agg) | 2 | **7** | 0 |
 | [`futures_trades_realtime`](TABLAS.md#futures-trades-realtime) | 1 | **17** | 0 |
@@ -88,7 +89,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-984 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+988 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -108,7 +109,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic._explicit_as_of`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2591` | 26 | **0** | 0 | **26** |
 | [`app.scalp_logic.resolve_matrix_as_of`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2597` | 25 | **0** | 12 ↑ | **25** |
 | [`app.ingest.upsert_ohlc_metric`](impacto/app-ingest.md) | `app/ingest.py:230` | 0 | **24** | 33 ↑ | **24** |
-| [`app.funding_pago.guarda`](impacto/app-funding_pago.md) | `app/funding_pago.py:258` | 0 | **23** | 23 | **23** |
+| [`app.funding_pago.guarda`](impacto/app-funding_pago.md) | `app/funding_pago.py:274` | 0 | **23** | 23 | **23** |
 | [`app.datos.ohlcv.finales`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:143` | 22 | **0** | 15 ↑ | **22** |
 | [`app.rutas.comun.records`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:35` | 22 | **0** | 14 ↑ | **22** |
 | [`app.derivados.escribe`](impacto/app-derivados.md) | `app/derivados.py:667` | 0 | **22** | 22 | **22** |
@@ -312,7 +313,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.external_macro._calendario_hasta`](impacto/app-external_macro.md) | `app/external_macro.py:433` | 3 | **0** | 33 ↑ | **3** |
 | [`app.external_macro.refresh_external_macro`](impacto/app-external_macro.md) | `app/external_macro.py:868` | 0 | **3** | 33 ↑ | **3** |
 | [`app.ingest.upsert_long_short`](impacto/app-ingest.md) | `app/ingest.py:307` | 0 | **3** | 33 ↑ | **3** |
-| [`app.funding_pago.intervalos`](impacto/app-funding_pago.md) | `app/funding_pago.py:138` | 3 | **0** | 23 ↑ | **3** |
+| [`app.funding_pago.intervalos`](impacto/app-funding_pago.md) | `app/funding_pago.py:145` | 3 | **0** | 23 ↑ | **3** |
 | [`app.signal_outcomes._defer_missing_path`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:386` | 0 | **3** | 11 ↑ | **3** |
 | [`app.signal_outcomes._finalize_evaluated`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:410` | 0 | **3** | 11 ↑ | **3** |
 | [`app.signal_outcomes._finalize_not_evaluable`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:358` | 0 | **3** | 11 ↑ | **3** |
@@ -335,15 +336,15 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.external_macro.align_with_internal`](impacto/app-external_macro.md) | `app/external_macro.py:800` | 3 | **0** | 0 | **3** |
 | [`app.external_macro.build_external_macro_context`](impacto/app-external_macro.md) | `app/external_macro.py:565` | 3 | **0** | 0 | **3** |
 | [`app.external_macro.external_macro_context`](impacto/app-external_macro.md) | `app/external_macro.py:827` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas._es`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:167` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas._hora`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:159` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas._r`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:163` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.atrasado`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:70` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.completa`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:56` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.media_8h`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:89` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.pagos_por_bolsa`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:213` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.tocaba`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:64` | 3 | **0** | 0 | **3** |
-| [`app.funding_bolsas.ventana`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:77` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas._dos`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:188` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas._es`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:184` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas._hora`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:176` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas._r`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:180` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas.atrasado`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:75` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas.corregidos`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:256` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas.media_8h`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:94` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas.tocaba`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:69` | 3 | **0** | 0 | **3** |
+| [`app.funding_bolsas.ventana`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:82` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._consecutive_run`](impacto/app-interpretation.md) | `app/interpretation.py:536` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_missing`](impacto/app-interpretation.md) | `app/interpretation.py:613` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_observation`](impacto/app-interpretation.md) | `app/interpretation.py:550` | 3 | **0** | 0 | **3** |
@@ -492,7 +493,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.ruta._resumen`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:166` | 2 | **0** | 0 | **2** |
 | [`app.entradas.ruta.construir`](impacto/app-entradas-ruta.md) | `app/entradas/ruta.py:209` | 2 | **0** | 0 | **2** |
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
-| [`app.funding_bolsas._junta`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:171` | 2 | **0** | 0 | **2** |
+| [`app.funding_bolsas._junta`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:194` | 2 | **0** | 0 | **2** |
+| [`app.funding_bolsas.completa`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:61` | 2 | **0** | 0 | **2** |
+| [`app.funding_bolsas.pagos_por_bolsa`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:249` | 2 | **0** | 0 | **2** |
 | [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:71` | 2 | **0** | 0 | **2** |
 | [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:75` | 2 | **0** | 0 | **2** |
 | [`app.rutas.comun.scalp_persistence`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:475` | 2 | **0** | 0 | **2** |
@@ -602,16 +605,18 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.vista.pasada_en_curso`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:560` | 1 | **0** | 0 | **1** |
 | [`app.entradas.vista.precio_ahora`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:165` | 1 | **0** | 0 | **1** |
 | [`app.estructura_cerrada.leer`](impacto/app-estructura_cerrada.md) | `app/estructura_cerrada.py:20` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas._desvios`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:329` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas._perpetuo`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:341` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas._previsto`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:220` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.base_trimestrales`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:363` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.carry_bolsas`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:282` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.casos_de_la_regla`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:111` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.funding_bolsas`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:239` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.percentil`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:94` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.regla`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:106` | 1 | **0** | 0 | **1** |
-| [`app.funding_bolsas.vencimiento`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:138` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas._cuenta`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:127` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas._desvios`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:452` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas._historia`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:290` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas._perpetuo`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:464` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas._previsto`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:336` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.base_trimestrales`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:486` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.carry_bolsas`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:402` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.funding_bolsas`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:355` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.historia_por_bolsa`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:316` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.percentil`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:99` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.regla`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:111` | 1 | **0** | 0 | **1** |
+| [`app.funding_bolsas.vencimiento`](impacto/app-funding_bolsas.md) | `app/funding_bolsas.py:155` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura._escalera`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:540` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.mensaje`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:557` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.parametros`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:568` | 1 | **0** | 0 | **1** |
@@ -851,9 +856,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.signal_visibility.run_certification_cycle`](impacto/app-signal_visibility.md) | `app/signal_visibility.py:503` | 0 | **0** | 26 ↑ | **0** |
 | [`app.scalp_collector._write_liquidation_health`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:607` | 0 | **0** | 25 ↑ | **0** |
 | [`app.data_gaps._guardadas`](impacto/app-data_gaps.md) | `app/data_gaps.py:1411` | 0 | **0** | 24 ↑ | **0** |
-| [`app.funding_pago.Pagos._serie`](impacto/app-funding_pago.md) | `app/funding_pago.py:312` | 0 | **0** | 23 ↑ | **0** |
-| [`app.funding_pago.carga`](impacto/app-funding_pago.md) | `app/funding_pago.py:384` | 0 | **0** | 23 ↑ | **0** |
-| [`app.funding_pago.faltan`](impacto/app-funding_pago.md) | `app/funding_pago.py:154` | 0 | **0** | 23 ↑ | **0** |
+| [`app.funding_pago.Pagos._serie`](impacto/app-funding_pago.md) | `app/funding_pago.py:334` | 0 | **0** | 23 ↑ | **0** |
+| [`app.funding_pago.carga`](impacto/app-funding_pago.md) | `app/funding_pago.py:408` | 0 | **0** | 23 ↑ | **0** |
+| [`app.funding_pago.faltan`](impacto/app-funding_pago.md) | `app/funding_pago.py:161` | 0 | **0** | 23 ↑ | **0** |
 | [`app.relevo._declara`](impacto/app-relevo.md) | `app/relevo.py:76` | 0 | **0** | 23 ↑ | **0** |
 | [`app.relevo.cierra`](impacto/app-relevo.md) | `app/relevo.py:106` | 0 | **0** | 23 ↑ | **0** |
 | [`app.relevo.declara`](impacto/app-relevo.md) | `app/relevo.py:83` | 0 | **0** | 23 ↑ | **0** |
@@ -875,7 +880,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.derivados.sondeo`](impacto/app-derivados.md) | `app/derivados.py:719` | 0 | **0** | 22 ↑ | **0** |
 | [`app.derivados.trimestrales`](impacto/app-derivados.md) | `app/derivados.py:794` | 0 | **0** | 22 ↑ | **0** |
 | [`app.derivados.vuelta_okx`](impacto/app-derivados.md) | `app/derivados.py:817` | 0 | **0** | 22 ↑ | **0** |
-| [`app.funding_pago.tarea`](impacto/app-funding_pago.md) | `app/funding_pago.py:365` | 0 | **0** | 22 ↑ | **0** |
+| [`app.funding_pago.tarea`](impacto/app-funding_pago.md) | `app/funding_pago.py:389` | 0 | **0** | 22 ↑ | **0** |
 | [`app.ws_collector.heartbeat_loop`](impacto/app-ws_collector.md) | `app/ws_collector.py:579` | 0 | **0** | 22 ↑ | **0** |
 | [`app.scalp_collector._corre`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1872` | 0 | **0** | 21 ↑ | **0** |
 | [`app.scalp_collector.binance_loop`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1198` | 0 | **0** | 21 ↑ | **0** |

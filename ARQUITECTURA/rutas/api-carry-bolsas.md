@@ -20,31 +20,35 @@ Handler `carry_por_bolsa` · `app/rutas/funding.py:41` (cuerpo hasta la 48) · d
 
 | campo | de donde sale |
 |---|---|
-| `bolsas` | literal en app/funding_bolsas.py:311 |
-| `clase` | literal en app/funding_bolsas.py:311 |
-| `coste` | literal en app/funding_bolsas.py:312 |
-| `coste.partes` | literal en app/funding_bolsas.py:312 |
-| `coste.total_pb` | literal en app/funding_bolsas.py:312 |
-| `dias` | literal en app/funding_bolsas.py:311 |
-| `estudio` | literal en app/funding_bolsas.py:315 |
-| `estudio.episodios` | literal en app/funding_bolsas.py:315 |
-| `estudio.fuente` | literal en app/funding_bolsas.py:317 |
-| `estudio.hacen_falta` | literal en app/funding_bolsas.py:316 |
-| `estudio.ic95_pb` | literal en app/funding_bolsas.py:316 |
-| `estudio.muestra` | literal en app/funding_bolsas.py:315 |
-| `estudio.neto_7d_pb` | literal en app/funding_bolsas.py:315 |
-| `estudio.sin_los_dos_mejores_pb` | literal en app/funding_bolsas.py:316 |
-| `estudio.ventanas` | literal en app/funding_bolsas.py:315 |
-| `frase` | literal en app/funding_bolsas.py:311 |
-| `fuente` | literal en app/funding_bolsas.py:319 |
-| `hora` | literal en app/funding_bolsas.py:319 |
-| `no_incluye` | literal en app/funding_bolsas.py:318 |
-| `regla` | literal en app/funding_bolsas.py:313 |
-| `regla.origen` | literal en app/funding_bolsas.py:314 |
-| `regla.que` | literal en app/funding_bolsas.py:313 |
-| `regla.ventana_dias` | literal en app/funding_bolsas.py:313 |
-| `sin_dato` | literal en app/funding_bolsas.py:311 |
-| `symbol` | literal en app/funding_bolsas.py:311 |
+| `bolsas` | literal en app/funding_bolsas.py:434 |
+| `clase` | literal en app/funding_bolsas.py:434 |
+| `coste` | literal en app/funding_bolsas.py:435 |
+| `coste.partes` | literal en app/funding_bolsas.py:435 |
+| `coste.total_pb` | literal en app/funding_bolsas.py:435 |
+| `dias` | literal en app/funding_bolsas.py:434 |
+| `estudio` | literal en app/funding_bolsas.py:438 |
+| `estudio.episodios` | literal en app/funding_bolsas.py:438 |
+| `estudio.fuente` | literal en app/funding_bolsas.py:440 |
+| `estudio.hacen_falta` | literal en app/funding_bolsas.py:439 |
+| `estudio.ic95_pb` | literal en app/funding_bolsas.py:439 |
+| `estudio.muestra` | literal en app/funding_bolsas.py:438 |
+| `estudio.neto_7d_pb` | literal en app/funding_bolsas.py:438 |
+| `estudio.sin_los_dos_mejores_pb` | literal en app/funding_bolsas.py:439 |
+| `estudio.ventanas` | literal en app/funding_bolsas.py:438 |
+| `frase` | literal en app/funding_bolsas.py:434 |
+| `fuente` | literal en app/funding_bolsas.py:442 |
+| `hora` | literal en app/funding_bolsas.py:442 |
+| `no_incluye` | literal en app/funding_bolsas.py:441 |
+| `regla` | literal en app/funding_bolsas.py:436 |
+| `regla.origen` | literal en app/funding_bolsas.py:437 |
+| `regla.que` | literal en app/funding_bolsas.py:436 |
+| `regla.ventana_dias` | literal en app/funding_bolsas.py:436 |
+| `sin_dato` | literal en app/funding_bolsas.py:434 |
+| `symbol` | literal en app/funding_bolsas.py:434 |
+
+**Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
+
+- el objeto se expande con **cambiados, que no se resuelve en el arbol: sus campos no se pueden derivar
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -54,34 +58,38 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
-- `funding_pago` — `sql/schema.sql:4262`, 6 columnas
-  - la llena `app.funding_pago.guarda` (INSERT) — `app/funding_pago.py:237`
+- `funding_pago` — `sql/schema.sql:4264`, 6 columnas
+  - la llena `app.funding_pago.guarda` (INSERT) — `app/funding_pago.py:248`
+- `funding_pago_correccion` — `sql/schema.sql:4279`, 6 columnas
+  - la llena `app.funding_pago.guarda` (INSERT) — `app/funding_pago.py:256`
 
 ## Funciones que la componen
 
-15 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.config.activo_pedido` — `app/config.py:154`
-- `app.funding_bolsas.carry_bolsas` — `app/funding_bolsas.py:282`
+- `app.funding_bolsas.carry_bolsas` — `app/funding_bolsas.py:402`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (12)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
-- `app.funding_bolsas._es` — `app/funding_bolsas.py:167`
-- `app.funding_bolsas._hora` — `app/funding_bolsas.py:159`
-- `app.funding_bolsas._r` — `app/funding_bolsas.py:163`
-- `app.funding_bolsas.atrasado` — `app/funding_bolsas.py:70`
-- `app.funding_bolsas.casos_de_la_regla` — `app/funding_bolsas.py:111`
-- `app.funding_bolsas.completa` — `app/funding_bolsas.py:56`
-- `app.funding_bolsas.media_8h` — `app/funding_bolsas.py:89`
-- `app.funding_bolsas.pagos_por_bolsa` — `app/funding_bolsas.py:213`
-- `app.funding_bolsas.regla` — `app/funding_bolsas.py:106`
-- `app.funding_bolsas.tocaba` — `app/funding_bolsas.py:64`
-- `app.funding_bolsas.ventana` — `app/funding_bolsas.py:77`
-- `app.funding_pago.intervalos` — `app/funding_pago.py:138`
+- `app.funding_bolsas._cuenta` — `app/funding_bolsas.py:127`
+- `app.funding_bolsas._dos` — `app/funding_bolsas.py:188`
+- `app.funding_bolsas._es` — `app/funding_bolsas.py:184`
+- `app.funding_bolsas._historia` — `app/funding_bolsas.py:290`
+- `app.funding_bolsas._hora` — `app/funding_bolsas.py:176`
+- `app.funding_bolsas._r` — `app/funding_bolsas.py:180`
+- `app.funding_bolsas.atrasado` — `app/funding_bolsas.py:75`
+- `app.funding_bolsas.corregidos` — `app/funding_bolsas.py:256`
+- `app.funding_bolsas.historia_por_bolsa` — `app/funding_bolsas.py:316`
+- `app.funding_bolsas.media_8h` — `app/funding_bolsas.py:94`
+- `app.funding_bolsas.regla` — `app/funding_bolsas.py:111`
+- `app.funding_bolsas.tocaba` — `app/funding_bolsas.py:69`
+- `app.funding_bolsas.ventana` — `app/funding_bolsas.py:82`
+- `app.funding_pago.intervalos` — `app/funding_pago.py:145`
 
 </details>
 
@@ -113,9 +121,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **herramientas** | `tools/dato_sintetico.py:93` | `tools/compara_rutas.py:114` |
-| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_duenos_tabla_2_r1.py:55`, `tests/test_rutas_mercado.py:57` | — |
+| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_duenos_tabla_2_r1.py:55`, `tests/test_duenos_tabla_2_r1.py:56`, `tests/test_rutas_mercado.py:57` | — |
 
-**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -154,17 +162,19 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.activo_pedido` | 27 | **0** | 0 | **27** | [impacto](../impacto/app-config.md) |
 | `app.funding_pago.intervalos` | 3 | **0** | 23 ↑ | **3** | [impacto](../impacto/app-funding_pago.md) |
+| `app.funding_bolsas._dos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas._es` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas._hora` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas._r` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.atrasado` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
-| `app.funding_bolsas.completa` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
+| `app.funding_bolsas.corregidos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.media_8h` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
-| `app.funding_bolsas.pagos_por_bolsa` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.tocaba` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-funding_bolsas.md) |
+| `app.funding_bolsas._cuenta` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
+| `app.funding_bolsas._historia` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.carry_bolsas` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
-| `app.funding_bolsas.casos_de_la_regla` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
+| `app.funding_bolsas.historia_por_bolsa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.funding_bolsas.regla` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-funding_bolsas.md) |
 | `app.rutas.funding.carry_por_bolsa` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-funding.md) |
 

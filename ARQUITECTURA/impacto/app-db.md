@@ -69,6 +69,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `external_api_rate_event` — la escribe `app.coinalyze.PostgresSlidingWindowRateLimiter.acquire`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `futures_trades_agg` — la escribe `app.scalp_collector._write_combined_minute`, `app.scalp_collector.cleanup_expired_rows`
 - `futures_trades_realtime` — la escribe `app.scalp_collector._write_combined_realtime`
@@ -297,6 +298,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
 - `futures_trades_agg` — la escribe `app.scalp_collector._write_combined_minute`, `app.scalp_collector.cleanup_expired_rows`
 - `futures_trades_realtime` — la escribe `app.scalp_collector._write_combined_realtime`

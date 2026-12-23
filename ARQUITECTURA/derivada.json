@@ -36,34 +36,35 @@
     }
   },
   "catalogo_lineas": {
-    "bot_crudo": "`sql/schema.sql:4060`, 4 columnas",
-    "bot_estado": "`sql/schema.sql:4012`, 3 columnas",
-    "bot_evaluacion": "`sql/schema.sql:3968`, 9 columnas",
-    "bot_evento": "`sql/schema.sql:3934`, 8 columnas",
-    "bot_llamada": "`sql/schema.sql:3981`, 11 columnas",
-    "bot_operacion": "`sql/schema.sql:3996`, 12 columnas",
-    "bot_sombra": "`sql/schema.sql:4099`, 15 columnas",
-    "bot_sombra_candidata": "`sql/schema.sql:4089`, 6 columnas",
+    "bot_crudo": "`sql/schema.sql:4062`, 4 columnas",
+    "bot_estado": "`sql/schema.sql:4014`, 3 columnas",
+    "bot_evaluacion": "`sql/schema.sql:3970`, 9 columnas",
+    "bot_evento": "`sql/schema.sql:3936`, 8 columnas",
+    "bot_llamada": "`sql/schema.sql:3983`, 11 columnas",
+    "bot_operacion": "`sql/schema.sql:3998`, 12 columnas",
+    "bot_sombra": "`sql/schema.sql:4101`, 15 columnas",
+    "bot_sombra_candidata": "`sql/schema.sql:4091`, 6 columnas",
     "daily_session_agg": "`sql/schema.sql:1237`, 37 columnas",
     "daily_verdict": "`sql/schema.sql:1278`, 17 columnas",
     "daily_verdict_outcome": "`sql/schema.sql:2631`, 10 columnas",
     "daily_verdict_snapshot": "`sql/schema.sql:1304`, 26 columnas",
     "data_gap": "`sql/schema.sql:1623`, 22 columnas",
-    "derivados_vivo": "`sql/schema.sql:3607`, 10 columnas",
+    "derivados_vivo": "`sql/schema.sql:3609`, 10 columnas",
     "entrada_latido": "`sql/schema.sql:3058`, 8 columnas",
     "entrada_registro": "`sql/schema.sql:3021`, 26 columnas",
     "entrada_reglamento": "`sql/schema.sql:3011`, 6 columnas",
     "entrada_resultado": "`sql/schema.sql:3200`, 12 columnas",
     "external_api_rate_event": "`sql/schema.sql:1512`, 3 columnas",
     "external_macro_observation": "`sql/schema.sql:1434`, 5 columnas",
-    "funding_pago": "`sql/schema.sql:4262`, 6 columnas",
+    "funding_pago": "`sql/schema.sql:4264`, 6 columnas",
+    "funding_pago_correccion": "`sql/schema.sql:4279`, 6 columnas",
     "funding_rate": "`sql/schema.sql:247`, 7 columnas",
     "futures_trades_agg": "`sql/schema.sql:374`, 11 columnas",
     "futures_trades_realtime": "`sql/schema.sql:357`, 11 columnas",
-    "libro_cobertura": "`sql/schema.sql:3845`, 9 columnas",
-    "libro_foto": "`sql/schema.sql:3803`, 13 columnas",
-    "libro_honda": "`sql/schema.sql:3875`, 17 columnas",
-    "libro_minuto": "`sql/schema.sql:3824`, 14 columnas",
+    "libro_cobertura": "`sql/schema.sql:3847`, 9 columnas",
+    "libro_foto": "`sql/schema.sql:3805`, 13 columnas",
+    "libro_honda": "`sql/schema.sql:3877`, 17 columnas",
+    "libro_minuto": "`sql/schema.sql:3826`, 14 columnas",
     "liquidations": "`sql/schema.sql:275`, 5 columnas",
     "liquidations_realtime": "`sql/schema.sql:440`, 9 columnas",
     "long_short_ratio": "`sql/schema.sql:288`, 6 columnas",
@@ -98,8 +99,8 @@
     "pipeline_heartbeat": "`sql/schema.sql:1484`, 5 columnas",
     "predicted_funding_rate": "`sql/schema.sql:261`, 7 columnas",
     "ratio_posiciones_grandes": "`sql/schema.sql:3506`, 7 columnas",
-    "reparacion_diaria": "`sql/schema.sql:4240`, 10 columnas",
-    "rutas_marcadas_uso": "`sql/schema.sql:4222`, 6 columnas",
+    "reparacion_diaria": "`sql/schema.sql:4242`, 10 columnas",
+    "rutas_marcadas_uso": "`sql/schema.sql:4224`, 6 columnas",
     "scalp_signal_snapshot": "`sql/schema.sql:487`, 16 columnas",
     "schema_migration": "`sql/schema.sql:1982`, 2 columnas",
     "service_ownership": "`sql/schema.sql:1496`, 5 columnas",
@@ -302,6 +303,13 @@
       "por_alter": []
     },
     "funding_pago": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": true,
+      "por_alter": []
+    },
+    "funding_pago_correccion": {
       "columnas_de_cobertura": [],
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
@@ -1728,110 +1736,130 @@
       "linea": 72,
       "sitio": "`app/field_disambiguation.py:72`"
     },
+    "app.funding_bolsas._cuenta": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 127,
+      "sitio": "`app/funding_bolsas.py:127`"
+    },
     "app.funding_bolsas._desvios": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 329,
-      "sitio": "`app/funding_bolsas.py:329`"
+      "linea": 452,
+      "sitio": "`app/funding_bolsas.py:452`"
+    },
+    "app.funding_bolsas._dos": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 188,
+      "sitio": "`app/funding_bolsas.py:188`"
     },
     "app.funding_bolsas._es": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 167,
-      "sitio": "`app/funding_bolsas.py:167`"
+      "linea": 184,
+      "sitio": "`app/funding_bolsas.py:184`"
+    },
+    "app.funding_bolsas._historia": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 290,
+      "sitio": "`app/funding_bolsas.py:290`"
     },
     "app.funding_bolsas._hora": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 159,
-      "sitio": "`app/funding_bolsas.py:159`"
+      "linea": 176,
+      "sitio": "`app/funding_bolsas.py:176`"
     },
     "app.funding_bolsas._junta": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 171,
-      "sitio": "`app/funding_bolsas.py:171`"
+      "linea": 194,
+      "sitio": "`app/funding_bolsas.py:194`"
     },
     "app.funding_bolsas._perpetuo": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 341,
-      "sitio": "`app/funding_bolsas.py:341`"
+      "linea": 464,
+      "sitio": "`app/funding_bolsas.py:464`"
     },
     "app.funding_bolsas._previsto": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 220,
-      "sitio": "`app/funding_bolsas.py:220`"
+      "linea": 336,
+      "sitio": "`app/funding_bolsas.py:336`"
     },
     "app.funding_bolsas._r": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 163,
-      "sitio": "`app/funding_bolsas.py:163`"
+      "linea": 180,
+      "sitio": "`app/funding_bolsas.py:180`"
     },
     "app.funding_bolsas.atrasado": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 70,
-      "sitio": "`app/funding_bolsas.py:70`"
+      "linea": 75,
+      "sitio": "`app/funding_bolsas.py:75`"
     },
     "app.funding_bolsas.base_trimestrales": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 363,
-      "sitio": "`app/funding_bolsas.py:363`"
+      "linea": 486,
+      "sitio": "`app/funding_bolsas.py:486`"
     },
     "app.funding_bolsas.carry_bolsas": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 282,
-      "sitio": "`app/funding_bolsas.py:282`"
-    },
-    "app.funding_bolsas.casos_de_la_regla": {
-      "fichero": "app/funding_bolsas.py",
-      "linea": 111,
-      "sitio": "`app/funding_bolsas.py:111`"
+      "linea": 402,
+      "sitio": "`app/funding_bolsas.py:402`"
     },
     "app.funding_bolsas.completa": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 56,
-      "sitio": "`app/funding_bolsas.py:56`"
+      "linea": 61,
+      "sitio": "`app/funding_bolsas.py:61`"
+    },
+    "app.funding_bolsas.corregidos": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 256,
+      "sitio": "`app/funding_bolsas.py:256`"
     },
     "app.funding_bolsas.funding_bolsas": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 239,
-      "sitio": "`app/funding_bolsas.py:239`"
+      "linea": 355,
+      "sitio": "`app/funding_bolsas.py:355`"
+    },
+    "app.funding_bolsas.historia_por_bolsa": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 316,
+      "sitio": "`app/funding_bolsas.py:316`"
     },
     "app.funding_bolsas.media_8h": {
-      "fichero": "app/funding_bolsas.py",
-      "linea": 89,
-      "sitio": "`app/funding_bolsas.py:89`"
-    },
-    "app.funding_bolsas.pagos_por_bolsa": {
-      "fichero": "app/funding_bolsas.py",
-      "linea": 213,
-      "sitio": "`app/funding_bolsas.py:213`"
-    },
-    "app.funding_bolsas.percentil": {
       "fichero": "app/funding_bolsas.py",
       "linea": 94,
       "sitio": "`app/funding_bolsas.py:94`"
     },
+    "app.funding_bolsas.pagos_por_bolsa": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 249,
+      "sitio": "`app/funding_bolsas.py:249`"
+    },
+    "app.funding_bolsas.percentil": {
+      "fichero": "app/funding_bolsas.py",
+      "linea": 99,
+      "sitio": "`app/funding_bolsas.py:99`"
+    },
     "app.funding_bolsas.regla": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 106,
-      "sitio": "`app/funding_bolsas.py:106`"
+      "linea": 111,
+      "sitio": "`app/funding_bolsas.py:111`"
     },
     "app.funding_bolsas.tocaba": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 64,
-      "sitio": "`app/funding_bolsas.py:64`"
+      "linea": 69,
+      "sitio": "`app/funding_bolsas.py:69`"
     },
     "app.funding_bolsas.vencimiento": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 138,
-      "sitio": "`app/funding_bolsas.py:138`"
+      "linea": 155,
+      "sitio": "`app/funding_bolsas.py:155`"
     },
     "app.funding_bolsas.ventana": {
       "fichero": "app/funding_bolsas.py",
-      "linea": 77,
-      "sitio": "`app/funding_bolsas.py:77`"
+      "linea": 82,
+      "sitio": "`app/funding_bolsas.py:82`"
     },
     "app.funding_pago.intervalos": {
       "fichero": "app/funding_pago.py",
-      "linea": 138,
-      "sitio": "`app/funding_pago.py:138`"
+      "linea": 145,
+      "sitio": "`app/funding_pago.py:145`"
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
@@ -13312,6 +13340,9 @@
           ],
           "funding_pago": [
             "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
@@ -14199,6 +14230,9 @@
           ],
           "funding_pago": [
             "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
@@ -14396,6 +14430,9 @@
             "app.funding_pago.guarda"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ]
         },
@@ -19005,6 +19042,9 @@
           "funding_pago": [
             "app.funding_pago.guarda"
           ],
+          "funding_pago_correccion": [
+            "app.funding_pago.guarda"
+          ],
           "funding_rate": [
             "app.ingest.upsert_ohlc_metric"
           ],
@@ -19630,6 +19670,9 @@
             "app.external_macro.refresh_external_macro"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ],
           "funding_rate": [
@@ -29098,6 +29141,25 @@
         "total": 2,
         "total_exacto": 2
       },
+      "app.funding_bolsas._cuenta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas._historia",
+          "app.funding_bolsas.casos_de_la_regla",
+          "app.funding_bolsas.historia_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:127",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.funding_bolsas._desvios": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -29109,18 +29171,42 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:329",
+        "sitio": "app/funding_bolsas.py:452",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
       },
-      "app.funding_bolsas._es": {
+      "app.funding_bolsas._dos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.funding_bolsas.base_trimestrales",
           "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.corregidos",
+          "app.funding_bolsas.funding_bolsas"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/carry/bolsas",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:188",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.funding_bolsas._es": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas._dos",
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.corregidos",
           "app.funding_bolsas.funding_bolsas",
           "app.rutas.funding.base_de_trimestrales",
           "app.rutas.funding.carry_por_bolsa",
@@ -29133,22 +29219,43 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:167",
+        "sitio": "app/funding_bolsas.py:184",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 3,
         "total_exacto": 3
       },
+      "app.funding_bolsas._historia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.historia_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:290",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.funding_bolsas._hora": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.funding_bolsas._cuenta",
+          "app.funding_bolsas._historia",
           "app.funding_bolsas._perpetuo",
           "app.funding_bolsas._previsto",
           "app.funding_bolsas.atrasado",
           "app.funding_bolsas.base_trimestrales",
           "app.funding_bolsas.carry_bolsas",
           "app.funding_bolsas.casos_de_la_regla",
+          "app.funding_bolsas.corregidos",
           "app.funding_bolsas.funding_bolsas",
           "app.funding_bolsas.ventana",
           "app.rutas.funding.base_de_trimestrales",
@@ -29162,7 +29269,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:159",
+        "sitio": "app/funding_bolsas.py:176",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29183,7 +29290,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:171",
+        "sitio": "app/funding_bolsas.py:194",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29201,7 +29308,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:341",
+        "sitio": "app/funding_bolsas.py:464",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29219,7 +29326,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:220",
+        "sitio": "app/funding_bolsas.py:336",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29233,6 +29340,7 @@
           "app.funding_bolsas._previsto",
           "app.funding_bolsas.base_trimestrales",
           "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.corregidos",
           "app.funding_bolsas.funding_bolsas",
           "app.rutas.funding.base_de_trimestrales",
           "app.rutas.funding.carry_por_bolsa",
@@ -29245,7 +29353,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:163",
+        "sitio": "app/funding_bolsas.py:180",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29268,7 +29376,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:70",
+        "sitio": "app/funding_bolsas.py:75",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29285,7 +29393,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:363",
+        "sitio": "app/funding_bolsas.py:486",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29302,25 +29410,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:282",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
-      },
-      "app.funding_bolsas.casos_de_la_regla": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.funding_bolsas.carry_bolsas",
-          "app.rutas.funding.carry_por_bolsa"
-        ],
-        "por_llamada": [
-          "/api/carry/bolsas"
-        ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:111",
+        "sitio": "app/funding_bolsas.py:402",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29331,9 +29421,31 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.funding_bolsas.base_trimestrales",
-          "app.funding_bolsas.carry_bolsas",
           "app.funding_bolsas.funding_bolsas",
           "app.funding_bolsas.pagos_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/base/trimestrales",
+          "/api/funding/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:61",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.funding_bolsas.corregidos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.base_trimestrales",
+          "app.funding_bolsas.carry_bolsas",
+          "app.funding_bolsas.funding_bolsas",
+          "app.rutas.funding.base_de_trimestrales",
+          "app.rutas.funding.carry_por_bolsa",
+          "app.rutas.funding.funding_por_bolsa"
         ],
         "por_llamada": [
           "/api/base/trimestrales",
@@ -29342,7 +29454,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:56",
+        "sitio": "app/funding_bolsas.py:256",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29359,7 +29471,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:239",
+        "sitio": "app/funding_bolsas.py:355",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.funding_bolsas.historia_por_bolsa": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.funding_bolsas.carry_bolsas",
+          "app.rutas.funding.carry_por_bolsa"
+        ],
+        "por_llamada": [
+          "/api/carry/bolsas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/funding_bolsas.py:316",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29383,7 +29513,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:89",
+        "sitio": "app/funding_bolsas.py:94",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29394,25 +29524,22 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.funding_bolsas.base_trimestrales",
-          "app.funding_bolsas.carry_bolsas",
           "app.funding_bolsas.funding_bolsas",
           "app.rutas.funding.base_de_trimestrales",
-          "app.rutas.funding.carry_por_bolsa",
           "app.rutas.funding.funding_por_bolsa"
         ],
         "por_llamada": [
           "/api/base/trimestrales",
-          "/api/carry/bolsas",
           "/api/funding/bolsas"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:213",
+        "sitio": "app/funding_bolsas.py:249",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 3,
-        "total_exacto": 3
+        "total": 2,
+        "total_exacto": 2
       },
       "app.funding_bolsas.percentil": {
         "cota_mas_ancha_que_k0": false,
@@ -29425,7 +29552,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:94",
+        "sitio": "app/funding_bolsas.py:99",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29435,6 +29562,8 @@
       "app.funding_bolsas.regla": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.funding_bolsas._cuenta",
+          "app.funding_bolsas._historia",
           "app.funding_bolsas.carry_bolsas",
           "app.funding_bolsas.casos_de_la_regla",
           "app.rutas.funding.carry_por_bolsa"
@@ -29444,7 +29573,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:106",
+        "sitio": "app/funding_bolsas.py:111",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29465,7 +29594,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:64",
+        "sitio": "app/funding_bolsas.py:69",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29483,7 +29612,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:138",
+        "sitio": "app/funding_bolsas.py:155",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29507,7 +29636,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/funding_bolsas.py:77",
+        "sitio": "app/funding_bolsas.py:82",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -29544,7 +29673,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/funding_pago.py:312",
+        "sitio": "app/funding_pago.py:334",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29575,6 +29704,9 @@
             "app.funding_pago.guarda"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ]
         },
@@ -29615,7 +29747,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/funding_pago.py:384",
+        "sitio": "app/funding_pago.py:408",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29646,6 +29778,9 @@
             "app.funding_pago.guarda"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ]
         },
@@ -29688,7 +29823,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/funding_pago.py:154",
+        "sitio": "app/funding_pago.py:161",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29722,6 +29857,9 @@
             "app.funding_pago.guarda"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ]
         },
@@ -29787,7 +29925,7 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "sitio": "app/funding_pago.py:258",
+        "sitio": "app/funding_pago.py:274",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29822,11 +29960,15 @@
           ],
           "funding_pago": [
             "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
+            "app.funding_pago.guarda"
           ]
         },
         "tablas_k0": [
           "data_gap",
-          "funding_pago"
+          "funding_pago",
+          "funding_pago_correccion"
         ],
         "total": 23,
         "total_exacto": 23
@@ -29834,7 +29976,9 @@
       "app.funding_pago.intervalos": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.funding_bolsas._historia",
           "app.funding_bolsas.completa",
+          "app.funding_bolsas.historia_por_bolsa",
           "app.funding_bolsas.pagos_por_bolsa",
           "app.funding_pago.Pagos._serie",
           "app.funding_pago._historia",
@@ -29873,7 +30017,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/funding_pago.py:138",
+        "sitio": "app/funding_pago.py:145",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -29904,6 +30048,9 @@
             "app.funding_pago.guarda"
           ],
           "funding_pago": [
+            "app.funding_pago.guarda"
+          ],
+          "funding_pago_correccion": [
             "app.funding_pago.guarda"
           ]
         },
@@ -29943,7 +30090,7 @@
           "/api/trend-matrix"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/funding_pago.py:365",
+        "sitio": "app/funding_pago.py:389",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -52372,7 +52519,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 575,
+    "funciones_alcanzables": 579,
     "rutas": 108,
     "rutas_con_campos": 98,
     "rutas_sin_campos": 10,
@@ -52381,8 +52528,8 @@
     "sin_declarar": 40,
     "sin_llamada": 13,
     "solo_mencion": 8,
-    "tablas_alcanzadas": 38,
-    "tablas_catalogo": 77
+    "tablas_alcanzadas": 39,
+    "tablas_catalogo": 78
   },
   "rutas": [
     {
@@ -53807,7 +53954,7 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:265",
+            "tests/test_duenos_tabla_2.py:266",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -53980,35 +54127,38 @@
     {
       "camino": "/api/base/trimestrales",
       "campos": {
-        "clase": "literal en app/funding_bolsas.py:407",
-        "contratos": "literal en app/funding_bolsas.py:405",
-        "desde": "literal en app/funding_bolsas.py:407",
-        "desvios_del_perpetuo": "literal en app/funding_bolsas.py:406",
-        "desvios_del_perpetuo.bolsas": "literal en app/funding_bolsas.py:333",
-        "desvios_del_perpetuo.clase": "literal en app/funding_bolsas.py:335",
-        "desvios_del_perpetuo.fuente": "literal en app/funding_bolsas.py:337",
-        "desvios_del_perpetuo.motivo": "literal en app/funding_bolsas.py:334",
-        "desvios_del_perpetuo.muestra": "literal en app/funding_bolsas.py:335",
-        "desvios_del_perpetuo.nota": "literal en app/funding_bolsas.py:336",
-        "desvios_del_perpetuo.que": "literal en app/funding_bolsas.py:332",
-        "frase": "literal en app/funding_bolsas.py:407",
-        "fuente": "literal en app/funding_bolsas.py:408",
-        "funding_anual_pct": "literal en app/funding_bolsas.py:405",
-        "hora": "literal en app/funding_bolsas.py:412",
-        "n_dias": "literal en app/funding_bolsas.py:407",
-        "perpetuo": "literal en app/funding_bolsas.py:406",
-        "perpetuo.base_contado_pct": "asignado en app/funding_bolsas.py:359",
-        "perpetuo.base_indice_pct": "asignado en app/funding_bolsas.py:351",
-        "perpetuo.contado_edad_s": "asignado en app/funding_bolsas.py:356",
-        "perpetuo.motivos": "literal en app/funding_bolsas.py:347",
-        "sin_dato": "literal en app/funding_bolsas.py:407",
-        "symbol": "literal en app/funding_bolsas.py:405",
-        "unidades": "literal en app/funding_bolsas.py:410"
+        "clase": "literal en app/funding_bolsas.py:533",
+        "contratos": "literal en app/funding_bolsas.py:531",
+        "desde": "literal en app/funding_bolsas.py:533",
+        "desvios_del_perpetuo": "literal en app/funding_bolsas.py:532",
+        "desvios_del_perpetuo.bolsas": "literal en app/funding_bolsas.py:456",
+        "desvios_del_perpetuo.clase": "literal en app/funding_bolsas.py:458",
+        "desvios_del_perpetuo.fuente": "literal en app/funding_bolsas.py:460",
+        "desvios_del_perpetuo.motivo": "literal en app/funding_bolsas.py:457",
+        "desvios_del_perpetuo.muestra": "literal en app/funding_bolsas.py:458",
+        "desvios_del_perpetuo.nota": "literal en app/funding_bolsas.py:459",
+        "desvios_del_perpetuo.que": "literal en app/funding_bolsas.py:455",
+        "frase": "literal en app/funding_bolsas.py:533",
+        "fuente": "literal en app/funding_bolsas.py:534",
+        "funding_anual_pct": "literal en app/funding_bolsas.py:531",
+        "hora": "literal en app/funding_bolsas.py:538",
+        "n_dias": "literal en app/funding_bolsas.py:533",
+        "perpetuo": "literal en app/funding_bolsas.py:532",
+        "perpetuo.base_contado_pct": "asignado en app/funding_bolsas.py:482",
+        "perpetuo.base_indice_pct": "asignado en app/funding_bolsas.py:474",
+        "perpetuo.contado_edad_s": "asignado en app/funding_bolsas.py:479",
+        "perpetuo.motivos": "literal en app/funding_bolsas.py:470",
+        "sin_dato": "literal en app/funding_bolsas.py:533",
+        "symbol": "literal en app/funding_bolsas.py:531",
+        "unidades": "literal en app/funding_bolsas.py:536"
       },
-      "campos_pendientes": [],
+      "campos_pendientes": [
+        "el objeto se expande con **cambiados, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
       "cierre": [
         "app.config.activo_pedido",
         "app.funding_bolsas._desvios",
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._junta",
@@ -54017,6 +54167,7 @@
         "app.funding_bolsas.atrasado",
         "app.funding_bolsas.base_trimestrales",
         "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
         "app.funding_bolsas.media_8h",
         "app.funding_bolsas.pagos_por_bolsa",
         "app.funding_bolsas.tocaba",
@@ -54028,6 +54179,7 @@
       ],
       "cierre_indirecto": [
         "app.funding_bolsas._desvios",
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._junta",
@@ -54035,6 +54187,7 @@
         "app.funding_bolsas._r",
         "app.funding_bolsas.atrasado",
         "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
         "app.funding_bolsas.media_8h",
         "app.funding_bolsas.pagos_por_bolsa",
         "app.funding_bolsas.tocaba",
@@ -54076,6 +54229,7 @@
             "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_duenos_tabla_2_r1.py:54",
             "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_duenos_tabla_2_r1.py:56",
             "tests/test_rutas_mercado.py:57"
           ],
           "menciones": []
@@ -54083,7 +54237,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 7,
+        "n_llamadas": 8,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -54148,6 +54302,7 @@
       "tablas_lee": [
         "derivados_vivo",
         "funding_pago",
+        "funding_pago_correccion",
         "spot_trades_realtime"
       ],
       "tipo_retorno": "dict[str, Any]"
@@ -54287,44 +54442,48 @@
     {
       "camino": "/api/carry/bolsas",
       "campos": {
-        "bolsas": "literal en app/funding_bolsas.py:311",
-        "clase": "literal en app/funding_bolsas.py:311",
-        "coste": "literal en app/funding_bolsas.py:312",
-        "coste.partes": "literal en app/funding_bolsas.py:312",
-        "coste.total_pb": "literal en app/funding_bolsas.py:312",
-        "dias": "literal en app/funding_bolsas.py:311",
-        "estudio": "literal en app/funding_bolsas.py:315",
-        "estudio.episodios": "literal en app/funding_bolsas.py:315",
-        "estudio.fuente": "literal en app/funding_bolsas.py:317",
-        "estudio.hacen_falta": "literal en app/funding_bolsas.py:316",
-        "estudio.ic95_pb": "literal en app/funding_bolsas.py:316",
-        "estudio.muestra": "literal en app/funding_bolsas.py:315",
-        "estudio.neto_7d_pb": "literal en app/funding_bolsas.py:315",
-        "estudio.sin_los_dos_mejores_pb": "literal en app/funding_bolsas.py:316",
-        "estudio.ventanas": "literal en app/funding_bolsas.py:315",
-        "frase": "literal en app/funding_bolsas.py:311",
-        "fuente": "literal en app/funding_bolsas.py:319",
-        "hora": "literal en app/funding_bolsas.py:319",
-        "no_incluye": "literal en app/funding_bolsas.py:318",
-        "regla": "literal en app/funding_bolsas.py:313",
-        "regla.origen": "literal en app/funding_bolsas.py:314",
-        "regla.que": "literal en app/funding_bolsas.py:313",
-        "regla.ventana_dias": "literal en app/funding_bolsas.py:313",
-        "sin_dato": "literal en app/funding_bolsas.py:311",
-        "symbol": "literal en app/funding_bolsas.py:311"
+        "bolsas": "literal en app/funding_bolsas.py:434",
+        "clase": "literal en app/funding_bolsas.py:434",
+        "coste": "literal en app/funding_bolsas.py:435",
+        "coste.partes": "literal en app/funding_bolsas.py:435",
+        "coste.total_pb": "literal en app/funding_bolsas.py:435",
+        "dias": "literal en app/funding_bolsas.py:434",
+        "estudio": "literal en app/funding_bolsas.py:438",
+        "estudio.episodios": "literal en app/funding_bolsas.py:438",
+        "estudio.fuente": "literal en app/funding_bolsas.py:440",
+        "estudio.hacen_falta": "literal en app/funding_bolsas.py:439",
+        "estudio.ic95_pb": "literal en app/funding_bolsas.py:439",
+        "estudio.muestra": "literal en app/funding_bolsas.py:438",
+        "estudio.neto_7d_pb": "literal en app/funding_bolsas.py:438",
+        "estudio.sin_los_dos_mejores_pb": "literal en app/funding_bolsas.py:439",
+        "estudio.ventanas": "literal en app/funding_bolsas.py:438",
+        "frase": "literal en app/funding_bolsas.py:434",
+        "fuente": "literal en app/funding_bolsas.py:442",
+        "hora": "literal en app/funding_bolsas.py:442",
+        "no_incluye": "literal en app/funding_bolsas.py:441",
+        "regla": "literal en app/funding_bolsas.py:436",
+        "regla.origen": "literal en app/funding_bolsas.py:437",
+        "regla.que": "literal en app/funding_bolsas.py:436",
+        "regla.ventana_dias": "literal en app/funding_bolsas.py:436",
+        "sin_dato": "literal en app/funding_bolsas.py:434",
+        "symbol": "literal en app/funding_bolsas.py:434"
       },
-      "campos_pendientes": [],
+      "campos_pendientes": [
+        "el objeto se expande con **cambiados, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
       "cierre": [
         "app.config.activo_pedido",
+        "app.funding_bolsas._cuenta",
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
+        "app.funding_bolsas._historia",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._r",
         "app.funding_bolsas.atrasado",
         "app.funding_bolsas.carry_bolsas",
-        "app.funding_bolsas.casos_de_la_regla",
-        "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
+        "app.funding_bolsas.historia_por_bolsa",
         "app.funding_bolsas.media_8h",
-        "app.funding_bolsas.pagos_por_bolsa",
         "app.funding_bolsas.regla",
         "app.funding_bolsas.tocaba",
         "app.funding_bolsas.ventana",
@@ -54332,14 +54491,16 @@
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.funding_bolsas._cuenta",
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
+        "app.funding_bolsas._historia",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._r",
         "app.funding_bolsas.atrasado",
-        "app.funding_bolsas.casos_de_la_regla",
-        "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
+        "app.funding_bolsas.historia_por_bolsa",
         "app.funding_bolsas.media_8h",
-        "app.funding_bolsas.pagos_por_bolsa",
         "app.funding_bolsas.regla",
         "app.funding_bolsas.tocaba",
         "app.funding_bolsas.ventana",
@@ -54373,6 +54534,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:59",
             "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_duenos_tabla_2_r1.py:56",
             "tests/test_rutas_mercado.py:57"
           ],
           "menciones": []
@@ -54380,7 +54542,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
+        "n_llamadas": 5,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -54451,7 +54613,8 @@
       "tablas_dudosas": [],
       "tablas_escribe": [],
       "tablas_lee": [
-        "funding_pago"
+        "funding_pago",
+        "funding_pago_correccion"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -55489,7 +55652,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:251",
+            "tests/test_duenos_tabla_2.py:252",
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
@@ -55689,11 +55852,11 @@
             "tests/test_compara_rutas.py:124",
             "tests/test_compara_rutas.py:164",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:60"
+            "tests/test_duenos_tabla_2_r1.py:61"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:58",
+            "tests/test_duenos_tabla_2_r1.py:59",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -58486,19 +58649,22 @@
     {
       "camino": "/api/funding/bolsas",
       "campos": {
-        "bolsas": "literal en app/funding_bolsas.py:273",
-        "diferencia_8h_pct": "literal en app/funding_bolsas.py:274",
-        "frase": "literal en app/funding_bolsas.py:275",
-        "fuente": "literal en app/funding_bolsas.py:276",
-        "hora": "literal en app/funding_bolsas.py:278",
-        "signo_distinto": "literal en app/funding_bolsas.py:275",
-        "sin_dato": "literal en app/funding_bolsas.py:275",
-        "symbol": "literal en app/funding_bolsas.py:273",
-        "unidades": "literal en app/funding_bolsas.py:277"
+        "bolsas": "literal en app/funding_bolsas.py:393",
+        "diferencia_8h_pct": "literal en app/funding_bolsas.py:394",
+        "frase": "literal en app/funding_bolsas.py:395",
+        "fuente": "literal en app/funding_bolsas.py:396",
+        "hora": "literal en app/funding_bolsas.py:398",
+        "signo_distinto": "literal en app/funding_bolsas.py:395",
+        "sin_dato": "literal en app/funding_bolsas.py:395",
+        "symbol": "literal en app/funding_bolsas.py:393",
+        "unidades": "literal en app/funding_bolsas.py:397"
       },
-      "campos_pendientes": [],
+      "campos_pendientes": [
+        "el objeto se expande con **cambiados, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
       "cierre": [
         "app.config.activo_pedido",
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._junta",
@@ -58506,6 +58672,7 @@
         "app.funding_bolsas._r",
         "app.funding_bolsas.atrasado",
         "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
         "app.funding_bolsas.funding_bolsas",
         "app.funding_bolsas.media_8h",
         "app.funding_bolsas.pagos_por_bolsa",
@@ -58516,6 +58683,7 @@
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
+        "app.funding_bolsas._dos",
         "app.funding_bolsas._es",
         "app.funding_bolsas._hora",
         "app.funding_bolsas._junta",
@@ -58523,6 +58691,7 @@
         "app.funding_bolsas._r",
         "app.funding_bolsas.atrasado",
         "app.funding_bolsas.completa",
+        "app.funding_bolsas.corregidos",
         "app.funding_bolsas.media_8h",
         "app.funding_bolsas.pagos_por_bolsa",
         "app.funding_bolsas.percentil",
@@ -58559,6 +58728,7 @@
             "tests/test_compara_rutas.py:59",
             "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_duenos_tabla_2_r1.py:55",
+            "tests/test_duenos_tabla_2_r1.py:56",
             "tests/test_rutas_mercado.py:57"
           ],
           "menciones": []
@@ -58566,7 +58736,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 5,
+        "n_llamadas": 6,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -58630,7 +58800,8 @@
       "tablas_escribe": [],
       "tablas_lee": [
         "derivados_vivo",
-        "funding_pago"
+        "funding_pago",
+        "funding_pago_correccion"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -58731,14 +58902,15 @@
             "tests/test_l5b_latido_parcial.py:497",
             "tests/test_rutas_marcadas.py:43",
             "tests/test_rutas_operacion.py:3",
-            "tests/test_smoke_arranque.py:1"
+            "tests/test_smoke_arranque.py:1",
+            "tests/test_t57b_vuelta_atras.py:3"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 25,
-        "n_menciones": 22,
+        "n_menciones": 23,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -60732,12 +60904,12 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:60",
+            "tests/test_duenos_tabla_2_r1.py:61",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:58",
+            "tests/test_duenos_tabla_2_r1.py:59",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -72623,7 +72795,7 @@
         {
           "funcion": "app.funding_pago.guarda",
           "origen": "constante HUECOS_SQL",
-          "sitio": "app/funding_pago.py:246"
+          "sitio": "app/funding_pago.py:261"
         },
         {
           "funcion": "app.libro_lectura.cobertura",
@@ -72707,17 +72879,17 @@
         {
           "funcion": "app.funding_bolsas.base_trimestrales",
           "origen": "constante VIVO_SQL",
-          "sitio": "app/funding_bolsas.py:182"
+          "sitio": "app/funding_bolsas.py:218"
         },
         {
           "funcion": "app.funding_bolsas.funding_bolsas",
           "origen": "constante VIVO_SQL",
-          "sitio": "app/funding_bolsas.py:182"
+          "sitio": "app/funding_bolsas.py:218"
         },
         {
           "funcion": "app.funding_bolsas.base_trimestrales",
           "origen": "constante CONTRATOS_SQL",
-          "sitio": "app/funding_bolsas.py:197"
+          "sitio": "app/funding_bolsas.py:233"
         }
       ],
       "leida_por": [
@@ -72942,7 +73114,7 @@
         {
           "funcion": "app.funding_pago.guarda",
           "origen": "constante PAGO_SQL",
-          "sitio": "app/funding_pago.py:237",
+          "sitio": "app/funding_pago.py:248",
           "verbo": "INSERT"
         }
       ],
@@ -72953,25 +73125,63 @@
           "sitio": "app/carry.py:111"
         },
         {
+          "funcion": "app.funding_bolsas.historia_por_bolsa",
+          "origen": "constante PAGOS_SQL",
+          "sitio": "app/funding_bolsas.py:200"
+        },
+        {
           "funcion": "app.funding_bolsas.pagos_por_bolsa",
           "origen": "constante PAGOS_SQL",
-          "sitio": "app/funding_bolsas.py:177"
+          "sitio": "app/funding_bolsas.py:200"
+        },
+        {
+          "funcion": "app.funding_bolsas.historia_por_bolsa",
+          "origen": "constante HUELLA_SQL",
+          "sitio": "app/funding_bolsas.py:205"
         },
         {
           "funcion": "app.funding_pago.Pagos._serie",
           "origen": "constante ULTIMO_SQL",
-          "sitio": "app/funding_pago.py:239"
+          "sitio": "app/funding_pago.py:250"
         },
         {
           "funcion": "app.funding_pago.guarda",
           "origen": "constante CONOCIDOS_SQL",
-          "sitio": "app/funding_pago.py:242"
+          "sitio": "app/funding_pago.py:253"
         }
       ],
       "leida_por": [
         "/api/base/trimestrales",
         "/api/carry/bolsas",
         "/api/carry/matriz",
+        "/api/funding/bolsas"
+      ]
+    },
+    "funding_pago_correccion": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.funding_pago.guarda",
+          "origen": "constante CORRECCION_SQL",
+          "sitio": "app/funding_pago.py:256",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.funding_bolsas.corregidos",
+          "origen": "constante CORREGIDOS_SQL",
+          "sitio": "app/funding_bolsas.py:210"
+        },
+        {
+          "funcion": "app.funding_pago.guarda",
+          "origen": "constante CORRECCIONES_SQL",
+          "sitio": "app/funding_pago.py:258"
+        }
+      ],
+      "leida_por": [
+        "/api/base/trimestrales",
+        "/api/carry/bolsas",
         "/api/funding/bolsas"
       ]
     },
@@ -75284,7 +75494,7 @@
         {
           "funcion": "app.funding_bolsas.base_trimestrales",
           "origen": "constante CONTADO_SQL",
-          "sitio": "app/funding_bolsas.py:190"
+          "sitio": "app/funding_bolsas.py:226"
         },
         {
           "funcion": "app.rutas.operacion.stream_generator",

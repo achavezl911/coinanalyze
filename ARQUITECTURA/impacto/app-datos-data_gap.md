@@ -186,6 +186,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -290,6 +291,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.data_gaps.concilia_contra_tabla`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
@@ -394,6 +396,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 
 - `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps._rellena_tramo`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.marca_recuperado`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`, `app.funding_pago.guarda`
 - `funding_pago` — la escribe `app.funding_pago.guarda`
+- `funding_pago_correccion` — la escribe `app.funding_pago.guarda`
 
 Y esas tablas las leen:
 
