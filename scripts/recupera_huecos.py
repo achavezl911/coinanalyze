@@ -478,6 +478,9 @@ async def recupera(conn, client, *, ahora: datetime, permitidos, limite: int = L
 MAX_ARCHIVO = 300
 TOPE_ARCHIVO_S = 480.0  # la unidad da 20 min a toda la corrida (TimeoutStartSec)
 TOPE_GRUPO_S = 240.0  # y un grupo no pasa de aqui: cada 429 puede esperar 60 s y cada hueco suelto es otra peticion
+# Un grupo con mas de unas 73 preguntas sueltas no cabe (L76A-N8): se deja de preguntar a esta parte del tope, lo preguntado se
+# cierra en lo que queda y el cursor se para delante del primer hueco sin preguntar. A 3,2 s, unas 65 por corrida.
+PARTE_PREGUNTAS = 0.9
 PASADA_CADA = timedelta(hours=24)
 RITMO_S = 3.2  # entre dos peticiones: caben 19 en un minuto, por debajo de las 20 del operador
 ARCHIVO_PROOF = "recupera_huecos.archiva_lo_agotado"
@@ -550,10 +553,13 @@ def _sondeo(gap: DataGap, marcas: list[datetime]) -> Sondeo:
                   suyas[-1] if suyas else None)
 
 
-async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counter, quedan: int) -> str:
+async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counter, quedan: int, tope_s: float,
+                         sin_mirar: list[int]) -> str:
     """Un grupo: los huecos de una serie que empiezan el mismo dia, con UNA pregunta ancha y UN control. Primero se pregunta
     todo y despues se cierra: si algo de lo que contesta no vale de respuesta, del grupo no se cierra nada (L76-A-R).
-    Devuelve el control para el registro."""
+    Lo que no da tiempo a preguntar va a `sin_mirar`, por id: es la cola del grupo (L76A-N8). Devuelve el control para el registro."""
+    reloj = asyncio.get_running_loop().time
+    plazo = reloj() + tope_s * PARTE_PREGUNTAS
     pendientes = []
     for g in gaps:  # con buckets nuestros dentro, cerrarlo entero los taparia sin remedio: eso lo parte --parte
         if await plan.almacenado(conn, {"symbol": g.symbol}, g.start, g.end):
@@ -568,12 +574,25 @@ async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counte
     c_ini = c_fin - CONTROL_SPAN
     control = len(await _marcas(client, pendientes[0], c_ini, c_fin))
     sondeos = [_sondeo(g, marcas) for g in pendientes]
-    for k, g in enumerate(pendientes):
-        if control and marcas and not sondeos[k].ancha_filas:
-            # La respuesta del grupo trae otras horas y nada cerca de este hueco: si viniera cortada se leeria igual.
-            # Solo entonces se le pregunta a el solo.
-            sondeos[k] = await _sondea_ancho(client, g)
-    for g, sondeo in zip(pendientes, sondeos, strict=True):
+    # La respuesta del grupo trae otras horas y nada cerca de estos huecos: si viniera cortada se leeria igual. Solo entonces se
+    # le pregunta a cada uno solo. La primera no mira el plazo: sin ella el grupo no avanzaria, y si no acaba es un error.
+    sueltas = [k for k, x in enumerate(sondeos) if control and marcas and not x.ancha_filas]
+    sin_preguntar: set[int] = set()
+    for n, k in enumerate(sueltas):
+        try:
+            async with asyncio.timeout_at(plazo if n else None) as queda:
+                if n and reloj() >= plazo:
+                    raise TimeoutError
+                sondeos[k] = await _sondea_ancho(client, pendientes[k])
+        except TimeoutError:
+            if not n or not (queda.expired() or reloj() >= plazo):
+                raise
+            sin_preguntar = set(sueltas[n:])
+            sin_mirar += [pendientes[j].id for j in sueltas[n:]]
+            break
+    for k, (g, sondeo) in enumerate(zip(pendientes, sondeos, strict=True)):
+        if k in sin_preguntar:
+            continue
         accion = decidir(g, sondeo=sondeo, filas_control=control).accion
         if accion == "rechazar":
             cuenta["la_fuente_lo_sirve" if sondeo.filas_dentro else "control_vacio" if not control else "en_la_frontera"] += 1
@@ -668,6 +687,7 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
             continue
         cuenta: Counter = Counter()
         listados, control = [], "no lleva"
+        en_cola: list[int] = []  # los de este grupo que no dio tiempo a preguntar
         try:
             if feed == "liquidations":
                 listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta)
@@ -675,7 +695,7 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
                 cerrados = sum(total[k] for k in ("horizonte", "ausencia", "sin_eventos"))
                 async with asyncio.timeout(tope_grupo_s):
                     control = await _archiva_serie(conn, client, planes[(feed, exchange, granularity)]["plan"],
-                                                   [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados)
+                                                   [DataGap.from_record(f) for f in suyos], cuenta, maximo - cerrados, tope_grupo_s, en_cola)
                 seguidas = 0 if control != "sin pedir" else seguidas
         except (CoinalyzeError, httpx.HTTPError, TimeoutError, ValueError, KeyError) as exc:
             # SinRespuesta es un ValueError: cuenta como fallo del proveedor. Lo ya cerrado en el grupo tenia su prueba
@@ -684,12 +704,14 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
             seguidas += 1
             cuenta["error"] += 1
             control = f"error: {str(exc)[:160] or type(exc).__name__}"
-        total["mirados"] += len(suyos)
+        sin_mirar += en_cola
+        total["mirados"] += len(suyos) - len(en_cola)
         total.update(cuenta)
         discrepan += listados
         print(f"recupera_huecos: archivo {feed}@{exchange} {symbol or 'todos'} {dia}: {len(suyos)} hueco(s), "
               + (", ".join(f"{k} {n}" for k, n in sorted(cuenta.items())) or "nada que cerrar") + f"; control {control}"
-              + (f"; siguen abiertos {listados}" if listados else ""), file=sys.stderr)
+              + (f"; siguen abiertos {listados}" if listados else "")
+              + (f"; {len(en_cola)} sin preguntar, para la corrida siguiente" if en_cola else ""), file=sys.stderr)
     cursor = min(sin_mirar) - 1 if sin_mirar else int(filas[-1]["id"]) if sobran else 0
     estado = {"cursor": cursor, "pasada": ahora.isoformat(), **{k: n for k, n in total.items() if n}}
     if discrepan:
