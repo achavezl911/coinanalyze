@@ -16,22 +16,31 @@ que lo pronostica con la sigma de cada entrada, y para la referencia, que dice c
 mirar la sigma. La sigma es la que se servira (app/volatilidad.py, har-1); con la del estudio va una segunda linea que informa
 y no decide. La ventana cuya distancia cae fuera de la rejilla de la tabla no cuenta: ahi no hay nada que puntuar.
 
-QUE HACE FALTA, a la vez en largo 1:1, largo 2:1, corto 1:1 y corto 2:1 (no se suman: un error de signo contrario en largos
-y cortos se taparia):
-  1. Brier de las tres salidas, tabla menos referencia: su margen entero por debajo de 0.
-  2. El error medio de cada salida (lo que paso menos lo anunciado) con el 0 dentro de su margen.
-  3. Ninguna moneda contradice: el 0 dentro del margen del error de cada salida en cada una.
-Los margenes son del 99 %, por meses enteros y ensanchados segun los que son. La inclinacion (la mitad de lo que el error del
-objetivo supera al del stop) se ensena y no decide.
+QUE HACE FALTA, en las cuatro combinaciones: largo 1:1, largo 2:1, corto 1:1 y corto 2:1 (REGLA_TEXTO, palabra por palabra):
+  (1) Las cuatro combinaciones juntas: Brier menos referencia con su margen del 95 % bajo 0; inclinacion (largos menos cortos) y
+      error de «ninguno» a no mas de 2,5 puntos de 0.
+  (2) En cada una, el error de cada salida con el 0 en su margen del 99 % ensanchado por EXTRA, o a no mas de 2,5 puntos.
+  (3) Una moneda contradice solo si deja el 0 fuera de ese margen y pasa de 5 puntos.
+  (4) Se lee con 12 meses a 4 h, 24 a 8 y 24 h y 60 a 72 h. A 216 h no se podra comprobar.
+El error es lo que paso menos lo anunciado. La inclinacion de un lado es la mitad de lo que el error del objetivo supera al del stop; la
+de (1), la media de todas las ventanas con el signo cambiado en los cortos: una tabla que da 5 puntos de mas al objetivo en los largos y
+de menos en los cortos la tiene de -5, y no se tapa al sumar. Los margenes son por meses enteros y ensanchados segun los que son; el de
+(1), solo por eso; los de (2) y (3), ademas por EXTRA (scripts/toques_tabla.py), porque los errores de la sigma duran mas de un mes. Lo
+de mas -Brier e inclinacion de cada combinacion y de cada moneda- se ensena y no decide.
+
+LO QUE NO VE. Una tabla equivocada en 5 puntos en una sola moneda pasa a menudo: con SOL, de 14 a 34 de cada 100 veces. Va dicho en cada
+respuesta (app/toques.py NO_VE). Y A 216 H NO SE PODRA COMPROBAR: harian falta unos 16 anos de datos nuevos; no se lee nunca, y se dice
+desde hoy (app/toques.py NO_COMPROBABLES).
 
 QUE GANA. Cada plazo y stop pasa o no por su cuenta. La etiqueta de un plazo vale para la banda que va del menor al mayor de sus
 stops que hayan pasado (app/toques.py BANDAS) y para ningun otro: si pasa uno solo, para esa distancia y nada mas.
 
 LO QUE DISTINGUE lo mide scripts/toques_simula.py --potencia: ver alli POTENCIA.
 
-CUANDO. Cada plazo y stop se lee en el primer fin de mes, desde PRIMERA, con el minimo de ventanas en las tres monedas; se decide
-contando ventanas, sin mirar que salio, y las posteriores a ese dia no entran aunque se lea mas tarde. Si llega a LIMITE sin
-el minimo, se queda SIN CALIBRAR para siempre.
+CUANDO. Cada plazo y stop se lee en el primer fin de mes, desde PRIMERA, con el minimo de meses (MESES_MINIMOS) y de ventanas en las
+tres monedas (MINIMOS, en torno al 95 % de las que caben en esos meses): 4 h desde el 2028-01-01, 8 y 24 h desde el 2029-01-01 y 72 h el
+2032-01-01. Se decide contando ventanas, sin mirar que salio, y las posteriores a ese dia no entran aunque se lea mas tarde. Si llega a
+LIMITE sin el minimo, se queda SIN CALIBRAR para siempre: a 72 h, LIMITE es a la vez el primer dia y el ultimo.
 
 UNA SOLA LECTURA, QUE NO SE PIERDE. Un fichero por plazo y stop, que se crea antes de calcular nada. Primero se guarda lo que
 decide; despues se calcula la linea que informa, y si falla se escribe «sin dato» con su motivo. Lo que ya se leyo no se vuelve
@@ -68,20 +77,30 @@ T = G.T
 CARPETA = G.RAIZ / "investigacion" / "2027-toques"
 DESDE = datetime(2027, 1, 1, tzinfo=UTC)
 PRIMERA = datetime(2028, 1, 1, tzinfo=UTC)       # antes de esta fecha no se lee ningun plazo
-LIMITE = datetime(2030, 1, 1, tzinfo=UTC)        # y despues de esta, ninguno mas
-MINIMOS = {4: 2000, 8: 1000, 24: 330, 72: 240, 216: 100}         # ventanas por moneda, sin solape
-MESES_MINIMOS = 12
+LIMITE = datetime(2032, 1, 1, tzinfo=UTC)        # y despues de esta, ninguno mas
+MINIMOS = {4: 2000, 8: 2000, 24: 690, 72: 570}                    # ventanas por moneda, sin solape. A 216 h no se podra comprobar
+MESES_MINIMOS = {4: 12, 8: 24, 24: 24, 72: 60}
 RATIOS = (1, 2)
-NIVEL, COLAS = .99, (.005, .995)
+NIVEL, COLAS = .99, (.005, .995)                                  # el margen de cada salida, en cada combinacion y moneda
+NIVEL_JUNTAS, COLAS_JUNTAS = .95, (.025, .975)                    # y el del Brier de las cuatro combinaciones juntas
+CERCA, LEJOS_MONEDA = .025, .05                                   # 2,5 puntos: a no mas, vale; 5 puntos: una moneda contradice si pasa
 DESVIO_VOLUMEN, MEDIANA_DIAS, MEDIANA_MINIMO = 1.8, 30, 15
 SIGMA_SERVIDA = "har-1"
 DIA_CORTO = {"retornos_min": 276, "dias_min": 27}                 # la regla de app/volatilidad.py con la que se probo la nota
 CUALES = tuple(G.stops(24))                                       # «escalado» y «fijo»
+REGLA_TEXTO = (
+    "(1) Las cuatro combinaciones juntas: Brier menos referencia con su margen del 95 % bajo 0; inclinación (largos menos cortos) y error de "
+    "«ninguno» a no más de 2,5 puntos de 0. (2) En cada una, el error de cada salida con el 0 en su margen del 99 % ensanchado por EXTRA, o a "
+    "no más de 2,5 puntos. (3) Una moneda contradice solo si deja el 0 fuera de ese margen y pasa de 5 puntos. (4) Se lee con 12 meses a 4 h, "
+    "24 a 8 y 24 h y 60 a 72 h. A 216 h no se podrá comprobar.")
 REGLA = {
+    "texto": REGLA_TEXTO,
     "desde": DESDE.isoformat(), "primera_lectura": PRIMERA.isoformat(), "limite": LIMITE.isoformat(),
-    "ventanas_minimas_por_moneda": {str(h): n for h, n in MINIMOS.items()}, "meses_minimos": MESES_MINIMOS, "fase_utc": 0,
+    "ventanas_minimas_por_moneda": {str(h): n for h, n in MINIMOS.items()}, "meses_minimos": {str(h): n for h, n in MESES_MINIMOS.items()}, "fase_utc": 0,
+    "no_se_podra_comprobar_h": list(T.NO_COMPROBABLES),
     "monedas": list(G.MONEDAS), "lados": list(T.LADOS), "ratios": list(RATIOS), "stops_log": {str(h): G.stops(h) for h in MINIMOS},
-    "nivel": NIVEL, "sigma": SIGMA_SERVIDA, "dia_corto": DIA_CORTO,
+    "nivel": NIVEL, "extra": {str(h): list(G.EXTRA[h][:3]) for h in MINIMOS}, "nivel_juntas": NIVEL_JUNTAS, "cerca": CERCA, "lejos_moneda": LEJOS_MONEDA,
+    "sigma": SIGMA_SERVIDA, "dia_corto": DIA_CORTO,
     "dia_malo": {"minutos_sin_precio": 1, "desvio_volumen_perpetuo_spot": DESVIO_VOLUMEN, "mediana_dias": MEDIANA_DIAS,
                  "mediana_minimo": MEDIANA_MINIMO},
 }
@@ -181,13 +200,13 @@ def pronostica(bloques: list[dict], ejes: dict, d_obj: float, d_stop: float) -> 
 
 def casos(cinta: dict, moneda: str, prevista: np.ndarray, malos: Iterable[int], tabla: dict,
           desde: datetime | None = None) -> list[dict]:
-    """Los de una moneda: fase 00, los cinco plazos, los dos lados, stops y ratios, sin las ventanas que pisan un dia malo."""
+    """Los de una moneda: fase 00, los plazos que se leen, los dos lados, stops y ratios, sin las ventanas que pisan un dia malo."""
     desde, refs = desde or DESDE, {}
     for m, lado, h, cual, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
         a = refs.get((m, lado, h, cual, ratio), (0, 0, 0))
         refs[m, lado, h, cual, ratio] = (a[0] + n, a[1] + tp, a[2] + sl)
     rv, sale = G.varianza_5m(cinta["c"]), []
-    for h in tabla["horizontes_h"]:
+    for h in MINIMOS:
         v = G.ventanas(cinta, moneda, h, 0, prevista, rv, np.array([]), G.fijas(h), malos=set(malos))
         for lado in T.LADOS:
             bloques = [b for b in tabla["bloques"] if (b["moneda"], b["lado"], b["horizonte_h"]) == (moneda, lado, h)]
@@ -257,70 +276,100 @@ def cuentas(valen: list[dict], h: int, cual: str, hasta: datetime) -> tuple[dict
 
 
 def corte(valen: list[dict], h: int, cual: str, ahora: datetime) -> datetime | None:
-    """El primer fin de mes ya pasado con el minimo de ventanas en las tres monedas; None si no lo hay todavia."""
+    """El primer fin de mes ya pasado con el minimo de meses y de ventanas en las tres monedas; None si no lo hay todavia."""
     for t in fines_de_mes():
         if t <= ahora:
             n, meses = cuentas(valen, h, cual, t)
-            if min(n.values()) >= MINIMOS[h] and meses >= MESES_MINIMOS:
+            if min(n.values()) >= MINIMOS[h] and meses >= MESES_MINIMOS[h]:
                 return t
     return None
 
 
 # ---------------------------------------------------------------- la nota
-def medidas(mes: np.ndarray, grupo: np.ndarray, p: np.ndarray, ref: np.ndarray, salio: np.ndarray, monedas: int = 3) -> dict:
+def con_margen(x: np.ndarray, mes: np.ndarray, nivel: float, colas: tuple, extra: tuple | float = 1.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(la media de cada columna, su margen por abajo y por arriba): por meses enteros, ensanchado segun los que son y por `extra`."""
+    hay, d = np.unique(mes, return_inverse=True)
+    suma = np.zeros((len(hay), x.shape[1]))
+    np.add.at(suma, d, x)
+    n = np.bincount(d, minlength=len(hay)).astype(float)[:, None]
+    valor = suma.sum(0) / n.sum()
+    return valor, *G.ensancha(valor, G.margenes(suma, n, G.pesos(len(hay)), colas), G.factor(len(hay), nivel) * np.asarray(extra), -2, 2)
+
+
+def medidas(mes: np.ndarray, grupo: np.ndarray, p: np.ndarray, ref: np.ndarray, salio: np.ndarray, extra: tuple, monedas: int = 3) -> dict:
     """Las cinco cifras de unas ventanas de un lado y un ratio -diferencia de Brier, error de cada salida e inclinacion- en
-    total (fila 0) y por moneda, con su margen del 99 % por meses. `p`, `ref`: (ventanas, 3); `salio`: 0, 1 o 2."""
+    total (fila 0) y por moneda, con su margen del 99 % por meses; el de cada salida, ensanchado ademas por `extra`. `p`, `ref`:
+    (ventanas, 3); `salio`: 0, 1 o 2."""
     y = np.eye(3)[salio]
     brier, brier_ref = ((p - y) ** 2).sum(1), ((ref - y) ** 2).sum(1)
     error = y - p
     x = np.column_stack([brier - brier_ref, error, (error[:, 0] - error[:, 1]) / 2])
-    meses, donde = np.unique(mes, return_inverse=True)
     valor, li, ls = (np.empty((monedas + 1, x.shape[1])) for _ in range(3))
     for g in range(monedas + 1):
         s = np.ones(len(x), bool) if g == 0 else grupo == g - 1
-        hay, d = np.unique(donde[s], return_inverse=True)
-        suma = np.zeros((len(hay), x.shape[1]))
-        np.add.at(suma, d, x[s])
-        n = np.bincount(d, minlength=len(hay)).astype(float)[:, None]
-        valor[g] = suma.sum(0) / n.sum()
-        li[g], ls[g] = G.ensancha(valor[g], G.margenes(suma, n, G.pesos(len(hay)), COLAS), G.factor(len(hay), NIVEL), -2, 2)
-    return {"n": len(x), "meses": len(meses), "brier_tabla": brier.mean(), "brier_sin_sigma": brier_ref.mean(),
+        valor[g], li[g], ls[g] = con_margen(x[s], mes[s], NIVEL, COLAS, (1, *extra, 1))
+    return {"n": len(x), "meses": len(np.unique(mes)), "brier_tabla": brier.mean(), "brier_sin_sigma": brier_ref.mean(),
             "anunciada": p.mean(0), "observada": y.mean(0), "valor": valor, "li": li, "ls": ls}
 
 
+def medidas_juntas(partes: dict[tuple[str, int], tuple]) -> dict:
+    """De las cuatro combinaciones juntas: diferencia de Brier, inclinacion (con el signo cambiado en los cortos) y error de «ninguno»,
+    con su margen del 95 % por meses. `partes`: (lado, ratio) -> (mes, moneda, tabla, referencia, salio)."""
+    x = []
+    for (lado, _), (_, _, p, ref, salio) in partes.items():
+        y = np.eye(3)[salio]
+        error = y - p
+        x.append(np.column_stack([((p - y) ** 2).sum(1) - ((ref - y) ** 2).sum(1), T.LADOS[lado] * (error[:, 0] - error[:, 1]) / 2, error[:, 2]]))
+    return dict(zip(("valor", "li", "ls"), con_margen(np.concatenate(x), np.concatenate([z[0] for z in partes.values()]), NIVEL_JUNTAS, COLAS_JUNTAS), strict=True))
+
+
+def reparos_juntas(m: dict) -> list[str]:
+    """(1) de la regla: lo que impide que las cuatro juntas pasen."""
+    sale = [] if m["ls"][0] < 0 else ["la tabla no se equivoca menos que la frecuencia sin σ"]
+    return sale + [f"{que}: a más de 2,5 puntos de 0" for que, x in (("inclinación, largos menos cortos", m["valor"][1]), ("error de «ninguno»", m["valor"][2]))
+                   if not abs(x) <= CERCA]
+
+
 def reparos(m: dict) -> list[str]:
-    """Lo que impide que ese lado y ese ratio pasen; vacio si pasan."""
-    dentro = (m["li"] <= 0) & (m["ls"] >= 0)
-    sale = [] if m["ls"][0, 0] < 0 else ["la tabla no se equivoca menos que la frecuencia sin σ"]
-    sale += [f"{s}: lo anunciado no cabe en lo observado" for k, s in enumerate(T.SALIDAS) if not dentro[0, 1 + k]]
+    """(2) y (3) de la regla: lo que impide que ese lado y ese ratio pasen; vacio si pasan."""
+    dentro, lejos = (m["li"] <= 0) & (m["ls"] >= 0), np.abs(m["valor"])
+    sale = [f"{s}: lo anunciado no cabe en lo observado" for k, s in enumerate(T.SALIDAS) if not (dentro[0, 1 + k] or lejos[0, 1 + k] <= CERCA)]
     return sale + [f"{moneda} contradice en {s}" for g, moneda in enumerate(G.MONEDAS) for k, s in enumerate(T.SALIDAS)
-                   if not dentro[1 + g, 1 + k]]
+                   if not dentro[1 + g, 1 + k] and lejos[1 + g, 1 + k] > LEJOS_MONEDA]
+
+
+def cifra(m: dict, margen: str, *donde: int) -> dict:
+    return {"valor": round(float(m["valor"][donde]), 5), margen: [round(float(m[x][donde]), 5) for x in ("li", "ls")]}
 
 
 def puntua(valen: list[dict], h: int, cual: str, hasta: datetime) -> dict:
-    """La nota de un plazo y un stop con las ventanas conocidas a `hasta`. `cumple` pide las cuatro combinaciones de lado y ratio."""
+    """La nota de un plazo y un stop con las ventanas conocidas a `hasta`. `cumple` pide las cuatro combinaciones juntas y
+    cada una por su lado."""
     suyos = de(valen, h, cual, hasta)
-    partes = []
+    crudas = {}
     for lado in T.LADOS:
         for ratio in RATIOS:
             c = [x for x in suyos if (x["lado"], x["ratio"]) == (lado, ratio)]
-            m = medidas(np.array([x["entrada_ts"].year * 12 + x["entrada_ts"].month for x in c]),
-                        np.array([G.MONEDAS.index(x["moneda"]) for x in c]), np.array([x["tabla"] for x in c]),
-                        np.array([x["referencia"] for x in c]), np.array([x["salio"] for x in c]))
-            pegas = reparos(m)
-
-            def cifra(g: int, k: int, m: dict = m) -> dict:
-                return {"valor": round(float(m["valor"][g, k]), 5), "ic99": [round(float(m[x][g, k]), 5) for x in ("li", "ls")]}
-            partes.append({
-                "lado": lado, "ratio": ratio, "n": m["n"], "meses": m["meses"], "brier_tabla": round(float(m["brier_tabla"]), 5),
-                "brier_sin_sigma": round(float(m["brier_sin_sigma"]), 5), "diferencia": cifra(0, 0),
-                "salidas": {s: {"anunciada": round(float(m["anunciada"][k]), 5), "observada": round(float(m["observada"][k]), 5),
-                                "error": cifra(0, 1 + k)} for k, s in enumerate(T.SALIDAS)},
-                "inclinacion": cifra(0, 4),
-                "monedas": {x: {"diferencia": cifra(1 + g, 0), **{s: cifra(1 + g, 1 + k) for k, s in enumerate(T.SALIDAS)}}
-                            for g, x in enumerate(G.MONEDAS)},
-                "reparos": pegas, "pasa": not pegas})
-    return {"partes": partes, "cumple": all(x["pasa"] for x in partes)}
+            crudas[lado, ratio] = (np.array([x["entrada_ts"].year * 12 + x["entrada_ts"].month for x in c]),
+                                   np.array([G.MONEDAS.index(x["moneda"]) for x in c]), np.array([x["tabla"] for x in c]),
+                                   np.array([x["referencia"] for x in c]), np.array([x["salio"] for x in c]))
+    partes = []
+    for (lado, ratio), x in crudas.items():
+        m = medidas(*x, G.EXTRA[h][:3])
+        pegas = reparos(m)
+        partes.append({
+            "lado": lado, "ratio": ratio, "n": m["n"], "meses": m["meses"], "brier_tabla": round(float(m["brier_tabla"]), 5),
+            "brier_sin_sigma": round(float(m["brier_sin_sigma"]), 5), "diferencia": cifra(m, "ic99", 0, 0),
+            "salidas": {s: {"anunciada": round(float(m["anunciada"][k]), 5), "observada": round(float(m["observada"][k]), 5),
+                            "error": cifra(m, "ic99", 0, 1 + k)} for k, s in enumerate(T.SALIDAS)},
+            "inclinacion": cifra(m, "ic99", 0, 4),
+            "monedas": {x: {"diferencia": cifra(m, "ic99", 1 + g, 0), **{s: cifra(m, "ic99", 1 + g, 1 + k) for k, s in enumerate(T.SALIDAS)}}
+                        for g, x in enumerate(G.MONEDAS)},
+            "reparos": pegas, "pasa": not pegas})
+    j = medidas_juntas(crudas)
+    pegas = reparos_juntas(j)
+    juntas = {"diferencia": cifra(j, "ic95", 0), "inclinacion": cifra(j, "ic95", 1), "ninguno": cifra(j, "ic95", 2), "reparos": pegas, "pasa": not pegas}
+    return {"juntas": juntas, "partes": partes, "cumple": juntas["pasa"] and all(x["pasa"] for x in partes)}
 
 
 # ---------------------------------------------------------------- el sello y la lectura
@@ -418,7 +467,7 @@ def lee(por_sigma: dict[str, list[dict] | str], carpeta: Path, ahora: datetime, 
             except Exception as e:                                       # la reserva queda y no hay cifras: se acaba en otra vuelta
                 a_medias += 1
                 dice.append(f"{quien}: SIN ACABAR, {type(e).__name__}: {e}. No se ha perdido: se acaba al volver a correr")
-        return dice, a_medias
+        return dice + [f"{h} h: no se podrá comprobar; no se lee" for h in T.NO_COMPROBABLES], a_medias
     finally:
         os.close(candado)
 
@@ -431,17 +480,17 @@ def _lee_una(valen: list[dict], fuera: dict, estudio: list[dict] | str, carpeta:
             return f"ya leída; no hay segunda lectura ({ruta.name})"
     hasta = datetime.fromisoformat(antes["hasta"]) if antes and antes.get("hasta") else corte(valen, h, cual, ahora)
     if hasta is None and ahora < LIMITE:
-        n, _ = cuentas(valen, h, cual, tope)
-        return f"sin dato, {n} ventanas de {MINIMOS[h]} por moneda; se prorroga mes a mes hasta el {LIMITE:%Y-%m-%d}"
+        n, meses = cuentas(valen, h, cual, tope)
+        return f"sin dato, {n} ventanas de {MINIMOS[h]} por moneda y {meses} meses de {MESES_MINIMOS[h]}; se prorroga mes a mes hasta el {LIMITE:%Y-%m-%d}"
     base = {"horizonte_h": h, "cual": cual, "stop_log": G.stops(h)[cual], "momento": ahora.isoformat(), "hasta": hasta and hasta.isoformat(), **comun}
     if antes is None:
         reserva(ruta, base)
     else:                                                                # lo que habia de aquella vuelta queda dicho
         base["empezada_antes"] = {k: antes.get(k) for k in ("momento", "hasta", "huellas_cinta")}
     n, meses = cuentas(valen, h, cual, hasta or tope)
-    base |= {"n_por_moneda": n, "n_minimo": MINIMOS[h], "meses": meses, "fuera": fuera}
+    base |= {"n_por_moneda": n, "n_minimo": MINIMOS[h], "meses": meses, "meses_minimo": MESES_MINIMOS[h], "fuera": fuera}
     if hasta is None:
-        acaba(ruta, base | {"estado": "SIN CALIBRAR para siempre", "cumple": None, "motivo": f"no llegó a {MINIMOS[h]} ventanas por moneda"})
+        acaba(ruta, base | {"estado": "SIN CALIBRAR para siempre", "cumple": None, "motivo": f"no llegó a {MINIMOS[h]} ventanas por moneda en {MESES_MINIMOS[h]} meses"})
         return "SIN CALIBRAR para siempre, no llegó al mínimo"
     lectura = base | {"estado": "leída", **puntua(valen, h, cual, hasta)}
     acaba(ruta, lectura | {"con_la_sigma_del_estudio": {"decide": False, "disponible": False, "motivo": "sin dato: la lectura se paró antes de calcularla"}})
@@ -455,7 +504,7 @@ def _lee_una(valen: list[dict], fuera: dict, estudio: list[dict] | str, carpeta:
 
 def bandas(carpeta: Path) -> dict[int, tuple[float, float] | None]:
     """Por plazo, del menor al mayor de los stops que han pasado: lo que iria en app/toques.py BANDAS."""
-    sale = {}
+    sale: dict[int, tuple[float, float] | None] = dict.fromkeys(T.NO_COMPROBABLES)
     for h in MINIMOS:
         pasan = []
         for cual, x in G.stops(h).items():
@@ -496,7 +545,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
     if not a.puntua:
         p.error("falta --puntua, --sella o --comprueba-sello")
     if ahora < PRIMERA:
-        return no(f"cada plazo se lee una sola vez, desde el {PRIMERA:%Y-%m-%d}")
+        return no(f"cada plazo se lee una sola vez, desde el {PRIMERA:%Y-%m-%d}; a {' y '.join(map(str, T.NO_COMPROBABLES))} horas no se podrá comprobar")
     if V is None:
         return no(sigma["motivo"])
     if (malo := comprueba_sello(carpeta, sigma)):
