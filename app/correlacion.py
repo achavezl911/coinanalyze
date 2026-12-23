@@ -188,7 +188,7 @@ def _externa(clave: str, nombre: str, contra: Sequence[tuple[date, float | None,
         "conocido_en": _iso(conocido), "leido_en": _iso(leido), "fuente": fuente,
         "habitual": {k: round(v, 3) if k in ("p10", "p90") else v for k, v in habitual.items()},
         "motivo": motivo,
-        "texto": f"Mismo día; no dice nada del siguiente ({dias} días)." if nada
+        "texto": f"Mismo día; del siguiente, nada que se distinga del azar ({dias} días)." if nada
         else f"Mismo día; del siguiente, casi nada: {_coma(sigue['corr'])} ({dias} días).",
     }
 

@@ -137,8 +137,8 @@ def test_junto_a_cada_externa_va_lo_que_se_midio_del_dia_siguiente():
     """«No dice nada» solo donde el 0 cae en su intervalo del 99 %. ETH/BTC no: su -0,06 se dice, y que es casi nada."""
     textos = {s: _ext(60, 1, s)["texto"] for s in congelado(CORRELACION)["series"]}
     assert textos == {
-        "nasdaq": "Mismo día; no dice nada del siguiente (521 días).", "sp500": "Mismo día; no dice nada del siguiente (521 días).",
-        "vix": "Mismo día; no dice nada del siguiente (536 días).", "usd_broad": "Mismo día; no dice nada del siguiente (518 días).",
+        "nasdaq": "Mismo día; del siguiente, nada que se distinga del azar (521 días).", "sp500": "Mismo día; del siguiente, nada que se distinga del azar (521 días).",
+        "vix": "Mismo día; del siguiente, nada que se distinga del azar (536 días).", "usd_broad": "Mismo día; del siguiente, nada que se distinga del azar (518 días).",
         "ethbtc": "Mismo día; del siguiente, casi nada: -0,06 (2.506 días)."}
 
 
