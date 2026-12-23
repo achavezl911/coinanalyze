@@ -112,6 +112,35 @@ motivo está en el mismo log, en `research_visibility_certification_failed`. Rei
 los certificados ya escritos por dónde iba (`certificacion_arranque`; con `=0` recorre toda la historia por tramos, unos
 minutos).
 
+**Recuperar un respaldo completo.** Hacen falta `openssl`, `tar` y `pg_restore`, y la llave, que se guarda aparte y no
+va dentro. Las órdenes valen para los respaldos de ahora (el volcado, en trozos `database/coinalyze.dump.000001`…) y para
+los de antes de la NV-2 (un solo `database/coinalyze.dump`). Como root, en una carpeta con sitio para dos veces el
+fichero, aparte de la base. Van también dentro de cada respaldo, en `RESTORE.txt`.
+
+```bash
+COPIA=/var/backups/coinalyze/coinalyze-full-FECHA.tar.gz.enc
+LLAVE=/ruta/segura/backup.key
+BASE=coinalyze_recuperada
+
+# 1. El fichero es el que se guardo (lee COPIA.sha256, que va a su lado)
+(cd "$(dirname "$COPIA")" && sha256sum -c "$(basename "$COPIA").sha256")
+# 2. Descifrar y extraer, sin dejar el tar en claro en el disco
+mkdir -m 700 recuperado
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzpf - -C recuperado
+# 3. Cada fichero de dentro es el que se guardo: no tiene que salir ninguna linea
+(cd recuperado && sha256sum --quiet -c MANIFEST.sha256)
+# 4. Juntar el volcado y meterlo en una base nueva
+cat recuperado/database/coinalyze.dump* > volcado.dump
+createdb "$BASE"
+pg_restore --no-owner --no-privileges --exit-on-error --jobs=2 -d "$BASE" volcado.dump
+
+# Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
+```
+
+Con la base recuperada, `sql/schema.sql` (bloque final) vuelve a dar los permisos. `recuperado/rootfs` lleva `/opt`,
+`/etc` y `state.db`, que hay que devolver a la cuenta del puente.
+
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.
 `D` es `AAAA-MM-DD` o una hora entera en UTC, `AAAA-MM-DDTHH`; el final no entra. Con horas, el contraste solo
