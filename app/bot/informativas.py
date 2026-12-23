@@ -36,17 +36,24 @@ SERIES_SQL = ("WITH b AS ({}), h AS (SELECT *, lag(fin) OVER (PARTITION BY venue
               " SELECT venue, symbol, min(ini) AS primera, max(fin) AS ultima, array_agg(ARRAY[antes, ini] ORDER BY ini)"
               " FILTER (WHERE ini - antes >= $3) AS huecos FROM h GROUP BY 1, 2")
 LATIDOS_SQL = "SELECT service, status, updated_at FROM pipeline_heartbeat WHERE split_part(service, ':', 1) = ANY($1)"
+LATIDOS = "latidos"  # en «sin_leer», pipeline_heartbeat: no es un servicio
+SIN_PERMISO = asyncpg.InsufficientPrivilegeError.__name__
+PERMISO = "permiso"  # en fuentes_mal(), lo que no se puede vigilar por ningun lado: tampoco
 _MESES = {m: i for i, m in enumerate(("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"), 1)}
 
 
 async def lee_fuentes(db, ahora: datetime, desde: dict) -> dict:
     """{"series": {id: {"primera", "ultima", "huecos": [(desde, hasta)]}}, "latidos": {servicio: (ok, hora)}, "filas":
-    servicios leidos por sus filas, "sin_leer": {servicio: causa}}. id = «servicio venue symbol». Los huecos, de
-    SIN_LECTURA o mas y ya cerrados. desde: {servicio: desde cuando se lee}. Un servicio que no se puede leer no se juzga; si es por permiso o porque no existe la
-    tabla, se juzga por su latido. Si falla la base entera, lanza."""
+    servicios leidos por sus filas, "sin_leer": {servicio: causa, o LATIDOS: causa}}. id = «servicio venue symbol». Los
+    huecos, de SIN_LECTURA o mas y ya cerrados. desde: {servicio: desde cuando se lee}. Cada tabla se lee por su cuenta: la que
+    falta no calla a las demas. Un servicio que no se puede leer no se juzga; si es por permiso o porque no existe la tabla, se
+    juzga por su latido. Si la conexion se cae, lanza."""
     out: dict = {"series": {}, "latidos": {}, "filas": [], "sin_leer": {}}
-    for servicio, ok, hora in await db.fetch(LATIDOS_SQL, list(INFORMATIVAS), timeout=10):
-        out["latidos"][servicio] = (ok == "ok", hora)
+    try:
+        for servicio, ok, hora in await db.fetch(LATIDOS_SQL, list(INFORMATIVAS), timeout=10):
+            out["latidos"][servicio] = (ok == "ok", hora)
+    except (TimeoutError, asyncpg.PostgresError) as e:
+        out["sin_leer"][LATIDOS] = type(e).__name__
     for servicio, sql in FUENTES_SQL.items():
         try:
             filas = await db.fetch(SERIES_SQL.format(sql), desde[servicio], ahora, SIN_LECTURA, timeout=10)
@@ -63,7 +70,7 @@ async def lee_fuentes(db, ahora: datetime, desde: dict) -> dict:
 def por_latido(lectura: dict) -> dict:
     """{servicio: (ok, hora)} de los que se juzgan por su latido: sin tabla conocida, sin permiso para leerla o sin ella."""
     return {s: x for s, x in lectura["latidos"].items() if s not in FUENTES_SQL
-            or lectura["sin_leer"].get(s) in ("InsufficientPrivilegeError", "UndefinedTableError")}
+            or lectura["sin_leer"].get(s) in (SIN_PERMISO, "UndefinedTableError")}
 
 
 def vence(serie: str) -> datetime | None:
@@ -104,7 +111,8 @@ def nombra_series(series, todas) -> str:
 
 def fuentes_mal(ahora: datetime, lectura: dict, memoria: dict, fallan: set) -> dict:
     """{servicio: lo que dice /estado en vez de la edad de su latido} de las fuentes sin lectura buena. Pura. memoria: las
-    ultimas lecturas buenas que recuerda el vigia ({id: hora}); fallan: los servicios que healthz da por failing."""
+    ultimas lecturas buenas que recuerda el vigia ({id: hora}); fallan: los servicios que healthz da por failing. Y, en
+    PERMISO, las fuentes que no se pueden vigilar: ni sus filas ni su latido, por permiso."""
     out, latidos, vivas = {}, por_latido(lectura), {}
     for s in {*memoria, *lectura["series"]}:
         if s.split(" ")[0] in lectura["filas"] and " " in s and not ((v := vence(s)) and v <= ahora):
@@ -130,9 +138,13 @@ def fuentes_mal(ahora: datetime, lectura: dict, memoria: dict, fallan: set) -> d
             out[servicio] = "sin lectura buena (no se sabe desde cuando)"
         elif not ok or ahora - u >= SIN_LECTURA:
             out[servicio] = f"sin lectura buena desde las {hora_cdmx(u, ahora)}"
-    for servicio in lectura["sin_leer"]:
-        if servicio not in latidos and servicio in fallan:
+    sin_leer = lectura["sin_leer"]
+    for servicio in fallan:
+        if servicio not in latidos and (servicio in sin_leer or (LATIDOS in sin_leer and servicio.split(":")[0] in INFORMATIVAS
+                                                                 and servicio not in lectura["filas"])):
             out[servicio] = "su latido dice que falla y no pude leer su ultima lectura buena"
+    if ciegas := [s for s in FUENTES_SQL if sin_leer.get(s) == SIN_PERMISO and s not in latidos]:
+        out[PERMISO] = f"no puedo vigilar {'las fuentes' if len(ciegas) == len(FUENTES_SQL) else ', '.join(ciegas)}: falta permiso"
     return out
 
 

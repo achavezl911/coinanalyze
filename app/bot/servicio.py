@@ -1522,7 +1522,7 @@ class Bot:
         errores = errores_vigentes(s["errores"], datetime.now(UTC))
         return "\n".join([
             f"{titulo} · vivo desde {s['arranque']} (latido {s['latido'][11:16]}Z)",
-            f"datos: {velas}; {fuentes}",
+            f"datos: {velas}; {fuentes}" + (f"\n{mal[inf.PERMISO]}" if inf.PERMISO in mal else ""),
             f"Bybit: {bybit}",
             f"liquidacion de la calculadora: {calc.nota_validacion(v)}",
             f"alertas 24 h: {sum(al.values())} ({', '.join(f'{k} {n}' for k, n in al.items()) or 'ninguna'}) · ultima: {s['ultima_alerta']}",
