@@ -140,7 +140,7 @@ async def _con_cabecera():
     """h11 solo mira la cabecera con la conexion abierta. Una clave con un espacio al final en el fichero de entorno basta."""
     s = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
     async with s:
-        await _peticion(f"http://127.0.0.1:{s.sockets[0].getsockname()[1]}", headers={"X-BAPI-API-KEY": "CLAVE-INVENTADA-1 "})
+        await _peticion(f"http://127.0.0.1:{s.sockets[0].getsockname()[1]}", headers={"X-BAPI-API-KEY": "INVENTADA "})
 
 
 async def _calla():
