@@ -906,8 +906,9 @@ vuelta_en_disco(){
     read -r suma src dst <<< "$linea"
     [ "$dst" != - ] && ! tapada "$dst" || continue
     case " ${UNITS_SIN[*]} " in *" $dst "*) continue ;; esac  # no vale ni la instalada: la trae el que entra
-    cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" && continue
-    if ! fichero_vale "$RELEASES/$1/$src" "$suma" "$dst" && fichero_vale "$UNIT_DIR/$dst" "$suma" "$dst"; then continue; fi
+    # units_repara ya miro, pero antes de construir, que son minutos: iguales y las dos vacias tampoco valen.
+    if fichero_vale "$RELEASES/$1/$src" "$suma" "$dst"; then ! cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" || continue
+    elif fichero_vale "$UNIT_DIR/$dst" "$suma" "$dst"; then continue; fi
     VUELTA_MAL+=": $dst no es la suya"; return 1
   done
   [ ! -L "$CURRENT" ] || [ "$(active_sha)" = "$1" ] || { VUELTA_MAL+=": current ya no esta en el"; return 1; }
@@ -1526,6 +1527,7 @@ restore_units(){
       case "$dst" in
         */*) ;;
         *) q=0; unidad_esta is-active --quiet "$dst" || q=$?
+           [ "$q" != 2 ] || { q=0; unidad_esta is-active "$dst" || q=$?; }  # ya sin fichero: que no corre lo dice el texto
            if [ "$q" = 1 ]; then :
            elif units_propia "$dst"; then units_avisa "$dst puede seguir corriendo"
            else log "WARNING: units: $dst sigue corriendo: es la del sistema operativo, que estaba tapada"; fi ;;
