@@ -4,7 +4,8 @@
 # de 140: la lee el propio 140 de /etc/coinalyze/coinalyze.env, como bin/prodsql), comprimida con gzip -6, VERIFICADA (filas
 # del fichero == count(*) de la misma hora; gzip -t) y escrita de forma ATOMICA en /mnt/archivo/coinalyze/<dir>/<dia>/, con
 # su linea en el MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito). IDEMPOTENTE: una hora con su linea en el manifiesto
-# no se repite. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
+# no se repite, salvo que la base tenga MAS filas que su linea (`repasa`): entonces sale entera como version nueva
+# (<fichero>.vN.tsv.gz y una linea mas, N = linea N de esa tabla y hora). Vale la ultima. NO escribe si falta el testigo del disco (/mnt/archivo/.DISCO-ARCHIVO): escribiria en la raiz del nodo.
 #   archiva.sh                 todas las horas cerradas que aun estan en 140 y no estan en el manifiesto (hasta MAX_HORAS)
 #   archiva.sh <tabla> <hora>  una (hora = AAAA-MM-DDTHH:00:00Z)
 #   archiva.sh senales AAAA-MM  mes UTC cerrado hace MADUREZ_DIAS o mas, por observacion (manifiestos por creacion);
@@ -85,6 +86,10 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
   local escrito
   if [ "$periodo" = '1 month' ]; then escrito=$(date -u +%FT%TZ); fi
   n_db=$(sql140 "SELECT count(*) FROM $fuente WHERE $filtro") || { echo "FALLO count $t $h"; return 1; }
+  if [ "$v" -gt 1 ] && [ "$periodo" = '1 hour' ]; then  # otra version de una hora, solo con mas filas que la ultima
+    n_f=$(grep -P "^$t\t$h\t" "$M" | tail -n 1 | cut -f3)
+    [ "$n_db" -gt "$n_f" ] || { echo "repaso $t $h: la base tiene ahora $n_db filas y su linea $n_f; no se archiva otra vez"; return 0; }
+  fi
   if ! vuelca "$t" "$h" > "$tmp" || ! gzip -t "$tmp" 2>/dev/null; then echo "FALLO copy $t $h"; rm -f "$tmp"; return 1; fi
   n_f=$(zcat "$tmp" | wc -l)
   if [ "$n_f" != "$n_db" ]; then echo "FALLO filas $t $h: fichero $n_f, base $n_db"; rm -f "$tmp"; return 1; fi
@@ -92,6 +97,76 @@ una() {  # $1 tabla, $2 hora (AAAA-MM-DDTHH:00:00Z) [$3 version]
   mv -f "$tmp" "$f" && sync -f "$f" || return 1
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$h" "$n_f" "$bytes" "$sha" "${escrito:-$(date -u +%FT%TZ)}" >> "$M" || return 1
   echo "ok $t $h $n_f filas $bytes B"
+}
+
+# LAS HORAS SELLADAS QUE CRECIERON (L79). Llegan filas a una hora ya archivada: las que esperaban a que la base contestase, o
+# una reposicion. Saber que NO crecio no lee ni una fila de las tablas grandes:
+#   por dias       (cinta, celdas, libro...): Postgres lleva la cuenta de filas insertadas y borradas de cada particion. Si un
+#                  dia cerrado no tiene borradas y las insertadas son las que suman sus lineas, no falta nada. Si no, se cuenta
+#                  ese dia hora a hora UNA vez, y otra solo cuando la cuenta de Postgres cambie.
+#   sin particion  (las de 5 min, coberturas, spot): en la primera pasada de cada dia UTC se cuentan por horas los dos dias de antes
+#                  de la ultima vez y los que una reposicion dice haber tocado desde entonces (data_gap, reparacion_diaria).
+#                  La primera vez de todas, la tabla entera.
+# .REPASADO.tsv guarda la cuenta con que quedo visto cada dia: si se pierde, solo cuesta volver a contar. Se lee ANTES de
+# contar: una fila que entre mientras tanto la cambia, y la pasada siguiente vuelve a mirar. El dia en curso espera a cerrarse.
+repasa() {
+  local hoy=${ahora:0:10} visto=$R/.REPASADO.tsv lista t dia cuenta previa filtro columna horas h n antes v bien desde= tocados=
+  [ $hechas -lt "$MAX_HORAS" ] || return 0  # con atraso, primero lo que no esta archivado
+  [ -f "$visto" ] || : > "$visto"
+  lista=$(sql140 "SELECT t.n, d.dia, CASE WHEN c.relkind = 'p' THEN pg_stat_get_tuples_inserted(p.oid) || ':' || pg_stat_get_tuples_deleted(p.oid)
+                                     ELSE '$hoy' END
+      FROM unnest(string_to_array('${TABLAS[*]}', ' ')) WITH ORDINALITY t(n, i) JOIN pg_class c ON c.oid = to_regclass(t.n)
+      LEFT JOIN pg_inherits x ON x.inhparent = c.oid AND c.relkind = 'p' LEFT JOIN pg_class p ON p.oid = x.inhrelid
+      CROSS JOIN LATERAL (SELECT CASE WHEN c.relkind = 'p' THEN regexp_replace(p.relname, '^.*_p(\d{4})(\d\d)(\d\d)\$', '\1-\2-\3') ELSE '-' END) d(dia)
+     WHERE c.relkind <> 'p' OR (d.dia ~ '^\d{4}-\d\d-\d\d\$' AND d.dia < '$hoy') ORDER BY t.i, d.dia") \
+    || { echo "FALLO repaso: no pude leer las cuentas de la base"; fallos=$((fallos+1)); return; }
+  lista=$(tr '|' '\t' <<< "$lista")
+  # se olvidan los dias que la base ya no tiene
+  awk -F'\t' 'NR == FNR { hay[$1, $2]; next } ($1, $2) in hay' - "$visto" <<< "$lista" > "$visto.tmp" && mv -f "$visto.tmp" "$visto"
+  # cada bucle lee de su descriptor: `pct exec` se tragaria la entrada normal
+  while IFS=$'\t' read -r -u 7 t dia cuenta previa; do
+    columna=${TIEMPO[$t]:-ts}; filtro=true
+    if [ "$dia" = - ] && [ -n "$previa" ]; then
+      if [ "$previa" != "$desde" ]; then
+        tocados=$(sql140 "SELECT string_agg(DISTINCT format('($columna >= %L AND $columna < %L)', d, d + interval '24 hours'), ' OR ')
+            FROM (SELECT generate_series(date_trunc('day', start_ts), end_ts, interval '24 hours') FROM data_gap
+                   WHERE recovered_at >= '$previa' OR (last_recovery_attempt_at >= '$previa' AND recovery_metadata ? 'repone')
+                   UNION SELECT date_trunc('day', split_part(clave, '/', 2)::timestamptz) FROM reparacion_diaria
+                   WHERE tabla IN ('open_interest', 'oi_bybit') AND greatest(escrita_en, deshecha_en) >= '$previa') x(d)
+           WHERE d < timestamptz '$previa' - interval '48 hours'") \
+          || { echo "FALLO repaso: no pude leer las reposiciones"; fallos=$((fallos+1)); continue; }
+        desde=$previa
+      fi
+      filtro="$columna >= timestamptz '$previa' - interval '48 hours'${tocados:+ OR $tocados}"
+    fi
+    [ "$dia" = - ] || filtro="$columna >= '$dia 00:00:00+00' AND $columna < timestamptz '$dia 00:00:00+00' + interval '24 hours'"
+    horas=$(sql140 "SELECT to_char(h, 'YYYY-MM-DD\"T\"HH24:00:00\"Z\"'), n FROM (SELECT date_bin(interval '1 hour', $columna,
+        timestamptz '2000-01-01 00:00:00+00') AS h, count(*) AS n FROM $t WHERE $filtro GROUP BY 1) x ORDER BY 1") \
+      || { echo "FALLO repaso $t $dia"; fallos=$((fallos+1)); continue; }
+    bien=1
+    while IFS=$'\t' read -r -u 8 h n antes v; do
+      if [ "$h" = menos ]; then
+        echo "repaso $t: $n horas con menos filas en la base que en su linea ($antes): podadas o danadas, no se tocan"; continue
+      fi
+      [ $hechas -lt "$MAX_HORAS" ] || { bien=0; break; }
+      echo "repaso $t $h: la base tiene $n filas y su linea $antes; se archiva la version $v"
+      if una "$t" "$h" "$v"; then hechas=$((hechas+1)); else fallos=$((fallos+1)); bien=0; fi
+    done 8< <(tr '|' '\t' <<< "$horas" | awk -F'\t' -v OFS='\t' -v t="$t" -v d="$dia" '
+      NR == FNR { if ($1 == t && (d == "-" || substr($2, 1, 10) == d)) { filas[$2] = $3; veces[$2]++ } next }
+      $1 == "" { next }
+      { base[$1] = $2; mirado[substr($1, 1, 10)]; if (primera == "") primera = $1 }
+      ($1 in filas) && $2 + 0 > filas[$1] + 0 { print $1, $2, filas[$1], veces[$1] + 1 }
+      # sin particiones, la poda quita filas sueltas: hasta la primera hora que queda, incluida, tener menos es lo normal
+      END { for (h in filas) if (filas[h] + 0 > base[h] + 0 && (d != "-" || (h > primera && substr(h, 1, 10) in mirado))) {
+              menos++; if (cual == "" || h < cual) cual = h }
+            if (menos) print "menos", menos, "la primera, " cual ": base " base[cual] + 0 ", linea " filas[cual], 0 }' "$M" -)
+    [ $bien = 1 ] || continue
+    awk -F'\t' -v OFS='\t' -v t="$t" -v d="$dia" -v c="$cuenta" '!($1 == t && $2 == d) { print } END { print t, d, c }' "$visto" > "$visto.tmp" \
+      && mv -f "$visto.tmp" "$visto"
+  done 7< <(awk -F'\t' -v OFS='\t' '
+    FILENAME == ARGV[1] { if (FNR > 1) { k = $1 SUBSEP substr($2, 1, 10); suma[k] += $3 - ultima[$1, $2]; ultima[$1, $2] = $3 } next }
+    FILENAME == ARGV[2] { visto[$1, $2] = $3; next }
+    $1 != "" && visto[$1, $2] != $3 && $3 != (suma[$1, $2] + 0) ":0" { print $0, visto[$1, $2] }' "$M" "$visto" - <<< "$lista")
 }
 
 if [ "${1:-}" = senales ]; then
@@ -137,6 +212,7 @@ for t in "${TABLAS[@]}"; do
     h=$(date -u -d "${h/T/ } +1 hour" +%Y-%m-%dT%H:00:00Z)
   done
 done
+repasa
 fi
 # el MANIFIESTO, copiado DENTRO de 140 (solo lectura para el arnes, que lo lee por el canal que ya tiene: bin/prod)
 pct exec $CT -- mkdir -p /var/lib/coinalyze/archivo && pct push $CT "$M" /var/lib/coinalyze/archivo/MANIFIESTO.tsv && pct exec $CT -- chmod 0644 /var/lib/coinalyze/archivo/MANIFIESTO.tsv \
