@@ -97,9 +97,6 @@ app/liq_canal_mudo.py	<modulo>	coalesce(e.n, 0)	2	0 es verdad	cuenta
 app/metrics.py	segundos_cubiertos_sql	coalesce(sum(least(coalesce({columna}, 0), 60)) {donde}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/metrics.py	segundos_cubiertos_sql	coalesce({columna}, 0)	1	0 es verdad	suma de segundos; un NULL no acredita (escrito en la funcion)
 app/orderflow.py	<modulo>	coalesce((select c.usd from celdas c where c.venue = v.venue), 0)	1	0 es verdad	juicio del dia (L3b): suma de lo que hay; un venue sin celdas no movio nada en ellas y juzga_dia toma el mayor de celdas y cinta
-app/orderflow.py	<modulo>	coalesce((x ->> 2)::int, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 segundos
-app/orderflow.py	<modulo>	coalesce((x ->> 3)::bigint, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 operaciones
-app/orderflow.py	<modulo>	coalesce((x ->> 4)::numeric, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 USD
 app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
@@ -114,6 +111,9 @@ app/orderflow.py	Almacen.reloj	self.retro.get(venue, 0)	1	0 es verdad	acumulador
 app/orderflow.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
 app/orderflow.py	escribe_minutos	alm.rota.get((venue, activo, minuto), 0)	1	0 es verdad	cuenta
 app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
+app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 2)::int, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 segundos
+app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 3)::bigint, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 operaciones
+app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 4)::numeric, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 USD
 app/orderflow_cobertura.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cuenta
 app/orderflow_cobertura.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow_cobertura.py	sobran	por.get(m, 0)	1	0 es verdad	cuenta: un minuto sin operaciones suyas en la pasada suma 0
