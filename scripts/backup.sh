@@ -146,6 +146,8 @@ de la NV-2 (un solo database/coinalyze.dump). Como root, en una carpeta con siti
 COPIA=/var/backups/coinalyze/coinalyze-full-FECHA.tar.gz.enc
 LLAVE=/ruta/segura/backup.key
 BASE=coinalyze_recuperada
+# Lo que sale va en claro: que solo lo lea quien lo hace
+umask 077
 
 # 1. El fichero es el que se guardo (lee COPIA.sha256, que va a su lado)
 (cd "$(dirname "$COPIA")" && sha256sum -c "$(basename "$COPIA").sha256")
@@ -154,16 +156,21 @@ mkdir -m 700 recuperado
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzpf - -C recuperado
 # 3. Cada fichero de dentro es el que se guardo: no tiene que salir ninguna linea
 (cd recuperado && sha256sum --quiet -c MANIFEST.sha256)
-# 4. Juntar el volcado y meterlo en una base nueva
+# 4. Juntar el volcado y meterlo en una base nueva. Postgres no conoce a root hasta que se le da un rol (si ya lo tiene, lo
+# dice y se sigue). Lo que no entre lo dice pg_restore, que sigue con lo demas
+runuser -u postgres -- createuser --superuser root
 cat recuperado/database/coinalyze.dump* > volcado.dump
 createdb "$BASE"
-pg_restore --no-owner --no-privileges --exit-on-error --jobs=2 -d "$BASE" volcado.dump
+pg_restore --no-owner --no-privileges --jobs=2 -d "$BASE" volcado.dump
 
 # Solo la base, con sitio para una vez el fichero (en lugar de los pasos 2, 3 y 4):
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA" | tar -xzOf - --wildcards 'database/coinalyze.dump*' > solo.dump
 
-Los permisos de la base los vuelve a dar sql/schema.sql (bloque final). recuperado/rootfs lleva /opt, /etc y
-/var/lib/coinalyze-ai-bridge/state.db: a este ultimo hay que devolverle su dueno, la cuenta del puente.
+Asi la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicacion tienen que existir antes del
+paso 4 los roles coinalyze (su clave es PG_PASSWORD, en recuperado/rootfs/etc/coinalyze/coinalyze.env), coinalyze-ai y
+coinalyze_ro, y en el paso 4 van createdb -O coinalyze "$BASE" y pg_restore sin --no-owner ni --no-privileges.
+recuperado/rootfs lleva /opt, /etc y /var/lib/coinalyze-ai-bridge/state.db: a este ultimo hay que devolverle su dueno, la
+cuenta del puente.
 RESTORE
 )
 

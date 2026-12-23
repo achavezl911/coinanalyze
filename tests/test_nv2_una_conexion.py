@@ -27,7 +27,7 @@ FALSOS = {  # lo que prodsql llama en 140
     "id": '#!/bin/bash\nexec /usr/bin/id -u\n',
     "psql": """#!/bin/bash
 q=$(cat)
-case $q in *no_existe*) echo 'psql:<stdin>:1: ERROR:  column "no_existe" does not exist' >&2; exit 3 ;; *LENTO*) sleep 1 ;; esac
+case $q in *no_existe*) echo 'psql:<stdin>:1: ERROR:  column "no_existe" does not exist' >&2; exit 3 ;; *SIN_FIN*) touch "${0%/*}/corre"; sleep 20 ;; *LENTO*) sleep 3 ;; esac
 echo "fila|$q"
 """,
     "coin-op": '#!/bin/bash\nsha256sum; echo "$@"\n',
@@ -203,7 +203,7 @@ def test_muere_entre_mirarla_y_usarla(c140):
 @pytest.mark.parametrize("n", [2, 12])
 def test_varias_a_la_vez_desde_frio(c140, n):
     """Doce son mas que las plazas y que las 10 sesiones que sshd admite por conexion."""
-    ps = [c140.lanza("prod" if i % 2 else "prodsql", f"sleep 1; echo {i}" if i % 2 else f"SELECT 'LENTO {i}'") for i in range(n)]
+    ps = [c140.lanza("prod" if i % 2 else "prodsql", f"sleep 3; echo {i}" if i % 2 else f"SELECT 'LENTO {i}'") for i in range(n)]
     for i, p in enumerate(ps):
         out, err = p.communicate(timeout=60)
         assert (p.returncode, out, err) == (0, f"{i}\n".encode() if i % 2 else f"fila|SELECT 'LENTO {i}'\n".encode(), b"")
@@ -213,9 +213,15 @@ def test_varias_a_la_vez_desde_frio(c140, n):
 @pytest.mark.parametrize("quien", ["maestra", "sshd"])
 def test_cortada_a_media_orden_es_incompleta_y_la_siguiente_va(c140, quien):
     c140.corre("prod", "true")
-    for orden in (("prod", "echo hola; sleep 20; echo fin"), ("prodsql", "SELECT 'LENTO'")):
+    corre = c140.d / "falso/corre"
+    for orden in (("prod", f"echo hola; touch {corre}; sleep 20; echo fin"), ("prodsql", "SELECT 'SIN_FIN'")):
         p = c140.lanza(*orden)
-        time.sleep(0.7)
+        fin = time.monotonic() + 30
+        while not corre.exists():  # con la maquina cargada, llegar a 140 no tiene un plazo fijo
+            assert time.monotonic() < fin and p.poll() is None
+            time.sleep(0.02)
+        corre.unlink()
+        time.sleep(0.3)
         for pid in [c140.maestra()] if quien == "maestra" else c140.sesiones():
             os.kill(pid, signal.SIGKILL)
         out, err = p.communicate(timeout=10)
@@ -316,6 +322,18 @@ def test_sin_una_carpeta_segura_cada_llamada_va_por_su_cuenta(c140, carpeta):
         assert c140.corre("prod", "echo hola", PROD_CONEXION_DIR=str(d), **extra) == (0, b"hola\n", b"")
     assert c140.entradas() == 2
     assert not d.is_dir() or not [s for s in d.iterdir() if s.is_socket()]
+
+
+@pytest.mark.parametrize("cuantas", [1, 8])
+def test_una_plaza_que_no_se_puede_abrir_no_tumba_la_llamada(c140, cuantas):
+    """El disco de 143 sin inodos: `exec 8>>` acababa con el guion, rc 2 y sin respuesta. Con una libre basta; sin ninguna, la suya."""
+    c140.sock.mkdir(mode=0o700)
+    for i in range(cuantas):
+        (c140.sock / f"plaza{i + 1}").mkdir()
+    for _ in range(2):
+        assert c140.corre("prod", "echo hola") == (0, b"hola\n", b"")
+    assert c140.corre("prodsql", "SELECT 1") == (0, b"fila|SELECT 1\n", b"")
+    assert c140.entradas() == (1 if cuantas == 1 else 3)
 
 
 def test_cada_cgroup_la_suya(c140):

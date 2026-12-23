@@ -41,6 +41,8 @@ _conecta() {
   # La plaza se suelta sola al acabar el guion, como acabe: el cerrojo es del descriptor.
   _hay=
   for _n in 1 2 3 4 5 6 7 8; do
+    # Se prueba antes en un subshell: un `exec` que no puede abrir (el disco sin inodos) acaba con prod, rc 2 y sin respuesta
+    (: >> "$_d/plaza$_n") 2>/dev/null || continue
     exec 8>> "$_d/plaza$_n"
     if flock -n 8; then _hay=1; break; fi
   done

@@ -296,6 +296,27 @@ def test_matado_entre_los_dos_nombres(banco, antes_de):
     assert banco.quedan() == sorted(n for e in banco.respaldos() for n in (e.name, f"{e.name}.sha256"))
 
 
+def test_todo_esta_en_el_disco_antes_de_tomar_su_nombre(banco, tmp_path):
+    """Un corte de luz justo despues: sin el fsync del .enc.tmp quedaba un respaldo con su nombre y sin sus bytes."""
+    d = tmp_path / "espia"
+    d.mkdir()
+    (d / "sitecustomize.py").write_text(f"""import os
+_fsync = os.fsync
+def fsync(fd):
+    _fsync(fd)
+    with open({str(d / 'orden')!r}, 'a') as f:
+        f.write('sync ' + os.readlink(f'/proc/self/fd/{{fd}}') + chr(10))
+os.fsync = fsync
+""")
+    for n in ("sync", "mv"):
+        banco.shim(n, f'#!/bin/bash\n"{shutil.which(n)}" "$@" && echo "{n} ${{@: -1}}" >> "{d}/orden"\n')
+    r = banco.corre(PYTHONPATH=str(d))
+    assert r.returncode == 0, r.stderr
+    [enc] = banco.respaldos()
+    assert (d / "orden").read_text().splitlines() == [
+        f"sync {enc}.tmp", f"sync {enc}.sha256.tmp", f"mv {enc}.sha256", f"mv {enc}", f"sync {banco.dir}"]
+
+
 def test_los_restos_de_una_corrida_matada_se_barren_y_lo_ajeno_no(banco, tmp_path):
     ayer = banco.viejo(VIEJO, tmp_path / "volcado")
     (banco.dir / ".stage-20261030T031500Z.abc/database").mkdir(parents=True)
@@ -383,9 +404,14 @@ def test_las_ordenes_escritas_devuelven_la_misma_base(tmp_path, base, de_donde, 
     destino = f"nv2_r_{os.getpid()}"
     guion = cb.con_valores(cb.ordenes(texto), COPIA=str(enc), LLAVE=str(b.llave), BASE=destino)
     (tmp_path / "sitio").mkdir()
+    # Quien prueba no es root y ya tiene su rol: la orden que se lo da a root se apunta y no se corre.
+    b.shim("runuser", f'#!/bin/bash\necho "$*" >> "{tmp_path}/runuser.args"\n')
+    env = {**env, "PATH": f"{b.falso}:{env['PATH']}"}
     try:
         r = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", guion], cwd=tmp_path / "sitio", env=env, capture_output=True, text=True, timeout=600)
         assert r.returncode == 0, r.stderr
+        assert (tmp_path / "runuser.args").read_text() == "-u postgres -- createuser --superuser root\n"
+        assert {(tmp_path / "sitio" / v).stat().st_mode & 0o777 for v in ("volcado.dump", "solo.dump")} == {0o600}
         assert (tmp_path / "sitio/volcado.dump").read_bytes() == (tmp_path / "sitio/solo.dump").read_bytes()
         antes, despues = (psql(d, entrada=HUELLAS) for d in (pg["PG_DB"], destino))
         assert antes == despues
