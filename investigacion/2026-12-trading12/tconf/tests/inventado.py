@@ -66,9 +66,10 @@ def crudo(d: Path) -> None:
             sale.mkdir(parents=True, exist_ok=True)
             # solo las columnas que base.py lee: la historia entera con todas pasaria de 4 GB
             fijas = "cierre, compra_usd, venta_usd, volumen_usd, cobertura" + (", oi_base" if m[4:] == "perp" and m[:3] != "okx" else "") + (", funding_tasa" if m == "bin_perp" else "")
-            cols = "ts + interval {0} day as ts, {1}{2}".format(DIAS, fijas, f", funding_ts + interval {DIAS} day as funding_ts" if m == "bin_perp" else "")
+            pago = [", funding_ts", f", funding_ts + interval {DIAS} day as funding_ts"] if m == "bin_perp" else ["", ""]
+            cols = f"ts + interval {DIAS} day as ts, {fijas}{pago[1]}"
             # dos trozos: lo real hasta el corte y lo movido
-            con.execute(f"copy (select ts, {fijas}{", funding_ts" if m == "bin_perp" else ""} from read_parquet('{ruta}', hive_partitioning=false) where ts < '{CORTE}') to '{sale}/real.parquet' (format parquet)")
+            con.execute(f"copy (select ts, {fijas}{pago[0]} from read_parquet('{ruta}', hive_partitioning=false) where ts < '{CORTE}') to '{sale}/real.parquet' (format parquet)")
             con.execute(f"copy (select {cols} from read_parquet('{ruta}', hive_partitioning=false) where ts >= timestamptz '{CORTE}' - interval {DIAS} day"
                         f" and ts < timestamptz '{FIN1}' - interval {DIAS} day) to '{sale}/movido.parquet' (format parquet)")
         partes = []

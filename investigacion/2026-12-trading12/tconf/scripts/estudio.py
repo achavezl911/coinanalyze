@@ -66,7 +66,8 @@ def importa(e: dict, env: dict[str, str]):
     import confirma
 
     mal = [f"{f}: no es lo ultimo registrado en PREREGISTROS.tsv" for f in confirma.cambiados()]
-    if confirma.DESDE != e["desde"] or confirma.CUBRE != e["cobertura"] or confirma.FIN_DATO != {k: v["hasta"] for k, v in e["lecturas"].items()}:
+    dice = {k: v["hasta"] for k, v in e["lecturas"].items()}
+    if (e["desde"], e["cobertura"], dice) != (confirma.DESDE, confirma.CUBRE, confirma.FIN_DATO):
         mal.append("las fechas o la cobertura no son las de confirma.py")
     if mal:
         raise SystemExit("NO SE LEE: " + "; ".join(mal))

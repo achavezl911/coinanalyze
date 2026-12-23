@@ -6,9 +6,10 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -61,6 +62,33 @@ def test_lee_una_vez_sella_y_cierra_tambien_confirma(caja):
     assert r.returncode == 3 and "no hay segunda" in r.stdout and (caja / f"tconf/lecturas/{L1}/VEREDICTO.tsv").read_bytes() == antes
     r = orden(caja, HOY, "confirma", "lee", L1, guion="lanza.py")
     assert r.returncode == 2 and "ya se hizo" in r.stdout
+
+
+def test_la_cobertura_se_mide_con_los_huecos_puestos():
+    sys.path.insert(0, str(T.parent / "scripts"))
+    import envoltorio as E
+
+    x = E.Lectura.__new__(E.Lectura)
+    x.con, x.entera, x.hasta = Path("con"), Path("entera"), L1
+    x.K = SimpleNamespace(cobertura=lambda base, fin: (base, fin))
+    assert x.cobertura() == (Path("con/base"), L1)
+
+
+def test_desde_cuando_se_podria_leer(tmp_path):
+    sys.path.insert(0, str(T.parent / "scripts"))
+    import envoltorio as E
+
+    (tmp_path / "base").mkdir()
+    a = E.H.minuto("2026-12-23")
+    c = np.full(a + 275 * 1440, np.nan)
+    c[: a + 100 * 1440] = 1  # han pasado 100 dias
+    np.save(tmp_path / "base/BTC_c.npy", c)
+    x = SimpleNamespace(con=tmp_path, a=a, z=len(c), e={"desde": "2026-12-23"}, fecha=L1, hasta=L1)
+    n = pd.DataFrame([(500, 30, 30, 30), (10, 10, 30, 30), (29, 29, 30, 30), (0, 0, 30, 30), (500, 12, 30, 30)], columns=["n", "n_ef", "minimo_n", "minimo_n_ef"])
+    n["llega"] = [True, False, False, False, False]
+    r = E.desde_cuando(x, n)
+    # 10 casos en 100 dias: 30 a los 300, el 2027-10-19, y la ventana acaba antes; 29 en 100 dias llegan de sobra; n_ef manda igual que n
+    assert r[0] == L1 and r[1].startswith("2027-10-19, fuera") and r[2] == L1 and r[3] == "todavia no hay casos" and r[4] == L1
 
 
 def test_una_celda_corta_para_la_lectura_entera_y_no_gasta(caja):

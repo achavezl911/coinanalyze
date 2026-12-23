@@ -6,6 +6,8 @@ Los escenarios dejan sus cajas en DATOS/pruebas; COMANDOS.sh las borra al final.
 """
 from __future__ import annotations
 
+import json
+import re
 import sys
 
 import a_mano as M
@@ -63,12 +65,57 @@ def fila(filas, esc, que, n, x, n_mano, x_mano, debe=True):
     print(filas[-1], flush=True)
 
 
+def cifras(texto: str) -> list[tuple[float, int]]:
+    """Numeros de tres cifras significativas o mas que hay en un texto, con sus decimales."""
+    out = []
+    for x in re.findall(r"\d+\.\d+(?:e-?\d+)?|\d{3,}", texto):
+        if len(x.replace(".", "").lstrip("0")) >= 3:
+            out.append((float(x), len(x.split(".")[1]) if "." in x and "e" not in x else 0))
+    return out
+
+
+def fugas(texto: str, v: pd.DataFrame) -> list[tuple]:
+    """Cifras de la lectura (a cualquier redondeo de tres cifras o mas) que estan en el texto."""
+    dice, malas = set(cifras(texto)), []
+    for i, f in v.iterrows():
+        for col in ("valor", "control", "efecto", "li", "ls", "p", "p_holm"):
+            for k in range(7):
+                y = round(abs(f[col]), k)
+                if (y, k) in dice and len(f"{y:.{k}f}".replace(".", "").lstrip("0")) >= 3:
+                    malas.append((i, col, y))
+    return malas
+
+
+def mira_sin_fugas(filas, esc, c, base, lectura, hoy, v=None) -> str:
+    """Primero (v = None) corre `mira` y comprueba que no deja medidas; luego, con la lectura hecha, busca sus cifras en lo que dijo."""
+    if v is None:
+        r = P.corre(c, base, "envoltorio", "mira", lectura, hoy=hoy)
+        assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
+        d = c / "datos" / lectura
+        hay = {f.name for f in d.iterdir()} | {f.name for f in (d / "con-huecos").iterdir()} | {f.name for f in (d / "entera").iterdir()}
+        de_mas = {f for f in hay if not f.startswith("gc_")} - {"entera", "con-huecos", "cerrojo", "MIRADA.tsv", "DIAS.tsv", "base", "s1", "tmp", "HECHA.json"}
+        filas.append({"escenario": esc, "que": "mira no deja ninguna medida en disco", "n": len(de_mas), "n_a_mano": 0, "igual": not de_mas, "sale": "FALLA" if de_mas else "bien"})
+        return "\n".join([r.stdout, r.stderr, *((d / f).read_text() for f in ("MIRADA.tsv", "DIAS.tsv"))])
+    texto = (c / "MIRA.txt").read_text()
+    malas = fugas(texto, v)
+    chivato = [len(fugas(f"{texto} {abs(v['efecto'].iloc[k]):.2f}", v)) for k in (1, 20)]  # el buscador tiene que ver una cifra redondeada a dos decimales
+    ok = not malas and all(chivato)
+    filas.append({"escenario": esc, "que": "cifras de la lectura en lo que dice mira", "n": len(malas), "n_a_mano": 0, "igual": ok, "sale": "bien" if ok else "FALLA"})
+    print(filas[-1], malas[:5], chivato, flush=True)
+    return ""
+
+
+def cuadran(filas, esc, c, lectura) -> None:
+    x = json.loads((c / f"tconf/lecturas/{lectura}/CIERRE.json").read_text())["casos_que_no_cuadran"]
+    filas.append({"escenario": esc, "que": "los casos que conto mira son los que leyo", "n": len(x), "n_a_mano": 0, "igual": not x, "sale": "FALLA" if x else "bien"})
+    print(filas[-1], x, flush=True)
+
+
 def lee(c, base, lectura, hoy, cual):
     r = P.corre(c, base, cual, "lee", lectura, hoy=hoy)
     if r.returncode:
         raise SystemExit(f"{cual} ha salido con {r.returncode}\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
     if cual == "envoltorio":
-        print("\n".join(x for x in r.stdout.split("\n") if x.startswith("OJO")), flush=True)
         return P.envuelto(c, lectura).set_index("id")
     return P.solo(c, lectura).set_index("id")
 
@@ -78,7 +125,10 @@ def uno(esc: str, filas: list) -> None:
     inv = P.DATOS / "inv1"
     base = P.base_con(esc, inv, cambios) if cambios else inv
     c = P.caja(esc, P.L1, lista)
+    (c / "MIRA.txt").write_text(mira_sin_fugas(filas, esc, c, base, P.L1, "2027-09-24"))
     env = lee(c, base, P.L1, "2027-09-24", "envoltorio")
+    mira_sin_fugas(filas, esc, c, base, P.L1, "2027-09-24", env)
+    cuadran(filas, esc, c, P.L1)
     todos = P.envuelto(c, P.L1, "TODOS-LOS-DIAS").set_index("id")
     (c / "tfluc/preregistro/LEIDO.tsv").unlink()  # el sello del envoltorio cierra tambien confirma.py: se quita solo para comparar
     solo = lee(c, base, P.L1, "2027-09-24", "confirma")
@@ -130,7 +180,10 @@ def dos(esc: str, filas: list) -> None:
     inv = P.DATOS / "inv2"
     base = P.base_con(esc, inv, DOS[esc]) if DOS[esc] else inv
     c = P.caja(esc, P.L2)
+    (c / "MIRA.txt").write_text(mira_sin_fugas(filas, esc, c, base, P.L2, "2028-12-24"))
     env = lee(c, base, P.L2, "2028-12-24", "envoltorio")
+    mira_sin_fugas(filas, esc, c, base, P.L2, "2028-12-24", env)
+    cuadran(filas, esc, c, P.L2)
     (c / "tfluc/preregistro/LEIDO.tsv").unlink()
     solo = lee(c, base, P.L2, "2028-12-24", "confirma")
     con_oi_malo, con_ventana = esc in ("oi", "todo2"), esc in ("ventana", "todo2")
