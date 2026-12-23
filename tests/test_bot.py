@@ -17,6 +17,7 @@ import uuid
 import asyncpg
 import httpx
 import pytest
+from borra_base import borra_base
 
 from app.bot import bybit as bb
 from app.bot import calc, llm, vidas
@@ -592,10 +593,7 @@ async def base_ascii(plantilla_sql_ascii):
         yield c, dsn_ascii
     finally:
         await c.close()
-        try:
-            await adm.execute(f"DROP DATABASE IF EXISTS {nombre} WITH (FORCE)")
-        except asyncpg.InsufficientPrivilegeError:  # FORCE no puede echar a un autovacuum sin rol; el DROP a secas lo cancela solo
-            await adm.execute(f"DROP DATABASE IF EXISTS {nombre}")
+        await borra_base(adm, nombre)
         await adm.close()
 
 

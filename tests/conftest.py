@@ -58,10 +58,7 @@ async def _copia(dsn: str, origen: str, destino: str) -> None:
 async def _borra(dsn: str, base: str) -> None:
     adm = await asyncpg.connect(_con_base(dsn, "postgres"))
     try:
-        try:
-            await adm.execute(f'DROP DATABASE IF EXISTS "{base}" WITH (FORCE)')
-        except asyncpg.InsufficientPrivilegeError:  # FORCE no puede echar a un autovacuum sin rol; el DROP a secas lo cancela solo
-            await adm.execute(f'DROP DATABASE IF EXISTS "{base}"')
+        await borra_base(adm, base)
     finally:
         await adm.close()
 
