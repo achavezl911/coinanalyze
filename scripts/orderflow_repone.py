@@ -958,6 +958,17 @@ def _por_dias(minutos: list[datetime]) -> list[list[datetime]]:
     return list(dias.values())
 
 
+def fuente_de(venue: str, desde: datetime, ahora: datetime, dias: DiasUsdm) -> Callable[..., Iterator[OF.Op]]:
+    """La fuente que hoy (`ahora`) tiene lo de un venue desde el instante `desde`: la de siempre (FUENTES) o, si ya no lo guarda, la otra
+    (el fichero diario de binance_usdm, que da `dias`, o el servidor historico de deribit_perp). La unica cuenta de esto: la usan
+    _grupos y quien compare lo guardado con el historico sin reponer nada."""
+    if venue == "binance_usdm" and desde < ahora - API_USDM:
+        return dias.ops
+    if venue == "deribit_perp" and desde < ahora - API_DERIBIT:
+        return deribit_historico
+    return FUENTES[venue]
+
+
 @dataclass
 class Grupo:
     """Lo que vale o no vale junto: los minutos de un dia, si salen de un fichero diario; si la fuente pagina, todos."""
@@ -975,12 +986,11 @@ async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: 
         return [Grupo(ms, True) for ms in _por_dias(minutos)]
     if venue not in OTRA:
         return [Grupo(minutos)]
-    guarda = API_USDM if venue == "binance_usdm" else API_DERIBIT
     api: list[datetime] = []
     otra: list[datetime] = []
     for a, b in _tramos(minutos):
         necesita = min([a, *(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n))])
-        (api if necesita >= ahora - guarda else otra).extend(m for m in minutos if a <= m < b)
+        (api if fuente_de(venue, necesita, ahora, dias) is FUENTES[venue] else otra).extend(m for m in minutos if a <= m < b)
     viejos = [Grupo(otra, lee=deribit_historico)] * bool(otra) if venue == "deribit_perp" else \
         [Grupo(ms, True, dias.ops) for ms in _por_dias(otra)]
     return viejos + ([Grupo(api)] if api else [])

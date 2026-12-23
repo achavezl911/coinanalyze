@@ -320,6 +320,29 @@ def test_4_dos_mil_huecos_al_azar_con_averias(tanda):
     assert enteros > 60 and parados > 40 and limpios > 60
 
 
+# ------------------------------------------------------------------------------------------------ que fuente, segun la hora
+@pytest.mark.parametrize("venue", sorted(R.FUENTES))
+def test_6_la_fuente_de_una_hora(venue):
+    """Un microsegundo a cada lado de lo que guarda cada servidor. Los demas venues tienen una sola."""
+    dias, us = R.DiasUsdm(), timedelta(microseconds=1)
+    guarda, otra = {"deribit_perp": (R.API_DERIBIT, R.deribit_historico), "binance_usdm": (R.API_USDM, dias.ops)}.get(
+        venue, (timedelta(days=20), R.FUENTES[venue]))
+    for hace in (timedelta(0), guarda - us, guarda):
+        assert R.fuente_de(venue, LUEGO - hace, LUEGO, dias) is R.FUENTES[venue]
+    for hace in (guarda + us, timedelta(days=30)):
+        assert R.fuente_de(venue, LUEGO - hace, LUEGO, dias) == otra
+
+
+def test_6_un_minuto_suelto_y_viejo_sale_igual_que_en_la_corrida():
+    """Como lo pide quien compara un minuto guardado (scripts/orderflow_bordes.py): la fuente, y ese minuto solo."""
+    ops = mercado(M - 10 * MIN, 30)
+    red = Deribit(ops, LUEGO)
+    lee_uno = R.fuente_de(V, M, LUEGO, R.DiasUsdm())
+    ((_, acc),) = R.por_minuto(lee_uno(red, V, "BTC", ms(M), ms(M + MIN)), ms(M) // 1000, ms(M) // 1000 + 60, D(1), D(10**9), V)
+    assert (acc.celdas, acc.ops) == verdad(ops, M, 1)[M] and red.hosts() == {"history.deribit.com"}
+    assert list(R.FUENTES[V](red, V, "BTC", ms(M), ms(M + MIN))) == []       # el normal ya no lo tiene: sin error, y vacio
+
+
 # ------------------------------------------------------------------------------------------------ pararse a medias
 @pytest.mark.parametrize("hasta", [5, 11, 13])
 async def test_5_el_limite_a_mitad_y_la_misma_orden_otra_vez(base, tmp_path, hasta):  # noqa: F811
