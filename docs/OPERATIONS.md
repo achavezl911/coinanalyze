@@ -277,6 +277,38 @@ antes volvería a salir en la lectura siguiente. Las entradas y el contexto la l
 pasa a ser otra vez de ella. **El diario guarda unas 5 semanas** (tope de 1 GB; el 2026-12-23 lo más antiguo era del 15 de
 noviembre): después la fila solo está en las copias de la base.
 
+### Una fecha por venir de BLS que su fuente ya no da (MAC-2)
+
+Una publicación **futura** de BLS sale de `macro_event` solo si se movió: su fichero, leído entero, da ese mismo nombre en otra
+fecha entre la publicación anterior y la siguiente. Si no hay esa otra fecha, puede ser un nombre retocado: la fila se queda y el
+diario lo dice una vez por fila y por arranque del servicio. Las de la Fed siguen su propia regla.
+
+```bash
+journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep -E "macro_event_futura_|bls_fecha_retirada"
+```
+
+- `macro_event_futura_se_queda motivo=… fila={…}`: su fuente ya no la da y sigue en la tabla. Mirarla en la página de BLS:
+  - **Sigue en esa fecha con otro nombre:** dejarla. Las siguientes con el nombre nuevo no entrarán solas: hay que añadirlo al
+    código (`EVENTOS_BLS`).
+  - **Se anuló, o pasó más allá de la publicación siguiente:** sobra, y se quita con la orden de abajo.
+- `bls_fecha_retirada evento=… fecha=… ahora=…`: se movió. `ahora=` es la fecha nueva, que entra en la misma lectura.
+
+Mientras una que sobra siga ahí, el calendario tiene **un evento de más, nunca uno de menos**: el filtro de eventos manda a sombra
+las entradas con esa hora en su ventana, y el contexto macro da riesgo de evento `elevado` a 72 horas y `alto` a 24. Si es la
+última guardada de BLS, el calendario parece llegar hasta ella. Pasada su hora deja de contar.
+
+**Para quitarla a mano**, en 140, con lo que va tras `fila=` en lugar de `FILA`:
+
+```sql
+DELETE FROM macro_event m
+ USING json_populate_record(NULL::macro_event, $fila$FILA$fila$) f
+ WHERE (m.event_key, m.event_at, m.source) = (f.event_key, f.event_at, f.source)
+RETURNING m.*;
+```
+
+Tiene que devolver una fila. No vuelve sola: solo si su fuente la vuelve a dar. Si se quitó por error, la misma línea la repone
+con la orden del apartado anterior.
+
 ### Las dos copias del disco externo del nodo
 
 El nodo tiene un segundo disco físico (USB, `/mnt/externo`) con la copia cifrada diaria (`coinalyze/copias`) y la del archivo de
