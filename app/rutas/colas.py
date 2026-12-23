@@ -29,6 +29,37 @@ NOTA = ("A 1 y 4 horas, desde el comienzo de la hora en curso; a 1 día, el día
         "cuenta si el precio llega a alejarse eso en algún momento del plazo, aunque vuelva.")
 
 
+class Perfiles:
+    """El perfil horario de cada moneda, que cuesta 72-81 ms y solo cambia una vez al día: se lee una vez por día UTC y versión, y quien
+    lo pide mientras se lee espera a esa lectura sin ocupar una conexión. Se guarda solo si ayer tiene sus 24 horas enteras: antes
+    podría faltarle una vela que aún está por llegar. Vive en el proceso y con él se pierde."""
+
+    def __init__(self) -> None:
+        self._hechos: dict[str, tuple[tuple[date, str, str], dict]] = {}
+        self._en_curso: dict[tuple, asyncio.Task] = {}
+
+    async def horas(self, pool: Any, symbol: str, dia: date) -> dict[tuple[bool, int], tuple[int, float]]:
+        clave = (dia, c.VERSION, v.VERSION)
+        hecho = self._hechos.get(symbol)
+        if hecho is not None and hecho[0] == clave:
+            return hecho[1]
+        tarea = self._en_curso.get((symbol, clave))
+        if tarea is None:
+            tarea = self._en_curso[symbol, clave] = asyncio.create_task(self._lee(pool, symbol, clave))
+            tarea.add_done_callback(lambda t: (self._en_curso.pop((symbol, clave), None), t.cancelled() or t.exception()))
+        return await asyncio.shield(tarea)  # que se vaya quien la pidió primero no deja sin perfil a los demás
+
+    async def _lee(self, pool: Any, symbol: str, clave: tuple[date, str, str]) -> dict[tuple[bool, int], tuple[int, float]]:
+        async with pool.acquire() as conn:
+            horas, de_ayer = await datos.horas(conn, symbol, clave[0])
+        if de_ayer == 24:
+            self._hechos[symbol] = (clave, horas)
+        return horas
+
+
+PERFILES = Perfiles()
+
+
 def _tabla() -> tuple[dict[str, Any] | None, str | None]:
     """(la tabla, por qué no vale). La que se hizo para otra σ no vale: su cola saldría mal."""
     try:

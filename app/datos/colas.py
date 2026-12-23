@@ -12,7 +12,8 @@ import asyncpg
 # Por clase de día y hora UTC: cuántas horas enteras (sus 12 retornos, el primero contra la última vela de la hora anterior) y la suma
 # de sus varianzas. Una vela que falta se lleva su hora y, si era la última, también la siguiente: no se une el hueco con un salto.
 PERFIL_SQL = """
-SELECT extract(isodow FROM h.hora) >= 6 AS finde, extract(hour FROM h.hora)::int AS hora, count(*)::int AS n, sum(h.varianza) AS suma
+SELECT extract(isodow FROM h.hora) >= 6 AS finde, extract(hour FROM h.hora)::int AS hora, count(*)::int AS n, sum(h.varianza) AS suma,
+       (count(*) FILTER (WHERE h.hora >= ($2::date - 1)::timestamp))::int AS de_ayer
   FROM (SELECT date_trunc('hour', v.ts AT TIME ZONE 'UTC') AS hora, sum(power(ln(v.cierre / v.antes), 2)) AS varianza
           FROM (SELECT ts, close::float8 AS cierre, lag(close::float8) OVER w AS antes, lag(ts) OVER w AS ts_antes
                   FROM ohlcv
@@ -32,9 +33,10 @@ SELECT close::float8 AS cierre FROM ohlcv
  WHERE symbol = $1 AND interval = '1min' AND close > 0 AND ts >= $2::timestamptz - $3 * interval '1 minute' AND ts < $2 ORDER BY ts"""
 
 
-async def horas(conn: asyncpg.Connection, symbol: str, hoy: date) -> dict[tuple[bool, int], tuple[int, float]]:
-    """(fin de semana, hora UTC) -> (horas enteras, suma de sus varianzas) de los 90 días UTC anteriores a hoy."""
-    return {(f["finde"], f["hora"]): (f["n"], f["suma"]) for f in await conn.fetch(PERFIL_SQL, symbol, hoy)}
+async def horas(conn: asyncpg.Connection, symbol: str, hoy: date) -> tuple[dict[tuple[bool, int], tuple[int, float]], int]:
+    """((fin de semana, hora UTC) -> (horas enteras, suma de sus varianzas) de los 90 días UTC anteriores a hoy, cuántas son de ayer)."""
+    filas = await conn.fetch(PERFIL_SQL, symbol, hoy)
+    return {(f["finde"], f["hora"]): (f["n"], f["suma"]) for f in filas}, sum(f["de_ayer"] for f in filas)
 
 
 async def cierres(conn: asyncpg.Connection, symbol: str, hasta: datetime, minutos: int) -> list[float]:
