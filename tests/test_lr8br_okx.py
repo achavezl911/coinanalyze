@@ -4,6 +4,7 @@ que las demas bolsas; y orderflow_bordes compara sus minutos por volumen. Contra
 Las filas con exponente y con ruido de aqui son de los ficheros reales de BTC-USDT, ETH-USDT y SOL-USDT del 2026-12-05."""
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import zipfile
@@ -76,6 +77,28 @@ async def test_1_con_exponente_y_con_ruido_las_celdas_son_las_mismas(base, tmp_p
     inf, _ = await corre(base, red_de(venue, filas), venue, tmp_path)
     assert inf["cuenta"]["hechos"] == 4 and R.codigo(inf) == 0
     assert [await celdas(base, venue, t) for t in FALTAN] == [vivo] * 4
+
+
+# ------------------------------------------------------------------------------------------------ 2. el ritmo
+def test_2_de_una_peticion_a_okx_a_la_siguiente_pasan_dos_segundos(monkeypatch):
+    """La direccion con que se sale es la de la captura en vivo. Las dos clases de peticion, y la que no encuentra nada tambien cuenta."""
+    reloj, pedidas, inst = [100.0], [], INST["okx_spot"]
+    monkeypatch.setattr(R.time, "monotonic", lambda: reloj[0])
+    monkeypatch.setattr(R.time, "sleep", lambda s: reloj.__setitem__(0, reloj[0] + s))
+
+    class Red:
+        def baja_md5(self, url, sitio):
+            pedidas.append(reloj[0])
+
+        def primera(self, url):
+            pedidas.append(reloj[0])
+
+    with contextlib.closing(R.DiasOkx(M + timedelta(days=3))) as dias:
+        for _ in range(2):
+            with pytest.raises(R.Pendiente, match="sin publicar"):
+                dias._baja(Red(), "BTC", inst, M.date())
+            assert dias._primera(Red(), inst, M.date()) is None
+    assert pedidas == [100.0 + 2 * i for i in range(4)]
 
 
 # ------------------------------------------------------------------------------------------------ 4. la misma puerta que las demas

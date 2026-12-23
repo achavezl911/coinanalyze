@@ -171,6 +171,18 @@ async def test_6_en_un_dia_de_solo_lista_okx_no_baja_si_no_se_pide_por_su_nombre
         assert (await todo(bd) == antes and not list(tmp_path.iterdir())) == (not bajan)
 
 
+async def test_6_un_minuto_de_okx_que_su_fichero_no_prueba_no_se_compara(bd, tmp_path):  # noqa: F811
+    """Al fichero le falta una operacion de M, que en vivo no se oyo. Lo que trae no es todo: ni es corto ni se baja; queda pendiente."""
+    await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "hueco")
+    antes, falta = await todo(bd), sueltas(M)[1]["tradeId"]
+    lineas: list[str] = []
+    cuenta = await B.busca(bd, RedOkx([x for x in RED if x["tradeId"] != falta]), [X], M - MIN, M + MIN, escribe=True,
+                           ahora=M + timedelta(days=2), copias=tmp_path, log=lineas.append)
+    assert (B.codigo(cuenta), cuenta["pendientes"], cuenta["cortos"], cuenta["bajados"]) == (2, 1, 0, 0), lineas
+    assert "sin probar que la fuente lo de entero" in "\n".join(lineas) and await todo(bd) == antes
+
+
 # ------------------------------------------------------------------------------------------------ --dia
 @pytest.mark.parametrize("caso", ["como el 23 de noviembre", "nadie opero", "sin publicar", "siete seguidos"])
 async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):  # noqa: F811
