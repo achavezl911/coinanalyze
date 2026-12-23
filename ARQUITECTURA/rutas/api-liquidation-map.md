@@ -158,7 +158,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 70 | **0** | 0 | **70** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 0 | **18** | [impacto](../impacto/app-datos-ohlcv.md) |

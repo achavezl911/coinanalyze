@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/senales.py:349` · clave completa `app.rutas.senales.signals_execution`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -41,7 +41,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/senales.py:132` · clave completa `app.rutas.senales.signals_ledger`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -64,7 +64,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/senales.py:263` · clave completa `app.rutas.senales.signals_outcomes`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -87,7 +87,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/senales.py:437` · clave completa `app.rutas.senales.signals_replay`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -110,7 +110,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/senales.py:521` · clave completa `app.rutas.senales.signals_visibility`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+107 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -15,6 +15,7 @@
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
+| `/api/correlacion` | GET | 17 | 3 | 26 | [ficha](rutas/api-correlacion.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd.md) |
 | `/api/cvd-matrix` | GET | 18 | 1 | 21 | [ficha](rutas/api-cvd-matrix.md) |
@@ -28,6 +29,7 @@
 | `/api/desk/state` | GET | 26 | 13 | 91 | [ficha](rutas/api-desk-state.md) |
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 53 | [ficha](rutas/api-entradas.md) |
+| `/api/estacional` | GET | 29 | 1 | 19 | [ficha](rutas/api-estacional.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
 | `/api/external-macro` | GET | 1 | 6 | 62 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
@@ -115,7 +117,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 107. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -133,6 +135,7 @@
 | tabla | la leen | la escriben |
 |---|---|---|
 | `bot_estado` | 2 | 0 |
+| `correlacion_dia` | 1 | 0 |
 | `daily_session_agg` | 28 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -142,7 +145,7 @@
 | `entrada_registro` | 2 | 0 |
 | `entrada_reglamento` | 2 | 0 |
 | `entrada_resultado` | 2 | 2 |
-| `external_macro_observation` | 3 | 0 |
+| `external_macro_observation` | 4 | 0 |
 | `funding_rate` | 7 | 0 |
 | `futures_trades_agg` | 7 | 0 |
 | `futures_trades_realtime` | 17 | 0 |
@@ -153,7 +156,7 @@
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 43 | 0 |
+| `ohlcv` | 45 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |

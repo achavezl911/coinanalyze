@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas_marcadas.py:97` · clave completa `app.rutas_marcadas._perdido`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -82,7 +82,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas_marcadas.py:139` · clave completa `app.rutas_marcadas._termina`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -147,7 +147,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas_marcadas.py:149` · clave completa `app.rutas_marcadas.vigila`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -212,7 +212,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/rutas_marcadas.py:109` · clave completa `app.rutas_marcadas.vuelca`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 

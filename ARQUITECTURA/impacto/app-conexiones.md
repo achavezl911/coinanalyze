@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/conexiones.py:121` · clave completa `app.conexiones.abre`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -144,7 +144,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/conexiones.py:137` · clave completa `app.conexiones.empieza_la_parada`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 40** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -270,7 +270,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/conexiones.py:132` · clave completa `app.conexiones.plazas_dichas`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
+**Radio exacto: 1 rutas** de 107 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 1 rutas
 

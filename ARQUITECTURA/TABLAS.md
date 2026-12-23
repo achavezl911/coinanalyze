@@ -18,6 +18,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | tabla | escritores en el arbol | rutas que la leen | rutas que la escriben |
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
+| [`correlacion_dia`](#correlacion-dia) | 2 | 1 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 3 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -27,7 +28,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
 | [`entrada_reglamento`](#entrada-reglamento) | 1 | 2 | 0 |
 | [`entrada_resultado`](#entrada-resultado) | 1 | 2 | 2 |
-| [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
+| [`external_macro_observation`](#external-macro-observation) | 2 | 4 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
@@ -38,7 +39,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 45 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -69,7 +70,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 77 tablas del esquema |
+| | de 78 tablas del esquema |
 |---|---|
 | de SERIE | **48** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -227,15 +228,28 @@ La escriben:
 - [`/api/healthz`](rutas/api-healthz.md)
 - [`/api/posicion`](rutas/api-posicion.md)
 
+### correlacion_dia
+
+`sql/schema.sql:4296`, 7 columnas.
+
+La escriben:
+
+- `app.datos.correlacion_dia.guarda` — **INSERT** en `app/datos/correlacion_dia.py:53`
+- `app.datos.correlacion_dia.poda` — **DELETE** en `app/datos/correlacion_dia.py:57`
+
+**Si cambia el contenido o el esquema de `correlacion_dia`, estas 1 rutas lo notan:**
+
+- [`/api/correlacion`](rutas/api-correlacion.md)
+
 ### daily_session_agg
 
 `sql/schema.sql:1237`, 37 columnas.
 
 La escriben:
 
-- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1045`
-- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:268`
-- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:449`
+- `app.daily_agg.apply_retention` — **DELETE** en `app/daily_agg.py:1046`
+- `app.daily_agg.compute_session` — **INSERT** en `app/daily_agg.py:269`
+- `app.daily_agg.pon_spot_de_sesion` — **UPDATE** en `app/daily_agg.py:450`
 
 **Si cambia el contenido o el esquema de `daily_session_agg`, estas 28 rutas lo notan:**
 
@@ -274,7 +288,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:807`
+- `app.daily_agg.materialize_daily_verdict_outcomes` — **INSERT** en `app/daily_agg.py:808`
 
 **Si cambia el contenido o el esquema de `daily_verdict_outcome`, estas 3 rutas lo notan:**
 
@@ -288,7 +302,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:650`
+- `app.daily_agg.persist_verdicts` — **INSERT** en `app/daily_agg.py:651`
 
 **Si cambia el contenido o el esquema de `daily_verdict_snapshot`, estas 3 rutas lo notan:**
 
@@ -426,10 +440,11 @@ La escriben:
 - `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:976`
 - `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:997`
 
-**Si cambia el contenido o el esquema de `external_macro_observation`, estas 3 rutas lo notan:**
+**Si cambia el contenido o el esquema de `external_macro_observation`, estas 4 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/correlacion`](rutas/api-correlacion.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 
 ### funding_rate
@@ -605,7 +620,7 @@ La escriben:
 
 La escriben:
 
-- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1184`
+- `app.daily_agg._store_baseline` — **INSERT** en `app/daily_agg.py:1185`
 
 **Si cambia el contenido o el esquema de `metric_baseline`, estas 15 rutas lo notan:**
 
@@ -657,10 +672,11 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 45 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/correlacion`](rutas/api-correlacion.md)
 - [`/api/cross-asset`](rutas/api-cross-asset.md)
 - [`/api/cvd`](rutas/api-cvd.md)
 - [`/api/cvd/divergence`](rutas/api-cvd-divergence.md)
@@ -670,6 +686,7 @@ La escriben:
 - [`/api/desk/state`](rutas/api-desk-state.md)
 - [`/api/divergences`](rutas/api-divergences.md)
 - [`/api/entradas`](rutas/api-entradas.md)
+- [`/api/estacional`](rutas/api-estacional.md)
 - [`/api/estructura/cerrada`](rutas/api-estructura-cerrada.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](rutas/api-flow-spot-vs-perp.md)
@@ -1006,7 +1023,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
-- `daily_verdict` — la escriben 2: `app/daily_agg.py:1049`, `app/daily_agg.py:691`
+- `daily_verdict` — la escriben 2: `app/daily_agg.py:1050`, `app/daily_agg.py:692`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
 - `libro_cobertura` — la escriben 2: `app/libro.py:1202`, `app/libro.py:1476`
 - `libro_foto` — la escriben 1: `app/libro.py:1198`
@@ -1017,7 +1034,7 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `market_feed_health_shard` — la escriben 2: `app/datos/market_feed_health.py:133`, `app/datos/market_feed_health.py:48`
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
-- `open_interest_daily` — la escriben 3: `app/daily_agg.py:882`, `app/daily_agg.py:882`, `app/daily_agg.py:920`
+- `open_interest_daily` — la escriben 3: `app/daily_agg.py:883`, `app/daily_agg.py:883`, `app/daily_agg.py:921`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1008`, `app/orderflow.py:1009`, `app/orderflow.py:1043`, `app/orderflow.py:1048`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1528`, `app/orderflow.py:162`
 - `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1014`, `app/orderflow.py:1051`, `app/orderflow.py:1058`, `app/orderflow.py:1126`

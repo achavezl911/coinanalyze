@@ -61,7 +61,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/bot/vigia.py:231` · clave completa `app.bot.vigia._desde`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -102,7 +102,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:426` · clave completa `app.bot.vigia._disco`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -143,7 +143,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:921` · clave completa `app.bot.vigia._dura`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -184,7 +184,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:198` · clave completa `app.bot.vigia._entero`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -225,7 +225,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:1129` · clave completa `app.bot.vigia._guarda`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -266,7 +266,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:497` · clave completa `app.bot.vigia._hora`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -307,7 +307,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:822` · clave completa `app.bot.vigia._memoria`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -348,7 +348,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:206` · clave completa `app.bot.vigia._muestras`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -389,7 +389,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:452` · clave completa `app.bot.vigia._nodo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -430,7 +430,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:290` · clave completa `app.bot.vigia._ojos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -471,7 +471,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:237` · clave completa `app.bot.vigia._racha_proveedor`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -512,7 +512,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:375` · clave completa `app.bot.vigia._recupera`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -553,7 +553,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:603` · clave completa `app.bot.vigia._systemctl_show`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -594,7 +594,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:402` · clave completa `app.bot.vigia.apunta_disco`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -635,7 +635,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:926` · clave completa `app.bot.vigia.avisos_fuentes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -676,7 +676,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:835` · clave completa `app.bot.vigia.desde_fuentes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -717,7 +717,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:689` · clave completa `app.bot.vigia.disco_raiz`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -758,7 +758,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:1137` · clave completa `app.bot.vigia.en_la_base`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -799,7 +799,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:596` · clave completa `app.bot.vigia.escribe_estado`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -840,7 +840,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:362` · clave completa `app.bot.vigia.inciertos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -881,7 +881,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:504` · clave completa `app.bot.vigia.juicio_respaldo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -922,7 +922,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:803` · clave completa `app.bot.vigia.lee_arranque`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -963,7 +963,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:735` · clave completa `app.bot.vigia.lee_despliegue`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1004,7 +1004,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:584` · clave completa `app.bot.vigia.lee_estado`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1045,7 +1045,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:724` · clave completa `app.bot.vigia.lee_meminfo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1086,7 +1086,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:621` · clave completa `app.bot.vigia.lee_nodo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1127,7 +1127,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:748` · clave completa `app.bot.vigia.lee_ojos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1168,7 +1168,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:679` · clave completa `app.bot.vigia.lee_recupera`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1209,7 +1209,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:645` · clave completa `app.bot.vigia.lee_serie`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1250,7 +1250,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:1161` · clave completa `app.bot.vigia.linea_diario`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1291,7 +1291,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:572` · clave completa `app.bot.vigia.mensajes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1332,7 +1332,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:663` · clave completa `app.bot.vigia.mide_disco`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1373,7 +1373,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:976` · clave completa `app.bot.vigia.mira_fuentes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1414,7 +1414,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:1000` · clave completa `app.bot.vigia.pasada`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1455,7 +1455,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:698` · clave completa `app.bot.vigia.pregunta_api`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1496,7 +1496,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:1149` · clave completa `app.bot.vigia.principal`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1537,7 +1537,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:135` · clave completa `app.bot.vigia.problemas`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1578,7 +1578,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:252` · clave completa `app.bot.vigia.recuerda`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1619,7 +1619,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:443` · clave completa `app.bot.vigia.recuerda_nodo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1660,7 +1660,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:367` · clave completa `app.bot.vigia.repite`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1701,7 +1701,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:840` · clave completa `app.bot.vigia.sigue_fuentes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1742,7 +1742,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:543` · clave completa `app.bot.vigia.sin_juzgar`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1783,7 +1783,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:522` · clave completa `app.bot.vigia.sin_leer`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1824,7 +1824,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:338` · clave completa `app.bot.vigia.sin_leer_ojos`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1865,7 +1865,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:968` · clave completa `app.bot.vigia.tapados_por`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1906,7 +1906,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:557` · clave completa `app.bot.vigia.transicion`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1947,7 +1947,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:612` · clave completa `app.bot.vigia.unidad_bot`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1988,7 +1988,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/vigia.py:616` · clave completa `app.bot.vigia.unidad_respaldo`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 

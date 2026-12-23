@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/bot.py:62` · clave completa `app.datos.bot.estado_vigia`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -57,7 +57,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/bot.py:58` · clave completa `app.datos.bot.evento_vigia`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 107 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -101,7 +101,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/bot.py:54` · clave completa `app.datos.bot.latido`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 107 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
