@@ -203,8 +203,10 @@ FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),\d+,\d+,(\d+),(tr
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "bybit_spot": 0, "bybit_linear": 0}
-# Al primer 418 o 429 de estos no se insiste ni se les pide nada mas en toda la corrida: lo que falte queda PENDIENTE.
+# Al primer 418 o 429 de estos no se insiste ni se le pide nada mas a esa bolsa en toda la corrida: lo que falte queda PENDIENTE. Un 403 hace
+# lo mismo en TODAS (LR8-B-R): esta maquina y la captura en vivo salen por la misma direccion, y un veto las para a las dos.
 SIN_INSISTIR = ("www.okx.com", "static.okx.com", "history.deribit.com")
+BOLSAS = ("binance", "okx", "coinbase", "bitget", "bybit", "deribit")      # cada una, con todos sus servidores
 PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite
 HIST_ESPERA = timedelta(minutes=5)       # un minuto que acabo hace menos no se le pide (visto: va al dia, a 1 s)
 MINUTO = timedelta(minutes=1)
@@ -418,6 +420,11 @@ class _Bajada:
         return x
 
 
+def _bolsa(host: str) -> str:
+    """De que bolsa es un servidor; uno que no es de ninguna, el mismo."""
+    return next((b for b in BOLSAS if b in host.split(".")), host)
+
+
 class Red:
     def __init__(self, intentos: int = 8) -> None:
         self.intentos = intentos
@@ -426,15 +433,16 @@ class Red:
 
     def _abre(self, url: str) -> Any:
         req = urllib.request.Request(url, headers={"User-Agent": "coinalyze-orderflow-repone/1"})
-        if req.host in self.frenados:
-            raise Pendiente(f"{req.host} ya contesto que se le pide demasiado; en esta corrida no se le pide mas")
+        bolsa = _bolsa(req.host)
+        if bolsa in self.frenados:
+            raise Pendiente(f"{bolsa} ya contesto que no se le pida, o que se le pide demasiado; en esta corrida no se le pide mas")
         for i in range(self.intentos):
             try:
                 self.peticiones += 1
                 return urllib.request.urlopen(req, timeout=60)
             except urllib.error.HTTPError as e:
-                if e.code in (418, 429) and req.host in SIN_INSISTIR:
-                    self.frenados.add(req.host)
+                if e.code == 403 or e.code in (418, 429) and req.host in SIN_INSISTIR:
+                    self.frenados.add(bolsa)
                     raise
                 if e.code not in (418, 429) and e.code < 500 or i == self.intentos - 1:
                     raise
