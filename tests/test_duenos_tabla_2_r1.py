@@ -45,10 +45,11 @@ CAMBIAN = {
 # 2026-12-22 (LR3): la rafaga mira el latido del canal, y las series que contesta declared_series_response quedan como
 # lectoras de daily_session_agg por barridos_de_sesion. Solo la llama con filas ralas: en verdad la lee /api/liquidations.
 # 2026-12-22 (L56-R): GET /api/dashboard/state, por la tasa base: la version 2 del resultado parte del mid_px del libro.
+# 2026-12-23 (T51-R): GET /api/registro, en ohlcv: dice que velas faltan a una operacion cerrada que espera (FALTAN_SQL).
 SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"]}
+                       "signal_execution_snapshot": ["/api/dashboard/state"], "ohlcv": ["/api/registro"]}
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
@@ -143,14 +144,16 @@ def test_a_cota_igual_que_en_main(rama):
     # T51: /api/registro lee la cifra corregida de bot_evaluacion, que hasta ahora no leia ninguna ruta: la tabla entra en el mapa
     # con quien la escribe, el bot. Y el cierre del registro usa calc.perdida_al_stop. 19 ganan solo eso, 3 ganan solo las dos
     # rutas (la tabla ya la tenian) y ninguna pierde nada.
+    # T51-R: para decir a que espera un cierre, /api/registro lee tambien bot_operacion (analitica.CERRADAS_SQL), otra tabla que no
+    # leia ninguna ruta: entra en el mapa con su unico escritor, Bot._registra_cierres, y con hora_fila, que el llama. Es la 23.
     del_bot = {clave: distintas.pop(clave) for clave in list(distintas) if clave.startswith("app.bot.")}
     ganan = 0
     for clave, (k0, cota, *_) in del_bot.items():
         k0_main, cota_main = (set(x) for x in MAIN["funciones"][clave])
-        gana = {"operacion_cierre" if clave == "app.bot.calc.perdida_al_stop" else "bot_evaluacion"}
+        gana = {{"app.bot.calc.perdida_al_stop": "operacion_cierre", "app.bot.vidas.hora_fila": "bot_operacion"}.get(clave, "bot_evaluacion")}
         assert cota_main <= set(cota) <= cota_main | gana and k0_main <= set(k0) <= k0_main | gana, clave
         ganan += set(cota) != cota_main
-    assert (ganan, len(del_bot)) == (19, 22)
+    assert (ganan, len(del_bot)) == (20, 23)
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]
