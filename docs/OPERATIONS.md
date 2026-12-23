@@ -68,6 +68,12 @@ hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
 
+Un minuto solo se escribe si está probado que la bolsa lo dio entero: los números de operación siguen de uno en uno, o
+lo leído suma exactamente el volumen de la vela de 1 minuto que publica. Si no, sale `PENDIENTE, sin probar que este
+entero` con el motivo, el minuto se queda como estaba, los demás se escriben y la salida es 2: se repite la orden más
+tarde. `probado por la vela publicada` quiere decir que falta un número de operación, pedido dos veces, y que el
+volumen es el publicado.
+
 `binance_usdm` tiene dos fuentes, y la salida dice de cuál sale cada hueco. Su API solo contesta a lo de las últimas
 48 h; un hueco más viejo (o cuyo contraste lo es) sale del fichero público de cada día, que Binance publica al día
 siguiente en `data.binance.vision`. Si la API falla, el hueco queda PENDIENTE: no se cambia de fuente. El fichero se

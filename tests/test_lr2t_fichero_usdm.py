@@ -483,7 +483,7 @@ def test_3_el_fichero_y_la_api_dan_las_mismas_operaciones(red):
     ops += [(ops[-1][0], "90000.10", "3", True)] * 2 + [(ms(MANANA, -1), "90000", "1", False)]
     ops[0] = (ms(DIA), *ops[0][1:])
     publica(red, DIA, [CAB, *filas(ops, 77)])
-    red.filas = como_api(ops, 77)
+    red.filas = como_api([(ms(DIA, -9), 90000, 1, True), *ops, (ms(MANANA), 90000, 1, True)], 76)
     dias = R.DiasUsdm()
     for a, b in [(0, 1440), (0, 1), (1439, 1440), (600, 700), (100, 101)]:
         lados = ms(DIA + a * MIN), ms(DIA + b * MIN)

@@ -187,7 +187,8 @@ async def test_1_un_hueco_de_treinta_dias_no_deja_al_vivo_esperando(bd, dsn, mon
         return r
 
     async def cuadra(*args):
-        return {"cuadra": True, "minutos": 1, "difieren": [], "invalidos": {}, "aplazados": [], "listos": args[3], "probados": set()}
+        return {"cuadra": True, "minutos": 1, "difieren": [], "invalidos": {}, "aplazados": [], "listos": args[3], "probados": set(),
+                "sin_probar": []}
 
     monkeypatch.setattr(R, "_filas", bloqueadas)
     monkeypatch.setattr(R, "contrasta", cuadra)                  # aqui solo se mide el bloqueo
