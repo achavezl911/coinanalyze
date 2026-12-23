@@ -44,7 +44,8 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import httpx
 
-from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, limpia, semana_iso
+from app.bot.errores import limpia, nombra
+from app.bot.servicio import PARTE_HORA_UTC, Telegram, js, semana_iso
 from app.datos import bot as B
 
 LATIDO_MIN = 5
@@ -767,7 +768,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
                                       ahora.date())
         informe_semana = await db.fetchval("SELECT EXISTS (SELECT 1 FROM bot_evento WHERE tipo = 'informe' AND detalle->>'semana' = $1)", sem)
     except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
-        base_error = f"{type(e).__name__} {limpia(str(e))[:120]}"
+        base_error = nombra(e)
     vistos = await lee_ojos(entorno, http) if ojos else None
     memoria = recuerda(ahora, vistos, previo.get("ojos")) if vistos is not None else None
     mira_nodo = nodo is None or isinstance(nodo, dict)
@@ -778,7 +779,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             of_visto = {"ultimo": await db.fetchval(ORDERFLOW_SQL)}
         except (TimeoutError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             of_visto = None
-            print(f"CAUSA=VIGIA_ORDERFLOW {type(e).__name__} {limpia(str(e))[:120]}", flush=True)
+            print(f"CAUSA=VIGIA_ORDERFLOW {nombra(e)}", flush=True)
     actuales = problemas(ahora, unidad, entorno.get("MONITOR_SERVICE_RESULT"), base_error, latido, parte_hoy, informe_semana,
                          falla.read_text(encoding="utf-8").strip()[:200] if falla.exists() else None,
                          int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN), bybit, disco_libre, respaldo, nodo,
@@ -794,7 +795,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             if await db.fetchval(sql, datetime.strptime(cuando, "%Y-%m-%d").date() if tipo == "parte" else cuando):
                 llegados.add(k)
         except (ValueError, OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
-            base_error = f"{type(e).__name__} {limpia(str(e))[:120]}"
+            base_error = nombra(e)
     if memoria is not None:
         notificados = repite(ahora, notificados, actuales, memoria["avisado"])
     nuevos, resueltos, caducados = transicion(notificados, actuales, base_error is not None, frozenset(llegados),
@@ -851,7 +852,7 @@ async def en_la_base(db, escritura) -> None:
     try:
         await escritura
     except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
-        print(f"CAUSA=VIGIA_BASE {type(e).__name__} {limpia(str(e))[:160]}", flush=True)
+        print(f"CAUSA=VIGIA_BASE {nombra(e, 160)}", flush=True)
 
 
 async def principal():

@@ -65,7 +65,8 @@ RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete",
 MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
            "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas",
            # 2026-12-23 (LR6): lo que se sabe de cada conexion, junto (K132)
-           "app.orderflow.Almacen._desde": "app.orderflow_cobertura.Lectura._desde"}
+           "app.orderflow.Almacen._desde": "app.orderflow_cobertura.Lectura._desde",
+           "app.bot.servicio.limpia": "app.bot.errores.limpia"}  # LOG-1-R: con el texto de los errores, para el bot y su vigia
 
 L67 = [f"app.{x}" for x in (
     "config.get_settings", "db.acquire_service_lock", "db.create_pool", "db.heartbeat_owned", "db.monitor_service_lock",
