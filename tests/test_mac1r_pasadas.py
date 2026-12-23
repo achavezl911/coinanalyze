@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from test_l43b_calendario_bls import CPI, FILA, JOLTS, NFP, PAGINA, banco, corto, utc  # noqa: F401
@@ -195,3 +196,20 @@ async def test_lo_de_la_fed_sigue_saliendo_sin_mirar_la_hora(banco, caplog):  # 
     await pon(banco, ("fomc-20260820", utc(2026, 8, 20, 18), DECISION, FUENTE_FED))
     await banco.refresca(ics=500, fomc=FED, **SIN_PAGINAS)
     assert [f["event_key"] for f in retiradas(caplog)] == ["fomc-20260820"] and se_quedan(caplog) == []
+
+
+# -------------------------------------------------------------------------------------- docs/OPERATIONS.md, tal cual
+async def test_la_vuelta_atras_del_manual_la_pone_y_se_queda(banco, caplog):  # noqa: F811
+    manual = (Path(__file__).resolve().parents[1] / "docs/OPERATIONS.md").read_text(encoding="utf-8")
+    (orden,) = re.findall(r"```sql\n(INSERT INTO macro_event\(.*?;)\n```", manual, re.S)
+    assert all(x in manual for x in ("`macro_event_pasada_retirada fila=", "`macro_event_pasada_se_queda motivo="))
+    await pon(banco, *FALSAS)
+    antes = [dict(f) for f in await banco.conn.fetch(TODO)]
+    await banco.refresca(ics=ICS, fomc=FED, **SIN_PAGINAS)
+    lineas = [r.getMessage().partition(" fila=")[2] for r in caplog.records if r.getMessage().startswith("macro_event_pasada_retirada")]
+    for linea in lineas:
+        await banco.conn.execute(orden.replace("FILA", linea))
+    for _ in range(2):
+        await banco.refresca()
+        quedan = [dict(f) for f in await banco.conn.fetch(TODO) if f["source"] == "manual"]
+        assert len(lineas) == 3 and quedan == [f | {"source": "manual"} for f in antes]

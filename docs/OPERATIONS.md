@@ -195,6 +195,35 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
+
+Cada hora la ingesta lee la página de la Fed, el `.ics` de BLS y sus páginas anuales. Una fecha **ya pasada** de `macro_event`
+que la fuente que la escribió, leída entera, ya no lista, se retira sola, como mucho tres por lectura (con más no sale
+ninguna, y `external_macro_partial` lo repite en cada lectura). Una de BLS sale solo si además está a una hora de Nueva
+York que no es la de su publicación en el propio fichero: un nombre retocado no se lleva una publicación de verdad. Lo dice el diario:
+
+```bash
+journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep macro_event_pasada_
+```
+
+- `macro_event_pasada_retirada fila={…}`: ha salido de la tabla. Lo que va tras `fila=` es la fila entera.
+- `macro_event_pasada_se_queda motivo=… fila={…}`: su fuente ya no la da y sigue en la tabla, porque no hay prueba de que sobre
+  o porque eran más de tres. Suele ser un cambio de nombre o de fecha: mirarlo en la fuente. Sale una vez por fila y por arranque
+  del servicio, no en cada lectura.
+
+**Para volver a poner una que salió**, en 140, con lo que va tras `fila=` en lugar de `FILA`:
+
+```sql
+INSERT INTO macro_event(event_key, event_at, title, importance, source, fetched_at)
+SELECT event_key, event_at, title, importance, 'manual', fetched_at
+  FROM json_populate_record(NULL::macro_event, $fila$FILA$fila$);
+```
+
+Tiene que ser `source = 'manual'`: así el refresco no la juzga y se queda (hasta los 800 días, como todas); con su fuente de
+antes volvería a salir en la lectura siguiente. Las entradas y el contexto la leen igual. Si la fuente la vuelve a dar, la fila
+pasa a ser otra vez de ella. **El diario guarda unas 5 semanas** (tope de 1 GB; el 2026-12-23 lo más antiguo era del 15 de
+noviembre): después la fila solo está en las copias de la base.
+
 ### Las dos copias del disco externo del nodo
 
 El nodo tiene un segundo disco físico (USB, `/mnt/externo`) con la copia cifrada diaria (`coinalyze/copias`) y la del archivo de
