@@ -79,8 +79,8 @@ def instala() -> None:
 
         def series(s, hasta=None, precio="medio"):
             z = entera(s, hasta, precio)
-            mes = _mes_de_minuto(len(z["ok"]))
-            z["ok"] = z["ok"] & ~np.isin(mes, list(meses_flojos(z["ok"], mes, E.DESDE)))
+            mes, fin = _mes_de_minuto(len(z["ok"])), C.a_minuto(CIEGO)  # el ultimo mes se juzga hasta donde llega la cinta
+            z["ok"] = z["ok"] & ~np.isin(mes, list(meses_flojos(z["ok"][:fin], mes[:fin], E.DESDE)))
             return z
         for m in (E, e, eq, F, r):
             m.series = series

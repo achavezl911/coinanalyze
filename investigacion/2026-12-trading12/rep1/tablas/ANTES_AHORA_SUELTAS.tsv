@@ -71,6 +71,42 @@ E5_estados	seleccion	SOL		no se explica	0.1524	0.1524	0.1524
 E5_estados	seleccion	SOL		sin empuje	46.19	46.19	46.19
 E5_estados	seleccion	SOL		sin_dato_horas	0	0	0
 E5_estados	seleccion	SOL		spot	0.1295	0.1295	0.1295
+E5_estados	usado	BTC		R2_mediano	0.5698	0.5698	0.5698
+E5_estados	usado	BTC		acuerdo_pares_impares_%	74.29	74.29	74.29
+E5_estados	usado	BTC		futuros	9.865	9.866	9.866
+E5_estados	usado	BTC		horas	11992	11991	11991
+E5_estados	usado	BTC		horas_medianas_con_el_mismo_lider	31	31	31
+E5_estados	usado	BTC		los dos	2.735	2.735	2.735
+E5_estados	usado	BTC		n_nombra	1229	1229	1229
+E5_estados	usado	BTC		no se distingue	35.79	35.79	35.79
+E5_estados	usado	BTC		no se explica	0.1501	0.1501	0.1501
+E5_estados	usado	BTC		sin empuje	51.08	51.07	51.07
+E5_estados	usado	BTC		sin_dato_horas	799	800	800
+E5_estados	usado	BTC		spot	0.3836	0.3836	0.3836
+E5_estados	usado	ETH		R2_mediano	0.528	0.528	0.528
+E5_estados	usado	ETH		acuerdo_pares_impares_%	81.07	81.05	81.05
+E5_estados	usado	ETH		futuros	12.52	12.56	12.56
+E5_estados	usado	ETH		horas	11992	11990	11990
+E5_estados	usado	ETH		horas_medianas_con_el_mismo_lider	21	12	12
+E5_estados	usado	ETH		los dos	1.401	1.41	1.41
+E5_estados	usado	ETH		n_nombra	1521	1525	1525
+E5_estados	usado	ETH		no se distingue	33.32	33.28	33.28
+E5_estados	usado	ETH		no se explica	0.1584	0.1585	0.1585
+E5_estados	usado	ETH		sin empuje	52.43	52.44	52.44
+E5_estados	usado	ETH		sin_dato_horas	799	801	801
+E5_estados	usado	ETH		spot	0.1668	0.1585	0.1585
+E5_estados	usado	SOL		R2_mediano	0.4634	0.4635	0.4635
+E5_estados	usado	SOL		acuerdo_pares_impares_%	82.57	82.53	82.53
+E5_estados	usado	SOL		futuros	14.73	14.98	14.98
+E5_estados	usado	SOL		horas	11992	11866	11866
+E5_estados	usado	SOL		horas_medianas_con_el_mismo_lider	22	15	15
+E5_estados	usado	SOL		los dos	1.126	1.062	1.062
+E5_estados	usado	SOL		n_nombra	1784	1792	1792
+E5_estados	usado	SOL		no se distingue	33.01	32.73	32.73
+E5_estados	usado	SOL		no se explica	0.4753	0.4551	0.4551
+E5_estados	usado	SOL		sin empuje	50.51	50.65	50.65
+E5_estados	usado	SOL		sin_dato_horas	799	925	925
+E5_estados	usado	SOL		spot	0.1501	0.118	0.118
 E5_normal	ajuste	BTC		A_p10	42.09	41.32	41.01
 E5_normal	ajuste	BTC		A_p25	49.25	48.3	48.15
 E5_normal	ajuste	BTC		A_p50	56.41	55.73	55.42
@@ -155,6 +191,48 @@ E5_normal	seleccion	SOL		X_p90	89.46	89.46	89.46
 E5_normal	seleccion	SOL		a_mas_de_20_puntos_%	62.49	62.49	62.49
 E5_normal	seleccion	SOL		los_dos_spot_mas_de_60_%	0.2981	0.2981	0.2981
 E5_normal	seleccion	SOL		n	7044	7044	7044
+E5_normal	usado	BTC		A_p10	39.84	39.84	39.84
+E5_normal	usado	BTC		A_p25	47.61	47.61	47.61
+E5_normal	usado	BTC		A_p50	56.83	56.83	56.83
+E5_normal	usado	BTC		A_p75	66.37	66.37	66.37
+E5_normal	usado	BTC		A_p90	75.57	75.57	75.57
+E5_normal	usado	BTC		A_spot_mas_de_60_%	10.24	10.24	10.24
+E5_normal	usado	BTC		B_p50	80.31	80.31	80.31
+E5_normal	usado	BTC		B_spot_mas_de_60_%	11.73	11.73	11.73
+E5_normal	usado	BTC		X_p10	45.03	45.03	45.03
+E5_normal	usado	BTC		X_p50	67.61	67.61	67.61
+E5_normal	usado	BTC		X_p90	86.55	86.55	86.55
+E5_normal	usado	BTC		a_mas_de_20_puntos_%	66.92	66.92	66.92
+E5_normal	usado	BTC		los_dos_spot_mas_de_60_%	0.9403	0.9403	0.9403
+E5_normal	usado	BTC		n	5849	5849	5849
+E5_normal	usado	ETH		A_p10	44.85	44.86	44.86
+E5_normal	usado	ETH		A_p25	52.32	52.36	52.36
+E5_normal	usado	ETH		A_p50	60.53	60.54	60.54
+E5_normal	usado	ETH		A_p75	70.5	70.5	70.5
+E5_normal	usado	ETH		A_p90	79.66	79.65	79.65
+E5_normal	usado	ETH		A_spot_mas_de_60_%	5.154	5.137	5.137
+E5_normal	usado	ETH		B_p50	85.44	85.32	85.32
+E5_normal	usado	ETH		B_spot_mas_de_60_%	8.004	8.005	8.005
+E5_normal	usado	ETH		X_p10	52.66	52.72	52.72
+E5_normal	usado	ETH		X_p50	72.21	72.13	72.13
+E5_normal	usado	ETH		X_p90	89.56	89.7	89.7
+E5_normal	usado	ETH		a_mas_de_20_puntos_%	66.58	66.5	66.5
+E5_normal	usado	ETH		los_dos_spot_mas_de_60_%	0.3694	0.3695	0.3695
+E5_normal	usado	ETH		n	5685	5684	5684
+E5_normal	usado	SOL		A_p10	46.55	46.61	46.61
+E5_normal	usado	SOL		A_p25	54.52	54.62	54.62
+E5_normal	usado	SOL		A_p50	64.25	64.34	64.34
+E5_normal	usado	SOL		A_p75	74.67	74.76	74.76
+E5_normal	usado	SOL		A_p90	83.31	83.48	83.48
+E5_normal	usado	SOL		A_spot_mas_de_60_%	4.661	4.602	4.602
+E5_normal	usado	SOL		B_p50	87.43	87.5	87.5
+E5_normal	usado	SOL		B_spot_mas_de_60_%	7.4	6.618	6.618
+E5_normal	usado	SOL		X_p10	55.18	56.46	56.46
+E5_normal	usado	SOL		X_p50	74.7	74.87	74.87
+E5_normal	usado	SOL		X_p90	92.08	92.38	92.38
+E5_normal	usado	SOL		a_mas_de_20_puntos_%	63.3	62.82	62.82
+E5_normal	usado	SOL		los_dos_spot_mas_de_60_%	0.3232	0.2585	0.2585
+E5_normal	usado	SOL		n	5878	5802	5802
 T50Q3_sesiones	ajuste	BTC	cae-domingo	n	306	306	306
 T50Q3_sesiones	ajuste	BTC	cae-domingo	oi_baja_%	60.13	64.05	64.05
 T50Q3_sesiones	ajuste	BTC	cae-eeuu	n	712	714	714

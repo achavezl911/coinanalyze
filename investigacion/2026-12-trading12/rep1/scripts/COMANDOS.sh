@@ -26,11 +26,15 @@ medir() {                       # la cinta reparada: el brazo que decide y los d
 usado() { corre nuevo mide usado; corre mes90 mide usado; }   # despues de escribir ../tfluc/preregistro/CONGELADO.tsv
 cierra() {
   for b in nuevo mes90; do corre "$b" fuera; corre "$b" frases subidas; done
+  for b in antes nuevo; do corre "$b" zonas_cambian calcula; done
+  corre nuevo zonas_cambian
   corre nuevo fuera junta
-  corre nuevo compara clases
+  corre nuevo exploratorio
+  corre nuevo compara clases    # «compara congela» reescribe el congelado: se hizo UNA vez, antes de abrir el tramo usado
   corre nuevo compara_oi
   corre nuevo frases
   bash "$S/py.sh" "$S/contra.py" "$REP_DATOS/tablas/nuevo"
+  corre nuevo huellas
 }
 segunda() {                     # otra vez entera, desde la cinta: los mismos bytes
   export REP_VUELTA=-2

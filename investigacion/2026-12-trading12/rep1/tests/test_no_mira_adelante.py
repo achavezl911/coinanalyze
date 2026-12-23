@@ -44,7 +44,7 @@ def basura(monkeypatch):
         def carga_eq(s, series, hasta=None):
             """Se ensucia la base y DESPUES se corre el OI, en el orden en que pasa de verdad."""
             b = carga(s, series, hasta)
-            if "oi" in b:
+            if "oi" in b and rep.BRAZO != "foto":  # con REP_BRAZO=foto se lee como antes y test_q3 tiene que CAER: asi se sabe que muerde
                 b["oi"] = np.r_[np.full(5, np.nan), b["oi"][:-5]]
             return b
         for m in (C, E):

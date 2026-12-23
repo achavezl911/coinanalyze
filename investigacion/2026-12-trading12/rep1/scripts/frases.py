@@ -44,7 +44,8 @@ def subidas() -> None:
 
 def e1(brazo: str) -> pd.DataFrame:
     """Celdas de E1 (precio medio) con el reparto de todo el movimiento y las dos ordenes de entrada, sacados de su nota."""
-    d = pd.concat([pd.read_csv(p, sep="\t") for p in (rep.DATOS / f"tablas/{brazo}/{f}.tsv" for f in ("E1", "E1_usado")) if p.exists()])
+    de = rep.ESTUDIO / "tablas" if brazo == "antes" else rep.DATOS / "tablas" / brazo  # «antes» = lo publicado, que incluye el usado de ETH 4 h y 1 d
+    d = pd.concat([pd.read_csv(de / f"{f}.tsv", sep="\t") for f in ("E1", "E1_usado")])
     d = d[d["familia"] == "E1"].copy()
     x = d["nota"].str.extract(r"R2 solo futuros ([\d.]+); solo contado ([\d.]+); juntos ([\d.]+)").astype(float)
     d["moneda"], d["marco"] = d["celda"].str.split().str[0], d["celda"].str.split().str[1]
@@ -61,11 +62,11 @@ def frases(brazo: str) -> dict[str, str]:
     def r(x, f="{:.0f}"):
         return f"{f.format(x.min())}-{f.format(x.max())}"
     out = {}
-    dos = d[d["tramo"] != "usado"]
+    dos = d  # los tres tramos, como lo publicado; ETH 4 h y 1 d ya no se leen en el usado (salieron del congelado)
     for m in C.ACTIVOS:
-        out[f"parte de futuros de lo explicado, {m}, todos los marcos, ajuste y seleccion (%)"] = r(dos.loc[dos["moneda"] == m, "valor"])
+        out[f"parte de futuros de lo explicado, {m}, todos los marcos y tramos (%)"] = r(dos.loc[dos["moneda"] == m, "valor"])
     for k, nom in (("todo_futuros", "futuros"), ("todo_contado", "contado"), ("todo_nadie", "ninguno")):
-        out[f"de todo el movimiento, {nom}, ajuste y seleccion (%)"] = r(dos[k])
+        out[f"de todo el movimiento, {nom}, todos los marcos y tramos (%)"] = r(dos[k])
     out["parte de futuros si entra primero (%)"], out["parte de futuros si entra el ultimo (%)"] = r(dos["futuros_primero"], "{:.1f}"), r(dos["futuros_ultimo"])
     s2 = s[s["tramo"].isin(TRAMOS)]
     for nom, x in (("ajuste", s2[s2["tramo"] == "ajuste"]), ("seleccion", s2[s2["tramo"] == "seleccion"]), ("usado", s2[s2["tramo"] == "usado"]), ("los tres tramos", s2)):
@@ -92,6 +93,8 @@ def main() -> None:
     for b in t:
         b = "ahora" if b == "nuevo" else b
         x[f"li_{b}"], x[f"ls_{b}"] = x[f"li_{b}"] + 50, x[f"ls_{b}"] + 50
+    for y in [y for y in x.columns if y.startswith("n_")]:
+        x[y] = x[y].astype("Int64")
     x["orden"] = x["tramo"].map(TRAMOS.index) * 100 + x["moneda"].map(C.ACTIVOS.index) * 10 + x["marco"].map(MARCOS.index)
     x.sort_values("orden").drop(columns="orden").to_csv(rep.REP / "tablas/QUIEN_EMPUJA.tsv", sep="\t", index=False, float_format="%.4g")
 

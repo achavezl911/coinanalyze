@@ -33,16 +33,16 @@ def distintas(a: pd.DataFrame, b: pd.DataFrame, clave: list[str], cifras: list[s
 def main() -> int:
     pub, mio = rep.ESTUDIO / "tablas", rep.DATOS / "tablas/antes"
     malas, total, junto = 0, 0, []
-    for t in TABLAS:
+    for t in [t + s for s in ("", "_usado") for t in TABLAS if (mio / f"{t}{s}.tsv").exists()]:
         a, b = lee(pub, t), lee(mio, t)
-        a = a[a[CLAVE].apply(tuple, axis=1).isin(set(b[CLAVE].apply(tuple, axis=1)))]  # R y T55Q: solo lo que se repite
+        a = a[a[CLAVE].apply(tuple, axis=1).isin(set(b[CLAVE].apply(tuple, axis=1)))]  # R y T55Q: solo lo que se repite; usado: solo lo congelado hoy
         d = distintas(a, b, CLAVE, CIFRAS)
         malas, total = malas + len(d), total + len(b)
         print(t, len(b), "filas; distintas:", len(d))
         if len(d):
             print(d[CLAVE + ["efecto_pub", "efecto_rep"]].to_string())
         junto.append(a.merge(b, on=CLAVE, suffixes=("_pub", "_rep")))
-    for t, clave in SUELTAS.items():
+    for t, clave in [(t + s, k) for s in ("", "_usado") for t, k in SUELTAS.items() if (mio / f"{t}{s}.tsv").exists()]:
         a, b = lee(pub, t), lee(mio, t)
         d = distintas(a, b, clave, [c for c in a.columns if c not in clave])
         malas, total = malas + len(d), total + len(b)

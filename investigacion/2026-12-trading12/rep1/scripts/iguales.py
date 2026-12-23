@@ -17,7 +17,7 @@ def main() -> None:
     for s in C.ACTIVOS:
         for f in sorted((rep.DATOS / "antes/base").glob(f"{s}_*.npy")):
             a, b = (np.load(rep.DATOS / k / "base" / f.name, mmap_mode="r") for k in ("antes", "nuevo"))
-            for t, (d, h) in C.TRAMOS.items():
+            for t, (d, h) in {**C.TRAMOS, "ajuste desde 2023": ("2023-01-01", "2024-01-01")}.items():
                 q = slice(C.a_minuto(d), min(C.a_minuto(h), C.a_minuto(rep.CIEGO)))
                 x, y = np.asarray(a[q]), np.asarray(b[q])
                 vx, vy = np.isfinite(x), np.isfinite(y)

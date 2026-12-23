@@ -68,10 +68,25 @@ def se_repite(d: pd.DataFrame) -> np.ndarray:
     return (f.isin(["E1", "E1-sens", "E3", "E4", "E5", "T50-Q", "R4"]) | ((f == "T55-Q") & h.str.startswith(("Q1", "Q4")))).to_numpy() & (d["estado"] != "descartada sin medir").to_numpy()
 
 
+def todo_lo_probado(n: pd.DataFrame, m: pd.DataFrame) -> pd.DataFrame:
+    """Lo repetido en el brazo que decide, en `mes90`, con el OI como se leia antes, y lo exploratorio de la enmienda. Lo que no se repitio esta en ../tfluc/HIPOTESIS.tsv."""
+    foto = pd.concat([pd.read_csv(rep.DATOS / f"tablas{rep.VUELTA}/foto/{t}.tsv", sep="\t") for t in ("T50Q", "T55Q")])
+    s = pd.read_csv(rep.REP / "tablas/SIN_CIFRA.tsv", sep="\t").query("cuenta != 'como el programa' and meses_de_una_vela.notna()")
+    s = pd.DataFrame({"familia": "E1", "hipotesis": "parte de futuros menos 50, sin los meses de una sola vela", "celda": s["celda"], "tramo": "ajuste", "n": s["n"], "n_ef": s["semanas"],
+                      "valor": s["parte"], "control": 50.0, "efecto": s["efecto"], "li": s["li"], "ls": s["ls"], "p": s["p"], "unidad": "puntos de %"})
+    q = pd.read_csv(rep.REP / "tablas/Q1_EXACTO.tsv", sep="\t").query("cinta == 'nuevo'")
+    q = pd.DataFrame({"familia": "T50-Q", "hipotesis": "Q1 con el valor exacto del barajado (13 de 256)", "celda": "tres monedas", "tramo": q["tramo"], "n": q["n"], "valor": 100 * q["casos"] / q["n"],
+                      "control": q["sorteo_exacto_%"], "efecto": q["efecto_exacto"], "li": q["li"], "ls": q["ls"], "unidad": "puntos de %"})
+    partes = [n[se_repite(n)].assign(brazo="nuevo (decide)"), m[se_repite(m)].assign(brazo="mes90 (al lado)"), foto.assign(brazo="foto (OI como antes)", estado="sensibilidad"),
+              pd.concat([s, q]).assign(brazo="exploratorio", estado="exploratorio")]
+    d = pd.concat(partes, ignore_index=True)
+    return d[["brazo", *[c for c in d.columns if c != "brazo"]]]
+
+
 def tabla() -> pd.DataFrame:
     a = pd.read_csv(rep.ESTUDIO / "HIPOTESIS.tsv", sep="\t")
     n, m = junta("nuevo"), junta("mes90")
-    n.to_csv(rep.REP / "HIPOTESIS.tsv", sep="\t", index=False, float_format="%.6g")
+    todo_lo_probado(n, m).to_csv(rep.REP / "HIPOTESIS.tsv", sep="\t", index=False, float_format="%.6g")
     c = [*CLAVE, "estado", "tramo"]
     d = a[c + CIFRAS + ["unidad"]].merge(n[c + CIFRAS], on=c, how="outer", suffixes=("_antes", "_ahora"), indicator=True)
     d = d.merge(m[c + CIFRAS[:-1]].rename(columns={k: f"{k}_mes90" for k in CIFRAS}), on=c, how="left")
