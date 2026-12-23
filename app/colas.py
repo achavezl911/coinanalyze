@@ -69,12 +69,13 @@ MOTIVOS = {
     "ocho": "en alguna hora o con otro ritmo se pasa más de 8 de cada 100 veces, y no 5",
 }
 SIN_CASOS = "en 2024-25 no hubo ningún caso como este"
-DEPRISA = "hoy se mueve más de lo previsto: pasa más a menudo"
-CALMA = "hoy se mueve menos de lo previsto: pasa menos a menudo"
+# Sin «pasa más (o menos) a menudo»: en contra, la cifra que va al lado lo desmentía en 243 de 1.800 cuantiles, y en calma en 97 de 810
+DEPRISA = "hoy se mueve más de lo previsto"
+CALMA = "hoy se mueve menos de lo previsto"
 # Los plazos en los que, con las 3 horas anteriores a menos de la mitad de lo previsto, alguna etiqueta MEDIDO se aparta más de 5 puntos de lo
 # que pasó: ahí tampoco hay MEDIDO. En los demás solo llevan MEDIDO un p95 o un p99, que no pueden fallar de más en más de lo que dicen
 EN_CALMA = {"movimientos": (60, 240, 1440), "cumple": (1, 4, 12, 24), "entro": (1, 4, 12, 24, 72)}
-SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve más de lo previsto"
+SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve como estaba previsto"
 MEDICION = "medido en historia, no en vivo"
 FRECUENCIA = "Es una frecuencia, no un aviso de dirección."
 SIMULADAS = "Son entradas simuladas cada hora, no tus operaciones, y no dice si el precio va a volver."
@@ -243,7 +244,7 @@ def _dijo_y_paso(s: Mapping[str, Any]) -> str:
 
 
 def _plazo(minutos: int) -> str:
-    return {60: "en una hora", 240: "en 4 horas", 1440: "en el día (00:00 a 24:00 UTC)"}.get(minutos, f"en {minutos} minutos")
+    return {60: "en una hora", 240: "en 4 horas", 1440: "en el día (de 18:00 a 18:00, CDMX)"}.get(minutos, f"en {minutos} minutos")
 
 
 def prevista(escrita: datetime, ahora: datetime) -> str:

@@ -17,6 +17,8 @@ testigo de lo que se pidio.
     sin_respuesta si no lo tiene.
 (d) R3: un symbol que pasa por una llamada antes de validarse (ALIAS.get(symbol, symbol)) es PARAM, sin peticion;
     con el K20 de R2 se llamaba a ciegas y daba LLAMADA.
+(e) T53-C: una ruta que da 422 por error si le falta un opcional sigue siendo PARAM, sin peticion, aunque VALORES o
+    EXIGIDOS conozcan ese nombre para otra ruta.
 """
 
 from __future__ import annotations
@@ -322,3 +324,26 @@ def test_d_symbol_por_una_llamada_antes_de_validarse_es_param(tmp_path: Path) ->
     assert (r.returncode, r.stdout.strip()) == (
         1, "el barrido no sabe rellenar un parametro obligatorio nuevo: /api/alias(symbol)"), r.stdout + r.stderr
     assert not [c for c, _, _ in pedidas if c == "/api/alias"], pedidas  # nunca una llamada a ciegas
+
+
+@pytest.mark.parametrize("nombre", ["level", "lado", "pregunta"])
+def test_e_un_422_por_un_opcional_que_falta_no_se_tapa_con_el_valor_de_otra_ruta(tmp_path: Path, nombre: str) -> None:
+    arbol = tmp_path / "arbol"
+    (arbol / "app").mkdir(parents=True)
+    (arbol / "app/__init__.py").write_text("", encoding="utf-8")
+    (arbol / "app/api.py").write_text(PLANTADA_API, encoding="utf-8")
+    (arbol / "app/propio.py").write_text(PLANTADA_PROPIO + f"""
+
+@router.get("/api/porerror")
+async def porerror({nombre}: str | None = None):
+    if {nombre} is None:
+        raise HTTPException(status_code=422, detail="{nombre}: falta")
+    return {{}}
+""", encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(arbol)}
+    with servido(arbol, "app.api:app", env, tmp_path) as (url, registro):
+        r = barrido(tmp_path, url, repo=arbol)
+        pedidas = accesos(registro)
+    assert (r.returncode, r.stdout.strip()) == (
+        1, f"el barrido no sabe rellenar un parametro obligatorio nuevo: /api/porerror({nombre})"), r.stdout + r.stderr
+    assert not [c for c, _, _ in pedidas if c == "/api/porerror"], pedidas

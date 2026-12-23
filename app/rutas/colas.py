@@ -25,7 +25,7 @@ from app.rutas.comun import _utc_iso, rechaza_parametros_desconocidos, validate_
 router = APIRouter()
 
 FUENTE = "movimientos de las velas de 1 min del perpetuo de Binance en 2021-2023, por la σ prevista para hoy; etiquetas medidas en 2024-01..2025-06"
-NOTA = ("A 1 y 4 horas, desde el comienzo de la hora en curso; a 1 día, el día UTC entero desde las 00:00Z, no las próximas 24 h. Cada X se "
+NOTA = ("A 1 y 4 horas, desde el comienzo de la hora en curso; a 1 día, el día entero que empezó a las 18:00 (CDMX), no las próximas 24 h. Cada X se "
         f"cuenta si el precio llega a alejarse eso en algún momento del plazo, hacia arriba o hacia abajo, aunque vuelva. {c.FRECUENCIA}")
 NOMBRES = {"probabilidad": "de probabilidad", "movimiento": "del movimiento máximo"}
 

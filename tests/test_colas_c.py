@@ -234,8 +234,8 @@ def test_por_encima_del_doble_no_hay_medido_a_plazo_corto_y_se_dice_lo_que_se_vi
         con = [f for f in h if f["seleccion"]["n"]]
         assert {(f["h"], f["etiqueta"]) for f in con} == {(1, c.SIN_CALIBRAR), (4, c.SIN_CALIBRAR), (24, c.MEDIDO)}
         cortas = [f for f in con if f["h"] < 24]
-        assert {(f["motivo"], f["deprisa"]["visto"]) for f in cortas} == {("hoy se mueve más de lo previsto: pasa más a menudo", visto)}
-        assert all(f["texto"].count("Hoy se mueve más de lo previsto: pasa más a menudo.") == 1 and f"pasó {100 * visto:.1f}".replace(".", ",") in f["texto"] for f in cortas)
+        assert {(f["motivo"], f["deprisa"]["visto"]) for f in cortas} == {("hoy se mueve más de lo previsto", visto)}
+        assert all(f["texto"].count("Hoy se mueve más de lo previsto.") == 1 and f"pasó {100 * visto:.1f}".replace(".", ",") in f["texto"] for f in cortas)
         assert [f["cuantiles"][1]["etiqueta"] for f in m] == [c.SIN_CALIBRAR] * 4 + [c.MEDIDO] and "con las 3 horas anteriores así, se pasaron 14,0" in m[2]["texto"].replace("20,0", "14,0")
 
 
@@ -265,7 +265,7 @@ def test_por_debajo_de_la_mitad_tampoco_hay_medido_donde_se_aparta_mas_de_cinco_
         if x["seleccion"]["n"]:
             suya = a["celdas"][str(60 * x["h"])][f"{c.grupo(x['probabilidad'])}:{x['x_pct']:g}"][5]
             assert (x["etiqueta"], y["etiqueta"], y["motivo"]) == (c.MEDIDO, c.SIN_CALIBRAR, c.CALMA) and list(y["calma"].values()) == suya
-            assert y["texto"].count("Hoy se mueve menos de lo previsto: pasa menos a menudo.") == 1 and "con las 3 horas anteriores así" in y["texto"]
+            assert y["texto"].count("Hoy se mueve menos de lo previsto.") == 1 and "con las 3 horas anteriores así" in y["texto"]
     for x, y in zip(c.maximo(a, normal), c.maximo(a, calma), strict=True):
         calla = x["minutos"] in c.EN_CALMA["movimientos"]
         assert (y == x) != calla and {q["etiqueta"] for q in y["cuantiles"]} == {c.SIN_CALIBRAR if calla else c.MEDIDO}
@@ -274,7 +274,7 @@ def test_por_debajo_de_la_mitad_tampoco_hay_medido_donde_se_aparta_mas_de_cinco_
         x, y = (c.a_su_edad(a, z, p, s, h, LUNES_14, 2.0) for z in (normal, calma))
         calla = h in c.EN_CALMA[p]
         assert (y == x) != calla and {q["etiqueta"] for q in (*y["cuantiles"], y["parte"])} == {c.SIN_CALIBRAR if calla else c.MEDIDO}
-        assert calla == ("Hoy se mueve menos de lo previsto: pasa menos a menudo" in y["texto"]) == (y["parte"]["motivo"] == c.CALMA)
+        assert calla == ("Hoy se mueve menos de lo previsto" in y["texto"]) == (y["parte"]["motivo"] == c.CALMA)
 
 
 def test_en_calma_ninguna_etiqueta_medido_que_se_sirve_se_aparta_mas_de_cinco_puntos(tabla):  # noqa: F811
@@ -549,7 +549,7 @@ def test_los_textos_de_una_probabilidad():
         "SOL, un 0,5 % o más en una hora. Sin calibrar: da 2 de cada 100. En 2024-25 dijo 1,8 y pasó 1,4 (n 1.948): se aparta más de lo que explica el azar.")
     con_prisa = {**SIN, "motivo": c.DEPRISA, "deprisa": {"dicho": 0.311, "visto": 0.506, "n": 80}}
     assert c.texto_probabilidad("BTC", 60, 1.0, 0.31, con_prisa, CUANDO) == (
-        "BTC, un 1 % o más en una hora. Sin calibrar: da 31 de cada 100. Hoy se mueve más de lo previsto: pasa más a menudo. "
+        "BTC, un 1 % o más en una hora. Sin calibrar: da 31 de cada 100. Hoy se mueve más de lo previsto. "
         "En 2024-25, con las 3 horas anteriores así, dijo 31,1 y pasó 50,6 (n 80).")
     nunca = {**SIN, "seleccion": {"dicho": 0.0004, "visto": 0.0, "n": 60}}
     assert "dijo menos de 0,1 y no pasó ninguna de 60 veces" in c.texto_probabilidad("BTC", 60, 10.0, 0.0, nunca, CUANDO)
@@ -575,8 +575,8 @@ def test_los_cuantiles_medidos_delante_y_cada_motivo_una_vez():
         "5, más de un 1,42 % (x y); n 1.350.")
     prisa = [{**x, "etiqueta": c.SIN_CALIBRAR, "motivo": c.DEPRISA, "deprisa": {"visto": v, "n": 527}} for x, v in zip(f[1:], (0.355, 0.158, 0.0), strict=True)]
     assert c.texto_cuantiles("De cada 100", prisa, "van") == (
-        "De cada 100, sin calibrar: 20 van más de un 1,00 % en contra; 5, más de un 1,42 %; 1, más de un 3,30 %. Hoy se mueve más de lo previsto: pasa más "
-        "a menudo. En 2024-25, con las 3 horas anteriores así, se pasaron 35,5, 15,8 y menos de 0,1 de cada 100 (n 527).")
+        "De cada 100, sin calibrar: 20 van más de un 1,00 % en contra; 5, más de un 1,42 %; 1, más de un 3,30 %. Hoy se mueve más de lo previsto. "
+        "En 2024-25, con las 3 horas anteriores así, se pasaron 35,5, 15,8 y menos de 0,1 de cada 100 (n 527).")
 
 
 def test_ningun_texto_aconseja_ni_dice_hacia_donde_ni_nunca(tabla):  # noqa: F811
@@ -590,7 +590,7 @@ def test_ningun_texto_aconseja_ni_dice_hacia_donde_ni_nunca(tabla):  # noqa: F81
                            for t in (x["texto"], x["parte"]["texto"])]
     assert len(textos) > 2000
     for t in textos:
-        for mala in ("compra", "vende", "vender", "entra ya", "sal ya", "cierra", "cerrar", "mueve el stop", "stop", "más seguro", "subirá", "bajará", "recomend"):
+        for mala in ("compra", "vende", "vender", "entra ya", "sal ya", "cierra", "cerrar", "mueve el stop", "stop", "más seguro", "subirá", "bajará", "recomend", "a menudo"):
             assert mala not in t.lower(), t
         assert not re.search(r"(?<![\d,.])0(,0+)? (%|de cada)", t) and "None" not in t and "nan" not in t.lower() and ".." not in t, t
         assert len(t) < 560 and t.lower().count("sin calibrar") <= 1, (len(t), t)
