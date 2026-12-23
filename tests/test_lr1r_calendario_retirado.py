@@ -99,7 +99,7 @@ async def test_una_reunion_menos_y_la_que_vuelve(banco, caplog):  # noqa: F811
     (pagina_fomc("", _2026=FOMC_2026, _2027=FOMC_2027), ["fomc: incompleta, cortada antes de su final"]),
     (pagina_fomc(_2026=FOMC_2026, _2027=""), ["fomc: incompleta, un trimestre de 2027 sin reuniones"]),
     (pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027.partition("|October")[0]), ["fomc: incompleta, un trimestre de 2027 sin reuniones"]),
-    (pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027.replace("June 8-9*", "Jun/Jul 30-1")),
+    (pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027.replace("June 8-9*", "Jun/Aug 30-1")),
      ["fomc: incompleta, 1 reuniones de 2027 sin fecha legible"]),
     (pagina_fomc(_2026=FOMC_2026, _2027=FOMC_2027.replace("June 8-9*", "June TBD")),
      ["fomc: incompleta, 1 reuniones de 2027 sin fecha legible"]),

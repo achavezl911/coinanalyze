@@ -84,6 +84,10 @@ MONTHS = {
     )
     if name
 }
+# MAC-1: lo que la Fed anota tras los dias de una fila, y si la fila es una reunion. Los recortes de tipos de marzo de 2020
+# salieron de reuniones «(unscheduled)»; un «(notation vote)» aprueba un documento sin reunirse. Una nota que no este aqui no
+# se guarda y se dice.
+NOTAS_FOMC = {"unscheduled": True, "notation vote": False, "cancelled": False, "canceled": False}
 
 
 def parse_fred_csv(text: str, series_id: str, target: str) -> list[tuple[str, date, float, str]]:
@@ -357,12 +361,43 @@ def _plain_html(value: str) -> str:
 
 
 def parse_fomc_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    return [evento for _, _, eventos in _anios_fomc(text) for evento in eventos]
+    return [evento for _, _, eventos, _ in _anios_fomc(text) for evento in eventos]
 
 
-def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro]]]:
-    """(año, reuniones que lista, las que se leen) de cada encabezado de la pagina."""
-    anios: list[tuple[int, int, list[EventoMacro]]] = []
+_DIAS_FOMC = re.compile(r"(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*\**\s*(?:\(([^()]*)\)\s*\**)?")
+
+
+def _mes(texto: str) -> int | None:
+    """El numero de un mes escrito entero o abreviado con tres letras o mas («Apr», «Sept.»)."""
+    texto = texto.strip().rstrip(".").lower()
+    return next((n for nombre, n in MONTHS.items() if len(texto) >= 3 and nombre.startswith(texto)), None)
+
+
+def _decision_fomc(meses: str, uno: int, dos: int | None, year: int, *, primera: bool, sola: bool) -> date | None:
+    """El dia de la decision, que es el ultimo de la reunion. None: no se lee, y no se inventa.
+
+    «Apr/May 30-1» acaba en el segundo mes. «Dec/Jan 31-1» acaba en enero del año siguiente al de su encabezado, salvo que
+    abra la lista de su año: entonces empezo en diciembre del anterior. Si es la unica fila no se sabe cual de las dos.
+    """
+    numeros = [_mes(m) for m in re.split(r"[/–-]", meses)]
+    try:
+        if len(numeros) == 1 and numeros[0] and (dos is None or uno < dos):
+            return date(year, numeros[0], dos or uno)
+        if len(numeros) != 2 or None in numeros or dos is None or numeros[1] != numeros[0] % 12 + 1:
+            return None
+        cruza = numeros[0] == 12
+        if cruza and sola:
+            return None
+        year -= cruza and primera
+        empieza, acaba = date(year, numeros[0], uno), date(year + cruza, numeros[1], dos)
+    except ValueError:
+        return None
+    return acaba if (acaba - empieza).days <= 7 else None
+
+
+def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro], list[str]]]:
+    """(año, reuniones que lista, las que se leen, las que llevan una nota desconocida) de cada encabezado de la pagina."""
+    anios: list[tuple[int, int, list[EventoMacro], list[str]]] = []
     headings = list(
         re.finditer(
             r"<h4[^>]*>.*?(?P<year>20\d{2})\s+FOMC Meetings.*?</h4>",
@@ -370,32 +405,54 @@ def _anios_fomc(text: str) -> list[tuple[int, int, list[EventoMacro]]]:
             re.I | re.S,
         )
     )
+    # Cada mes con la fecha de SU fila: si le falta, no se coge la de la siguiente.
     entry_pattern = re.compile(
-        r'fomc-meeting__month[^>]*>(?P<month>.*?)</div>.*?'
-        r'fomc-meeting__date[^>]*>(?P<days>.*?)</div>',
+        r'fomc-meeting__month[^>]*>(?P<month>(?:(?!</div>).)*)</div>(?:(?!fomc-meeting__month).)*?'
+        r'fomc-meeting__date[^>]*>(?P<days>(?:(?!</div>).)*)</div>',
         re.I | re.S,
     )
     for index, heading in enumerate(headings):
         year = int(heading.group("year"))
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         bloque = text[heading.end() : end]
+        filas = max(len(re.findall(f"fomc-meeting__{x}", bloque, re.I)) for x in ("month", "date"))
+        sola = filas == 1
         events: list[EventoMacro] = []
-        for match in entry_pattern.finditer(bloque):
-            month_name = _plain_html(match.group("month")).lower()
-            day_numbers = re.findall(r"\d{1,2}", _plain_html(match.group("days")))
-            if month_name not in MONTHS or not day_numbers:
+        raras: list[str] = []
+        for numero, match in enumerate(entry_pattern.finditer(bloque)):
+            meses, dias = (" ".join(_plain_html(match.group(x)).split()) for x in ("month", "days"))
+            leido = _DIAS_FOMC.fullmatch(dias)
+            if leido is None:
                 continue
-            decision_day = int(day_numbers[-1])
-            try:
-                local = datetime.combine(
-                    date(year, MONTHS[month_name], decision_day), time(14, 0), EASTERN
-                )
-            except ValueError:
+            uno, dos, nota = leido.groups()
+            if nota is not None:
+                es_reunion = NOTAS_FOMC.get(nota.strip().lower())
+                if es_reunion is None:
+                    raras.append(f"{meses} {dias}"[:60])
+                    continue
+                if not es_reunion:
+                    filas -= 1
+                    continue
+            dia = _decision_fomc(meses, int(uno), dos and int(dos), year, primera=numero == 0, sola=sola)
+            if dia is None:
                 continue
-            event_at = local.astimezone(UTC)
+            event_at = datetime.combine(dia, time(14, 0), EASTERN).astimezone(UTC)
             events.append((f"fomc-{event_at:%Y%m%d}", event_at, "Decisión FOMC", 3, FUENTE_FOMC))
-        anios.append((year, max(len(re.findall(f"fomc-meeting__{x}", bloque, re.I)) for x in ("month", "date")), events))
+        anios.append((year, filas, events, raras))
     return anios
+
+
+def _huecos_fomc(year: int, filas: int, events: Sequence[EventoMacro], raras: Sequence[str]) -> list[str]:
+    """Lo que le falta a un año de la pagina de la Fed para estar entero."""
+    huecos = []
+    if raras:
+        huecos.append(f"{len(raras)} reuniones de {year} con una nota desconocida ({'; '.join(raras)})")
+    if ilegibles := filas - len(events) - len(raras):
+        huecos.append(f"{ilegibles} reuniones de {year} sin fecha legible")
+    suyos = {(e[1].astimezone(EASTERN).month - 1) // 3 for e in events if _anio_ny(e[1]) == year}
+    if not huecos and len(suyos) < 4:
+        huecos.append(f"un trimestre de {year} sin reuniones")
+    return huecos
 
 
 def anios_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
@@ -408,15 +465,32 @@ def anios_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
     """
     faltan = [] if "</html>" in text.lower() else ["cortada antes de su final"]
     anios = [x for x in _anios_fomc(text) if x[0] >= anio]
-    cubre = {year for year, _, _ in anios}
+    cubre = {x[0] for x in anios}
     if anio not in cubre:
         faltan.append(f"sin {anio}")
-    for year, filas, events in anios:
-        if len(events) != filas:
-            faltan.append(f"{filas - len(events)} reuniones de {year} sin fecha legible")
-        elif len({(e[1].astimezone(EASTERN).month - 1) // 3 for e in events}) < 4:
-            faltan.append(f"un trimestre de {year} sin reuniones")
+    for x in anios:
+        faltan += _huecos_fomc(*x)
     return (set(), ", ".join(faltan)) if faltan else (cubre, None)
+
+
+def pasados_enteros_fomc(text: str, anio: int) -> tuple[set[int], str | None]:
+    """(los años hasta `anio`, el que corre, que la pagina trae enteros, lo que le falta a los de antes).
+
+    De un año ya publicado la Fed no quita reuniones: con menos de ocho leidas, o con un año sin encabezado en medio, a la
+    pagina le falta un trozo y de lo pasado no cubre nada. Lo que le falte a `anio` o a su final lo dice anios_enteros_fomc.
+    """
+    anios = [x for x in _anios_fomc(text) if x[0] <= anio]
+    if "</html>" not in text.lower() or not anios:
+        return set(), None
+    hay = {x[0] for x in anios}
+    faltan = [f"sin {year}" for year in range(min(hay), anio) if year not in hay]
+    for x in anios:
+        huecos = _huecos_fomc(*x)
+        if x[0] < anio:
+            faltan += huecos
+        if not huecos and len(x[2]) < 8:
+            faltan.append(f"{len(x[2])} reuniones de {x[0]} y son ocho al año")
+    return (set(), ", ".join(faltan)) if faltan else (hay, None)
 
 
 def retira_fomc(
@@ -949,8 +1023,9 @@ async def refresh_external_macro(
             elif name == "fomc":
                 calendar_events.extend(parse_fomc_calendar(result))
                 fomc_enteros, falta = anios_enteros_fomc(result, _anio_ny(ahora))
-                if falta:
-                    errors.append(f"{name}: incompleta, {falta}")
+                fomc_pasados, falta_pasados = pasados_enteros_fomc(result, _anio_ny(ahora))
+                if falta or falta_pasados:
+                    errors.append(f"{name}: incompleta, {', '.join(x for x in (falta, falta_pasados) if x)}")
             elif name == "etf":
                 observations.extend(parse_coinglass_etf(result))
         except PaginaBlsNoLeida as exc:
