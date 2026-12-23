@@ -787,7 +787,7 @@
         "INSERT app/datos/liquidations_realtime.py:17 [constante INSERTA_SQL]",
         "INSERT app/datos/liquidations_realtime.py:26 [constante RESTAURA_SQL]"
       ],
-      "esperado": "2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el colector) y de RESTAURA_SQL (restaura_liq); y 16 rutas lectoras",
+      "esperado": "2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el colector) y de RESTAURA_SQL (restaura_liq); y alguna ruta lectora",
       "pregunta": "quien escribe liquidations_realtime y quien la lee",
       "rutas_lectoras": 16
     },
@@ -804,7 +804,7 @@
     "todos_cuadran": true,
     "write_minute_k0": {
       "cuadra": true,
-      "esperado": "por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot dentro; y la cota k<=2 es MAYOR, no igual",
+      "esperado": "por_tabla_k0 == las lectoras de spot_trades_agg, /api/cvd/spot dentro; y la cota k<=2 es MAYOR, no igual",
       "por_tabla_k0": [
         "/api/ai/context",
         "/api/ai/context/bundle",
@@ -3590,6 +3590,494 @@
     }
   },
   "impacto": {
+    "escribe": {
+      "app.bot.servicio.Bot._registra_cierres": [
+        "bot_operacion"
+      ],
+      "app.bot.servicio.Bot.cierre": [
+        "bot_evaluacion"
+      ],
+      "app.bot.servicio.Bot.correccion": [
+        "bot_evaluacion"
+      ],
+      "app.bot.servicio.Bot.crudo_lectura": [
+        "bot_crudo"
+      ],
+      "app.bot.servicio.Bot.en_crudo": [
+        "bot_crudo"
+      ],
+      "app.bot.servicio.Bot.evalua": [
+        "bot_evaluacion"
+      ],
+      "app.bot.servicio.Bot.evento": [
+        "bot_evento"
+      ],
+      "app.bot.servicio.Bot.latido": [
+        "bot_estado"
+      ],
+      "app.bot.servicio.Bot.opus": [
+        "bot_llamada"
+      ],
+      "app.bot.sombra.Sombra.tic_candidata": [
+        "bot_sombra",
+        "bot_sombra_candidata"
+      ],
+      "app.bot.vigia.pasada": [
+        "bot_estado",
+        "bot_evento"
+      ],
+      "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire": [
+        "external_api_rate_event"
+      ],
+      "app.daily_agg._store_baseline": [
+        "metric_baseline"
+      ],
+      "app.daily_agg.apply_retention": [
+        "daily_session_agg",
+        "daily_verdict",
+        "funding_rate",
+        "liquidations",
+        "long_short_ratio",
+        "metrics_snapshot",
+        "ohlcv",
+        "oi_bybit",
+        "open_interest",
+        "predicted_funding_rate",
+        "spot_trades_agg"
+      ],
+      "app.daily_agg.compute_session": [
+        "daily_session_agg"
+      ],
+      "app.daily_agg.materialize_daily_verdict_outcomes": [
+        "daily_verdict_outcome"
+      ],
+      "app.daily_agg.persist_verdicts": [
+        "daily_verdict",
+        "daily_verdict_snapshot"
+      ],
+      "app.daily_agg.quita_open_interest_daily": [
+        "open_interest_daily"
+      ],
+      "app.daily_agg.rollup_open_interest_daily": [
+        "open_interest_daily"
+      ],
+      "app.data_gaps._apunta_y_reabre": [
+        "data_gap"
+      ],
+      "app.data_gaps._mark_unrecoverable": [
+        "data_gap"
+      ],
+      "app.data_gaps._record_recovery_failure": [
+        "data_gap"
+      ],
+      "app.data_gaps._rellena_tramo": [
+        "data_gap"
+      ],
+      "app.data_gaps.archive_beyond_source_horizon": [
+        "data_gap"
+      ],
+      "app.data_gaps.archive_source_response_absence": [
+        "data_gap"
+      ],
+      "app.data_gaps.close_partitioned_gap": [
+        "data_gap"
+      ],
+      "app.data_gaps.concilia_contra_tabla": [
+        "data_gap"
+      ],
+      "app.data_gaps.reconcile_cadence_coverage": [
+        "data_gap"
+      ],
+      "app.data_gaps.record_data_gap": [
+        "data_gap"
+      ],
+      "app.data_gaps.recover_gap": [
+        "data_gap"
+      ],
+      "app.datos.bot.estado_vigia": [
+        "bot_estado"
+      ],
+      "app.datos.bot.evento": [
+        "bot_evento"
+      ],
+      "app.datos.bot.evento_vigia": [
+        "bot_evento"
+      ],
+      "app.datos.bot.latido": [
+        "bot_estado"
+      ],
+      "app.datos.data_gap.alarga_silencio_liquidaciones": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.apunta_fallo": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.archiva_ausencia": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.archiva_ausencia_por_id": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.archiva_horizonte": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.archiva_sin_eventos": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.cierra_partido": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.declara_hueco": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.declara_hueco_derivados": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.marca_irrecuperable": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.marca_recuperado": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.quita_sueltos": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.reabre": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.reabre_repuesto": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.recupera_en_tabla": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.recupera_por_cadencia": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.registra": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.repone": [
+        "data_gap"
+      ],
+      "app.datos.data_gap.repone_suelto": [
+        "data_gap"
+      ],
+      "app.datos.funding_rate.retencion": [
+        "funding_rate"
+      ],
+      "app.datos.funding_rate.upsert": [
+        "funding_rate"
+      ],
+      "app.datos.liquidations.retencion": [
+        "liquidations"
+      ],
+      "app.datos.liquidations.upsert": [
+        "liquidations"
+      ],
+      "app.datos.liquidations_realtime.inserta": [
+        "liquidations_realtime"
+      ],
+      "app.datos.liquidations_realtime.restaura": [
+        "liquidations_realtime"
+      ],
+      "app.datos.long_short_ratio.retencion": [
+        "long_short_ratio"
+      ],
+      "app.datos.long_short_ratio.upsert": [
+        "long_short_ratio"
+      ],
+      "app.datos.market_feed_health.agregado": [
+        "market_feed_health"
+      ],
+      "app.datos.market_feed_health.conectado": [
+        "market_feed_health"
+      ],
+      "app.datos.market_feed_health.latido_agregado": [
+        "market_feed_health"
+      ],
+      "app.datos.market_feed_health.latido_shard": [
+        "market_feed_health_shard"
+      ],
+      "app.datos.market_feed_health.no_sano": [
+        "market_feed_health"
+      ],
+      "app.datos.market_feed_health.shard": [
+        "market_feed_health_shard"
+      ],
+      "app.datos.metrics_snapshot.inserta": [
+        "metrics_snapshot"
+      ],
+      "app.datos.metrics_snapshot.retencion": [
+        "metrics_snapshot"
+      ],
+      "app.datos.ohlcv.retencion": [
+        "ohlcv"
+      ],
+      "app.datos.ohlcv.rollup_5m": [
+        "ohlcv"
+      ],
+      "app.datos.ohlcv.upsert": [
+        "ohlcv"
+      ],
+      "app.datos.oi_bybit.quita": [
+        "oi_bybit"
+      ],
+      "app.datos.oi_bybit.repone": [
+        "oi_bybit"
+      ],
+      "app.datos.oi_bybit.retencion": [
+        "oi_bybit"
+      ],
+      "app.datos.oi_bybit.upsert": [
+        "oi_bybit"
+      ],
+      "app.datos.open_interest.quita": [
+        "open_interest"
+      ],
+      "app.datos.open_interest.repone": [
+        "open_interest"
+      ],
+      "app.datos.open_interest.retencion": [
+        "open_interest"
+      ],
+      "app.datos.open_interest.upsert": [
+        "open_interest"
+      ],
+      "app.datos.predicted_funding_rate.retencion": [
+        "predicted_funding_rate"
+      ],
+      "app.datos.predicted_funding_rate.upsert": [
+        "predicted_funding_rate"
+      ],
+      "app.datos.spot_trades_agg.escribe_minuto": [
+        "spot_trades_agg"
+      ],
+      "app.datos.spot_trades_agg.retencion": [
+        "spot_trades_agg"
+      ],
+      "app.db._mark_feed_shard_health": [
+        "market_feed_health",
+        "market_feed_health_shard"
+      ],
+      "app.db._mark_feed_unhealthy": [
+        "market_feed_health"
+      ],
+      "app.db.acquire_service_lock": [
+        "service_ownership"
+      ],
+      "app.db.heartbeat": [
+        "pipeline_heartbeat"
+      ],
+      "app.db.heartbeat_component": [
+        "pipeline_heartbeat"
+      ],
+      "app.db.heartbeat_shard": [
+        "pipeline_heartbeat"
+      ],
+      "app.db.mark_feed_connected": [
+        "market_feed_health"
+      ],
+      "app.db.sync_market_catalog": [
+        "market_assets",
+        "symbols"
+      ],
+      "app.derivados.declara_parada_anterior": [
+        "data_gap"
+      ],
+      "app.derivados.escribe": [
+        "data_gap",
+        "derivados_vivo"
+      ],
+      "app.entradas.registro.insertar": [
+        "entrada_registro"
+      ],
+      "app.entradas.registro.latir": [
+        "entrada_latido"
+      ],
+      "app.entradas.registro.registrar_reglamento": [
+        "entrada_reglamento"
+      ],
+      "app.entradas.resultados.guardar": [
+        "entrada_resultado"
+      ],
+      "app.external_macro.refresh_external_macro": [
+        "external_macro_observation",
+        "macro_event"
+      ],
+      "app.ingest.rollup_ohlcv_5m": [
+        "ohlcv"
+      ],
+      "app.ingest.upsert_liquidations": [
+        "liquidations"
+      ],
+      "app.ingest.upsert_long_short": [
+        "long_short_ratio"
+      ],
+      "app.ingest.upsert_ohlc_metric": [
+        "funding_rate",
+        "oi_bybit",
+        "open_interest",
+        "predicted_funding_rate"
+      ],
+      "app.ingest.upsert_ohlcv": [
+        "ohlcv"
+      ],
+      "app.libro.declara_hueco": [
+        "data_gap"
+      ],
+      "app.libro.escribe_minuto": [
+        "libro_cobertura",
+        "libro_foto"
+      ],
+      "app.libro.poda": [
+        "libro_cobertura"
+      ],
+      "app.libro_honda.una": [
+        "libro_honda"
+      ],
+      "app.libro_minuto.Copiador.vuelta": [
+        "libro_minuto"
+      ],
+      "app.libro_reposicion.escribe": [
+        "libro_reposicion"
+      ],
+      "app.metrics.insert_snapshot": [
+        "metrics_snapshot"
+      ],
+      "app.opciones_oi.foto": [
+        "opciones_oi",
+        "opciones_oi_foto"
+      ],
+      "app.opciones_oi.poda": [
+        "opciones_oi_foto"
+      ],
+      "app.orderflow._guarda_tamano": [
+        "orderflow_tamano",
+        "orderflow_tamano_hecha"
+      ],
+      "app.orderflow._poda_vuelta": [
+        "orderflow_cobertura",
+        "orderflow_grande",
+        "orderflow_hora_hecha",
+        "orderflow_minuto_hecha",
+        "orderflow_orden_hecha"
+      ],
+      "app.orderflow._umbrales_activo": [
+        "orderflow_umbral"
+      ],
+      "app.orderflow.declara_hueco": [
+        "data_gap"
+      ],
+      "app.orderflow.declara_parada_anterior": [
+        "orderflow_cobertura"
+      ],
+      "app.orderflow.deshace_minutos": [
+        "orderflow_celda",
+        "orderflow_cobertura",
+        "orderflow_grande"
+      ],
+      "app.orderflow.escribe_minutos": [
+        "orderflow_celda",
+        "orderflow_cobertura"
+      ],
+      "app.orderflow.rebaja_minuto": [
+        "orderflow_cobertura"
+      ],
+      "app.orderflow.repone_minuto": [
+        "orderflow_celda",
+        "orderflow_cobertura",
+        "orderflow_grande"
+      ],
+      "app.orderflow.suma_horas": [
+        "orderflow_celda_hora",
+        "orderflow_hora_hecha"
+      ],
+      "app.orderflow.suma_minutos": [
+        "orderflow_minuto",
+        "orderflow_minuto_hecha"
+      ],
+      "app.orderflow.suma_ordenes": [
+        "orderflow_orden",
+        "orderflow_orden_hecha"
+      ],
+      "app.orderflow.vuelca": [
+        "orderflow_cobertura"
+      ],
+      "app.ratio_posiciones.vuelta": [
+        "ratio_posiciones_grandes"
+      ],
+      "app.rutas_marcadas.vuelca": [
+        "rutas_marcadas_uso"
+      ],
+      "app.scalp_collector._restore_liquidation_heartbeat": [
+        "market_feed_health",
+        "market_feed_health_shard"
+      ],
+      "app.scalp_collector._write_combined_books": [
+        "orderbook_snapshot"
+      ],
+      "app.scalp_collector._write_combined_minute": [
+        "futures_trades_agg"
+      ],
+      "app.scalp_collector._write_combined_realtime": [
+        "futures_trades_realtime"
+      ],
+      "app.scalp_collector._write_ladders": [
+        "orderbook_depth"
+      ],
+      "app.scalp_collector.cleanup_expired_rows": [
+        "futures_trades_agg"
+      ],
+      "app.scalp_collector.declare_liquidation_silence": [
+        "data_gap"
+      ],
+      "app.scalp_collector.flush_books": [
+        "orderbook_snapshot"
+      ],
+      "app.scalp_collector.flush_liquidations": [
+        "liquidations_realtime"
+      ],
+      "app.scalp_collector.persist_scalp_signals": [
+        "scalp_signal_snapshot"
+      ],
+      "app.signal_execution.persist_signal_execution_snapshots": [
+        "signal_execution_snapshot"
+      ],
+      "app.signal_ledger.persist_signal_observations": [
+        "signal_observation"
+      ],
+      "app.signal_outcomes._defer_missing_path": [
+        "signal_outcome"
+      ],
+      "app.signal_outcomes._finalize_evaluated": [
+        "signal_outcome"
+      ],
+      "app.signal_outcomes._finalize_not_evaluable": [
+        "signal_outcome"
+      ],
+      "app.signal_outcomes.schedule_signal_outcomes": [
+        "signal_outcome"
+      ],
+      "app.signal_replay.persist_signal_replay_frame": [
+        "signal_replay_frame"
+      ],
+      "app.signal_visibility._certify_final_outcomes_once": [
+        "signal_outcome_final_visibility"
+      ],
+      "app.signal_visibility._certify_research_bundles_once": [
+        "signal_research_bundle_visibility"
+      ],
+      "app.signal_walk_forward.freeze_walk_forward_manifest": [
+        "signal_walk_forward_manifest"
+      ],
+      "app.ws_collector._write_minute": [
+        "spot_trades_agg"
+      ],
+      "app.ws_collector.flush_realtime": [
+        "spot_trades_realtime"
+      ]
+    },
     "funciones": {
       "app.ai_context._armar_sobre": {
         "cota_mas_ancha_que_k0": false,
@@ -52855,22 +53343,17 @@
             "tests/test_bot_avliq.py:144",
             "tests/test_bot_avliq.py:264",
             "tests/test_bot_avliq.py:290",
-            "tests/test_duenos_tabla_2_r1.py:49",
-            "tests/test_duenos_tabla_2_r1.py:50",
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:268",
-            "tests/test_duenos_tabla_2_r1.py:43",
-            "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 7,
-        "n_menciones": 4,
+        "n_llamadas": 5,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -53645,7 +54128,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -53655,7 +54137,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 4,
+        "n_llamadas": 3,
         "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -54193,8 +54675,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2.py:255",
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2.py:250",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -54207,7 +54688,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 6,
+        "n_llamadas": 5,
         "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -54392,12 +54873,10 @@
             "tests/test_compara_rutas.py:55",
             "tests/test_compara_rutas.py:124",
             "tests/test_compara_rutas.py:164",
-            "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_dashboard_presentation.py:87"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -54412,8 +54891,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 15,
-        "n_menciones": 16,
+        "n_llamadas": 14,
+        "n_menciones": 15,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -54864,7 +55343,6 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_wrapper.py:312",
-            "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:131",
             "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:304",
@@ -54873,7 +55351,6 @@
           ],
           "menciones": [
             "tests/js/tasa_base_lectura.test.js:19",
-            "tests/test_duenos_tabla_2_r1.py:47",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_l8_estado_dashboard.py:1",
             "tests/test_lr5_diario.py:1"
@@ -54882,8 +55359,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 32,
-        "n_menciones": 19,
+        "n_llamadas": 31,
+        "n_menciones": 18,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -57736,14 +58213,12 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:27",
             "tests/test_l33n_coste_no_finito.py:128",
             "tests/test_l33r_hipotesis_coste.py:295",
             "tests/test_l33r_hipotesis_coste.py:309",
             "tests/test_v150_desk_snapshot.py:140"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2_r1.py:25",
             "tests/test_l33n_coste_no_finito.py:3",
             "tests/test_l33r_hipotesis_coste.py:1",
             "tests/test_pr22_cvd_semantics.py:746"
@@ -57752,8 +58227,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 17,
-        "n_menciones": 6,
+        "n_llamadas": 16,
+        "n_menciones": 5,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -59296,13 +59771,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:54",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -59313,8 +59784,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 5,
-        "n_menciones": 8,
+        "n_llamadas": 3,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -60472,7 +60943,6 @@
           "llamadas": [
             "tests/test_compara_rutas.py:62",
             "tests/test_compara_rutas.py:64",
-            "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
             "tests/test_rutas_mercado.py:256",
@@ -60497,7 +60967,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 20,
+        "n_llamadas": 19,
         "n_menciones": 19,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -60710,7 +61180,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -60721,7 +61190,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
+        "n_llamadas": 9,
         "n_menciones": 8,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -69318,7 +69787,6 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
@@ -69332,7 +69800,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 7,
+        "n_llamadas": 6,
         "n_menciones": 7,
         "sin_ninguno": false,
         "solo_mencion": false

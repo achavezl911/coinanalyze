@@ -125,9 +125,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K31-cubos.py:41` |
-| **tests** | `tests/test_duenos_tabla_2_r1.py:48`, `tests/test_duenos_tabla_2_r1.py:54`, `tests/test_rutas_mercado.py:42` | `tests/test_duenos_tabla_2_r1.py:46`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l34_series.py:497`, `tests/test_l34c_series.py:267` _(+3)_ |
+| **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:497`, `tests/test_l34c_series.py:267`, `tests/test_lr3_liquidaciones.py:3`, `tests/test_lr3_liquidaciones.py:66` _(+1)_ |
 
-**No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
