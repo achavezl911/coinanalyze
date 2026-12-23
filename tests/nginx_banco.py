@@ -38,6 +38,48 @@ CON_DOLAR = (r'"p$x&/\\ \"q\" $(id) `r` \$HOME"', r'p$x&/\ "q" $(id) `r` \$HOME'
 SIN_STATIC = re.sub(r"\n    # L76-A: los estaticos.*?\n    \}\n", "", REPO, flags=re.S)
 assert SIN_STATIC.count("location") == REPO.count("location") - 1
 
+def inventa(semilla: int) -> tuple[list[str], str]:
+    """Un release posterior inventado: el fichero de hoy con una, dos o tres cosas cambiadas de nombre, de sitio, de forma,
+    partidas, quitadas o repetidas. Con la misma semilla, el mismo."""
+    r = random.Random(semilla)
+    texto, hechas = REPO, []
+    LINEA, SITIO = r"(?m)^ +[a-z_]+ [^{}\n]*;\n", r"(?ms)^    location [^\n]*\{\n.*?^    \}\n"
+
+    def una(patron):
+        m = r.choice(list(re.finditer(patron, texto)) or [None])
+        return m and (m.start(), m.end(), m[0])
+
+    def con_token():
+        return una(rf"(?m)^ +[^\n]*{HUECO}[^\n]*;\n") if r.random() < 0.7 else una(LINEA)
+    otra = r.choice(["X-Api-Token", "Authorization", "X-Internal-Key"])
+    for paso in range(1 + semilla % 3):
+        que = ("nombre", "sitio", "partida", "quitada", "repetida", "forma")[semilla % 6] if not paso else r.choice(
+            ("nombre", "sitio", "partida", "quitada", "repetida", "forma"))
+        if que == "nombre":
+            texto = texto.replace("X-Internal-Token", otra, r.choice([1, 2, -1]))
+        elif que == "sitio" and r.random() < 0.6 and (x := una(SITIO)):
+            texto = texto[:x[0]] + texto[x[1]:]
+            a = r.choice([m.start() for m in re.finditer(SITIO, texto)] or [x[0]])
+            texto = texto[:a] + x[2] + texto[a:]
+        elif que == "sitio":
+            texto = f"server {{\n    listen 127.0.0.1:{r.randrange(33000, 60000)};\n    return 404;\n}}\n" + texto
+        elif que == "partida" and (x := con_token()):
+            corte = r.choice([m.start() for m in re.finditer(r"(?<=\S) (?=\S)", x[2])])
+            texto = texto[:x[0]] + x[2][:corte] + "\n            " + x[2][corte + 1:] + texto[x[1]:]
+        elif que == "quitada":
+            if r.random() < 0.3:
+                texto = re.sub(rf"(?m)^[^\n]*{HUECO}[^\n]*\n", "", texto)
+            elif x := r.choice([con_token(), una(SITIO)]):
+                texto = texto[:x[0]] + texto[x[1]:]
+        elif que == "repetida" and (x := r.choice([con_token(), una(SITIO), una(r"(?ms)^server \{\n.*?^\}\n")])):
+            texto = texto[:x[0]] + x[2] + texto[x[0]:]
+        elif que == "forma":
+            texto = texto.replace(HUECO, r.choice([f'"{HUECO}"', f'"Bearer {HUECO}"', f"Bearer {HUECO}", "__OTRO__", "$http_x"]),
+                                  r.choice([1, -1]))
+        hechas.append(que)
+    return hechas, texto
+
+
 DOBLES = {
     "python3": r"""#!/bin/bash
 if [[ -z ${PRELUDIO-} ]]; then exec /usr/bin/python3 "$@"; fi
@@ -47,6 +89,7 @@ exec /usr/bin/python3 -I -c "$(cat "$PRELUDIO"; cat)" "$@"
 """,
     "systemctl": r"""#!/bin/bash
 echo "systemctl $*" >> "@TMP@/traza"
+cat "/proc/$$/environ" "/proc/$PPID/environ" "/proc/$PPID/cmdline" >> "@TMP@/procesos"
 gasta() { [[ -s @TMP@/averias/$1 ]] && sed -i 1d "@TMP@/averias/$1"; }
 case $1 in
   show) cat "@TMP@/motor/nginx.pid" ;;
@@ -64,6 +107,8 @@ esac
     "nginx": r"""#!/bin/bash
 echo "nginx $*" >> "@TMP@/traza"
 [[ $* == -t ]] || exit 9
+cat "/proc/$$/environ" "/proc/$PPID/environ" "/proc/$PPID/cmdline" >> "@TMP@/procesos"
+if [[ -s @TMP@/averias/dice ]]; then cat "@TMP@/averias/dice"; exit 1; fi
 if [[ -n "@NGINX@" ]]; then exec "@NGINX@" -c "@TMP@/motor/nginx.conf" -e "@TMP@/motor/error.log" -t; fi
 if n=$(grep -n directiva_rota "@VIVO@"); then
     echo "2026/12/22 00:00:00 [emerg] 1#1: unknown directive \"directiva_rota\" in @VIVO@:${n%%:*}"
@@ -148,7 +193,10 @@ class Banco:
         (R / "static/js/a.js").write_text("1\n")
         self.plantilla = R / "deploy/nginx/coinalyze.conf"
         self.plantilla.write_bytes(self.adapta(texto).encode())
-        self.nuevo = self.adapta(texto).replace(HUECO, self.crudo).encode()
+        nuevo = self.adapta(texto).replace("__CABECERA__", "X-Internal-Token")
+        for hueco in (HUECO, "__OTRO__"):
+            nuevo = nuevo.replace(f' "{hueco}"', f" {self.crudo}").replace(hueco, self.crudo)
+        self.nuevo = nuevo.encode()
         actual = self.raiz / "opt/coinalyze/current"
         actual.unlink(missing_ok=True)
         actual.symlink_to(f"releases/{sha}")
@@ -208,8 +256,12 @@ class Banco:
         dentro = self.crudo[1:-1] if self.crudo[0] in "\"'" else self.crudo
         # tampoco a trozos: cada racha de ocho caracteres del hexadecimal, y lo mas largo sin espacios de los otros
         trozos = {self.crudo, self.token, dentro} | ({self.token[:8]} if re.fullmatch("[0-9a-f]+", self.token) else {"b&c", "&/", "d|e"})
-        for donde, texto in (("salida", dicho), ("registro", self.log.read_text()), ("traza", (self.tmp / "traza").read_text())):
-            for t in trozos:
+        # y ninguna racha de seis con alguna letra: seis cifras seguidas las tiene cualquier hora
+        seis = {x[i:i + 6] for x in (self.token, dentro) for i in range(len(x) - 5) if re.search("[a-zA-Z]", x[i:i + 6])}
+        procesos = self.tmp / "procesos"
+        for donde, texto in (("salida", dicho), ("registro", self.log.read_text()), ("traza", (self.tmp / "traza").read_text()),
+                             ("ordenes y entornos", procesos.read_text() if procesos.exists() else "")):
+            for t in trozos | seis:
                 assert t not in texto, (donde, texto)
         for f in self.raiz.rglob("*"):
             if f != self.plantilla and f.is_file() and not f.is_symlink() and self.token.encode() in f.read_bytes():

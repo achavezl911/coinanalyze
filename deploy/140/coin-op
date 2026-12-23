@@ -379,9 +379,10 @@ como_coinalyze() {
 }
 
 # La configuración de nginx del release en su sitio, con los valores de la máquina (el token interno) tomados del fichero vivo.
-# Sin --escribe solo mira; --deshace vuelve a la copia de antes, con la misma regla. Ningún valor sale por pantalla ni al
-# registro. Salidas: 0 hecho o nada que hacer; 1 no se pudo empezar y 2 no vale lo que hay (en las dos no se cambia nada);
-# 3 se cambió, no valió y se volvió a lo de antes; 4 quedó algo por mirar, y lo dice.
+# Sin --escribe solo mira; --deshace vuelve a la copia de antes, con la misma regla. Un valor del vivo o de una copia solo se
+# enseña si esa misma directiva está, letra por letra, en un release. Salidas: 0 hecho o nada que hacer; 1 no se pudo empezar
+# y 2 no vale lo que hay (en las dos no se cambia nada); 3 se cambió, no valió y se volvió a lo de antes; 4 quedó algo por
+# mirar, y lo dice.
 nginx_instala() {
     local src=$R/deploy/nginx/coinalyze.conf nginx=$raiz/etc/nginx copias=$raiz/var/lib/coin-op-nginx vivo modo rc=0
     local python=(env -i PATH="$PATH" LC_ALL=C python3)
@@ -409,11 +410,11 @@ nginx_instala() {
         exec 8<"$copias"
         if [[ $modo == escribe* ]]; then flock -n 8; else flock -ns 8; fi || { echo 'Otra corrida en marcha' >&2; exit 1; }
     fi
-    "${python[@]}" -I - "$modo" "$vivo" "$src" "$copias" "$R/static" "${raiz:+$bin}" <<'PY' || rc=$?
+    "${python[@]}" -I - "$modo" "$vivo" "$src" "$copias" "$R/static" "$base/releases" "${raiz:+$bin}" <<'PY' || rc=$?
 import difflib, hashlib, http.client, json, os, re, socket, ssl, subprocess, sys, time  # noqa: E401
 from collections import Counter, namedtuple
 
-MODO, VIVO, REPO, COPIAS, ESTATICOS, BIN = sys.argv[1:]
+MODO, VIVO, REPO, COPIAS, ESTATICOS, RELEASES, BIN = sys.argv[1:]
 ESCRIBE, DESHACE = MODO.startswith("escribe"), MODO.endswith("deshace")
 SITIO = os.path.dirname(VIVO)
 # Junto al vivo y con punto: ningún include por patrón de nginx los carga.
@@ -422,7 +423,11 @@ MARCA = COPIAS + "/en-curso.json"
 HUECO = re.compile(r"__[A-Z][A-Z0-9_]*__")
 ORDENES = ("  dejar la del release: coin-op nginx-instala --escribe\n"
            "  volver a la de antes: coin-op nginx-instala --deshace --escribe")
-secretos = set()
+OCULTO = "«valor oculto»"
+# De los releases: sus directivas, las palabras de ellas, sus comentarios y sus directivas con hueco (con {puesto: hueco}).
+publicas, palabras, comentados, moldes = set(), set(), set(), []
+# Del vivo y de la copia: lo que cae en un hueco, lo que no está en ningún release, y de eso lo que lleva comillas o saltos.
+secretos, privados, raros = set(), set(), set()
 
 
 class Alto(Exception):
@@ -453,7 +458,7 @@ sys.excepthook = imprevisto
 
 # ---------------------------------------------------------------- leer una configuración como la lee nginx
 Trozo = namedtuple("Trozo", "crudo limpio ini fin linea")
-Directiva = namedtuple("Directiva", "nombre args linea sola hijos trozos")
+Directiva = namedtuple("Directiva", "nombre args linea sola hijos trozos cabeza")
 Conf = namedtuple("Conf", "texto directivas comentarios")
 
 
@@ -491,7 +496,7 @@ def lee(datos, cual):
                 mal()
             t = trozos[0]
             sola = not texto[texto.rfind("\n", 0, t.ini) + 1:t.ini].strip()
-            d = Directiva(t.limpio, tuple(x.limpio for x in trozos[1:]), t.linea, sola, [] if c == "{" else None, trozos[1:])
+            d = Directiva(t.limpio, tuple(x.limpio for x in trozos[1:]), t.linea, sola, [] if c == "{" else None, trozos[1:], t)
             pila[-1].append(d)
             if c == "{":
                 pila.append(d.hijos)
@@ -531,12 +536,93 @@ def planas(directivas, camino=()):
 
 
 def donde(camino):
-    return " ".join((camino[-1][0], *camino[-1][1])) if camino else "fuera de todo bloque"
+    if not camino:
+        return "fuera de todo bloque"
+    nombre, args, _ = camino[-1]
+    if (nombre, args, False) in publicas:
+        return " ".join((nombre, *args))
+    return f"{nombre if nombre in palabras else '***'} {OCULTO}"
 
 
 def llama(d):
-    # Lo que no empieza su línea puede ser el resto de un valor partido por un «;»: ese nombre no se dice.
-    return d.nombre if d.sola and re.fullmatch(r"[a-z][a-z0-9_]{1,40}", d.nombre) else "***"
+    # Lo que no empieza su línea puede ser el resto de un valor partido por un «;»: ese nombre no se dice. Ni el que no son
+    # palabras, como los de nginx: puede ser un valor que se quedó solo.
+    return d.nombre if d.sola and re.fullmatch(r"[a-z]{2,14}(_[a-z]{1,14})*[23]?", d.nombre) else "***"
+
+
+# ---------------------------------------------------------------- lo que se puede enseñar
+# Qué es un secreto no se deduce de que el vivo encaje en el release activo: otro release puede cambiar el nombre de la
+# cabecera, su forma o su sitio. Se enseña lo que está igual en algún release; de lo demás, solo el nombre.
+def clave(d):
+    return d.nombre, d.args, d.hijos is None
+
+
+def encaja(d, plantilla, puestos):
+    return (d.nombre == plantilla.nombre and len(d.args) == len(plantilla.args)
+            and (d.hijos is None) == (plantilla.hijos is None)
+            and all(a == b for k, (a, b) in enumerate(zip(d.args, plantilla.args)) if k not in puestos))
+
+
+def conoce(conf):
+    for _, d in planas(conf.directivas):
+        publicas.add(clave(d))
+        palabras.update((d.nombre, *(a for a in d.args if not HUECO.search(a))))
+        if puestos := {k: a for k, a in enumerate(d.args) if HUECO.fullmatch(a)}:
+            moldes.append((d, puestos))
+    comentados.update(conf.texto[a:b].strip() for a, b, _ in conf.comentarios)
+
+
+def conoce_los_demas():
+    for r in sorted(os.listdir(RELEASES)):
+        ruta = f"{RELEASES}/{r}/deploy/nginx/coinalyze.conf"
+        if re.fullmatch(r"[0-9a-f]{40}", r) and ruta != REPO and os.path.isfile(ruta) and os.path.realpath(ruta) == ruta:
+            try:
+                conoce(lee(bytes_de(ruta), "un release"))
+            except (Alto, OSError):
+                continue  # el que no se entiende no enseña nada
+
+
+def huecos_en(d):
+    """{puesto: hueco} de una directiva que encaja en una de un release salvo en sus huecos."""
+    return {} if clave(d) in publicas else next((p for m, p in moldes if encaja(d, m, p)), {})
+
+
+def aprende(conf):
+    for _, d in planas(conf.directivas):
+        if clave(d) in publicas:
+            continue
+        puestos = huecos_en(d)
+        if llama(d) == "***":
+            privados.add(d.nombre)
+        for k, t in enumerate(d.trozos):
+            if puestos and k not in puestos:
+                continue
+            formas = {t.limpio, t.crudo, t.crudo[1:-1] if t.crudo[0] in "\"'" else t.crudo} - {""}
+            privados.update(formas - palabras)
+            if '"' in t.limpio or "\n" in t.limpio:
+                raros.add(t.limpio)
+            if puestos and not HUECO.search(t.limpio):
+                secretos.update(formas)
+
+
+def visible(conf):
+    """Las líneas del texto, con lo que no se enseña tapado. Un comentario que no es de un release puede llevar cualquier cosa,
+    y se tapa entero."""
+    cambios = [(a, b, "# ***") for a, b, _ in conf.comentarios if conf.texto[a:b].strip() not in comentados]
+    for _, d in planas(conf.directivas):
+        if puestos := huecos_en(d):
+            cambios += [(d.trozos[k].ini, d.trozos[k].fin, OCULTO) for k in puestos]
+        elif clave(d) not in publicas:
+            if llama(d) == "***":
+                cambios.append((d.cabeza.ini, d.cabeza.fin, "***"))
+            if d.trozos:
+                cambios.append((d.trozos[0].ini, d.trozos[-1].fin, OCULTO))
+    partes, i = [], 0
+    for a, b, tapado in sorted(cambios):
+        if a >= i:  # lo que cae dentro de un trozo ya tapado se va con él
+            partes += [conf.texto[i:a], tapado]
+            i = b
+    return tapa("".join(partes) + conf.texto[i:]).split("\n")
 
 
 # ---------------------------------------------------------------- el fichero nuevo: el del release con los valores del vivo
@@ -553,12 +639,6 @@ def huecos_de(repo):
             elif HUECO.search(a):
                 raise Alto(2, f"El fichero del release tiene un hueco que no es un argumento entero (línea {d.linea}).")
     return salida
-
-
-def encaja(d, plantilla, puestos):
-    return (d.nombre == plantilla.nombre and len(d.args) == len(plantilla.args)
-            and (d.hijos is None) == (plantilla.hijos is None)
-            and all(a == b for k, (a, b) in enumerate(zip(d.args, plantilla.args)) if k not in puestos))
 
 
 def valores_de(vivo, repo):
@@ -582,7 +662,6 @@ def valores_de(vivo, repo):
             t = d.trozos[k]
             if t.limpio and not HUECO.search(t.limpio):
                 valores[h].setdefault(t.limpio, []).append(t)
-                secretos.update({t.limpio, t.crudo, t.crudo[1:-1] if t.crudo[0] in "\"'" else t.crudo} - {""})
     return valores, ajenas
 
 
@@ -615,19 +694,16 @@ def rellena(repo, vivo, conocido):
     return datos
 
 
-def visible(conf, repo):
-    """El texto con los valores tapados; un comentario que no es del release puede llevar cualquier cosa, y se tapa entero."""
-    suyos = {repo.texto[a:b].strip() for a, b, _ in repo.comentarios}
-    texto = conf.texto
-    for a, b, _ in reversed(conf.comentarios):
-        if texto[a:b].strip() not in suyos:
-            texto = texto[:a] + "# ***" + texto[b:]
-    return tapa(texto).split("\n")
-
-
 def cuenta_usos(antes, despues, repo):
-    valores, _ = valores_de(antes, repo)
+    valores = {h: {} for _, d in planas(repo.directivas) for a in d.args for h in HUECO.findall(a)}
+    for _, d in planas(antes.directivas):
+        for k, h in huecos_en(d).items():
+            if (t := d.trozos[k]).limpio and not HUECO.search(t.limpio):
+                valores.setdefault(h, {}).setdefault(t.limpio, []).append(t)
     for h, vistos in valores.items():
+        if not vistos:
+            di(f"Usos de {h.strip('_')}: no se saben; el fichero de ahora no lo lleva como ningún release.")
+            continue
         usos, formas = [], {*vistos, *(t.crudo for ts in vistos.values() for t in ts)}
         for conf in (antes, despues):
             c = Counter(donde(camino) for camino, d in planas(conf.directivas) for a in d.args if any(v in a for v in vistos))
@@ -730,20 +806,26 @@ def orden(nombre, *args, tope):
         return 127, ""
 
 
-def prueba_conf(nombres):
-    """None si `nginx -t` la da por buena; si no, su motivo. nginx cita trozos de valores: solo se deja lo que es del release."""
+def motivo(linea):
+    """Una línea de error de nginx, que cita valores enteros o a trozos: solo queda lo que es de un release."""
+    linea = linea[linea.index("[emerg]") + 7:]
+    for v in sorted(privados, key=len, reverse=True):
+        linea = linea.replace(v, "***") if len(v) > 5 else re.sub(rf"(?<![\w.-]){re.escape(v)}(?![\w.-])", "***", linea)
+
+    def vale(cita):
+        return cita in palabras or cita.startswith(os.path.dirname(SITIO) + "/")
+    # Con comillas o un salto dentro de un valor no se sabe dónde acaba lo citado: solo se dice el sitio.
+    if linea.count('"') % 2 or raros and not all(map(vale, re.findall(r'"([^"]*)"', linea))):
+        linea = " " + " ".join(re.findall(r" in (/[^ :]+:\d+)$", linea))
+    return "[emerg]" + re.sub(r'"([^"]*)"', lambda m: m[0] if vale(m[1]) else '"***"', linea)
+
+
+def prueba_conf():
+    """None si `nginx -t` la da por buena; si no, su motivo."""
     rc, sale = orden("nginx", "-t", tope=60)
     if rc == 0:
         return None
-    motivos = []
-    for linea in tapa(sale).splitlines():
-        if "[emerg]" not in linea:
-            continue
-        if linea.count('"') % 2:
-            linea = "[emerg] " + " ".join(re.findall(r" in (/[^ :]+:\d+)$", linea))
-        motivos.append(re.sub(r'"([^"]*)"', lambda m: m[0] if m[1] in nombres or m[1].startswith(os.path.dirname(SITIO) + "/")
-                              else '"***"', linea[linea.index("[emerg]"):]))
-    return "\n".join(motivos) or f"sin explicación (rc {rc})"
+    return "\n".join(motivo(x) for x in tapa(sale).splitlines() if "[emerg]" in x) or f"sin explicación (rc {rc})"
 
 
 def obreros():
@@ -874,7 +956,7 @@ def comprueba(s, entera=True):
                 continue
             for a in hereda(s, loc, "add_header"):
                 if "$" not in a[1] and cab.get_all(a[0]) != [a[1]]:
-                    return f"{ruta} no trae la cabecera {a[0]} de la configuración"
+                    return f"{ruta} no trae la cabecera {a[0] if a[0] in palabras else OCULTO} de la configuración"
             limite = hereda(s, loc, "limit_req")
             codigos = rafaga(s, ruta, limite or hereda(s, de_ruta(s, "/"), "limit_req"), f"127.0.0.{77 + n}")
             if (b"503" in codigos) != bool(limite) or set(codigos) == {b"503"}:
@@ -894,17 +976,16 @@ def con_paciencia(s, entera=True):
 
 
 # ---------------------------------------------------------------- el cambio
-def aplica(vivo, nuevo, conf_vivo, conf_nueva, repo, marca):
+def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
     """Deja `nuevo` en su sitio, cargado y comprobado, o lo que había. `marca`, la de una corrida que se cortó."""
     s, como, hora = sitio(conf_nueva), os.stat(VIVO), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    nombres = {d.nombre for _, d in planas(repo.directivas)}
     estrena = []
     previo = vivo if vivo != nuevo else next(
         (x for x in (bytes_de(VUELTA), bytes_de(f"{COPIAS}/{marca['copia']}")) if x and huella(x) == marca["antes"]), None)
     if not DESHACE:
         if estatico() is None:
             raise Alto(2, "El release no trae ningún fichero en static/: no se sabría comprobar. No se ha cambiado nada.")
-        if vivo != nuevo and (mal := prueba_conf(nombres)):
+        if vivo != nuevo and (mal := prueba_conf()):
             raise Alto(1, f"La configuración de ahora ya no pasa nginx -t:\n{mal}\nNo se ha cambiado nada.")
         if mal := con_paciencia(sitio(conf_vivo), entera=False):
             raise Alto(1, f"Antes de tocar nada: {mal}. No se ha cambiado nada.")
@@ -955,7 +1036,7 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, repo, marca):
         if vivo != nuevo:
             os.replace(NUEVO, VIVO)
             asienta(SITIO)
-        if mal := prueba_conf(nombres):
+        if mal := prueba_conf():
             vuelve(f"nginx -t no da por buena la configuración:\n{mal}")
         recargado = True
         if mal := recarga():
@@ -978,6 +1059,9 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, repo, marca):
 def principal():
     vivo, crudo = bytes_de(VIVO), bytes_de(REPO)
     conf_vivo, repo = lee(vivo, "el fichero vivo"), lee(crudo, "el fichero del release")
+    conoce(repo)
+    conoce_los_demas()
+    aprende(conf_vivo)
     marca, (copia, cuantas) = json_de(MARCA), ultima()
     ahora = huella(vivo)
     if marca:
@@ -999,8 +1083,7 @@ def principal():
             raise Alto(2, "El fichero vivo ha cambiado después de instalarlo: volver a la copia perdería ese cambio (o un token\n"
                           f"nuevo). No se ha cambiado nada. La copia: {COPIAS}/{copia['copia']}")
         conf_nueva = lee(nuevo, "la copia")
-        valores_de(conf_nueva, repo)
-        valores_de(conf_vivo, repo)
+        aprende(conf_nueva)
     else:
         nuevo = rellena(repo, conf_vivo, conocido=bool(copia) and ahora == copia["nuevo"])
         conf_nueva = lee(nuevo, "el fichero nuevo")
@@ -1009,13 +1092,13 @@ def principal():
         if not marca:
             return
     else:
-        di("\n".join(difflib.unified_diff(visible(conf_vivo, repo), visible(conf_nueva, repo), "vivo", "la copia" if DESHACE else "release",
+        di("\n".join(difflib.unified_diff(visible(conf_vivo), visible(conf_nueva), "vivo", "la copia" if DESHACE else "release",
                                           n=2, lineterm="")))
         cuenta_usos(conf_vivo, conf_nueva, repo)
     if not ESCRIBE:
         di(f"No se ha escrito nada; con --escribe se hace. Copias guardadas: {cuantas}.")
         return
-    aplica(vivo, nuevo, conf_vivo, conf_nueva, repo, marca)
+    aplica(vivo, nuevo, conf_vivo, conf_nueva, marca)
 
 
 try:

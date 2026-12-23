@@ -7,12 +7,14 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import random
 import re
 import resource
+import shutil
 import signal
 
 import pytest
-from nginx_banco import HUECO, REPO, SIETE, TOKENS, Banco
+from nginx_banco import HUECO, REPO, SIETE, TOKENS, Banco, inventa
 
 RUTAS = ("/api/healthz", "/static/js/a.js", "/flujo")
 
@@ -55,7 +57,7 @@ def test_del_viejo_al_nuevo_y_vuelta_byte_a_byte(pon, cual):
 
     dicho = b.llama()
     assert b.foto() == foto and b.llamadas == [] and not b.copias.exists()  # mirar no escribe ni pregunta a nginx
-    assert "+    location /static/ {" in dicho and "+        proxy_set_header X-Internal-Token ***;" in dicho
+    assert "+    location /static/ {" in dicho and "+        proxy_set_header X-Internal-Token «valor oculto»;" in dicho
     assert dicho.count("-# ***") == 2 and "apunte" not in dicho and "No se ha escrito nada" in dicho
     assert "Usos de API_INTERNAL_TOKEN: 5 antes, 4 después:" in dicho
     assert "  location /static/: 0 antes, 1 después" in dicho and "  comentarios: 2 antes, 0 después" in dicho
@@ -98,6 +100,65 @@ def test_un_release_que_cambia_una_directiva_entra_si_el_vivo_lo_puso_este_verbo
     b.vivo.write_bytes(b.nuevo + b"\n")
     b.release(REPO, "c" * 40)
     assert "proxy_read_timeout" in b.llama("--escribe", rc=2)
+
+
+# ------------------------------------------------------------------------------------------------ otro release, otra forma
+LINEA = f"        proxy_set_header X-Internal-Token {HUECO};\n"
+FORMAS = {
+    "otra cabecera": lambda s: s.replace("X-Internal-Token", "X-Api-Token"),
+    "un servidor delante": lambda s: s.replace("server {", "server {\n    listen 127.0.0.1:33333;\n    return 404;\n}\n\nserver {", 1),
+    "sin el hueco": lambda s: s.replace(LINEA, ""),
+    "otra forma": lambda s: s.replace(HUECO, f'"Bearer {HUECO}"'),
+    "un argumento mas": lambda s: s.replace(HUECO, f"Bearer {HUECO}"),
+    "en dos lineas": lambda s: s.replace(f"Token {HUECO}", f"Token\n            {HUECO}"),
+    "otro hueco": lambda s: s.replace(HUECO, "__OTRO__"),
+    "la cabecera en un hueco": lambda s: s.replace(f"X-Internal-Token {HUECO}", f"__CABECERA__ {HUECO}"),
+}
+
+
+@pytest.mark.parametrize("podado", [False, True], ids=["", "sin el release anterior"])
+@pytest.mark.parametrize("cual", FORMAS)
+def test_un_release_posterior_de_otra_forma_no_ensena_el_token(b, cual, podado):
+    """Lo instalo el verbo con un release; el activo es otro, que ya no lo lleva igual. `llama` mira en cada salida que no
+    salga ni un trozo del token: ni el vivo ni la copia se enseñan por parecerse al release activo."""
+    b.llama("--escribe")
+    b.release(FORMAS[cual](REPO), "b" * 40)
+    if podado:
+        shutil.rmtree(b.raiz / "opt/coinalyze/releases" / ("abc123de" * 5))
+    puesto = b.vivo.read_bytes()
+    b.llama(rc=None)
+    assert b.rc == (2 if cual in ("otra cabecera", "un servidor delante", "otra forma", "un argumento mas") else 0), b.dicho
+    dicho = b.llama("--deshace")
+    assert "proxy_set_header " in dicho and "«valor oculto»;" in dicho and "+# ***" in dicho
+    if cual in ("otra cabecera", "sin el hueco") and not podado:
+        assert "Usos de API_INTERNAL_TOKEN: 4 antes, 5 después:" in dicho and "location /static/: 1 antes, 0 después" in dicho
+    else:
+        assert "0 antes, 0 después" not in dicho  # lo que no se sabe contar no es un cero
+    b.llama("--escribe", rc=None)
+    assert b.vivo.read_bytes() == (b.nuevo if b.rc == 0 else puesto), b.dicho
+    b.llama("--deshace", rc=None)
+    b.llama("--deshace", "--escribe", rc=None)
+    assert b.vivo.read_bytes() in (puesto, b.viejo.encode())
+
+
+@pytest.mark.parametrize("semilla", range(30))
+def test_treinta_releases_inventados_no_ensenan_el_token(pon, semilla):
+    token = "".join(random.Random(f"token {semilla}").choices("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz", k=48))
+    b = pon(token=(token, token) if semilla % 2 else (f'"{token}"', token))
+    b.llama("--escribe")
+    hechas, texto = inventa(semilla)
+    b.release(texto, "b" * 40)
+    if semilla % 3 == 0:
+        shutil.rmtree(b.raiz / "opt/coinalyze/releases" / ("abc123de" * 5))
+    puesto = b.vivo.read_bytes()
+    for orden in ((), ("--escribe",), ("--deshace",), ("--deshace", "--escribe"), ("--deshace",)):
+        antes = b.vivo.read_bytes()
+        b.llama(*orden, rc=None)
+        assert b.rc in ((0, 2) if orden in ((), ("--deshace",)) else (0, 1, 2, 3)), (hechas, b.dicho)
+        assert "sin prever" not in b.dicho, (hechas, b.dicho)
+        ahora = b.vivo.read_bytes()
+        assert ahora == antes if "--escribe" not in orden or b.rc else ahora in (puesto, b.nuevo, b.viejo.encode()), hechas
+        assert not _marcada(b), (hechas, b.dicho)
 
 
 # ------------------------------------------------------------------------------------------------ lo que no vale
