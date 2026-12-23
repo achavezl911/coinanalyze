@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ast
 import itertools
+import os
 import re
 import shutil
 import subprocess
@@ -489,7 +490,52 @@ def test_d_asienta_en_un_commit(repo, monkeypatch, capsys):
     assert D.asienta() == 0 and _estado(raiz) == antes  # otra vez: nada que asentar, y ningun commit
 
 
-@pytest.mark.parametrize("estorbo", ["modificado", "sin seguir", "en el indice", "pruebas rojas", "sin pruebas", "git no deja"])
+@pytest.mark.parametrize("quien", ["nadie", "sin correo", "otro"])
+def test_d_firma_el_operador_si_git_no_tiene_a_nadie(repo, monkeypatch, quien):
+    raiz, _, _ = repo
+    monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
+    for k in ("AUTHOR_NAME", "AUTHOR_EMAIL", "COMMITTER_NAME", "COMMITTER_EMAIL"):
+        monkeypatch.delenv(f"GIT_{k}")
+    monkeypatch.delenv("EMAIL", raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)  # la de esta maquina, si la hay, no cuenta
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for k, v in {"nadie": {}, "sin correo": {"user.name": "x"}, "otro": {"user.name": "x", "user.email": "x@y"}}[quien].items():
+        D._git("config", k, v)
+    config = (raiz / ".git/config").read_text()
+    assert D.asienta() == 0
+    firma = "x <x@y>" if quien == "otro" else "operador <operador@coinalyze.local>"
+    assert D._git("log", "-1", "--format=%an <%ae>|%cn <%ce>").stdout.strip() == f"{firma}|{firma}"
+    assert (raiz / ".git/config").read_text() == config
+
+
+@pytest.mark.parametrize("donde", ["_identidad", "_trae"])  # antes del commit; y con el hecho y los dos ficheros sin traer
+def test_d_si_muere_a_medias_la_misma_orden_lo_termina(repo, monkeypatch, donde):
+    raiz, hechos, _ = repo
+    monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
+    inicio = _estado(raiz)
+
+    def muere(*_a):
+        raise KeyboardInterrupt
+    with monkeypatch.context() as m:
+        m.setattr(D, donde, muere)
+        with pytest.raises(KeyboardInterrupt):
+            D.asienta()
+    if donde == "_identidad":
+        assert _estado(raiz) == inicio
+    else:
+        # lo que alguien escriba entretanto en uno de los dos no se pisa
+        suyo = (raiz / D.DECLARADOS).read_text()
+        (raiz / D.DECLARADOS).write_text(suyo + "ruta /mia retirada\n")
+        medio = _estado(raiz)
+        assert D.asienta() == 1 and _estado(raiz) == medio
+        (raiz / D.DECLARADOS).write_text(suyo)
+    assert D.asienta() == 0
+    assert D.lee_foto(raiz) == D.de_escritura(hechos) and not D.declaradas()
+    assert D._git("status", "--porcelain").stdout == "" and D._git("rev-list", "--count", "HEAD").stdout.strip() == "2"
+
+
+@pytest.mark.parametrize("estorbo", ["modificado", "sin seguir", "en el indice", "pruebas rojas", "sin pruebas", "git no deja",
+                                     "merge a medias"])
 def test_d_no_asienta_ni_toca_nada(repo, monkeypatch, capsys, estorbo):
     raiz, _, _ = repo
     monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
@@ -502,6 +548,8 @@ def test_d_no_asienta_ni_toca_nada(repo, monkeypatch, capsys, estorbo):
     elif estorbo in ("pruebas rojas", "sin pruebas"):
         (raiz / "tests/test_mini.py").write_text("def test_mini():\n    assert False\n" if estorbo == "pruebas rojas" else "")
         D._git("commit", "-qam", estorbo)
+    elif estorbo == "merge a medias":
+        (raiz / ".git/MERGE_HEAD").write_text(D._git("rev-parse", "HEAD").stdout)
     else:
         gancho = raiz / ".git/hooks/pre-commit"
         gancho.parent.mkdir(exist_ok=True)

@@ -21,6 +21,7 @@ Lo que cambia respecto de la foto se declara en tests/duenos_declarados.txt, un 
     python tests/duenos_hechos.py --asienta    # EL OPERADOR, tras cada merge: la foto pasa a ser la del arbol, las lineas
                                                # declaradas se vacian y las dos cosas van en un commit. No lo hace si el
                                                # arbol tiene cambios sin guardar o si las pruebas de los duenos no pasan.
+                                               # Si muere a medias, la misma orden otra vez lo termina.
 """
 
 from __future__ import annotations
@@ -29,9 +30,11 @@ import ast
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -364,8 +367,18 @@ def sin_quien_la_nombre(raiz: Path, m: Medida) -> set[str]:
 
 
 # ------------------------------------------------------------------------------------------- las dos ordenes
-def _git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(RAIZ), *args], capture_output=True, text=True)
+TITULO = "Duenos de tabla: la foto de hechos, al dia, y las lineas declaradas, vacias"
+LOS_DOS = (str(FOTO), str(DECLARADOS))
+
+
+def _git(*args: str, entra: str | None = None, **entorno: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(RAIZ), *args], capture_output=True, text=True, input=entra, env={**os.environ, **entorno})
+
+
+def _identidad() -> dict[str, str]:
+    """La del operador, para lo que git no tenga puesto. Va en el entorno del commit: no toca la configuracion de nadie."""
+    faltan = [q for q in ("AUTHOR", "COMMITTER") if _git("-c", "user.useConfigOnly=true", "var", f"GIT_{q}_IDENT").returncode != 0]
+    return {f"GIT_{q}_{k}": v for q in faltan for k, v in (("NAME", "operador"), ("EMAIL", "operador@coinalyze.local"))}
 
 
 def _cabecera(texto: str) -> str:
@@ -373,35 +386,64 @@ def _cabecera(texto: str) -> str:
     return texto[:texto.index(MARCA)] + MARCA
 
 
+def _de_una_asienta(estado: str) -> bool:
+    return _git("log", "-1", "--format=%s").stdout.strip() == TITULO and {x[3:] for x in estado.splitlines()} <= set(LOS_DOS)
+
+
+def _a_medias(estado: str) -> bool:
+    """Lo que deja una corrida que murio con el commit ya hecho: los dos ficheros siguen siendo, byte a byte, los de antes de el."""
+    if not _de_una_asienta(estado):
+        return False
+    son = {f: {_git("hash-object", f).stdout, _git("rev-parse", f":{f}").stdout} for f in LOS_DOS}
+    return all(son[f] <= {_git("rev-parse", f"{c}:{f}").stdout for c in ("HEAD", "HEAD~1")} for f in LOS_DOS)
+
+
+def _trae(dice: str) -> int:
+    """Los dos ficheros del ultimo commit, al disco."""
+    c = _git("checkout", "-q", "HEAD", "--", *LOS_DOS)
+    if c.returncode != 0:
+        print(f"EL COMMIT ESTA HECHO y falta traer los dos ficheros al disco. Quita lo que estorba y repite la orden, que lo termina\n{c.stderr}")
+        return 1
+    print(f"{dice} en {_git('rev-parse', '--short', 'HEAD').stdout.strip()}")
+    return 0
+
+
 def asienta() -> int:
+    """El commit se hace en un indice aparte y los ficheros del arbol se cambian despues: si muere antes, no ha tocado nada; si
+    muere entre medias, la corrida siguiente lo ve (`_a_medias`) y lo termina."""
     estado = _git("status", "--porcelain")
+    if estado.returncode == 0 and estado.stdout.strip() and _a_medias(estado.stdout):
+        return _trae("Terminado lo que quedo a medias: asentado")
     if estado.returncode != 0 or estado.stdout.strip():
         print(f"NO SE ASIENTA: el arbol tiene cambios sin guardar\n{estado.stdout or estado.stderr}")
+        if estado.returncode == 0 and _de_una_asienta(estado.stdout):
+            print(f"Si son de una --asienta cortada y no tuyos: git checkout HEAD -- {' '.join(LOS_DOS)}")
+        return 1
+    if a_medias := [x for x in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD") if _git("rev-parse", "-q", "--verify", x).returncode == 0]:
+        print(f"NO SE ASIENTA: git tiene algo a medias ({a_medias[0]})")
         return 1
     p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *PRUEBAS], cwd=RAIZ)
     if p.returncode != 0:
         print(f"NO SE ASIENTA: las pruebas de los duenos no pasan (rc {p.returncode})")
         return 1
-    foto, lineas = RAIZ / FOTO, RAIZ / DECLARADOS
-    antes = {f: f.read_text(encoding="utf-8") for f in (foto, lineas)}
-    vacia = declaradas()
-    nuevo = {foto: texto_de_foto(mide(generador(), RAIZ).hechos), lineas: _cabecera(antes[lineas])}
+    antes = {str(f): (RAIZ / f).read_text(encoding="utf-8") for f in (FOTO, DECLARADOS)}
+    lineas = list(dict.fromkeys(declaradas()))
+    nuevo = {str(FOTO): texto_de_foto(mide(generador(), RAIZ).hechos), str(DECLARADOS): _cabecera(antes[str(DECLARADOS)])}
     if nuevo == antes:
         print("Nada que asentar: la foto ya es la del arbol y no hay lineas declaradas")
         return 0
-    for f, texto in nuevo.items():
-        f.write_text(texto, encoding="utf-8")
-    cuerpo = "\n".join(dict.fromkeys(vacia)) or "Ninguna linea declarada: solo entran funciones nuevas que no escriben."
-    c = _git("commit", "-q", "-m", "Duenos de tabla: la foto de hechos, al dia, y las lineas declaradas, vacias", "-m", cuerpo,
-             "--", str(FOTO), str(DECLARADOS))
+    cuerpo = "\n".join(lineas) or "Ninguna linea declarada: solo entra lo nuevo que no se declara."
+    with tempfile.TemporaryDirectory() as d:
+        aparte = {"GIT_INDEX_FILE": f"{d}/index"}
+        c = _git("read-tree", "HEAD", **aparte)
+        for f, texto in nuevo.items():
+            sha = _git("hash-object", "-w", "--stdin", "--path", f, entra=texto).stdout.strip()
+            c = c if c.returncode != 0 else _git("update-index", "--cacheinfo", f"100644,{sha},{f}", **aparte)
+        c = c if c.returncode != 0 else _git("commit", "-q", "-m", TITULO, "-m", cuerpo, **aparte, **_identidad())
     if c.returncode != 0:
-        for f, texto in antes.items():
-            f.write_text(texto, encoding="utf-8")
-        _git("reset", "-q", "--", str(FOTO), str(DECLARADOS))
-        print(f"NO SE ASIENTA: git no ha hecho el commit, y los dos ficheros quedan como estaban\n{c.stdout}{c.stderr}")
+        print(f"NO SE ASIENTA: git no ha hecho el commit, y el arbol queda como estaba\n{c.stdout}{c.stderr}")
         return 1
-    print(f"Asentado en {_git('rev-parse', '--short', 'HEAD').stdout.strip()}: {len(dict.fromkeys(vacia))} lineas declaradas pasan a la foto")
-    return 0
+    return _trae(f"{len(lineas)} lineas declaradas pasan a la foto: asentado")
 
 
 def main(args: list[str]) -> int:
