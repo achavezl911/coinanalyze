@@ -440,7 +440,9 @@ class Reposicion:
         self.abierto = True
 
     def corta(self) -> None:
-        """El tramo acaba en el ultimo mensaje dado por bueno: lo que trajo el que rompio el libro no se cuenta."""
+        """El tramo acaba en el ultimo mensaje dado por bueno: lo que trajo el que rompio el libro no se cuenta. Y `poco` era de ese
+        libro (L67-N4): el siguiente dice si llega a los 10 pb al abrir el suyo, y el minuto en curso ya lo tiene en `corto`."""
+        self.poco = False
         if self.abierto:
             self.suma = _mas(self.suma[0], self.ok[0]), _mas(self.suma[1], self.ok[1])
             self.ok = (NADA, NADA)
