@@ -125,8 +125,7 @@ _FINALES = """WHERE symbol={s} AND interval='{iv}'
           SELECT v.* FROM (  -- OFFSET 0: primero ESA fila y despues la prueba; sin el, segun las estadisticas, se probaban todas
             SELECT o.ts, o.open, o.high, o.low, o.close, o.volume, o.buy_volume, o.delta
             FROM ultima u JOIN ohlcv o ON o.symbol={s} AND o.interval='{iv}' AND o.ts = u.desde AND o.ts < u.ts OFFSET 0) v
-          WHERE coalesce({prueba},  -- sin minutos nuestros hasta su cierre (el spot) no hay con que comparar
-                         (SELECT m.ts FROM ohlcv m WHERE m.symbol={s} AND m.interval='5min' ORDER BY m.ts LIMIT 1) >= v.ts + {d}, true)
+          WHERE coalesce({prueba}, true)  -- sin ningun minuto nuestro (el spot) no hay con que comparar
         ), faltan AS MATERIALIZED (  -- las cerradas desde ahi que no son firmes: a medias, mal o sin fila
           SELECT g AS ts FROM ultima u, generate_series(u.desde, {hasta} - {d}, {d}) g
           WHERE g >= u.desde AND g < {hasta} AND g NOT IN (SELECT ts FROM firmes)
@@ -160,13 +159,14 @@ _PRUEBA = """(SELECT m.close = v.close AND m.high <= v.high AND m.low >= v.low F
               WHERE m.symbol={s} AND m.interval='5min' AND m.ts = v.ts + {d} - interval '5 minutes'),
             (SELECT m.close = v.close AND m.high <= v.high AND m.low >= v.low FROM ohlcv m
               WHERE m.symbol={s} AND m.interval='1min' AND m.ts = v.ts + {d} - interval '1 minute')"""
-# Lo que le añade la pasada de `daily`: contra TODOS nuestros tramos de 5min, volumen incluido (el del proveedor se aparta del
-# nuestro hasta un 4,2 %: de ahi el 0,95). Cuesta de 0,5 a 1,1 ms por vela: una vez por hora, no en cada lectura.
-_PRUEBA_ENTERA = """(SELECT false FROM (SELECT * FROM ohlcv WHERE (symbol, interval, ts) >= ({s}, '5min', v.ts)
+# Contra TODOS nuestros tramos de 5min, volumen incluido (el del proveedor se aparta del nuestro hasta un 4,2 %: de ahi el 0,95):
+# false si no caben en ella; NULL si caben o no hay. Cuesta de 0,5 a 1,1 ms por vela. La pasada de `daily` la mira siempre; una
+# lectora, solo si nos faltan el ultimo tramo y el ultimo minuto: entonces vale la del proveedor si lo que si tenemos cabe.
+_CABEN = """(SELECT false FROM (SELECT * FROM ohlcv WHERE (symbol, interval, ts) >= ({s}, '5min', v.ts)
                                                AND (symbol, interval, ts) < ({s}, '5min', v.ts + {d})
                                   ORDER BY symbol, interval, ts LIMIT 2 * {n5}) m
               WHERE m.ts = date_bin('5 minutes', m.ts, 'epoch')
-              HAVING max(m.high) > v.high OR min(m.low) < v.low OR 0.95 * sum(m.volume) > v.volume), """ + _PRUEBA
+              HAVING max(m.high) > v.high OR min(m.low) < v.low OR 0.95 * sum(m.volume) > v.volume)"""
 
 
 def finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -> str:
@@ -180,7 +180,7 @@ def finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -
 
     Que detras haya otra NO la hace definitiva (L39P-N3): el proveedor pudo dar esa mal y la siguiente bien, o un relleno
     a mano pedido antes del cierre pudo escribirla despues. La prueba sale de la vela, contra nuestros minutos (_PRUEBA);
-    sin el ultimo no hay prueba y no es definitiva.
+    sin el ultimo vale si lo demas nuestro cabe en ella (_CABEN): lo que el proveedor dejo a medias ya lo quito `asienta`.
 
     Se comprueba la que acaba de cerrar en `corte` -o, si lo guardado se queda antes, la anterior a la ultima-, y basta: un
     relleno a mano solo puede estropear la que estaba en curso al pedirlo, y lo que el proveedor deje a medias al entrar una
@@ -194,12 +194,12 @@ def finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -
     sentencia, una sola foto.
 
     `simbolo` y `corte` son texto SQL del codigo ($1, $4...), nunca un dato de fuera; `intervalo`, '4hour' o 'daily'.
-    `entera`: con _PRUEBA_ENTERA; solo la pasada de `daily`."""
+    `entera`: _CABEN siempre, y primero; solo la pasada de `daily`."""
     segundos = int(DURACION[intervalo].total_seconds())
     c = {"s": f"{simbolo}::text", "t": f"{corte}::timestamptz", "iv": intervalo, "d": f"interval '{segundos} seconds'",
          "n5": segundos // 300, "n1": segundos // 60}
     c["hasta"] = f"date_bin({c['d']}, {c['t']}, 'epoch')"
-    return _FINALES.format(prueba=(_PRUEBA_ENTERA if entera else _PRUEBA).format(**c), **c)
+    return _FINALES.format(prueba=", ".join((_CABEN, _PRUEBA) if entera else (_PRUEBA, _CABEN)).format(**c), **c)
 
 
 def tabla_finales(simbolo: str, intervalo: str, corte: str, *, entera: bool = False) -> str:

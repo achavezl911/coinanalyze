@@ -300,13 +300,16 @@ async def test_n3_un_relleno_a_mano_pedido_antes_del_cierre_y_escrito_despues(b,
     await datos.upsert(b.c, [_fila(BTC, intervalo, ts, mala)])
     assert await b.guardada(BTC, intervalo, cierre) is not None  # detras ya hay otra
     assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)
-    async with _deshace(b.c):  # con el minuto y sin su tramo de 5min se prueba igual; sin ninguno no hay prueba, y falta
+    async with _deshace(b.c):  # con el minuto y sin su tramo de 5min se prueba igual; sin ninguno, vale si lo demas nuestro cabe
         await b.c.execute("DELETE FROM ohlcv WHERE interval='5min' AND ts = $1", cierre - 5 * M)
         assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)
         await datos.upsert(b.c, [_fila(BTC, intervalo, ts, p39._verdad(BTC, intervalo, ts))])
         assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)
         await b.c.execute("DELETE FROM ohlcv WHERE interval='1min' AND ts = $1", cierre - M)
-        assert ts not in await b.servidas(BTC, intervalo)
+        assert (await b.servidas(BTC, intervalo))[ts] == _verdad(BTC, intervalo, ts)  # la buena no falta porque nos falte a nosotros
+        if intervalo == "4hour" and le_falta == 59 * M:  # a la de a medias le falta volumen: ni se sirve ni hay con que rehacerla
+            await datos.upsert(b.c, [_fila(BTC, intervalo, ts, mala)])
+            assert ts not in await b.servidas(BTC, intervalo)
     b.prov.modo = "callado"  # el proveedor callado: la pasada la arregla con nuestros minutos
     await b.hasta_el(cierre + H + 2 * M)
     assert await b.guardada(BTC, intervalo, ts) == _verdad(BTC, intervalo, ts)
@@ -433,10 +436,11 @@ async def test_n1_las_entradas_leen_la_entera_o_ninguna(b, intervalo, pasada):
     await (b.reloj if pasada == "sin_hacer" else b.hasta_el)(cierre + 15 * M + 20 * S)
     e = (await barras(b.c, BTC, intervalo, dura, cierre, 5))[-1]
     assert (e["high"], e["low"], e["close"], e["volume"]) == _verdad(BTC, intervalo, cierre - DUR[intervalo])[1:5]
-    # sin nuestros minutos falta, y las demas son las mismas
+    # sin nuestro ultimo minuto: la del proveedor si la dio despues del cierre; si no, falta, y las demas son las mismas
     await b.c.execute("DELETE FROM ohlcv WHERE interval IN ('5min','1min') AND ts=$1", cierre - 5 * M)
     await b.c.execute("DELETE FROM ohlcv WHERE interval='1min' AND ts=$1", cierre - M)
-    assert await barras(b.c, BTC, intervalo, dura, cierre, 5) == (await barras(b.c, BTC, intervalo, dura, cierre - S, 5))
+    sin = await barras(b.c, BTC, intervalo, dura, cierre, 5)
+    assert sin[-1] == e if pasada == "hecha" else sin == await barras(b.c, BTC, intervalo, dura, cierre - S, 5)
 
 
 def test_n1_codigo_json_guarda_todas_las_versiones():
