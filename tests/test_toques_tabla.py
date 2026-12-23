@@ -1,4 +1,4 @@
-"""M2: como se cuentan las ventanas de config/volatilidad/toques-1.json (scripts/toques_tabla.py). Sin cinta ni red.
+"""M2: como se cuentan las ventanas de config/volatilidad/toques-3.json (scripts/toques_tabla.py). Sin cinta ni red.
 
 La tabla entera se rehace byte a byte con `scripts/toques_tabla.py --comprueba`, que pide la cinta publica del UCS. Aqui se
 comprueba lo que decide sin ella: cada regla con series plantadas, y que lo que conto el programa con la cinta del estudio
@@ -491,7 +491,7 @@ def test_una_cinta_pequena_da_dos_veces_el_mismo_texto(cinta, monkeypatch):
     monkeypatch.setattr(G, "PERIODOS", ({"id": "a", "desde": "2020-01-01", "hasta": "2021-03-15"},
                                         {"id": "b", "desde": "2021-03-16", "hasta": "2021-04-14"}))
     monkeypatch.setattr(G, "contraste_m2", lambda *_: [])
-    uno, dos = (G.escribe(G.construye({"BTC": cinta}, {}, "prueba")) for _ in range(2))
+    uno, dos = (G.escribe(G.construye({"BTC": cinta}, {"texto": "prueba"})) for _ in range(2))
     assert uno == dos
     t = json.loads(uno)
     assert t["estado"] == "SIN CALIBRAR" and len(t["bloques"]) == 4 and all(b["n"] > 50 for b in t["bloques"])

@@ -1,6 +1,6 @@
-"""LA TABLA DE OBJETIVO ANTES QUE STOP (M2): hace config/volatilidad/toques-2.json, byte a byte, desde la cinta publica.
+"""LA TABLA DE OBJETIVO ANTES QUE STOP (M2): hace config/volatilidad/toques-3.json, byte a byte, desde la cinta publica.
 
-    <python con duckdb y numpy> scripts/toques_tabla.py --salida config/volatilidad/toques-2.json
+    <python con duckdb y numpy> scripts/toques_tabla.py --salida config/volatilidad/toques-3.json
     <python con duckdb y numpy> scripts/toques_tabla.py --comprueba     # la rehace y la compara con la del repo
 
 Para cambiar la del repo la orden es scripts/toques_cierra.py, que ademas pone su huella y rehace el sello.
@@ -57,6 +57,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import sys
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -585,7 +586,6 @@ def construye(cintas: dict, fuente: dict, avisa=lambda *_: None, contraste: list
         for h in HORIZONTES:
             suyos = [k for k, c in enumerate(casos) if (c["moneda"], c["h"]) == (moneda, h)]
             pasos = np.array([*PASOS, *(casos[k][x] for k in suyos for x in ("objetivo", "stop"))])
-            fija = BARRERA_FIJA * math.sqrt(h / 24)
             for f in FASES:
                 partes[h, f] = ventanas(cinta, moneda, h, f, prevista[f], rv, pasos, fijas(h)) | {"fin": h * 60}
             v = junta([{k: x for k, x in partes[h, f].items() if k != "fin"} for f in FASES]) | {"fin": h * 60}
@@ -607,7 +607,7 @@ def construye(cintas: dict, fuente: dict, avisa=lambda *_: None, contraste: list
     completa = set(cintas) == set(MONEDAS)
     return {
         "version": T.VERSION, "estado": T.ESTADO, "hecha_por": "scripts/toques_tabla.py",
-        "fuente": {"texto": fuente, "hasta": texto(max(len(c["o"]) for c in cintas.values())), "huellas": huellas},
+        "fuente": {"hasta": texto(max(len(c["o"]) for c in cintas.values())), **fuente},
         "sigma": {"version": "m2.py v2", "texto": "HAR diario del logaritmo de la varianza de 5 min; a 3 y 9 dias, suma de las previsiones"},
         "monedas": list(cintas), "horizontes_h": list(HORIZONTES), "fases_utc": list(FASES),
         "rejilla_sigma": {"objetivo": list(PASOS), "stop": list(PASOS_STOP)}, "columnas": list(T.COLUMNAS), "periodos": list(PERIODOS),
@@ -696,8 +696,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.ficheros:
         escribe_fichero(a.ficheros, lista)
     if a.salida:
-        a.salida.parent.mkdir(parents=True, exist_ok=True)
-        a.salida.write_text(sale, encoding="utf-8")
+        escribe_fichero(a.salida, sale)
     if a.comprueba:
         igual = T.RUTA.read_text(encoding="utf-8") == sale
         print("IGUAL byte a byte" if igual else "DISTINTA de la del repo")

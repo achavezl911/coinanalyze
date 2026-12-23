@@ -286,9 +286,9 @@ def _sin_objetivos(t):
 
 
 DANOS = {
-    "no esta": (None, "No such file"), "vacio": (lambda _: b"", "Expecting value"), "cortado": (lambda x: x[:len(x) // 2], "delimiter"),
+    "no esta": (None, "No such file"), "vacio": (lambda _: b"", "Expecting value"), "cortado": (lambda x: x[:len(x) // 2], "(char "),
     "binario": (lambda _: bytes(range(128, 256)) * 9, "codec"), "una lista": (lambda _: b"[1, 2]", "no es una tabla"), "nulo": (lambda _: b"null", "no es una tabla"),
-    "otra version": (_otra(lambda t: t.update(version="toques-9")), "dice ser toques-9 y se espera toques-2"),
+    "otra version": (_otra(lambda t: t.update(version="toques-9")), "dice ser toques-9 y se espera toques-3"),
     "otra sigma": (_otra(lambda t: t["sigma"].update(version="har-1")), "ha cambiado"),
     "objetivos a cero": (_otra(_sin_objetivos), "ha cambiado"),
     "una cuenta a -500": (_otra(lambda t: t["bloques"][7]["celdas"][3][4].__setitem__(1, -500)), "imposibles"),

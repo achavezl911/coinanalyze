@@ -6,7 +6,9 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import re
+import shutil
 import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -49,7 +51,7 @@ def _mueve(puntos, **cuales):
 
 
 def _nota(casos, hasta=N.PRIMERA, h=24):
-    return N.puntua(N.filtra(casos, hasta)[0], h, hasta)
+    return N.puntua(N.filtra(casos, hasta)[0], h, "escalado", hasta)
 
 
 def _reparos(nota):
@@ -157,7 +159,7 @@ def test_se_prorroga_mes_a_mes_hasta_el_minimo_contando_sin_mirar_que_salio():
     justo, falta = 365 - N.MINIMOS[24], 366 - N.MINIMOS[24]
     lejos = N.PRIMERA + timedelta(days=65)
     def corte(casos, ahora=lejos):
-        return N.corte(N.filtra(casos, ahora)[0], 24, ahora)
+        return N.corte(N.filtra(casos, ahora)[0], 24, "escalado", ahora)
     assert corte(quita(justo)) == N.PRIMERA and corte(quita(falta)) == datetime(2028, 2, 1, tzinfo=UTC)
     assert corte(quita(falta), datetime(2028, 2, 1, tzinfo=UTC) - UN) is None and corte(todos, N.PRIMERA - UN) is None
     assert corte([c | {"salio": 2} for c in quita(falta)]) == datetime(2028, 2, 1, tzinfo=UTC)        # el resultado no la mueve
@@ -377,6 +379,7 @@ def _camino(logs, w, regla):
 
 
 W = (-.6, .4, .4, .12)
+SELLADA = {"version": "har-1", "coeficientes_sha256": "0" * 64}
 DOBLE = SimpleNamespace(                                                  # la interfaz de app/volatilidad.py que usa la nota
     HISTORIA=30, RETORNOS_DIA=288, PASO=timedelta(minutes=5), REGLA=None, varianza_dia=_varianza_dia, camino=_camino,
     log_usable=lambda v, n, regla: math.log(v * 288 / n) if n >= 276 else None, sigma=lambda f, d: math.sqrt(sum(f[:d])),

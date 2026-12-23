@@ -21,8 +21,8 @@ y cortos se taparia):
   1. Brier de las tres salidas, tabla menos referencia: su margen entero por debajo de 0.
   2. El error medio de cada salida (lo que paso menos lo anunciado) con el 0 dentro de su margen.
   3. Ninguna moneda contradice: el 0 dentro del margen del error de cada salida en cada una.
-Los margenes son del 99 % (95 % repartido entre los cinco plazos), por meses enteros y ensanchados como los de la tabla. La
-inclinacion (la mitad de lo que el error del objetivo supera al del stop) se ensena y no decide.
+Los margenes son del 99 %, por meses enteros y ensanchados segun los que son. La inclinacion (la mitad de lo que el error del
+objetivo supera al del stop) se ensena y no decide.
 
 QUE GANA. Cada plazo y stop pasa o no por su cuenta. La etiqueta de un plazo vale para la banda que va del menor al mayor de sus
 stops que hayan pasado (app/toques.py BANDAS) y para ningun otro: si pasa uno solo, para esa distancia y nada mas.
@@ -181,7 +181,7 @@ def pronostica(bloques: list[dict], ejes: dict, d_obj: float, d_stop: float) -> 
 
 def casos(cinta: dict, moneda: str, prevista: np.ndarray, malos: Iterable[int], tabla: dict,
           desde: datetime | None = None) -> list[dict]:
-    """Los de una moneda: fase 00, los cinco plazos, los dos lados y los dos ratios, sin las ventanas que pisan un dia malo."""
+    """Los de una moneda: fase 00, los cinco plazos, los dos lados, stops y ratios, sin las ventanas que pisan un dia malo."""
     desde, refs = desde or DESDE, {}
     for m, lado, h, cual, ratio, _, n, tp, sl in tabla["sin_sigma"]["filas"]:
         a = refs.get((m, lado, h, cual, ratio), (0, 0, 0))

@@ -1,16 +1,24 @@
 {
  "tabla": {
-  "version": "toques-2",
-  "sha256": "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"
+  "version": "toques-3",
+  "sha256": "7269b5971c65ecf41ae720ea868d068142e08e2381acdd14fb78c7fc9d13e57a"
+ },
+ "cinta_de_la_tabla": {
+  "n": 241,
+  "sha256": "43a6e4d24df6ec7d9d4dec425640b16967cccddb7c587cdbb21ff8333324ec0d"
  },
  "codigo": {
-  "scripts/toques_nota.py": "a8baf81f4fd98b54b359cac88da2cf3558082beb34dba185c19029a54c047139",
-  "scripts/toques_tabla.py": "9c2f1994266377574c56b7d4715bda0aa9cda35400cac83abfe13f9131a33beb",
+  "scripts/toques_nota.py": "dcc8a0090bed58699136707698f68ed44124dcfce129dff65f42bbd6d796cce8",
+  "scripts/toques_tabla.py": "7950cd16cb2c0c80b934ac1fbcc8132a113f1325461e672e791986baceefa632",
   "app/toques.py: vecinos, sin_solape": "1ec65a2704560925fbf3e2d798afacf13497c051b879baddbff410c9481c3aa2"
  },
  "sigma": {
   "version": "har-1",
   "coeficientes_sha256": "0b6651b2e03fec6e3a7dec3c28d6c820a70de568cf6af32141d3e231f3724d77",
+  "dia_corto": {
+   "retornos_min": 276,
+   "dias_min": 27
+  },
   "prueba": [
    0.0215684322,
    0.03923859213,
@@ -46,9 +54,34 @@
    1,
    2
   ],
-  "barrera_fija": 0.02,
+  "stops_log": {
+   "4": {
+    "escalado": 0.008164965809277261,
+    "fijo": 0.025
+   },
+   "8": {
+    "escalado": 0.011547005383792514,
+    "fijo": 0.025
+   },
+   "24": {
+    "escalado": 0.02,
+    "fijo": 0.025
+   },
+   "72": {
+    "escalado": 0.034641016151377546,
+    "fijo": 0.025
+   },
+   "216": {
+    "escalado": 0.06,
+    "fijo": 0.025
+   }
+  },
   "nivel": 0.99,
   "sigma": "har-1",
+  "dia_corto": {
+   "retornos_min": 276,
+   "dias_min": 27
+  },
   "dia_malo": {
    "minutos_sin_precio": 1,
    "desvio_volumen_perpetuo_spot": 1.8,
@@ -56,5 +89,5 @@
    "mediana_minimo": 15
   }
  },
- "regla_sha256": "ef72bea91991a0aa30a51b43ff8ff14d7fbdd2419f0be3513feddeaa1db171d9"
+ "regla_sha256": "6b71638c88ec5394df27ed4c710e55148a7aaa696e254ccf004fd84af03a5286"
 }

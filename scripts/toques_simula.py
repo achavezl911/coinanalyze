@@ -77,7 +77,11 @@ def ley(c: np.ndarray) -> dict:
     dias = np.flatnonzero(ok)
     r = np.pad(rv[:len(rv) // 288 * 288].reshape(-1, 288)[dias], ((0, 0), (6, 6)), mode="edge")
     alisado = np.stack([r[:, k:k + 288] for k in range(13)]).mean(0)
-    return {"w": w, "residuo": z[ok] - X[ok] @ w, "perfil": alisado / alisado.sum(1, keepdims=True), "dia": dias, "media": z[ok].mean()}
+    z[~np.isfinite(z)] = np.nan
+    hoy = np.arange(len(z)) % 7
+    semana = np.array([np.nanmean(z[hoy == k]) for k in range(7)]) - np.nanmean(z)
+    return {"w": w, "residuo": z[ok] - X[ok] @ w, "perfil": alisado / alisado.sum(1, keepdims=True), "dia": dias, "media": z[ok].mean(),
+            "semana": semana, "logs": z - semana[hoy], "desvio": float(np.nanstd(z - semana[hoy]))}
 
 
 def pasea(leyes: list[dict], n_dias: int, g: np.random.Generator, raiz: np.ndarray) -> list[dict]:
@@ -147,6 +151,19 @@ def prevista(c: np.ndarray, fase: int, w: np.ndarray) -> tuple[np.ndarray, np.nd
     return sale, rv
 
 
+def prevista_ajustada(c: np.ndarray, antes: np.ndarray, fase: int, congelada: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """Como prevista(), con los pesos que la historia lleva vistos: reajustados cada mes, como la tabla, o `congelada`, con los de los
+    dias de antes y nada mas, como la sigma que se sirve en la nota."""
+    rv, n = G.varianza_5m(c), len(antes) // 288
+    y = G.dias(np.concatenate([antes, antes[-1:], rv[1:]]), fase)       # el primer retorno de la cinta no tiene anterior
+    if not congelada:
+        return G.modelo(y, fase)[n:], rv
+    z, X = G.regresores(y)
+    ok = np.isfinite(X[:n]).all(1) & np.isfinite(z[:n])
+    w = np.linalg.lstsq(X[:n][ok], z[:n][ok], rcond=None)[0]
+    return np.array([G.camino(z[i - 30:i], w) if i >= 30 and np.isfinite(X[i]).all() else (np.nan,) * 3 for i in range(n, len(z))]), rv
+
+
 def dia_del_mes(meses: int) -> int:
     """El dia, desde ORIGEN, en que empieza el mes que va `meses` despues del 1 de febrero de 2020."""
     return int((np.datetime64("2020-02", "M") + np.timedelta64(meses, "M")).astype("datetime64[D]").astype(int) - np.datetime64("2020-01-01").astype(int))
@@ -187,15 +204,18 @@ def una_historia(arg: tuple) -> str:
                 for y in (tp, sl, ~tp & ~sl, r):
                     y = G.por_mes(y, m)
                     datos.append(np.stack([y.sum(0) / n.sum(), *G.margenes(y, n, w)]))
+                    if not q:
+                        mensual.append(np.column_stack([y[:, corrientes], n]))
                 if not q:
                     tp, sl, _ = G.resultado(v, vale, lado, todas_i, todas_j)
                     cuentas.append(np.stack([tp.sum(0), sl.sum(0)]))
                     p = len(G.PASOS)
-                    tp, sl, _ = G.resultado(v, vale, lado, np.array([p, p + 1]), np.array([p, p]))
+                    tp, sl, _ = G.resultado(v, vale, lado, p + np.array([0, 1, 2, 3]), p + np.array([0, 0, 2, 2]))
                     fijas.append(np.stack([tp.sum(0), sl.sum(0)]))
     forma = (len(G.HORIZONTES), 3, 2, 4, 3, len(ii))
     np.savez_compressed(sale, datos=np.array(datos, np.float32).reshape(forma), n=np.array(ns).reshape(len(G.HORIZONTES), 3, 3),
-                        cuentas=np.array(cuentas, np.int32), fijas=np.array(fijas, np.int32), moneda=moneda)
+                        cuentas=np.array(cuentas, np.int32), fijas=np.array(fijas, np.int32), moneda=moneda,
+                        mensual=np.array(mensual, np.float32).reshape(len(G.HORIZONTES), 2, 4, -1, corrientes.sum() + 1))
     return sale.name
 
 
@@ -218,10 +238,11 @@ def hace_falta(d: dict) -> tuple[np.ndarray, np.ndarray]:
         v[:, :, :3] = v[:, :, :3].mean(1, keepdims=True)
         verdad[s] = v[None, :, None]
     f = np.vectorize(lambda k: G.factor(int(k)))(n[..., 2])[..., None, None, None]
-    dentro = (valor + (lo - valor) * f <= verdad) & (verdad <= valor + (hi - valor) * f)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        veces = np.where(valor > verdad, (valor - verdad) / (valor - lo), (verdad - valor) / (hi - valor)) / f
     casos = np.minimum(valor, 1 - valor) * n[..., 1][..., None, None, None]
     casos[..., 3, :] = np.minimum(casos[..., 0, :], casos[..., 1, :])
-    return dentro, (lo <= verdad) & (verdad <= hi), casos
+    return np.where(np.isnan(veces), np.inf, veces), casos
 
 
 def corrientes() -> np.ndarray:
@@ -307,9 +328,8 @@ def tablas(d: dict) -> tuple[dict, dict]:
         for a, h in enumerate(G.HORIZONTES):
             n = int(d["n"][s, a, 0, 0].sum())
             for b, lado in enumerate(T.LADOS):
-                c = d["cuentas"][s, 2 * a + b].sum(0).reshape(2, len(G.PASOS), len(G.PASOS_STOP))
-                buena[q, lado, h] = [{"n": n, "celdas": c.transpose(1, 2, 0).tolist()}]
-                ref[q, lado, h] = [np.array([x[0], x[1], n - x[0] - x[1]]) / n for x in d["fijas"][s, 2 * a + b].sum(0).T]
+                buena[q, lado, h] = d["cuentas"][s, 2 * a + b].sum(0).reshape(2, len(G.PASOS), len(G.PASOS_STOP)).transpose(1, 2, 0) / n
+                ref[q, lado, h] = d["fijas"][s, 2 * a + b].sum(0).T / n
     return buena, ref
 
 

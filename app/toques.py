@@ -5,8 +5,8 @@ movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en c
 una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que la nota preregistrada (scripts/toques_nota.py) la
 compruebe con datos nuevos: por plazo y solo para los stops que mira (BANDAS).
 
-  carga     la tabla congelada config/volatilidad/toques-2.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
-            la que tiene la huella SHA256 de aqui, que es con la que se probo este codigo
+  carga     la tabla congelada config/volatilidad/toques-3.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
+            la que tiene la huella SHA256 de aqui, que la pone scripts/toques_cierra.py
   mide      moneda, lado, entrada, objetivo, stop, plazo y sigma -> las celdas usadas y sus frecuencias, en los dos
             periodos por separado. Lo que no se puede medir es «sin dato» con su motivo: nunca se extrapola
 
@@ -41,9 +41,9 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
-VERSION = "toques-2"
+VERSION = "toques-3"
 RUTA = Path(__file__).resolve().parents[1] / "config" / "volatilidad" / f"{VERSION}.json"
-SHA256 = "81da948218069e46d1e84bab8d3aa66ceb023c0912545c8b51e044bfaab3fe69"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
+SHA256 = "7269b5971c65ecf41ae720ea868d068142e08e2381acdd14fb78c7fc9d13e57a"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
 REINTENTO_S = 60                       # una lectura fallida se repite, como mucho, una vez por minuto
 ESTADO = "SIN CALIBRAR"
 PASADA = "PASÓ LA NOTA"
@@ -67,7 +67,8 @@ CASOS_MINIMOS = 5
 UN_ANO_MINIMO_PCT = 90
 CIFRAS = (*SALIDAS, "diferencia")
 REGLA_MARGEN = (f"margen sin dato si esa salida pasó, o dejó de pasar, menos de {CASOS_MINIMOS} veces entre las ventanas sin "
-                "solaparse (cuenta x n_efectivo / n) en alguna celda usada")
+                "solaparse (cuenta x n_efectivo / n) en alguna celda usada, o si a ese plazo el margen hecho con un solo año de la cinta "
+                f"contiene la media de todos los años menos del {UN_ANO_MINIMO_PCT} % de las veces")
 
 
 # ---------------------------------------------------------------- la tabla
@@ -249,8 +250,12 @@ def _coste(comision_pb, objetivo_pb: float, stop_pb: float, celdas: list[tuple[f
         "motivo": None if 0 <= empate <= 1 else "la frecuencia de empate cae fuera de 0 a 1: ninguna deja la media en cero"}
 
 
+def _coma(x: float, cifras: int = 1) -> str:
+    return f"{x:.{cifras}f}".replace(".", ",")
+
+
 def _pct(x: float) -> str:
-    return f"{100 * x:.1f}".replace(".", ",")
+    return _coma(100 * x)
 
 
 def _sigmas(x: float) -> str:
@@ -279,8 +284,7 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
     tabla); hora = el cierre del ultimo dato que usa. `momento` = cuando se pregunta: una sigma posterior no vale.
     `comision_pb` = ida y vuelta, en puntos basicos sobre la entrada (la del dueno son 11: app/bot/calc.py TAKER, por lado)."""
     tabla = carga() if tabla is None else tabla
-    estado = ESTADOS.get(horizonte_h, ESTADO) if type(horizonte_h) is int else ESTADO
-    base = {"disponible": False, "estado": estado, "motivo": None, "moneda": moneda, "lado": lado, "horizonte_h": horizonte_h,
+    base = {"disponible": False, "estado": ESTADO, "motivo": None, "moneda": moneda, "lado": lado, "horizonte_h": horizonte_h,
             "entrada": entrada, "objetivo": objetivo, "stop": stop, "sigma": sigma, "tabla": tabla.get("version")}
 
     def nada(motivo: str) -> dict:
