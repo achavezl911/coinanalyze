@@ -302,17 +302,72 @@ async def test_g_un_archivado_por_otra_causa_no_cambia_aunque_esten_sus_buckets(
     c, _ = base
     a = datetime(2026, 12, 19, 10, tzinfo=UTC)
     await c.executemany("INSERT INTO long_short_ratio VALUES ($1,$2,'5min',50,50,1)", [(a + i * P5, SYM) for i in range(3)])
-    ids = [await _hueco(c, "long_short_ratio", "5min", P5, a, a + 3 * P5, f"d{i}") for i in range(3)]
+    ids = [await _hueco(c, "long_short_ratio", "5min", P5, a, a + 3 * P5, f"d{i}") for i in range(2)]
     await c.execute("""UPDATE data_gap SET status='unrecoverable', resolved_at=now(), resolution_reason='prueba',
-                       recovery_metadata = CASE id WHEN $1 THEN '{"method":"provider_horizon_exhausted"}'::jsonb
-                                                   WHEN $2 THEN '{"method":"partitioned_by_source_coverage"}'::jsonb
-                                                   ELSE '{}'::jsonb END""", ids[0], ids[1])
+                       recovery_metadata = CASE id WHEN $1 THEN '{"method":"partitioned_by_source_coverage"}'::jsonb
+                                                   ELSE '{}'::jsonb END""", ids[0])
     antes = [await c.fetchrow(FILA, i) for i in ids]
 
     r = await _corrida(c, a + timedelta(hours=5))
 
     assert r["conciliados_en_tabla"] == 0 and r["miradas_en_tabla"] == 0
     assert [await c.fetchrow(FILA, i) for i in ids] == antes
+
+
+# --------------------------------------------------- L63O-N2: cerrado porque la fuente ya no lo servia, y alguien lo rellena
+LLENA = {"long_short_ratio": "INSERT INTO long_short_ratio VALUES ($1,$2,'5min',50,50,1)",
+         "funding_rate": "INSERT INTO funding_rate(ts,symbol,interval,fr_open,fr_high,fr_low,fr_close) VALUES ($1,$2,'5min',1,1,1,1)",
+         "ohlcv_5min": "INSERT INTO ohlcv(ts,symbol,interval,open,high,low,close,volume,buy_volume,tx,btx)"
+                       " VALUES ($1,$2,'5min',1,1,1,1,1,1,1,1)"}
+
+
+async def _de_horizonte(c, feed: str, a: datetime, origen: str = "detector") -> int:
+    gid = await _hueco(c, feed, "5min", P5, a, a + 3 * P5, origen)
+    assert await DG.archiva_horizonte(c, feed, "binance", "perpetual", SYM, "5min", a, a + 3 * P5, "ya no lo sirve",
+                                      a + timedelta(days=2), a + timedelta(days=2, hours=2), 24) == "UPDATE 1"
+    return gid
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("dias", [0, 60])
+async def test_h_lo_cerrado_por_horizonte_vuelve_cuando_alguien_lo_rellena_de_verdad(base, dias) -> None:
+    """Dentro del horizonte del conciliador y muy detras de el, con la historia ya recorrida."""
+    c, _ = base
+    a = datetime(2026, 12, 19, 10, tzinfo=UTC) - timedelta(days=dias)
+    ahora = datetime(2026, 12, 19, 15, tzinfo=UTC)
+    ids = {feed: await _de_horizonte(c, feed, a) for feed in LLENA}
+    for sql in LLENA.values():  # falta uno: nadie cambia
+        await c.executemany(sql, [(a, SYM), (a + 2 * P5, SYM)])
+    antes = [await c.fetchrow(FILA, i) for i in ids.values()]
+    r = await R.concilia(c, ahora=ahora, historia="completa")
+    assert (r["conciliados_en_tabla"], r["historia_conciliada"]) == (0, "completa")
+    assert [await c.fetchrow(FILA, i) for i in ids.values()] == antes
+
+    for sql in LLENA.values():
+        await c.execute(sql, a + P5, SYM)
+    r = await R.concilia(c, ahora=ahora, historia="completa")
+    assert r["conciliados_en_tabla"] == 3
+    for feed, i in ids.items():
+        f = await c.fetchrow(FILA, i)
+        m = json.loads(f["m"])
+        assert (f["status"], f["recovered_by"], m["proof_table"]) == ("recovered", "present_in_table", feed.split("_5min")[0])
+        assert m["previous"]["status"] == "unrecoverable"
+        assert m["previous"]["recovery_metadata"]["method"] == "provider_horizon_exhausted"  # la prueba de entonces no se pierde
+        assert await blocking_requirement_keys(c, [GapRequirement("x", feed, "binance", "perpetual", SYM, a, a + 3 * P5)]) == set()
+    r = await R.concilia(c, ahora=ahora, historia="completa")
+    assert r["conciliados_en_tabla"] == r["miradas_en_tabla"] == 0
+
+
+@pytest.mark.asyncio
+async def test_h_detras_del_horizonte_solo_se_miran_las_cerradas_por_eso(base) -> None:
+    c, _ = base
+    a = datetime(2026, 10, 19, 10, tzinfo=UTC)
+    await c.executemany(LLENA["long_short_ratio"], [(a + i * P5, SYM) for i in range(3)])
+    suya = await _de_horizonte(c, "long_short_ratio", a)
+    abierta = await _hueco(c, "long_short_ratio", "5min", P5, a, a + 3 * P5, "otro")
+    r = await R.concilia(c, ahora=datetime(2026, 12, 19, 15, tzinfo=UTC), historia="completa")
+    assert (r["conciliados_en_tabla"], r["miradas_en_tabla"]) == (1, 1)
+    assert [await c.fetchval("SELECT status FROM data_gap WHERE id=$1", i) for i in (suya, abierta)] == ["recovered", "unresolved"]
 
 
 # --------------------------------------------------------------- la historia: primera corrida por tramos, con tope
