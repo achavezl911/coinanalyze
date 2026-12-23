@@ -78,8 +78,8 @@
     "opciones_oi_foto": "`sql/schema.sql:3454`, 7 columnas",
     "open_interest": "`sql/schema.sql:184`, 7 columnas",
     "open_interest_daily": "`sql/schema.sql:229`, 10 columnas",
-    "operacion_cierre": "`sql/schema.sql:4283`, 12 columnas",
-    "operacion_contexto": "`sql/schema.sql:4272`, 7 columnas",
+    "operacion_cierre": "`sql/schema.sql:4287`, 12 columnas",
+    "operacion_contexto": "`sql/schema.sql:4273`, 9 columnas",
     "orderbook_depth": "`sql/schema.sql:430`, 6 columnas",
     "orderbook_snapshot": "`sql/schema.sql:388`, 20 columnas",
     "orderflow_celda": "`sql/schema.sql:3289`, 10 columnas",
@@ -1993,73 +1993,123 @@
     },
     "app.registro.analitica._celda": {
       "fichero": "app/registro/analitica.py",
-      "linea": 161,
-      "sitio": "`app/registro/analitica.py:161`"
+      "linea": 285,
+      "sitio": "`app/registro/analitica.py:285`"
     },
     "app.registro.analitica._cifra": {
       "fichero": "app/registro/analitica.py",
-      "linea": 77,
-      "sitio": "`app/registro/analitica.py:77`"
+      "linea": 120,
+      "sitio": "`app/registro/analitica.py:120`"
     },
     "app.registro.analitica._clase": {
       "fichero": "app/registro/analitica.py",
-      "linea": 145,
-      "sitio": "`app/registro/analitica.py:145`"
+      "linea": 242,
+      "sitio": "`app/registro/analitica.py:242`"
     },
     "app.registro.analitica._coma": {
       "fichero": "app/registro/analitica.py",
-      "linea": 73,
-      "sitio": "`app/registro/analitica.py:73`"
+      "linea": 116,
+      "sitio": "`app/registro/analitica.py:116`"
     },
     "app.registro.analitica._control": {
       "fichero": "app/registro/analitica.py",
-      "linea": 151,
-      "sitio": "`app/registro/analitica.py:151`"
+      "linea": 248,
+      "sitio": "`app/registro/analitica.py:248`"
+    },
+    "app.registro.analitica._de_celda": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 273,
+      "sitio": "`app/registro/analitica.py:273`"
     },
     "app.registro.analitica._excursion": {
       "fichero": "app/registro/analitica.py",
-      "linea": 88,
-      "sitio": "`app/registro/analitica.py:88`"
+      "linea": 132,
+      "sitio": "`app/registro/analitica.py:132`"
     },
     "app.registro.analitica._json": {
       "fichero": "app/registro/analitica.py",
-      "linea": 69,
-      "sitio": "`app/registro/analitica.py:69`"
+      "linea": 112,
+      "sitio": "`app/registro/analitica.py:112`"
     },
     "app.registro.analitica._media": {
       "fichero": "app/registro/analitica.py",
-      "linea": 121,
-      "sitio": "`app/registro/analitica.py:121`"
+      "linea": 218,
+      "sitio": "`app/registro/analitica.py:218`"
     },
     "app.registro.analitica._operacion": {
       "fichero": "app/registro/analitica.py",
-      "linea": 97,
-      "sitio": "`app/registro/analitica.py:97`"
+      "linea": 179,
+      "sitio": "`app/registro/analitica.py:179`"
+    },
+    "app.registro.analitica._por_sigma": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 258,
+      "sitio": "`app/registro/analitica.py:258`"
+    },
+    "app.registro.analitica._tramos": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 142,
+      "sitio": "`app/registro/analitica.py:142`"
+    },
+    "app.registro.analitica._viejas": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 196,
+      "sitio": "`app/registro/analitica.py:196`"
     },
     "app.registro.analitica.analitica": {
       "fichero": "app/registro/analitica.py",
-      "linea": 190,
-      "sitio": "`app/registro/analitica.py:190`"
+      "linea": 314,
+      "sitio": "`app/registro/analitica.py:314`"
+    },
+    "app.registro.analitica.espera": {
+      "fichero": "app/registro/analitica.py",
+      "linea": 153,
+      "sitio": "`app/registro/analitica.py:153`"
     },
     "app.registro.analitica.intervalo": {
       "fichero": "app/registro/analitica.py",
-      "linea": 125,
-      "sitio": "`app/registro/analitica.py:125`"
+      "linea": 222,
+      "sitio": "`app/registro/analitica.py:222`"
     },
     "app.registro.analitica.por_celda": {
       "fichero": "app/registro/analitica.py",
-      "linea": 138,
-      "sitio": "`app/registro/analitica.py:138`"
+      "linea": 235,
+      "sitio": "`app/registro/analitica.py:235`"
     },
     "app.registro.analitica.registro": {
       "fichero": "app/registro/analitica.py",
-      "linea": 113,
-      "sitio": "`app/registro/analitica.py:113`"
+      "linea": 201,
+      "sitio": "`app/registro/analitica.py:201`"
+    },
+    "app.registro.cierre.dura": {
+      "fichero": "app/registro/cierre.py",
+      "linea": 51,
+      "sitio": "`app/registro/cierre.py:51`"
+    },
+    "app.registro.cierre.enteros": {
+      "fichero": "app/registro/cierre.py",
+      "linea": 65,
+      "sitio": "`app/registro/cierre.py:65`"
+    },
+    "app.registro.cierre.lista_en": {
+      "fichero": "app/registro/cierre.py",
+      "linea": 57,
+      "sitio": "`app/registro/cierre.py:57`"
     },
     "app.registro.contexto.iso": {
       "fichero": "app/registro/contexto.py",
-      "linea": 125,
-      "sitio": "`app/registro/contexto.py:125`"
+      "linea": 133,
+      "sitio": "`app/registro/contexto.py:133`"
+    },
+    "app.registro.contexto.lee": {
+      "fichero": "app/registro/contexto.py",
+      "linea": 429,
+      "sitio": "`app/registro/contexto.py:429`"
+    },
+    "app.registro.contexto.sin_dato": {
+      "fichero": "app/registro/contexto.py",
+      "linea": 160,
+      "sitio": "`app/registro/contexto.py:160`"
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
@@ -4954,6 +5004,31 @@
         "total": 2,
         "total_exacto": 0
       },
+      "app.bot.servicio.Bot._registra_cierres": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro"
+        ],
+        "por_tabla_k0": [
+          "/api/registro"
+        ],
+        "sitio": "app/bot/servicio.py:1190",
+        "solo_por_tabla": [
+          "/api/registro"
+        ],
+        "tablas_escritas": {
+          "bot_operacion": [
+            "app.bot.servicio.Bot._registra_cierres"
+          ]
+        },
+        "tablas_k0": [
+          "bot_operacion"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.bot.servicio.Bot.cierre": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
@@ -5460,6 +5535,30 @@
         },
         "tablas_k0": [],
         "total": 2,
+        "total_exacto": 0
+      },
+      "app.bot.vidas.hora_fila": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.bot.servicio.Bot._registra_cierres",
+          "app.bot.servicio.Bot.carga"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/bot/vidas.py:95",
+        "solo_por_tabla": [
+          "/api/registro"
+        ],
+        "tablas_escritas": {
+          "bot_operacion": [
+            "app.bot.servicio.Bot._registra_cierres"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.bot.vigia._desde": {
@@ -7177,6 +7276,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -7231,6 +7331,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -7312,7 +7413,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 3
       },
       "app.config.realtime_leg_fresh": {
@@ -7429,6 +7530,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -7487,6 +7589,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -7546,7 +7649,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._cierre_por_corregir": {
@@ -7595,6 +7698,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -7653,6 +7757,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -7695,7 +7800,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -7904,6 +8009,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
@@ -7977,6 +8083,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
@@ -8022,7 +8129,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -8073,6 +8180,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -8133,6 +8241,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -8193,6 +8302,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -8284,8 +8394,8 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 58,
-        "total_exacto": 57
+        "total": 59,
+        "total_exacto": 58
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -8333,6 +8443,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8391,6 +8502,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8436,7 +8548,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -8485,6 +8597,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8572,6 +8685,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8616,7 +8730,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 28
       },
       "app.daily_agg.cycle": {
@@ -8662,6 +8776,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8716,6 +8831,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8757,7 +8873,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.fotos_distintas_del_cierre": {
@@ -8803,6 +8919,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8857,6 +8974,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -8898,7 +9016,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -8949,6 +9067,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9007,6 +9126,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9049,7 +9169,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -9095,6 +9215,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9153,6 +9274,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9196,7 +9318,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -9242,6 +9364,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9300,6 +9423,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9344,7 +9468,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.refresh_baselines": {
@@ -9391,6 +9515,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
@@ -9448,6 +9573,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
@@ -9494,7 +9620,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_o_aplazar": {
@@ -9545,6 +9671,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -9607,6 +9734,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -9680,7 +9808,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 58,
+        "total": 59,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_senales": {
@@ -9726,6 +9854,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9780,6 +9909,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9821,7 +9951,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -9867,6 +9997,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9921,6 +10052,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -9964,7 +10096,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.sesiones_por_version": {
@@ -10036,6 +10168,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -10094,6 +10227,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -10136,7 +10270,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -10182,6 +10316,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -10236,6 +10371,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -10277,7 +10413,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.versiones_de_veredicto": {
@@ -12607,6 +12743,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -12684,6 +12821,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -12745,7 +12883,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 19
       },
       "app.data_gaps.record_data_gap": {
@@ -15058,6 +15196,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15127,6 +15266,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15192,7 +15332,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 7
       },
       "app.datos.funding_rate.upsert": {
@@ -15370,6 +15510,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15437,6 +15578,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15502,7 +15644,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 5
       },
       "app.datos.liquidations.upsert": {
@@ -15838,6 +15980,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15903,6 +16046,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -15968,7 +16112,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.long_short_ratio.upsert": {
@@ -16620,6 +16764,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -16691,6 +16836,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -16756,7 +16902,7 @@
         "tablas_k0": [
           "metrics_snapshot"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 9
       },
       "app.datos.ohlcv.finales": {
@@ -16892,6 +17038,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -16941,6 +17088,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -16996,6 +17144,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -17061,8 +17210,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 57,
-        "total_exacto": 42
+        "total": 58,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.rollup_5m": {
         "cota_mas_ancha_que_k0": true,
@@ -17108,6 +17257,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17155,6 +17305,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17205,6 +17356,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17247,8 +17399,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.tabla_finales": {
         "cota_mas_ancha_que_k0": false,
@@ -17343,6 +17495,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17390,6 +17543,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17440,6 +17594,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -17482,8 +17637,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.oi_bybit.retencion": {
         "cota_mas_ancha_que_k0": true,
@@ -17533,6 +17688,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -17598,6 +17754,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -17663,7 +17820,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.oi_bybit.upsert": {
@@ -17837,6 +17994,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -17919,6 +18077,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -17984,7 +18143,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 20
       },
       "app.datos.open_interest.upsert": {
@@ -18175,6 +18334,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -18240,6 +18400,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -18305,7 +18466,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.predicted_funding_rate.upsert": {
@@ -18542,6 +18703,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -18616,6 +18778,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -18681,7 +18844,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 12
       },
       "app.db._duenos_de_otro_reparto": {
@@ -19305,6 +19468,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
@@ -19376,6 +19540,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
@@ -19584,7 +19749,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -19915,6 +20080,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
@@ -19986,6 +20152,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/absorption",
           "/api/scalp/alerts",
           "/api/scalp/basis",
@@ -20194,7 +20361,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 67,
+        "total": 68,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -20311,6 +20478,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/basis",
           "/api/scalp/delta-matrix",
@@ -20384,6 +20552,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/basis",
           "/api/scalp/delta-matrix",
@@ -20459,7 +20628,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 55,
+        "total": 56,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -20511,6 +20680,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -20582,6 +20752,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -20638,7 +20809,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 52,
+        "total": 53,
         "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
@@ -20748,6 +20919,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/basis",
           "/api/scalp/delta-matrix",
@@ -20807,6 +20979,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/basis",
           "/api/scalp/delta-matrix",
@@ -20869,7 +21042,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -29605,6 +29778,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -29661,6 +29835,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -29715,7 +29890,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._guardados_en_ventana": {
@@ -29881,6 +30056,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -29937,6 +30113,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -29988,7 +30165,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -30156,6 +30333,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30212,6 +30390,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30266,7 +30445,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._no_llega": {
@@ -30315,6 +30494,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30371,6 +30551,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30422,7 +30603,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_persisted_cadence": {
@@ -30472,6 +30653,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30528,6 +30710,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30574,7 +30757,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -30625,6 +30808,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30682,6 +30866,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30739,7 +30924,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._respuestas_cortas": {
@@ -30788,6 +30973,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30844,6 +31030,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -30895,7 +31082,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._series_de_liquidaciones": {
@@ -31058,6 +31245,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31112,6 +31300,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31153,7 +31342,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -31206,6 +31395,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -31263,6 +31453,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -31334,7 +31525,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -31498,6 +31689,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31551,6 +31743,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31579,7 +31772,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -31682,6 +31875,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -31738,6 +31932,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -31792,7 +31987,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -31841,6 +32036,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31888,6 +32084,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31938,6 +32135,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -31983,8 +32181,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.rows_for": {
         "cota_mas_ancha_que_k0": true,
@@ -32037,6 +32235,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -32094,6 +32293,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -32165,7 +32365,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -32840,6 +33040,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -32887,6 +33088,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -32937,6 +33139,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -32982,8 +33185,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.valid_ts": {
         "cota_mas_ancha_que_k0": true,
@@ -33036,6 +33239,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -33093,6 +33297,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -33164,7 +33369,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -33210,6 +33415,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -33264,6 +33470,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -33302,7 +33509,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -33618,6 +33825,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -33669,6 +33877,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -33707,7 +33916,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -34821,6 +35030,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -34877,6 +35087,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -34928,7 +35139,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.metrics.cobertura_suficiente": {
@@ -35030,6 +35241,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -35088,6 +35300,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -35144,7 +35357,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -35608,6 +35821,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -35665,6 +35879,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -35707,7 +35922,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 1
       },
       "app.metrics.whale_classification": {
@@ -36433,6 +36648,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -36496,6 +36712,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/delta-matrix",
           "/api/scalp/execution-cost",
@@ -36605,7 +36822,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -37148,7 +37365,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:161",
+        "sitio": "app/registro/analitica.py:285",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37169,7 +37386,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:77",
+        "sitio": "app/registro/analitica.py:120",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37188,7 +37405,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:145",
+        "sitio": "app/registro/analitica.py:242",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37206,7 +37423,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:73",
+        "sitio": "app/registro/analitica.py:116",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37224,7 +37441,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:151",
+        "sitio": "app/registro/analitica.py:248",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._de_celda": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica.analitica",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:273",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37242,7 +37477,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:88",
+        "sitio": "app/registro/analitica.py:132",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37264,7 +37499,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:69",
+        "sitio": "app/registro/analitica.py:112",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37276,6 +37511,7 @@
         "llamadores_hasta_k": [
           "app.registro.analitica._celda",
           "app.registro.analitica._control",
+          "app.registro.analitica._por_sigma",
           "app.registro.analitica.analitica"
         ],
         "por_llamada": [
@@ -37283,7 +37519,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:121",
+        "sitio": "app/registro/analitica.py:218",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37301,12 +37537,69 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:97",
+        "sitio": "app/registro/analitica.py:179",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.registro.analitica._por_sigma": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._celda",
+          "app.registro.analitica.analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:258",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._tramos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.espera"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:142",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica._viejas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica.analitica",
+          "app.registro.analitica.registro",
+          "app.rutas.registro.registro_analitica",
+          "app.rutas.registro.registro_de_operaciones"
+        ],
+        "por_llamada": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:196",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
       },
       "app.registro.analitica.analitica": {
         "cota_mas_ancha_que_k0": false,
@@ -37318,7 +37611,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:190",
+        "sitio": "app/registro/analitica.py:314",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.registro.analitica.espera": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.registro"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/analitica.py:153",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37336,7 +37647,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:125",
+        "sitio": "app/registro/analitica.py:222",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37355,7 +37666,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:138",
+        "sitio": "app/registro/analitica.py:235",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37372,7 +37683,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/registro/analitica.py:113",
+        "sitio": "app/registro/analitica.py:201",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37391,7 +37702,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/cierre.py:74",
+        "sitio": "app/registro/cierre.py:94",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37416,7 +37727,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/cierre.py:84",
+        "sitio": "app/registro/cierre.py:104",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37442,7 +37753,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/cierre.py:60",
+        "sitio": "app/registro/cierre.py:80",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37456,21 +37767,24 @@
         "total": 2,
         "total_exacto": 0
       },
-      "app.registro.cierre.enteros": {
+      "app.registro.cierre.dura": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.registro.analitica.espera",
           "app.registro.cierre.calcula",
+          "app.registro.cierre.lista_en",
           "app.registro.escritor.Registro._cierre"
         ],
-        "por_llamada": [],
+        "por_llamada": [
+          "/api/registro"
+        ],
         "por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/cierre.py:45",
+        "sitio": "app/registro/cierre.py:51",
         "solo_por_tabla": [
-          "/api/registro",
           "/api/registro/analitica"
         ],
         "tablas_escritas": {
@@ -37480,7 +37794,65 @@
         },
         "tablas_k0": [],
         "total": 2,
-        "total_exacto": 0
+        "total_exacto": 1
+      },
+      "app.registro.cierre.enteros": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.espera",
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:65",
+        "solo_por_tabla": [
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 1
+      },
+      "app.registro.cierre.lista_en": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._operacion",
+          "app.registro.analitica.espera",
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre"
+        ],
+        "por_llamada": [
+          "/api/registro"
+        ],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/cierre.py:57",
+        "solo_por_tabla": [
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 1
       },
       "app.registro.cierre.recorrido": {
         "cota_mas_ancha_que_k0": true,
@@ -37494,7 +37866,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/cierre.py:53",
+        "sitio": "app/registro/cierre.py:73",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37520,7 +37892,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:328",
+        "sitio": "app/registro/contexto.py:340",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37545,7 +37917,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:381",
+        "sitio": "app/registro/contexto.py:393",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37570,7 +37942,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:417",
+        "sitio": "app/registro/contexto.py:440",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37587,9 +37959,14 @@
       "app.registro.contexto.finito": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.registro.apertura.de",
+          "app.registro.apertura.de_la_bolsa",
+          "app.registro.apertura.desde_cero",
+          "app.registro.apertura.ejecutada",
           "app.registro.cierre.calcula",
           "app.registro.contexto.contexto",
           "app.registro.contexto.plan",
+          "app.registro.escritor.Registro._apertura",
           "app.registro.escritor.Registro._cierre",
           "app.registro.escritor.Registro._contexto",
           "app.registro.escritor.Registro.pasa",
@@ -37601,7 +37978,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:172",
+        "sitio": "app/registro/contexto.py:180",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37630,7 +38007,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:412",
+        "sitio": "app/registro/contexto.py:435",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37656,7 +38033,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:129",
+        "sitio": "app/registro/contexto.py:137",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37674,7 +38051,9 @@
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.registro.analitica._operacion",
+          "app.registro.analitica._tramos",
           "app.registro.analitica.analitica",
+          "app.registro.analitica.espera",
           "app.registro.analitica.registro",
           "app.registro.cierre._control",
           "app.registro.cierre.calcula",
@@ -37685,6 +38064,7 @@
           "app.registro.contexto.derivados",
           "app.registro.contexto.empuje",
           "app.registro.contexto.flujo",
+          "app.registro.contexto.lee",
           "app.registro.contexto.libro",
           "app.registro.contexto.plan",
           "app.registro.contexto.sesion",
@@ -37704,7 +38084,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:125",
+        "sitio": "app/registro/contexto.py:133",
         "solo_por_tabla": [],
         "tablas_escritas": {
           "operacion_contexto": [
@@ -37714,6 +38094,36 @@
         "tablas_k0": [],
         "total": 2,
         "total_exacto": 2
+      },
+      "app.registro.contexto.lee": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.analitica._de_celda",
+          "app.registro.analitica.analitica",
+          "app.registro.cierre.calcula",
+          "app.registro.escritor.Registro._cierre",
+          "app.rutas.registro.registro_analitica"
+        ],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/contexto.py:429",
+        "solo_por_tabla": [
+          "/api/registro"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 1
       },
       "app.registro.contexto.moneda": {
         "cota_mas_ancha_que_k0": true,
@@ -37729,7 +38139,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:146",
+        "sitio": "app/registro/contexto.py:154",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37749,8 +38159,13 @@
       "app.registro.contexto.partes": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.registro.apertura.de",
+          "app.registro.apertura.de_la_bolsa",
+          "app.registro.apertura.ejecutada",
+          "app.registro.apertura.vista",
           "app.registro.cierre.calcula",
           "app.registro.contexto.contexto",
+          "app.registro.escritor.Registro._apertura",
           "app.registro.escritor.Registro._cierre",
           "app.registro.escritor.Registro._contexto",
           "app.registro.escritor.Registro.pasa"
@@ -37761,7 +38176,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:137",
+        "sitio": "app/registro/contexto.py:145",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37790,7 +38205,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:349",
+        "sitio": "app/registro/contexto.py:361",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37816,7 +38231,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:340",
+        "sitio": "app/registro/contexto.py:352",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37842,7 +38257,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:157",
+        "sitio": "app/registro/contexto.py:165",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37859,6 +38274,9 @@
       "app.registro.contexto.sin_dato": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.registro.analitica._de_celda",
+          "app.registro.analitica.analitica",
+          "app.registro.cierre.calcula",
           "app.registro.contexto.avisos",
           "app.registro.contexto.cinta",
           "app.registro.contexto.contexto",
@@ -37866,22 +38284,24 @@
           "app.registro.contexto.empuja",
           "app.registro.contexto.empuje",
           "app.registro.contexto.flujo",
+          "app.registro.contexto.lee",
           "app.registro.contexto.libro",
           "app.registro.contexto.plan",
           "app.registro.contexto.velas",
           "app.registro.contexto.volatilidad",
           "app.registro.escritor.Registro._contexto"
         ],
-        "por_llamada": [],
+        "por_llamada": [
+          "/api/registro/analitica"
+        ],
         "por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:152",
+        "sitio": "app/registro/contexto.py:160",
         "solo_por_tabla": [
-          "/api/registro",
-          "/api/registro/analitica"
+          "/api/registro"
         ],
         "tablas_escritas": {
           "operacion_contexto": [
@@ -37890,16 +38310,20 @@
         },
         "tablas_k0": [],
         "total": 2,
-        "total_exacto": 0
+        "total_exacto": 1
       },
       "app.registro.contexto.utc": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.registro.apertura.de",
+          "app.registro.apertura.de_la_bolsa",
           "app.registro.cierre.calcula",
           "app.registro.contexto.contexto",
           "app.registro.contexto.plan",
+          "app.registro.escritor.Registro._apertura",
           "app.registro.escritor.Registro._cierre",
-          "app.registro.escritor.Registro._contexto"
+          "app.registro.escritor.Registro._contexto",
+          "app.registro.escritor.Registro.pasa"
         ],
         "por_llamada": [],
         "por_tabla": [
@@ -37907,7 +38331,7 @@
           "/api/registro/analitica"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/registro/contexto.py:121",
+        "sitio": "app/registro/contexto.py:129",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37936,7 +38360,7 @@
           "/api/registro",
           "/api/registro/analitica"
         ],
-        "sitio": "app/registro/escritor.py:159",
+        "sitio": "app/registro/escritor.py:221",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37964,7 +38388,7 @@
           "/api/registro",
           "/api/registro/analitica"
         ],
-        "sitio": "app/registro/escritor.py:148",
+        "sitio": "app/registro/escritor.py:210",
         "solo_por_tabla": [
           "/api/registro",
           "/api/registro/analitica"
@@ -37979,6 +38403,32 @@
         ],
         "total": 2,
         "total_exacto": 2
+      },
+      "app.registro.escritor._json": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.registro.escritor.Registro._cierre",
+          "app.registro.escritor.Registro.pasa"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/registro/escritor.py:90",
+        "solo_por_tabla": [
+          "/api/registro",
+          "/api/registro/analitica"
+        ],
+        "tablas_escritas": {
+          "operacion_cierre": [
+            "app.registro.escritor.Registro._cierre"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 0
       },
       "app.relevo._declara": {
         "cota_mas_ancha_que_k0": true,
@@ -48188,6 +48638,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -48241,6 +48692,7 @@
           "/api/range/validate",
           "/api/rango/estructura",
           "/api/reference-levels",
+          "/api/registro",
           "/api/scalp/alerts",
           "/api/scalp/execution-cost",
           "/api/scalp/liquidation-levels",
@@ -48278,7 +48730,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -52425,7 +52877,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 566,
+    "funciones_alcanzables": 576,
     "rutas": 107,
     "rutas_con_campos": 97,
     "rutas_sin_campos": 10,
@@ -52434,7 +52886,7 @@
     "sin_declarar": 39,
     "sin_llamada": 13,
     "solo_mencion": 8,
-    "tablas_alcanzadas": 40,
+    "tablas_alcanzadas": 41,
     "tablas_catalogo": 78
   },
   "rutas": [
@@ -65825,13 +66277,16 @@
     {
       "camino": "/api/registro",
       "campos": {
-        "aviso": "literal en app/registro/analitica.py:117",
-        "clase": "literal en app/registro/analitica.py:116",
-        "fuente": "literal en app/registro/analitica.py:115",
-        "hora": "literal en app/registro/analitica.py:115",
-        "n": "literal en app/registro/analitica.py:115",
-        "operaciones": "literal en app/registro/analitica.py:118",
-        "total": "literal en app/registro/analitica.py:116"
+        "aviso": "literal en app/registro/analitica.py:213",
+        "clase": "literal en app/registro/analitica.py:212",
+        "fuente": "literal en app/registro/analitica.py:211",
+        "hora": "literal en app/registro/analitica.py:211",
+        "n": "literal en app/registro/analitica.py:211",
+        "operaciones": "literal en app/registro/analitica.py:215",
+        "sin_apuntar_por_viejas": "literal en app/registro/analitica.py:214",
+        "sin_apuntar_por_viejas.n": "literal en app/registro/analitica.py:198",
+        "sin_apuntar_por_viejas.texto": "literal en app/registro/analitica.py:198",
+        "total": "literal en app/registro/analitica.py:212"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -65840,7 +66295,13 @@
         "app.registro.analitica._excursion",
         "app.registro.analitica._json",
         "app.registro.analitica._operacion",
+        "app.registro.analitica._tramos",
+        "app.registro.analitica._viejas",
+        "app.registro.analitica.espera",
         "app.registro.analitica.registro",
+        "app.registro.cierre.dura",
+        "app.registro.cierre.enteros",
+        "app.registro.cierre.lista_en",
         "app.registro.contexto.iso",
         "app.rutas.comun.rechaza_parametros_desconocidos",
         "app.rutas.comun.validate_symbol"
@@ -65851,6 +66312,12 @@
         "app.registro.analitica._excursion",
         "app.registro.analitica._json",
         "app.registro.analitica._operacion",
+        "app.registro.analitica._tramos",
+        "app.registro.analitica._viejas",
+        "app.registro.analitica.espera",
+        "app.registro.cierre.dura",
+        "app.registro.cierre.enteros",
+        "app.registro.cierre.lista_en",
         "app.registro.contexto.iso"
       ],
       "claves_temporales": [],
@@ -65872,7 +66339,9 @@
         "tests": {
           "llamadas": [
             "tests/test_rutas_mercado.py:57",
-            "tests/test_t51_rutas.py:21"
+            "tests/test_t51_rutas.py:21",
+            "tests/test_t51r_lectura.py:89",
+            "tests/test_t51r_lectura.py:109"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:143",
@@ -65882,7 +66351,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
+        "n_llamadas": 4,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -65953,6 +66422,8 @@
       "tablas_escribe": [],
       "tablas_lee": [
         "bot_evaluacion",
+        "bot_operacion",
+        "ohlcv",
         "operacion_cierre",
         "operacion_contexto"
       ],
@@ -65961,26 +66432,31 @@
     {
       "camino": "/api/registro/analitica",
       "campos": {
-        "celdas": "literal en app/registro/analitica.py:221",
-        "clase": "literal en app/registro/analitica.py:218",
-        "contexto_tardio": "literal en app/registro/analitica.py:220",
-        "control": "literal en app/registro/analitica.py:222",
-        "control.fuente": "literal en app/registro/analitica.py:222",
-        "control.regla": "literal en app/registro/analitica.py:223",
-        "corte": "literal en app/registro/analitica.py:216",
-        "cortes": "literal en app/registro/analitica.py:216",
-        "faltan_para_30": "literal en app/registro/analitica.py:218",
-        "fuente": "literal en app/registro/analitica.py:217",
-        "fuera": "literal en app/registro/analitica.py:219",
-        "fuera.por_estado": "literal en app/registro/analitica.py:219",
-        "fuera.sin_cierre": "literal en app/registro/analitica.py:219",
-        "fuera.sin_cifra": "literal en app/registro/analitica.py:219",
-        "fuera.sin_dato": "literal en app/registro/analitica.py:219",
-        "hora": "literal en app/registro/analitica.py:216",
-        "n": "literal en app/registro/analitica.py:218",
-        "por_celda_para_25_pb": "literal en app/registro/analitica.py:224",
-        "texto": "literal en app/registro/analitica.py:225",
-        "total": "literal en app/registro/analitica.py:218"
+        "celdas": "literal en app/registro/analitica.py:352",
+        "clase": "literal en app/registro/analitica.py:348",
+        "contexto_tardio": "literal en app/registro/analitica.py:351",
+        "control": "literal en app/registro/analitica.py:353",
+        "control.fuente": "literal en app/registro/analitica.py:353",
+        "control.regla": "literal en app/registro/analitica.py:354",
+        "corte": "literal en app/registro/analitica.py:346",
+        "cortes": "literal en app/registro/analitica.py:346",
+        "faltan_para_30": "literal en app/registro/analitica.py:348",
+        "fuente": "literal en app/registro/analitica.py:347",
+        "fuera": "literal en app/registro/analitica.py:350",
+        "fuera.apertura_no_vista": "literal en app/registro/analitica.py:350",
+        "fuera.por_estado": "literal en app/registro/analitica.py:350",
+        "fuera.sin_cierre": "literal en app/registro/analitica.py:350",
+        "fuera.sin_cifra": "literal en app/registro/analitica.py:350",
+        "fuera.sin_dato": "literal en app/registro/analitica.py:350",
+        "hora": "literal en app/registro/analitica.py:346",
+        "n": "literal en app/registro/analitica.py:348",
+        "por_celda_para_25_pb": "literal en app/registro/analitica.py:355",
+        "sin_apuntar_por_viejas": "literal en app/registro/analitica.py:349",
+        "sin_apuntar_por_viejas.n": "literal en app/registro/analitica.py:198",
+        "sin_apuntar_por_viejas.texto": "literal en app/registro/analitica.py:198",
+        "texto": "literal en app/registro/analitica.py:356",
+        "total": "literal en app/registro/analitica.py:348",
+        "versiones": "literal en app/registro/analitica.py:349"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -65988,12 +66464,17 @@
         "app.registro.analitica._cifra",
         "app.registro.analitica._clase",
         "app.registro.analitica._control",
+        "app.registro.analitica._de_celda",
         "app.registro.analitica._json",
         "app.registro.analitica._media",
+        "app.registro.analitica._por_sigma",
+        "app.registro.analitica._viejas",
         "app.registro.analitica.analitica",
         "app.registro.analitica.intervalo",
         "app.registro.analitica.por_celda",
         "app.registro.contexto.iso",
+        "app.registro.contexto.lee",
+        "app.registro.contexto.sin_dato",
         "app.rutas.comun.rechaza_parametros_desconocidos"
       ],
       "cierre_indirecto": [
@@ -66001,11 +66482,16 @@
         "app.registro.analitica._cifra",
         "app.registro.analitica._clase",
         "app.registro.analitica._control",
+        "app.registro.analitica._de_celda",
         "app.registro.analitica._json",
         "app.registro.analitica._media",
+        "app.registro.analitica._por_sigma",
+        "app.registro.analitica._viejas",
         "app.registro.analitica.intervalo",
         "app.registro.analitica.por_celda",
-        "app.registro.contexto.iso"
+        "app.registro.contexto.iso",
+        "app.registro.contexto.lee",
+        "app.registro.contexto.sin_dato"
       ],
       "claves_temporales": [],
       "codigos": [
@@ -66026,7 +66512,11 @@
         "tests": {
           "llamadas": [
             "tests/test_rutas_mercado.py:57",
-            "tests/test_t51_rutas.py:21"
+            "tests/test_t51_rutas.py:21",
+            "tests/test_t51r_lectura.py:93",
+            "tests/test_t51r_lectura.py:110",
+            "tests/test_t51r_lectura.py:120",
+            "tests/test_t51r_lectura.py:125"
           ],
           "menciones": [
             "tests/test_t51_rutas.py:1"
@@ -66035,7 +66525,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
+        "n_llamadas": 6,
         "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -72038,27 +72528,88 @@
         {
           "funcion": "app.registro.analitica.analitica",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
         },
         {
           "funcion": "app.registro.analitica.registro",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
+        },
+        {
+          "funcion": "app.registro.analitica._viejas",
+          "origen": "constante VIEJAS_SQL",
+          "sitio": "app/registro/analitica.py:50"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante CERRADAS_SQL",
+          "sitio": "app/registro/analitica.py:58"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante FALTAN_SQL",
+          "sitio": "app/registro/analitica.py:68"
+        },
+        {
+          "funcion": "app.registro.cierre.calcula",
+          "origen": "constante OBJETIVO_SQL",
+          "sitio": "app/registro/cierre.py:45"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante SIN_CONTEXTO_SQL",
-          "sitio": "app/registro/escritor.py:31"
+          "sitio": "app/registro/escritor.py:40"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante SIN_CIERRE_SQL",
-          "sitio": "app/registro/escritor.py:37"
+          "sitio": "app/registro/escritor.py:46"
         }
       ],
       "leida_por": [
         "/api/registro",
         "/api/registro/analitica"
+      ]
+    },
+    "bot_operacion": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.bot.servicio.Bot._registra_cierres",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1206",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.bot.servicio.Bot.cifras_semana",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1562"
+        },
+        {
+          "funcion": "app.bot.servicio.Bot.carga",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:571"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante CERRADAS_SQL",
+          "sitio": "app/registro/analitica.py:58"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante FALTAN_SQL",
+          "sitio": "app/registro/analitica.py:68"
+        },
+        {
+          "funcion": "app.registro.cierre.calcula",
+          "origen": "constante ORDENES_SQL",
+          "sitio": "app/registro/cierre.py:33"
+        }
+      ],
+      "leida_por": [
+        "/api/registro"
       ]
     },
     "daily_session_agg": {
@@ -72624,7 +73175,7 @@
         {
           "funcion": "app.registro.contexto.derivados",
           "origen": "constante DERIVADOS_SQL",
-          "sitio": "app/registro/contexto.py:83"
+          "sitio": "app/registro/contexto.py:90"
         }
       ],
       "leida_por": [
@@ -73705,24 +74256,29 @@
           "sitio": "app/rango.py:73"
         },
         {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante FALTAN_SQL",
+          "sitio": "app/registro/analitica.py:68"
+        },
+        {
           "funcion": "app.registro.cierre.calcula",
           "origen": "constante VELAS_SQL",
-          "sitio": "app/registro/cierre.py:34"
+          "sitio": "app/registro/cierre.py:36"
         },
         {
           "funcion": "app.registro.cierre._control",
           "origen": "constante CONTROL_SQL",
-          "sitio": "app/registro/cierre.py:42"
+          "sitio": "app/registro/cierre.py:48"
         },
         {
           "funcion": "app.registro.contexto.volatilidad",
           "origen": "constante SIGMA_SQL",
-          "sitio": "app/registro/contexto.py:109"
+          "sitio": "app/registro/contexto.py:117"
         },
         {
           "funcion": "app.registro.contexto.velas",
           "origen": "constante PRECIO_SQL",
-          "sitio": "app/registro/contexto.py:69"
+          "sitio": "app/registro/contexto.py:76"
         },
         {
           "funcion": "app.rutas.scalp.liquidation_levels",
@@ -73981,6 +74537,7 @@
         "/api/range/validate",
         "/api/rango/estructura",
         "/api/reference-levels",
+        "/api/registro",
         "/api/scalp/alerts",
         "/api/scalp/execution-cost",
         "/api/scalp/liquidation-levels",
@@ -74136,7 +74693,7 @@
         {
           "funcion": "app.registro.escritor.Registro._cierre",
           "origen": "constante CIERRE_SQL",
-          "sitio": "app/registro/escritor.py:48",
+          "sitio": "app/registro/escritor.py:58",
           "verbo": "INSERT"
         }
       ],
@@ -74144,22 +74701,32 @@
         {
           "funcion": "app.registro.analitica.analitica",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
         },
         {
           "funcion": "app.registro.analitica.registro",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante CERRADAS_SQL",
+          "sitio": "app/registro/analitica.py:58"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante FALTAN_SQL",
+          "sitio": "app/registro/analitica.py:68"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante SIN_CIERRE_SQL",
-          "sitio": "app/registro/escritor.py:37"
+          "sitio": "app/registro/escritor.py:46"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante HECHOS_SQL",
-          "sitio": "app/registro/escritor.py:42"
+          "sitio": "app/registro/escritor.py:52"
         }
       ],
       "leida_por": [
@@ -74173,7 +74740,7 @@
         {
           "funcion": "app.registro.escritor.Registro._contexto",
           "origen": "constante CONTEXTO_SQL",
-          "sitio": "app/registro/escritor.py:45",
+          "sitio": "app/registro/escritor.py:55",
           "verbo": "INSERT"
         }
       ],
@@ -74181,27 +74748,47 @@
         {
           "funcion": "app.registro.analitica.analitica",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
         },
         {
           "funcion": "app.registro.analitica.registro",
           "origen": "constante REGISTRO_SQL",
-          "sitio": "app/registro/analitica.py:32"
+          "sitio": "app/registro/analitica.py:37"
         },
         {
           "funcion": "app.registro.analitica.registro",
           "origen": "constante CUENTA_SQL",
-          "sitio": "app/registro/analitica.py:42"
+          "sitio": "app/registro/analitica.py:47"
+        },
+        {
+          "funcion": "app.registro.analitica._viejas",
+          "origen": "constante VIEJAS_SQL",
+          "sitio": "app/registro/analitica.py:50"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante CERRADAS_SQL",
+          "sitio": "app/registro/analitica.py:58"
+        },
+        {
+          "funcion": "app.registro.analitica.registro",
+          "origen": "constante FALTAN_SQL",
+          "sitio": "app/registro/analitica.py:68"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante SIN_CONTEXTO_SQL",
-          "sitio": "app/registro/escritor.py:31"
+          "sitio": "app/registro/escritor.py:40"
+        },
+        {
+          "funcion": "app.registro.escritor.Registro.pasa",
+          "origen": "constante SIN_CIERRE_SQL",
+          "sitio": "app/registro/escritor.py:46"
         },
         {
           "funcion": "app.registro.escritor.Registro.pasa",
           "origen": "constante HECHOS_SQL",
-          "sitio": "app/registro/escritor.py:42"
+          "sitio": "app/registro/escritor.py:52"
         }
       ],
       "leida_por": [
@@ -75309,7 +75896,7 @@
         {
           "funcion": "app.registro.cierre.calcula",
           "origen": "constante STOP_SQL",
-          "sitio": "app/registro/cierre.py:37"
+          "sitio": "app/registro/cierre.py:39"
         }
       ]
     },
@@ -75407,7 +75994,7 @@
         {
           "funcion": "app.registro.contexto.avisos",
           "origen": "constante AVISOS_SQL",
-          "sitio": "app/registro/contexto.py:116"
+          "sitio": "app/registro/contexto.py:124"
         }
       ]
     },
@@ -75440,33 +76027,6 @@
           "funcion": "app.bot.servicio.Bot.gastado_hoy",
           "origen": "literal",
           "sitio": "app/bot/servicio.py:539"
-        }
-      ]
-    },
-    "bot_operacion": {
-      "escritores": [
-        {
-          "funcion": "app.bot.servicio.Bot._registra_cierres",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1206",
-          "verbo": "INSERT"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.bot.servicio.Bot.cifras_semana",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1562"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.carga",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:571"
-        },
-        {
-          "funcion": "app.registro.cierre.calcula",
-          "origen": "constante ORDENES_SQL",
-          "sitio": "app/registro/cierre.py:31"
         }
       ]
     },
@@ -75622,7 +76182,7 @@
         {
           "funcion": "app.registro.contexto.libro",
           "origen": "constante COBERTURA_LIBRO_SQL",
-          "sitio": "app/registro/contexto.py:93"
+          "sitio": "app/registro/contexto.py:100"
         }
       ]
     },
@@ -75698,7 +76258,7 @@
         {
           "funcion": "app.registro.contexto.libro",
           "origen": "constante LIBRO_SQL",
-          "sitio": "app/registro/contexto.py:95"
+          "sitio": "app/registro/contexto.py:102"
         }
       ]
     },
@@ -75882,7 +76442,7 @@
         {
           "funcion": "app.registro.contexto.flujo",
           "origen": "constante CELDAS_SQL",
-          "sitio": "app/registro/contexto.py:91"
+          "sitio": "app/registro/contexto.py:98"
         }
       ]
     },
@@ -75998,7 +76558,7 @@
         {
           "funcion": "app.registro.contexto.flujo",
           "origen": "constante COBERTURA_FLUJO_SQL",
-          "sitio": "app/registro/contexto.py:89"
+          "sitio": "app/registro/contexto.py:96"
         }
       ]
     },
@@ -76112,7 +76672,7 @@
         {
           "funcion": "app.registro.contexto.empuja",
           "origen": "constante EMPUJE_SQL",
-          "sitio": "app/registro/contexto.py:100"
+          "sitio": "app/registro/contexto.py:108"
         }
       ]
     },
@@ -76155,7 +76715,7 @@
         {
           "funcion": "app.registro.contexto.empuja",
           "origen": "constante EMPUJE_SQL",
-          "sitio": "app/registro/contexto.py:100"
+          "sitio": "app/registro/contexto.py:108"
         }
       ]
     },

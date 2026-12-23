@@ -16,17 +16,20 @@ Handler `registro_de_operaciones` · `app/rutas/registro.py:18` (cuerpo hasta la
 
 ## Campos que publica
 
-7 campos derivados. La procedencia dice de donde sale cada uno.
+10 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `aviso` | literal en app/registro/analitica.py:117 |
-| `clase` | literal en app/registro/analitica.py:116 |
-| `fuente` | literal en app/registro/analitica.py:115 |
-| `hora` | literal en app/registro/analitica.py:115 |
-| `n` | literal en app/registro/analitica.py:115 |
-| `operaciones` | literal en app/registro/analitica.py:118 |
-| `total` | literal en app/registro/analitica.py:116 |
+| `aviso` | literal en app/registro/analitica.py:213 |
+| `clase` | literal en app/registro/analitica.py:212 |
+| `fuente` | literal en app/registro/analitica.py:211 |
+| `hora` | literal en app/registro/analitica.py:211 |
+| `n` | literal en app/registro/analitica.py:211 |
+| `operaciones` | literal en app/registro/analitica.py:215 |
+| `sin_apuntar_por_viejas` | literal en app/registro/analitica.py:214 |
+| `sin_apuntar_por_viejas.n` | literal en app/registro/analitica.py:198 |
+| `sin_apuntar_por_viejas.texto` | literal en app/registro/analitica.py:198 |
+| `total` | literal en app/registro/analitica.py:212 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -40,30 +43,43 @@ LEE:
   - la llena `app.bot.servicio.Bot.evalua` (INSERT) — `app/bot/servicio.py:1302`
   - la llena `app.bot.servicio.Bot.cierre` (INSERT) — `app/bot/servicio.py:1360`
   - la llena `app.bot.servicio.Bot.correccion` (INSERT) — `app/bot/servicio.py:1413`
-- `operacion_cierre` — `sql/schema.sql:4283`, 12 columnas
-  - la llena `app.registro.escritor.Registro._cierre` (INSERT) — `app/registro/escritor.py:48`
-- `operacion_contexto` — `sql/schema.sql:4272`, 7 columnas
-  - la llena `app.registro.escritor.Registro._contexto` (INSERT) — `app/registro/escritor.py:45`
+- `bot_operacion` — `sql/schema.sql:3996`, 12 columnas
+  - la llena `app.bot.servicio.Bot._registra_cierres` (INSERT) — `app/bot/servicio.py:1206`
+- `ohlcv` — `sql/schema.sql:156`, 13 columnas
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
+- `operacion_cierre` — `sql/schema.sql:4287`, 12 columnas
+  - la llena `app.registro.escritor.Registro._cierre` (INSERT) — `app/registro/escritor.py:58`
+- `operacion_contexto` — `sql/schema.sql:4273`, 9 columnas
+  - la llena `app.registro.escritor.Registro._contexto` (INSERT) — `app/registro/escritor.py:55`
 
 ## Funciones que la componen
 
-9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+15 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.registro.analitica.registro` — `app/registro/analitica.py:113`
+- `app.registro.analitica.registro` — `app/registro/analitica.py:201`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (6)</summary>
+<details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.registro.analitica._cifra` — `app/registro/analitica.py:77`
-- `app.registro.analitica._coma` — `app/registro/analitica.py:73`
-- `app.registro.analitica._excursion` — `app/registro/analitica.py:88`
-- `app.registro.analitica._json` — `app/registro/analitica.py:69`
-- `app.registro.analitica._operacion` — `app/registro/analitica.py:97`
-- `app.registro.contexto.iso` — `app/registro/contexto.py:125`
+- `app.registro.analitica._cifra` — `app/registro/analitica.py:120`
+- `app.registro.analitica._coma` — `app/registro/analitica.py:116`
+- `app.registro.analitica._excursion` — `app/registro/analitica.py:132`
+- `app.registro.analitica._json` — `app/registro/analitica.py:112`
+- `app.registro.analitica._operacion` — `app/registro/analitica.py:179`
+- `app.registro.analitica._tramos` — `app/registro/analitica.py:142`
+- `app.registro.analitica._viejas` — `app/registro/analitica.py:196`
+- `app.registro.analitica.espera` — `app/registro/analitica.py:153`
+- `app.registro.cierre.dura` — `app/registro/cierre.py:51`
+- `app.registro.cierre.enteros` — `app/registro/cierre.py:65`
+- `app.registro.cierre.lista_en` — `app/registro/cierre.py:57`
+- `app.registro.contexto.iso` — `app/registro/contexto.py:133`
 
 </details>
 
@@ -93,9 +109,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21` | `tests/test_duenos_tabla_2_r1.py:143`, `tests/test_t51_rutas.py:1` |
+| **tests** | `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21`, `tests/test_t51r_lectura.py:89`, `tests/test_t51r_lectura.py:109` | `tests/test_duenos_tabla_2_r1.py:143`, `tests/test_t51_rutas.py:1` |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -135,10 +151,16 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 36 | **0** | 0 | **36** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.registro.analitica._cifra` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._json` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica._viejas` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.cierre.dura` | 1 | **0** | 2 ↑ | **1** | [impacto](../impacto/app-registro-cierre.md) |
+| `app.registro.cierre.enteros` | 1 | **0** | 2 ↑ | **1** | [impacto](../impacto/app-registro-cierre.md) |
+| `app.registro.cierre.lista_en` | 1 | **0** | 2 ↑ | **1** | [impacto](../impacto/app-registro-cierre.md) |
 | `app.registro.contexto.iso` | 2 | **0** | 2 ↑ | **2** | [impacto](../impacto/app-registro-contexto.md) |
 | `app.registro.analitica._coma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._excursion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._operacion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica._tramos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica.espera` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica.registro` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.rutas.registro.registro_de_operaciones` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-registro.md) |
 

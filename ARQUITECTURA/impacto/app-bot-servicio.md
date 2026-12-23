@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-14 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+15 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -22,6 +22,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`mensaje`](#mensaje) | 261 | 0 | **0** | 2 ↑ | **0** |
 | [`semana_iso`](#semana-iso) | 288 | 0 | **0** | 2 ↑ | **0** |
 | [`veredicto_decide`](#veredicto-decide) | 197 | 0 | **0** | 2 ↑ | **0** |
+| [`_registra_cierres`](#-registra-cierres) | 1190 | 0 | **1** | 1 | **1** |
 
 ## _sin_nul
 
@@ -610,4 +611,41 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/registro/analitica`](../rutas/api-registro-analitica.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _registra_cierres
+
+`app/bot/servicio.py:1190` · clave completa `app.bot.servicio.Bot._registra_cierres`
+
+**Radio exacto: 1 rutas** de 107 · **cota superior: 1** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 1 rutas · **exacto**
+
+Escribe **ella misma**: `bot_operacion`
+
+Y esas tablas las leen:
+
+- [`/api/registro`](../rutas/api-registro.md)
+
+### Por tabla · k<=2 — 1 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `bot_operacion` — la escribe `app.bot.servicio.Bot._registra_cierres`
+
+Y esas tablas las leen:
+
+- [`/api/registro`](../rutas/api-registro.md)
+
+**1 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/registro`](../rutas/api-registro.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

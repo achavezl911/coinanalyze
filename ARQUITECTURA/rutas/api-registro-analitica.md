@@ -15,30 +15,35 @@ Handler `registro_analitica` · `app/rutas/registro.py:31` (cuerpo hasta la 37) 
 
 ## Campos que publica
 
-20 campos derivados. La procedencia dice de donde sale cada uno.
+25 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `celdas` | literal en app/registro/analitica.py:221 |
-| `clase` | literal en app/registro/analitica.py:218 |
-| `contexto_tardio` | literal en app/registro/analitica.py:220 |
-| `control` | literal en app/registro/analitica.py:222 |
-| `control.fuente` | literal en app/registro/analitica.py:222 |
-| `control.regla` | literal en app/registro/analitica.py:223 |
-| `corte` | literal en app/registro/analitica.py:216 |
-| `cortes` | literal en app/registro/analitica.py:216 |
-| `faltan_para_30` | literal en app/registro/analitica.py:218 |
-| `fuente` | literal en app/registro/analitica.py:217 |
-| `fuera` | literal en app/registro/analitica.py:219 |
-| `fuera.por_estado` | literal en app/registro/analitica.py:219 |
-| `fuera.sin_cierre` | literal en app/registro/analitica.py:219 |
-| `fuera.sin_cifra` | literal en app/registro/analitica.py:219 |
-| `fuera.sin_dato` | literal en app/registro/analitica.py:219 |
-| `hora` | literal en app/registro/analitica.py:216 |
-| `n` | literal en app/registro/analitica.py:218 |
-| `por_celda_para_25_pb` | literal en app/registro/analitica.py:224 |
-| `texto` | literal en app/registro/analitica.py:225 |
-| `total` | literal en app/registro/analitica.py:218 |
+| `celdas` | literal en app/registro/analitica.py:352 |
+| `clase` | literal en app/registro/analitica.py:348 |
+| `contexto_tardio` | literal en app/registro/analitica.py:351 |
+| `control` | literal en app/registro/analitica.py:353 |
+| `control.fuente` | literal en app/registro/analitica.py:353 |
+| `control.regla` | literal en app/registro/analitica.py:354 |
+| `corte` | literal en app/registro/analitica.py:346 |
+| `cortes` | literal en app/registro/analitica.py:346 |
+| `faltan_para_30` | literal en app/registro/analitica.py:348 |
+| `fuente` | literal en app/registro/analitica.py:347 |
+| `fuera` | literal en app/registro/analitica.py:350 |
+| `fuera.apertura_no_vista` | literal en app/registro/analitica.py:350 |
+| `fuera.por_estado` | literal en app/registro/analitica.py:350 |
+| `fuera.sin_cierre` | literal en app/registro/analitica.py:350 |
+| `fuera.sin_cifra` | literal en app/registro/analitica.py:350 |
+| `fuera.sin_dato` | literal en app/registro/analitica.py:350 |
+| `hora` | literal en app/registro/analitica.py:346 |
+| `n` | literal en app/registro/analitica.py:348 |
+| `por_celda_para_25_pb` | literal en app/registro/analitica.py:355 |
+| `sin_apuntar_por_viejas` | literal en app/registro/analitica.py:349 |
+| `sin_apuntar_por_viejas.n` | literal en app/registro/analitica.py:198 |
+| `sin_apuntar_por_viejas.texto` | literal en app/registro/analitica.py:198 |
+| `texto` | literal en app/registro/analitica.py:356 |
+| `total` | literal en app/registro/analitica.py:348 |
+| `versiones` | literal en app/registro/analitica.py:349 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -52,32 +57,37 @@ LEE:
   - la llena `app.bot.servicio.Bot.evalua` (INSERT) — `app/bot/servicio.py:1302`
   - la llena `app.bot.servicio.Bot.cierre` (INSERT) — `app/bot/servicio.py:1360`
   - la llena `app.bot.servicio.Bot.correccion` (INSERT) — `app/bot/servicio.py:1413`
-- `operacion_cierre` — `sql/schema.sql:4283`, 12 columnas
-  - la llena `app.registro.escritor.Registro._cierre` (INSERT) — `app/registro/escritor.py:48`
-- `operacion_contexto` — `sql/schema.sql:4272`, 7 columnas
-  - la llena `app.registro.escritor.Registro._contexto` (INSERT) — `app/registro/escritor.py:45`
+- `operacion_cierre` — `sql/schema.sql:4287`, 12 columnas
+  - la llena `app.registro.escritor.Registro._cierre` (INSERT) — `app/registro/escritor.py:58`
+- `operacion_contexto` — `sql/schema.sql:4273`, 9 columnas
+  - la llena `app.registro.escritor.Registro._contexto` (INSERT) — `app/registro/escritor.py:55`
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.registro.analitica.analitica` — `app/registro/analitica.py:190`
+- `app.registro.analitica.analitica` — `app/registro/analitica.py:314`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
-- `app.registro.analitica._celda` — `app/registro/analitica.py:161`
-- `app.registro.analitica._cifra` — `app/registro/analitica.py:77`
-- `app.registro.analitica._clase` — `app/registro/analitica.py:145`
-- `app.registro.analitica._control` — `app/registro/analitica.py:151`
-- `app.registro.analitica._json` — `app/registro/analitica.py:69`
-- `app.registro.analitica._media` — `app/registro/analitica.py:121`
-- `app.registro.analitica.intervalo` — `app/registro/analitica.py:125`
-- `app.registro.analitica.por_celda` — `app/registro/analitica.py:138`
-- `app.registro.contexto.iso` — `app/registro/contexto.py:125`
+- `app.registro.analitica._celda` — `app/registro/analitica.py:285`
+- `app.registro.analitica._cifra` — `app/registro/analitica.py:120`
+- `app.registro.analitica._clase` — `app/registro/analitica.py:242`
+- `app.registro.analitica._control` — `app/registro/analitica.py:248`
+- `app.registro.analitica._de_celda` — `app/registro/analitica.py:273`
+- `app.registro.analitica._json` — `app/registro/analitica.py:112`
+- `app.registro.analitica._media` — `app/registro/analitica.py:218`
+- `app.registro.analitica._por_sigma` — `app/registro/analitica.py:258`
+- `app.registro.analitica._viejas` — `app/registro/analitica.py:196`
+- `app.registro.analitica.intervalo` — `app/registro/analitica.py:222`
+- `app.registro.analitica.por_celda` — `app/registro/analitica.py:235`
+- `app.registro.contexto.iso` — `app/registro/contexto.py:133`
+- `app.registro.contexto.lee` — `app/registro/contexto.py:429`
+- `app.registro.contexto.sin_dato` — `app/registro/contexto.py:160`
 
 </details>
 
@@ -107,9 +117,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **tests** | `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21` | `tests/test_t51_rutas.py:1` |
+| **tests** | `tests/test_rutas_mercado.py:57`, `tests/test_t51_rutas.py:21`, `tests/test_t51r_lectura.py:93`, `tests/test_t51r_lectura.py:110` _(+2)_ | `tests/test_t51_rutas.py:1` |
 
-**No la llama el panel**, pero si 2 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
@@ -148,11 +158,16 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.rechaza_parametros_desconocidos` | 36 | **0** | 0 | **36** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.registro.analitica._cifra` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._json` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica._viejas` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.contexto.iso` | 2 | **0** | 2 ↑ | **2** | [impacto](../impacto/app-registro-contexto.md) |
+| `app.registro.contexto.lee` | 1 | **0** | 2 ↑ | **1** | [impacto](../impacto/app-registro-contexto.md) |
+| `app.registro.contexto.sin_dato` | 1 | **0** | 2 ↑ | **1** | [impacto](../impacto/app-registro-contexto.md) |
 | `app.registro.analitica._celda` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._clase` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._control` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica._de_celda` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica._media` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
+| `app.registro.analitica._por_sigma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica.analitica` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica.intervalo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |
 | `app.registro.analitica.por_celda` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-registro-analitica.md) |

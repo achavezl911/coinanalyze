@@ -77,8 +77,8 @@
 | `/api/range/validate` | GET | 1 | 1 | 11 | [ficha](rutas/api-range-validate.md) |
 | `/api/rango/estructura` | GET | 51 | 5 | 10 | [ficha](rutas/api-rango-estructura.md) |
 | `/api/reference-levels` | GET | 22 | 1 | 3 | [ficha](rutas/api-reference-levels.md) |
-| `/api/registro` | GET | 7 | 3 | 9 | [ficha](rutas/api-registro.md) |
-| `/api/registro/analitica` | GET | 20 | 3 | 11 | [ficha](rutas/api-registro-analitica.md) |
+| `/api/registro` | GET | 10 | 5 | 15 | [ficha](rutas/api-registro.md) |
+| `/api/registro/analitica` | GET | 25 | 3 | 16 | [ficha](rutas/api-registro-analitica.md) |
 | `/api/scalp/absorption` | GET | **0 · PENDIENTE** | 2 | 9 | [ficha](rutas/api-scalp-absorption.md) |
 | `/api/scalp/alerts` | GET | 2 | 8 | 27 | [ficha](rutas/api-scalp-alerts.md) |
 | `/api/scalp/basis` | GET | 1 | 2 | 4 | [ficha](rutas/api-scalp-basis.md) |
@@ -136,6 +136,7 @@
 |---|---|---|
 | `bot_estado` | 2 | 0 |
 | `bot_evaluacion` | 2 | 0 |
+| `bot_operacion` | 1 | 0 |
 | `daily_session_agg` | 28 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -156,7 +157,7 @@
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 42 | 0 |
+| `ohlcv` | 43 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `operacion_cierre` | 2 | 0 |

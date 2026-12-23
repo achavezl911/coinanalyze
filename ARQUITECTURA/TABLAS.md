@@ -19,6 +19,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
 | [`bot_evaluacion`](#bot-evaluacion) | 3 | 2 | 0 |
+| [`bot_operacion`](#bot-operacion) | 1 | 1 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -39,7 +40,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`operacion_cierre`](#operacion-cierre) | 1 | 2 | 0 |
@@ -243,6 +244,18 @@ La escriben:
 
 - [`/api/registro`](rutas/api-registro.md)
 - [`/api/registro/analitica`](rutas/api-registro-analitica.md)
+
+### bot_operacion
+
+`sql/schema.sql:3996`, 12 columnas.
+
+La escriben:
+
+- `app.bot.servicio.Bot._registra_cierres` — **INSERT** en `app/bot/servicio.py:1206`
+
+**Si cambia el contenido o el esquema de `bot_operacion`, estas 1 rutas lo notan:**
+
+- [`/api/registro`](rutas/api-registro.md)
 
 ### daily_session_agg
 
@@ -668,7 +681,7 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -700,6 +713,7 @@ La escriben:
 - [`/api/range/validate`](rutas/api-range-validate.md)
 - [`/api/rango/estructura`](rutas/api-rango-estructura.md)
 - [`/api/reference-levels`](rutas/api-reference-levels.md)
+- [`/api/registro`](rutas/api-registro.md)
 - [`/api/scalp/alerts`](rutas/api-scalp-alerts.md)
 - [`/api/scalp/execution-cost`](rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/liquidation-levels`](rutas/api-scalp-liquidation-levels.md)
@@ -762,11 +776,11 @@ La escriben:
 
 ### operacion_cierre
 
-`sql/schema.sql:4283`, 12 columnas.
+`sql/schema.sql:4287`, 12 columnas.
 
 La escriben:
 
-- `app.registro.escritor.Registro._cierre` — **INSERT** en `app/registro/escritor.py:48`
+- `app.registro.escritor.Registro._cierre` — **INSERT** en `app/registro/escritor.py:58`
 
 **Si cambia el contenido o el esquema de `operacion_cierre`, estas 2 rutas lo notan:**
 
@@ -775,11 +789,11 @@ La escriben:
 
 ### operacion_contexto
 
-`sql/schema.sql:4272`, 7 columnas.
+`sql/schema.sql:4273`, 9 columnas.
 
 La escriben:
 
-- `app.registro.escritor.Registro._contexto` — **INSERT** en `app/registro/escritor.py:45`
+- `app.registro.escritor.Registro._contexto` — **INSERT** en `app/registro/escritor.py:55`
 
 **Si cambia el contenido o el esquema de `operacion_contexto`, estas 2 rutas lo notan:**
 
@@ -1029,7 +1043,6 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_crudo` — la escriben 2: `app/bot/servicio.py:1106`, `app/bot/servicio.py:1114`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
 - `bot_llamada` — la escriben 1: `app/bot/servicio.py:733`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1206`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:648`, `app/daily_agg.py:982`
