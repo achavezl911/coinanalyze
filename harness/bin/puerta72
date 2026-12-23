@@ -709,15 +709,14 @@ def falta_derivado(symbol: str, d: float) -> int:
 
 
 class Rato(NamedTuple):
-    """Un rato sin muestra de una serie. prueba y motivo, los de su fila de data_gap; sin prueba, lo que calla la tabla. inicio: el
-    del hueco entero, si es solo un trozo suyo. viejo: la fila es larga y solo guarda su primer motivo."""
+    """Un rato sin muestra de una serie. prueba y motivo, los de su fila de data_gap; sin prueba, lo que calla la tabla. viejo: la
+    fila es larga y solo guarda su primer motivo."""
     venue: str
     symbol: str
     desde: float
     hasta: float
     prueba: str | None = None
     motivo: str = ""
-    inicio: float | None = None
     viejo: bool = False
 
 
@@ -734,7 +733,7 @@ def trozos(r: Rato, motivos) -> list[Rato]:
         if r.hasta - hasta < 0.05 and motivo != RV.SIN_PEDIR:  # los segundos van redondeados
             hasta = r.hasta
         if hasta > t:
-            out.append(r._replace(desde=t, hasta=hasta, motivo=motivo, inicio=r.desde))
+            out.append(r._replace(desde=t, hasta=hasta, motivo=motivo))
         t = max(t, hasta)
     return out
 
@@ -761,8 +760,7 @@ def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, segui
         return NUESTRO, "el colector no llegó a preguntar"
     if not x.diario:
         return DESCONOCIDO, "falta la fuente que lo diria"
-    inicio = r.desde if r.inicio is None else r.inicio
-    red = culpa in (RV.DNS, RV.VENUE) and any(inicio - REINTENTO_S <= t <= r.desde + 60 + SILENCIO_S for _, _, t in x.de_linea)
+    red = culpa in (RV.DNS, RV.VENUE) and any(r.desde - REINTENTO_S <= t <= r.desde + 60 + SILENCIO_S for _, _, t in x.de_linea)
     minuto = int(r.desde) // 60 * 60
     if a_la_vez and not (red and (len(x.feeds) < len(FEEDS) or any(x.cortes.get((f, minuto + d)) for f in FEEDS for d in (-60, 0, 60, 120)))):
         return NUESTRO, f"las {a_la_vez} series a la vez"
@@ -771,6 +769,24 @@ def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, segui
     if culpa == RV.VENUE:
         return VENUE, "no contesta o contesta un error"
     return NUESTRO, "sin DNS y ningún otro venue lo notó" if culpa == RV.DNS else "sin clasificar"
+
+
+def reparte(r: Rato, *como) -> list[tuple[str, str, float, float]]:
+    """[(dueno, por que, desde, hasta)] del rato. Lo que no obtuvo respuesta se juzga de minuto en minuto, cada uno con los cortes
+    que tiene cerca, como un minuto de la cinta. Si se juzgara entero, un corte de 3 s de cuatro venues se llevaria a la linea la
+    hora de fallo nuestro que empezara con el, y la puerta diria que si (auditoria de LG2-U, F1). Una caida de verdad no pierde
+    nada: cada reintento de los otros colectores deja su suceso antes de REINTENTO_S."""
+    if r.prueba != "source_failure":
+        return [(*derivado_de_quien(r, *como), r.desde, r.hasta)]
+    out: list = []
+    for i in range(math.ceil((r.hasta - r.desde) / 60)):
+        m = r._replace(desde=r.desde + 60 * i, hasta=min(r.hasta, r.desde + 60 * (i + 1)))
+        quien = derivado_de_quien(m, *como)
+        if out and out[-1][:2] == quien:
+            out[-1] = (*quien, out[-1][2], m.hasta)
+        else:
+            out.append((*quien, m.desde, m.hasta))
+    return out
 
 
 def suma_derivado(symbol: str, desde: float, hasta: float, suyos: list[tuple[float, float]]) -> int:
@@ -812,8 +828,7 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
         return any(o.desde <= r.desde + m and o.hasta >= r.hasta - m for o in (*callados[k], *dichos[k]))
 
     def corta(r: Rato) -> Rato:
-        return r._replace(desde=max(r.desde, a, nace[(r.venue, r.symbol)]), hasta=min(r.hasta, b, vence(r.symbol)),
-                          inicio=None if r.inicio is None else max(r.inicio, a))
+        return r._replace(desde=max(r.desde, a, nace[(r.venue, r.symbol)]), hasta=min(r.hasta, b, vence(r.symbol)))
 
     suyos = defaultdict(list)  # (dueno, serie) -> [(desde y hasta del hueco, sus trozos, por que)]
     for k in series:
@@ -846,9 +861,8 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
                 partes = [r]
             de = defaultdict(list)
             for p in map(corta, partes):
-                if p.hasta > p.desde:
-                    dueno, por = derivado_de_quien(p, x, juntas, not callan, seguia)
-                    de[dueno].append((p.desde, p.hasta, por))
+                for dueno, por, desde, hasta in reparte(p, x, juntas, not callan, seguia) if p.hasta > p.desde else ():
+                    de[dueno].append((desde, hasta, por))
             for dueno, ps in de.items():
                 por = max(ps, key=lambda p: p[1] - p[0])[2]
                 suyos[(dueno, k)].append((r.desde, r.hasta, [p[:2] for p in ps], por))

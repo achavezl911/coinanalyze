@@ -1844,6 +1844,8 @@ def test_las_ordenes_pasan_el_freno_de_prod(corre, banco):
 # ---------------------------------------------------------------- LG2-T, 1 · los derivados tambien son captura
 PERP, BYBIT = p72.PERPETUOS, p72.PERPETUOS[3:]
 VENUE_CALLA = "ReadTimeout: "
+CUATRO = ("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")
+SIN_DNS = "ConnectError: [Errno -3] Temporary failure in name resolution"
 
 
 def _uno(d: dict) -> tuple:
@@ -1912,16 +1914,42 @@ def test_lg2t_1_las_seis_a_la_vez_son_nuestras_si_los_otros_colectores_no_perdie
     banco.deriva(PERP[:3], t - 4, t + 603, "source_failure", VENUE_CALLA)
     assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
     # y con la linea caida (cuatro venues en 60 s) solo si el libro o la cinta, que salen por ella, tambien perdieron
-    for i, venue in enumerate(("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")):
+    for i, venue in enumerate(CUATRO):
         banco.cae("libro", venue, t + 5 + i)
     assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
+    # y entonces solo los minutos junto al corte: los otros 487 s no los explica un corte de 4 s
     banco.falta("libro", "okx_spot", "BTC", t, 30)
+    assert _uno(corre()[1]) == ("no", 487, "las 6 series a la vez")
+    for m in range(1, 10):  # si de verdad duro, cada reintento lo dice
+        for i, venue in enumerate(CUATRO):
+            banco.cae("libro", venue, t + 60 * m + 5 + i)
+        banco.falta("libro", "okx_spot", "BTC", t + 60 * m, 30)
     solo_falla(corre()[1], 0)
     assert all("derivados, linea: " in ln and ln.endswith("4 o mas venues en 60 s") for ln in _ajeno(texto))
     banco.callan = [c for c in banco.callan if c[0] != PERP[0]]  # si una de las seis siguio, no es todo a la vez
     banco.sin_leer_derivados = [f for f in banco.sin_leer_derivados if (f["venue"], f["symbol"]) != PERP[0]]
     banco.caidas, banco.faltas, banco.huecos = [], {}, []
     solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("motivo", [SIN_DNS, "ConnectTimeout: "])
+@pytest.mark.parametrize("dura_,caidas,suyo,linea", [
+    (3600, [], 3600, 0), (3600, [0], 3480, 120), (3600, [-80], 3540, 60), (3600, [-100], 3600, 0), (3600, [1800], 3360, 240), (3600, [1810], 3420, 180),  # nuestro
+    (299, [0], 179, 120), (300, [0], 180, 120), (301, [0], 181, 120),
+    (600, range(0, 600, 60), 0, 600), (600, range(0, 600, 90), 0, 600), (216, range(0, 216, 60), 0, 216)])  # caida de verdad
+def test_lg2v_un_corte_de_la_linea_solo_se_lleva_sus_minutos(corre, banco, motivo, dura_, caidas, suyo, linea):
+    """Las seis callan dura_ segundos y cuatro venues se caen en cada una de `caidas`, contadas desde que callan. Un corte de 3 s no se
+    lleva la hora de fallo nuestro que empieza con el. La linea caida de verdad se dice en cada reintento, y sigue siendo de la linea."""
+    t = A + 6000 - 5
+    banco.deriva(PERP, t, t + dura_, "source_failure", motivo)
+    for c in caidas:
+        for i, venue in enumerate(CUATRO):
+            banco.cae("libro", venue, t + c + i)
+            banco.falta("libro", venue, "BTC", int(t + c) // 60 * 60, 60 if len(caidas) > 1 else 3)  # segundos perdidos
+    _, d = corre()
+    solo_falla(d, 1 if suyo > 180 else 0)
+    p = p72.puerta(B, p72.Canal(), banco.estado, banco.d / "noche", banco.d / "lista.tsv", B + 900).derivados
+    assert ([h.s for h in p.get("nuestro", ())], [h.s for h in p.get("linea", ())]) == ([suyo] if suyo else [], [linea] if linea else [])
 
 
 @pytest.mark.parametrize("serie,s,bien", [(PERP[0], 180, True), (PERP[0], 180.4, False), (PERP[0], 600, False), (TRIM[0], 249.9, True), (TRIM[0], 250, False)])

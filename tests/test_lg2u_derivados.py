@@ -12,6 +12,7 @@ import pytest
 from app import derivados as d
 from app import respuestas_venue as rv
 from tests import test_puerta72_postgres as pg
+from tests.puerta72_banco import app
 from tests.test_l68_trimestrales import BI, V1, V2, V3, b, banco, y
 
 base = pg.base  # su esquema y su semana sana, con la ventana de aqui
@@ -119,6 +120,29 @@ async def test_de_quien_es_cada_segundo(base, tmp_path):
         nuestro = max((h.s for h in p.derivados.get("nuestro", ())), default=0)
         assert (p.condiciones[0].veredicto, poco <= nuestro <= mucho) == (veredicto, True), (quien, nuestro, p.derivados)
         await tr.rollback()
+
+
+@pytest.mark.parametrize("corte,suyo", [(None, 1800), (-85, 1740), (2, 1680)])
+async def test_lg2v_un_corte_corto_no_se_lleva_a_la_linea_media_hora_nuestra(base, tmp_path, monkeypatch, corte, suyo):
+    """1800 s sin DNS solo en los derivados, y un corte de 3 s de cuatro venues 85 s antes o al empezar: no."""
+    cuatro, fin = ("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt"), S + 2000
+    await base.execute("DELETE FROM derivados_vivo WHERE length(symbol) = 3 AND ts >= $1 AND ts < $2", d._ts(S), d._ts(fin))
+    if corte is not None:
+        t = datetime.fromtimestamp((S + corte) // 60 * 60, UTC)
+        await base.execute("UPDATE libro_cobertura SET segundos = 57 WHERE venue = ANY($1) AND ts = $2", cuatro, t)
+        for venue in cuatro:
+            for activo in d.ACTIVOS:
+                await pg._hueco(base, "libro", venue, activo, t, t + timedelta(minutes=1), "disconnect", "libro: minuto con 57 s de 60")
+        corre, diario = pg.Sin._corre, "".join(app(S + corte + i, "libro", f"libro_disconnected venue={v} error=x code=1006")
+                                               for i, v in enumerate(cuatro))
+        monkeypatch.setattr(pg.Sin, "_corre", lambda self, que, mando: diario if que == "diario_disconnected" else corre(self, que, mando))
+    async with banco(S - 5) as (v, col, _):
+        await lee(v, col, S - 5, fin, tramos("*", (1800, "sin dns")), 10, pg._Pool(base))
+        await d.escribe(pg._Pool(base), None, col)
+    p, _, _ = await pg._pregunta(base, tmp_path)
+    assert p.condiciones[0].veredicto == "no", p.derivados
+    assert [suyo <= h.s <= suyo + 15 and len(h.series) == 6 for h in p.derivados["nuestro"]] == [True], p.derivados
+    assert bool(p.derivados.get("linea")) == (corte is not None)
 
 
 async def test_los_motivos_de_un_hueco_en_orden_y_ninguno_de_antes():
