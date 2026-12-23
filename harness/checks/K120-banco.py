@@ -123,7 +123,7 @@ def siembra(dsn: str, hasta: str, fuente: str) -> int:
     gap = (f"liquidations\tbybit\t{SIMBOLO}\t{_iso(h0)}\t{_iso(h0 + 600)}\tk120\tunrecoverable\n"
            f"liquidations\tbinance\t{SIMBOLO}\t{_iso(r0)}\t{_iso(r0 + 300)}\tk120\trecovered")
     _psql(dsn, "COPY liquidations_realtime (ts, symbol, exchange, side, notional_usd, price, qty, event_id, avg_price) "
-               f"FROM STDIN;\n{liq}\n\\.\nCOPY data_gap FROM STDIN;\n{gap}\n\\.\n"
+               f"FROM STDIN;\n{liq}\n\\.\nCOPY data_gap (feed, exchange, symbol, start_ts, end_ts, evidence_type, status) FROM STDIN;\n{gap}\n\\.\n"
                f"COPY orderflow_cinta (ts, venue, symbol, precio, base, usd, compra, id) FROM STDIN;\n{cin}\n\\.\n")
     print(f"siembra {fuente}: {len(ev)} liquidaciones en {len(mids)} minutos ({sum(e[3] >= 10000 for e in ev)} >= 10 k) · "
           + " · ".join(f"{k} {_iso(v[0])}" for k, v in pos.items()))
