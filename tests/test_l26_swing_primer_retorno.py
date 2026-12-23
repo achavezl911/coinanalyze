@@ -99,7 +99,8 @@ def test_b_una_vela_ausente_anula_solo_los_horizontes_que_la_contienen(h, donde,
     atras = {"principio": k, "medio": k // 2, "final": 0}[donde]
     series = _series(n=400)  # sobran velas mas viejas: la base las usaba para rellenar la cuenta
     del series[simbolo][ULTIMA - CINCO * atras]
-    r, completa = _mide(series), _mide(_series(n=400))
+    # HAL-2 (SLB-N1): sin la ultima, pasado el minuto en que aun puede estar llegando
+    r, completa = (_mide(s, corte=CORTE + timedelta(minutes=1)) for s in (series, _series(n=400)))
     for otro_h, otro_k in HORIZONTES.items():
         if atras <= otro_k:
             assert _tres(r, otro_h) == (None, None, None), otro_h
@@ -121,7 +122,7 @@ def test_b_la_base_tambien_se_calla_su_beta_sin_velas():
     assert _tres(_mide(_series(), BASE), "1h")[2] == 1.0
     series = _series()
     del series[BASE][ULTIMA]
-    r = _mide(series, BASE)
+    r = _mide(series, BASE, CORTE + timedelta(minutes=1))
     assert [_tres(r, h) for h in HORIZONTES] == [(None, None, None)] * 3
 
 
@@ -232,7 +233,8 @@ async def test_db_el_cierre_es_el_del_ultimo_minuto(conn, minuto, esperado):
     await _minutos(conn, CORTE - timedelta(hours=24, minutes=10), CORTE)
     falta = CORTE - timedelta(minutes=minuto)
     await conn.execute("DELETE FROM ohlcv WHERE ts=$1", falta)
-    assert await _rs(conn) == esperado
+    # Pasado el minuto que puede tardar en llegar (HAL-2, SLB-N1: hasta entonces va el cierre anterior con su hora).
+    assert await _rs(conn, CORTE + timedelta(minutes=1)) == esperado
     # Llega tarde: en cuanto esta, la cifra sale.
     await _minutos(conn, falta, falta + timedelta(minutes=1))
     assert await _rs(conn) == {"1h": 10.0, "4h": 10.0, "24h": 10.0}
