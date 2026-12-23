@@ -84,8 +84,29 @@ minuto del día y el último lee también el fichero de al lado (el de la víspe
 `contraste cuadra`, otra vez con `--escribe` al final:
 
 ```bash
-coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
-coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue binance_usdm
+```
+
+OKX (`okx_spot`, `okx_swap`) sale solo de su fichero diario de static.okx.com, nunca de su API. El fichero de un día va de las 16:00
+UTC de la víspera a las 16:00 UTC de ese día y suele salir entre las 23:15 y las 23:55 UTC. Si aún no ha salido no se escribe
+nada de ese día, sus minutos quedan pendientes y la salida es 2: se repite más tarde. Un 403, un 418 o un 429 paran la bolsa entera
+hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaciones, que en OKX es otra. Antes de reponer, los minutos
+que dicen 60 s y tienen menos volumen que el fichero: primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`
+(guarda una copia, que se deshace como las de la reposición):
+
+```bash
+.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot --venue okx_swap
+.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot --venue okx_swap
+.venv/bin/python scripts/orderflow_bordes.py --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot --venue okx_swap
+```
+
+Y después la reposición, igual: primero sin `--escribe`.
+
+```bash
+coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue okx_spot --venue okx_swap
+coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue okx_spot --venue okx_swap
+coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot --venue okx_swap
 ```
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.

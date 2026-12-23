@@ -33,8 +33,8 @@ falla deja el hueco PENDIENTE, no cambia de fuente. Un minuto sale entero de una
 minutos salen de cada una y, en la linea de cada hueco, de cual; en data_gap, recovery_metadata.repone.fuente es la direccion de
 la que se uso (las dos, si una fila tiene minutos de las dos) y del_fichero, los tramos [desde, hasta) que salieron del fichero.
 Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de otro y primero sin --escribe:
-  coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
-  coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
+  coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue binance_usdm
+  coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue binance_usdm
 
 DE DONDE SALE deribit_perp (LR8). Siempre de history.deribit.com, sin clave: su servidor normal solo guarda 24 h, y de el no se sabia si
 una respuesta corta era calma. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de
@@ -43,8 +43,8 @@ con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la h
 menos de 5 minutos (HIST_ESPERA) no se le pide: podria ir con retraso; queda PENDIENTE con ese motivo. En data_gap,
 repone.fuente dice el servidor y repone.del_historico, los tramos [desde, hasta) que salieron del historico: lo que no esta en ellos se
 repuso, antes de LR8-C, del normal. Los mismos dos cortes, primero sin --escribe:
-  coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
-  coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
+  coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue deribit_perp
+  coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue deribit_perp
 
 UN MINUTO SE ESCRIBE SOLO SI SU LECTOR PRUEBA QUE LO TIENE ENTERO (LR8-D). Una pagina corta de la bolsa, con codigo 200, parece calma.
 Binance (API) y Coinbase numeran cada operacion de una en una: los numeros tienen que seguir desde la ultima de antes del hueco hasta la
