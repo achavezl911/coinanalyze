@@ -11,7 +11,7 @@ from collections import defaultdict
 from collections.abc import Awaitable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import inf
 from typing import TYPE_CHECKING, Any
 
@@ -91,6 +91,20 @@ def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]
 def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
     """Borde inferior del nivel que contiene `precio`: floor(precio/paso)*paso, exacto en Decimal."""
     return (precio / paso).to_integral_value(rounding=ROUND_FLOOR) * paso
+
+
+def _d(valor: object) -> Decimal:
+    """Decimal desde el TEXTO (o desde el Decimal que ya dejo json con parse_float). Nunca desde un float."""
+    if isinstance(valor, Decimal):
+        return valor
+    if isinstance(valor, (str, int)) and not isinstance(valor, bool):
+        return Decimal(valor)
+    raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
+
+
+def _ms_iso(texto: str) -> int:
+    momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    return (momento - EPOCH) // timedelta(milliseconds=1)
 
 
 def _ts(segundos: int) -> datetime:

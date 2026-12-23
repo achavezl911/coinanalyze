@@ -43,7 +43,7 @@ from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -76,8 +76,10 @@ from app.orderflow_cobertura import (
     Op,
     Silencio,
     Tarde,
+    _d,
     _escritos,
     _grupos,
+    _ms_iso,
     _ts,
     es_pong,
     estado,
@@ -531,20 +533,6 @@ MERCADOS: dict[str, Mercado] = {
 }
 INVERSOS = {"BTC-PERPETUAL", "ETH-PERPETUAL"}
 ACTIVO_DE = {v: {inst: a for a, inst in m.instrumentos.items()} for v, m in MERCADOS.items()}
-
-
-def _d(valor: object) -> Decimal:
-    """Decimal desde el TEXTO (o desde el Decimal que ya dejo json con parse_float). Nunca desde un float."""
-    if isinstance(valor, Decimal):
-        return valor
-    if isinstance(valor, (str, int)) and not isinstance(valor, bool):
-        return Decimal(valor)
-    raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
-
-
-def _ms_iso(texto: str) -> int:
-    momento = datetime.fromisoformat(texto.replace("Z", "+00:00"))
-    return (momento - EPOCH) // timedelta(milliseconds=1)
 
 
 def interpreta(venue: str, raw: str | bytes) -> list[Op]:
