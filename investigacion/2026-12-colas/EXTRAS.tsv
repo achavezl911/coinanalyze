@@ -1,0 +1,463 @@
+que	moneda	minutos	detalle	valor	unidad
+contra_m1	BTC	1440	tramo A: n 914 aquí, 914 allí	2.649e-11	diferencia de QLIKE
+contra_m1	BTC	1440	tramo S: n 516 aquí, 516 allí	2.0036e-12	diferencia de QLIKE
+contra_m1	BTC	1440	tramo G: n 469 aquí, 469 allí	1.0965e-11	diferencia de QLIKE
+pesos_fijos	BTC		seleccion: σ de har-1 entre la de cada mes, mediana	0.99222	cociente
+pesos_fijos	BTC		seleccion: σ de har-1 entre la de cada mes, lo que más se aparta	0.95591	cociente
+pesos_fijos	BTC		usado: σ de har-1 entre la de cada mes, mediana	0.99717	cociente
+pesos_fijos	BTC		usado: σ de har-1 entre la de cada mes, lo que más se aparta	0.97974	cociente
+pesos_fijos	BTC	60	seleccion, X 0.5 %: media con su signo	-0.43596	puntos
+pesos_fijos	BTC	60	seleccion, X 0.5 %: lo que más se mueve	3.1255	puntos
+pesos_fijos	BTC	60	seleccion, X 1 %: media con su signo	-0.27684	puntos
+pesos_fijos	BTC	60	seleccion, X 1 %: lo que más se mueve	3.0852	puntos
+pesos_fijos	BTC	60	seleccion, X 2 %: media con su signo	-0.08913	puntos
+pesos_fijos	BTC	60	seleccion, X 2 %: lo que más se mueve	2.6454	puntos
+pesos_fijos	BTC	60	seleccion, X 3 %: media con su signo	-0.037548	puntos
+pesos_fijos	BTC	60	seleccion, X 3 %: lo que más se mueve	1.9465	puntos
+pesos_fijos	BTC	60	seleccion, X 5 %: media con su signo	-0.010388	puntos
+pesos_fijos	BTC	60	seleccion, X 5 %: lo que más se mueve	0.80662	puntos
+pesos_fijos	BTC	60	seleccion, X 10 %: media con su signo	-0.0013611	puntos
+pesos_fijos	BTC	60	seleccion, X 10 %: lo que más se mueve	0.15524	puntos
+pesos_fijos	BTC	60	usado, X 0.5 %: media con su signo	-0.1339	puntos
+pesos_fijos	BTC	60	usado, X 0.5 %: lo que más se mueve	1.4605	puntos
+pesos_fijos	BTC	60	usado, X 1 %: media con su signo	-0.061748	puntos
+pesos_fijos	BTC	60	usado, X 1 %: lo que más se mueve	1.1019	puntos
+pesos_fijos	BTC	60	usado, X 2 %: media con su signo	-0.016752	puntos
+pesos_fijos	BTC	60	usado, X 2 %: lo que más se mueve	0.62147	puntos
+pesos_fijos	BTC	60	usado, X 3 %: media con su signo	-0.006468	puntos
+pesos_fijos	BTC	60	usado, X 3 %: lo que más se mueve	0.35556	puntos
+pesos_fijos	BTC	60	usado, X 5 %: media con su signo	-0.0016045	puntos
+pesos_fijos	BTC	60	usado, X 5 %: lo que más se mueve	0.12455	puntos
+pesos_fijos	BTC	60	usado, X 10 %: media con su signo	-0.00020257	puntos
+pesos_fijos	BTC	60	usado, X 10 %: lo que más se mueve	0.032379	puntos
+bloques_de_meses	BTC	60	MEDIDO con los dos	3	de 30 X por celda
+bloques_de_meses	BTC	60	MEDIDO solo por semanas	4	de 30 X por celda
+bloques_de_meses	BTC	60	MEDIDO solo por meses	1	de 30 X por celda
+respuestas_medidas	BTC	60	seleccion: respuestas que llevan MEDIDO	16.8	%
+respuestas_medidas	BTC	60	usado: respuestas que llevan MEDIDO	13.855	%
+brier	BTC	60	seleccion, X 1 %: panel	0.1069	n 13127
+brier	BTC	60	seleccion, X 1 %: base	0.12228	n 13127
+brier	BTC	60	seleccion, X 1 %: tercil	0.12133	n 13127
+brier	BTC	60	seleccion, X 1 %: panel menos base, intervalo del 95 %	[-0.0184, -0.0127]	por semanas
+brier	BTC	60	usado, X 1 %: panel	0.072132	n 11999
+brier	BTC	60	usado, X 1 %: base	0.090598	n 11999
+brier	BTC	60	usado, X 1 %: tercil	0.086236	n 11999
+brier	BTC	60	usado, X 1 %: panel menos base, intervalo del 95 %	[-0.0219, -0.0154]	por semanas
+pesos_fijos	BTC	240	seleccion, X 0.5 %: media con su signo	-0.21704	puntos
+pesos_fijos	BTC	240	seleccion, X 0.5 %: lo que más se mueve	1.9759	puntos
+pesos_fijos	BTC	240	seleccion, X 1 %: media con su signo	-0.44733	puntos
+pesos_fijos	BTC	240	seleccion, X 1 %: lo que más se mueve	2.7328	puntos
+pesos_fijos	BTC	240	seleccion, X 2 %: media con su signo	-0.29764	puntos
+pesos_fijos	BTC	240	seleccion, X 2 %: lo que más se mueve	3.0245	puntos
+pesos_fijos	BTC	240	seleccion, X 3 %: media con su signo	-0.16682	puntos
+pesos_fijos	BTC	240	seleccion, X 3 %: lo que más se mueve	2.7673	puntos
+pesos_fijos	BTC	240	seleccion, X 5 %: media con su signo	-0.059218	puntos
+pesos_fijos	BTC	240	seleccion, X 5 %: lo que más se mueve	1.6093	puntos
+pesos_fijos	BTC	240	seleccion, X 10 %: media con su signo	-0.0079871	puntos
+pesos_fijos	BTC	240	seleccion, X 10 %: lo que más se mueve	0.59522	puntos
+pesos_fijos	BTC	240	usado, X 0.5 %: media con su signo	-0.10348	puntos
+pesos_fijos	BTC	240	usado, X 0.5 %: lo que más se mueve	1.0326	puntos
+pesos_fijos	BTC	240	usado, X 1 %: media con su signo	-0.1396	puntos
+pesos_fijos	BTC	240	usado, X 1 %: lo que más se mueve	1.6136	puntos
+pesos_fijos	BTC	240	usado, X 2 %: media con su signo	-0.069416	puntos
+pesos_fijos	BTC	240	usado, X 2 %: lo que más se mueve	0.85689	puntos
+pesos_fijos	BTC	240	usado, X 3 %: media con su signo	-0.03365	puntos
+pesos_fijos	BTC	240	usado, X 3 %: lo que más se mueve	0.49193	puntos
+pesos_fijos	BTC	240	usado, X 5 %: media con su signo	-0.0096259	puntos
+pesos_fijos	BTC	240	usado, X 5 %: lo que más se mueve	0.27137	puntos
+pesos_fijos	BTC	240	usado, X 10 %: media con su signo	-0.0009846	puntos
+pesos_fijos	BTC	240	usado, X 10 %: lo que más se mueve	0.04402	puntos
+bloques_de_meses	BTC	240	MEDIDO con los dos	6	de 35 X por celda
+bloques_de_meses	BTC	240	MEDIDO solo por semanas	0	de 35 X por celda
+bloques_de_meses	BTC	240	MEDIDO solo por meses	1	de 35 X por celda
+respuestas_medidas	BTC	240	seleccion: respuestas que llevan MEDIDO	17.82	%
+respuestas_medidas	BTC	240	usado: respuestas que llevan MEDIDO	16.372	%
+brier	BTC	240	seleccion, X 2 %: panel	0.11368	n 3281
+brier	BTC	240	seleccion, X 2 %: base	0.13168	n 3281
+brier	BTC	240	seleccion, X 2 %: tercil	0.1288	n 3281
+brier	BTC	240	seleccion, X 2 %: panel menos base, intervalo del 95 %	[-0.0225, -0.0140]	por semanas
+brier	BTC	240	usado, X 2 %: panel	0.072499	n 2999
+brier	BTC	240	usado, X 2 %: base	0.094295	n 2999
+brier	BTC	240	usado, X 2 %: tercil	0.088595	n 2999
+brier	BTC	240	usado, X 2 %: panel menos base, intervalo del 95 %	[-0.0260, -0.0177]	por semanas
+pesos_fijos	BTC	1440	seleccion, X 0.5 %: media con su signo	-0.0043956	puntos
+pesos_fijos	BTC	1440	seleccion, X 0.5 %: lo que más se mueve	0.7	puntos
+pesos_fijos	BTC	1440	seleccion, X 1 %: media con su signo	-0.076374	puntos
+pesos_fijos	BTC	1440	seleccion, X 1 %: lo que más se mueve	1.4	puntos
+pesos_fijos	BTC	1440	seleccion, X 2 %: media con su signo	-0.39927	puntos
+pesos_fijos	BTC	1440	seleccion, X 2 %: lo que más se mueve	2.2	puntos
+pesos_fijos	BTC	1440	seleccion, X 3 %: media con su signo	-0.52106	puntos
+pesos_fijos	BTC	1440	seleccion, X 3 %: lo que más se mueve	3	puntos
+pesos_fijos	BTC	1440	seleccion, X 5 %: media con su signo	-0.30549	puntos
+pesos_fijos	BTC	1440	seleccion, X 5 %: lo que más se mueve	3.4	puntos
+pesos_fijos	BTC	1440	seleccion, X 10 %: media con su signo	-0.086996	puntos
+pesos_fijos	BTC	1440	seleccion, X 10 %: lo que más se mueve	1.4	puntos
+pesos_fijos	BTC	1440	usado, X 0.5 %: media con su signo	0.0026052	puntos
+pesos_fijos	BTC	1440	usado, X 0.5 %: lo que más se mueve	0.5	puntos
+pesos_fijos	BTC	1440	usado, X 1 %: media con su signo	-0.053106	puntos
+pesos_fijos	BTC	1440	usado, X 1 %: lo que más se mueve	1.2	puntos
+pesos_fijos	BTC	1440	usado, X 2 %: media con su signo	-0.15531	puntos
+pesos_fijos	BTC	1440	usado, X 2 %: lo que más se mueve	1.4	puntos
+pesos_fijos	BTC	1440	usado, X 3 %: media con su signo	-0.14248	puntos
+pesos_fijos	BTC	1440	usado, X 3 %: lo que más se mueve	1.4	puntos
+pesos_fijos	BTC	1440	usado, X 5 %: media con su signo	-0.071944	puntos
+pesos_fijos	BTC	1440	usado, X 5 %: lo que más se mueve	1.2	puntos
+pesos_fijos	BTC	1440	usado, X 10 %: media con su signo	-0.01503	puntos
+pesos_fijos	BTC	1440	usado, X 10 %: lo que más se mueve	0.5	puntos
+bloques_de_meses	BTC	1440	MEDIDO con los dos	2	de 27 X por celda
+bloques_de_meses	BTC	1440	MEDIDO solo por semanas	0	de 27 X por celda
+bloques_de_meses	BTC	1440	MEDIDO solo por meses	1	de 27 X por celda
+respuestas_medidas	BTC	1440	seleccion: respuestas que llevan MEDIDO	21.001	%
+respuestas_medidas	BTC	1440	usado: respuestas que llevan MEDIDO	22.278	%
+brier	BTC	1440	seleccion, X 5 %: panel	0.1377	n 546
+brier	BTC	1440	seleccion, X 5 %: base	0.14883	n 546
+brier	BTC	1440	seleccion, X 5 %: tercil	0.14126	n 546
+brier	BTC	1440	seleccion, X 5 %: panel menos base, intervalo del 95 %	[-0.0178, -0.0041]	por semanas
+brier	BTC	1440	usado, X 5 %: panel	0.065536	n 499
+brier	BTC	1440	usado, X 5 %: base	0.091858	n 499
+brier	BTC	1440	usado, X 5 %: tercil	0.08316	n 499
+brier	BTC	1440	usado, X 5 %: panel menos base, intervalo del 95 %	[-0.0330, -0.0191]	por semanas
+fase_4h	BTC	240	seleccion, X 2 %, empieza 0 h después: visto menos dicho	-0.50956	puntos; dicho 15.5
+fase_4h	BTC	240	usado, X 2 %, empieza 0 h después: visto menos dicho	-2.0082	puntos; dicho 10.5
+fase_4h	BTC	240	seleccion, X 2 %, empieza 1 h después: visto menos dicho	-0.24302	puntos; dicho 15.5
+fase_4h	BTC	240	usado, X 2 %, empieza 1 h después: visto menos dicho	-1.5674	puntos; dicho 10.5
+fase_4h	BTC	240	seleccion, X 2 %, empieza 2 h después: visto menos dicho	0.14709	puntos; dicho 15.5
+fase_4h	BTC	240	usado, X 2 %, empieza 2 h después: visto menos dicho	-1.6894	puntos; dicho 10.4
+fase_4h	BTC	240	seleccion, X 2 %, empieza 3 h después: visto menos dicho	-0.33858	puntos; dicho 15.5
+fase_4h	BTC	240	usado, X 2 %, empieza 3 h después: visto menos dicho	-1.6908	puntos; dicho 10.5
+tercil	BTC		días desde 2024 con el mismo tercil con los pesos de cada mes y con los de har-1	98.664	%
+tercil	BTC		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	94.306	%
+tercil	BTC		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	83.056	%
+tercil	BTC		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	68.514	%
+en_contra	BTC	60	largo, tranquilo, p95 en selección: tercil de la lectura 0.82 %, de la entrada 0.82 %	0	puntos
+en_contra	BTC	60	largo, medio, p95 en selección: tercil de la lectura 0.89 %, de la entrada 0.89 %	0	puntos
+en_contra	BTC	60	largo, movido, p95 en selección: tercil de la lectura 1.45 %, de la entrada 1.45 %	0	puntos
+en_contra	BTC	240	largo, tranquilo, p95 en selección: tercil de la lectura 1.86 %, de la entrada 2.03 %	-0.16563	puntos
+en_contra	BTC	240	largo, medio, p95 en selección: tercil de la lectura 1.83 %, de la entrada 1.90 %	-0.065449	puntos
+en_contra	BTC	240	largo, movido, p95 en selección: tercil de la lectura 3.27 %, de la entrada 3.25 %	0.018438	puntos
+en_contra	BTC	720	largo, tranquilo, p95 en selección: tercil de la lectura 3.07 %, de la entrada 3.61 %	-0.53789	puntos
+en_contra	BTC	720	largo, medio, p95 en selección: tercil de la lectura 2.90 %, de la entrada 3.34 %	-0.44738	puntos
+en_contra	BTC	720	largo, movido, p95 en selección: tercil de la lectura 5.90 %, de la entrada 5.26 %	0.64517	puntos
+en_contra	BTC	1440	largo, tranquilo, p95 en selección: tercil de la lectura 3.80 %, de la entrada 5.09 %	-1.2817	puntos
+en_contra	BTC	1440	largo, medio, p95 en selección: tercil de la lectura 3.87 %, de la entrada 5.40 %	-1.5293	puntos
+en_contra	BTC	1440	largo, movido, p95 en selección: tercil de la lectura 7.83 %, de la entrada 7.08 %	0.74547	puntos
+en_contra	BTC	4320	largo, tranquilo, p95 en selección: tercil de la lectura 5.70 %, de la entrada 9.16 %	-3.4609	puntos
+en_contra	BTC	4320	largo, medio, p95 en selección: tercil de la lectura 7.15 %, de la entrada 10.09 %	-2.9441	puntos
+en_contra	BTC	4320	largo, movido, p95 en selección: tercil de la lectura 11.88 %, de la entrada 11.07 %	0.81458	puntos
+etiquetas_con_har-1	BTC		celda entera: MEDIDO con los pesos de cada mes	13	de 24
+etiquetas_con_har-1	BTC		celda entera: de esas, las que no lo serían con los de har-1	0	
+etiquetas_con_har-1	BTC		celda entera: SIN CALIBRAR que lo serían	3	
+etiquetas_con_har-1	BTC		X en su celda: MEDIDO con los pesos de cada mes	15	de 92
+etiquetas_con_har-1	BTC		X en su celda: de esas, las que no lo serían con los de har-1	1	
+etiquetas_con_har-1	BTC		X en su celda: SIN CALIBRAR que lo serían	4	
+etiquetas_con_har-1	BTC		cuantil: MEDIDO con los pesos de cada mes	69	de 165
+etiquetas_con_har-1	BTC		cuantil: de esas, las que no lo serían con los de har-1	3	
+etiquetas_con_har-1	BTC		cuantil: SIN CALIBRAR que lo serían	4	
+contra_m1	ETH	1440	tramo A: n 856 aquí, 856 allí	2.3004e-11	diferencia de QLIKE
+contra_m1	ETH	1440	tramo S: n 516 aquí, 516 allí	1.5941e-12	diferencia de QLIKE
+contra_m1	ETH	1440	tramo G: n 469 aquí, 469 allí	4.0726e-11	diferencia de QLIKE
+pesos_fijos	ETH		seleccion: σ de har-1 entre la de cada mes, mediana	0.9983	cociente
+pesos_fijos	ETH		seleccion: σ de har-1 entre la de cada mes, lo que más se aparta	0.98061	cociente
+pesos_fijos	ETH		usado: σ de har-1 entre la de cada mes, mediana	0.99814	cociente
+pesos_fijos	ETH		usado: σ de har-1 entre la de cada mes, lo que más se aparta	0.98875	cociente
+pesos_fijos	ETH	60	seleccion, X 0.5 %: media con su signo	-0.08087	puntos
+pesos_fijos	ETH	60	seleccion, X 0.5 %: lo que más se mueve	1.4631	puntos
+pesos_fijos	ETH	60	seleccion, X 1 %: media con su signo	-0.10735	puntos
+pesos_fijos	ETH	60	seleccion, X 1 %: lo que más se mueve	1.4079	puntos
+pesos_fijos	ETH	60	seleccion, X 2 %: media con su signo	-0.048135	puntos
+pesos_fijos	ETH	60	seleccion, X 2 %: lo que más se mueve	1.4647	puntos
+pesos_fijos	ETH	60	seleccion, X 3 %: media con su signo	-0.022098	puntos
+pesos_fijos	ETH	60	seleccion, X 3 %: lo que más se mueve	0.98572	puntos
+pesos_fijos	ETH	60	seleccion, X 5 %: media con su signo	-0.0066092	puntos
+pesos_fijos	ETH	60	seleccion, X 5 %: lo que más se mueve	0.50698	puntos
+pesos_fijos	ETH	60	seleccion, X 10 %: media con su signo	-0.0010076	puntos
+pesos_fijos	ETH	60	seleccion, X 10 %: lo que más se mueve	0.12303	puntos
+pesos_fijos	ETH	60	usado, X 0.5 %: media con su signo	-0.10271	puntos
+pesos_fijos	ETH	60	usado, X 0.5 %: lo que más se mueve	0.74354	puntos
+pesos_fijos	ETH	60	usado, X 1 %: media con su signo	-0.084836	puntos
+pesos_fijos	ETH	60	usado, X 1 %: lo que más se mueve	0.76606	puntos
+pesos_fijos	ETH	60	usado, X 2 %: media con su signo	-0.030396	puntos
+pesos_fijos	ETH	60	usado, X 2 %: lo que más se mueve	0.6638	puntos
+pesos_fijos	ETH	60	usado, X 3 %: media con su signo	-0.012833	puntos
+pesos_fijos	ETH	60	usado, X 3 %: lo que más se mueve	0.43682	puntos
+pesos_fijos	ETH	60	usado, X 5 %: media con su signo	-0.0036096	puntos
+pesos_fijos	ETH	60	usado, X 5 %: lo que más se mueve	0.18644	puntos
+pesos_fijos	ETH	60	usado, X 10 %: media con su signo	-0.00048976	puntos
+pesos_fijos	ETH	60	usado, X 10 %: lo que más se mueve	0.04397	puntos
+bloques_de_meses	ETH	60	MEDIDO con los dos	1	de 34 X por celda
+bloques_de_meses	ETH	60	MEDIDO solo por semanas	0	de 34 X por celda
+bloques_de_meses	ETH	60	MEDIDO solo por meses	0	de 34 X por celda
+respuestas_medidas	ETH	60	seleccion: respuestas que llevan MEDIDO	2.3158	%
+respuestas_medidas	ETH	60	usado: respuestas que llevan MEDIDO	2.3544	%
+brier	ETH	60	seleccion, X 1 %: panel	0.16704	n 13127
+brier	ETH	60	seleccion, X 1 %: base	0.18671	n 13127
+brier	ETH	60	seleccion, X 1 %: tercil	0.19909	n 13127
+brier	ETH	60	seleccion, X 1 %: panel menos base, intervalo del 95 %	[-0.0248, -0.0150]	por semanas
+brier	ETH	60	usado, X 1 %: panel	0.13824	n 11999
+brier	ETH	60	usado, X 1 %: base	0.16317	n 11999
+brier	ETH	60	usado, X 1 %: tercil	0.15265	n 11999
+brier	ETH	60	usado, X 1 %: panel menos base, intervalo del 95 %	[-0.0303, -0.0205]	por semanas
+pesos_fijos	ETH	240	seleccion, X 0.5 %: media con su signo	0.0037798	puntos
+pesos_fijos	ETH	240	seleccion, X 0.5 %: lo que más se mueve	1.0978	puntos
+pesos_fijos	ETH	240	seleccion, X 1 %: media con su signo	-0.072306	puntos
+pesos_fijos	ETH	240	seleccion, X 1 %: lo que más se mueve	1.4426	puntos
+pesos_fijos	ETH	240	seleccion, X 2 %: media con su signo	-0.11418	puntos
+pesos_fijos	ETH	240	seleccion, X 2 %: lo que más se mueve	1.4861	puntos
+pesos_fijos	ETH	240	seleccion, X 3 %: media con su signo	-0.082454	puntos
+pesos_fijos	ETH	240	seleccion, X 3 %: lo que más se mueve	1.5509	puntos
+pesos_fijos	ETH	240	seleccion, X 5 %: media con su signo	-0.035769	puntos
+pesos_fijos	ETH	240	seleccion, X 5 %: lo que más se mueve	1.0242	puntos
+pesos_fijos	ETH	240	seleccion, X 10 %: media con su signo	-0.0061311	puntos
+pesos_fijos	ETH	240	seleccion, X 10 %: lo que más se mueve	0.27026	puntos
+pesos_fijos	ETH	240	usado, X 0.5 %: media con su signo	-0.023112	puntos
+pesos_fijos	ETH	240	usado, X 0.5 %: lo que más se mueve	0.73805	puntos
+pesos_fijos	ETH	240	usado, X 1 %: media con su signo	-0.098336	puntos
+pesos_fijos	ETH	240	usado, X 1 %: lo que más se mueve	0.76373	puntos
+pesos_fijos	ETH	240	usado, X 2 %: media con su signo	-0.091902	puntos
+pesos_fijos	ETH	240	usado, X 2 %: lo que más se mueve	0.75478	puntos
+pesos_fijos	ETH	240	usado, X 3 %: media con su signo	-0.056199	puntos
+pesos_fijos	ETH	240	usado, X 3 %: lo que más se mueve	0.67551	puntos
+pesos_fijos	ETH	240	usado, X 5 %: media con su signo	-0.021071	puntos
+pesos_fijos	ETH	240	usado, X 5 %: lo que más se mueve	0.43187	puntos
+pesos_fijos	ETH	240	usado, X 10 %: media con su signo	-0.0031278	puntos
+pesos_fijos	ETH	240	usado, X 10 %: lo que más se mueve	0.11332	puntos
+bloques_de_meses	ETH	240	MEDIDO con los dos	2	de 33 X por celda
+bloques_de_meses	ETH	240	MEDIDO solo por semanas	4	de 33 X por celda
+bloques_de_meses	ETH	240	MEDIDO solo por meses	0	de 33 X por celda
+respuestas_medidas	ETH	240	seleccion: respuestas que llevan MEDIDO	40.232	%
+respuestas_medidas	ETH	240	usado: respuestas que llevan MEDIDO	42.859	%
+brier	ETH	240	seleccion, X 2 %: panel	0.17347	n 3281
+brier	ETH	240	seleccion, X 2 %: base	0.19395	n 3281
+brier	ETH	240	seleccion, X 2 %: tercil	0.21255	n 3281
+brier	ETH	240	seleccion, X 2 %: panel menos base, intervalo del 95 %	[-0.0268, -0.0147]	por semanas
+brier	ETH	240	usado, X 2 %: panel	0.14925	n 2999
+brier	ETH	240	usado, X 2 %: base	0.1743	n 2999
+brier	ETH	240	usado, X 2 %: tercil	0.16485	n 2999
+brier	ETH	240	usado, X 2 %: panel menos base, intervalo del 95 %	[-0.0316, -0.0188]	por semanas
+pesos_fijos	ETH	1440	seleccion, X 0.5 %: media con su signo	0.0017498	puntos
+pesos_fijos	ETH	1440	seleccion, X 0.5 %: lo que más se mueve	0.10616	puntos
+pesos_fijos	ETH	1440	seleccion, X 1 %: media con su signo	0.012443	puntos
+pesos_fijos	ETH	1440	seleccion, X 1 %: lo que más se mueve	0.63694	puntos
+pesos_fijos	ETH	1440	seleccion, X 2 %: media con su signo	-0.015165	puntos
+pesos_fijos	ETH	1440	seleccion, X 2 %: lo que más se mueve	1.0616	puntos
+pesos_fijos	ETH	1440	seleccion, X 3 %: media con su signo	-0.093131	puntos
+pesos_fijos	ETH	1440	seleccion, X 3 %: lo que más se mueve	1.4862	puntos
+pesos_fijos	ETH	1440	seleccion, X 5 %: media con su signo	-0.13629	puntos
+pesos_fijos	ETH	1440	seleccion, X 5 %: lo que más se mueve	1.5924	puntos
+pesos_fijos	ETH	1440	seleccion, X 10 %: media con su signo	-0.047635	puntos
+pesos_fijos	ETH	1440	seleccion, X 10 %: lo que más se mueve	0.84926	puntos
+pesos_fijos	ETH	1440	usado, X 0.5 %: media con su signo	0.00085096	puntos
+pesos_fijos	ETH	1440	usado, X 0.5 %: lo que más se mueve	0.10616	puntos
+pesos_fijos	ETH	1440	usado, X 1 %: media con su signo	0.00021274	puntos
+pesos_fijos	ETH	1440	usado, X 1 %: lo que más se mueve	0.7431	puntos
+pesos_fijos	ETH	1440	usado, X 2 %: media con su signo	-0.075523	puntos
+pesos_fijos	ETH	1440	usado, X 2 %: lo que más se mueve	0.63694	puntos
+pesos_fijos	ETH	1440	usado, X 3 %: media con su signo	-0.13381	puntos
+pesos_fijos	ETH	1440	usado, X 3 %: lo que más se mueve	0.7431	puntos
+pesos_fijos	ETH	1440	usado, X 5 %: media con su signo	-0.10041	puntos
+pesos_fijos	ETH	1440	usado, X 5 %: lo que más se mueve	1.1677	puntos
+pesos_fijos	ETH	1440	usado, X 10 %: media con su signo	-0.029358	puntos
+pesos_fijos	ETH	1440	usado, X 10 %: lo que más se mueve	0.42463	puntos
+bloques_de_meses	ETH	1440	MEDIDO con los dos	1	de 24 X por celda
+bloques_de_meses	ETH	1440	MEDIDO solo por semanas	1	de 24 X por celda
+bloques_de_meses	ETH	1440	MEDIDO solo por meses	1	de 24 X por celda
+respuestas_medidas	ETH	1440	seleccion: respuestas que llevan MEDIDO	21.612	%
+respuestas_medidas	ETH	1440	usado: respuestas que llevan MEDIDO	20.741	%
+brier	ETH	1440	seleccion, X 5 %: panel	0.19623	n 546
+brier	ETH	1440	seleccion, X 5 %: base	0.20387	n 546
+brier	ETH	1440	seleccion, X 5 %: tercil	0.2139	n 546
+brier	ETH	1440	seleccion, X 5 %: panel menos base, intervalo del 95 %	[-0.0173, 0.0018]	por semanas
+brier	ETH	1440	usado, X 5 %: panel	0.16633	n 499
+brier	ETH	1440	usado, X 5 %: base	0.18257	n 499
+brier	ETH	1440	usado, X 5 %: tercil	0.17069	n 499
+brier	ETH	1440	usado, X 5 %: panel menos base, intervalo del 95 %	[-0.0278, -0.0047]	por semanas
+fase_4h	ETH	240	seleccion, X 2 %, empieza 0 h después: visto menos dicho	-0.58628	puntos; dicho 26.4
+fase_4h	ETH	240	usado, X 2 %, empieza 0 h después: visto menos dicho	-1.6709	puntos; dicho 22.4
+fase_4h	ETH	240	seleccion, X 2 %, empieza 1 h después: visto menos dicho	0.28398	puntos; dicho 26.5
+fase_4h	ETH	240	usado, X 2 %, empieza 1 h después: visto menos dicho	-1.1783	puntos; dicho 22.4
+fase_4h	ETH	240	seleccion, X 2 %, empieza 2 h después: visto menos dicho	-0.37582	puntos; dicho 26.5
+fase_4h	ETH	240	usado, X 2 %, empieza 2 h después: visto menos dicho	-0.891	puntos; dicho 22.4
+fase_4h	ETH	240	seleccion, X 2 %, empieza 3 h después: visto menos dicho	0.4818	puntos; dicho 26.4
+fase_4h	ETH	240	usado, X 2 %, empieza 3 h después: visto menos dicho	-0.63324	puntos; dicho 22.4
+tercil	ETH		días desde 2024 con el mismo tercil con los pesos de cada mes y con los de har-1	99.046	%
+tercil	ETH		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	91.25	%
+tercil	ETH		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	81.25	%
+tercil	ETH		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	68.041	%
+en_contra	ETH	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.09 %, de la entrada 1.09 %	0	puntos
+en_contra	ETH	60	largo, medio, p95 en selección: tercil de la lectura 1.21 %, de la entrada 1.21 %	0	puntos
+en_contra	ETH	60	largo, movido, p95 en selección: tercil de la lectura 1.84 %, de la entrada 1.84 %	0	puntos
+en_contra	ETH	240	largo, tranquilo, p95 en selección: tercil de la lectura 2.80 %, de la entrada 2.98 %	-0.17288	puntos
+en_contra	ETH	240	largo, medio, p95 en selección: tercil de la lectura 2.60 %, de la entrada 2.64 %	-0.036407	puntos
+en_contra	ETH	240	largo, movido, p95 en selección: tercil de la lectura 3.87 %, de la entrada 3.67 %	0.19891	puntos
+en_contra	ETH	720	largo, tranquilo, p95 en selección: tercil de la lectura 4.27 %, de la entrada 6.14 %	-1.8677	puntos
+en_contra	ETH	720	largo, medio, p95 en selección: tercil de la lectura 4.48 %, de la entrada 4.67 %	-0.18994	puntos
+en_contra	ETH	720	largo, movido, p95 en selección: tercil de la lectura 7.15 %, de la entrada 6.57 %	0.5803	puntos
+en_contra	ETH	1440	largo, tranquilo, p95 en selección: tercil de la lectura 5.36 %, de la entrada 8.07 %	-2.7053	puntos
+en_contra	ETH	1440	largo, medio, p95 en selección: tercil de la lectura 6.38 %, de la entrada 7.48 %	-1.1008	puntos
+en_contra	ETH	1440	largo, movido, p95 en selección: tercil de la lectura 9.69 %, de la entrada 9.01 %	0.68804	puntos
+en_contra	ETH	4320	largo, tranquilo, p95 en selección: tercil de la lectura 9.32 %, de la entrada 13.16 %	-3.8388	puntos
+en_contra	ETH	4320	largo, medio, p95 en selección: tercil de la lectura 10.20 %, de la entrada 12.93 %	-2.726	puntos
+en_contra	ETH	4320	largo, movido, p95 en selección: tercil de la lectura 17.46 %, de la entrada 15.53 %	1.9381	puntos
+etiquetas_con_har-1	ETH		celda entera: MEDIDO con los pesos de cada mes	11	de 24
+etiquetas_con_har-1	ETH		celda entera: de esas, las que no lo serían con los de har-1	1	
+etiquetas_con_har-1	ETH		celda entera: SIN CALIBRAR que lo serían	1	
+etiquetas_con_har-1	ETH		X en su celda: MEDIDO con los pesos de cada mes	9	de 91
+etiquetas_con_har-1	ETH		X en su celda: de esas, las que no lo serían con los de har-1	1	
+etiquetas_con_har-1	ETH		X en su celda: SIN CALIBRAR que lo serían	2	
+etiquetas_con_har-1	ETH		cuantil: MEDIDO con los pesos de cada mes	64	de 165
+etiquetas_con_har-1	ETH		cuantil: de esas, las que no lo serían con los de har-1	0	
+etiquetas_con_har-1	ETH		cuantil: SIN CALIBRAR que lo serían	1	
+contra_m1	SOL	1440	tramo A: n 585 aquí, 585 allí	4.496e-11	diferencia de QLIKE
+contra_m1	SOL	1440	tramo S: n 516 aquí, 516 allí	4.9572e-11	diferencia de QLIKE
+contra_m1	SOL	1440	tramo G: n 469 aquí, 469 allí	1.9046e-11	diferencia de QLIKE
+pesos_fijos	SOL		seleccion: σ de har-1 entre la de cada mes, mediana	0.98298	cociente
+pesos_fijos	SOL		seleccion: σ de har-1 entre la de cada mes, lo que más se aparta	0.91991	cociente
+pesos_fijos	SOL		usado: σ de har-1 entre la de cada mes, mediana	0.98851	cociente
+pesos_fijos	SOL		usado: σ de har-1 entre la de cada mes, lo que más se aparta	0.94594	cociente
+pesos_fijos	SOL	60	seleccion, X 0.5 %: media con su signo	-0.69429	puntos
+pesos_fijos	SOL	60	seleccion, X 0.5 %: lo que más se mueve	5.1558	puntos
+pesos_fijos	SOL	60	seleccion, X 1 %: media con su signo	-1.0086	puntos
+pesos_fijos	SOL	60	seleccion, X 1 %: lo que más se mueve	5.9391	puntos
+pesos_fijos	SOL	60	seleccion, X 2 %: media con su signo	-0.53799	puntos
+pesos_fijos	SOL	60	seleccion, X 2 %: lo que más se mueve	5.5845	puntos
+pesos_fijos	SOL	60	seleccion, X 3 %: media con su signo	-0.26405	puntos
+pesos_fijos	SOL	60	seleccion, X 3 %: lo que más se mueve	5.3862	puntos
+pesos_fijos	SOL	60	seleccion, X 5 %: media con su signo	-0.083982	puntos
+pesos_fijos	SOL	60	seleccion, X 5 %: lo que más se mueve	5.1968	puntos
+pesos_fijos	SOL	60	seleccion, X 10 %: media con su signo	-0.016018	puntos
+pesos_fijos	SOL	60	seleccion, X 10 %: lo que más se mueve	2.4002	puntos
+pesos_fijos	SOL	60	usado, X 0.5 %: media con su signo	-0.60475	puntos
+pesos_fijos	SOL	60	usado, X 0.5 %: lo que más se mueve	1.984	puntos
+pesos_fijos	SOL	60	usado, X 1 %: media con su signo	-0.51245	puntos
+pesos_fijos	SOL	60	usado, X 1 %: lo que más se mueve	3.8791	puntos
+pesos_fijos	SOL	60	usado, X 2 %: media con su signo	-0.17954	puntos
+pesos_fijos	SOL	60	usado, X 2 %: lo que más se mueve	3.6829	puntos
+pesos_fijos	SOL	60	usado, X 3 %: media con su signo	-0.07391	puntos
+pesos_fijos	SOL	60	usado, X 3 %: lo que más se mueve	2.1829	puntos
+pesos_fijos	SOL	60	usado, X 5 %: media con su signo	-0.022704	puntos
+pesos_fijos	SOL	60	usado, X 5 %: lo que más se mueve	1.4388	puntos
+pesos_fijos	SOL	60	usado, X 10 %: media con su signo	-0.0044929	puntos
+pesos_fijos	SOL	60	usado, X 10 %: lo que más se mueve	0.63586	puntos
+bloques_de_meses	SOL	60	MEDIDO con los dos	2	de 40 X por celda
+bloques_de_meses	SOL	60	MEDIDO solo por semanas	1	de 40 X por celda
+bloques_de_meses	SOL	60	MEDIDO solo por meses	1	de 40 X por celda
+respuestas_medidas	SOL	60	seleccion: respuestas que llevan MEDIDO	7.595	%
+respuestas_medidas	SOL	60	usado: respuestas que llevan MEDIDO	5.2463	%
+brier	SOL	60	seleccion, X 1 %: panel	0.21284	n 13127
+brier	SOL	60	seleccion, X 1 %: base	0.24526	n 13127
+brier	SOL	60	seleccion, X 1 %: tercil	0.228	n 13127
+brier	SOL	60	seleccion, X 1 %: panel menos base, intervalo del 95 %	[-0.0391, -0.0259]	por semanas
+brier	SOL	60	usado, X 1 %: panel	0.16608	n 11999
+brier	SOL	60	usado, X 1 %: base	0.23381	n 11999
+brier	SOL	60	usado, X 1 %: tercil	0.2019	n 11999
+brier	SOL	60	usado, X 1 %: panel menos base, intervalo del 95 %	[-0.0794, -0.0566]	por semanas
+pesos_fijos	SOL	240	seleccion, X 0.5 %: media con su signo	-0.10919	puntos
+pesos_fijos	SOL	240	seleccion, X 0.5 %: lo que más se mueve	1.5094	puntos
+pesos_fijos	SOL	240	seleccion, X 1 %: media con su signo	-0.665	puntos
+pesos_fijos	SOL	240	seleccion, X 1 %: lo que más se mueve	4.8126	puntos
+pesos_fijos	SOL	240	seleccion, X 2 %: media con su signo	-1.0433	puntos
+pesos_fijos	SOL	240	seleccion, X 2 %: lo que más se mueve	6.3545	puntos
+pesos_fijos	SOL	240	seleccion, X 3 %: media con su signo	-0.80949	puntos
+pesos_fijos	SOL	240	seleccion, X 3 %: lo que más se mueve	5.4735	puntos
+pesos_fijos	SOL	240	seleccion, X 5 %: media con su signo	-0.38473	puntos
+pesos_fijos	SOL	240	seleccion, X 5 %: lo que más se mueve	5.7807	puntos
+pesos_fijos	SOL	240	seleccion, X 10 %: media con su signo	-0.087935	puntos
+pesos_fijos	SOL	240	seleccion, X 10 %: lo que más se mueve	3.9693	puntos
+pesos_fijos	SOL	240	usado, X 0.5 %: media con su signo	-0.20807	puntos
+pesos_fijos	SOL	240	usado, X 0.5 %: lo que más se mueve	1.5819	puntos
+pesos_fijos	SOL	240	usado, X 1 %: media con su signo	-0.59508	puntos
+pesos_fijos	SOL	240	usado, X 1 %: lo que más se mueve	2.0188	puntos
+pesos_fijos	SOL	240	usado, X 2 %: media con su signo	-0.53927	puntos
+pesos_fijos	SOL	240	usado, X 2 %: lo que más se mueve	3.8745	puntos
+pesos_fijos	SOL	240	usado, X 3 %: media con su signo	-0.32231	puntos
+pesos_fijos	SOL	240	usado, X 3 %: lo que más se mueve	4.1582	puntos
+pesos_fijos	SOL	240	usado, X 5 %: media con su signo	-0.11965	puntos
+pesos_fijos	SOL	240	usado, X 5 %: lo que más se mueve	3.0139	puntos
+pesos_fijos	SOL	240	usado, X 10 %: media con su signo	-0.023041	puntos
+pesos_fijos	SOL	240	usado, X 10 %: lo que más se mueve	0.7191	puntos
+bloques_de_meses	SOL	240	MEDIDO con los dos	2	de 36 X por celda
+bloques_de_meses	SOL	240	MEDIDO solo por semanas	3	de 36 X por celda
+bloques_de_meses	SOL	240	MEDIDO solo por meses	0	de 36 X por celda
+respuestas_medidas	SOL	240	seleccion: respuestas que llevan MEDIDO	19.252	%
+respuestas_medidas	SOL	240	usado: respuestas que llevan MEDIDO	15.049	%
+brier	SOL	240	seleccion, X 2 %: panel	0.21616	n 3281
+brier	SOL	240	seleccion, X 2 %: base	0.24999	n 3281
+brier	SOL	240	seleccion, X 2 %: tercil	0.2352	n 3281
+brier	SOL	240	seleccion, X 2 %: panel menos base, intervalo del 95 %	[-0.0429, -0.0247]	por semanas
+brier	SOL	240	usado, X 2 %: panel	0.17632	n 2999
+brier	SOL	240	usado, X 2 %: base	0.24994	n 2999
+brier	SOL	240	usado, X 2 %: tercil	0.2167	n 2999
+brier	SOL	240	usado, X 2 %: panel menos base, intervalo del 95 %	[-0.0892, -0.0584]	por semanas
+pesos_fijos	SOL	1440	seleccion, X 0.5 %: media con su signo	0	puntos
+pesos_fijos	SOL	1440	seleccion, X 0.5 %: lo que más se mueve	0	puntos
+pesos_fijos	SOL	1440	seleccion, X 1 %: media con su signo	-0.011737	puntos
+pesos_fijos	SOL	1440	seleccion, X 1 %: lo que más se mueve	0.74516	puntos
+pesos_fijos	SOL	1440	seleccion, X 2 %: media con su signo	-0.35811	puntos
+pesos_fijos	SOL	1440	seleccion, X 2 %: lo que más se mueve	2.5335	puntos
+pesos_fijos	SOL	1440	seleccion, X 3 %: media con su signo	-0.78828	puntos
+pesos_fijos	SOL	1440	seleccion, X 3 %: lo que más se mueve	3.2787	puntos
+pesos_fijos	SOL	1440	seleccion, X 5 %: media con su signo	-1.1983	puntos
+pesos_fijos	SOL	1440	seleccion, X 5 %: lo que más se mueve	6.4083	puntos
+pesos_fijos	SOL	1440	seleccion, X 10 %: media con su signo	-0.5964	puntos
+pesos_fijos	SOL	1440	seleccion, X 10 %: lo que más se mueve	5.2161	puntos
+pesos_fijos	SOL	1440	usado, X 0.5 %: media con su signo	-0.00059732	puntos
+pesos_fijos	SOL	1440	usado, X 0.5 %: lo que más se mueve	0.14903	puntos
+pesos_fijos	SOL	1440	usado, X 1 %: media con su signo	-0.051071	puntos
+pesos_fijos	SOL	1440	usado, X 1 %: lo que más se mueve	0.89419	puntos
+pesos_fijos	SOL	1440	usado, X 2 %: media con su signo	-0.43933	puntos
+pesos_fijos	SOL	1440	usado, X 2 %: lo que más se mueve	2.2355	puntos
+pesos_fijos	SOL	1440	usado, X 3 %: media con su signo	-0.6905	puntos
+pesos_fijos	SOL	1440	usado, X 3 %: lo que más se mueve	3.1297	puntos
+pesos_fijos	SOL	1440	usado, X 5 %: media con su signo	-0.63824	puntos
+pesos_fijos	SOL	1440	usado, X 5 %: lo que más se mueve	2.6826	puntos
+pesos_fijos	SOL	1440	usado, X 10 %: media con su signo	-0.18427	puntos
+pesos_fijos	SOL	1440	usado, X 10 %: lo que más se mueve	4.0238	puntos
+bloques_de_meses	SOL	1440	MEDIDO con los dos	4	de 21 X por celda
+bloques_de_meses	SOL	1440	MEDIDO solo por semanas	0	de 21 X por celda
+bloques_de_meses	SOL	1440	MEDIDO solo por meses	0	de 21 X por celda
+respuestas_medidas	SOL	1440	seleccion: respuestas que llevan MEDIDO	48.443	%
+respuestas_medidas	SOL	1440	usado: respuestas que llevan MEDIDO	39.178	%
+brier	SOL	1440	seleccion, X 5 %: panel	0.22869	n 546
+brier	SOL	1440	seleccion, X 5 %: base	0.2549	n 546
+brier	SOL	1440	seleccion, X 5 %: tercil	0.24134	n 546
+brier	SOL	1440	seleccion, X 5 %: panel menos base, intervalo del 95 %	[-0.0415, -0.0108]	por semanas
+brier	SOL	1440	usado, X 5 %: panel	0.1818	n 499
+brier	SOL	1440	usado, X 5 %: base	0.27038	n 499
+brier	SOL	1440	usado, X 5 %: tercil	0.21903	n 499
+brier	SOL	1440	usado, X 5 %: panel menos base, intervalo del 95 %	[-0.1180, -0.0601]	por semanas
+fase_4h	SOL	240	seleccion, X 2 %, empieza 0 h después: visto menos dicho	0.12624	puntos; dicho 43.9
+fase_4h	SOL	240	usado, X 2 %, empieza 0 h después: visto menos dicho	-1.4117	puntos; dicho 28.3
+fase_4h	SOL	240	seleccion, X 2 %, empieza 1 h después: visto menos dicho	-0.56496	puntos; dicho 44.1
+fase_4h	SOL	240	usado, X 2 %, empieza 1 h después: visto menos dicho	-1.3818	puntos; dicho 28.4
+fase_4h	SOL	240	seleccion, X 2 %, empieza 2 h después: visto menos dicho	-0.97136	puntos; dicho 44.2
+fase_4h	SOL	240	usado, X 2 %, empieza 2 h después: visto menos dicho	-0.69595	puntos; dicho 28.2
+fase_4h	SOL	240	seleccion, X 2 %, empieza 3 h después: visto menos dicho	0.30829	puntos; dicho 44.0
+fase_4h	SOL	240	usado, X 2 %, empieza 3 h después: visto menos dicho	-1.346	puntos; dicho 28.3
+tercil	SOL		días desde 2024 con el mismo tercil con los pesos de cada mes y con los de har-1	97.996	%
+tercil	SOL		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	95.833	%
+tercil	SOL		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	90.417	%
+tercil	SOL		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	80.135	%
+en_contra	SOL	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.53 %, de la entrada 1.53 %	0	puntos
+en_contra	SOL	60	largo, medio, p95 en selección: tercil de la lectura 1.90 %, de la entrada 1.90 %	0	puntos
+en_contra	SOL	60	largo, movido, p95 en selección: tercil de la lectura 2.78 %, de la entrada 2.78 %	0	puntos
+en_contra	SOL	240	largo, tranquilo, p95 en selección: tercil de la lectura 3.00 %, de la entrada 3.17 %	-0.16619	puntos
+en_contra	SOL	240	largo, medio, p95 en selección: tercil de la lectura 4.11 %, de la entrada 4.05 %	0.063416	puntos
+en_contra	SOL	240	largo, movido, p95 en selección: tercil de la lectura 5.89 %, de la entrada 5.77 %	0.11569	puntos
+en_contra	SOL	720	largo, tranquilo, p95 en selección: tercil de la lectura 4.83 %, de la entrada 5.76 %	-0.9343	puntos
+en_contra	SOL	720	largo, medio, p95 en selección: tercil de la lectura 6.47 %, de la entrada 6.84 %	-0.3699	puntos
+en_contra	SOL	720	largo, movido, p95 en selección: tercil de la lectura 10.54 %, de la entrada 9.37 %	1.1695	puntos
+en_contra	SOL	1440	largo, tranquilo, p95 en selección: tercil de la lectura 6.24 %, de la entrada 9.07 %	-2.8287	puntos
+en_contra	SOL	1440	largo, medio, p95 en selección: tercil de la lectura 8.71 %, de la entrada 9.52 %	-0.81191	puntos
+en_contra	SOL	1440	largo, movido, p95 en selección: tercil de la lectura 16.19 %, de la entrada 12.69 %	3.5041	puntos
+en_contra	SOL	4320	largo, tranquilo, p95 en selección: tercil de la lectura 10.41 %, de la entrada 14.46 %	-4.0464	puntos
+en_contra	SOL	4320	largo, medio, p95 en selección: tercil de la lectura 13.78 %, de la entrada 18.81 %	-5.0363	puntos
+en_contra	SOL	4320	largo, movido, p95 en selección: tercil de la lectura 24.06 %, de la entrada 19.91 %	4.1522	puntos
+etiquetas_con_har-1	SOL		celda entera: MEDIDO con los pesos de cada mes	12	de 24
+etiquetas_con_har-1	SOL		celda entera: de esas, las que no lo serían con los de har-1	3	
+etiquetas_con_har-1	SOL		celda entera: SIN CALIBRAR que lo serían	2	
+etiquetas_con_har-1	SOL		X en su celda: MEDIDO con los pesos de cada mes	12	de 97
+etiquetas_con_har-1	SOL		X en su celda: de esas, las que no lo serían con los de har-1	2	
+etiquetas_con_har-1	SOL		X en su celda: SIN CALIBRAR que lo serían	3	
+etiquetas_con_har-1	SOL		cuantil: MEDIDO con los pesos de cada mes	51	de 165
+etiquetas_con_har-1	SOL		cuantil: de esas, las que no lo serían con los de har-1	3	
+etiquetas_con_har-1	SOL		cuantil: SIN CALIBRAR que lo serían	4	
