@@ -13,7 +13,7 @@ import time
 from collections import Counter
 
 import pytest
-from lg1_mundo import corre
+from lg1_mundo import _Bucle, corre
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosedError
 
@@ -105,6 +105,24 @@ def test_un_socket_muerto_se_corta_a_los_20_s_y_uno_vivo_no(monkeypatch, quien, 
             assert ws.cortada is None and len(conexiones) == 1
         assert ws.pings[0] == pytest.approx(5, abs=0.1) and len([p for p in ws.pings if p <= 20]) <= (16 if quien == "libro" else 4)
     corre(lb, monkeypatch, 1_792_000_000.0, principal)
+
+
+@pytest.mark.parametrize(("miradas", "corta"), [
+    ([5, 10, 15, 20], 20),  # nadie se paro
+    ([5, 10, 20], 20), ([5, 10, 20.1, 25, 30], None), ([5, 10, 20.1, 25, 30, 35], 35),  # el borde, y el plazo empieza de nuevo
+    ([5, 30, 34], None), ([5, 30, 55, 80], None),  # 25 s parados, y otra vez: lo que llego espera en el socket
+])
+def test_un_paron_nuestro_no_da_por_muerta_a_la_bolsa(miradas, corta):
+    ws, bucle = _Callada(None), _Bucle()
+
+    async def mira() -> None:
+        sonda = None
+        for t in miradas:
+            await asyncio.sleep(t - bucle.time())
+            sonda = await oc.sondea(ws, sonda)
+    bucle.run_until_complete(mira())
+    bucle.close()
+    assert ws.cortada == (pytest.approx(corta) if corta else None)
 
 
 # ------------------------------------------------------------------------------------------- el lector que va tarde
