@@ -144,22 +144,23 @@ def test_un_bloque_enorme_se_dice_y_no_se_recorta():
                                         "bp_por_musd_sin_el": limpio["futuros"]["bp_por_musd"],
                                         "cambio_pct": pytest.approx(100 * (limpio["futuros"]["bp_por_musd"] / c["bp_por_musd"] - 1), abs=0.2),
                                         "aviso": True}
-    aviso = (". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las 22:20 UTC del 2026-11-19: 600,00 M USD netos de "
-             f"compra y el precio 0,0 pb; sin el la pendiente seria {I._coma(limpio['futuros']['bp_por_musd'], 3, True)} pb por millon")
+    aviso = (". Aviso: un solo bloque pesa mucho, el de los 5 min desde las 22:20 UTC del 2026-11-19 (600,00 M USD netos de compra y el "
+             f"precio 0,0 pb): con el flujo de futuros solo, la pendiente es {I._coma(c['bp_por_musd'], 3, True)} pb por millon; sin ese "
+             f"bloque seria {I._coma(limpio['futuros']['bp_por_musd'], 3, True)}")
     assert c["lectura"] == I._lectura("futuros", c) + aviso and "Aviso" not in r["spot"]["lectura"] + limpio["futuros"]["lectura"]
     # en la conjunta va detras de su mercado, con lo que valdria alli
     futuros, dice, spot = r["conjunta"]["lectura"].split(". ")[:3]
-    assert futuros.startswith("futuros: ") and dice.startswith("Aviso: un solo bloque") and spot.startswith("spot: ")
+    assert futuros.startswith("futuros: no anade") and dice.startswith("Aviso: un solo bloque") and spot.startswith("spot: ")
     assert r["conjunta"]["futuros"]["bloque_que_mas_pesa"]["aviso"] and "Aviso" not in limpio["conjunta"]["lectura"]
 
 
 @pytest.mark.parametrize("neto, dice", [(-201.905, "201,91 M USD netos de venta y"), (0.004, "0,00 M USD netos y"), (-0.004, "0,00 M USD netos y")])
 def test_el_aviso_dice_el_lado_y_a_cero_ninguno(neto, dice):
     b = {"desde": "2026-12-14T08:35:00.000Z", "neto_musd": neto, "movimiento_bp": -33.29, "bp_por_musd_sin_el": 0.4706, "aviso": True}
-    assert I._aviso({"bloque_que_mas_pesa": b}) == (
-        ". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las 08:35 UTC del 2026-12-14: " + dice
-        + " el precio -33,3 pb; sin el la pendiente seria +0,471 pb por millon")
-    assert I._aviso({"bloque_que_mas_pesa": {**b, "aviso": False}}) == ""
+    assert I._aviso("la cifra", {"bp_por_musd": 0.3794, "bloque_que_mas_pesa": b}) == (
+        ". Aviso: un solo bloque pesa mucho, el de los 5 min desde las 08:35 UTC del 2026-12-14 (" + dice
+        + " el precio -33,3 pb): la cifra es +0,379 pb por millon; sin ese bloque seria +0,471")
+    assert I._aviso("la cifra", {"bp_por_musd": 0.3794, "bloque_que_mas_pesa": {**b, "aviso": False}}) == ""
 
 
 @pytest.mark.parametrize("signo", [1, -1])
@@ -193,7 +194,8 @@ def test_si_un_solo_bloque_trae_todo_el_flujo_sin_el_no_hay_pendiente():
     r, _ = I.lambdas(serie(f, [0.0] * N, [1.0, -1.0] * (N // 2)))
     b = r["futuros"]["bloque_que_mas_pesa"]
     assert b["bp_por_musd_sin_el"] is None and b["cambio_pct"] is None and b["aviso"]
-    assert r["futuros"]["lectura"].endswith("50,00 M USD netos de compra y el precio -1,0 pb; sin el no habria pendiente que medir")
+    assert r["futuros"]["lectura"].endswith("50,00 M USD netos de compra y el precio -1,0 pb): con el flujo de futuros solo, la pendiente es "
+                                            f"{I._coma(r['futuros']['bp_por_musd'], 3, True)} pb por millon; sin ese bloque no habria pendiente que medir")
 
 
 @pytest.mark.parametrize("valor", [0.0, 3.7])
@@ -237,7 +239,7 @@ def test_la_conjunta_dice_lo_que_anade_cada_uno_y_lo_que_explica_solo():
     x = np.corrcoef([b["futuros"] for b in v.values()], [b["spot"] for b in v.values()])[0, 1]
     assert c == {"r": pytest.approx(x, abs=5.1e-5), "n_bloques": N - 3, "motivo": None} and 0.85 < x < 0.95
     futuros, spot, cola = j["lectura"].split(". ")
-    assert futuros == I._lectura("futuros", j["futuros"])  # la que no contiene el 0 se lee como estaba
+    assert futuros == I._lectura("futuros, en la cuenta conjunta", j["futuros"])  # con su nombre: suelta da otra cifra
     assert spot == (f"spot: no anade nada medible a lo que ya cuenta el flujo de futuros ({I._intervalo(j['spot'])}, contiene el 0); por si "
                     f"solo si lo explica: {I._coma(solo['bp_por_musd'], 3, True)} pb por cada millon neto de compra, R2 {I._coma(solo['r2'])}")
     assert cola == (f"Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es {I._coma(x, 2, True)} "
@@ -256,7 +258,173 @@ def test_la_conjunta_al_reves_y_cuando_ninguno_explica():
     # lo contrario: el efecto del spot lo tapan los futuros, y solo sale con los dos a la vez
     r, _ = I.lambdas(juntos(6, 0.5, -4.0))
     assert r["spot"]["contiene_cero"] and not r["conjunta"]["spot"]["contiene_cero"]
-    assert r["conjunta"]["lectura"].split(". ")[1] == I._lectura("spot", r["conjunta"]["spot"]) + "; por si solo no explica el movimiento"
+    assert r["conjunta"]["lectura"].split(". ")[1] == (
+        I._lectura("spot, en la cuenta conjunta", r["conjunta"]["spot"]) + "; por si solo no explica el movimiento")
+
+
+# ------------------------------------------------------------------------------ las frases, leidas sin mirar como se hacen
+_X = r"([+-]?\d+,\d+)"
+_IC = rf"intervalo del 95 %: {_X} a {_X}"
+_NADA = r"el flujo no explica el movimiento: el intervalo del 95 % contiene el 0"
+_BLOQUE = (rf"Aviso: un solo bloque pesa mucho, el de los 5 min desde las (\d\d:\d\d) UTC del (\d{{4}}-\d\d-\d\d) \({_X} M USD netos"
+           rf"(?: de (compra|venta))? y el precio {_X} pb\): ")
+_SIN = rf" es {_X} pb por millon; sin ese bloque (?:seria {_X}|no habria pendiente que medir)"
+_M = "(futuros|spot)"
+# Cada frase entera, y el nombre con el que llama a cada numero suyo ({}: el mercado que dice). «sola» y «junta» son las dos cuentas.
+FRASES = [(re.compile(p), nombres) for p, nombres in (
+    (rf"{_M}: por cada millon neto de compra el precio se movio {_X} pb en el mismo bloque \({_IC}\)", "sola sola.bajo sola.alto"),
+    (rf"{_M}: {_NADA}", ""),
+    (rf"{_M}, en la cuenta conjunta: por cada millon neto de compra el precio se movio {_X} pb en el mismo bloque \({_IC}\)"
+     rf"(?:; por si solo no explica el movimiento|; por si solo, {_X} pb)?", "junta junta.bajo junta.alto sola"),
+    (rf"{_M}: no anade nada medible a lo que ya cuenta el flujo de (?:futuros|spot) \({_IC}, contiene el 0\)(?:, y por si solo tampoco "
+     rf"explica el movimiento|; por si solo si lo explica: {_X} pb por cada millon neto de compra, R2 {_X})",
+     "junta.bajo junta.alto sola sola.r2"),
+    (rf"{_BLOQUE}con el flujo de {_M} solo, la pendiente{_SIN}", "AVISO sola sola.sin"),
+    (rf"{_BLOQUE}en la cuenta conjunta la pendiente de {_M}{_SIN}", "AVISO junta junta.sin"),
+    (rf"Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es {_X} en (\d+) bloques", "TODOS r n"),
+    (rf"El flujo de {_M} sale con un signo por si solo y con el contrario en la cuenta conjunta porque los dos flujos se mueven "
+     rf"(?:juntos|en sentidos contrarios) \(correlacion {_X} en (\d+) bloques\): por si solo carga tambien con lo que acompana al de "
+     r"(?:futuros|spot)", "GIRO r n"),
+)]
+
+
+def leidas(texto):
+    """Lo que dice cada frase: {(mercado, nombre de la cifra): valor escrito}. Una frase que no se sabe leer es un fallo."""
+    for frase in texto.split(". "):
+        m, nombres = next(((m, n) for p, n in FRASES if (m := p.fullmatch(frase))), (None, ""))
+        assert m, f"no se sabe de que cifra habla: {frase}"
+        g, nombres = list(m.groups()), nombres.split()
+        if nombres[:1] == ["AVISO"]:
+            (hora, dia, neto, lado, movido, mercado), g, nombres = g[:6], g[6:], nombres[1:]
+            clave = nombres[0]
+            yield {(mercado, clave + ".bloque"): f"{dia}T{hora}", (mercado, clave + ".neto"): (neto, lado), (mercado, clave + ".movido"): movido,
+                   **{(mercado, k): v if v is not None else "sin pendiente" for k, v in zip(nombres, g, strict=True)}}
+        elif nombres[:1] in (["TODOS"], ["GIRO"]):
+            yield dict(zip((("los dos", "r"), ("los dos", "n")), g[-2:], strict=True))
+        else:
+            yield {(g[0], k): v for k, v in zip(nombres, g[1:], strict=True) if v is not None}
+
+
+def cifras(r):
+    """Las mismas cifras, de la parte de la respuesta que no son frases, escritas como las frases."""
+    junta = r["conjunta"]
+    c = junta["correlacion_flujos"]
+    fuera = {("los dos", "n"): str(c["n_bloques"])}
+    if c["r"] is not None:
+        fuera["los dos", "r"] = I._coma(c["r"], 2, True)
+    for k in I.NOMBRES:
+        for cual, x in (("sola", r[k]), ("junta", junta[k])):
+            if x is None or x["bp_por_musd"] is None:
+                continue
+            b, neto = x["bloque_que_mas_pesa"], x["bloque_que_mas_pesa"]["neto_musd"]
+            sin = b["bp_por_musd_sin_el"]
+            fuera |= {(k, cual): I._coma(x["bp_por_musd"], 3, True), (k, cual + ".bajo"): I._coma(x["ic95"][0], 3, True),
+                      (k, cual + ".alto"): I._coma(x["ic95"][1], 3, True), (k, cual + ".bloque"): b["desde"][:16],
+                      (k, cual + ".neto"): (I._coma(abs(neto)), None if not round(neto, 2) else "compra" if neto > 0 else "venta"),
+                      (k, cual + ".movido"): I._coma(b["movimiento_bp"], 1, True),
+                      (k, cual + ".sin"): "sin pendiente" if sin is None else I._coma(sin, 3, True)}
+        if r[k].get("r2") is not None:
+            fuera[k, "sola.r2"] = I._coma(r[k]["r2"])
+    return fuera
+
+
+def revisa(r):
+    """Cada numero de cada frase es una cifra de la respuesta; ninguna pareja de frases da dos valores a la misma; y, sin saber
+    nada de cifras, ninguna frase se repite cambiando solo un numero de los suyos."""
+    textos = [x["lectura"] for x in (r["futuros"], r["spot"], r["conjunta"]) if x.get("lectura")]
+    de_verdad, dicho, moldes = cifras(r), {}, {}
+    for texto in textos:
+        for cosas in leidas(texto):
+            for k, v in cosas.items():
+                assert de_verdad.get(k) == v, (k, v, de_verdad.get(k), texto)
+                assert dicho.setdefault(k, v) == v, (k, v, dicho[k])
+        for frase in texto.split(". "):
+            # sin los numeros ni el bloque: dos avisos con las mismas palabras y otra cifra son los que se contradecian
+            molde = re.sub(r"[+-]?\d+(,\d+)?", "#", re.sub(r"\(.*?\)", "()", frase))
+            assert moldes.setdefault(molde, frase) == frase, (frase, moldes[molde])
+    return " | ".join(textos)
+
+
+def con_bloque(desde, hora_fin, semilla, sin_sola, sin_junta, con_sola, ruido=3.0, rho=0.5, neto=(300.0, 40.0)):
+    """24 h con un bloque enorme a la hora dada y las pendientes del spot pedidas: `sin_sola` y `sin_junta` sin ese bloque (exactas),
+    `con_sola` con el. Lo demas de la forma sale de ahi. El bloque tiene que ser asi de grande: en la conjunta solo avisa el que
+    carga con cerca de la mitad de la variacion propia del flujo."""
+    a = np.random.default_rng(semilla)
+    inicio = hora_fin - I.DIA
+    k = (desde - inicio) // I.BLOQUE
+    f = a.normal(0, 20, N)
+    s = rho * f / 10 + a.normal(0, 2 * (1 - rho * rho) ** 0.5, N)
+    f[k], s[k] = neto
+    otros = np.arange(N) != k
+    X = np.column_stack([np.ones(N - 1), f[otros], s[otros]])
+    e = a.normal(0, ruido, N - 1)
+    e -= X @ np.linalg.lstsq(X, e, rcond=None)[0]
+    de_f = np.polyfit(s[otros], f[otros], 1)[0]  # lo que el spot solo recoge de los futuros
+    y = np.zeros(N)
+    y[otros] = X @ [0.0, (sin_sola - sin_junta) / de_f, sin_junta] + e
+    p0 = np.polyfit(s, y, 1)[0]  # la pendiente con el bloque es lineal en lo que se movio el precio en el
+    y[k] = 1.0
+    p1 = np.polyfit(s, y, 1)[0]
+    y[k] = (con_sola - p0) / (p1 - p0)
+    return serie(f.tolist(), s.tolist(), y.tolist(), inicio=inicio)
+
+
+# BTC, 2026-11-20 01Z: el spot solo +2,264, y sin el bloque de las 20:25 +3,237; en la conjunta, sin el, +1,040. Las otras 19 horas
+# de esa forma (11-20 y 12-01/02) son la misma ventana corrida y otras semillas: sus cifras no estan en el UCS.
+VEINTE = [(datetime(2026, 11, 19, 20, 25, tzinfo=UTC), datetime(2026, 11, 20, 1, tzinfo=UTC) + h * I.HORA, h) for h in range(10)] + [
+    (datetime(2026, 12, 1, 14, 35, tzinfo=UTC), datetime(2026, 12, 1, 18, tzinfo=UTC) + h * I.HORA, 10 + h) for h in range(10)]
+
+
+@pytest.mark.parametrize("desde, fin, semilla", VEINTE)
+def test_el_mismo_bloque_en_dos_avisos_dice_de_que_cifra_habla_cada_uno(desde, fin, semilla):
+    r, _ = I.lambdas(con_bloque(desde, fin, semilla, 3.237, 1.040, 2.264, neto=((300.0, 40.0), (-500.0, -40.0))[semilla % 2]))
+    solo, junta = r["spot"], r["conjunta"]["spot"]
+    assert not solo["contiene_cero"] and junta["contiene_cero"]  # la forma de aquellas horas
+    for c, con, sin in ((solo, 2.264, 3.237), (junta, junta["bp_por_musd"], 1.040)):
+        b = c["bloque_que_mas_pesa"]
+        assert b["aviso"] and b["desde"] == I.iso(desde) and (c["bp_por_musd"], b["bp_por_musd_sin_el"]) == pytest.approx((con, sin), abs=1e-4)
+    texto = revisa(r)
+    assert texto.count("Aviso") >= 2 and "esta cifra" not in texto
+    assert ": con el flujo de spot solo, la pendiente es +2,264 pb por millon; sin ese bloque seria +3,237" in solo["lectura"]
+    assert (f": en la cuenta conjunta la pendiente de spot es {I._coma(junta['bp_por_musd'], 3, True)} pb por millon; sin ese bloque seria "
+            "+1,040") in r["conjunta"]["lectura"]
+
+
+@pytest.mark.parametrize("h", range(9))
+def test_el_aviso_de_la_conjunta_escribe_su_cifra_aunque_no_salga_en_otro_sitio(h):
+    """BTC, 2026-12-20: el bloque solo pesa en la conjunta, y su pendiente, con el 0 dentro, no la decia ninguna frase."""
+    r, _ = I.lambdas(con_bloque(datetime(2026, 12, 19, 22, 10, tzinfo=UTC), datetime(2026, 12, 20, 3 + h, tzinfo=UTC), 40 + h, 3.1, 1.040, 2.75))
+    junta = r["conjunta"]["spot"]
+    assert junta["contiene_cero"] and junta["bloque_que_mas_pesa"]["aviso"] and not r["spot"]["bloque_que_mas_pesa"]["aviso"]
+    assert f"la pendiente de spot es {I._coma(junta['bp_por_musd'], 3, True)} pb por millon; sin ese bloque seria +1,040" in revisa(r)
+
+
+def al_azar(semilla):
+    """Una ventana cualquiera: flujos mas o menos juntos o a la contra, pendientes de cualquier signo, bloques enormes y bloques que faltan."""
+    a = random.Random(semilla)
+    n, r = a.choice((N, N, 250, 202)), a.choice((-0.9, -0.5, 0.0, 0.5, 0.8, 0.95))
+    lam, lam_spot, ruido = a.choice((-0.6, 0.0, 0.4, 0.6)), a.choice((-5.0, 0.0, 1.0, 3.0)), a.choice((1, 4, 10))
+    f = [a.gauss(0, 20) for _ in range(n)]
+    s = [r * x / 10 + a.gauss(0, 2 * (1 - r * r) ** 0.5) for x in f]
+    bp = [lam * x + lam_spot * y + a.gauss(0, ruido) for x, y in zip(f, s, strict=True)]
+    for _ in range(a.choice((0, 0, 1, 2))):
+        i = a.randrange(n)
+        f[i], s[i], bp[i] = a.choice((-300, 0.001, 200)), a.choice((-25, 0.001, 15)), a.uniform(-60, 60)
+    if not a.randrange(50):
+        s = [0.0] * n
+    return I.lambdas(serie(f, s, bp))[0]
+
+
+def test_dos_mil_respuestas_al_azar_leidas_frase_a_frase():
+    visto = Counter()
+    for semilla in range(2000):
+        r = al_azar(semilla)
+        texto = revisa(r)
+        visto["aviso suelto"] += "solo, la pendiente es" in texto
+        visto["aviso conjunto"] += "conjunta la pendiente de" in texto
+        visto["los dos"] += "solo, la pendiente es" in texto and "conjunta la pendiente de" in texto
+        visto["sin conjunta"] += r["conjunta"].get("lectura") is None
+    assert visto["aviso suelto"] > 200 and visto["aviso conjunto"] > 100 and visto["los dos"] > 100 and visto["sin conjunta"] > 10, visto
 
 
 def test_precio_quieto_no_es_un_r2():

@@ -234,23 +234,25 @@ def _lectura(nombre: str, c: dict[str, Any]) -> str:
             f"bloque ({_intervalo(c)})")
 
 
-def _aviso(c: dict[str, Any]) -> str:
+def _aviso(cifra: str, c: dict[str, Any]) -> str:
+    """`cifra`: el nombre de la pendiente de la que habla. El mismo bloque puede pesar en la suelta y en la conjunta, y sin el
+    cada una se mueve a su manera: cada aviso dice cual es la suya y la escribe con el bloque y sin el."""
     b = c["bloque_que_mas_pesa"]
     if not b["aviso"]:
         return ""
     sin, neto = b["bp_por_musd_sin_el"], b["neto_musd"]
     lado = (" de compra" if neto > 0 else " de venta") if round(neto, 2) else ""
-    return (f". Aviso: un solo bloque pesa mucho en esta cifra, el de los 5 min desde las {b['desde'][11:16]} UTC del {b['desde'][:10]}: "
-            f"{_coma(abs(neto))} M USD netos{lado} y el precio "
-            f"{_coma(b['movimiento_bp'], 1, True)} pb; sin el "
-            + ("no habria pendiente que medir" if sin is None else f"la pendiente seria {_coma(sin, 3, True)} pb por millon"))
+    return (f". Aviso: un solo bloque pesa mucho, el de los 5 min desde las {b['desde'][11:16]} UTC del {b['desde'][:10]} "
+            f"({_coma(abs(neto))} M USD netos{lado} y el precio {_coma(b['movimiento_bp'], 1, True)} pb): "
+            f"{cifra} es {_coma(c['bp_por_musd'], 3, True)} pb por millon; sin ese bloque "
+            + ("no habria pendiente que medir" if sin is None else f"seria {_coma(sin, 3, True)}"))
 
 
 def _lectura_conjunta(nombre: str, c: dict[str, Any], solo: dict[str, Any]) -> str:
     """Lo que anade un flujo cuando ya se cuenta el otro, y lo que explica el solo. Son dos preguntas: con los dos flujos
     moviendose juntos, no anadir nada medible no es no explicar nada."""
     if not c["contiene_cero"]:
-        return _lectura(nombre, c) + ("; por si solo no explica el movimiento" if solo["contiene_cero"] else "")
+        return _lectura(f"{nombre}, en la cuenta conjunta", c) + ("; por si solo no explica el movimiento" if solo["contiene_cero"] else "")
     otro = next(k for k in NOMBRES if k != nombre)
     texto = f"{nombre}: no anade nada medible a lo que ya cuenta el flujo de {otro} ({_intervalo(c)}, contiene el 0)"
     if solo["contiene_cero"]:
@@ -283,7 +285,7 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
             continue
         c = _coeficiente(validos, ajuste, nombre)
         fuera[nombre] = {**c, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
-                         "motivo": None, "lectura": _lectura(nombre, c) + _aviso(c)}
+                         "motivo": None, "lectura": _lectura(nombre, c) + _aviso(f"con el flujo de {nombre} solo, la pendiente", c)}
     ajuste, corr = ajusta(y, flujos), correlacion(validos)
     if isinstance(ajuste, str):
         fuera["conjunta"] = {"futuros": None, "spot": None, "n_bloques": len(y), "motivo": ajuste, "correlacion_flujos": corr}
@@ -291,7 +293,8 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
         cs = {k: _coeficiente(validos, ajuste, k) for k in NOMBRES}
         fuera["conjunta"] = {**cs, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
                              "motivo": None, "correlacion_flujos": corr,
-                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k]) + _aviso(c) for k, c in cs.items())
+                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k])
+                                                  + _aviso(f"en la cuenta conjunta la pendiente de {k}", c) for k, c in cs.items())
                              + ". Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es "
                              f"{_coma(corr['r'], 2, True)} en {len(y)} bloques"}
     return fuera, ajustes
