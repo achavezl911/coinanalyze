@@ -75,3 +75,56 @@ entradas que no se pisan. El p20 se mide solo para la etiqueta de una parte entr
 - Lo mismo con bloques de meses en vez de semanas: los errores de la σ duran más de una semana (scripts/toques_tabla.py, EXTRA).
 - 4 h empezando a otras horas (1, 2 y 3 horas después de las de la rejilla), porque quien pregunta lo hace a cualquier hora.
 - Lo que tardan en caducar unos límites de tercil congelados.
+
+# Apéndice T53-C · qué cambia y por qué, escrito antes de volver a medir
+
+Escrito el 2026-12-23, después de leer la auditoría de T53-B y antes de correr nada nuevo. **Los dos tramos ya se han mirado una vez
+más**: la auditoría contó sobre selección y sobre «usado» para encontrar lo que sigue, y las reglas de aquí salen de lo que vio. Una
+etiqueta que quede después de esto no es una prueba en datos limpios; por eso todo lo nuevo solo puede quitar etiquetas o partir una en
+varias, nunca aflojar una condición. La única confirmación limpia será la de los días posteriores al 2026-11-12, en vivo.
+
+Lo que la auditoría vio: (a) a 1 y 4 h, entrando de 13 a 15Z se pasa del p95 MEDIDO en contra entre 8 y 19 de cada 100 veces, porque se
+midió con seis horas de entrada y sin perfil horario; (b) leído como «entro hoy», el p95 a 24 y 72 h se queda corto; (c) si las 3 últimas
+horas se han movido más del doble de lo previsto, pasa mucho más de lo dicho (BTC 1 h: 31 dicho, 51 a 71 visto); (d) dos etiquetas de
+ETH a 4 h dependen de la semilla y cuatro de los pesos.
+
+## 1. En contra: entradas a todas las horas, y a 1 y 4 h con el perfil
+- Una entrada cada hora en punto, a las cinco edades. A 1 y 4 h, la σ de las horas que cubre: σ del día × raíz(horas/24 × perfil medio
+  de esas horas), el mismo `factor` de /api/colas. A 12, 24 y 72 h, la σ del día como hasta ahora.
+- La etiqueta es por moneda, lado, tercil, edad, cuantil **y grupo de hora de entrada**: 00-07, 08-12, 13-15 y 16-23Z. Los cuantiles son
+  los mismos para los cuatro grupos; lo que cambia es si en ese grupo se cumplen.
+- **Tope de 8.** Un p95 dice 5 de cada 100. Se quita (motivo «ocho») si, entre los que llevan MEDIDO, en alguna hora de entrada (las 24, una
+  a una; por moneda, lado, edad y pregunta, juntando terciles) se pasa más de 8 de cada 100, en selección o en «usado», con cualquiera de
+  las dos σ del punto 4. Se quita al grupo de horas entero. Lo mismo con el p95 del movimiento máximo, por moneda y plazo; ahí la
+  etiqueta es una sola y se va entera. A 4 h se mira con entradas a todas las horas, aunque la tabla siga saliendo de su rejilla.
+  Con unos 550 casos por hora, a una que acertase de verdad le tocaría salir por azar 3 veces de cada 1.000.
+
+## 2. Dos preguntas, dos medidas
+- «cumple»: la entrada cumple hoy h horas. σ, perfil y tercil, los del día en que se cumple.
+- «entro»: la entrada se abre hoy. σ, perfil y tercil, los del día de la entrada. Cuantiles y etiquetas propios, con la misma regla.
+
+## 3. Lo que se ha movido hoy
+- Cociente = varianza de las 3 últimas horas cerradas (retornos de 5 min, como la σ) / la prevista para esas 3 horas con la σ y el perfil
+  del día en que se pregunta. Cuatro grupos: menos de 0,5; de 0,5 a 2, los dos incluidos; más de 2 y hasta 4; más de 4.
+- Por encima de 2, las respuestas a menos de 12 h (5, 15, 60 y 240 minutos; 1 y 4 h en contra) son SIN CALIBRAR, y se publica lo que se vio
+  en selección en ese grupo. En 2 justo no cambia nada.
+- A 12, 24 y 72 h y en el día UTC la decisión no lo pide. Se mide: si algún p95 MEDIDO de ese plazo pasa más de 8 de cada 100 en un grupo
+  por encima de 2, el aviso vale también para ese plazo entero (todas las monedas y lados, y las probabilidades si es el día). En el día UTC,
+  un caso por cada hora en que se puede preguntar. Por debajo de 2, un p95 que pase de 8 pierde la etiqueta («ocho»).
+
+## 4. Semillas y pesos
+MEDIDO solo si las tres condiciones de la regla se cumplen con cada una de 20 semillas (32053 a 32072) y con las dos σ: la reajustada mes a
+mes y la de har-1, que es la que se sirve (con su propio tercil). Motivos nuevos: «semilla» y «pesos». La tabla de movimientos sale
+siempre de la reajustada mes a mes. Se publican las que se van de las 36.
+
+## 5. Lo que quiere decir MEDIDO
+- Con lo dicho por debajo de 5 de cada 100 (el primer grupo de probabilidad, y el p99), la mitad del intervalo tiene que ser además menor
+  que la mitad de lo dicho. Si no, «ancho».
+- Cuántas pueden estar mal: error verdadero de cada etiqueta ~ normal de media 0 y una desviación ajustada por máxima verosimilitud a todas
+  las celdas con intervalo de su clase (probabilidad, movimiento, en contra); lo visto, ese error más el azar de su intervalo. Se suma,
+  entre las MEDIDO, la probabilidad de que el error verdadero pase de 5 puntos, y se sirve redondeado hacia arriba, 1 como poco.
+
+## Lo que decide si esto vale
+Un recuento que no importa nada de app/ ni de scripts/: ningún p95 MEDIDO pasa más de 8 de cada 100 en ninguna hora de entrada ni en
+ninguno de los cuatro grupos de lo que se ha movido hoy en los que se sirve como MEDIDO. Se publica también lo que pasa por debajo de
+0,5: ahí la tabla dice de más, y la decisión del operador es no cambiar nada.
