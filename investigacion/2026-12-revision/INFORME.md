@@ -76,6 +76,18 @@ En cinta v2 se exigen 288 retornos de cinco minutos diarios y 30 días de histor
 
 [RV.tsv](RV.tsv) distingue precio ausente de archivo ausente. En los tres activos, G tiene 500 días de velas, 498 de cinta con 288 retornos y coincidencia exacta en esos 498. Aun así cambia el entrenamiento. A soporte común BTC el QLIKE es 0,30188 en cinta y 0,30116 en velas. La pérdida de muestra por exigir historia continua importa más que el cambio de precio en G. **Refutación** en una muestra futura si no se conserva la ventaja de QLIKE frente a ambos controles por activo con intervalos y multiplicidad. No universalizar el MAE de SOL.
 
+### Segunda medida, sobre la cinta reparada (2026-12-23)
+
+El mismo m1.py con un solo cambio: el cierre de un minuto sin dato es el de la vela que publicó Binance (`precio_vela`: 90 minutos en BTC, 93 en ETH, 718 en SOL). QLIKE en G, primera medida → segunda. Fuente, [M1.tsv](M1.tsv) y [M1_REPARADA.tsv](M1_REPARADA.tsv); los días de velas, en [RV_REPARADA.tsv](RV_REPARADA.tsv).
+
+| G | n | meses | HAR | ayer | EWMA | HAR por la media | EWMA en nivel |
+|---|---|---|---|---|---|---|---|
+| BTC | 452 → 469 | 16 → 17 | 0,3019 → 0,3015 | 0,4441 → 0,4531 | 0,4311 → 0,4291 | 0,2787 → 0,2779 | 0,3490 → 0,3469 |
+| ETH | 452 → 469 | 16 → 17 | 0,2736 → 0,2783 | 0,3870 → 0,4074 | 0,3715 → 0,3723 | 0,2498 → 0,2540 | 0,2964 → 0,2968 |
+| SOL | 452 → 469 | 16 → 17 | 0,3445 → 0,3371 | 0,4180 → 0,4183 | 0,4886 → 0,4798 | 0,3157 → 0,3107 | 0,4270 → 0,4190 |
+
+G empieza el 2025-07-01 en las dos; la primera acababa el 2026-10-26 y la segunda, el 2026-11-12. HAR sigue por debajo de «ayer» y de EWMA en los tres activos, con el intervalo de la diferencia entero bajo cero. Las 405 filas `vela` de M1, que no leen la cinta, son idénticas en las dos. Con la cinta reparada y sin las velas publicadas, SOL se quedaba en 403 días.
+
 ## M2 · Primer toque y corrección de σ
 
 **3 y 9 días son horizontes.** En los insumos, `m2.py:3` define las duraciones, `m2.py:20–27` construye el segmento futuro y evalúa `sqrt(exp(P[d])*hs/86400)`, y `m2.py:33–34` prioriza SL. Véanse también `CONSULTAS-32-a-35.md:76` y `PARAMETROS-TRADING.md:65`. Las ventanas retrospectivas son 1, 7 y 30 días.
