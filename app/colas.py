@@ -71,7 +71,7 @@ DEPRISA = "hoy se mueve más de lo previsto: pasa más a menudo"
 SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve más de lo previsto"
 MEDICION = "medido en historia, no en vivo"
 FRECUENCIA = "Es una frecuencia, no un aviso de dirección."
-SIMULADAS = "Son entradas simuladas cada 4 horas, no tus operaciones, y no dice si el precio va a volver."
+SIMULADAS = "Son entradas simuladas cada hora, no tus operaciones, y no dice si el precio va a volver."
 
 
 # ------------------------------------------------------------------------------------------------------------ la tabla
@@ -209,6 +209,33 @@ def _x(x: float) -> str:
     return f"{x:g}".replace(".", ",")
 
 
+def _n(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def _mayuscula(t: str) -> str:
+    return t[:1].upper() + t[1:]
+
+
+def _veces(p: float) -> str:
+    """De cada 100; cerca de nunca o de siempre, de cada 1.000. «0 de cada 100» se lee como nunca, y no lo es."""
+    if 0.01 <= p <= 0.99:
+        return f"{round(100 * p)} de cada 100"
+    if p < 0.001 or p > 0.999:
+        return "menos de 1 de cada 1.000" if p < 0.001 else "más de 999 de cada 1.000"
+    return f"{round(1000 * p)} de cada 1.000"
+
+
+def _cien(p: float) -> str:
+    """De cada 100, con un decimal y sin decir nunca 0,0."""
+    return _es(100 * p) if p >= 0.0005 else "menos de 0,1"
+
+
+def _dijo_y_paso(s: Mapping[str, Any]) -> str:
+    paso = f"pasó {_cien(s['visto'])} (n {_n(s['n'])})" if s["visto"] else f"no pasó ninguna de {_n(s['n'])} veces"
+    return f"dijo {_cien(s['dicho'])} y {paso}"
+
+
 def _plazo(minutos: int) -> str:
     return {60: "en una hora", 240: "en 4 horas", 1440: "en el día (00:00 a 24:00 UTC)"}.get(minutos, f"en {minutos} minutos")
 
@@ -221,22 +248,44 @@ def prevista(escrita: datetime, ahora: datetime) -> str:
     return f"Con la volatilidad prevista {dia} a las {suya:%H:%M} (CDMX)"
 
 
-def texto_probabilidad(activo: str, minutos: int, x: float, p: float, c: Mapping[str, Any]) -> str:
-    que = f"{activo} se mueve un {_x(x)} % o más {_plazo(minutos)}, hacia arriba o hacia abajo"
+def texto_probabilidad(activo: str, minutos: int, x: float, p: float, c: Mapping[str, Any], cuando: str) -> str:
     if c["etiqueta"] == MEDIDO:
-        return f"Con la volatilidad de hoy, {_de_cada_100(p)} de cada 100 veces {que}. {FRECUENCIA}"
-    s = c["seleccion"]
-    antes = SIN_CASOS if not s["n"] else (f"{c['motivo']}; cuando esta cuenta dijo de media {_es(100 * s['dicho'])} de cada 100, "
-                                          f"pasó {_es(100 * s['visto'])} (n {s['n']}, 2024-01..2025-06)")
-    return f"SIN CALIBRAR: {antes}. Sin calibrar, para hoy da un {_es(100 * p)} % de veces en que {que}. {FRECUENCIA}"
+        return f"{cuando}, {_veces(p)} veces {activo} se mueve un {_x(x)} % o más {_plazo(minutos)}."
+    da = f"{activo}, un {_x(x)} % o más {_plazo(minutos)}. Sin calibrar: da {_veces(p)}."
+    if c["deprisa"] is not None:
+        asi = f"En 2024-25, con las 3 horas anteriores así, {_dijo_y_paso(c['deprisa'])}" if c["deprisa"]["n"] else "En 2024-25 no hubo ninguno así"
+        return f"{da} {_mayuscula(c['motivo'])}. {asi}."
+    if not c["seleccion"]["n"]:
+        return f"{da} {_mayuscula(c['motivo'])}."
+    return f"{da} En 2024-25 {_dijo_y_paso(c['seleccion'])}: {c['motivo']}."
 
 
-def texto_cuantiles(de_que: str, filas: Sequence[Mapping[str, Any]], cola: str) -> str:
-    """Los cuantiles medidos, en enteros de 100; los que no, detrás de su SIN CALIBRAR."""
-    si = [f"{100 - f['p']} de cada 100, un {_es(f['pct'], 2)} % o más" for f in filas if f["etiqueta"] == MEDIDO]
-    no = [f"p{f['p']} = {_es(f['pct'], 2)} % ({f['motivo']})" for f in filas if f["etiqueta"] != MEDIDO]
-    partes = ([f"{de_que}: {'; '.join(si)}."] if si else []) + ([f"SIN CALIBRAR{'' if si else f', {de_que}'}: {'; '.join(no)}."] if no else [])
-    return " ".join([*partes, cola])
+def _y(x: Sequence[str]) -> str:
+    return " y ".join([", ".join(x[:-1]), x[-1]] if len(x) > 1 else x)
+
+
+def texto_cuantiles(sujeto: str, filas: Sequence[Mapping[str, Any]], van: str | None = None) -> str:
+    """Lo medido delante; lo que no, detrás de un solo «Sin calibrar», con cada motivo y su n una vez. `van`: el verbo de un recorrido en
+    contra («habían ido», «van»), que se cuenta en entradas de cada 100; sin él, en veces."""
+    def frase(f: Mapping[str, Any], primera: bool) -> str:
+        pct = f"{_es(f['pct'], 2)} %"
+        if van:
+            return f"{100 - f['p']} {van} más de un {pct} en contra" if primera else f"{100 - f['p']}, más de un {pct}"
+        return f"la mitad de las veces, menos de {pct}" if f["p"] == 50 else f"{100 - f['p']} de cada 100, más de {pct}"
+
+    def frases(suyas: Sequence[Mapping[str, Any]], primera: bool = True) -> str:
+        return "; ".join(frase(f, primera and k == 0) for k, f in enumerate(suyas))
+    medidos, no = [f for f in filas if f["etiqueta"] == MEDIDO], [f for f in filas if f["etiqueta"] != MEDIDO]
+    texto = f"{sujeto}{', ' if van else ': '}{frases(medidos)}." if medidos else f"{sujeto}."
+    if not no:
+        return texto
+    texto = f"{sujeto}, sin calibrar: " if van and not medidos else f"{texto} Sin calibrar: "
+    if no[0]["deprisa"] is not None:  # el mismo motivo para todos, y lo que se vio así
+        asi, n = [_cien(f["deprisa"]["visto"]) for f in no if f["deprisa"]["n"]], no[0]["deprisa"]["n"]
+        visto = f" En 2024-25, con las 3 horas anteriores así, se pasaron {_y(asi)} de cada 100 (n {_n(n)})." if asi else " En 2024-25 no hubo ninguno así."
+        return f"{texto}{frases(no)}. {_mayuscula(no[0]['motivo'])}.{visto}"
+    partes = [f"{frases([f for f in no if f['motivo'] == m], k == 0)} ({m})" for k, m in enumerate(dict.fromkeys(f["motivo"] for f in no))]
+    return f"{texto}{'; '.join(partes)}; n {_n(no[0]['seleccion']['n'])}."
 
 
 def que_es_medido(medidas: Mapping[str, Sequence[int]], cuales: Mapping[str, str]) -> str:
