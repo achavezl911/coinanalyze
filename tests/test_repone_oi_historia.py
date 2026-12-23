@@ -292,7 +292,8 @@ def test_el_orden_de_las_lineas_da_igual() -> None:
     ["repone-historia"], ["repone-historia", "f"], ["repone-historia", "f", "--sha256", SHA, "--deshace", "1"],
     ["repone-historia", "--deshace", "1", "--lotes", "2"], ["repone-historia", "f", "--sha256", SHA, "--lotes", "0"],
     ["repone", "f", "--sha256", SHA, "--lotes", "2"]])
-def test_argumentos_malos(args) -> None:
+def test_argumentos_malos(args, reloj, monkeypatch) -> None:
+    monkeypatch.setattr(r, "datetime", datetime)  # el ya parado: un solo dia para la prueba y para la herramienta
     ayer = str(datetime.now(UTC).date() - timedelta(days=1))  # aqui y no arriba: importar no lee el reloj
     args = [ayer if a == "AYER" else a for a in args]
     with pytest.raises(SystemExit) as exc:
