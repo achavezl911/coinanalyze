@@ -837,7 +837,7 @@ vuelta_en_disco(){
   sync -- "${en[@]}" && unidades_al_disco || { VUELTA_MAL+=": no se pudo sincronizar con sus unidades"; return 1; }
   for linea in "${FUENTES[@]}"; do
     read -r suma src dst <<< "$linea"
-    [ "$dst" != - ] || continue
+    [ "$dst" != - ] && ! tapada "$dst" || continue
     case " ${UNITS_SIN[*]} " in *" $dst "*) continue ;; esac  # no vale ni la instalada: la trae el que entra
     cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" && continue
     if ! fichero_vale "$RELEASES/$1/$src" "$suma" "$dst" && fichero_vale "$UNIT_DIR/$dst" "$suma" "$dst"; then continue; fi
@@ -1032,6 +1032,8 @@ units_record(){
 units_save(){
   local f="$UNIT_DIR/$1"
   { printf '%s\n' "$1" > "$UNITS_WIP.copia" && sync -- "$UNITS_WIP.copia" "${UNITS_WIP%/*}"; } || { units_fail "no se pudo escribir $UNITS_WIP.copia"; return 1; }
+  # La copia de una de SERVICES enmascarada es un fichero vacio, que tampoco vale y si se puede sincronizar.
+  [ ! -L "$f" ] || [ -s "$f" ] || { rm -f "$f" && : > "$f"; } || { units_fail "no se pudo desenmascarar $1"; return 1; }
   if ! cp -a "$f" "$f.prev" || ! sync -- "$f.prev" "${f%/*}" || ! cmp -s "$f" "$f.prev"; then
     rm -f "$f.prev"
     units_fail "no se pudo respaldar $1: la instalada sigue como estaba"
@@ -1047,6 +1049,13 @@ units_put(){
     && cmp -s "$1" "$f.new" && pon "$f.new" "$f" && return 0
   rm -f "$f.new"
   units_fail "no se pudo instalar $2"
+}
+
+# tapada <destino>: alguien la enmascaro, que es enlazarla a /dev/null; un corte de luz deja un fichero vacio, nunca ese enlace. Se queda
+# como esta. Las de SERVICES no: sin ellas ningun release pasa su smoke, y vuelven a su sitio como hasta ahora.
+tapada(){
+  units_propia "$1" && [ -L "$UNIT_DIR/$1" ] && [ "$(readlink "$UNIT_DIR/$1")" = /dev/null ] || return 1
+  case " ${SERVICES[*]} " in *" ${1%.service} "*) return 1 ;; esac
 }
 
 # Es una unidad con vida propia: un drop-in no se habilita ni se arranca, y al apartar una que tapaba a la del sistema manda
@@ -1208,7 +1217,7 @@ units_confirm(){
 UNITS_REPUESTAS=""
 units_repara(){
   local rel="$RELEASES/$1" linea suma src dst f que mal rc=0 tocadas=()
-  UNITS_SIN=()
+  UNITS_SIN=() UNITS_MIRAR=()
   [ -n "$1" ] || return 0
   mira_unidades "$rel" || { units_fail "no se pudieron mirar las del release $1"; return 1; }
   for linea in "${FUENTES[@]}"; do
@@ -1219,6 +1228,12 @@ units_repara(){
       [ -z "$mal" ] || log "WARNING: units: $mal: no se copia nada de lo que diga"
       continue
     fi
+    if tapada "$dst"; then
+      printf -v que 'systemctl unmask %q && install -m 0644 %q %q && systemctl daemon-reload && systemctl start %q' "$dst" "$rel/$src" "$f" "$dst"
+      log "WARNING: units: $dst esta enmascarada a mano, y se deja asi${mal:+; y $mal}. Para que vuelva, como root: $que"
+      units_dejada "$dst"
+      continue
+    fi
     if [ -n "$mal" ]; then
       if fichero_vale "$f" "$suma" "$dst"; then log "WARNING: units: $mal: no se copia, y se sigue con la instalada, que esta bien"; continue; fi
       UNITS_SIN+=("$dst")
@@ -1226,7 +1241,7 @@ units_repara(){
       continue
     fi
     ! cmp -s "$rel/$src" "$f" || continue
-    if ! existe "$f"; then que="no estaba"; elif [ ! -s "$f" ]; then que="estaba vacia"; else que="no era la de su release"; fi
+    if ! existe "$f"; then que="no estaba"; elif [ -L "$f" ] && [ ! -s "$f" ]; then que="estaba enmascarada"; elif [ ! -s "$f" ]; then que="estaba vacia"; else que="no era la de su release"; fi
     if [ -s "$f" ] && ! { cp -a "$f" "$f.apartada.nuevo" && pon "$f.apartada.nuevo" "$f.apartada"; }; then
       rm -f "$f.apartada.nuevo"
       units_fail "$dst $que, y no se pudo guardar la que habia"; rc=1; continue
@@ -1246,8 +1261,9 @@ units_repara(){
 
 # units_paradas <destino>...: de las que no valian, las que por eso no corren entran en PENDIENTES (las arranca arranca_pendientes, y
 # si no arrancan las nombra el desenlace). «Por eso» es que esta habilitada y no ha arrancado desde que arranco la maquina, o que corria
-# al empezar la orden que se cierra. La que arranco y despues se paro la paro alguien: se nombra y se deja como esta. No va al
-# desenlace: lo que ahi se manda arrancar lo arranca la siguiente orden (lee_pendientes).
+# al empezar la orden que se cierra. La que arranco y despues se paro la paro alguien: se nombra con su orden y se deja como esta.
+# De la que sigue sin valer (UNITS_SIN) no se pregunta si esta habilitada (DSYNC-S): vacia, systemd dice «masked», y perdida,
+# «not-found», y ninguna de las dos es «deshabilitada». Queda en UNITS_MIRAR y se pregunta con la buena puesta (units_miradas).
 units_paradas(){
   local dst u q desde que
   for dst in "$@"; do
@@ -1257,17 +1273,54 @@ units_paradas(){
     q=0; corre "$u" || q=$?
     [ "$q" != 2 ] || log "WARNING: units: systemd no dice si $u corre, y su unidad $dst no valia"
     [ "$q" = 1 ] || [[ "$q $SYSTEMD_DICE" == "0 activating"* ]] || continue
+    if [ "$q" = 0 ] || [[ " ${CORRIAN[*]} " == *" $u "* ]]; then units_pendiente "$dst"; continue; fi
     desde="$(systemctl show -p ActiveEnterTimestampMonotonic --value "$u" 2>/dev/null)" || desde=""
-    if [ "$q" = 0 ] || [[ " ${CORRIAN[*]} " == *" $u "* ]] || { [ "$desde" = 0 ] && unidad_esta is-enabled --quiet "$dst"; }; then
-      log "WARNING: units: $u estaba PARADA, y su unidad $dst no valia"
-      case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
-    elif [ "$desde" != 0 ]; then
+    if [ "$desde" != 0 ]; then
       que="ya habia arrancado desde que arranco la maquina, y despues se paro"
       [ -n "$desde" ] || que="systemd no dice si llego a arrancar"
-      a_mano "$u"
-      log "WARNING: units: $u esta parada, y no por su unidad: $que; la reparacion no la arranca. Para arrancarla: $A_MANO"
+      units_dejada "$dst" "$que"
+    elif [[ " ${UNITS_SIN[*]} " == *" $dst "* ]]; then
+      log "WARNING: units: $u esta parada; si tiene que correr se mira con la buena puesta"
+      UNITS_MIRAR+=("$dst")
+    else
+      units_habilitada "$dst"
     fi
   done
+}
+units_pendiente(){
+  log "WARNING: units: ${1%.service} estaba PARADA, y su unidad $1 no valia"
+  case " ${PENDIENTES[*]} " in *" ${1%.service} "*) ;; *) PENDIENTES+=("${1%.service}") ;; esac
+}
+units_habilitada(){
+  local q=0
+  unidad_esta is-enabled --quiet "$1" || q=$?
+  case "$q" in
+    0) units_pendiente "$1" ;;
+    1) units_dejada "$1" "esta deshabilitada" ;;
+    *) units_dejada "$1" "systemd no dice si esta habilitada" ;;
+  esac
+}
+
+# Con las unidades del que entra ya puestas y releidas. La que el no trae se retiro, y ya se ha dicho.
+units_miradas(){
+  local dst
+  for dst in "${UNITS_MIRAR[@]}"; do [ ! -f "$UNIT_DIR/$dst" ] || units_habilitada "$dst"; done
+  UNITS_MIRAR=()
+}
+
+# units_dejada <destino> [por que]: se queda parada. Al desenlace va su nombre sin la orden, que va al log: lo que ahi se manda arrancar lo
+# arranca la siguiente (lee_pendientes).
+units_dejada(){
+  if [ -n "${2:-}" ]; then
+    a_mano "${1%.service}"
+    log "WARNING: units: ${1%.service} esta parada, y no por su unidad: $2; la reparacion no la arranca. Para arrancarla: $A_MANO"
+  fi
+  case " ${UNITS_DEJADAS[*]} " in *" $1 "*) ;; *) UNITS_DEJADAS+=("$1") ;; esac
+}
+dejadas(){
+  local dst quedan=""
+  for dst in "${UNITS_DEJADAS[@]}"; do corre "${dst%.service}" || quedan+="${quedan:+, }${dst%.service}"; done
+  [ -z "$quedan" ] || printf '; siguen paradas: %s (por que y como arrancarlas, en el log)' "$quedan"
 }
 
 # units_sin_salida <release> [vuelta]: rc 0 si a alguna de UNITS_SIN no la trae tampoco el release que entra; SIN_SALIDA dice cual y como
@@ -1333,6 +1386,7 @@ install_units(){
   units_open || die "unidades: $UNITS_FAIL" 18
   while read -r src dst; do
     f="$UNIT_DIR/$dst"
+    if tapada "$dst"; then log "units: $dst esta enmascarada a mano: no se instala la de este release"; continue; fi
     dif=0; cmp -s "$rel/$src" "$f" || dif=$?
     [ "$dif" != 0 ] || continue
     est=""
@@ -1374,24 +1428,28 @@ restore_units(){
   [ "${#items[@]}" -gt 0 ] || { log "units: nothing to restore (the last deploy changed no unit file)"; return 0; }
   for linea in "${items[@]}"; do
     read -r dst est <<< "$linea"
-    [ "$est" = nueva ] || existe "$UNIT_DIR/$dst.prev" \
+    [ "$est" = nueva ] || tapada "$dst" || existe "$UNIT_DIR/$dst.prev" \
       || { units_fail "falta $dst.prev: no hay copia de la unidad del release anterior"; return 1; }
   done
   units_open || return 1
   for linea in "${items[@]}"; do
     read -r dst est <<< "$linea"
     f="$UNIT_DIR/$dst"
+    if tapada "$dst"; then log "units: $dst esta enmascarada a mano: se queda asi"; continue; fi
     if [ "$est" = nueva ]; then
       existe "$f" || continue
       hab=""
       case "$dst" in
         */*) ;;
-        *) q=0; unidad_esta is-enabled --quiet "$dst" || q=$?
+        *) q=0
+           # De una vacia systemd solo dice «masked»: si estaba habilitada lo dice su enlace.
+           if [ -s "$f" ]; then unidad_esta is-enabled --quiet "$dst" || q=$?; else compgen -G "$UNIT_DIR/*.wants/$dst" > /dev/null || q=1; fi
            [ "$q" != 2 ] || { units_fail "systemd no dice si $dst esta habilitada: no se retira"; return 1; }
            [ "$q" != 0 ] || hab=-habilitada
            q=0; units_corre "$dst" || q=$?
            [ "$q" != 2 ] || { units_fail "systemd no dice si $dst corre: no se retira"; return 1; }
            case " ${PENDIENTES[*]} " in *" ${dst%.service} "*) q=0 ;; esac  # corria, y una orden la dejo parada
+           [ -z "$hab" ] || case " ${UNITS_MIRAR[*]} " in *" $dst "*) q=0 ;; esac  # no corre porque no valia
            [ "$q" != 0 ] || hab+=-activa ;;
       esac
       units_save "$dst" "retirada$hab" || return 1
@@ -1661,6 +1719,7 @@ undo_transition(){
 judge_recovery(){
   local humo=humo
   [ -z "$UNITS_REPUESTAS" ] || set -- "$1; unidades repuestas: $UNITS_REPUESTAS"
+  [ "${#UNITS_DEJADAS[@]}" = 0 ] || set -- "$1$(dejadas)"
   smoke || humo=""
   quedan_paradas enteras
   if [ -z "$humo" ]; then
@@ -1944,7 +2003,7 @@ close_interrupted(){
 # paso mira su rc, y ROLLBACK_FAIL dice cual cayo.
 ROLLBACK_FAIL=""
 do_rollback_to(){
-  local target="$1"
+  local target="$1" mirar=("${UNITS_MIRAR[@]}")
   ROLLBACK_FAIL="no valid rollback target ($target)"
   [ -n "$target" ] && [ -d "$RELEASES/$target" ] || {
     log "no valid rollback target ($target)"
@@ -1955,6 +2014,8 @@ do_rollback_to(){
   ROLLBACK_FAIL="rollback: current no se pudo poner en $target"
   switch_to "$RELEASES/$target" || return 1
   restore_units && units_repara "$target" || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
+  UNITS_MIRAR=("${mirar[@]}")
+  units_miradas
 
   # Services may currently be stopped or running; restart gives a known state.
   DEPLOY_SWITCHED=1
@@ -2185,6 +2246,7 @@ cmd_deploy(){
     DEPLOY_PARTIAL=1
     DEPLOY_RESTARTED=("${PLAN[@]}")
     install_units "$rel" plan
+    units_miradas
     DEPLOY_RESTARTED=("${PLAN[@]}")
     mapfile -t kept < <(deploy_units | grep -vxF -f <(printf '%s\n' "${PLAN[@]}" "${UNITS_VUELTAS[@]}" "${PENDIENTES[@]}"))
     { mark_switch "${PLAN[@]}" && open_result "$commit" "$prev"; } || die "no se pudo escribir $TRANS o $RESULT" 12
@@ -2217,6 +2279,7 @@ cmd_deploy(){
     log "current -> $rel"
 
     install_units "$rel" full
+    units_miradas
     # Si no arrancan, puede ser la que vuelve, que va con ellas: units_start la nombra (rc 18). Si no es esa, rc 1.
     start_services || { units_start || die "unidades: $UNITS_FAIL" 18; exit 1; }
     units_start || die "unidades: $UNITS_FAIL" 18
@@ -2235,7 +2298,7 @@ cmd_deploy(){
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
   quedan_paradas enteras || true
-  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}" \
+  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)" \
     || die "deployment.json no se pudo escribir" 12
   prune_releases || log "WARNING: la poda de releases fallo"
 
@@ -2291,7 +2354,7 @@ cmd_rollback(){
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
   do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
   quedan_paradas enteras || true
-  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}" \
+  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)" \
     || die "deployment.json no se pudo escribir" 13
   echo "ROLLBACK_OK to $target"
 }
