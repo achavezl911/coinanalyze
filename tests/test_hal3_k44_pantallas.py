@@ -1,7 +1,7 @@
 """HAL-3 · K44 no carga a la mesa lo que pide otra pantalla nuestra, y sigue rojo si lo pide la mesa.
 
-El 2026-12-23 K44 dijo «la mesa pide FUERA de su contrato» por 1 691 peticiones de la cinta que hacia otra pantalla. Aqui
-se planta el log de nginx de esa hora (un navegador, una peticion por segundo, sin referer) y se corre el check entero.
+El 2026-12-23 K44 dijo «la mesa pide FUERA de su contrato» por 1 691 peticiones de la cinta que hacia el footprint. Aqui se
+planta el log de nginx de esa hora (un navegador, una peticion por segundo, sin referer) y se corre el check entero.
 """
 
 import datetime as dt
@@ -116,9 +116,20 @@ def test_la_carga_de_otro_navegador_no_cuenta(tmp_path):
     assert rc == 1, salida
 
 
-def test_una_terminal_abierta_hace_cinco_dias_sigue_siendo_la_duena(tmp_path):
+def test_una_terminal_abierta_hace_cinco_dias_ya_no_es_la_duena(tmp_path):
+    """HAL3-R: valia toda la que el log conserva, y con eso un /flujo de hace diez dias tapaba lo que la mesa pidiera hoy. Si de
+    verdad es una pestana vieja, el ROJO lo dice."""
     rc, salida = k44(tmp_path, [*la_mesa(), "C " + linea(-5 * 86_400, TERMINAL), *cada_segundo(-8990, 20)])
-    assert rc == 0 and "  terminal · 20 peticion(es)" in salida, salida
+    assert rc == 1 and f"FUERA de su contrato (K44-contrato-mesa.tsv): {A}/orderflow/cinta(20)" in salida, salida
+    assert ("  OJO · 20 de las peticiones de la mesa son de rutas que solo pide la terminal, que ese navegador abrio hace mas de 48 h"
+            in salida), salida
+
+
+@pytest.mark.parametrize("pagina", [TERMINAL, "/libro", "/flujo"])
+@pytest.mark.parametrize(("carga", "rc"), [(-48 * 3600, 0), (-48 * 3600 - 1, 1)])
+def test_borde_las_48_horas_valen_tambien_para_las_otras_pantallas(tmp_path, pagina, carga, rc):
+    r, salida = k44(tmp_path, [*la_mesa(), "C " + linea(carga, pagina), *cada_segundo(-8990, 20)])
+    assert r == rc and ("  OJO · 20 " in salida) is bool(rc), salida
 
 
 @pytest.mark.parametrize(("carga", "dice"), [(-48 * 3600, "la mesa (static/mesa.html, cargada por"), (-48 * 3600 - 1, "SIN ATRIBUIR")])
@@ -132,6 +143,75 @@ def test_mutante_la_mesa_empieza_a_pedir_la_cinta_y_es_rojo(tmp_path):
     roto = arbol(tmp_path, {"static/mesa/mesa-app.js": ("'use strict';", f"'use strict';\npedir('{A}/orderflow/cinta', {{}});")})
     rc, salida = k44(tmp_path, [*la_mesa(), "C " + linea(-9000, TERMINAL), *cada_segundo(-8990, 1691)], roto)
     assert rc == 1 and f"FUERA de su contrato (K44-contrato-mesa.tsv): {A}/orderflow/cinta(1691)" in salida, salida
+
+
+# --- HAL3-R: la mesa escribe entera la ruta que pide, y si no, no hay VERDE --------------------------------------------------
+COMPUESTAS = {
+    "suma": f"pedir('{A}' + '/orderflow/cinta', {{}});",
+    "plantilla": "pedir(`${R9}/cinta`, {});",
+    "variable": "pedir(RUTA9, {});",
+    "corta y sigue": f"pedir('{A}/order' + 'flow/cinta', {{}});",
+    "solo la raiz": f"fetch('{A}/' + X9);",
+    "websocket": "new WebSocket(base9 + '/orderflow/cinta');",
+    "otro nombre": "const p9 = pedir; p9(RUTA9);",
+}
+
+
+@pytest.mark.parametrize("forma", COMPUESTAS)
+@pytest.mark.parametrize("hace", [9000, 10 * 86_400])
+def test_una_ruta_compuesta_en_la_mesa_no_es_verde(tmp_path, forma, hace):
+    """El programa roto: la mesa pide la cinta sin que static/ lo diga, y ese navegador abrio /flujo. Era VERDE, a nombre del footprint."""
+    roto = arbol(tmp_path, {"static/mesa/mesa-app.js": ("'use strict';", f"'use strict';\n{COMPUESTAS[forma]}")})
+    linea_js = (roto / "static/mesa/mesa-app.js").read_text(encoding="utf-8").split("\n").index(COMPUESTAS[forma]) + 1
+    rc, salida = k44(tmp_path, [*la_mesa(), "C " + linea(-hace, "/flujo"), *cada_segundo(-8990, 1691)], roto)
+    assert rc == (2 if hace == 9000 else 1), salida
+    assert "NO MEDIDO: la mesa pide sin escribir la ruta entera" in salida.splitlines()[0], salida
+    assert f"static/mesa/mesa-app.js:{linea_js} «{COMPUESTAS[forma]}»" in salida, salida
+
+
+def test_una_ruta_compuesta_no_es_verde_aunque_nadie_mire_la_mesa(tmp_path):
+    roto = arbol(tmp_path, {"static/mesa/mesa-app.js": ("'use strict';", "'use strict';\npedir(RUTA9);")})
+    rc, salida = k44(tmp_path, ["C " + linea(-9000, "/flujo"), *cada_segundo(-8990, 5)], roto)
+    assert rc == 2 and salida.startswith("NO MEDIDO: la mesa pide sin escribir"), salida
+
+
+def test_un_guion_de_la_mesa_que_no_se_sabe_seguir_no_es_verde(tmp_path):
+    roto = arbol(tmp_path, {"static/mesa.html": ('<script src="/static/mesa/mesa-app.js">', '<script src="flujo/flujo-app.js"></script>\n'
+                                                 '    <script src="/static/mesa/mesa-app.js">')})
+    rc, salida = k44(tmp_path, [*la_mesa(), "C " + linea(-9000, "/flujo"), *cada_segundo(-8990, 9)], roto)
+    assert rc == 2 and "static/mesa.html:" in salida and 'src="flujo/flujo-app.js"' in salida.splitlines()[0], salida
+
+
+def test_si_las_sueltas_no_se_pueden_leer_no_se_juzga(tmp_path):
+    roto = arbol(tmp_path, {"harness/checks/K44-pantallas.py": ('if sys.argv[2:] == ["sueltas"]:', 'if sys.argv[2:]:\n        raise SystemExit(9)')})
+    rc, salida = k44(tmp_path, la_mesa(), roto)
+    assert rc == 2 and salida.startswith("NO MEDIDO: no se pudo leer en") and "rc=9" in salida, salida
+
+
+def test_la_mesa_escribe_enteras_sus_rutas():
+    """Si cae, aqui estan el fichero y la linea: la ruta va entera y literal en la llamada, '/api/...'. Si lo que cambio es la
+    puerta (`pedir`, en static/mesa/mesa-datos.js), se mira y se pone al dia PUERTA en harness/checks/K44-pantallas.py."""
+    assert _derivador().sueltas_de_la_mesa(RAIZ) == []
+
+
+@pytest.mark.parametrize(("js", "lineas"), [
+    ("pedir('@/b')", []),
+    ("x = 1;\npedir( \n '@/b' , {a: 1})", []),
+    ("fetch(`@/b?s=${s}`)", []),
+    ("fetch(\"@/b?s=\" + s)", []),
+    ("// pedir(x)\n/* fetch(y) */ const t = 'pedir(z)'; pedirVarias(z)", []),
+    ("fetch(`@/b${s}`)", [1]),
+    ("a;\npedir('@/b' + c)", [2]),
+    ("pedir('@/b'.concat(c))", [1]),
+    ("pedir(q ? '@/a' : '@/b')", [1]),
+    ("pedir('@/')", [1]),
+    ("pedir('/otra' + c)", [1]),
+    ("`${pedir(x)}`", [1]),
+    ("['@/a'].map(pedir);\nfetch.call(null, x);\nimport(m);\nnavigator.sendBeacon(u)", [1, 2, 3, 4]),
+    ("async function pedir(ruta, params) {\n  return fetch(ruta);\n}", [1, 2]),
+])
+def test_que_peticion_dice_su_ruta_entera(js, lineas):
+    assert [n for n, _ in _derivador().sueltas(js.replace("@", A))] == lineas
 
 
 def test_una_pantalla_que_empieza_a_pedir_una_ruta_nueva_es_su_duena_sin_tocar_el_check(tmp_path):

@@ -71,9 +71,15 @@
 # suyo no se carga a la mesa ni al panel: una ruta que piden ellas y NO piden ni la mesa ni el panel es de la que su
 # cliente tenia cargada. Que pide cada pantalla, y en que direccion se abre, sale de static/ en cada corrida
 # (K44-pantallas.py), no de una lista: con la lista a mano, el 2026-12-23 a la mesa se le cargaron 1 691 peticiones de la
-# cinta que hacia otra pantalla, y la terminal ni contaba como carga. Si la mesa empieza a pedir una de esas rutas, deja
-# de ser solo de las otras y vuelve a juzgarse contra su contrato. Y como lo suyo no lo pide nadie mas, su carga vale
-# aunque sea de hace mas de CARGAS_H -lo que el log conserve-: no hay otra pantalla con la que confundirla.
+# cinta que hacia el footprint -abierto en ese navegador tres segundos despues que ella-, porque la lista de lo que pide
+# /flujo no la llevaba. Si la mesa empieza a pedir una de esas rutas, deja de ser solo de las otras y vuelve a juzgarse
+# contra su contrato. DOS CIERRES (HAL3-R), porque lo que la mesa pide y se apunta a otra pantalla seria VERDE:
+#   · la carga de las otras pantallas vale las mismas CARGAS_H que las de la mesa y el panel. Con toda la que el log
+#     conserva, un /flujo de hace diez dias se quedaba con lo que la mesa pidiera hoy. Lo que cuesta, dicho: una pestana
+#     de esas con mas de 48 h, al lado de una mesa reciente, sale ROJA en la mesa; la linea «OJO» lo dice, y al recargarla
+#     se aclara.
+#   · la mesa tiene que escribir entera la ruta en cada llamada. Una compuesta no se puede leer en static/, asi que no se
+#     sabe si es suya: NO MEDIDO con su fichero y su linea, nunca VERDE. Un ROJO sigue mandando.
 #
 # EL DIA DEL DESPLIEGUE, que es el caso que obliga a todo esto: una pestana del panel cargada en `/`
 # ANTES del cambio sigue pidiendo DESPUES, y por la ruta sola se cargaria a la mesa. Aqui va al
@@ -99,8 +105,8 @@
 # LO QUE SE MIRA ESTA PODADO y por eso la ventana se declara en la salida: `logrotate` guarda
 # `rotate 14` diarios, asi que el log no puede probar una ausencia mas alla de eso. Con seis
 # horas eso no aprieta -entran en los dos ficheros vivos-, pero la frase no puede decir mas de
-# lo que la ventana alcanza. Las CARGAS se buscan en todo lo que se conserva: a la mesa y al panel les
-# bastan las 48 h; una pestana de las otras pantallas vive dias.
+# lo que la ventana alcanza. Las CARGAS se buscan en todo lo que se conserva,
+# pero solo cuentan las de las ultimas 48 h: las mas viejas de las otras pantallas solo se nombran.
 #
 # ---------------------------------------------------------------------------------
 # LOS SEIS ESTADOS DEL PANEL VIEJO, y cada uno tiene su linea. El encargo nombraba cuatro; son
@@ -251,6 +257,12 @@ PANTALLAS=$(python3 -I "$REPO/harness/checks/K44-pantallas.py" "$REPO" 2>/dev/nu
 if [ "$_rc" -ne 0 ] || [ -z "$PANTALLAS" ]; then
   echo "NO MEDIDO: no se pudo sacar de $REPO/static que rutas pide cada pantalla (K44-pantallas.py rc=$_rc)." \
        "Sin eso no se sabe de quien es una peticion, y se le cargaria a la mesa lo que pide otra."
+  exit 2
+fi
+SUELTAS=$(python3 -I "$REPO/harness/checks/K44-pantallas.py" "$REPO" sueltas 2>/dev/null); _rc=$?
+if [ "$_rc" -ne 0 ]; then
+  echo "NO MEDIDO: no se pudo leer en $REPO/static si la mesa escribe enteras las rutas que pide (K44-pantallas.py" \
+       "sueltas rc=$_rc). Sin eso, lo que pida la mesa se le podria apuntar a otra pantalla."
   exit 2
 fi
 PAGINAS="/ /mesa /panel $(printf '%s\n' "$PANTALLAS" | cut -f2 | tr ' ' '\n' | grep -xE '[A-Za-z0-9/._-]+' | grep -vxE '/|/mesa|/panel' | tr '\n' ' ' | sed 's/ $//')"
@@ -497,9 +509,12 @@ def pantalla_raiz(t):
 
 ini, ini_c = ahora - VH * 3600, ahora - CH * 3600
 por_cliente = defaultdict(list)
+viejas, n_viejas = defaultdict(set), Counter()   # las otras pantallas que abrio antes de esas horas: no deciden, se nombran
 for (t, k, ruta) in cargas:
     p, mot = PANTALLA_EN.get(ruta), None
-    if t <= ahora and (t >= ini_c or p in OTRAS):  # la carga de las otras pantallas vale aunque sea mas vieja
+    if t < ini_c and p in OTRAS:
+        viejas[k].add(p)
+    if ini_c <= t <= ahora:
         if ruta == "/":
             p, mot = pantalla_raiz(t)
         por_cliente[k].append((t, ruta, p, mot))
@@ -541,6 +556,8 @@ for (t, k, ruta, completa) in pets:
         continue
     p = ps.pop()
     pide[p][ruta] += 1
+    if antes := solo_de_otras(ruta) & viejas[k]:
+        n_viejas[p, " o ".join(NOMBRE.get(x, x) for x in sorted(antes))] += 1
     if p == "mesa":
         tiempos[k].append((t, ruta))
     rutas_doc[p].update(c[1] for c in previas)
@@ -555,6 +572,9 @@ for ps, n in sorted(n_otras.items()):
     corto_p, que, juez = LO_SUYO.get(ps[0], (ps[0], "", "")) if len(ps) == 1 else (
         " o ".join(LO_SUYO.get(p, (p,))[0] for p in ps), "", "")
     sale("OTRA", f"{corto_p} · {n} peticion(es) a sus rutas{que}, suyas por ellas: no se cargan a la mesa ni al panel{juez}")
+for (p, antes), n in sorted(n_viejas.items()):
+    sale("OTRA", f"OJO · {n} de las peticiones de {NOMBRE[p]} son de rutas que solo pide {antes}, que ese navegador abrio hace mas "
+                 f"de {CH:g} h: una carga tan vieja no cuenta. Si es esa pestana, recargarla lo aclara")
 for p in ("panel", "mesa"):
     docs = " y ".join(f"`{r}`" for r in sorted(rutas_doc[p]))
     sale("PANT", p, sum(pide[p].values()), docs)
@@ -1172,6 +1192,7 @@ cubo() {  # cubo <rc de la pantalla> <su linea>
 }
 cubo "${P_RC:-3}" "$P_LINEA"
 cubo "${M_RC:-3}" "$M_LINEA"
+[ -n "$SUELTAS" ] && cubo 2 "NO MEDIDO: la mesa pide sin escribir la ruta entera en la llamada, asi que no se sabe si es suyo algo de lo que se apunta a otra pantalla: $(printf '%s\n' "$SUELTAS" | awk -F'\t' '{printf "%s%s «%s»", (NR > 1 ? " · " : ""), $1, $2}')"
 SIN_DICHO=""
 [ "${N_SIN:-0}" -gt 0 ] && SIN_DICHO=" · $N_SIN peticion(es) SIN ATRIBUIR a ninguna pantalla, que no se cargan a ninguna (abajo, con su motivo)"
 
