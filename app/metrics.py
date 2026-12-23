@@ -407,6 +407,23 @@ async def certified_metrics_cutoff(conn: asyncpg.Connection, floor: datetime) ->
     return previo if certificado == previo else floor
 
 
+def corte_de_las_liquidaciones(foto: dict[str, Any] | None) -> str:
+    """Donde acaban las sumas de liquidaciones de 24 h de una foto, al lado de su metrics_cutoff_at (LR5-N1).
+
+    La foto no guarda ese corte: sale de como se corta. El certificado del barrido es el corte de la foto o la foto se queda
+    sin sumas (certified_metrics_cutoff), y sus ultimos 5 min no cuentan: el ultimo punto sumado es el anterior al del OI.
+    """
+    if not foto:
+        return ""
+    texto = (". Las liquidaciones de 24 h de 'snapshot' (long_liq_24h, short_liq_24h, liq_ratio_24h) suman 24 h que acaban 5 min "
+             "antes que las de las demas cifras: el barrido no certifica sus ultimos 5 min")
+    corte = foto.get("metrics_cutoff_at")
+    if not isinstance(corte, datetime) or foto.get("long_liq_24h") is None or foto.get("short_liq_24h") is None:
+        return texto
+    return texto + (f". Su ultimo punto de 5 min es el de las {(corte - timedelta(minutes=5)).isoformat()}; "
+                    f"el de metrics_cutoff_at, el de las {corte.isoformat()}")
+
+
 _SPOT_CUBIERTOS_24H = segundos_cubiertos_sql(filtro="ts >= $4 - interval '24 hours'")
 _SPOT_CUBIERTOS_SESION = segundos_cubiertos_sql(filtro="ts >= $3")
 

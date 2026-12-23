@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import timedelta
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
 
 import asyncpg
 import pytest
@@ -122,3 +124,42 @@ async def test_el_indicador_no_da_por_cero_el_ultimo_punto_del_barrido(conn, mon
 async def test_la_regla_servida_dice_hasta_donde_vale_el_barrido(conn) -> None:
     d = await lec.indicadores(conn, symbol="BTC", desde=lec.iso(T - CINCO), hasta=lec.iso(T), marco="5m")
     assert "5 min antes de source_cutoff_ts" in d["liquidaciones_barrido"]["regla"]
+
+
+@pytest.mark.parametrize("tarde", [timedelta(), CINCO], ids=["ciclo-de-metricas", "ciclo-de-velas"])
+async def test_el_sobre_dice_donde_acaban_las_liquidaciones_de_la_foto(conn, tarde) -> None:
+    """La hora que dice es la del ultimo punto que de verdad suma la foto, en los dos ciclos que la hacen (F9 H6)."""
+    await _mercado(conn)
+    await liquida(conn, *PUNTOS)
+    await conn.execute("DELETE FROM open_interest WHERE ts >= $1", T)
+
+    async def hazla() -> dict:
+        corte = await metrics.certified_metrics_cutoff(conn, T + tarde)
+        assert corte == T
+        return await metrics.compute_snapshot(conn, PERP, "BTC", T + tarde + 20 * SEG, price_cutoff=T, metrics_cutoff=corte)
+
+    s = await hazla()
+    assert s["metrics_cutoff_at"] == T - CINCO and s["long_liq_24h"] == 1030.0
+    texto = metrics.corte_de_las_liquidaciones(s)
+    ultimo = datetime.fromisoformat(re.search(r"es el de las (\S+); ", texto).group(1))
+    assert ultimo == T - 2 * CINCO and texto.endswith(f"el de metrics_cutoff_at, el de las {(T - CINCO).isoformat()}")
+    await liquida(conn, (ultimo + CINCO, 900_000.0))
+    assert (await hazla())["long_liq_24h"] == 1030.0, "el de despues no se suma"
+    await liquida(conn, (ultimo, 11.0))
+    assert (await hazla())["long_liq_24h"] == 1031.0, "el que dice, si"
+
+
+@pytest.mark.parametrize("falta", ["metrics_cutoff_at", "long_liq_24h", "short_liq_24h"])
+def test_sin_corte_o_sin_sumas_el_sobre_dice_la_regla_y_no_inventa_la_hora(falta) -> None:
+    foto = {"metrics_cutoff_at": T, "long_liq_24h": 1.0, "short_liq_24h": 0.0}
+    assert "ultimo punto" in metrics.corte_de_las_liquidaciones(foto)
+    texto = metrics.corte_de_las_liquidaciones(foto | {falta: None})
+    assert "acaban 5 min antes" in texto and "ultimo punto" not in texto
+    assert metrics.corte_de_las_liquidaciones(None) == ""
+
+
+def test_el_manual_lo_dice_en_sus_dos_sitios() -> None:
+    raiz = Path(__file__).resolve().parents[1]
+    for fichero in ("docs/MANUAL_INTERPRETACION.md", "static/manual.html"):
+        texto = " ".join((raiz / fichero).read_text(encoding="utf-8").split())
+        assert "Esas 24 h acaban 5 minutos antes que las de las demás cifras" in texto, fichero

@@ -130,6 +130,8 @@ posiciones poco rotadas, más frágil a movimientos bruscos.
 ### 7. Liquidaciones (long_liq_24h, short_liq_24h, liq_ratio_24h)
 
 **Qué mide:** USD liquidados forzosamente en 24h, por lado. `liq_ratio = long/short`.
+Esas 24 h acaban 5 minutos antes que las de las demás cifras: el proveedor puede no haber
+entregado aún los últimos 5 minutos, y no se cuentan hasta el barrido siguiente.
 
 **Cómo leerlo:**
 - ratio < 1 (más shorts liquidados): presión alcista (squeezes de shorts). Favorece

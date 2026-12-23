@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 import pytest
 import test_l35_diario_mascara as l35
+from test_lr5_diario import leidas  # noqa: F401 -- fixture: una foto cualquiera
 
 from app import ai_context
 from app.config import WS_SYMBOL_MAP
@@ -161,3 +162,12 @@ async def test_el_cambio_de_precio_solo_necesita_sus_dos_cierres(cual, queda) ->
         if queda:  # y sin la fila, tambien
             await c.execute("DELETE FROM daily_session_agg WHERE session_date=$1", l35.SESIONES[cual])
             assert (await historico(c))["totals"]["price_change_pct"] == entero
+
+
+async def test_el_sobre_lleva_el_corte_de_las_liquidaciones_junto_al_suyo(leidas) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await l35.siembra(c)
+        sobre = await ai_context._armar_sobre(c, l35.SIMBOLO, profile="lite", bucket_bps=10, corte_modo="none", corte_razon="x")
+        dicho = sobre["envelope_cut"]["meaning"]
+        assert "long_liq_24h, short_liq_24h, liq_ratio_24h" in dicho and "acaban 5 min antes" in dicho
+        assert set(sobre["envelope_cut"]) == {"as_of", "snapshot", "snapshot_reason", "meaning", "same_number_twice"}
