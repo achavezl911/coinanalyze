@@ -1,3 +1,52 @@
+# T53-C · lo que salió después de la auditoría (colas-2)
+
+Regla: el apéndice de PREREGISTRO.md. Programas: `colas_congela.py --tablas` (la tabla, CELDAS.tsv, CUANTILES.tsv), `cuenta_aparte.py
+--contra` (TRES_TABLAS.tsv, RITMO.tsv, CUENTA_APARTE_CONTRA.tsv; no importa nada de app/ ni de scripts/) y `extras.py` (EXTRAS.tsv).
+**Donde lo de T53-B, más abajo, diga otra cosa, vale esto.** Los recorridos y sus cuantiles de /api/colas son los mismos que en colas-1.
+
+## De 36 probabilidades MEDIDO quedan 23
+| motivo | cuáles (moneda, plazo, grupo dicho, X) |
+|---|---|
+| depende de la semilla (3) | BTC 1 h 40-60 1 %; ETH 4 h 0-5 5 % y 10 % |
+| su grupo entero depende de la semilla (3) | BTC 1 día 80-100 0,5 %; ETH 1 día 80-100 2 %; SOL 4 h 20-40 2 % |
+| no cuadra con los pesos de har-1 (2) | BTC 4 h 20-40 3 %; ETH 4 h 15-20 3 % |
+| su grupo entero no cuadra con har-1 (3) | BTC 4 h 80-100 1 %; SOL 1 h 40-60 1 %; SOL 4 h 60-80 2 % |
+| dicho por debajo de 5 y margen de más de la mitad (2) | ETH 4 h 0-5 3 %; ETH 1 día 0-5 10 % |
+
+La auditoría esperaba unas 30: contó las 2 de la semilla y las 4 de los pesos, que salen todas. Las otras 7: 2 por el margen de las
+probabilidades bajas y 5 porque aquí las 20 semillas se piden también al grupo entero, y con los pesos de har-1. Ninguna ha ganado la etiqueta.
+Del movimiento máximo quedan 12 cuantiles de 45. En contra, 542 de 2.880 (moneda, pregunta, lado, tercil, edad, cuantil y grupo de hora).
+
+## Las tres tablas de la auditoría, contadas aparte
+Lo más que se pasa un p95 MEDIDO, de cada 100, con cualquiera de las dos σ y en cualquiera de los dos tramos:
+
+| | peor hora de entrada | ritmo < 0,5 | 0,5 a 2 | 2 a 4 | > 4 |
+|---|---|---|---|---|---|
+| en contra, cumple hoy (1, 4, 12, 24, 72 h) | 7,8 | 5,9 | 6,5 | 23,2 | 55,0 |
+| en contra, entro ahora | 8,0 | 8,0 | 7,4 | 16,7 | 29,9 |
+| movimiento máximo (5 min a 1 día) | 7,5 | 2,8 | 5,2 | 13,9 | 28,6 |
+
+**Por encima del doble no aguanta ningún plazo, tampoco 12, 24 y 72 h ni el día:** el aviso de que hoy se mueve más de lo previsto vale para
+todos, y con él no hay ningún MEDIDO. Es lo que pedía el apéndice si la medida lo decía.
+Hora y tercil a la vez, con entre 70 y 180 casos por cruce: 192 de 6.420 pasan de 8 (3 de cada 100), menos de lo que daría el azar con un 5 exacto.
+
+## Lo que la decisión deja como está: por debajo de la mitad, la tabla dice de más
+Probabilidades MEDIDO a 1 h en selección (RITMO.tsv), dicho y visto según lo que se han movido las 3 horas anteriores entre lo previsto:
+
+| | < 0,5 | 0,5 a 2 | 2 a 4 | > 4 |
+|---|---|---|---|---|
+| BTC | 30,9 y 17,7 | 30,6 y 29,3 | 30,4 y 50,8 | 31,1 y 71,2 |
+| ETH | 17,5 y 8,9 | 17,5 y 17,3 | 17,3 y 31,2 | 17,5 y 49,3 |
+| SOL | 17,6 y 6,3 | 17,5 y 16,3 | 17,7 y 36,5 | 17,6 y 57,5 |
+
+Por debajo de la mitad se sirve MEDIDO y el error es de 9 a 13 puntos, siempre hacia decir de más. Por eso el texto dice «de media, el error
+medido es menor de 5 puntos», y la respuesta lleva en `ultimas_horas` en qué grupo está hoy.
+
+## Cuántas pueden estar mal
+1 de las 23 de probabilidad, 1 de las 12 del movimiento máximo y 2 de las 542 en contra pueden tener un error verdadero de más de 5 puntos.
+
+---
+
 # T53-B · lo que salió, con la regla de PREREGISTRO.md
 
 Todo sale de tres programas: `scripts/colas_congela.py --tablas` (la tabla, CELDAS.tsv y CUANTILES.tsv), `extras.py` (EXTRAS.tsv) y

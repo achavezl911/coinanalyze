@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple
 
-VERSION = "colas-1"
+VERSION = "colas-2"
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "volatilidad"
 MEDIDO, SIN_CALIBRAR = "MEDIDO", "SIN CALIBRAR"
 X_PCT = (0.5, 1.0, 2.0, 3.0, 5.0, 10.0)
@@ -84,15 +84,22 @@ def tabla(version: str = VERSION, carpeta: Path = CONFIG) -> dict[str, Any]:
             raise ValueError(f"{version}.json dice ser {doc['version']}, para la σ {doc['sigma_version']}")
         if (doc["x_pct"], doc["grupos"], doc["motivos"], doc["columnas"]) != (list(X_PCT), list(GRUPOS), sorted(MOTIVOS), COLUMNAS):
             raise ValueError(f"{version}.json: los X, los grupos, los motivos o las columnas no son los de este programa")
+        if doc["cocientes"] != list(COCIENTES) or not {60, 240} <= set(doc["avisa"]["movimientos"]) or any(
+                not set(EDADES_PERFIL) <= set(doc["avisa"][p]) for p in PREGUNTAS) or set(doc["medidas"]) != {"probabilidad", "movimiento", "contra"}:
+            raise ValueError(f"{version}.json no dice a qué plazos llega el aviso de que hoy se mueve más de lo previsto")
         for m, a in doc["activos"].items():
             lo, hi = a["terciles"]["limites"]
             filas = [(a["movimientos"][str(k)], NIVELES, CUANTILES) for k in MINUTOS]
-            filas += [(a["contra"][s][t][str(h)], NIVELES_EDAD, (20, *CUANTILES_EDAD)) for s in LADOS for t in TERCILES for h in EDADES_H]
+            filas += [(a["contra"][p][s][t][str(h)], NIVELES_EDAD, (20, *CUANTILES_EDAD))
+                      for p in PREGUNTAS for s in LADOS for t in TERCILES for h in EDADES_H]
             if not 0 < lo < hi or any(len(f["v"]) != len(nodos(f["n"], niv)) or sorted(f["v"]) != f["v"] or f["v"][0] < 0
-                                      or not 0 < f["n_efectivo"] <= f["n"] or set(f["q"]) != set(map(str, qs)) for f, niv, qs in filas):
+                                      or not 0 < f["n_efectivo"] <= f["n"] or not set(f["q"]) == set(f["deprisa"]) == set(map(str, qs))
+                                      or any(len(x) != 2 for x in f["deprisa"].values()) for f, niv, qs in filas):
                 raise ValueError(f"{version}.json: una distribución de {m} no está entera")
-            etiquetas = [c for f, _, _ in filas for c in f["q"].values()] + [c for k in PLAZOS for c in a["celdas"][str(k)].values()]
-            if any(c[0] != MEDIDO and c[0] not in MOTIVOS for c in etiquetas):
+            por_hora = [c for f, _, _ in filas[len(MINUTOS):] for c in f["q"].values()]
+            etiquetas = [c for f, _, _ in filas[:len(MINUTOS)] for c in f["q"].values()] + [c for k in PLAZOS for c in a["celdas"][str(k)].values()]
+            etiquetas += [x for c in por_hora for x in c]
+            if any(len(c) != len(GRUPOS_HORA) for c in por_hora) or any(c[0] != MEDIDO and c[0] not in MOTIVOS for c in etiquetas):
                 raise ValueError(f"{version}.json: una celda de {m} sin etiqueta")
         return doc
     except (KeyError, IndexError, TypeError, AttributeError, OSError, UnicodeDecodeError) as e:

@@ -31,10 +31,10 @@ pesos_fijos	BTC	60	usado, X 5 %: lo que más se mueve	0.12455	puntos
 pesos_fijos	BTC	60	usado, X 10 %: media con su signo	-0.00020257	puntos
 pesos_fijos	BTC	60	usado, X 10 %: lo que más se mueve	0.032379	puntos
 bloques_de_meses	BTC	60	MEDIDO con los dos	3	de 30 X por celda
-bloques_de_meses	BTC	60	MEDIDO solo por semanas	4	de 30 X por celda
+bloques_de_meses	BTC	60	MEDIDO solo por semanas	3	de 30 X por celda
 bloques_de_meses	BTC	60	MEDIDO solo por meses	1	de 30 X por celda
-respuestas_medidas	BTC	60	seleccion: respuestas que llevan MEDIDO	16.8	%
-respuestas_medidas	BTC	60	usado: respuestas que llevan MEDIDO	13.855	%
+respuestas_medidas	BTC	60	seleccion: respuestas que llevan MEDIDO	15.999	%
+respuestas_medidas	BTC	60	usado: respuestas que llevan MEDIDO	13.625	%
 brier	BTC	60	seleccion, X 1 %: panel	0.1069	n 13127
 brier	BTC	60	seleccion, X 1 %: base	0.12228	n 13127
 brier	BTC	60	seleccion, X 1 %: tercil	0.12133	n 13127
@@ -67,11 +67,11 @@ pesos_fijos	BTC	240	usado, X 5 %: media con su signo	-0.0096259	puntos
 pesos_fijos	BTC	240	usado, X 5 %: lo que más se mueve	0.27137	puntos
 pesos_fijos	BTC	240	usado, X 10 %: media con su signo	-0.0009846	puntos
 pesos_fijos	BTC	240	usado, X 10 %: lo que más se mueve	0.04402	puntos
-bloques_de_meses	BTC	240	MEDIDO con los dos	6	de 35 X por celda
-bloques_de_meses	BTC	240	MEDIDO solo por semanas	0	de 35 X por celda
+bloques_de_meses	BTC	240	MEDIDO con los dos	3	de 35 X por celda
+bloques_de_meses	BTC	240	MEDIDO solo por semanas	1	de 35 X por celda
 bloques_de_meses	BTC	240	MEDIDO solo por meses	1	de 35 X por celda
-respuestas_medidas	BTC	240	seleccion: respuestas que llevan MEDIDO	17.82	%
-respuestas_medidas	BTC	240	usado: respuestas que llevan MEDIDO	16.372	%
+respuestas_medidas	BTC	240	seleccion: respuestas que llevan MEDIDO	15.646	%
+respuestas_medidas	BTC	240	usado: respuestas que llevan MEDIDO	15.527	%
 brier	BTC	240	seleccion, X 2 %: panel	0.11368	n 3281
 brier	BTC	240	seleccion, X 2 %: base	0.13168	n 3281
 brier	BTC	240	seleccion, X 2 %: tercil	0.1288	n 3281
@@ -104,11 +104,11 @@ pesos_fijos	BTC	1440	usado, X 5 %: media con su signo	-0.071944	puntos
 pesos_fijos	BTC	1440	usado, X 5 %: lo que más se mueve	1.2	puntos
 pesos_fijos	BTC	1440	usado, X 10 %: media con su signo	-0.01503	puntos
 pesos_fijos	BTC	1440	usado, X 10 %: lo que más se mueve	0.5	puntos
-bloques_de_meses	BTC	1440	MEDIDO con los dos	2	de 27 X por celda
-bloques_de_meses	BTC	1440	MEDIDO solo por semanas	0	de 27 X por celda
+bloques_de_meses	BTC	1440	MEDIDO con los dos	0	de 27 X por celda
+bloques_de_meses	BTC	1440	MEDIDO solo por semanas	1	de 27 X por celda
 bloques_de_meses	BTC	1440	MEDIDO solo por meses	1	de 27 X por celda
-respuestas_medidas	BTC	1440	seleccion: respuestas que llevan MEDIDO	21.001	%
-respuestas_medidas	BTC	1440	usado: respuestas que llevan MEDIDO	22.278	%
+respuestas_medidas	BTC	1440	seleccion: respuestas que llevan MEDIDO	4.3346	%
+respuestas_medidas	BTC	1440	usado: respuestas que llevan MEDIDO	5.6112	%
 brier	BTC	1440	seleccion, X 5 %: panel	0.1377	n 546
 brier	BTC	1440	seleccion, X 5 %: base	0.14883	n 546
 brier	BTC	1440	seleccion, X 5 %: tercil	0.14126	n 546
@@ -129,30 +129,21 @@ tercil	BTC		días desde 2024 con el mismo tercil con los pesos de cada mes y con
 tercil	BTC		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	94.306	%
 tercil	BTC		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	83.056	%
 tercil	BTC		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	68.514	%
-en_contra	BTC	60	largo, tranquilo, p95 en selección: tercil de la lectura 0.82 %, de la entrada 0.82 %	0	puntos
-en_contra	BTC	60	largo, medio, p95 en selección: tercil de la lectura 0.89 %, de la entrada 0.89 %	0	puntos
-en_contra	BTC	60	largo, movido, p95 en selección: tercil de la lectura 1.45 %, de la entrada 1.45 %	0	puntos
-en_contra	BTC	240	largo, tranquilo, p95 en selección: tercil de la lectura 1.86 %, de la entrada 2.03 %	-0.16563	puntos
-en_contra	BTC	240	largo, medio, p95 en selección: tercil de la lectura 1.83 %, de la entrada 1.90 %	-0.065449	puntos
-en_contra	BTC	240	largo, movido, p95 en selección: tercil de la lectura 3.27 %, de la entrada 3.25 %	0.018438	puntos
-en_contra	BTC	720	largo, tranquilo, p95 en selección: tercil de la lectura 3.07 %, de la entrada 3.61 %	-0.53789	puntos
-en_contra	BTC	720	largo, medio, p95 en selección: tercil de la lectura 2.90 %, de la entrada 3.34 %	-0.44738	puntos
-en_contra	BTC	720	largo, movido, p95 en selección: tercil de la lectura 5.90 %, de la entrada 5.26 %	0.64517	puntos
-en_contra	BTC	1440	largo, tranquilo, p95 en selección: tercil de la lectura 3.80 %, de la entrada 5.09 %	-1.2817	puntos
-en_contra	BTC	1440	largo, medio, p95 en selección: tercil de la lectura 3.87 %, de la entrada 5.40 %	-1.5293	puntos
-en_contra	BTC	1440	largo, movido, p95 en selección: tercil de la lectura 7.83 %, de la entrada 7.08 %	0.74547	puntos
-en_contra	BTC	4320	largo, tranquilo, p95 en selección: tercil de la lectura 5.70 %, de la entrada 9.16 %	-3.4609	puntos
-en_contra	BTC	4320	largo, medio, p95 en selección: tercil de la lectura 7.15 %, de la entrada 10.09 %	-2.9441	puntos
-en_contra	BTC	4320	largo, movido, p95 en selección: tercil de la lectura 11.88 %, de la entrada 11.07 %	0.81458	puntos
-etiquetas_con_har-1	BTC		celda entera: MEDIDO con los pesos de cada mes	13	de 24
-etiquetas_con_har-1	BTC		celda entera: de esas, las que no lo serían con los de har-1	0	
-etiquetas_con_har-1	BTC		celda entera: SIN CALIBRAR que lo serían	3	
-etiquetas_con_har-1	BTC		X en su celda: MEDIDO con los pesos de cada mes	15	de 92
-etiquetas_con_har-1	BTC		X en su celda: de esas, las que no lo serían con los de har-1	1	
-etiquetas_con_har-1	BTC		X en su celda: SIN CALIBRAR que lo serían	4	
-etiquetas_con_har-1	BTC		cuantil: MEDIDO con los pesos de cada mes	69	de 165
-etiquetas_con_har-1	BTC		cuantil: de esas, las que no lo serían con los de har-1	3	
-etiquetas_con_har-1	BTC		cuantil: SIN CALIBRAR que lo serían	4	
+en_contra	BTC	60	largo, tranquilo, p95 en selección: tercil de la lectura 0.90 %, de la entrada 0.91 %	-0.012121	puntos
+en_contra	BTC	60	largo, medio, p95 en selección: tercil de la lectura 0.99 %, de la entrada 1.00 %	-0.011558	puntos
+en_contra	BTC	60	largo, movido, p95 en selección: tercil de la lectura 1.49 %, de la entrada 1.48 %	0.0093081	puntos
+en_contra	BTC	240	largo, tranquilo, p95 en selección: tercil de la lectura 1.88 %, de la entrada 1.99 %	-0.11699	puntos
+en_contra	BTC	240	largo, medio, p95 en selección: tercil de la lectura 1.97 %, de la entrada 2.03 %	-0.059981	puntos
+en_contra	BTC	240	largo, movido, p95 en selección: tercil de la lectura 3.25 %, de la entrada 3.17 %	0.082982	puntos
+en_contra	BTC	720	largo, tranquilo, p95 en selección: tercil de la lectura 3.06 %, de la entrada 3.57 %	-0.51101	puntos
+en_contra	BTC	720	largo, medio, p95 en selección: tercil de la lectura 3.01 %, de la entrada 3.44 %	-0.42574	puntos
+en_contra	BTC	720	largo, movido, p95 en selección: tercil de la lectura 5.80 %, de la entrada 5.22 %	0.5788	puntos
+en_contra	BTC	1440	largo, tranquilo, p95 en selección: tercil de la lectura 3.92 %, de la entrada 5.28 %	-1.3643	puntos
+en_contra	BTC	1440	largo, medio, p95 en selección: tercil de la lectura 3.88 %, de la entrada 5.37 %	-1.491	puntos
+en_contra	BTC	1440	largo, movido, p95 en selección: tercil de la lectura 7.84 %, de la entrada 7.07 %	0.77656	puntos
+en_contra	BTC	4320	largo, tranquilo, p95 en selección: tercil de la lectura 5.78 %, de la entrada 9.17 %	-3.3944	puntos
+en_contra	BTC	4320	largo, medio, p95 en selección: tercil de la lectura 7.15 %, de la entrada 10.10 %	-2.9494	puntos
+en_contra	BTC	4320	largo, movido, p95 en selección: tercil de la lectura 12.02 %, de la entrada 11.03 %	0.98822	puntos
 contra_m1	ETH	1440	tramo A: n 856 aquí, 856 allí	2.3004e-11	diferencia de QLIKE
 contra_m1	ETH	1440	tramo S: n 516 aquí, 516 allí	1.5941e-12	diferencia de QLIKE
 contra_m1	ETH	1440	tramo G: n 469 aquí, 469 allí	4.0726e-11	diferencia de QLIKE
@@ -222,10 +213,10 @@ pesos_fijos	ETH	240	usado, X 5 %: lo que más se mueve	0.43187	puntos
 pesos_fijos	ETH	240	usado, X 10 %: media con su signo	-0.0031278	puntos
 pesos_fijos	ETH	240	usado, X 10 %: lo que más se mueve	0.11332	puntos
 bloques_de_meses	ETH	240	MEDIDO con los dos	2	de 33 X por celda
-bloques_de_meses	ETH	240	MEDIDO solo por semanas	4	de 33 X por celda
+bloques_de_meses	ETH	240	MEDIDO solo por semanas	0	de 33 X por celda
 bloques_de_meses	ETH	240	MEDIDO solo por meses	0	de 33 X por celda
-respuestas_medidas	ETH	240	seleccion: respuestas que llevan MEDIDO	40.232	%
-respuestas_medidas	ETH	240	usado: respuestas que llevan MEDIDO	42.859	%
+respuestas_medidas	ETH	240	seleccion: respuestas que llevan MEDIDO	4.2162	%
+respuestas_medidas	ETH	240	usado: respuestas que llevan MEDIDO	4.7182	%
 brier	ETH	240	seleccion, X 2 %: panel	0.17347	n 3281
 brier	ETH	240	seleccion, X 2 %: base	0.19395	n 3281
 brier	ETH	240	seleccion, X 2 %: tercil	0.21255	n 3281
@@ -258,11 +249,11 @@ pesos_fijos	ETH	1440	usado, X 5 %: media con su signo	-0.10041	puntos
 pesos_fijos	ETH	1440	usado, X 5 %: lo que más se mueve	1.1677	puntos
 pesos_fijos	ETH	1440	usado, X 10 %: media con su signo	-0.029358	puntos
 pesos_fijos	ETH	1440	usado, X 10 %: lo que más se mueve	0.42463	puntos
-bloques_de_meses	ETH	1440	MEDIDO con los dos	1	de 24 X por celda
-bloques_de_meses	ETH	1440	MEDIDO solo por semanas	1	de 24 X por celda
-bloques_de_meses	ETH	1440	MEDIDO solo por meses	1	de 24 X por celda
-respuestas_medidas	ETH	1440	seleccion: respuestas que llevan MEDIDO	21.612	%
-respuestas_medidas	ETH	1440	usado: respuestas que llevan MEDIDO	20.741	%
+bloques_de_meses	ETH	1440	MEDIDO con los dos	0	de 24 X por celda
+bloques_de_meses	ETH	1440	MEDIDO solo por semanas	0	de 24 X por celda
+bloques_de_meses	ETH	1440	MEDIDO solo por meses	0	de 24 X por celda
+respuestas_medidas	ETH	1440	seleccion: respuestas que llevan MEDIDO	0	%
+respuestas_medidas	ETH	1440	usado: respuestas que llevan MEDIDO	0	%
 brier	ETH	1440	seleccion, X 5 %: panel	0.19623	n 546
 brier	ETH	1440	seleccion, X 5 %: base	0.20387	n 546
 brier	ETH	1440	seleccion, X 5 %: tercil	0.2139	n 546
@@ -283,30 +274,21 @@ tercil	ETH		días desde 2024 con el mismo tercil con los pesos de cada mes y con
 tercil	ETH		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	91.25	%
 tercil	ETH		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	81.25	%
 tercil	ETH		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	68.041	%
-en_contra	ETH	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.09 %, de la entrada 1.09 %	0	puntos
-en_contra	ETH	60	largo, medio, p95 en selección: tercil de la lectura 1.21 %, de la entrada 1.21 %	0	puntos
-en_contra	ETH	60	largo, movido, p95 en selección: tercil de la lectura 1.84 %, de la entrada 1.84 %	0	puntos
-en_contra	ETH	240	largo, tranquilo, p95 en selección: tercil de la lectura 2.80 %, de la entrada 2.98 %	-0.17288	puntos
-en_contra	ETH	240	largo, medio, p95 en selección: tercil de la lectura 2.60 %, de la entrada 2.64 %	-0.036407	puntos
-en_contra	ETH	240	largo, movido, p95 en selección: tercil de la lectura 3.87 %, de la entrada 3.67 %	0.19891	puntos
-en_contra	ETH	720	largo, tranquilo, p95 en selección: tercil de la lectura 4.27 %, de la entrada 6.14 %	-1.8677	puntos
-en_contra	ETH	720	largo, medio, p95 en selección: tercil de la lectura 4.48 %, de la entrada 4.67 %	-0.18994	puntos
-en_contra	ETH	720	largo, movido, p95 en selección: tercil de la lectura 7.15 %, de la entrada 6.57 %	0.5803	puntos
-en_contra	ETH	1440	largo, tranquilo, p95 en selección: tercil de la lectura 5.36 %, de la entrada 8.07 %	-2.7053	puntos
-en_contra	ETH	1440	largo, medio, p95 en selección: tercil de la lectura 6.38 %, de la entrada 7.48 %	-1.1008	puntos
-en_contra	ETH	1440	largo, movido, p95 en selección: tercil de la lectura 9.69 %, de la entrada 9.01 %	0.68804	puntos
-en_contra	ETH	4320	largo, tranquilo, p95 en selección: tercil de la lectura 9.32 %, de la entrada 13.16 %	-3.8388	puntos
-en_contra	ETH	4320	largo, medio, p95 en selección: tercil de la lectura 10.20 %, de la entrada 12.93 %	-2.726	puntos
-en_contra	ETH	4320	largo, movido, p95 en selección: tercil de la lectura 17.46 %, de la entrada 15.53 %	1.9381	puntos
-etiquetas_con_har-1	ETH		celda entera: MEDIDO con los pesos de cada mes	11	de 24
-etiquetas_con_har-1	ETH		celda entera: de esas, las que no lo serían con los de har-1	1	
-etiquetas_con_har-1	ETH		celda entera: SIN CALIBRAR que lo serían	1	
-etiquetas_con_har-1	ETH		X en su celda: MEDIDO con los pesos de cada mes	9	de 91
-etiquetas_con_har-1	ETH		X en su celda: de esas, las que no lo serían con los de har-1	1	
-etiquetas_con_har-1	ETH		X en su celda: SIN CALIBRAR que lo serían	2	
-etiquetas_con_har-1	ETH		cuantil: MEDIDO con los pesos de cada mes	64	de 165
-etiquetas_con_har-1	ETH		cuantil: de esas, las que no lo serían con los de har-1	0	
-etiquetas_con_har-1	ETH		cuantil: SIN CALIBRAR que lo serían	1	
+en_contra	ETH	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.35 %, de la entrada 1.37 %	-0.026375	puntos
+en_contra	ETH	60	largo, medio, p95 en selección: tercil de la lectura 1.29 %, de la entrada 1.30 %	-0.0083128	puntos
+en_contra	ETH	60	largo, movido, p95 en selección: tercil de la lectura 1.86 %, de la entrada 1.85 %	0.0014872	puntos
+en_contra	ETH	240	largo, tranquilo, p95 en selección: tercil de la lectura 2.81 %, de la entrada 2.99 %	-0.17815	puntos
+en_contra	ETH	240	largo, medio, p95 en selección: tercil de la lectura 2.62 %, de la entrada 2.62 %	-0.0012062	puntos
+en_contra	ETH	240	largo, movido, p95 en selección: tercil de la lectura 3.83 %, de la entrada 3.77 %	0.065855	puntos
+en_contra	ETH	720	largo, tranquilo, p95 en selección: tercil de la lectura 4.58 %, de la entrada 6.05 %	-1.4756	puntos
+en_contra	ETH	720	largo, medio, p95 en selección: tercil de la lectura 4.55 %, de la entrada 4.65 %	-0.10093	puntos
+en_contra	ETH	720	largo, movido, p95 en selección: tercil de la lectura 7.09 %, de la entrada 6.57 %	0.5197	puntos
+en_contra	ETH	1440	largo, tranquilo, p95 en selección: tercil de la lectura 6.29 %, de la entrada 8.10 %	-1.811	puntos
+en_contra	ETH	1440	largo, medio, p95 en selección: tercil de la lectura 6.52 %, de la entrada 7.60 %	-1.0846	puntos
+en_contra	ETH	1440	largo, movido, p95 en selección: tercil de la lectura 9.77 %, de la entrada 8.92 %	0.84866	puntos
+en_contra	ETH	4320	largo, tranquilo, p95 en selección: tercil de la lectura 9.28 %, de la entrada 12.97 %	-3.6873	puntos
+en_contra	ETH	4320	largo, medio, p95 en selección: tercil de la lectura 10.16 %, de la entrada 13.07 %	-2.9065	puntos
+en_contra	ETH	4320	largo, movido, p95 en selección: tercil de la lectura 17.57 %, de la entrada 15.53 %	2.0394	puntos
 contra_m1	SOL	1440	tramo A: n 585 aquí, 585 allí	4.496e-11	diferencia de QLIKE
 contra_m1	SOL	1440	tramo S: n 516 aquí, 516 allí	4.9572e-11	diferencia de QLIKE
 contra_m1	SOL	1440	tramo G: n 469 aquí, 469 allí	1.9046e-11	diferencia de QLIKE
@@ -338,11 +320,11 @@ pesos_fijos	SOL	60	usado, X 5 %: media con su signo	-0.022704	puntos
 pesos_fijos	SOL	60	usado, X 5 %: lo que más se mueve	1.4388	puntos
 pesos_fijos	SOL	60	usado, X 10 %: media con su signo	-0.0044929	puntos
 pesos_fijos	SOL	60	usado, X 10 %: lo que más se mueve	0.63586	puntos
-bloques_de_meses	SOL	60	MEDIDO con los dos	2	de 40 X por celda
+bloques_de_meses	SOL	60	MEDIDO con los dos	1	de 40 X por celda
 bloques_de_meses	SOL	60	MEDIDO solo por semanas	1	de 40 X por celda
 bloques_de_meses	SOL	60	MEDIDO solo por meses	1	de 40 X por celda
-respuestas_medidas	SOL	60	seleccion: respuestas que llevan MEDIDO	7.595	%
-respuestas_medidas	SOL	60	usado: respuestas que llevan MEDIDO	5.2463	%
+respuestas_medidas	SOL	60	seleccion: respuestas que llevan MEDIDO	2.811	%
+respuestas_medidas	SOL	60	usado: respuestas que llevan MEDIDO	2.7905	%
 brier	SOL	60	seleccion, X 1 %: panel	0.21284	n 13127
 brier	SOL	60	seleccion, X 1 %: base	0.24526	n 13127
 brier	SOL	60	seleccion, X 1 %: tercil	0.228	n 13127
@@ -375,11 +357,11 @@ pesos_fijos	SOL	240	usado, X 5 %: media con su signo	-0.11965	puntos
 pesos_fijos	SOL	240	usado, X 5 %: lo que más se mueve	3.0139	puntos
 pesos_fijos	SOL	240	usado, X 10 %: media con su signo	-0.023041	puntos
 pesos_fijos	SOL	240	usado, X 10 %: lo que más se mueve	0.7191	puntos
-bloques_de_meses	SOL	240	MEDIDO con los dos	2	de 36 X por celda
-bloques_de_meses	SOL	240	MEDIDO solo por semanas	3	de 36 X por celda
+bloques_de_meses	SOL	240	MEDIDO con los dos	1	de 36 X por celda
+bloques_de_meses	SOL	240	MEDIDO solo por semanas	2	de 36 X por celda
 bloques_de_meses	SOL	240	MEDIDO solo por meses	0	de 36 X por celda
-respuestas_medidas	SOL	240	seleccion: respuestas que llevan MEDIDO	19.252	%
-respuestas_medidas	SOL	240	usado: respuestas que llevan MEDIDO	15.049	%
+respuestas_medidas	SOL	240	seleccion: respuestas que llevan MEDIDO	10.495	%
+respuestas_medidas	SOL	240	usado: respuestas que llevan MEDIDO	7.6692	%
 brier	SOL	240	seleccion, X 2 %: panel	0.21616	n 3281
 brier	SOL	240	seleccion, X 2 %: base	0.24999	n 3281
 brier	SOL	240	seleccion, X 2 %: tercil	0.2352	n 3281
@@ -412,8 +394,8 @@ pesos_fijos	SOL	1440	usado, X 5 %: media con su signo	-0.63824	puntos
 pesos_fijos	SOL	1440	usado, X 5 %: lo que más se mueve	2.6826	puntos
 pesos_fijos	SOL	1440	usado, X 10 %: media con su signo	-0.18427	puntos
 pesos_fijos	SOL	1440	usado, X 10 %: lo que más se mueve	4.0238	puntos
-bloques_de_meses	SOL	1440	MEDIDO con los dos	4	de 21 X por celda
-bloques_de_meses	SOL	1440	MEDIDO solo por semanas	0	de 21 X por celda
+bloques_de_meses	SOL	1440	MEDIDO con los dos	3	de 21 X por celda
+bloques_de_meses	SOL	1440	MEDIDO solo por semanas	1	de 21 X por celda
 bloques_de_meses	SOL	1440	MEDIDO solo por meses	0	de 21 X por celda
 respuestas_medidas	SOL	1440	seleccion: respuestas que llevan MEDIDO	48.443	%
 respuestas_medidas	SOL	1440	usado: respuestas que llevan MEDIDO	39.178	%
@@ -437,27 +419,18 @@ tercil	SOL		días desde 2024 con el mismo tercil con los pesos de cada mes y con
 tercil	SOL		límites congelados hace 0-90 días: mismo tercil que con los de los 365 días anteriores	95.833	%
 tercil	SOL		límites congelados hace 90-180 días: mismo tercil que con los de los 365 días anteriores	90.417	%
 tercil	SOL		límites congelados hace 180-365 días: mismo tercil que con los de los 365 días anteriores	80.135	%
-en_contra	SOL	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.53 %, de la entrada 1.53 %	0	puntos
-en_contra	SOL	60	largo, medio, p95 en selección: tercil de la lectura 1.90 %, de la entrada 1.90 %	0	puntos
-en_contra	SOL	60	largo, movido, p95 en selección: tercil de la lectura 2.78 %, de la entrada 2.78 %	0	puntos
-en_contra	SOL	240	largo, tranquilo, p95 en selección: tercil de la lectura 3.00 %, de la entrada 3.17 %	-0.16619	puntos
-en_contra	SOL	240	largo, medio, p95 en selección: tercil de la lectura 4.11 %, de la entrada 4.05 %	0.063416	puntos
-en_contra	SOL	240	largo, movido, p95 en selección: tercil de la lectura 5.89 %, de la entrada 5.77 %	0.11569	puntos
-en_contra	SOL	720	largo, tranquilo, p95 en selección: tercil de la lectura 4.83 %, de la entrada 5.76 %	-0.9343	puntos
-en_contra	SOL	720	largo, medio, p95 en selección: tercil de la lectura 6.47 %, de la entrada 6.84 %	-0.3699	puntos
-en_contra	SOL	720	largo, movido, p95 en selección: tercil de la lectura 10.54 %, de la entrada 9.37 %	1.1695	puntos
-en_contra	SOL	1440	largo, tranquilo, p95 en selección: tercil de la lectura 6.24 %, de la entrada 9.07 %	-2.8287	puntos
-en_contra	SOL	1440	largo, medio, p95 en selección: tercil de la lectura 8.71 %, de la entrada 9.52 %	-0.81191	puntos
-en_contra	SOL	1440	largo, movido, p95 en selección: tercil de la lectura 16.19 %, de la entrada 12.69 %	3.5041	puntos
-en_contra	SOL	4320	largo, tranquilo, p95 en selección: tercil de la lectura 10.41 %, de la entrada 14.46 %	-4.0464	puntos
-en_contra	SOL	4320	largo, medio, p95 en selección: tercil de la lectura 13.78 %, de la entrada 18.81 %	-5.0363	puntos
-en_contra	SOL	4320	largo, movido, p95 en selección: tercil de la lectura 24.06 %, de la entrada 19.91 %	4.1522	puntos
-etiquetas_con_har-1	SOL		celda entera: MEDIDO con los pesos de cada mes	12	de 24
-etiquetas_con_har-1	SOL		celda entera: de esas, las que no lo serían con los de har-1	3	
-etiquetas_con_har-1	SOL		celda entera: SIN CALIBRAR que lo serían	2	
-etiquetas_con_har-1	SOL		X en su celda: MEDIDO con los pesos de cada mes	12	de 97
-etiquetas_con_har-1	SOL		X en su celda: de esas, las que no lo serían con los de har-1	2	
-etiquetas_con_har-1	SOL		X en su celda: SIN CALIBRAR que lo serían	3	
-etiquetas_con_har-1	SOL		cuantil: MEDIDO con los pesos de cada mes	51	de 165
-etiquetas_con_har-1	SOL		cuantil: de esas, las que no lo serían con los de har-1	3	
-etiquetas_con_har-1	SOL		cuantil: SIN CALIBRAR que lo serían	4	
+en_contra	SOL	60	largo, tranquilo, p95 en selección: tercil de la lectura 1.59 %, de la entrada 1.60 %	-0.0042728	puntos
+en_contra	SOL	60	largo, medio, p95 en selección: tercil de la lectura 1.98 %, de la entrada 1.99 %	-0.0046676	puntos
+en_contra	SOL	60	largo, movido, p95 en selección: tercil de la lectura 2.83 %, de la entrada 2.81 %	0.016791	puntos
+en_contra	SOL	240	largo, tranquilo, p95 en selección: tercil de la lectura 3.06 %, de la entrada 3.20 %	-0.14605	puntos
+en_contra	SOL	240	largo, medio, p95 en selección: tercil de la lectura 4.17 %, de la entrada 4.17 %	0.0035364	puntos
+en_contra	SOL	240	largo, movido, p95 en selección: tercil de la lectura 5.76 %, de la entrada 5.67 %	0.092803	puntos
+en_contra	SOL	720	largo, tranquilo, p95 en selección: tercil de la lectura 5.05 %, de la entrada 5.80 %	-0.75251	puntos
+en_contra	SOL	720	largo, medio, p95 en selección: tercil de la lectura 6.65 %, de la entrada 6.87 %	-0.21828	puntos
+en_contra	SOL	720	largo, movido, p95 en selección: tercil de la lectura 10.20 %, de la entrada 9.05 %	1.1488	puntos
+en_contra	SOL	1440	largo, tranquilo, p95 en selección: tercil de la lectura 6.69 %, de la entrada 9.04 %	-2.3517	puntos
+en_contra	SOL	1440	largo, medio, p95 en selección: tercil de la lectura 8.80 %, de la entrada 9.53 %	-0.72959	puntos
+en_contra	SOL	1440	largo, movido, p95 en selección: tercil de la lectura 16.26 %, de la entrada 12.42 %	3.8362	puntos
+en_contra	SOL	4320	largo, tranquilo, p95 en selección: tercil de la lectura 10.56 %, de la entrada 14.53 %	-3.9704	puntos
+en_contra	SOL	4320	largo, medio, p95 en selección: tercil de la lectura 13.97 %, de la entrada 18.91 %	-4.9382	puntos
+en_contra	SOL	4320	largo, movido, p95 en selección: tercil de la lectura 23.97 %, de la entrada 19.91 %	4.0535	puntos

@@ -512,21 +512,22 @@ CLASES = {"probabilidad": lambda f: f["que"] == "celda" and f["x"] is not None, 
           "contra": lambda f: f["que"] not in ("celda", "movimiento") and f["cuantil"] in C.CUANTILES_EDAD}  # el p20 no se sirve
 
 
-# -------------------------------------------------------------------------------------------------------- el fichero
 def construye(cintas: Mapping[str, Mapping[str, np.ndarray]], fuente: Mapping[str, Any], filas: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    activos = {}
+    activos, todas, avisa = {}, [] if filas is None else filas, avisos()
     for m, cinta in cintas.items():
         suyas: list[dict[str, Any]] = []
-        activos[m] = una_moneda(cinta, V.coeficientes()["activos"][m]["w"], suyas)
-        if filas is not None:
-            filas += [{"moneda": m, **f} for f in suyas]
+        activos[m] = una_moneda(cinta, V.coeficientes()["activos"][m]["w"], suyas, avisa)
+        todas += [{"moneda": m, **f} for f in suyas]
     return {
         "version": C.VERSION, "sigma_version": V.VERSION,
         "metodo": "recorridos del ajuste divididos por la σ de cada día (HAR reajustado cada mes con días anteriores, regla de días cortos de "
-                  "app/volatilidad.py) y, a menos de un día, por la raíz del perfil horario de 90 días; etiquetas medidas en selección",
+                  "app/volatilidad.py) y, a menos de medio día, por la raíz del perfil horario de 90 días; etiquetas medidas en selección, con 20 "
+                  "semillas y con la σ reajustada cada mes y la de har-1",
         "preregistro": "investigacion/2026-12-colas/PREREGISTRO.md",
         **fuente, "tramos": {k: list(v) for k, v in TRAMOS.items()},
-        "x_pct": list(C.X_PCT), "grupos": list(C.GRUPOS), "motivos": sorted(C.MOTIVOS), "columnas": C.COLUMNAS, "activos": activos,
+        "x_pct": list(C.X_PCT), "grupos": list(C.GRUPOS), "motivos": sorted(C.MOTIVOS), "columnas": C.COLUMNAS,
+        "cocientes": list(C.COCIENTES), "avisa": {k: sorted(v) for k, v in avisa.items()},
+        "medidas": {k: list(pueden_fallar([f for f in todas if es(f)])) for k, es in CLASES.items()}, "activos": activos,
     }
 
 
@@ -541,13 +542,14 @@ def escribe(doc: Mapping[str, Any]) -> bytes:
     """Siempre el mismo texto para los mismos datos: una línea por distribución."""
     def j(x: Any) -> str:
         return json.dumps(x, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    def nivel(x: Mapping[str, Any], hondo: int) -> str:
+        return ",\n".join(f"{j(k)}:{j(v)}" if hondo == 1 else f"{j(k)}:{{{nivel(v, hondo - 1)}}}" for k, v in x.items())
     cabeza = j({k: v for k, v in doc.items() if k != "activos"})[:-1]
     trozos = []
     for m, a in doc["activos"].items():
         mov = ",\n".join(f"{j(k)}:{j(v)}" for k, v in a["movimientos"].items())
         cel = ",\n".join(f"{j(k)}:{j(v)}" for k, v in a["celdas"].items())
-        con = ",\n".join(f"{j(s)}:{{" + ",\n".join(f"{j(t)}:{{" + ",\n".join(f"{j(h)}:{j(d)}" for h, d in x.items()) + "}" for t, x in y.items()) + "}"
-                         for s, y in a["contra"].items())
+        con = nivel(a["contra"], 4)
         trozos.append(f'{j(m)}:{{"terciles":{j(a["terciles"])},\n"fuera":{j(a["fuera"])},\n"movimientos":{{\n{mov}}},\n"celdas":{{\n{cel}}},\n"contra":{{\n{con}}}}}')
     return (cabeza + ',\n"activos":{\n' + ",\n".join(trozos) + "}}\n").encode()
 
@@ -569,7 +571,7 @@ def congela(cinta: Path = CINTA, hasta: str = HASTA, filas: list[dict[str, Any]]
 
 def tsv(filas: Sequence[Mapping[str, Any]], ruta: Path) -> None:
     def t(x: Any) -> str:
-        return "" if x is None else f"{x:.5g}" if isinstance(x, float) else str(x)
+        return "" if x is None else f"{x:.4g}" if isinstance(x, float) else str(x)
     claves = list(filas[0])
     ruta.write_text("".join("\t".join(x) + "\n" for x in [claves, *([t(f[k]) for k in claves] for f in filas)]), encoding="utf-8")
 

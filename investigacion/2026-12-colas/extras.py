@@ -76,7 +76,8 @@ def recorre(m: str, cinta: dict, doc: dict) -> None:
                 pon("pesos_fijos", m, h, f"{t}, X {X:g} %: media con su signo", float(d[k].mean()), "puntos")
                 pon("pesos_fijos", m, h, f"{t}, X {X:g} %: lo que más se mueve", float(np.abs(d[k]).max()), "puntos")
         # ---- bloques de meses en vez de semanas
-        por_mes, por_semana = K.celdas(c["mes"], fin, G.meses)[1], K.celdas(c["mes"], fin)[1]
+        ritmo, dos = K.cocientes(horas, sig, perfil), {"mes": c["mes"], "har": c["fijos"]}
+        por_mes, por_semana = K.celdas(dos, fin, h, ritmo, G.meses)[1], K.celdas(dos, fin, h, ritmo)[1]
         pares = [(x_["motivo"], y_["motivo"]) for x_, y_ in zip(por_semana, por_mes, strict=True) if x_["x"] is not None]
         for nom, f in (("MEDIDO con los dos", lambda p, q: not p and not q), ("MEDIDO solo por semanas", lambda p, q: not p and q),
                        ("MEDIDO solo por meses", lambda p, q: p and not q)):
@@ -97,7 +98,7 @@ def recorre(m: str, cinta: dict, doc: dict) -> None:
             b = {nom: (p - y) ** 2 for nom, p in modelos.items()}
             for nom, v in b.items():
                 pon("brier", m, h, f"{t}, X {DECIDE[h]:g} %: {nom}", float(np.nanmean(v)), f"n {k.sum()}")
-            lo, hi = K.intervalo(b["panel"] - b["base"], K.semana(e[k]), K.bloques(t, fin))
+            lo, hi = K.intervalo(b["panel"] - b["base"], K.semana(e[k]), K.bloques(t, fin), 1)[0]
             pon("brier", m, h, f"{t}, X {DECIDE[h]:g} %: panel menos base, intervalo del 95 %", f"[{lo:.4f}, {hi:.4f}]", "por semanas")
     # ---- 4 h empezando a otras horas
     for fase in range(4):
@@ -119,7 +120,7 @@ def recorre(m: str, cinta: dict, doc: dict) -> None:
         pon("tercil", m, "", f"límites congelados hace {desde}-{hasta} días: mismo tercil que con los de los 365 días anteriores", 100 * float(np.mean(igual)), "%")
     # ---- en contra: tercil y σ del día en que se cumple la edad, o los de la entrada
     for h in C.EDADES_H:
-        e, _, baja = K.recorridos(cinta, h * 60, cada=K.CADA)
+        e, _, baja = K.en_punto(cinta, h)
         tr, hoy, ent = K.tramo(e, h * 60), (e + h * 60) // K.DIA, e // K.DIA
         dias = {"lectura": hoy, "entrada": ent}
         for i, t in enumerate(C.TERCILES):
@@ -129,21 +130,6 @@ def recorre(m: str, cinta: dict, doc: dict) -> None:
                 v[nom] = 100 * float(np.quantile(baja[k], 0.95))
             pon("en_contra", m, h * 60, f"largo, {t}, p95 en selección: tercil de la lectura {v['lectura']:.2f} %, de la entrada {v['entrada']:.2f} %",
                 v["lectura"] - v["entrada"], "puntos")
-    # ---- las etiquetas, si se juzgara con los pesos de har-1
-    con_fijos: list[dict] = []
-    K.una_moneda(cinta, fijos, con_fijos, fijos)
-    con_mes: list[dict] = []
-    K.una_moneda(cinta, fijos, con_mes)
-    clave = lambda f: (f["que"], f["minutos"], f.get("grupo"), f.get("x"), f.get("cuantil"))  # noqa: E731
-    otras = {clave(f): f["motivo"] for f in con_fijos}
-    for que, quien in (("celda entera", lambda f: f["que"] == "celda" and f["x"] is None), ("X en su celda", lambda f: f["que"] == "celda" and f["x"] is not None),
-                       ("cuantil", lambda f: f["que"] != "celda")):
-        suyas = [f for f in con_mes if quien(f)]
-        falta = object()
-        medidas = [f for f in suyas if not f["motivo"]]
-        pon("etiquetas_con_har-1", m, "", f"{que}: MEDIDO con los pesos de cada mes", len(medidas), f"de {len(suyas)}")
-        pon("etiquetas_con_har-1", m, "", f"{que}: de esas, las que no lo serían con los de har-1", sum(otras.get(clave(f), falta) is not None for f in medidas), "")
-        pon("etiquetas_con_har-1", m, "", f"{que}: SIN CALIBRAR que lo serían", sum(otras.get(clave(f), falta) is None for f in suyas if f["motivo"]), "")
 
 
 def main() -> None:
