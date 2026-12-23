@@ -126,7 +126,7 @@ def test_a_cota_igual_que_en_main(rama):
     imp = rama["impacto"]["funciones"]
     donde, faltan = _donde_viven(RAIZ)
     assert faltan == []  # ninguna funcion de main desaparece
-    distintas = {}
+    distintas, estrenan = {}, {}
     for clave, (k0, cota) in MAIN["funciones"].items():
         if clave in RETIRADAS:
             continue
@@ -134,7 +134,13 @@ def test_a_cota_igual_que_en_main(rama):
         ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
-            distintas[clave] = ahora
+            # T33-S: el generador no lista la funcion que no llega a ninguna ruta (main la mide vacia, escriba lo que escriba).
+            # Las del colector de flujo llegan ahora a una, y solo a esa: entran con las tablas que ya escribian.
+            (estrenan if not k0 and not cota and ahora[3] == ["/api/impacto-flujo"] else distintas)[clave] = ahora
+    LEE = {t for t, rutas in LECTORAS_TRAS_LOTE3.items() if "/api/impacto-flujo" in rutas}
+    for clave, (k0, cota, rk0, _) in estrenan.items():
+        assert clave.startswith("app.orderflow.") and LEE & set(cota), clave
+        assert rk0 == (["/api/impacto-flujo"] if LEE & set(k0) else []), clave
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
     # el hueco y el latido
     k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
