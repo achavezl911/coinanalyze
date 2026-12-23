@@ -24,8 +24,8 @@ TABLA = {
     "binance": Casa(frozenset({403, 418, 429}), frozenset(), frozenset(),
                     "https://developers.binance.com/docs/derivatives/usds-margined-futures/general-info", "2026-12-23"),
     # 403: «your IP has exceeded the allowed request frequency», esperar al menos 10 minutos. 10006: demasiadas peticiones.
-    # 10009: IP vetada. 10018: el limite de la IP. 429 y 10429: proteccion del sistema por frecuencia. Suyos: 10000, su
-    # servidor no contesto a tiempo; 10016, error de su servidor.
+    # 10009: «Service Restricted», no da servicio en la region de la IP. 10018: el limite de la IP. 429 y 10429: proteccion
+    # del sistema por frecuencia. Suyos: 10000, su servidor no contesto a tiempo; 10016, error de su servidor.
     "bybit": Casa(frozenset({403, 418, 429}), frozenset({10006, 10009, 10018, 10429}), frozenset({10000, 10016}),
                   "https://bybit-exchange.github.io/docs/v5/error y /docs/v5/rate-limit", "2026-12-23"),
 }
