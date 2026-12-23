@@ -98,6 +98,7 @@ case $1 in
     if gasta recarga; then exit 1; fi
     if gasta senales; then for s in HUP INT TERM; do kill -$s "$PPID" "$(awk '/^PPid/ {print $2}' "/proc/$PPID/status")"; done; fi
     if gasta sorda; then exit 0; fi
+    if gasta quita-clave; then : > "@TMP@/averias/sin-clave"; fi
     if gasta tira-api; then : > "@TMP@/averias/api"; fi
     if [[ -n "@NGINX@" ]]; then "@NGINX@" -c "@TMP@/motor/nginx.conf" -e "@TMP@/motor/error.log" -s reload
     else kill -HUP "$(cat "@TMP@/motor/nginx.pid")"; fi ;;

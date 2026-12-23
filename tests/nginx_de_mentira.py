@@ -69,7 +69,7 @@ class Pide(http.server.BaseHTTPRequestHandler):
                 return 503, b"limite"
         if ip != "127.0.0.1":
             return 403, b"lista"
-        if self.headers.get("Authorization") != "Basic " + base64.b64encode(CLAVE.encode()).decode():
+        if "auth_basic " in vigente["texto"] and not os.path.exists(AVERIAS + "/sin-clave") and self.headers.get("Authorization") != "Basic " + base64.b64encode(CLAVE.encode()).decode():
             return 401, b"clave"
         crudo = re.search(r"^        proxy_set_header X-Internal-Token (.*);$", loc, re.M)[1]
         token = re.sub(r"\\(.)", r"\1", crudo[1:-1] if crudo[0] in "\"'" else crudo)

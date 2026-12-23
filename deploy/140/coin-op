@@ -897,6 +897,23 @@ def sitio(conf):
     raise Alto(2, "La configuración no tiene ningún servidor con TLS: no se sabría comprobar.")
 
 
+def sin_clave(conf):
+    """Por qué el servidor con TLS, o algo de él, se abriría sin la clave; None si la pide en todo."""
+    for s in conf.directivas:
+        if s.nombre != "server" or not any(x.nombre == "listen" and "ssl" in x.args for x in s.hijos):
+            continue
+        suyas = {x.nombre for x in s.hijos}
+        for falta in ("auth_basic", "auth_basic_user_file"):
+            if falta not in suyas:
+                return f"el servidor con TLS (línea {s.linea}) no trae {falta}"
+        for _, d in planas(s.hijos):
+            if d.nombre == "auth_basic" and (d.args == ("off",) or "$" in "".join(d.args)):
+                return f"auth_basic no pide la clave siempre (línea {d.linea})"
+            if d.nombre == "satisfy" and "any" in "".join(d.args).lower():
+                return f"con satisfy any basta la lista de acceso (línea {d.linea})"
+    return None
+
+
 def de_ruta(s, ruta):
     """Las directivas de la location que atiende `ruta`: la exacta o la del prefijo más largo."""
     locs = [(d.args, d.hijos) for d in s.servidor if d.nombre == "location"]
@@ -963,14 +980,15 @@ def comprueba(s, entera=True):
         if not m:
             return f"{ruta}: no se sabe a dónde la manda la configuración"
         lleva = {a[0]: a[1] for a in hereda(s, loc, "proxy_set_header") if "$" not in a[1]}
-        clave = any(a != ("off",) for a in hereda(s, loc, "auth_basic"))
+        # Después del cambio, sin clave solo vale el 401. Antes, lo que diga el de ahora: puede ser el que se viene a cerrar.
+        pedida = 401 if entera or any(a != ("off",) for a in hereda(s, loc, "auth_basic")) else 200
         try:
             codigo, _ = pide(http.client.HTTPConnection(m[1], int(m[2]), timeout=20), ruta, lleva)
             if codigo != 200:
                 return f"la API contesta {codigo} a {ruta} con el token del fichero, no 200"
             codigo, cab = pide(http.client.HTTPSConnection("127.0.0.1", s.puerto, timeout=20, context=tls()), ruta, {"Host": "127.0.0.1"})
-            if codigo != (401 if clave else 200):
-                return (f"nginx contesta {codigo} a {ruta}, no {401 if clave else 200}"
+            if codigo != pedida:
+                return (f"nginx contesta {codigo} a {ruta}, no {pedida}"
                         + (": la lista de acceso no admite 127.0.0.1" if codigo == 403 else ""))
             if not entera:
                 continue
@@ -1112,6 +1130,8 @@ def principal():
         conf_nueva = lee(nuevo, "la copia")
         aprende(conf_nueva)
     else:
+        if mal := sin_clave(repo):
+            raise Alto(2, f"Con el fichero del release la página quedaría abierta sin clave: {mal}. No se ha escrito nada.")
         # Lo que este verbo ha puesto o ha devuelto a su sitio, en cualquiera de sus corridas, no lo cambió nadie a mano, byte a
         # byte. El «antes» de una que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
         nuevo = rellena(repo, conf_vivo, conocido=any(ahora in (c["antes"], c["nuevo"]) for c in copias if c))

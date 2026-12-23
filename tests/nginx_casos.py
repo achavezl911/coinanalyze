@@ -12,6 +12,7 @@ import re
 import resource
 import shutil
 import signal
+import time
 
 import pytest
 from nginx_banco import HUECO, REPO, SIETE, TOKENS, Banco, inventa
@@ -340,6 +341,64 @@ def test_la_lista_de_acceso_sin_la_propia_maquina(b):
     dicho = b.llama("--escribe", rc=1)
     assert "Antes de tocar nada" in dicho and b.vivo.read_bytes() == b.viejo.encode()
     assert not b.nginx or "la lista de acceso no admite 127.0.0.1" in dicho
+
+
+# ------------------------------------------------------------------------------------------------ la clave
+CLAVE_ENTERA = '    auth_basic "Derivatives Operator";\n    auth_basic_user_file /etc/nginx/coinalyze.htpasswd;\n'
+EN = {x: f"    location {x} {{\n" for x in ("/", "= /flujo", "= /api/stream", "/static/")}
+ABIERTOS = {
+    "sin ella": (CLAVE_ENTERA, "", "el servidor con TLS (línea 14) no trae auth_basic"),
+    "sin el fichero de claves": (CLAVE_ENTERA.split("\n")[1] + "\n", "", "no trae auth_basic_user_file"),
+    "apagada": ('auth_basic "Derivatives Operator"', "auth_basic off", "auth_basic no pide la clave siempre (línea 28)"),
+    "apagada entre comillas": ('auth_basic "Derivatives Operator"', "auth_basic 'off'", "auth_basic no pide la clave siempre (línea 28)"),
+    "segun una variable": ('auth_basic "Derivatives Operator"', "auth_basic $http_x_zona", "auth_basic no pide la clave siempre (línea 28)"),
+    "basta la lista": (CLAVE_ENTERA, CLAVE_ENTERA + "    satisfy any;\n", "con satisfy any basta la lista de acceso (línea 30)"),
+    **{f"apagada en {x}": (EN[x], EN[x] + "        auth_basic off;\n", "auth_basic no pide la clave siempre (línea ") for x in EN},
+    "basta la lista en una": (EN["= /flujo"], EN["= /flujo"] + "        satisfy any;\n", "con satisfy any basta la lista de acceso (línea "),
+}
+
+
+@pytest.mark.parametrize("cual", ABIERTOS)
+def test_un_release_que_deja_la_pagina_sin_clave_no_se_escribe(b, cual):
+    a, c, motivo = ABIERTOS[cual]
+    assert REPO.count(a) == 1
+    b.vivo.chmod(0o644)
+    b.release(REPO.replace(a, c))
+    foto = b.foto()
+    for orden in ((), ("--escribe",)):
+        dicho = b.llama(*orden, rc=2)
+        assert "quedaría abierta sin clave: " in dicho and motivo in dicho and "No se ha escrito nada" in dicho and b.llamadas == []
+        assert {k: v for k, v in b.foto().items() if k in foto and k != "var/lib"} == {k: v for k, v in foto.items() if k != "var/lib"}
+    assert b.pide("/flujo", None)[0] == 401
+
+
+def test_despues_del_cambio_sin_clave_solo_vale_el_401(b):
+    """El fichero pide la clave y nginx, ya recargado, no: por algo de fuera del fichero, la pagina ha quedado abierta."""
+    if b.nginx:
+        (b.raiz / "etc/nginx/snippets/coinalyze-allowlist.conf").write_text("satisfy any;\nallow 127.0.0.1/32;\ndeny all;\n")
+    else:
+        (b.averias / "quita-clave").write_text("x\n")
+    dicho = b.llama("--escribe", rc=3)
+    assert "nginx contesta 200 a /api/healthz, no 401" in dicho and "Hecho" not in dicho
+    assert b.vivo.read_bytes() == b.viejo.encode() and b.recargas == 2
+    _sin_restos(b)
+
+
+def test_un_vivo_que_ya_estaba_sin_clave_se_puede_cerrar_y_al_volver_se_dice(b):
+    abierto = b.viejo.replace(CLAVE_ENTERA.replace("/etc/nginx/", f"{b.raiz}/etc/nginx/"), "")
+    assert "auth_basic" not in abierto
+    b.vivo.write_text(abierto)
+    os.kill(int(b.pid.read_text()), signal.SIGHUP)
+    fin = time.monotonic() + 20
+    while b.pide("/api/healthz", None)[0] != 200:
+        assert time.monotonic() < fin
+        time.sleep(0.1)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.pide("/api/healthz", None)[0] == 401
+    dicho = b.llama("--deshace", "--escribe", rc=4)
+    assert "El fichero vivo es el de antes" in dicho and "nginx contesta 200 a /api/healthz, no 401" in dicho and "Hecho" not in dicho
+    assert b.vivo.read_text() == abierto
+    _sin_restos(b)
 
 
 # ------------------------------------------------------------------------------------------------ cambiado a mano
