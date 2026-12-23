@@ -168,7 +168,7 @@ class Rango:
         precio, i, t = 100.0, 0, ini
         while t < self.fin:
             movida = sale <= t < vuelve
-            precio = precio * (1.0012 if (i // 144) % 2 == 0 else 1 / 1.0012) if movida else precio
+            precio = precio * (1.0012 if (t - sale) // (12 * HORA) % 2 == 0 else 1 / 1.0012) if movida else precio
             self.velas.append((t, precio * (1 + 0.0006 * ((i * 7) % 5 - 2))))
             t, i = t + 5 * MIN, i + 1
         alta = ("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
