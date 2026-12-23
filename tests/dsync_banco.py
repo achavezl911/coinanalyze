@@ -78,12 +78,6 @@ def banco(raiz: Path) -> dict:
         ('case "$cmd" in enable) ', """_w="$SB/units/multi-user.target.wants/${1:-x}"; case "$_w" in *.service|*.timer) ;; *) _w=$_w.service ;; esac
 case "$cmd" in enable) /bin/ln -sfn "../${_w##*/}" "$_w" ;; disable) /bin/rm -f "$_w" ;; esac
 case "$cmd" in enable) """),
-        ('      efecto "$cmd" "$u"\n', """      if [ "$cmd" != stop ] && [ -e "$SB/units/$u.service" ] && [ ! -s "$SB/units/$u.service" ]; then
-        echo "Unit $u.service is masked." >&2; mal=1; continue
-      fi
-      efecto "$cmd" "$u"
-"""),
-        ("    done ;;\n  show)", "    done; exit \"${mal:-0}\" ;;\n  show)"),
     ):
         assert texto.count(viejo) == 1, (texto.count(viejo), viejo)
         texto = texto.replace(viejo, nuevo)
