@@ -47,6 +47,7 @@ from typing import Any
 import asyncpg
 import httpx
 
+from app import conexiones
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -834,6 +835,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
+        conexiones.empieza_la_parada(pool)
         for tarea in (*tareas, aparte):
             tarea.cancel()
         lock_monitor.cancel()

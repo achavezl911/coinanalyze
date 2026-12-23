@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 
+from app import conexiones
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import (
@@ -1323,8 +1324,14 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
     )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
+
+    def para() -> None:
+        """El ciclo en curso se deja acabar, pero con la base muda no vuelve: el plazo cuenta desde la senal."""
+        stop.set()
+        conexiones.empieza_la_parada(pool)
+
     for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+        loop.add_signal_handler(sig, para)
     lock_monitor = asyncio.create_task(
         monitor_service_lock(service_lock, "daily"),
         name="service-lock",
@@ -1364,6 +1371,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     return_when=asyncio.FIRST_COMPLETED,
                 )
                 if lock_monitor in done:
+                    conexiones.empieza_la_parada(pool)
                     cycle_task.cancel()
                     await asyncio.gather(cycle_task, return_exceptions=True)
                     await lock_monitor
@@ -1392,6 +1400,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     except Exception:
                         LOGGER.exception("daily_heartbeat_failed")
     finally:
+        conexiones.empieza_la_parada(pool)
         lock_monitor.cancel()
         await asyncio.gather(lock_monitor, return_exceptions=True)
         await pool.close()

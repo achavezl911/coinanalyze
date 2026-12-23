@@ -50,6 +50,7 @@ from typing import Any
 import asyncpg
 from websockets.asyncio.client import connect
 
+from app import conexiones
 from app.config import _PROJECT_ROOT, ORDERFLOW_HORA_MARGEN_S, SIMBOLO_POR_NOMBRE, get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -1934,6 +1935,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     finally:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
         parando = salud["parando"] = time.time()
+        conexiones.empieza_la_parada(pool)
         # Un apagado que pasa de su presupuesto sale con 1 (el mismo presupuesto y el mismo codigo que antes).
         guardia.para(APAGA_TAREAS_S + APAGA_VUELCA_S + APAGA_POOL_S + APAGA_CERROJO_S + 2 * VIGILA_CADA_S)
         try:
