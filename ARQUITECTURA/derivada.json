@@ -55667,6 +55667,7 @@
             "tests/test_k20_barrido.py:16",
             "tests/test_k20_barrido.py:266",
             "tests/test_k20_barrido.py:280",
+            "tests/test_ngxt_rutas_largas.py:5",
             "tests/test_rutas_operacion.py:3"
           ]
         }
@@ -55674,7 +55675,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 6,
-        "n_menciones": 8,
+        "n_menciones": 9,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -60294,15 +60295,15 @@
         },
         "tests": {
           "llamadas": [
-            "tests/nginx_casos.py:21",
-            "tests/nginx_casos.py:78",
-            "tests/nginx_casos.py:87",
-            "tests/nginx_casos.py:294",
-            "tests/nginx_casos.py:320",
-            "tests/nginx_casos.py:383",
-            "tests/nginx_casos.py:394",
-            "tests/nginx_casos.py:398",
-            "tests/nginx_casos.py:400",
+            "tests/nginx_casos.py:22",
+            "tests/nginx_casos.py:79",
+            "tests/nginx_casos.py:88",
+            "tests/nginx_casos.py:295",
+            "tests/nginx_casos.py:321",
+            "tests/nginx_casos.py:384",
+            "tests/nginx_casos.py:395",
+            "tests/nginx_casos.py:399",
+            "tests/nginx_casos.py:401",
             "tests/pool1_carga.py:35",
             "tests/test_bot_avliq.py:40",
             "tests/test_bot_r3.py:343",
@@ -60317,6 +60318,7 @@
             "tests/test_nginx_instala.py:196",
             "tests/test_nginx_instala.py:252",
             "tests/test_nginx_instala.py:263",
+            "tests/test_nginx_instala_real.py:141",
             "tests/test_pg_reinicio.py:223",
             "tests/test_pool1_ranuras.py:270",
             "tests/test_pool1_ranuras.py:277",
@@ -60346,7 +60348,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 45,
+        "n_llamadas": 46,
         "n_menciones": 22,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -70937,13 +70939,18 @@
         },
         "tests": {
           "llamadas": [
-            "tests/nginx_casos.py:349",
+            "tests/nginx_casos.py:350",
+            "tests/test_nginx_instala_real.py:292",
+            "tests/test_nginx_instala_real.py:302",
+            "tests/test_ngxt_rutas_largas.py:30",
+            "tests/test_ngxt_rutas_largas.py:194",
             "tests/test_posicion.py:263",
             "tests/test_rutas_mercado.py:52",
             "tests/test_rutas_operacion.py:74",
             "tests/test_rutas_operacion.py:75"
           ],
           "menciones": [
+            "tests/test_ngxt_rutas_largas.py:103",
             "tests/test_rutas_operacion.py:3",
             "tests/test_rutas_operacion.py:70"
           ]
@@ -70951,8 +70958,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
-        "n_menciones": 3,
+        "n_llamadas": 14,
+        "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -73116,10 +73123,12 @@
             "tests/js/flujo_trazos.test.js:2",
             "tests/js/l76a_rechazos.test.js:55",
             "tests/js/l76a_rechazos.test.js:223",
-            "tests/nginx_casos.py:21",
-            "tests/nginx_casos.py:349",
-            "tests/nginx_casos.py:358",
-            "tests/nginx_casos.py:373",
+            "tests/nginx_casos.py:22",
+            "tests/nginx_casos.py:350",
+            "tests/nginx_casos.py:359",
+            "tests/nginx_casos.py:374",
+            "tests/nginx_casos.py:1023",
+            "tests/nginx_casos.py:1051",
             "tests/test_espacio_cabeceras.py:57",
             "tests/test_l76a_nginx_k123.py:35",
             "tests/test_l76a_nginx_k123.py:75",
@@ -73146,7 +73155,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 74,
+        "n_llamadas": 76,
         "n_menciones": 44,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -73663,6 +73672,7 @@
             "tests/js/harness.js:168",
             "tests/test_la_puerta.py:3",
             "tests/test_la_puerta.py:128",
+            "tests/test_nginx_instala_real.py:291",
             "tests/test_rutas_operacion.py:5"
           ]
         }
@@ -73670,7 +73680,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 25,
-        "n_menciones": 11,
+        "n_menciones": 12,
         "sin_ninguno": false,
         "solo_mencion": false
       },
