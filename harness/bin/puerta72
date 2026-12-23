@@ -675,6 +675,7 @@ def _modulo(nombre: str, carpeta: str = "tools"):
 CALLA_S = 90  # el paso de los trimestrales es de 60 s y el de los perpetuos de 5: una fila que llega con unos segundos no calla
 CADENCIA_TRIM_S, TARDE_TRIM_S = 60, 10  # app/derivados.py: SONDEO_TRIM_S y PLAZO_TRIM_S, lo mas que tarda una muestra en llegar
 RV = _modulo("respuestas_venue", "app")  # que respuesta es culpa de quien: la misma tabla que usa el colector
+NACE_S = DIA_S  # lo que se espera la primera fila de un contrato nuevo desde que el venue lo lista (operador, 2026-12-23)
 MESES = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
 
 
@@ -789,7 +790,9 @@ def suma_derivado(symbol: str, desde: float, hasta: float, suyos: list[tuple[flo
 def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str, list[Largo]]:
     """dueno -> sus huecos de [a, b), del mayor al menor. Lo declarado es de quien diga su fila; lo que calla la tabla y nadie
     declaro solo cuenta si por si solo pasa del tope (sus filas llevan el reloj del venue y los huecos el nuestro: los bordes no
-    casan al segundo). De un hueco con varios motivos, cada dueno se queda con la suma de sus segundos. Lo que se toca es un solo hueco. Un contrato acaba cuando vence, y empieza en su primera fila."""
+    casan al segundo). De un hueco con varios motivos, cada dueno se queda con la suma de sus segundos. Lo que se toca es un solo hueco. Un contrato acaba cuando vence, y empieza en su primera fila, tambien para lo declarado: si
+    en NACE_S desde que salio en la lista del venue (el primer hueco suyo: el colector lo pide desde que lo ve en ella) no hay
+    ninguna, es un hueco nuestro desde entonces."""
     dichos, callados, motivos = defaultdict(list), defaultdict(list), {}
     for f in filas:
         k = (f["venue"], f["symbol"])
@@ -797,6 +800,9 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
         (callados if r.prueba is None else dichos)[k].append(r)
         motivos[r] = f["motivos"]
     series = {*dichos, *callados}
+    # la primera fila de cada contrato: -inf, si es de antes de la ventana; inf, si no tiene ninguna
+    nace = {k: next((r.hasta for r in callados[k] if r.desde == -math.inf), -math.inf if callados[k] else math.inf)
+            if k[1] not in ACTIVOS else -math.inf for k in series}
 
     def calla(k: tuple[str, str], r: Rato) -> bool:
         """k no dejo nada mientras callaba r. 30 s menos por cada lado: dos series no escriben en el mismo instante."""
@@ -804,12 +810,16 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
         return any(o.desde <= r.desde + m and o.hasta >= r.hasta - m for o in (*callados[k], *dichos[k]))
 
     def corta(r: Rato) -> Rato:
-        return r._replace(desde=max(r.desde, a), hasta=min(r.hasta, b, vence(r.symbol)),
+        return r._replace(desde=max(r.desde, a, nace[(r.venue, r.symbol)]), hasta=min(r.hasta, b, vence(r.symbol)),
                           inicio=None if r.inicio is None else max(r.inicio, a))
 
     suyos = defaultdict(list)  # (dueno, serie) -> [(desde y hasta del hueco, sus trozos, por que)]
     for k in series:
-        clase = [s for s in series if (s[1] in ACTIVOS) == (k[1] in ACTIVOS)]
+        clase = [s for s in series if (s[1] in ACTIVOS) == (k[1] in ACTIVOS) and nace[s] < math.inf]
+        alta, hay = min((d.desde for d in dichos[k]), default=math.inf), min(nace[k], b)
+        if hay - alta > NACE_S or (hay - alta == NACE_S and nace[k] == math.inf):
+            desde, hasta = max(alta, a), min(hay, vence(k[1]))
+            suyos[(NUESTRO, k)].append((desde, hasta, [(desde, hasta)], "un día en la lista del venue y ni una fila"))
         sueltos = []
         for r in callados[k]:
             if r.desde == -math.inf and k[1] not in ACTIVOS:
