@@ -57,16 +57,7 @@ fi
 url=${!#}
 ahora=$(date -u +%FT%TZ)
 case "$url" in
-  https://api.github.com/repos/achavezl911/coinanalyze/commits/main)
-    [ -z "${GH_FALLA:-}" ] || exit 22
-    # GH_HTTP=404: el repositorio privado, sin cuerpo (-f) y con su codigo si se pide (-w), como el curl de verdad.
-    [ -z "${GH_HTTP:-}" ] || { case "$*" in *' -w '*) printf '%s' "$GH_HTTP" ;; esac; exit 22; }
-    printf '%s' "$GH_MAIN"; case "$*" in *' -w '*) printf 200 ;; esac ;;
-  https://api.github.com/repos/achavezl911/coinanalyze/tarball/*)
-    echo "$url" >> "$SB/tarball.log"
-    [ -z "${TARBALL_FALLA:-}" ] || exit 22
-    [ -z "${TARBALL_HTTP:-}" ] || { printf '%s' "$TARBALL_HTTP"; exit 22; }
-    while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$SB/github.tgz" "$2"; shift; done ;;
+  https://api.github.com/*) exec python3 "$SB/bin/github-doble" "$@" ;;
   */api/healthz)
     if [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ]; then
       # CAPTURA_FALLA=28: el tiempo agotado de --max-time, con el mensaje del curl real.
@@ -100,6 +91,67 @@ case "$url" in
   */api/symbols) printf '[{"symbol":"BTCUSDT_PERP.A"}]' ;;
   *) printf '{}' ;;
 esac
+"""
+
+# GitHub, como lo ve curl -f -w: main es GH_MAIN; el arbol de un commit, el que git le da a $SB/fuente (o GH_ARBOL), y el paquete,
+# github.tgz. GH_FALLA, no contesta; GH_HTTP=404, contesta eso, solo a las rutas que empiecen por GH_RUTA si se dice, y con las cabeceras
+# GH_LIMITE=«quedan|espera»; GH_PRIVADO=<credencial>, 404 a quien no la traiga y 401 a quien traiga otra. Apunta que se le pide y con que.
+GITHUB = r"""
+import json, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+sb, env, args = Path(os.environ["SB"]), os.environ, sys.argv[1:]
+ruta = args[-1].partition("/repos/achavezl911/coinanalyze/")[2]
+trae = sys.stdin.read() if "@-" in args else ""
+with (sb / "github.log").open("a") as f:
+    print(ruta, "con" if trae else "sin", *["EN EL ENTORNO" for k in env if k != "GH_PRIVADO" and env.get("GH_PRIVADO", "?") in env[k]][:1], file=f)
+
+
+def sale(codigo, cuerpo=""):
+    cuerpo = cuerpo if codigo == 200 else ""
+    quedan, _, espera = env.get("GH_LIMITE", "59|").partition("|")
+    w = args[args.index("-w") + 1] if "-w" in args else ""
+    for a, b in ((r"\n", chr(10)), ("%{http_code}", str(codigo)), ("%header{x-ratelimit-remaining}", quedan), ("%header{retry-after}", espera)):
+        w = w.replace(a, b)
+    print(cuerpo + w, end="")
+    sys.exit(0 if codigo < 400 else 22)
+
+
+def git(*a):
+    d = tempfile.mkdtemp(dir=sb / "log")
+    try:
+        e = {**env, "GIT_DIR": d, "GIT_WORK_TREE": str(sb / "fuente"), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+        for orden in (["init", "-q"], ["add", "-Af", "."], ["write-tree"], a):
+            r = subprocess.run(["git", *orden], cwd=sb / "fuente", env=e, capture_output=True, text=True, check=True)
+        return r.stdout.strip()
+    finally:
+        shutil.rmtree(d)
+
+
+if "GH_FALLA" in env:
+    sys.exit(7)
+if ruta.startswith("tarball/"):
+    if "TARBALL_FALLA" in env or "TARBALL_HTTP" in env:
+        sale(int(env.get("TARBALL_HTTP", 502)))
+elif env.get("GH_HTTP") and ruta.startswith(env.get("GH_RUTA", "")):
+    sale(int(env["GH_HTTP"]))
+if env.get("GH_PRIVADO") and trae.strip() != "Authorization: Bearer " + env["GH_PRIVADO"]:
+    sale(401 if trae else 404)
+que, _, cual = ruta.partition("/")
+if ruta == "commits/main":
+    sale(200, env["GH_MAIN"])
+elif que == "tarball":
+    with (sb / "tarball.log").open("a") as f:
+        print(args[-1], file=f)
+    shutil.copyfile(sb / "github.tgz", args[args.index("-o") + 1])
+    sale(200)
+elif ruta.startswith("git/commits/"):
+    arbol = env.get("GH_ARBOL") or git("write-tree")
+    sale(200, json.dumps({"sha": ruta[12:], "message": '"tree": {"sha": "' + "0" * 40 + '"}', "tree": {"sha": arbol}, "parents": []}))
+elif ruta.startswith("git/trees/"):
+    filas = [x.split(None, 3) for x in git("ls-files", "-sz").split(chr(0)) if x]
+    sale(200, json.dumps({"truncated": False, "tree": [{"path": n, "mode": m, "type": "blob", "sha": s} for m, s, _, n in filas]}))
+sale(404)
 """
 
 PYTHON3 = f"""#!/usr/bin/env bash
@@ -140,6 +192,8 @@ def _release(d: Path) -> None:
         (d / sub).mkdir(parents=True, exist_ok=True)
     (d / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
     (d / "requirements.lock").write_text("", encoding="utf-8")
+    (d / "app/__init__.py").touch()  # git no guarda carpetas vacias: la que sirve GitHub siempre trae algo
+    (d / "static/.gitkeep").touch()
     (d / "sql" / "schema.sql").write_text("SELECT 1;\n", encoding="utf-8")
     shutil.copy(ROOT / "scripts" / "smoke_test.sh", d / "scripts" / "smoke_test.sh")
 
@@ -155,6 +209,7 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     bin_.mkdir(parents=True)
     _x(bin_ / "systemctl", SYSTEMCTL)
     _x(bin_ / "curl", CURL)
+    _x(bin_ / "github-doble", GITHUB)
     _x(bin_ / "python3", PYTHON3)
     _x(bin_ / "pg_dump", PG_DUMP_BUENO)
     _x(bin_ / "psql", "#!/bin/sh\necho 0\n")
@@ -189,6 +244,8 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     texto = (ROOT / "deploy" / "140" / "deploy-coinalyze").read_text(encoding="utf-8")
     if re.search(r"^BASELINE_DIR=", texto, flags=re.M):  # el envoltorio de antes de T3 no la tiene
         rutas["BASELINE_DIR"] = sb / "run"  # el banco corre como root en 143: nunca la /run de verdad
+    if re.search(r"^LECTURA_FICHERO=", texto, flags=re.M):  # ni el de antes de DSYNC-U la credencial
+        rutas |= {"LECTURA_FICHERO": sb / "github-lectura", "LECTURA_DUENO": os.getuid()}
     for k, v in rutas.items():
         texto, n = re.subn(rf"^{k}=.*$", f"{k}={v}", texto, count=1, flags=re.M)
         assert n == 1, k

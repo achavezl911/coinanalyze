@@ -1,4 +1,4 @@
-"""DSYNC-T: el release lo entrega 143, y la salida de un corte no pregunta a GitHub (N4); rc 17 y 12 con el activo vaciado (N3); que release
+"""DSYNC-T: el release lo entrega 143 (y desde DSYNC-U lo comprueba 140: test_dsyncu_arbol.py), y la salida de un corte no pregunta a GitHub (N4); rc 17 y 12 con el activo vaciado (N3); que release
 se ofrece (N5); el que no tiene lista (N1); la que sigue corriendo del release de antes (N2); y la instalada que se estropea a mitad.
 
 Sobre el banco de test_dsyncr_unidades: C es el activo y B el anterior. Aqui GitHub no da ficheros sueltos: quien los pida, falla.
@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from test_deploy_reinicio import PARTOF, SERVICIOS
 from test_deploy_transicion import (
+    EX,
     HUMO,
     LI,
     MANIF,
@@ -35,6 +36,7 @@ from test_deploy_transicion import (
     _instaladas,
     _orden,
     _parada,
+    _pon_fuente,
     _sin_lista,
 )
 from test_deploy_wrapper import ROOT, _current, _entrega, _log, _restos, _resultado, _x
@@ -53,12 +55,6 @@ def _banco(raiz: Path, lista: str = "con") -> dict:
     curl = b["sb"] / "bin/curl"
     _x(curl, '#!/bin/bash\ncase "${!#}" in */contents/*) echo "curl: (22) 404" >&2; exit 22 ;; esac\nexec "$SB/bin/doble-curl" "$@"\n')
     return b
-
-
-def _con_fuente(b: dict, sha: str) -> None:
-    """La fuente de <sha>, para entregarla: la que se uso al desplegarlo, sacada de su release."""
-    shutil.rmtree(b["sb"] / "fuente")
-    shutil.copytree(b["sb"] / "github" / sha, b["sb"] / "fuente", ignore=shutil.ignore_patterns(".venv"))
 
 
 def _linea(r: subprocess.CompletedProcess, que: str) -> str:
@@ -185,7 +181,7 @@ def test_lo_que_construye_el_workflow_lo_acepta_el_desplegador_y_es_el_mismo_rel
     r, sale = _construye(tmp_path / "repo", tmp_path)
     assert r.returncode == 0 and sale["sha"] == sha, r.stderr
     art = tmp_path / sale["art"]
-    r = _orden(b, "deploy", str(art), sale["sum"], sha, GH_HTTP="404")
+    r = _orden(b, "deploy", str(art), sale["sum"], sha, GH_MAIN=sha)
     assert r.returncode == 0 and _current(b) == sha == _estado(b)["commit"], r.stderr[-2000:]
     rel = b["app"] / "releases" / sha
     dentro = {str(p.relative_to(rel)): p.read_bytes() for p in rel.rglob("*") if p.is_file() and ".venv" not in p.parts}
@@ -214,11 +210,8 @@ def test_lo_que_contesta_github_con_y_sin_entrega(tmp_path, dice, entrega):
     env = {"GH_MAIN": E} if dice == "otro-main" else {"GH_HTTP": dice} if dice else {"GH_FALLA": "1"}
     r = _despliega(b, B, entrega=entrega, **env)
     if dice[:1] == "4" and dice != "429":
-        if entrega:
-            assert r.returncode == 0 and _current(b) == B and f"GitHub contesta {dice}" in r.stderr, r.stderr[-1500:]
-            return
-        assert "repositorio privado o commit inexistente: entregalo desde 143" in r.stderr
-        assert f"S={B}; " in _linea(r, "en 143, como devops")
+        assert f"repositorio privado o commit inexistente (GitHub contesta {dice}): 140 no puede comprobar que {B} es main" in r.stderr
+        assert "github-lectura, y ese fichero no esta; nada se ha tocado" in r.stderr and "143" not in r.stderr
     else:
         assert f"is not origin/main on GitHub (main={E if dice == 'otro-main' else 'unreachable'})" in r.stderr
         assert "privado" not in r.stderr
@@ -228,7 +221,7 @@ def test_lo_que_contesta_github_con_y_sin_entrega(tmp_path, dice, entrega):
 def test_el_paquete_que_github_ya_no_sirve_tambien_lo_dice(tmp_path):
     b = _banco(tmp_path)
     r = _despliega(b, B, TARBALL_HTTP="404")
-    assert r.returncode == 3 and "entregalo desde 143 (GitHub contesta 404); nada se ha tocado" in r.stderr and _restos(b) == []
+    assert r.returncode == 3 and "commit inexistente (GitHub contesta 404)" in r.stderr and "nada se ha tocado" in r.stderr and _restos(b) == []
 
 
 def _en_143(b: dict, tmp: Path, sha_de: str) -> tuple[str, dict]:
@@ -237,7 +230,7 @@ def _en_143(b: dict, tmp: Path, sha_de: str) -> tuple[str, dict]:
     (casa / "harness").mkdir(parents=True)
     bin_.mkdir()
     (casa / "harness/env").write_text("PROD_HOST=prod\nPROD_KNOWN_HOSTS=/dev/null\n", encoding="utf-8")
-    _con_fuente(b, sha_de)
+    _pon_fuente(b, sha_de)
     sha = _repo(casa / "repo", b["sb"] / "fuente")
     (b["sb"] / "incoming").mkdir(exist_ok=True)
     _x(bin_ / "scp", '#!/bin/bash\n[ "${!#}" = coinalyze-deploy@prod:incoming/ ] || exit 9\nexec cp "${@: -2:1}" "$SB/incoming/"\n')
@@ -249,14 +242,24 @@ exec bash -c "$o"
     return sha, {**b["env"], "PATH": f"{bin_}:{b['env']['PATH']}", "HOME": str(casa)}
 
 
-def test_la_orden_que_da_para_143_despliega_con_el_repositorio_privado(tmp_path):
+def test_la_orden_que_da_para_143_rehace_la_unidad_sin_github(tmp_path):
+    """Letra por letra: el git archive de verdad de un commit de verdad, con el arbol que 140 guardo al aceptarlo."""
     b = _banco(tmp_path)
     sha, env = _en_143(b, tmp_path, B)
-    r = _orden(b, "deploy", sha, GH_HTTP="404")
-    assert r.returncode == 16, r.stderr[-1500:]
-    orden = _linea(r, "en 143, como devops").replace("/srv/coinanalyze", str(tmp_path / "143")).replace('"/tmp/', f'"{tmp_path}/')
-    r = subprocess.run(["bash", "-c", orden], env={**env, "GH_HTTP": "404"}, text=True, capture_output=True, check=False)
-    assert r.returncode == 0 and f"DEPLOY_OK {sha}" in r.stdout and _current(b) == sha, r.stderr[-2000:]
+    r = _orden(b, "deploy", sha, GH_MAIN=sha)
+    assert r.returncode == 0 and _current(b) == sha, r.stderr[-1500:]
+    suya = f"deploy/140/u{list(MANIF[B]).index(EX)}"
+    (b["app"] / PAQUETE.format(sha)).unlink()
+    for s in (sha, B, C):
+        (b["app"] / "releases" / s / suya).write_text("", encoding="utf-8")
+    (b["sb"] / "units" / EX).write_text("", encoding="utf-8")
+    r = _despliega(b, E)  # E no trae esa unidad
+    assert r.returncode == 18 and "no guardo el arbol" not in r.stderr, r.stderr[-1500:]
+    orden = _linea(r, "y repetir la orden").replace("/srv/coinanalyze", str(tmp_path / "143")).replace('"/tmp/', f'"{tmp_path}/')
+    r = subprocess.run(["bash", "-c", orden], env={**env, "GH_FALLA": "1"}, text=True, capture_output=True, check=False)
+    assert r.returncode == 17 and "rehecho con la entrega" in r.stderr, r.stderr[-2000:]
+    assert (b["app"] / "releases" / sha / suya).read_text(encoding="utf-8") == MANIF[B][EX]
+    assert _despliega(b, E).returncode == 0
 
 
 def test_la_del_release_al_que_se_vuelve_se_entrega_y_ya_queda_puesto(tmp_path):
@@ -268,8 +271,8 @@ def test_la_del_release_al_que_se_vuelve_se_entrega_y_ya_queda_puesto(tmp_path):
     r = _orden(b, "rollback")
     assert r.returncode == 12 and "si acaba en DEPLOY_OK ya esta puesto, y si no," in r.stderr, r.stderr[-1500:]
     assert _linea(r, "y repetir la orden").startswith(f"S={C}; ")
-    _con_fuente(b, C)
-    r = _orden(b, "deploy", *_entrega(b, C), C, GH_HTTP="404")
+    _pon_fuente(b, C)
+    r = _orden(b, "deploy", *_entrega(b, C), C, GH_MAIN=C)
     assert r.returncode == 0 and f"DEPLOY_OK {C}" in r.stdout and _current(b) == C, r.stderr[-1500:]
     assert _instaladas(b)[OF] == MANIF[C][OF]
 
@@ -280,10 +283,9 @@ LLENO = {"al-copiar": None, "al-comprimir": "gzip", "al-abrir": "tar"}
 @pytest.mark.parametrize("cuando", LLENO)
 def test_el_disco_lleno_al_recibir_no_deja_nada(tmp_path, cuando):
     b = _banco(tmp_path)
-    assert _orden(b, "rollback").returncode == 0
-    _con_fuente(b, C)
+    _pon_fuente(b, E)
     (b["sb"] / "fuente/static/grande").write_bytes(os.urandom(300_000))
-    ruta, suma = _entrega(b, C)
+    ruta, suma = _entrega(b, E)
     if LLENO[cuando]:
         _x(b["sb"] / "bin" / LLENO[cuando], f'#!/bin/bash\necho "{LLENO[cuando]}: No space left on device" >&2; exit 2\n')
     antes = _foto(b)
@@ -292,14 +294,14 @@ def test_el_disco_lleno_al_recibir_no_deja_nada(tmp_path, cuando):
         if cuando == "al-copiar":  # el disco, de 200 kB: la escritura falla a mitad, como sin sitio
             resource.setrlimit(resource.RLIMIT_FSIZE, (200_000, 200_000))
 
-    r = subprocess.run(["bash", str(b["wrapper"]), "deploy", ruta, suma, C], env={**b["env"], "GH_MAIN": C}, text=True,
+    r = subprocess.run(["bash", str(b["wrapper"]), "deploy", ruta, suma, E], env={**b["env"], "GH_MAIN": E}, text=True,
                        capture_output=True, preexec_fn=tope, check=False)
     assert r.returncode == 3 and "nada se ha tocado" in r.stderr and _restos(b) == [], r.stderr[-1500:]
     assert ("no se pudo copiar" if cuando == "al-copiar" else "no se pudo abrir en") in r.stderr and _foto(b) == antes
     if LLENO[cuando]:
         (b["sb"] / "bin" / LLENO[cuando]).unlink()
-    r = _orden(b, "deploy", ruta, suma, C, GH_MAIN=C)  # con sitio, la misma orden basta
-    assert r.returncode == 0 and _current(b) == C, r.stderr[-1500:]
+    r = _orden(b, "deploy", ruta, suma, E, GH_MAIN=E)  # con sitio, la misma orden basta
+    assert r.returncode == 0 and _current(b) == E, r.stderr[-1500:]
 
 
 def test_repetida_y_fuera_de_orden(tmp_path):
@@ -336,7 +338,7 @@ def test_la_unidad_sale_de_lo_que_hay_en_140_y_si_no_de_143(tmp_path, de, lista)
     if de == "143":
         sale = _linea(r, "y repetir la orden")
         assert "aqui no queda una copia entera" in r.stderr and sale.startswith(f"S={C}; ")
-        _con_fuente(b, C)
+        _pon_fuente(b, C)
         r = _orden(b, "deploy", *_entrega(b, C), C, GH_HTTP="404")
         assert r.returncode == 17 and f"units: {FUENTE[NT]}, en el release {C}, rehecho con la entrega" in r.stderr, r.stderr[-1500:]
     else:
@@ -516,21 +518,23 @@ def test_un_release_sin_lista_se_compara_con_su_paquete_o_queda_sin_comprobar(tm
 
 
 def test_una_entrega_que_se_niega_no_cambia_el_release_que_ya_esta(tmp_path):
-    """B no es main. Su paquete y sus unidades estan bien: aunque lo entregado sea otra cosa que dice ser B, no se tocan."""
+    """Ni el que esta bien ni el danado: lo entregado es otra cosa que dice ser ese commit, y su arbol, guardado o preguntado, no es."""
     b = _banco(tmp_path)
-    _con_fuente(b, B)
-    f = b["sb"] / "fuente" / FUENTE[LI]
-    f.write_text(f.read_text(encoding="utf-8") + "ExecStartPre=/otra\n", encoding="utf-8")
-    ruta, suma = _entrega(b, B)
-    antes = _foto(b)
-    r = _orden(b, "deploy", ruta, suma, B, GH_MAIN=E)
-    assert r.returncode == 16 and _foto(b) == antes, r.stderr[-1500:]
-    _dana(b, OF, "vacia", "ambas")  # de C, lo danado solo se rehace con lo que era
-    _con_fuente(b, C)
-    f = b["sb"] / "fuente" / FUENTE[OF]
-    f.write_text(f.read_text(encoding="utf-8") + "ExecStartPre=/otra\n", encoding="utf-8")
-    r = _orden(b, "deploy", *_entrega(b, C), C, GH_MAIN=C)
-    assert r.returncode == 17 and "rehecho" not in r.stderr and not (b["app"] / "releases" / C / FUENTE[OF]).read_bytes()
+    for sha, dst in ((B, LI), (C, OF)):  # de B, que puso un envoltorio de antes, no se guardo; de C, si
+        if sha == C:
+            _dana(b, OF, "vacia", "ambas")
+        _pon_fuente(b, sha)
+        f = b["sb"] / "fuente" / f"deploy/140/u{list(MANIF[sha]).index(dst)}"
+        f.write_text(f.read_text(encoding="utf-8") + "ExecStartPre=/otra\n", encoding="utf-8")
+        ruta, suma = _entrega(b, sha)
+        _pon_fuente(b, sha)
+        antes = _foto(b)
+        for env in ({"GH_MAIN": E}, {"GH_MAIN": sha}, {"GH_FALLA": "1"}):
+            r = _orden(b, "deploy", ruta, suma, sha, **env)
+            no_se_sabe = sha == B and "GH_FALLA" in env
+            assert r.returncode == (16 if no_se_sabe else 3) and "rehecho" not in r.stderr, r.stderr[-1500:]
+            assert ("la entrega no se usa para rehacer nada" if no_se_sabe else f"su arbol no es el de {sha}") in r.stderr
+            assert _foto(b) == antes and _restos(b) == []
 
 
 def test_la_entrega_de_un_release_sin_comprobar_lo_comprueba(tmp_path):
@@ -538,7 +542,7 @@ def test_la_entrega_de_un_release_sin_comprobar_lo_comprueba(tmp_path):
     _sin_lista(b, C)
     r = _orden(b, "deploy", C, GH_MAIN=C)
     assert r.returncode == 17 and (b["app"] / MARCA.format(C)).exists()
-    _con_fuente(b, C)
+    _pon_fuente(b, C)
     f = b["app"] / "releases" / C / "app/api.py"
     f.write_bytes(f.read_bytes()[:-1])  # sin paquete no se veia
     r = _orden(b, "deploy", *_entrega(b, C), C, GH_MAIN=C)

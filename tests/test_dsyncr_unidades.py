@@ -28,6 +28,7 @@ from test_deploy_transicion import (
     _instaladas,
     _orden,
     _parada,
+    _pon_fuente,
     _sin_lista,
 )
 from test_deploy_unidades import _banco_u
@@ -107,8 +108,7 @@ def _salida(r: subprocess.CompletedProcess) -> str:
 
 def _ejecuta(b: dict, orden: str) -> None:
     if m := re.match(r"S=([0-9a-f]{40}); ", orden):  # para 143. Letra por letra, en test_dsynct_entrega; aqui, lo que hace en 140
-        shutil.rmtree(b["sb"] / "fuente")
-        shutil.copytree(b["sb"] / "github" / m[1], b["sb"] / "fuente", ignore=shutil.ignore_patterns(".venv"))
+        _pon_fuente(b, m[1])
         r = _orden(b, "deploy", *_entrega(b, m[1]), m[1], GH_MAIN=E)
         assert r.returncode in (16, 17) and "rehecho con la entrega" in r.stderr, r.stderr[-1500:]
         return

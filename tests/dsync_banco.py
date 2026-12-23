@@ -41,6 +41,7 @@ from test_deploy_wrapper import _x
 DEL_ESTADO = re.compile(r"^(deployment\.json|ultimo-despliegue\.json|transicion-en-curso|unidades-)")
 WANTS = "units/multi-user.target.wants"
 MODOS = ("nada", "todo", "suelto", "orden")
+CREDENCIAL = "github_pat_de_mentira"
 
 GRABA = r"""
 if [[ $0 == */deploy-coinalyze ]]; then
@@ -83,6 +84,8 @@ case "$cmd" in enable) """),
         texto = texto.replace(viejo, nuevo)
     _x(doble, texto)
     _x(sb / "bin/sync", SYNC)
+    (sb / "github-lectura").write_text(CREDENCIAL + "\n", encoding="utf-8")
+    (sb / "github-lectura").chmod(0o600)
     return b
 
 
@@ -316,9 +319,9 @@ ESCENAS = {
     "completo": lambda b: _despliega(b, C, completo=True),
     "falla-parcial": lambda b: _despliega(b, C, VENENO=C),
     "falla-completo": lambda b: _despliega(b, C, completo=True, VENENO=C),
-    # DSYNC-T: con el release entregado desde 143 y el repositorio privado.
-    "entrega-parcial": lambda b: _despliega(b, C, entrega=True, GH_HTTP="404"),
-    "entrega-completo": lambda b: _despliega(b, C, completo=True, entrega=True, GH_HTTP="404"),
+    # DSYNC-T: con el release entregado desde 143 y el repositorio privado. DSYNC-U: lo comprueba 140, con su credencial.
+    "entrega-parcial": lambda b: _despliega(b, C, entrega=True, GH_PRIVADO=CREDENCIAL),
+    "entrega-completo": lambda b: _despliega(b, C, completo=True, entrega=True, GH_PRIVADO=CREDENCIAL),
     "rollback": lambda b: _orden(b, "rollback"),
     "rollback-falla": lambda b: _orden(b, "rollback", VENENO=A),
     # Otro corte mientras se arregla el primero: el que se graba es el rollback que cierra una orden muerta a mitad.
@@ -330,7 +333,7 @@ SALE = {"falla-parcial": 10, "falla-completo": 10, "rollback-falla": 13}
 def siguiente(b: dict, escena: str, azar: random.Random) -> tuple[str, list[subprocess.CompletedProcess]]:
     """Una orden cualquiera; y si se niega diciendo que lo repara, eso. Nada mas."""
     env = {"VENENO": C} if escena.startswith("falla") else {}
-    entrega = {"entrega": True, "GH_HTTP": "404"} if escena.startswith("entrega") else {}
+    entrega = {"entrega": True, "GH_PRIVADO": CREDENCIAL} if escena.startswith("entrega") else {}
     orden = azar.choice(("rollback", "deploy"))
     r = [_orden(b, "rollback", **env) if orden == "rollback" else _despliega(b, C, completo="completo" in escena, **entrega, **env)]
     m = re.search(r"lo repara esta orden: (\S+ rollback)", r[0].stderr)

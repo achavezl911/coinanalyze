@@ -134,7 +134,8 @@ def _orden(b: dict, *args: str, **env: str) -> subprocess.CompletedProcess:
     return subprocess.CompletedProcess(r.args, r.returncode, texto, texto)
 
 
-def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", entrega: bool = False, **env: str):
+def _pon_fuente(b: dict, sha: str, *, completo: bool = False, repetida: str = "") -> None:
+    """La fuente de <sha>, la que GitHub tiene de ese commit; siempre la misma."""
     fuente = b["sb"] / "fuente"
     shutil.rmtree(fuente)
     _arbol(fuente, {"app/api.py": f"# {sha}\n", **({"sql/schema.sql": f"SELECT '{sha}';\n"} if completo else {})})
@@ -147,15 +148,19 @@ def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "",
         lineas.append(f"deploy/140/u{i} {dst}\n")
     (fuente / "deploy/140/unidades.txt").write_text("".join(lineas) + repetida, encoding="utf-8")
     _tar(fuente, b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
-    # Con entrega, como el workflow: el paquete delante, y GitHub, que no ensena nada (repositorio privado) si no se dice otra cosa.
+
+
+def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", entrega: bool = False, **env: str):
+    _pon_fuente(b, sha, completo=completo, repetida=repetida)
+    # Con entrega, como el workflow: el paquete delante.
     args = [*_entrega(b, sha), sha] if entrega else [sha]
     return _orden(b, "deploy", *args, **{"GH_MAIN": sha, "NUEVO_SHA": sha, **env})
 
 
 def _sin_lista(b: dict, *shas: str) -> None:
-    """Como los puso un envoltorio de antes: ni lo que miden, ni el paquete del que salieron."""
+    """Como los puso un envoltorio de antes: ni lo que miden, ni el paquete del que salieron, ni su arbol."""
     for s in shas:
-        for f in ("en-disco", "origen.tgz", "sin-comprobar"):
+        for f in ("en-disco", "origen.tgz", "sin-comprobar", "arbol"):
             (b["app"] / "releases" / f".{s}.{f}").unlink(missing_ok=True)
 
 
