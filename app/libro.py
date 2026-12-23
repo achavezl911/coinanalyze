@@ -54,6 +54,7 @@ import asyncpg
 import httpx
 from websockets.asyncio.client import connect
 
+from app import conexiones
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -1540,6 +1541,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     finally:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
         parando = time.time()
+        conexiones.empieza_la_parada(pool)
         for lib in todos:
             _corta(lib, _hasta(lib, salud, parando))  # si habia un corte sin detectar, acaba en su ultimo mensaje
         for tarea in tareas:

@@ -15,7 +15,7 @@ import asyncpg
 import websockets
 from websockets.exceptions import ConnectionClosed
 
-from app import relevo
+from app import conexiones, relevo
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
 from app.datos import data_gap as DG
@@ -1938,6 +1938,7 @@ async def _corre(guardia: Guardian) -> None:
         # El instante en que se deja de escuchar, tomado antes de cancelar nada: los
         # segundos del desmontaje no son cobertura. Misma razon que en ws_collector.
         parando = time.time()
+        conexiones.empieza_la_parada(pool)
         espera.cancel()
         for task in tasks:
             task.cancel()

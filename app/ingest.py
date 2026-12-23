@@ -12,7 +12,7 @@ from typing import Any, NamedTuple
 
 import asyncpg
 
-from app import libro_minuto, opciones_oi, ratio_posiciones
+from app import conexiones, libro_minuto, opciones_oi, ratio_posiciones
 from app.coinalyze import (
     CoinalyzeClient,
     PostgresSlidingWindowRateLimiter,
@@ -1460,6 +1460,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                 critical_tasks=tasks,
             )
     finally:
+        conexiones.empieza_la_parada(pool)
         for task in (*tasks, *extras):
             task.cancel()
         lock_monitor.cancel()
