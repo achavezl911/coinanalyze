@@ -331,6 +331,11 @@ def cifras(r):
 def revisa(r):
     """Cada numero de cada frase es una cifra de la respuesta; ninguna pareja de frases da dos valores a la misma; y, sin saber
     nada de cifras, ninguna frase se repite cambiando solo un numero de los suyos."""
+    if r["conjunta"].get("lectura"):  # con signos contrarios y sin el 0, el porque va delante de las cifras; y si no, no va
+        reves = [k for k in I.NOMBRES if all(x["ic95"][0] * x["ic95"][1] > 0 for x in (r[k], r["conjunta"][k]))
+                 and r[k]["bp_por_musd"] * r["conjunta"][k]["bp_por_musd"] < 0]
+        assert len(reves) <= 1 and [f"El flujo de {k} sale" for k in reves] == re.findall(r"^El flujo de \w+ sale", r["conjunta"]["lectura"])
+        assert r["conjunta"]["lectura"].count("con el contrario") == len(reves)
     textos = [x["lectura"] for x in (r["futuros"], r["spot"], r["conjunta"]) if x.get("lectura")]
     de_verdad, dicho, moldes = cifras(r), {}, {}
     for texto in textos:
@@ -423,8 +428,39 @@ def test_dos_mil_respuestas_al_azar_leidas_frase_a_frase():
         visto["aviso suelto"] += "solo, la pendiente es" in texto
         visto["aviso conjunto"] += "conjunta la pendiente de" in texto
         visto["los dos"] += "solo, la pendiente es" in texto and "conjunta la pendiente de" in texto
+        for como in ("juntos", "en sentidos contrarios"):
+            visto[como] += f"se mueven {como} (" in texto
         visto["sin conjunta"] += r["conjunta"].get("lectura") is None
     assert visto["aviso suelto"] > 200 and visto["aviso conjunto"] > 100 and visto["los dos"] > 100 and visto["sin conjunta"] > 10, visto
+    assert visto["juntos"] > 50 and visto["en sentidos contrarios"] > 50, visto
+
+
+@pytest.mark.parametrize("al_reves", ["spot", "futuros"])
+def test_signos_contrarios_con_su_porque_delante(al_reves):
+    """BTC, 2026-11-14 21Z: +1,847 el spot solo y -0,733 en la conjunta, los dos sin el 0 y sin decir por que."""
+    v = juntos(6, 0.5, -1.5, parte=0.1, propio=1.0)
+    if al_reves == "futuros":  # el mismo caso con los papeles cambiados
+        v = {i: {**b, "futuros": b["spot"], "spot": b["futuros"]} for i, b in v.items()}
+    r, _ = I.lambdas(v)
+    solo, junta, otro = r[al_reves], r["conjunta"][al_reves], next(k for k in I.NOMBRES if k != al_reves)
+    assert solo["ic95"][0] > 0 > junta["ic95"][1]
+    frases = r["conjunta"]["lectura"].split(". ")
+    assert frases[0] == (
+        f"El flujo de {al_reves} sale con un signo por si solo y con el contrario en la cuenta conjunta porque los dos flujos se mueven juntos "
+        f"(correlacion {I._coma(r['conjunta']['correlacion_flujos']['r'], 2, True)} en 288 bloques): por si solo carga tambien con lo que "
+        f"acompana al de {otro}")
+    assert f"{al_reves}, en la cuenta conjunta: por cada millon neto de compra el precio se movio {I._coma(junta['bp_por_musd'], 3, True)} pb" in (
+        r["conjunta"]["lectura"])
+    assert next(f for f in frases if f.startswith(al_reves)).endswith(f"; por si solo, {I._coma(solo['bp_por_musd'], 3, True)} pb")
+    revisa(r)
+
+
+def test_con_el_0_en_el_borde_no_hay_signos_contrarios():
+    def c(bajo, alto):
+        return {"contiene_cero": bajo <= 0 <= alto, "bp_por_musd": (bajo + alto) / 2}
+    u = 1e-4
+    assert I._del_reves(c(-1, -u), c(u, 1)) and I._del_reves(c(u, 1), c(-1, -u))
+    assert not I._del_reves(c(-1, 0.0), c(u, 1)) and not I._del_reves(c(-1, -u), c(0.0, 1)) and not I._del_reves(c(u, 1), c(u, 2))
 
 
 def test_precio_quieto_no_es_un_r2():

@@ -248,11 +248,29 @@ def _aviso(cifra: str, c: dict[str, Any]) -> str:
             + ("no habria pendiente que medir" if sin is None else f"seria {_coma(sin, 3, True)}"))
 
 
+def _del_reves(c: dict[str, Any], solo: dict[str, Any]) -> bool:
+    """Suelta y conjunta con signos contrarios, y ninguno de los dos intervalos con el 0 dentro."""
+    return not c["contiene_cero"] and not solo["contiene_cero"] and c["bp_por_musd"] * solo["bp_por_musd"] < 0
+
+
+def _giro(cs: dict[str, Any], sueltas: dict[str, Any], corr: dict[str, Any]) -> str:
+    """El porque del signo contrario, antes de las cifras. Solo le puede pasar a uno de los dos flujos: para que les pasara a
+    los dos haria falta una correlacion mayor que 1."""
+    for nombre in (k for k in NOMBRES if _del_reves(cs[k], sueltas[k])):
+        otro = next(k for k in NOMBRES if k != nombre)
+        return (f"El flujo de {nombre} sale con un signo por si solo y con el contrario en la cuenta conjunta porque los dos flujos se "
+                f"mueven {'juntos' if corr['r'] >= 0 else 'en sentidos contrarios'} (correlacion {_coma(corr['r'], 2, True)} en "
+                f"{corr['n_bloques']} bloques): por si solo carga tambien con lo que acompana al de {otro}. ")
+    return ""
+
+
 def _lectura_conjunta(nombre: str, c: dict[str, Any], solo: dict[str, Any]) -> str:
     """Lo que anade un flujo cuando ya se cuenta el otro, y lo que explica el solo. Son dos preguntas: con los dos flujos
     moviendose juntos, no anadir nada medible no es no explicar nada."""
     if not c["contiene_cero"]:
-        return _lectura(f"{nombre}, en la cuenta conjunta", c) + ("; por si solo no explica el movimiento" if solo["contiene_cero"] else "")
+        return _lectura(f"{nombre}, en la cuenta conjunta", c) + (
+            "; por si solo no explica el movimiento" if solo["contiene_cero"]
+            else f"; por si solo, {_coma(solo['bp_por_musd'], 3, True)} pb" if _del_reves(c, solo) else "")
     otro = next(k for k in NOMBRES if k != nombre)
     texto = f"{nombre}: no anade nada medible a lo que ya cuenta el flujo de {otro} ({_intervalo(c)}, contiene el 0)"
     if solo["contiene_cero"]:
@@ -293,8 +311,9 @@ def lambdas(validos: dict[int, dict[str, Any]]) -> tuple[dict[str, Any], dict[st
         cs = {k: _coeficiente(validos, ajuste, k) for k in NOMBRES}
         fuera["conjunta"] = {**cs, "ordenada_bp": _r(ajuste["ordenada"]), "r2": _r(ajuste["r2"]), "n_bloques": len(y),
                              "motivo": None, "correlacion_flujos": corr,
-                             "lectura": ". ".join(_lectura_conjunta(k, c, fuera[k])
-                                                  + _aviso(f"en la cuenta conjunta la pendiente de {k}", c) for k, c in cs.items())
+                             "lectura": _giro(cs, fuera, corr)
+                             + ". ".join(_lectura_conjunta(k, c, fuera[k])
+                                         + _aviso(f"en la cuenta conjunta la pendiente de {k}", c) for k, c in cs.items())
                              + ". Cada una, con el flujo del otro mercado ya descontado; la correlacion entre los dos flujos es "
                              f"{_coma(corr['r'], 2, True)} en {len(y)} bloques"}
     return fuera, ajustes
