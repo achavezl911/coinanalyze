@@ -379,9 +379,10 @@ async def test_a_k115_mide_y_da_verde_con_la_cinta_de_la_regla(tmp_path, monkeyp
     ret = k.Sujeto().retencion()
     ahora = k.lee("2026-10-19T21:40:00Z")
     pase, h1 = ahora.replace(minute=13), timedelta(hours=1)
-    sql, man = [f"CREATE TABLE {t} (symbol text NOT NULL, ts timestamptz NOT NULL);" for t in k.TABLAS], [CABECERA.strip()]
+    sql = [f"CREATE TABLE {t} (symbol text NOT NULL, {k.TIEMPO.get(t, 'ts')} timestamptz NOT NULL);" for t in k.TABLAS]
+    man = [CABECERA.strip()]
     for t in k.TABLAS:
-        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=ret[t]))), []
+        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=min(ret[t], 72)))), []  # las de 400 dias, nacidas hace 3
         while h < ahora:
             n = 1 + (int(h.timestamp()) // 3600 + len(t)) % 4
             vals += [f"('{('BTC', 'ETH', 'SOL')[i % 3]}', '{k.iso(h + timedelta(seconds=(i + 0.5) * 3600 / n))}')"
