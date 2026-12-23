@@ -115,7 +115,28 @@ Un rollback deja también las unidades del release anterior, aunque entre medias
 - El servicio que estaba parado por una unidad que no valía se arranca solo si está habilitado y no ha arrancado desde que arrancó la
   máquina. El que arrancó y después se paró, se nombra con la orden que lo arranca y esa reparación no lo toca. Un `rollback` y un
   `deploy` con cambio de esquema sí arrancan todas las unidades habilitadas: para que una siga parada, `systemctl disable`.
+- **La enmascarada a mano** (su fichero es un enlace a `/dev/null`; un corte de luz deja un fichero vacío, nunca ese enlace):
+  - la de un colector, un timer o el bot se deja así, no se instala ni se arranca. Si está parada, el `motivo` la nombra
+    (`siguen paradas`); la orden que la devuelve está en el log (`esta enmascarada a mano, y se deja asi`);
+  - la de uno de los cinco servicios (api, ingest, ws, scalp, daily) se desenmascara y se arranca siempre, porque sin ellos ningún
+    release pasa su smoke. El `motivo` lo dice: `unidades repuestas: ... (estaba enmascarada)`;
+  - enmascarar no para: la que corre sigue corriendo, y del release de antes, sin que el `motivo` la nombre. Hay que pararla también:
+    un cambio de esquema se niega (rc 15) mientras siga conectada a la base.
+    Para que un colector siga parado basta `systemctl disable --now`.
 - Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
+
+### Cuando sale con rc 11
+
+El release activo está dañado, o la orden anterior quedó a medias y no se pudo cerrar. No hay un `OK` sobre un release que no esté
+entero: la orden nombra en el log cada fichero dañado y da la salida, que se pega tal cual, como root.
+
+| el mensaje dice | qué pasa | qué hacer, como root |
+|---|---|---|
+| `danado en <sha>: ...` y `para salir, como root: ... rollback` | al release activo le faltan ficheros o se vaciaron | esa orden: vuelve al release anterior. Si lleva delante un `sed`, va con él: quita de la lista las unidades que perdieron su copia |
+| `no tiene bien: ...` y `para salir, como root: curl ...` | solo está mal el fichero de una unidad dentro del release; la instalada y lo que corre están bien | esa línea, que lo baja de GitHub y enseña el estado. Después, repetir lo que se estaba haciendo |
+| `deployment.json no nombra un anterior que este; para salir a <sha>` | no consta a qué release volver | la línea que viene debajo, entera |
+| `sin el no habria a donde volver` | un `deploy` no entra con el activo dañado | la orden que da, que es `rollback`; y después, el `deploy` |
+| `esta vacio, cortado o ilegible` | la transición está rota | `rollback`; ver más abajo |
 
 ### Cuando sale con rc 18
 
@@ -138,16 +159,17 @@ dañado es `rollback`. Si al anterior también le falta un fichero, se borra la 
 1. Esperar a que la máquina arranque. No hay que borrar ni editar ningún fichero.
 2. Como root en 140: `/usr/local/sbin/deploy-coinalyze status`. Dice qué release está puesto y si quedó algo a medias.
 3. Lanzar otra vez lo que se estaba haciendo, `deploy` o `rollback`. Antes de nada cierra lo que quedó a medias.
-4. Si sale con rc 11 y nombra una orden, lanzar esa, que es `/usr/local/sbin/deploy-coinalyze rollback`. Si nombra dos, es que no se
-   puede saber que release estaba activo: se pega la del que tenga que quedar.
+4. Si sale con rc 11 y nombra una orden, lanzar esa tal cual; casi siempre es `/usr/local/sbin/deploy-coinalyze rollback`, y puede
+   pedirlo dos veces seguidas. Si nombra dos, es que no se puede saber que release estaba activo: se pega la del que tenga que quedar.
 5. Mirar el `motivo` de `/var/lib/coinalyze/ultimo-despliegue.json`: si alguna unidad sigue parada, la nombra con la orden que la arranca.
 
 ## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
 
 Mientras una orden cambia cosas existe `/var/lib/coinalyze/transicion-en-curso.txt`; `status` lo dice. La
 siguiente orden, `deploy` o `rollback`, lo encuentra y **primero** termina lo que quedó a medias: si
-`deployment.json` ya nombraba al candidato, lo da por bueno; si no, vuelve al release anterior (enlace,
-unidades y servicios) y lo anota como `revertido`. Después hace lo que se le pidió. Un `rollback` va
+`deployment.json` ya nombraba al candidato, mira que ese release esté entero, arranca lo que el corte dejó parado y le pasa el
+smoke (unos segundos; hasta 450 s si no está sano): si está dañado, sale con rc 11 y dice cómo salir. Si no lo nombraba, vuelve al
+release anterior (enlace, unidades y servicios) y lo anota como `revertido`. Después hace lo que se le pidió. Un `rollback` va
 adonde decía `previous_commit` al lanzarlo.
 
 Si algo que hace falta saber no se puede leer (qué unidades cambiaron, si la copia previa llegó a anotarse, si el candidato
@@ -164,6 +186,7 @@ encabeza el `motivo`:
 | `quedan PARADAS; arrancarlas: systemctl start coinalyze-{...}` | no corren | esa orden, tal cual |
 | `se CAEN y systemd las vuelve a arrancar; por que: systemctl status coinalyze-{...}` | arrancan y mueren una y otra vez (están en `activating`, o systemd las ha reiniciado desde que la orden las arrancó) | mirar por qué con esa orden, y después la que da para reiniciarlas |
 | `systemd no contesta y pueden estar PARADAS: systemctl start coinalyze-{...}` | no se sabe | primero, qué le pasa a systemd |
+| `siguen paradas: ... (por que y como arrancarlas, en el log)` | no corren porque alguien las paró, las deshabilitó o las enmascaró: se dejan así | nada, si es a propósito; si no, la orden que da el log |
 
 - `systemctl start` da por buena una unidad en cuanto nace su proceso, así que se mira unos 4 s después del último arranque
   (`ASIENTO` en el wrapper). La que muera más tarde, con el desenlace ya escrito, no es cosa de la orden: la ve
@@ -184,7 +207,8 @@ con rc 143 sin empezar lo que se le pidió. Un intento de smoke que no contesta 
 
 Lo pudo dejar un envoltorio anterior a DSYNC, o el disco. `deploy` no toca nada y sale con rc 11: dice en una frase qué tiene el
 fichero, de qué release corre cada unidad y la orden que lo repara, que es `deploy-coinalyze rollback`. Ese `rollback` vuelve al
-release activo, entero, **y ahí se queda**: para volver además al anterior hay que repetirlo. Cuál es el activo no se supone:
+release activo **y ahí se queda**: para volver además al anterior hay que repetirlo. Antes de decir `ROLLBACK_OK` mira que esté entero
+y le pasa el smoke; si está dañado, sale con rc 11 y con la salida. Cuál es el activo no se supone:
 
 | lo que se lee | el activo |
 |---|---|
