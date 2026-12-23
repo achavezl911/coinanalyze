@@ -20,8 +20,8 @@ import m1  # noqa: E402
 import volatilidad_congela as vc  # noqa: E402
 
 FICHERO = RAIZ / "tests/fixtures/volatilidad_m1.json"
-DESDE = "2025-07-01"  # los 452 días fuera de muestra del estudio
-CIERRES = ("2026-10-25", "2026-10-27")  # dos días enteros y uno corto en la propia cinta
+DESDE = "2025-07-01"  # los 469 días fuera de muestra del estudio
+CIERRES = ("2025-08-28", "2025-08-30")  # dos días enteros y, en medio, uno corto: 283 retornos, la bolsa no cruzó nada
 
 
 def _pesos(rv: pd.Series, dias: pd.DatetimeIndex) -> dict[str, list[float]]:
@@ -47,7 +47,7 @@ def genera() -> dict:
         activos[s] = {
             "primer_dia": str(primero.date()), "varianzas": [_nulo(v) for v in rv.loc[primero:m.index[-1]]],
             "ewma_previa": float(z.ewm(alpha=.1, adjust=False, ignore_na=True).mean().loc[primero - pd.Timedelta("1D")]),
-            "pesos": _pesos(rv, m.index),
+            "pesos": _pesos(rv, m.index), "pesos_con_todo": _pesos(rv, pd.DatetimeIndex([rv.index[-1] + pd.Timedelta("1D")])).popitem()[1],
             "m1": [[str(t.date()), *map(float, f)] for t, f in zip(m.index, m[["HAR", "v3", "v9", "ayer", "EWMA"]].values, strict=True)],
             "cierres_desde": str(trozo.index[0]), "cierres": [_nulo(v) for v in trozo],
             "varianza_de_los_cierres": {str(t.date()): _nulo(rv[t]) for t in pd.date_range(*CIERRES)},

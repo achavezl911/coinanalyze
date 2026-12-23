@@ -393,7 +393,7 @@ async def test_ruta_sin_nada_dice_por_que_y_nunca_un_cero(base, monkeypatch):
     assert (a["estado"], a["sigma_pct"], a["escrito"], a["tarde"]) == ("sin dato", None, None, None)
     assert "aún no ha cerrado el 2026-12-21" in a["motivo"]
     assert a["en_vivo"]["estado"] == "SIN CALIBRAR" and a["en_vivo"]["n"] == 0 and a["en_vivo"]["qlike"] is None
-    assert a["estudio"]["n"] == 452 and a["estudio"]["qlike"]["har"] == pytest.approx(0.3018794778)
+    assert a["estudio"]["n"] == 469 and a["estudio"]["qlike"]["har"] == pytest.approx(0.3015239429)
     motivo = lambda r: r["activos"][0]["motivo"]  # noqa: E731
     assert "aún no ha cerrado" in motivo(await pide(c, monkeypatch, CERO + v.PLAZO - MICRO))
     assert "no tiene varianza guardada" in motivo(await pide(c, monkeypatch, CERO + v.PLAZO))

@@ -45,7 +45,7 @@ def test_pronostico_y_rivales_como_m1(activo):
             assert v.camino(logs[i - 30:i], a["pesos"][dia[:7]], v.CORTOS) == f  # con los 30 enteros, la misma cuenta
             hechos += 1
         estado = v.ewma_log([log], estado)
-    assert hechos == len(por_dia) == 452
+    assert hechos == len(por_dia) == 469
 
 
 @pytest.mark.parametrize("activo", ACTIVOS)
@@ -60,7 +60,7 @@ def test_varianza_del_dia_como_m1(activo):
         if suya is not None:
             assert mia == pytest.approx(suya, rel=1e-9, abs=0)
             enteros += 1
-    assert enteros == 2  # y el tercero, corto en la propia cinta
+    assert enteros == 2 and a["varianza_de_los_cierres"]["2025-08-29"] is None  # el de en medio, corto en la propia cinta
 
 
 # -------------------------------------------------------------------------------------------------- la varianza del día
@@ -166,8 +166,9 @@ def test_el_fichero_congelado_es_el_de_su_programa_y_el_de_m1():
         a = doc["activos"][activo]
         for mio, suyo in (("har", "HAR"), ("ayer", "ayer"), ("ewma", "EWMA")):
             assert a["estudio"]["qlike"][mio] == float(m1[activo, suyo]["valor"])
-        assert a["estudio"]["n"] == int(m1[activo, "HAR"]["N"]) == 452
+        assert a["estudio"]["n"] == int(m1[activo, "HAR"]["N"]) == 469
         assert a["ajuste"]["hasta"] <= "2026-11-12" and a["ajuste"]["filas"] >= 365
+        assert a["w"] == pytest.approx(M1["activos"][activo]["pesos_con_todo"], rel=1e-10, abs=0)
         assert 0 < sum(a["w"][1:]) < 1  # vuelve a su media: el camino no se dispara
 
 

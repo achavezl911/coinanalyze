@@ -3,83 +3,94 @@
   "metodo": "HAR por mínimos cuadrados sobre el log de la varianza realizada diaria (retornos de 5 min, día UTC)",
   "programa": {
     "ruta": "scripts/volatilidad_congela.py",
-    "sha256": "38b0fb02d3c2d571ae4c9d560ed43992cff9c09c1d2698206e427e7ed7915e61"
+    "sha256": "f3770a746fee9d060ecf576dca8826a38b7897772920264b9841946530ab720c"
   },
-  "fuente_ajuste": "cinta pública v2, velas de 1 min del perpetuo de Binance",
+  "fuente_ajuste": "cinta pública v2 reparada, velas de 1 min del perpetuo de Binance; el minuto sin dato, con el cierre de la vela publicada",
+  "cinta": {
+    "ficheros": {
+      "n": 242,
+      "sha256": "042701a95e73fa10b3406b1ce3748b4f859413f4b6bae3092cdc5231545f25ce"
+    },
+    "minutos_de_la_vela_publicada": {
+      "BTC": 90,
+      "ETH": 93,
+      "SOL": 718
+    }
+  },
   "fuente_estudio": {
-    "ruta": "investigacion/2026-12-revision/M1.tsv",
-    "sha256": "5bc6a05180f2dd89494d813788554db92ac4e64c9cfc14f087099843b99cb48b"
+    "ruta": "investigacion/2026-12-revision/M1_REPARADA.tsv",
+    "sha256": "6965458885c8b99fb3fe54836875b89e5cacffba9755a8e4a18e08e691292108"
   },
   "activos": {
     "BTC": {
       "pesos": {
-        "constante": -0.668032936007,
-        "ayer": 0.392302790006,
-        "media_7": 0.429830358484,
-        "media_30": 0.0888305742722
+        "constante": -0.64589981342,
+        "ayer": 0.404184075258,
+        "media_7": 0.423911633262,
+        "media_30": 0.0853567921517
       },
       "ajuste": {
         "desde": "2020-02-01",
-        "hasta": "2026-10-26",
-        "filas": 1965
+        "hasta": "2026-11-12",
+        "filas": 2264
       },
       "estudio": {
         "desde": "2025-07-01",
-        "hasta": "2026-10-26",
-        "n": 452,
-        "meses": 16,
+        "hasta": "2026-11-12",
+        "n": 469,
+        "meses": 17,
         "qlike": {
-          "har": 0.3018794778,
-          "ayer": 0.4440860845,
-          "ewma": 0.4311450053
+          "har": 0.3015239429,
+          "ayer": 0.4530981251,
+          "ewma": 0.4291108654
         }
       }
     },
     "ETH": {
       "pesos": {
-        "constante": -0.542495867948,
-        "ayer": 0.410849230885,
-        "media_7": 0.36764752468,
-        "media_30": 0.143469480927
+        "constante": -0.557065599876,
+        "ayer": 0.418190646856,
+        "media_7": 0.374853301439,
+        "media_30": 0.12672662521
       },
       "ajuste": {
         "desde": "2020-03-30",
-        "hasta": "2026-10-26",
-        "filas": 2049
+        "hasta": "2026-11-12",
+        "filas": 2206
       },
       "estudio": {
         "desde": "2025-07-01",
-        "hasta": "2026-10-26",
-        "n": 452,
-        "meses": 16,
+        "hasta": "2026-11-12",
+        "n": 469,
+        "meses": 17,
         "qlike": {
-          "har": 0.2735726194,
-          "ayer": 0.3870457053,
-          "ewma": 0.3714607401
+          "har": 0.2783433684,
+          "ayer": 0.4074451244,
+          "ewma": 0.3723232646
         }
       }
     },
     "SOL": {
       "pesos": {
-        "constante": -0.498775171921,
-        "ayer": 0.478904151008,
-        "media_7": 0.301661946606,
-        "media_30": 0.140548735993
+        "constante": -0.519186070473,
+        "ayer": 0.502980208933,
+        "media_7": 0.304541649927,
+        "media_30": 0.109860469071
       },
       "ajuste": {
         "desde": "2021-01-26",
-        "hasta": "2026-10-26",
-        "filas": 1778
+        "hasta": "2026-11-12",
+        "filas": 1935
       },
       "estudio": {
         "desde": "2025-07-01",
-        "hasta": "2026-10-26",
-        "n": 452,
-        "meses": 16,
+        "hasta": "2026-11-12",
+        "n": 469,
+        "meses": 17,
         "qlike": {
-          "har": 0.3445209528,
-          "ayer": 0.4179586843,
-          "ewma": 0.4885505145
+          "har": 0.3370680321,
+          "ayer": 0.4182509987,
+          "ewma": 0.4797618624
         }
       }
     }
