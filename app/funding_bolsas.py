@@ -352,7 +352,7 @@ async def carry_bolsas(conn: asyncpg.Connection, symbol: str, dias: int, ahora: 
         "cobrado_pct": ahora - timedelta(days=dias), "media_3d_8h_pct": ahora - timedelta(days=DIAS_MEDIA), "casos": PRIMERO},
         ("cobrado_pct", "media_3d_8h_pct"))
     frase += dicho
-    frase.append("SIN CALIBRAR: en la última muestra del estudio la regla solo tuvo 3 episodios.")
+    frase.append("SIN CALIBRAR: en el estudio la regla tuvo 3 episodios de 2024-01 a 2025-06 y 0 en la última muestra, desde 2025-07.")
     return {
         "symbol": symbol, "dias": dias, "bolsas": bolsas, "sin_dato": sin_dato, **cambiados, "clase": SIN_CALIBRAR, "frase": " ".join(frase),
         "coste": {"total_pb": COSTE_PB, "partes": [{"que": q, "pb": pb, "origen": o} for q, pb, o in COSTES]},

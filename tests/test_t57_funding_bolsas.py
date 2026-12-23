@@ -224,6 +224,7 @@ async def test_c_lo_cobrado_lo_que_cuesta_y_lo_que_queda(conn):
     y = de(c, BY)
     assert (y["cobrado_pct"], y["neto_pb"], y["n"], y["regla_activa"]) == (-0.42, -75.0, 42, False)  # el corto pago
     assert [p["pb"] for p in c["coste"]["partes"]] == [20.0, 11.0, 2.0] and all(p["origen"] for p in c["coste"]["partes"])
+    assert c["frase"].endswith("SIN CALIBRAR: en el estudio la regla tuvo 3 episodios de 2024-01 a 2025-06 y 0 en la última muestra, desde 2025-07.")
     assert {b["clase"], y["clase"], c["clase"]} == {"SIN CALIBRAR"} and "SIN CALIBRAR" in c["frase"] and c["sin_dato"][0]["venue"] == OK
 
 
