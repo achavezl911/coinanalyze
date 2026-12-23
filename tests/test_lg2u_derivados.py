@@ -12,7 +12,7 @@ import pytest
 from app import derivados as d
 from app import respuestas_venue as rv
 from tests import test_puerta72_postgres as pg
-from tests.test_l68_trimestrales import banco
+from tests.test_l68_trimestrales import BI, V1, V2, V3, b, banco, y
 
 base = pg.base  # su esquema y su semana sana, con la ventana de aqui
 VENCE = datetime(2026, 12, 25, 8, tzinfo=UTC)
@@ -189,3 +189,58 @@ async def test_la_fila_se_alarga_con_sus_motivos_y_una_escritura_tardia_no_los_p
     assert await dice(40, [[40.0, "a"]]) == (60, fijo | {"motivos": [[30.0, "a"], [30.0, "b"]]})
     assert await dice(60, [[30.0, "a"], [30.0, "b"]]) == (60, fijo | {"motivos": [[30.0, "a"], [30.0, "b"]]})
     assert await dice(60, None, "collector_outage") == (60, fijo)
+
+
+async def _siembra(conn, venue, symbol, desde, hasta):
+    await conn.execute("INSERT INTO derivados_vivo(ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice) SELECT t, t, $1, $2, 1, 1, 1, 1 "
+                       "FROM generate_series($3::timestamptz, $4, interval '1 minute') t", venue, symbol, desde, hasta)
+
+
+@pytest.mark.parametrize("nuevo,perpetuo,veredicto", [("ok", "ok", "si"), ("rota", "ok", "si"), ("502", "ok", "si"), ("rota", "rota", "no"),
+                                                      ("ok", "ret 10018", "no")])
+async def test_el_relevo_del_25_12_minuto_a_minuto(base, tmp_path, nuevo, perpetuo, veredicto):
+    """De 07:30Z a 09:00Z del primer relevo trimestral con esta captura. A las 08:00Z vencen los vigentes y el venue lista los
+    nuevos; `nuevo` es lo que contesta de ellos hasta las 08:12Z, y `perpetuo`, Bybit BTC durante 200 s a las 08:20Z."""
+    abre, cierra = VENCE - timedelta(minutes=30), VENCE + timedelta(hours=1)
+    viejos = [(BI, "BTCUSDT_261225"), ("bybit_linear", "BTCUSDT-25DEC26"), ("bybit_inverse", "BTCUSDZ26")]
+    siguen = [(BI, "BTCUSDT_270326"), ("bybit_linear", "BTCUSDT-26MAR27"), ("bybit_inverse", "BTCUSDH27")]
+    nacen = [(BI, "BTCUSDT_270625"), ("bybit_linear", "BTCUSDT-25JUN27"), ("bybit_inverse", "BTCUSDM27")]
+    await base.execute("DELETE FROM derivados_vivo WHERE ts >= $1 AND ts < $2", abre, cierra)
+    for k in viejos + siguen:
+        await _siembra(base, *k, A - timedelta(seconds=29), abre - timedelta(seconds=29))
+    pool, ini, fin = pg._Pool(base), VENCE.timestamp(), cierra.timestamp()
+    async with banco(abre.timestamp(), VENCEN) as (v, col, tri):
+        def trata(ruta, simbolo):
+            t = v.ahora - ini
+            if simbolo in {s for _, s in nacen} and t < 720:
+                return contesta(nuevo)
+            return contesta(perpetuo) if simbolo == "BTCUSDT" and ruta.startswith("/v5") and 1200 <= t < 1400 else None
+        v.trata, v.ahora = trata, abre.timestamp()
+        while v.ahora < fin:
+            if v.ahora == ini:
+                v.binance = [b("BTCUSDT_270326", V2), b("BTCUSDT_270625", V3, "NEXT_QUARTER")]
+                v.bybit = {"linear": [y("BTCUSDT-26MAR27", V2), y("BTCUSDT-25JUN27", V3)],
+                           "inverse": [y(s, f, "InverseFutures", "BTC") for s, f in (("BTCUSDH27", V2), ("BTCUSDM27", V3))]}
+            for venue in d.VENUES:
+                await col.sondea(venue, reloj=lambda: v.ahora)
+            col.corte(v.ahora + 2.5)
+            if v.ahora % 60 == 30:
+                await tri.vuelta(lambda: v.ahora)
+                await d.escribe(pool, None, col)
+                await d.guarda_trimestrales(pool, None, tri)
+            v.ahora += 10
+        await d.escribe(pool, None, col)
+        assert set(tri.series) == {*siguen, *nacen}
+    for k in siguen + nacen:
+        await _siembra(base, *k, cierra, B)
+    assert await base.fetchval("SELECT max(ts) FROM derivados_vivo WHERE symbol = ANY($1)", [s for _, s in viejos]) < VENCE
+    dichos = await base.fetchval("SELECT count(*) FROM data_gap WHERE feed = 'derivados' AND symbol = ANY($1)", [s for _, s in nacen])
+    veto = perpetuo == "ret 10018"  # frena la casa entera: tambien sus trimestrales
+    assert (veto or dichos == (0 if nuevo == "ok" else 3)) and VENCEN[0] == V1
+    p, _, _ = await pg._pregunta(base, tmp_path)
+    assert p.condiciones[0].veredicto == veredicto, p.derivados
+    if veredicto == "si":
+        assert p.derivados == {}
+    else:
+        assert len(p.derivados["nuestro"]) == 1 or veto
+        assert [200 <= h.s <= 270 for h in p.derivados["nuestro"] if "bybit_linear BTC" in h.series] == [True]

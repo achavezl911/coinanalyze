@@ -2024,6 +2024,52 @@ def test_lg2t_1_un_contrato_empieza_en_su_primera_fila_y_acaba_al_vencer(corre, 
     assert _uno(corre()[1])[1:] == ((fin - A - 10) // 60 * 60, "se dejó de leer y ningún hueco lo dice")
 
 
+NUEVO = ("binance_usdm", "ETHUSDT_270625")
+
+
+def _dicho(banco, desde, hasta, motivo="Rota: markPrice: ''"):
+    """Un hueco declarado de un contrato nuevo, sin tocar sus filas."""
+    banco.sin_leer_derivados.append({"venue": NUEVO[0], "symbol": NUEVO[1], "desde": desde, "hasta": hasta, "prueba": "source_failure", "n": 0,
+                                     "motivos": [[hasta - desde, motivo]], "motivo": f"derivados: sin muestra nueva ({motivo})"})
+
+
+@pytest.mark.parametrize("tras,falta", [(0, 0), (3, 0), (249.9, 180), (250, 240)])
+def test_lg2u_4_un_contrato_se_juzga_desde_su_primera_fila_tambien_lo_declarado(corre, banco, tras, falta):
+    """El venue lo lista y veinte minutos no da un precio que se lea: antes de su primera fila no hay nada que perder."""
+    nace = A + 90_000
+    banco.vivo[NUEVO] = [None, nace, B - 20]
+    _dicho(banco, nace - 1200, nace + tras)
+    _, d = corre()
+    solo_falla(d, 1 if falta > 180 else 0)
+    assert _uno(d)[1] == falta
+    banco.vivo[NUEVO] = [A - 9, nace, B - 20]  # con una fila de antes, si se juzga
+    assert _uno(corre()[1])[0] == "no"
+
+
+@pytest.mark.parametrize("espera,nace,bien", [(86_399, None, True), (86_400, None, False), (86_400, 86_400, True), (86_401, 86_401, False),
+                                              (200_000, 90_000, False), (300_000, None, False)])
+def test_lg2u_4_un_dia_en_la_lista_y_ni_una_fila_es_nuestro(corre, banco, espera, nace, bien):
+    """espera: lo que hace que el venue lo lista al acabar la ventana; nace: lo que tardo su primera fila. Desordenado y en dos
+    trozos (el servicio se reinicio), con el motivo que sea."""
+    alta = B - espera - (1000 if nace else 0)
+    hasta = B if nace is None else alta + nace
+    _dicho(banco, alta + 500, hasta, VENUE_CALLA)
+    _dicho(banco, alta, alta + 400, VENUE_CALLA)
+    if nace:
+        banco.vivo[NUEVO] = [None, hasta, B - 20]
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    if not bien:
+        assert _uno(d)[1:] == ((int(hasta - max(alta, A)) - 10) // 60 * 60, "un día en la lista del venue y ni una fila")
+
+
+def test_lg2u_4_el_que_aun_no_nacio_no_dice_que_alguien_escribia(corre, banco):
+    """Todos los trimestrales callan a la vez y nadie lo declara: el contrato sin filas no es uno que siguiera."""
+    _dicho(banco, B - 4000, B - 3100)
+    banco.deriva(TRIM, B - 7000, B - 6100, None)
+    assert _uno(corre()[1]) == ("no", 840, "nadie escribió y ningún hueco lo dice")
+
+
 @pytest.mark.parametrize("symbol,cuando_", [("BTCUSDT_261225", "2026-12-25"), ("SOLUSDT-25DEC26", "2026-12-25"), ("BTCUSDZ26", "2026-12-25"),
                                             ("ETHUSDH27", "2027-03-26"), ("BTCUSDM27", "2027-06-25"), ("BTCUSDU27", "2027-09-24"),
                                             ("BTC", None), ("BTCUSDT_269925", None), ("BTCUSDT-25XYZ26", None), ("BTCUSD", None)])
