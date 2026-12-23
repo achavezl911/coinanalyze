@@ -1,14 +1,16 @@
-"""T53-B · el panel de colas: cuánto se mueve el precio con la volatilidad de hoy y cuánto suele ir en contra una entrada a su edad.
+"""T53-B y T53-C · el panel de colas: cuánto se mueve el precio con la volatilidad prevista y cuánto suele ir en contra una entrada.
 Las cuentas, sin base ni reloj. La ruta, en app/rutas/colas.py; las lecturas, en app/datos/colas.py.
 
-La tabla es config/volatilidad/colas-1.json, congelada por scripts/colas_congela.py: los movimientos de 2021-2023 divididos por la σ
+La tabla es config/volatilidad/colas-2.json, congelada por scripts/colas_congela.py: los movimientos de 2021-2023 divididos por la σ
 que se habría servido ese día (HAR reajustado mes a mes). Aquí se deshace la división con la σ de hoy, y solo vale la σ de la
 versión para la que se hizo la tabla: con otra, la cola saldría mal sin que se notara.
 
   probabilidad   parte de esos movimientos que llegan a X / σ del plazo. Es una frecuencia del pasado y no dice hacia dónde.
   σ del plazo    la del día por la raíz de las horas y, a menos de un día, por el perfil horario de los 90 días anteriores.
-  etiqueta       MEDIDO o SIN CALIBRAR, por moneda, plazo, grupo de probabilidad dicha y X: lo que se dijo contra lo que pasó en
-                 2024-01..2025-06, que la tabla no había visto. La regla, en investigacion/2026-12-colas/PREREGISTRO.md.
+  etiqueta       MEDIDO o SIN CALIBRAR, por moneda, plazo, grupo de probabilidad dicha y X (en contra: por lado, tercil, edad y grupo de
+                 la hora de entrada): lo que se dijo contra lo que pasó en 2024-01..2025-06, que la tabla no había visto. La regla,
+                 en investigacion/2026-12-colas/PREREGISTRO.md y su apéndice.
+  cociente       lo que se han movido las 3 últimas horas entre lo previsto. Por encima del doble, los plazos cortos no llevan MEDIDO.
 
 Nadie la ha comprobado en vivo todavía, y cada respuesta lo dice."""
 
@@ -18,10 +20,10 @@ import json
 import math
 from bisect import bisect_left
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 VERSION = "colas-1"
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "volatilidad"
@@ -31,6 +33,8 @@ PLAZOS = (60, 240, 1440)  # minutos de los tres plazos con probabilidad
 MINUTOS = (5, 15, 60, 240, 1440)
 GRUPOS = (0, 5, 10, 15, 20, 40, 60, 80, 100)  # bordes, en %: cada grupo incluye el de abajo
 EDADES_H = (1, 4, 12, 24, 72)
+EDADES_PERFIL = (1, 4)  # a estas, la σ es la de las horas que cubre; a las demás, la del día
+GRUPOS_HORA = ((0, 7), (8, 12), (13, 15), (16, 23))  # horas UTC de entrada: cada grupo lleva su etiqueta
 TERCILES = ("tranquilo", "medio", "movido")
 LADOS = ("largo", "corto")
 CUANTILES = (50, 95, 99)  # los del movimiento máximo
@@ -154,6 +158,11 @@ def sigma_plazo(sigma_d: float, minutos: int, f: float = 1.0) -> float:
     return sigma_d * math.sqrt(minutos / 1440 * f)
 
 
+def grupo_hora(hora: int) -> int:
+    """El grupo de una hora UTC de entrada."""
+    return sum(hora > hasta for _, hasta in GRUPOS_HORA[:-1])
+
+
 # ------------------------------------------------------------------------------------------------------- los textos
 def _es(x: float, cifras: int = 1) -> str:
     return f"{x:.{cifras}f}".replace(".", ",")
@@ -161,12 +170,6 @@ def _es(x: float, cifras: int = 1) -> str:
 
 def _x(x: float) -> str:
     return f"{x:g}".replace(".", ",")
-
-
-def _de_cada_100(p: float) -> str:
-    """En enteros. Lo que no llega a uno, o a faltar uno, se dice así: 0 de cada 100 no es «nunca»."""
-    k = round(100 * p)
-    return "menos de 1" if k == 0 else "más de 99" if k == 100 else str(k)
 
 
 def _plazo(minutos: int) -> str:
@@ -269,20 +272,29 @@ def _etiqueta_parte(d: Mapping[str, Any], p: float) -> tuple[str, str | None]:
     return (SIN_CALIBRAR, MOTIVOS[malos[0]]) if malos else (MEDIDO, None)
 
 
-def a_su_edad(a: Mapping[str, Any], activo: str, lado: str, h: int, sigma_d: float, contra_pct: float | None) -> dict[str, Any]:
-    """Lo que habían ido en contra las entradas simuladas al cumplir h horas, en el tercil de hoy."""
-    t = tercil(sigma_d, a["terciles"]["limites"])
-    d = a["contra"][lado][t][str(h)]
-    q = _cuantiles(d, NIVELES_EDAD, CUANTILES_EDAD, sigma_d)
-    a_las = f"{h} hora{'s' if h > 1 else ''}"
+def a_su_edad(a: Mapping[str, Any], hoy: Hoy, pregunta: str, lado: str, h: int, desde: datetime, contra_pct: float | None) -> dict[str, Any]:
+    """Lo que van en contra las entradas simuladas en h horas, en el tercil de hoy. `cumple`: las que hoy tienen esa edad; `entro`: las
+    que se abrieron en un día como hoy. `desde`: la hora de la entrada, que decide el perfil (a 1 y 4 h) y el grupo de su etiqueta."""
+    assert hoy.sigma_d is not None
+    t, g = tercil(hoy.sigma_d, a["terciles"]["limites"]), grupo_hora(desde.hour)
+    d = a["contra"][pregunta][lado][t][str(h)]
     fila: dict[str, Any] = {
-        "horas": h, "n": d["n"], "n_efectivo": d["n_efectivo"], **{f"p{f['p']}_pct": f["pct"] for f in q}, "cuantiles": q, "parte": None,
-        "texto": texto_cuantiles(f"Día {t}. De las entradas simuladas en {lado} de {activo}, a las {a_las} habían ido en contra en algún momento", q, SIMULADAS)}
+        "horas": h, "entrada": desde, "grupo_de_entrada": "{:02d}-{:02d}Z".format(*GRUPOS_HORA[g]), "n": d["n"], "n_efectivo": d["n_efectivo"],
+        **dict.fromkeys(f"p{q}_pct" for q in CUANTILES_EDAD), "motivo": None, "cuantiles": None, "parte": None, "texto": None}
+    if h in EDADES_PERFIL and hoy.perfil is None:
+        return fila | {"motivo": hoy.motivo_perfil}
+    s = hoy.sigma(60 * h, desde) if h in EDADES_PERFIL else hoy.sigma_d
+    todos = _cuantiles(d, NIVELES_EDAD, (20, *CUANTILES_EDAD), s, h in hoy.avisa[pregunta], hoy.cociente, g)
+    q = todos[1:]  # el p20 no se sirve: solo hace falta para la etiqueta de una parte
+    cumple, entradas = pregunta == "cumple", "largas" if lado == "largo" else "cortas"
+    quien = f"entradas {entradas} en {hoy.activo} " + (f"que HOY cumplen {h} h" if cumple else f"que se abren ahora, a {h} h vista")
+    van, cola = ("habían ido", "No vale para una que se abre hoy.") if cumple else ("van", "No vale para una que ya está abierta.")
+    fila |= {f"p{f['p']}_pct": f["pct"] for f in q} | {
+        "cuantiles": q, "texto": f"{texto_cuantiles(f'{hoy.cuando}, día {t}. De cada 100 {quien}', q, van)} {cola}"}
     if contra_pct is not None:
-        p = parte(d["v"], d["n"], NIVELES_EDAD, contra_pct / 100 / sigma_d)
-        etiqueta, motivo = _etiqueta_parte(d, p)
-        que = f"habían ido un {_x(contra_pct)} % o más en contra a las {a_las}, en un día {t}"
-        fila["parte"] = {"contra_pct": contra_pct, "parte": p, "etiqueta": etiqueta, "motivo": motivo, "texto": (
-            f"De cada 100 entradas simuladas en {lado} de {activo}, {_de_cada_100(p)} {que}." if etiqueta == MEDIDO
-            else f"SIN CALIBRAR: {motivo}. Sin calibrar, el {_es(100 * p)} % de las entradas simuladas en {lado} de {activo} {que}.") + f" {SIMULADAS}"}
+        p = parte(d["v"], d["n"], NIVELES_EDAD, contra_pct / 100 / s)
+        etiqueta, motivo = _etiqueta_parte(todos, p)
+        que, n = f"{_veces(p)} {quien}{',' * (not cumple)} {van} un {_x(contra_pct)} % o más en contra", q[0]["seleccion"]["n"]
+        fila["parte"] = {"contra_pct": contra_pct, "parte": p, "etiqueta": etiqueta, "motivo": motivo, "n": n,
+                         "texto": f"{_mayuscula(que)}. {cola}" if etiqueta == MEDIDO else f"Sin calibrar: {que}. {_mayuscula(motivo or '')} (n {_n(n)}). {cola}"}
     return fila

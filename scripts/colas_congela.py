@@ -1,8 +1,8 @@
-"""T53-B · CONGELA la tabla del panel de colas: config/volatilidad/colas-1.json, byte a byte, desde la cinta pública.
+"""T53-B y T53-C · CONGELA la tabla del panel de colas: config/volatilidad/colas-2.json, byte a byte, desde la cinta pública.
 
 Se corre A MANO en el servidor de investigación, nunca en producción: necesita la cinta (duckdb y numpy). La lee app/colas.py,
 que explica qué es cada cosa; aquí está cómo se cuenta, y el porqué de cada regla, en investigacion/2026-12-colas/PREREGISTRO.md.
-Cambiar los pesos de la σ, la cinta o la regla es una tabla NUEVA (colas-2.json): esta no se reescribe con otros datos.
+Cambiar los pesos de la σ, la cinta o la regla es una tabla NUEVA (colas-3.json): esta no se reescribe con otros datos.
 
   python scripts/colas_congela.py                     escribe el fichero si no existe
   python scripts/colas_congela.py --comprueba         lo rehace en memoria y compara byte a byte (rc 1 si difiere)
@@ -10,13 +10,15 @@ Cambiar los pesos de la σ, la cinta o la regla es una tabla NUEVA (colas-2.json
 
 La σ de cada día se hace con `log_usable` y `camino` de app/volatilidad.py -la cuenta y la regla de días cortos de producción- y con
 los pesos reajustados cada mes solo con días anteriores. La probabilidad que se juzga es la que da `parte` de app/colas.py con los
-nodos ya redondeados: se etiqueta lo que se sirve, no algo parecido."""
+nodos ya redondeados: se etiqueta lo que se sirve, no algo parecido. Cada etiqueta se juzga con 20 semillas y con dos σ, la de los
+pesos de cada mes («mes») y la de har-1 («har»), que es la que se sirve."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
@@ -38,11 +40,10 @@ HASTA = "2026-11-12"  # último día UTC que entra
 TRAMOS = {"ajuste": ("2020-01-01", "2023-12-31"), "seleccion": ("2024-01-01", "2025-06-30"), "usado": ("2025-07-01", "2026-11-12")}
 SALIDA = RAIZ / f"config/volatilidad/{C.VERSION}.json"
 CINTA_DE_HAR = RAIZ / f"config/volatilidad/{V.VERSION}.json"
-SEMILLA, REPLICAS = 32053, 10_000
 ANCHO = 0.05  # media anchura del intervalo por debajo de la cual hay etiqueta
+TOPE_P95 = 0.08  # lo más que se puede pasar un p95 MEDIDO en cualquier hora de entrada o con cualquier cociente
 CASOS_MIN, SEMANAS_MIN, COLA_MIN = 30, 10, 5
 TERCIL_DIAS, TERCIL_MIN = 365, 180
-CADA = 240  # una entrada simulada cada 4 horas
 DIA = 1440
 ROCE = 1e-12
 
@@ -122,25 +123,25 @@ def perfiles(horas: np.ndarray) -> np.ndarray:
     return sale
 
 
-def factores(perfil: np.ndarray, e: np.ndarray, m: int) -> np.ndarray:
-    """`factor` de app/colas.py en cada minuto de entrada, con el perfil del día de la entrada."""
+def factores(perfil: np.ndarray, e: np.ndarray, m: int, dia: np.ndarray | None = None) -> np.ndarray:
+    """`factor` de app/colas.py en cada minuto de entrada, con el perfil del día de la entrada o con el del día que se diga."""
     if m >= DIA:
         return np.ones(len(e))
     d, h = e // DIA, e % DIA // 60
-    suma = np.zeros(len(e))
+    de, suma = d if dia is None else dia, np.zeros(len(e))
     for k in range(max(1, m // 60)):
-        suma += perfil[d, finde(d + (h + k) // 24).astype(int), (h + k) % 24]
+        suma += perfil[de, finde(d + (h + k) // 24).astype(int), (h + k) % 24]
     return suma / max(1, m // 60)
 
 
 # ------------------------------------------------------------------------------------------------- los recorridos
-def recorridos(cinta: Mapping[str, np.ndarray], m: int, fase: int = 0, cada: int | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def recorridos(cinta: Mapping[str, np.ndarray], m: int, fase: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(entrada, sube, baja): lo más que se alejan el máximo y el mínimo de la apertura en m minutos, en fracción. NaN si falta el
     precio de algún minuto."""
     o, hi, lo = cinta["o"], cinta["h"], cinta["l"]
-    e = np.arange(fase, len(o) - m + 1, cada or m)
+    e = np.arange(fase, len(o) - m + 1, m)
     vh, vl = (np.lib.stride_tricks.sliding_window_view(x, m) for x in (hi, lo))
-    trozos = np.array_split(e, max(1, len(e) * m // 20_000_000))  # cada trozo se copia entero: a 72 h no cabrían todos a la vez
+    trozos = np.array_split(e, max(1, len(e) * m // 20_000_000))  # cada trozo se copia entero
     with np.errstate(invalid="ignore"):
         sube = np.concatenate([vh[k].max(1) for k in trozos]) / o[e] - 1
         baja = 1 - np.concatenate([vl[k].min(1) for k in trozos]) / o[e]
@@ -207,6 +208,15 @@ def juzga(sel: Mapping[str, Any], usado: Mapping[str, Any], tope: float = ANCHO)
     return None
 
 
+def ocho(pasa: np.ndarray, hora: np.ndarray, g: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(las horas de entrada, 24, y los grupos del cociente, 4, en los que se pasa más de 8 de cada 100 veces)."""
+    sale = []
+    for i, w, k in ((hora, pasa, 24), (g[g >= 0], np.broadcast_to(pasa[:, None], g.shape)[g >= 0], 4)):
+        n = np.bincount(i, minlength=k)
+        sale.append(np.bincount(i, w, k) > TOPE_P95 * n)
+    return sale[0], sale[1]
+
+
 # ------------------------------------------------------------------------------------------------------- una moneda
 def distribucion(x: np.ndarray, niveles: tuple[float, ...], n_efectivo: int) -> dict[str, Any]:
     x = np.sort(x)
@@ -266,6 +276,66 @@ def celdas(casos: Mapping[str, Mapping[str, np.ndarray]], hasta: int, de: Callab
             filas.append(f)
             tabla[f"{g}:{x:g}"] = [f["motivo"] or C.MEDIDO, redondo(f["sel_dicho"]), redondo(f["sel_visto"]), f["sel_n"]]
     return tabla, filas
+
+
+def en_punto(cinta: Mapping[str, np.ndarray], horas: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """`recorridos` de una entrada en cada hora en punto: del máximo y el mínimo de cada hora, que a 72 h no cabrían minuto a minuto."""
+    n = len(cinta["o"]) // 60
+    e = np.arange(n - horas + 1) * 60
+    hi, lo = (np.lib.stride_tricks.sliding_window_view(f(cinta[k][:n * 60].reshape(n, 60), 1), horas) for k, f in (("h", np.max), ("l", np.min)))
+    with np.errstate(invalid="ignore"):
+        sube, baja = hi.max(1) / cinta["o"][e] - 1, 1 - lo.min(1) / cinta["o"][e]
+    malo = ~(np.isfinite(sube) & np.isfinite(baja))
+    return e, np.where(malo, np.nan, np.maximum(sube, 0)), np.where(malo, np.nan, np.maximum(baja, 0))
+
+
+def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str, Any]], avisa: dict[str, set[int]]) -> dict[str, dict[str, Any]]:
+    """{tercil: la distribución a h horas, con la etiqueta de cada cuantil por grupo de hora de entrada}."""
+    e, sube, baja = en_punto(z.cinta, h)
+    x, tr, hora = baja if lado == "largo" else sube, tramo(e, 60 * h), e // 60 % 24
+    pide = e if pregunta == "entro" else e + 60 * h  # cuándo se pregunta: al abrirla o al cumplir la edad
+    dia, grupo = pide // DIA, np.array([C.grupo_hora(k) for k in range(24)])[hora]
+    f = np.sqrt(h / 24 * factores(z.perfil, e, 60 * h, dia)) if h in C.EDADES_PERFIL else 1.0
+    en_s = {w: x / (v[dia] * f) for w, v in z.sigma.items()}
+    ritmo = {w: grupos_de(pide, 60, c) for w, c in z.cociente.items()}
+    sale, suyas = {}, {}
+    for i, t in enumerate(C.TERCILES):
+        k = {w: {nom: np.isfinite(en_s[w]) & (z.tercil[w][dia] == i) & (tr == nom) for nom in TRAMOS} for w in en_s}
+        aj, se = k["mes"]["ajuste"], k["mes"]["seleccion"]
+        d = distribucion(en_s["mes"][aj], C.NIVELES_EDAD, G.T.sin_solape(e[aj].tolist(), 60 * h)) | {"q": {}, "deprisa": {}}
+        for q in (20, *C.CUANTILES_EDAD):
+            d["q"][str(q)] = []
+            for g in range(len(C.GRUPOS_HORA)):
+                casos = {w: {nom: (en_s[w][b], e[b]) for nom in FUERA for b in [k[w][nom] & (grupo == g)]} for w in en_s}
+                va, fila = cuantil(d, C.NIVELES_EDAD, q, casos, z.fin)
+                d["q"][str(q)].append(va)
+                suyas[t, q, g] = {"que": f"{pregunta} {lado} {t}", "minutos": 60 * h, "horas": "{:02d}-{:02d}".format(*C.GRUPOS_HORA[g]), **fila}
+                filas.append(suyas[t, q, g])
+            d["deprisa"][str(q)] = deprisa((en_s["mes"][se] >= C.valor(d, C.NIVELES_EDAD, q)).astype(float), ritmo["mes"][se])
+        sale[t] = d
+
+    def malas() -> list[tuple[np.ndarray, np.ndarray]]:
+        """Entre los casos que hoy llevan MEDIDO en su p95, juntando terciles; por σ y por tramo."""
+        todas = []
+        for w, v in en_s.items():
+            corte = np.array([C.valor(sale[t], C.NIVELES_EDAD, 95) for t in C.TERCILES])[z.tercil[w][dia]]
+            si = np.array([[c[0] == C.MEDIDO for c in sale[t]["q"]["95"]] for t in C.TERCILES])[z.tercil[w][dia], grupo]
+            for nom in FUERA:
+                b = np.isfinite(v) & (z.tercil[w][dia] >= 0) & si & (tr == nom)
+                todas.append(ocho((v[b] >= corte[b]).astype(float), hora[b], ritmo[w][b]))
+        return todas
+
+    def quita(grupos: Sequence[int]) -> None:
+        for t in C.TERCILES:
+            for g in grupos:
+                if sale[t]["q"]["95"][g][0] == C.MEDIDO:
+                    sale[t]["q"]["95"][g][0] = suyas[t, 95, g]["motivo"] = "ocho"
+    quita(sorted({C.grupo_hora(int(j)) for por_hora, _ in malas() for j in np.flatnonzero(por_hora)}))
+    if any(g[:2].any() for _, g in malas()):
+        quita(range(len(C.GRUPOS_HORA)))
+    if any(g[2:].any() for _, g in malas()):
+        avisa[pregunta].add(h)
+    return sale
 
 
 def una_moneda(cinta: Mapping[str, np.ndarray], fijos: Sequence[float], filas: list[dict[str, Any]] | None = None,

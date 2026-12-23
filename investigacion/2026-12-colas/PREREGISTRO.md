@@ -128,3 +128,8 @@ siempre de la reajustada mes a mes. Se publican las que se van de las 36.
 Un recuento que no importa nada de app/ ni de scripts/: ningún p95 MEDIDO pasa más de 8 de cada 100 en ninguna hora de entrada ni en
 ninguno de los cuatro grupos de lo que se ha movido hoy en los que se sirve como MEDIDO. Se publica también lo que pasa por debajo de
 0,5: ahí la tabla dice de más, y la decisión del operador es no cambiar nada.
+
+## Añadido después de la primera medida (solo quita)
+El tope de 8 miraba cada hora juntando los tres terciles. La primera medida dejó con MEDIDO algún p95 que, él solo, se había pasado hasta
+8,5 de cada 100 veces en un tramo. Desde ahora el tope vale también para cada etiqueta por separado: moneda, lado, tercil, edad, pregunta y
+grupo de hora (o moneda y plazo), en cualquiera de los dos tramos y con cualquiera de las dos σ.
