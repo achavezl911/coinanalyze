@@ -839,12 +839,12 @@ def _respuestas_cortas(series: Iterable[SerieDelLatido]) -> list[str]:
 def _junta_el_detalle(
     antes: list[str], alarmas: list[str], sumas: list[str], cortas: list[str], fuentes: list[str], filas: str, despues: list[str]
 ) -> str:
-    """Los campos del detalle en DETALLE_MAX. Sin respuesta corta, los de siempre en su orden, y lo que sobre se corta.
+    """Los campos del detalle en DETALLE_MAX. Si caben, los de siempre en su orden.
 
-    Con ella no caben todos (el de metrics_5m mide 482 un dia normal) y se elige que se pierde, siempre campos o nombres
-    enteros: primero rows=; luego las fuentes de sources=, desde la ultima («y 2 mas»); luego los nombres de corta=, de tres
-    a ninguno («18 series»); y en un apagon, con muda= llena, los de alarma=. Quedan corta=, que lee el vigia; missing=, que
-    lee el humo; y rejected= y lo que le sigue, que dicen por que esta en degraded."""
+    Con corta=, o con alarma= sola (L5B3-N2), no caben (el de metrics_5m mide 482 un dia normal) y se elige que se pierde,
+    siempre campos o nombres enteros: primero rows=; luego las fuentes de sources=, desde la ultima («y 2 mas»); luego los
+    nombres de corta=, de tres a ninguno («18 series»); y en un apagon, con muda= llena, los de alarma=. Quedan corta=, que
+    lee el vigia; missing=, que lee el humo; y rejected= y lo que le sigue, que dicen por que esta en degraded."""
     def junta(de_alarma: int, de_corta: int, medio: list[str]) -> str:
         alarma = [f"alarma={_nombra(alarmas, de_alarma)}"] if alarmas else []
         corta = [f"corta={_nombra(cortas, de_corta)}"] if cortas else []
@@ -852,8 +852,8 @@ def _junta_el_detalle(
 
     todos = ALARMAS_EN_DETALLE
     detalle = junta(todos, todos, [f"sources={'|'.join(fuentes)}", filas])
-    if not cortas or len(detalle) <= DETALLE_MAX:
-        return detalle[:DETALLE_MAX]
+    if len(detalle) <= DETALLE_MAX:
+        return detalle
     for de_alarma, de_corta in [*((todos, n) for n in range(todos, -1, -1)), *((n, 0) for n in range(todos - 1, -1, -1))]:
         for n in range(len(fuentes), -1, -1):
             detalle = junta(de_alarma, de_corta, [f"sources={_nombra(fuentes, n)}"] if n else [])
