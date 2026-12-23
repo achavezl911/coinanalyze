@@ -5,7 +5,6 @@ import json
 import logging
 import re
 import signal
-from collections.abc import Iterable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -805,9 +804,7 @@ OI_DAILY_SOURCES: tuple[tuple[str, str], ...] = (
 OI_DAILY_EXPECTED_SAMPLES = 288
 
 
-async def rollup_open_interest_daily(
-    conn: asyncpg.Connection, dias: tuple[date, date] | None = None, medidos: Iterable[str] = (),
-) -> int:
+async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date, date] | None = None) -> int:
     """Consolida en open_interest_daily cada dia UTC YA CERRADO que siga en los 5min.
 
     RECALCULA TODOS los dias vivos en cada pasada, y eso es deliberado por tres motivos
@@ -825,19 +822,14 @@ async def rollup_open_interest_daily(
     EL DIA EN CURSO NO SE ESCRIBE. Un dia abierto tiene un oi_close que todavia va a
     cambiar, y una fila que se reescribe sola no es un resumen: es una copia con retraso.
 
-    EL DIA QUE YA SE MIDIO Y CUYAS BARRAS SE REPUSIERON DESPUES NO SE TOCA (L77). Sus barras de entonces se podaron; las que
-    pone tools/archivo/repone_oi.py repone-historia salen de lo publico, con maximo y minimo aproximados, y son tantas como
-    las que se resumieron: sin la marca «medido» de reparacion_diaria, esta pasada cambiaria la medida por la aproximada. Va en
-    el HAVING y no en el WHERE de abajo: ese decide despues de bloquear la fila, y el que repone un lote esperaria. Con
-    min(ts) y no con el dia de la agrupacion: sin agregado Postgres lo compara en cada barra y la pasada tarda el doble.
-
-    ``dias`` = (primero, ultimo) deja la pasada en esos dias UTC, y ``medidos`` (symbol/source/AAAA-MM-DD) son los que en ella
-    no se tocan y aun no tienen su marca: las dos son de repone-historia, que va por lotes.
+    ``dias`` = (primero, ultimo) deja la pasada en esos dias UTC: es de tools/archivo/repone_oi.py repone-historia, que va
+    por lotes. El job horario no lo pasa, y su sentencia es la de siempre.
     """
-
-    tramo = ()
+    solo, tramo = "", ()
     if dias is not None:
+        solo = "\n              AND ts >= $3 AND ts < $4"
         tramo = (datetime.combine(dias[0], time(), UTC), datetime.combine(dias[1] + timedelta(days=1), time(), UTC))
+
     total = 0
     for tabla, fuente in OI_DAILY_SOURCES:
         # array_agg ORDER BY para open/close porque son el PRIMER y el ULTIMO bucket del
@@ -860,13 +852,8 @@ async def rollup_open_interest_daily(
               now()
             FROM {tabla}
             WHERE interval='5min'
-              AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date
-              {'AND ts >= $4 AND ts < $5' if tramo else ''}
+              AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date{solo}
             GROUP BY 1,2
-            HAVING symbol || '/' || to_char(min(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD') <> ALL (ARRAY(
-                SELECT clave FROM reparacion_diaria
-                 WHERE tabla='{tabla}' AND columna='medido' AND deshecha_en IS NULL))
-              AND symbol || '/' || $1 || '/' || to_char(min(ts) AT TIME ZONE 'UTC', 'YYYY-MM-DD') <> ALL ($3::text[])
             ON CONFLICT (symbol,source,day) DO UPDATE SET
               oi_open=EXCLUDED.oi_open, oi_high=EXCLUDED.oi_high,
               oi_low=EXCLUDED.oi_low, oi_close=EXCLUDED.oi_close,
@@ -875,10 +862,9 @@ async def rollup_open_interest_daily(
             -- La purga horaria borra el 5min por ts: un dia a medio purgar tiene menos
             -- muestras que su resumen y no lo sustituye. Mas o las mismas, si.
             WHERE EXCLUDED.samples >= open_interest_daily.samples
-            """,  # noqa: S608 - {tabla} sale de OI_DAILY_SOURCES, nunca del exterior
+            """,  # noqa: S608 - {tabla} sale de OI_DAILY_SOURCES y {solo} es fijo, nunca del exterior
             fuente,
             OI_DAILY_EXPECTED_SAMPLES,
-            list(medidos),
             *tramo,
         )
         total += int(filas.split()[-1])
