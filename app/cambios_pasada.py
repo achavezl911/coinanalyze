@@ -18,6 +18,11 @@ no hay version 2.
 SI LA LECTURA ENTERA NO CABE en LIMITE_S, se lee por dias, el mas nuevo primero, PRESUPUESTO_S por vuelta; lo leido no se vuelve a
 pedir. Si habia estado en memoria se sigue con el; si no, cada clase se mira en cuanto tiene su historia, y las que faltan lo dicen.
 
+SI LA BASE SE QUEDA MUDA (la conexion sigue abierta y no contesta). Una sentencia vence sola, pero el ROLLBACK de detras no vuelve nunca.
+Por eso cada moneda tiene MONEDA_S, desde que pide la conexion, y apuntar que fallo, APUNTA_S: al vencer se corta la conexion desde fuera,
+que es lo unico que suelta al que espera, y el pool abre otra. El limite es de cada moneda y no de la vuelta entera, para que una colgada
+no deje a las otras sin mirar. Cuenta como un fallo: lo dice `sin_mirar`, y la vuelta siguiente repasa y apunta lo que falte.
+
 EL MOTIVO, en `caso`: a_su_hora; tarde (nadie pudo juzgar esa marca a su hora: pasada parada o dato que falto); reparada (se juzgo
 con otros datos). Tras un arranque no se sabe si se habia juzgado: es tarde. La demora exacta es escrito_en - conocido_en.
 
@@ -25,13 +30,16 @@ DOS VUELTAS A LA VEZ. La que no tiene el cerrojo no hace nada, y la clave unica 
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import importlib
 import json
 import logging
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import Any
 
 import asyncpg
@@ -49,6 +57,9 @@ HISTORIA = timedelta(days=38)  # 30 dias de «lo normal», 7 de repaso y las hor
 REPASO, JUICIO = 7 * k.DIA, 3 * k.DIA  # lo que se recorre si no hay memoria, para asentar el estado; y lo que se compara con la tabla
 PAGOS_DE, VELAS4H_DE = timedelta(days=100), timedelta(days=410)  # los 90 y los 395 que mira la primera marca, y el repaso
 LIMITE_S, PRESUPUESTO_S = 15.0, 12.0  # una lectura (la base la corta a los 20 s); y las de por dias de una moneda en una vuelta
+# Una moneda sana puede llegar a 57 s: la cola, las piezas (la ultima empieza antes de PRESUPUESTO_S) y la lectura que cierra. Con tres
+# monedas colgadas, y sin poder apuntarlo, la vuelta acaba en cuatro minutos: menos que los cinco con que la ruta la da por parada
+MONEDA_S, APUNTA_S, CORTE_S = 60.0, 10.0, 5.0
 PIEZA = k.DIA
 PERIODO_T32 = 60  # cada cuanto pasa el registro de tendencias (app/tendencia_registro.py, CADENCIA_S)
 COLA = timedelta(hours=2)
@@ -293,6 +304,8 @@ class Pasada:
                 return 0
             n = await self._moneda(conn, symbol, ahora or r["ahora"], turno)
         self.fallos.pop(symbol, None)
+        if (m := self.por_dias.get(symbol)) is not None and m.falta_desde is None:  # ya confirmado: si se corta antes, lo leido vale
+            del self.por_dias[symbol]
         return n
 
     # ---------------------------------------------------------------------------------------------------------------- leer
@@ -355,7 +368,6 @@ class Pasada:
             larga = ahora - COLA_LARGA
             m.serie.giros = {} if self.hay_giros else None
             m.escritos = carga(m.serie, await self._lee(conn, symbol, ahora, (ahora - COLA, larga, cobertura, *cortas, larga.date() - timedelta(days=9))))
-            self.por_dias.pop(symbol, None)
         return m
 
     # --------------------------------------------------------------------------------------------------------------- juzgar
@@ -497,13 +509,12 @@ class Pasada:
 
     # ---------------------------------------------------------------------------------------------------------------- fallar
     async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
-        """La vuelta para run_aligned_feed. Cada moneda, por su lado: si una falla se registra, se dice desde cuando en cambio_estado, se
-        olvida lo suyo y se sigue con las demas."""
+        """La vuelta para run_aligned_feed. Cada moneda, por su lado: si una falla, o se pasa de MONEDA_S, se registra, se dice desde cuando
+        en cambio_estado, se olvida lo suyo y se sigue con las demas."""
         n = 0
         for i, symbol in enumerate(settings.SYMBOLS):
             try:
-                async with pool.acquire() as conn:
-                    n += await self.una(conn, symbol, i, ownership)
+                n += await con_limite(pool, partial(self.una, symbol=symbol, turno=i, ownership=ownership), MONEDA_S)
             except ServiceOwnershipLost:
                 raise
             except Exception as exc:
@@ -513,14 +524,46 @@ class Pasada:
                 LOGGER.exception("cambios_failed symbol=%s", symbol)
                 desde = self.fallos.setdefault(symbol, datetime.now(UTC))
                 try:
-                    async with pool.acquire() as conn, fenced_transaction(conn, ownership):
-                        await conn.execute(FALLA_SQL, symbol, desde, type(exc).__name__)
+                    await con_limite(pool, partial(self._apunta_fallo, symbol=symbol, desde=desde, fallo=type(exc).__name__, ownership=ownership), APUNTA_S)
                 except ServiceOwnershipLost:
                     raise
                 except Exception:
                     LOGGER.exception("cambios_sin_apuntar_el_fallo symbol=%s", symbol)
         if n:
             LOGGER.info("cambios_apuntados filas=%d", n)
+
+    async def _apunta_fallo(self, conn: asyncpg.Connection, symbol: str, desde: datetime, fallo: str, ownership: ServiceOwnership | None) -> None:
+        async with fenced_transaction(conn, ownership):
+            await conn.execute(FALLA_SQL, symbol, desde, fallo)
+
+
+async def con_limite(pool: asyncpg.Pool, hace: Callable[[asyncpg.Connection], Awaitable[Any]], limite: float) -> Any:
+    """`hace` con una conexion del pool, en `limite` segundos contando la espera por ella. Cancelar no basta: la tarea se quedaria esperando el
+    ROLLBACK, y su conexion no volveria al pool. Por eso se corta la conexion (como app/tendencia_registro.py)."""
+    suya: list[asyncpg.Connection] = []
+
+    async def con_la_suya() -> Any:
+        async with pool.acquire() as conn:
+            suya.append(conn)
+            return await hace(conn)
+
+    tarea = asyncio.create_task(con_la_suya(), name="cambios-moneda")
+    try:
+        await asyncio.wait({tarea}, timeout=limite)
+        if not tarea.done():
+            raise TimeoutError(f"no acabo en {limite:g} s")
+        return tarea.result()
+    finally:
+        if not tarea.done():  # vencida, o el servicio se para
+            for conn in suya:
+                with contextlib.suppress(asyncpg.InterfaceError):  # acababa de volver al pool: no hay nada que cortar
+                    conn.terminate()
+            tarea.cancel()
+            await asyncio.wait({tarea}, timeout=CORTE_S)
+            if not tarea.done():
+                LOGGER.error("cambios_colgada")
+            elif not tarea.cancelled():
+                tarea.exception()  # se lee: ya se sabe por que acabo
 
 
 def _hasta(c: k.Clase, t: int) -> int:

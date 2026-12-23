@@ -307,6 +307,27 @@ async def test_una_lectura_que_no_acaba_se_hace_por_dias(base, monkeypatch):  # 
     assert por_dias == [(f["clase"], *dice(f)) for f in await filas(base)] and "salto_oi" in {x[0] for x in por_dias}
 
 
+async def test_si_se_corta_al_acabar_de_leer_por_dias_no_se_empieza_otra_vez(base, monkeypatch):  # noqa: F811
+    """El limite de la moneda vence con los 38 dias ya leidos y sin confirmar: la vuelta siguiente pide solo la cola y el cierre."""
+    await planta_oi(base, llano(dias=38, salto=600))
+    monkeypatch.setattr(P, "LIMITE_S", 5.0)
+    monkeypatch.setattr(P, "PRESUPUESTO_S", 300.0)
+    c, p, una_vez, sigue = Conexion(base, tope=2 * DIA), P.Pasada(), [1], P.Pasada._tendencia_quieta
+
+    async def se_corta(self, *a):
+        if una_vez:
+            raise TimeoutError(una_vez.pop())
+        return await sigue(self, *a)
+
+    monkeypatch.setattr(P.Pasada, "_tendencia_quieta", se_corta)
+    await p.vuelta_segura(Pool(c), SimpleNamespace(SYMBOLS=(BTC,)))
+    leidas = len(c.leidas)
+    assert leidas > 38 and p.monedas == {} and await filas(base) == []
+    await p.vuelta_segura(Pool(c), SimpleNamespace(SYMBOLS=(BTC,)))
+    assert len(c.leidas) == leidas + 2 and set(p.monedas) == {BTC} and p.por_dias == {}
+    assert [f["clase"] for f in await filas(base, "salto_oi")] == ["salto_oi"]
+
+
 async def test_lo_que_cierra_en_el_minuto_del_repaso_sale_a_su_hora(base):  # noqa: F811
     """El repaso de y 20 cae en el mismo minuto que una marca nueva: ese cambio es de ahora, no una reparacion."""
     fin = FIN.replace(minute=0, second=0) - 40 * MIN
