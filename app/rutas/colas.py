@@ -167,9 +167,12 @@ async def excursion(
     symbol, ahora = validate_symbol(symbol), datetime.now(UTC)
     if lado not in c.LADOS:
         raise HTTPException(status_code=422, detail=f"lado: uno de {', '.join(c.LADOS)}")
+    elige = HTTPException(status_code=422, detail="pregunta: son dos cuentas distintas, hay que decir cuál. " + "; ".join(
+        f"{k} = {que}" for k, que in c.PREGUNTAS.items()))
+    if pregunta is None:  # en su propia línea: de aquí lee K20 que es obligatoria (harness/checks/K20-rellena.py)
+        raise elige
     if pregunta not in c.PREGUNTAS:
-        raise HTTPException(status_code=422, detail="pregunta: son dos cuentas distintas, hay que decir cuál. " + "; ".join(
-            f"{k} = {que}" for k, que in c.PREGUNTAS.items()))
+        raise elige
     cabeza, a, hoy = await _hoy(request.app.state.pool, symbol, ahora)
     cuales, fuera = c.edades(horas)
     if hoy.sigma_d is None or a is None:

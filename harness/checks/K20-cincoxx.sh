@@ -128,7 +128,7 @@ VALORES = {
 # fijo: los ultimos 15 minutos, en bordes de minuto (las velas empiezan en minutos UTC). Ventana corta: no carga 140.
 # Si la ruta la rechaza (4xx), la hora en punto anterior: /api/orderflow/grandes-zona pide bordes de vela de 60 min, y
 # una hora para todas pasaria el tope de /api/libro/fotos (2000 fotos; una cada 5 s por venue). Si las dos dan 4xx,
-# LLAMADA. Un opcional exigido que no esta aqui y que k20_rellena.rellenar no sabe formar: PARAM. Prueba:
+# LLAMADA. Un opcional exigido que no esta aqui ni en VALORES y que k20_rellena.rellenar no sabe formar: PARAM. Prueba:
 # test_k20_barrido.py.
 _minuto = datetime.now(UTC).replace(second=0, microsecond=0)
 _hora = _minuto.replace(minute=0)
@@ -171,7 +171,8 @@ for ruta, metodos in sorted(spec["paths"].items()):
             if not k20_rellena.exigido(app, ruta, nombre):
                 continue
             con_ventana |= nombre in VENTANAS[0]
-            valor = VENTANAS[0].get(nombre) or k20_rellena.rellenar(app, ruta, nombre, VALORES)
+            # `valor`, el de VALORES: /api/excursion no elige `pregunta` por quien llama, y sin ella da 422 (T53-C)
+            valor = VENTANAS[0].get(nombre) or k20_rellena.rellenar(app, ruta, nombre, VALORES) or valor
         elif nombre == "symbol":
             # el que la ruta acepta, de su declaracion y su validador (K20-rellena.py: simbolo); None si no se lee
             valor = k20_rellena.simbolo(app, ruta, nombre, p.get("schema") or {}, valor)
