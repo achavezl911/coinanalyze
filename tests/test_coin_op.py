@@ -781,3 +781,61 @@ def test_repone_cinta_no_lista_una_carpeta_que_es_un_enlace(m):
 def test_repone_cinta_rechaza_sin_efectos(m, args):
     _copia(m)
     m.rechaza("repone-cinta", *args)
+
+
+# ---------------------------------------------------------------------------------- repone-spot (LR10)
+LOTE = "repone-spot-20261223T061500123456Z-2026-12-20"
+
+
+def _lote(m, nombre=LOTE):
+    f = m.raiz / "var/lib/coinalyze/repone-spot" / f"{nombre}.json.gz"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(b"lote")
+    return f
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    ("--desde 2026-12-20 --hasta 2026-12-21", 0), ("--desde 2024-02-29 --hasta 2024-03-01 --escribe", 2),
+    (f"--deshace {LOTE}", 0), (f"--deshace {LOTE} --escribe", 1)])
+def test_repone_spot_y_su_diario_incluso_si_falla(m, opciones, rc):
+    _lote(m)
+    texto = m.llama("repone-spot", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-spot-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} "
+        f"-p StateDirectory=coinalyze/repone-spot -p StateDirectoryMode=0750 "
+        f"{m.actual}/.venv/bin/python scripts/spot_repone.py {opciones}")
+    assert ("--escribe" in orden) == opciones.endswith("--escribe")
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and "salida del diario" in texto
+
+
+def test_repone_spot_la_carpeta_y_el_nombre_son_los_de_la_herramienta():
+    herramienta = (DEPLOY.parents[1] / "scripts/spot_repone.py").read_text()
+    assert 'f"repone-spot-{corrida}-{dia}"' in herramienta and '%Y%m%dT%H%M%S%f}Z' in herramienta
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-spot")' in herramienta and '{args.deshace}.json.gz' in herramienta
+
+
+def test_repone_spot_solo_deshace_lotes_de_su_carpeta(m):
+    m.rechaza("repone-spot", "--deshace", LOTE)  # no esta
+    lote = _lote(m)
+    fuera = lote.parent.parent / lote.name
+    lote.rename(fuera)
+    lote.symlink_to(fuera)
+    m.rechaza("repone-spot", "--deshace", LOTE)
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--escribe",), ("--desde", "2026-12-20"), ("--desde", "2026-12-20", "--hasta", "2026-12-20"),
+    ("--desde", "2026-12-21", "--hasta", "2026-12-20"), ("--hasta", "2026-12-21", "--desde", "2026-12-20"),
+    ("--desde", "2026-02-29", "--hasta", "2026-03-01"), ("--desde", "2026-12-20T00", "--hasta", "2026-12-21"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21T00"), ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--dsn"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe", "--escribe"),
+    ("--desde", "2026-12-20\n", "--hasta", "2026-12-21"), ("--deshace",), ("--deshace", ""), ("--deshace", "../" + LOTE),
+    ("--deshace", LOTE + "\n"), ("--deshace", LOTE + ".json.gz"), ("--deshace", LOTE.replace("12-20", "02-30")),
+    ("--deshace", LOTE, "--dsn"), ("--deshace", LOTE, "--escribe", "--escribe"), ("--escribe", "--deshace", LOTE)])
+def test_repone_spot_rechaza_sin_efectos(m, args):
+    _lote(m)
+    m.rechaza("repone-spot", *args)
