@@ -52,10 +52,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:401`
-- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:391`
+- `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:403`
+- `app.rutas.comun.fin_servido` — `app/rutas/comun.py:393`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:358`
+- `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:360`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
 - `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1463`
 
@@ -64,7 +64,7 @@ Llamadas directas del handler:
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics.current_nyse_start` — `app/metrics.py:53`
+- `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1457`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
@@ -94,11 +94,11 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | hace falta «desde» | `app/rutas/comun.py:375` | una funcion de su cierre |
-| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:378` | una funcion de su cierre |
-| 422 | — | `app/rutas/comun.py:383` | una funcion de su cierre |
-| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:385` | una funcion de su cierre |
-| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:387` | una funcion de su cierre |
+| 422 | hace falta «desde» | `app/rutas/comun.py:377` | una funcion de su cierre |
+| 422 | «hasta» sin «desde» no acota nada | `app/rutas/comun.py:380` | una funcion de su cierre |
+| 422 | — | `app/rutas/comun.py:385` | una funcion de su cierre |
+| 422 | desde/hasta necesitan zona horaria explicita | `app/rutas/comun.py:387` | una funcion de su cierre |
+| 422 | hasta tiene que ser posterior a desde | `app/rutas/comun.py:389` | una funcion de su cierre |
 | 422 | low must be below high | `app/rutas/estructura.py:296` | el propio handler |
 | 422 | zone spans more than 3x; narrow it | `app/rutas/estructura.py:298` | el propio handler |
 

@@ -2,31 +2,41 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-13 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+23 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`compute_and_store_all`](#compute-and-store-all) | 767 | 0 | **0** | 54 ↑ | **0** |
-| [`session_bounds`](#session-bounds) | 64 | 1 | **0** | 54 ↑ | **1** |
-| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 368 | 0 | **0** | 52 ↑ | **0** |
-| [`current_nyse_start`](#current-nyse-start) | 53 | 18 | **0** | 15 ↑ | **18** |
-| [`liquidation_history_observation`](#liquidation-history-observation) | 285 | 0 | **0** | 28 ↑ | **0** |
-| [`cobertura_suficiente`](#cobertura-suficiente) | 45 | 12 | **0** | 9 ↑ | **12** |
-| [`optional_finite`](#optional-finite) | 83 | 12 | **0** | 9 ↑ | **12** |
-| [`_liquidation_history_observed`](#-liquidation-history-observed) | 348 | 0 | **0** | 9 ↑ | **0** |
-| [`compute_regime`](#compute-regime) | 199 | 0 | **0** | 9 ↑ | **0** |
-| [`compute_snapshot`](#compute-snapshot) | 501 | 0 | **0** | 9 ↑ | **0** |
-| [`insert_snapshot`](#insert-snapshot) | 748 | 0 | **9** | 9 | **9** |
-| [`normalized_cvd_imbalance`](#normalized-cvd-imbalance) | 179 | 0 | **0** | 9 ↑ | **0** |
-| [`whale_classification`](#whale-classification) | 99 | 0 | **0** | 9 ↑ | **0** |
+| [`compute_and_store_all`](#compute-and-store-all) | 807 | 0 | **0** | 55 ↑ | **0** |
+| [`session_bounds`](#session-bounds) | 74 | 1 | **0** | 54 ↑ | **1** |
+| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 388 | 0 | **0** | 53 ↑ | **0** |
+| [`current_nyse_start`](#current-nyse-start) | 63 | 18 | **0** | 15 ↑ | **18** |
+| [`liquidation_history_observation`](#liquidation-history-observation) | 295 | 0 | **0** | 28 ↑ | **0** |
+| [`cobertura_suficiente`](#cobertura-suficiente) | 55 | 12 | **0** | 9 ↑ | **12** |
+| [`optional_finite`](#optional-finite) | 93 | 12 | **0** | 9 ↑ | **12** |
+| [`_liquidation_history_observed`](#-liquidation-history-observed) | 358 | 0 | **0** | 9 ↑ | **0** |
+| [`compute_regime`](#compute-regime) | 209 | 0 | **0** | 9 ↑ | **0** |
+| [`compute_snapshot`](#compute-snapshot) | 539 | 0 | **0** | 9 ↑ | **0** |
+| [`insert_snapshot`](#insert-snapshot) | 788 | 0 | **9** | 9 | **9** |
+| [`normalized_cvd_imbalance`](#normalized-cvd-imbalance) | 189 | 0 | **0** | 9 ↑ | **0** |
+| [`whale_classification`](#whale-classification) | 109 | 0 | **0** | 9 ↑ | **0** |
+| [`_cuanto_falta`](#-cuanto-falta) | 1021 | 3 | **0** | 0 | **3** |
+| [`_minutos_tocados`](#-minutos-tocados) | 961 | 3 | **0** | 0 | **3** |
+| [`_por_sesion`](#-por-sesion) | 943 | 3 | **0** | 0 | **3** |
+| [`_simbolos`](#-simbolos) | 1029 | 3 | **0** | 0 | **3** |
+| [`cobertura_para_leer`](#cobertura-para-leer) | 967 | 3 | **0** | 0 | **3** |
+| [`minutos_que_pueden_faltar`](#minutos-que-pueden-faltar) | 956 | 3 | **0** | 0 | **3** |
+| [`_pone_margenes`](#-pone-margenes) | 1033 | 2 | **0** | 0 | **2** |
+| [`corte_de_las_liquidaciones`](#corte-de-las-liquidaciones) | 411 | 2 | **0** | 0 | **2** |
+| [`enmascara_para_leer`](#enmascara-para-leer) | 838 | 2 | **0** | 0 | **2** |
+| [`sesiones_con_hueco`](#sesiones-con-hueco) | 827 | 2 | **0** | 0 | **2** |
 
 ## compute_and_store_all
 
-`app/metrics.py:767` · clave completa `app.metrics.compute_and_store_all`
+`app/metrics.py:807` · clave completa `app.metrics.compute_and_store_all`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -39,9 +49,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -67,6 +77,7 @@ Y esas tablas las leen:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -116,7 +127,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -125,6 +136,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -178,7 +190,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## session_bounds
 
-`app/metrics.py:64` · clave completa `app.metrics.session_bounds`
+`app/metrics.py:74` · clave completa `app.metrics.session_bounds`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 54** (mas ancha)
 
@@ -327,9 +339,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## certified_metrics_cutoff
 
-`app/metrics.py:368` · clave completa `app.metrics.certified_metrics_cutoff`
+`app/metrics.py:388` · clave completa `app.metrics.certified_metrics_cutoff`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -342,9 +354,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 52 rutas · **cota superior**
+### Por tabla · k<=2 — 53 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (53 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -369,6 +381,7 @@ Y esas tablas las leen:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -416,7 +429,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**52 rutas se enteran SOLO por el dato**, sin
+**53 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -425,6 +438,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -476,7 +490,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## current_nyse_start
 
-`app/metrics.py:53` · clave completa `app.metrics.current_nyse_start`
+`app/metrics.py:63` · clave completa `app.metrics.current_nyse_start`
 
 **Radio exacto: 18 rutas** de 105 · **cota superior: 29** (mas ancha)
 
@@ -557,7 +571,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## liquidation_history_observation
 
-`app/metrics.py:285` · clave completa `app.metrics.liquidation_history_observation`
+`app/metrics.py:295` · clave completa `app.metrics.liquidation_history_observation`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
 
@@ -649,7 +663,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cobertura_suficiente
 
-`app/metrics.py:45` · clave completa `app.metrics.cobertura_suficiente`
+`app/metrics.py:55` · clave completa `app.metrics.cobertura_suficiente`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -712,7 +726,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## optional_finite
 
-`app/metrics.py:83` · clave completa `app.metrics.optional_finite`
+`app/metrics.py:93` · clave completa `app.metrics.optional_finite`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -775,7 +789,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _liquidation_history_observed
 
-`app/metrics.py:348` · clave completa `app.metrics._liquidation_history_observed`
+`app/metrics.py:358` · clave completa `app.metrics._liquidation_history_observed`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -829,7 +843,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_regime
 
-`app/metrics.py:199` · clave completa `app.metrics.compute_regime`
+`app/metrics.py:209` · clave completa `app.metrics.compute_regime`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -883,7 +897,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## compute_snapshot
 
-`app/metrics.py:501` · clave completa `app.metrics.compute_snapshot`
+`app/metrics.py:539` · clave completa `app.metrics.compute_snapshot`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -937,7 +951,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## insert_snapshot
 
-`app/metrics.py:748` · clave completa `app.metrics.insert_snapshot`
+`app/metrics.py:788` · clave completa `app.metrics.insert_snapshot`
 
 **Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
 
@@ -998,7 +1012,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## normalized_cvd_imbalance
 
-`app/metrics.py:179` · clave completa `app.metrics.normalized_cvd_imbalance`
+`app/metrics.py:189` · clave completa `app.metrics.normalized_cvd_imbalance`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -1052,7 +1066,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## whale_classification
 
-`app/metrics.py:99` · clave completa `app.metrics.whale_classification`
+`app/metrics.py:109` · clave completa `app.metrics.whale_classification`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
 
@@ -1101,6 +1115,252 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/setup`](../rutas/api-setup.md)
 - [`/api/snapshot`](../rutas/api-snapshot.md)
 - [`/metrics`](../rutas/metrics.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _cuanto_falta
+
+`app/metrics.py:1021` · clave completa `app.metrics._cuanto_falta`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _minutos_tocados
+
+`app/metrics.py:961` · clave completa `app.metrics._minutos_tocados`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _por_sesion
+
+`app/metrics.py:943` · clave completa `app.metrics._por_sesion`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _simbolos
+
+`app/metrics.py:1029` · clave completa `app.metrics._simbolos`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## cobertura_para_leer
+
+`app/metrics.py:967` · clave completa `app.metrics.cobertura_para_leer`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## minutos_que_pueden_faltar
+
+`app/metrics.py:956` · clave completa `app.metrics.minutos_que_pueden_faltar`
+
+**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+
+### Por llamada — 3 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/daily`](../rutas/api-daily.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _pone_margenes
+
+`app/metrics.py:1033` · clave completa `app.metrics._pone_margenes`
+
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## corte_de_las_liquidaciones
+
+`app/metrics.py:411` · clave completa `app.metrics.corte_de_las_liquidaciones`
+
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## enmascara_para_leer
+
+`app/metrics.py:838` · clave completa `app.metrics.enmascara_para_leer`
+
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## sesiones_con_hueco
+
+`app/metrics.py:827` · clave completa `app.metrics.sesiones_con_hueco`
+
+**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+
+### Por llamada — 2 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 0 rutas · **cota superior**
+
+_ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

@@ -9,19 +9,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`heartbeat_loop`](#heartbeat-loop) | 579 | 0 | **0** | 21 ↑ | **0** |
-| [`_base_contesta`](#-base-contesta) | 336 | 0 | **0** | 19 ↑ | **0** |
-| [`_write_minute`](#-write-minute) | 301 | 0 | **12** | 19 ↑ | **12** |
-| [`drain_closed_minutes`](#drain-closed-minutes) | 369 | 0 | **0** | 19 ↑ | **0** |
-| [`flush_minute`](#flush-minute) | 346 | 0 | **0** | 19 ↑ | **0** |
+| [`_base_contesta`](#-base-contesta) | 336 | 0 | **0** | 20 ↑ | **0** |
+| [`_write_minute`](#-write-minute) | 301 | 0 | **13** | 20 ↑ | **13** |
+| [`drain_closed_minutes`](#drain-closed-minutes) | 369 | 0 | **0** | 20 ↑ | **0** |
+| [`flush_minute`](#flush-minute) | 346 | 0 | **0** | 20 ↑ | **0** |
 | [`_corre`](#-corre) | 657 | 0 | **0** | 13 ↑ | **0** |
+| [`_cortes`](#-cortes) | 296 | 0 | **0** | 13 ↑ | **0** |
 | [`binance_consumer`](#binance-consumer) | 480 | 0 | **0** | 13 ↑ | **0** |
 | [`binance_url`](#binance-url) | 274 | 0 | **0** | 13 ↑ | **0** |
 | [`bybit_consumer`](#bybit-consumer) | 526 | 0 | **0** | 13 ↑ | **0** |
 | [`flush_realtime`](#flush-realtime) | 401 | 0 | **13** | 13 | **13** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 52 | 0 | **0** | 13 ↑ | **0** |
 | [`spot_pairs`](#spot-pairs) | 270 | 0 | **0** | 13 ↑ | **0** |
 | [`valid_trade`](#valid-trade) | 279 | 0 | **0** | 13 ↑ | **0** |
-| [`_cortes`](#-cortes) | 296 | 0 | **0** | 12 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 52 | 0 | **0** | 12 ↑ | **0** |
 
 ## heartbeat_loop
 
@@ -107,7 +107,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:336` · clave completa `app.ws_collector._base_contesta`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -120,9 +120,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 19 rutas · **cota superior**
+### Por tabla · k<=2 — 20 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -138,6 +138,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -154,13 +155,14 @@ Y esas tablas las leen:
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-**19 rutas se enteran SOLO por el dato**, sin
+**20 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -183,7 +185,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:301` · clave completa `app.ws_collector._write_minute`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 13 rutas** de 105 · **cota superior: 20** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -191,7 +193,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 12 rutas · **exacto**
+### Por tabla · k=0 — 13 rutas · **exacto**
 
 Escribe **ella misma**: `spot_trades_agg`
 
@@ -201,6 +203,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/divergences`](../rutas/api-divergences.md)
@@ -210,9 +213,9 @@ Y esas tablas las leen:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-### Por tabla · k<=2 — 19 rutas · **cota superior**
+### Por tabla · k<=2 — 20 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 12). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (20 contra 13). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -228,6 +231,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -244,13 +248,14 @@ Y esas tablas las leen:
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-**19 rutas se enteran SOLO por el dato**, sin
+**20 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -273,7 +278,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:369` · clave completa `app.ws_collector.drain_closed_minutes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -286,9 +291,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 19 rutas · **cota superior**
+### Por tabla · k<=2 — 20 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -304,6 +309,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -320,13 +326,14 @@ Y esas tablas las leen:
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-**19 rutas se enteran SOLO por el dato**, sin
+**20 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -349,7 +356,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/ws_collector.py:346` · clave completa `app.ws_collector.flush_minute`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 20** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -362,9 +369,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 19 rutas · **cota superior**
+### Por tabla · k<=2 — 20 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (20 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -380,6 +387,7 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -396,13 +404,14 @@ Y esas tablas las leen:
 - [`/api/stream`](../rutas/api-stream.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-**19 rutas se enteran SOLO por el dato**, sin
+**20 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
@@ -483,6 +492,68 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/stream`](../rutas/api-stream.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _cortes
+
+`app/ws_collector.py:296` · clave completa `app.ws_collector._cortes`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 13 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (13 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## binance_consumer
 
@@ -747,6 +818,68 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## segundos_cubiertos
+
+`app/ws_collector.py:52` · clave completa `app.ws_collector.segundos_cubiertos`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 13 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (13 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+**13 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/divergences`](../rutas/api-divergences.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/price-barriers`](../rutas/api-price-barriers.md)
+- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## spot_pairs
 
 `app/ws_collector.py:270` · clave completa `app.ws_collector.spot_pairs`
@@ -870,126 +1003,6 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 - [`/api/stream`](../rutas/api-stream.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## _cortes
-
-`app/ws_collector.py:296` · clave completa `app.ws_collector._cortes`
-
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
-
-### Por llamada — 0 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-_ninguna ruta la ejecuta._
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 12 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (12 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/divergences`](../rutas/api-divergences.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/price-barriers`](../rutas/api-price-barriers.md)
-- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-
-**12 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/divergences`](../rutas/api-divergences.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/price-barriers`](../rutas/api-price-barriers.md)
-- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## segundos_cubiertos
-
-`app/ws_collector.py:52` · clave completa `app.ws_collector.segundos_cubiertos`
-
-**Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
-
-### Por llamada — 0 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-_ninguna ruta la ejecuta._
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 12 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (12 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `spot_trades_agg` — la escribe `app.datos.spot_trades_agg.escribe_minuto`, `app.ws_collector._write_minute`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/divergences`](../rutas/api-divergences.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/price-barriers`](../rutas/api-price-barriers.md)
-- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-
-**12 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/divergences`](../rutas/api-divergences.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
-- [`/api/price-barriers`](../rutas/api-price-barriers.md)
-- [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
