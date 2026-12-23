@@ -17,3 +17,13 @@
 # ---- lineas declaradas, debajo de esta ----
 funcion app.bot.servicio.limpia pasa a app.bot.errores.limpia
 funcion app.orderflow.estado pasa a app.orderflow_cobertura.estado
+funcion app.ai_context.enmascara_para_leer pasa a app.metrics.enmascara_para_leer
+funcion app.rutas.series.tramo_certificado pasa a app.cutoffs.tramo_certificado
+funcion app.daily_agg.pon_spot_de_sesion escribe daily_session_agg
+funcion app.datos.data_gap.deshace_rebaja escribe data_gap
+funcion app.datos.data_gap.marca_spot escribe data_gap
+funcion app.datos.data_gap.quita_marcas_spot escribe data_gap
+funcion app.datos.spot_trades_agg.devuelve escribe spot_trades_agg
+funcion app.datos.spot_trades_agg.repone escribe spot_trades_agg
+ruta /api/daily lee ohlcv
+ruta /api/daily lee spot_trades_agg
