@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`hora_cdmx`](#hora-cdmx) | 89 | 0 | **0** | 2 ↑ | **0** |
-| [`lee_fuentes`](#lee-fuentes) | 42 | 0 | **0** | 2 ↑ | **0** |
-| [`nombra_series`](#nombra-series) | 95 | 0 | **0** | 2 ↑ | **0** |
+| [`hora_cdmx`](#hora-cdmx) | 96 | 0 | **0** | 2 ↑ | **0** |
+| [`lee_fuentes`](#lee-fuentes) | 45 | 0 | **0** | 2 ↑ | **0** |
+| [`nombra_series`](#nombra-series) | 102 | 0 | **0** | 2 ↑ | **0** |
 
 ## hora_cdmx
 
-`app/bot/informativas.py:89` · clave completa `app.bot.informativas.hora_cdmx`
+`app/bot/informativas.py:96` · clave completa `app.bot.informativas.hora_cdmx`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -55,7 +55,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## lee_fuentes
 
-`app/bot/informativas.py:42` · clave completa `app.bot.informativas.lee_fuentes`
+`app/bot/informativas.py:45` · clave completa `app.bot.informativas.lee_fuentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -96,7 +96,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## nombra_series
 
-`app/bot/informativas.py:95` · clave completa `app.bot.informativas.nombra_series`
+`app/bot/informativas.py:102` · clave completa `app.bot.informativas.nombra_series`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
