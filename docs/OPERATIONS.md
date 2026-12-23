@@ -377,7 +377,9 @@ cualquier hueco de días UTC ya cerrados que siga en su histórico. El tramo se 
    ```
 
    Dice cuánto difiere lo guardado de lo público. Si una bolsa pasa del 0,5 % (p99) en una moneda, o casa otro campo, no sale
-   ninguna fila suya (rc 3) y dice por qué.
+   ninguna fila suya (rc 3) y dice por qué. Una página de Bybit con menos lecturas de las suyas (144 de interés abierto, 288
+   velas) se pide hasta cinco veces y no se guarda; si sigue corta, o ya estaba así en CARPETA y se corre sin `--baja`, sale con
+   rc 2, la nombra y no escribe `filas.tsv`. La misma orden, con `--baja`, la vuelve a pedir.
 3. **Llevarlo a 140** como el de `repara-diario`, con `coin-op repone-oi --recibe --sha256 $H`; queda en
    `/var/tmp/repone-oi/filas.tsv`.
 4. `coin-op repone-oi --sha256 <huella>` solo mira; con `--escribe` inserta las que faltan en una transacción, rehace

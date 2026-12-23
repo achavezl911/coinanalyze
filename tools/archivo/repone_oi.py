@@ -191,28 +191,44 @@ def ficheros(tabla: str, par: str, dia: date) -> dict[str, str]:
     return {n: f"{BYBIT}{que}?{urllib.parse.urlencode(q)}" for n, (que, q) in pedidos.items()}
 
 
-def _lista_bybit(crudo: bytes, par: str) -> list[Any]:
+def _lista_bybit(crudo: bytes, par: str, nombre: str) -> list[Any]:
+    """Las lecturas de una pagina ENTERA de `ficheros` (L63O-N3). Con retCode 0 puede venir media y nada en ella lo dice: se cuentan.
+    Las 1.604 de interes abierto y las 800 de velas bajadas el 2026-12-22 y 23 traen todas las suyas: corta no es un hueco de la bolsa."""
     r = json.loads(crudo)
     if r["retCode"] != 0 or r["result"]["symbol"] != par or r["result"]["category"] != "linear":
         raise ValueError(f"no es la respuesta de {par} (retCode={r['retCode']} {r['retMsg']})")
-    return r["result"]["list"]
+    lista = r["result"]["list"]
+    vienen = len({str(f["timestamp"] if isinstance(f, dict) else f[0]) for f in lista})
+    if vienen < (son := 288 if "-vela5-" in nombre else 144):
+        raise ValueError(f"trae {vienen} de sus {son} lecturas")
+    return lista
+
+
+def _ya_esta(fichero: Path, par: str) -> bool:
+    """Si no hay que pedirlo: esta y, si es una pagina de Bybit, entera (una corrida de antes pudo dejar media)."""
+    if not fichero.exists():
+        return False
+    try:
+        return not fichero.name.endswith(".json") or bool(_lista_bybit(fichero.read_bytes(), par, fichero.name))
+    except (ValueError, KeyError, TypeError):
+        return False
 
 
 def baja(carpeta: Path, series: Iterable[Serie], dias: Iterable[date], pide=_pide, espera=time.sleep) -> int:
     """Lo que falte, cada fichero con su nombre solo cuando esta entero. Bybit contesta a veces un error con un 200: se
-    pide otra vez, y lo que no es una respuesta buena no se guarda."""
+    pide otra vez, y lo que no es una respuesta buena y entera no se guarda: a la quinta, Para."""
     n = 0
     for tabla, symbol in series:
         par = FUTURES_PAIR_MAP[symbol]
         for dia in dias:
             for nombre, url in ficheros(tabla, par, dia).items():
-                if (carpeta / nombre).exists():
+                if _ya_esta(carpeta / nombre, par):
                     continue
                 for intento in range(5):
                     try:
                         crudo = pide(url)
                         if nombre.endswith(".json"):
-                            _lista_bybit(crudo, par)
+                            _lista_bybit(crudo, par, nombre)
                         break
                     except (OSError, ValueError, KeyError, TypeError) as exc:
                         if intento == 4 or (isinstance(exc, urllib.error.HTTPError) and exc.code == 404):
@@ -328,7 +344,7 @@ def dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> DiaPublico
         else:
             huellas = tuple(hashlib.sha256(c).hexdigest() for c in crudos.values())
             for nombre in nombres[:2]:
-                for f in _lista_bybit(crudos[nombre], par):
+                for f in _lista_bybit(crudos[nombre], par, nombre):
                     ts = datetime.fromtimestamp(int(f["timestamp"]) / 1000, UTC)
                     if (cantidad := _cantidad(f["openInterest"])) is not None:  # y no singleOpenInterest, que es la mitad
                         _apunta(contratos, ts, cantidad)
@@ -336,7 +352,7 @@ def dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> DiaPublico
                         malas.append(ts)
             nombre = nombres[2]
             precios: dict[datetime, float] = {}
-            for f in _lista_bybit(crudos[nombre], par):  # el precio de la foto de T es la apertura de la vela que empieza en T
+            for f in _lista_bybit(crudos[nombre], par, nombre):  # el precio de la foto de T es la apertura de la vela que empieza en T
                 _apunta(precios, datetime.fromtimestamp(int(f[0]) / 1000, UTC), _numero(f[1]))
             usd = {ts: q * precios[ts] for ts, q in contratos.items() if ts in precios}
         inicio = datetime(dia.year, dia.month, dia.day, tzinfo=UTC)
