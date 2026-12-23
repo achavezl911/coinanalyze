@@ -496,6 +496,43 @@ def _la_pagina_contesta(b):
         assert (b.pide(ruta, None)[0], b.pide(ruta)[0]) == (401, 200), ruta
 
 
+CITA = "La copia cita un token de antes en un comentario, línea "
+
+
+def test_deshacer_dice_en_que_linea_hay_un_comentario_con_un_token_de_antes(b):
+    """El valor no lo dice (lo miran `llama` y `guion`). El de hoy no es de antes, aunque un comentario lo repita."""
+    def suyas(texto):
+        return ", ".join(str(n) for n, x in enumerate(texto.splitlines(), 1) if x.startswith(("# apunte: el token es", "# y otro ")))
+    b.llama("--escribe")
+    assert CITA not in b.llama("--deshace")
+    b.cambia_token()
+    dice = f"{CITA}{suyas(b.viejo)}: vuelve tal cual, con él escrito.\n"
+    assert suyas(b.viejo).count(",") == 1 and dice in b.llama("--deshace") and dice in b.llama("--deshace", "--escribe")
+    assert dice in b.llama("--deshace")  # ya devuelta, tambien
+    # la copia siguiente lleva el segundo token en la cabecera y el primero en el comentario: lo sabe por la primera copia
+    b.release(CAMBIA, "b" * 40)
+    assert CITA not in b.llama("--escribe")
+    b.cambia_token()
+    assert dice in b.llama("--deshace")
+    # y sin comentarios que lo citen, no dice nada
+    b.vivo.write_bytes(b.nuevo.replace(b.gastados[-1][0].encode(), b.crudo.encode()))
+    b.release(REPO, "c" * 40)
+    b.llama("--escribe")
+    b.cambia_token()
+    dicho = b.llama("--deshace")
+    assert "cambió después de instalarlo" in dicho and CITA not in dicho
+
+
+def test_tambien_lo_dice_cuando_no_sabe_volver(b):
+    """La orden que da entonces deja la copia, con su comentario."""
+    b.llama("--escribe")
+    b.cambia_token()
+    shutil.rmtree(b.plantilla.parents[2])
+    b.release(CAMBIA, "b" * 40)
+    dicho = b.llama("--deshace", rc=2)
+    assert "Para dejar la copia con el token de hoy" in dicho and CITA in dicho
+
+
 @pytest.mark.parametrize("veces", [0, 1, 3])
 @pytest.mark.parametrize("cual", OTROS_RELEASES)
 def test_con_el_token_cambiado_el_verbo_sigue_conociendo_su_fichero(b, cual, veces):

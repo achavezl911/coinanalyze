@@ -796,6 +796,22 @@ def reconoce(vivo, conf_vivo, copias):
     return False
 
 
+def citan_uno_de_antes(conf, vivo, copias):
+    """Las líneas de los comentarios de `conf` que llevan el valor de un hueco de cualquier copia, si no es el que lleva hoy el vivo."""
+    hoy, viejos = {v for vistos in valores_en(vivo).values() for v in vistos}, set()
+    for c in filter(None, copias if hoy else ()):
+        datos = bytes_de(f"{COPIAS}/{c['copia']}")
+        if not datos or huella(datos) != c["antes"]:
+            continue
+        try:
+            suyos = valores_en(lee(datos, "una copia"))
+        except Alto:
+            continue  # la vuelta no depende de una copia más vieja
+        for vistos in suyos.values():
+            viejos.update(f for v, trozos in vistos.items() if v not in hoy for f in (v, *(t.crudo for t in trozos)))
+    return [linea for a, b, linea in conf.comentarios if any(v in conf.texto[a:b] for v in viejos)]
+
+
 def cuenta_usos(antes, despues, repo):
     valores = {h: {} for _, d in planas(repo.directivas) for a in d.args for h in HUECO.findall(a)} | valores_en(antes)
     for h, vistos in valores.items():
@@ -1221,6 +1237,8 @@ def principal():
             raise Alto(2, f"La copia {copia['copia']} falta o no es la que se guardó. No se ha cambiado nada.")
         conf_nueva = lee(nuevo, "la copia")
         aprende(conf_nueva)
+        if lineas := citan_uno_de_antes(conf_nueva, conf_vivo, copias):
+            di(f"La copia cita un token de antes en un comentario, línea {', '.join(map(str, lineas))}: vuelve tal cual, con él escrito.")
         if ahora not in (copia["antes"], copia["nuevo"]):
             # Con el token cambiado después, la copia vuelve con el de hoy: con el suyo, la página se quedaría sin la API.
             nuevo, mal = con_los_de_hoy(conf_nueva, conf_vivo), None

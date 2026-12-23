@@ -106,7 +106,8 @@ lleva. Un release que abriría la página sin clave (sin
 lee siendo root y sus obreros no lo necesitan. Al escribir: copia en `/var/lib/coin-op-nginx` (de root,
 cerrada, fuera de lo que nginx incluye; nada las borra, y llevan el token), `nginx -t`, recarga (nunca reinicio) y
 comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin-op nginx-instala --deshace` enseña la vuelta
-a la última copia y `--deshace --escribe` la hace, salvo que alguien haya cambiado el vivo a mano después. Si lo que cambió
+a la última copia y `--deshace --escribe` la hace, salvo que alguien haya cambiado el vivo a mano después. Si un
+comentario de la copia cita un token de antes, dice en qué línea, sin enseñarlo. Si lo que cambió
 es el token, la copia vuelve con el de hoy en la cabecera y lo demás como estaba; si no se sabe hacer (el release que puso el
 vivo ya no está en la máquina, o la copia lleva el token en otro sitio), rc 2 y la orden que lo arregla, para pegarla tal cual.
 Con cualquier rc 2 el fichero se queda como está: se dice su modo y, si alguien más puede leerlo, la orden que lo cierra.
