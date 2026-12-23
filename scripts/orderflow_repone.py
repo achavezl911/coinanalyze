@@ -496,11 +496,11 @@ class Red:
     def baja_md5(self, url: str, sitio: IO[bytes]) -> tuple[str, str] | None:
         """Como baja(): (su md5, el que el servidor dice en content-md5 o "" si no dice ninguno), los dos en hexadecimal."""
         suma = hashlib.md5(usedforsecurity=False)
-        cabeceras = self._baja(url, sitio, suma)
-        if cabeceras is None:
+        r = self._baja(url, sitio, suma)
+        if r is None:
             return None
         try:
-            return suma.hexdigest(), base64.b64decode(cabeceras.get("Content-MD5") or "", validate=True).hex()
+            return suma.hexdigest(), base64.b64decode(r.headers.get("Content-MD5") or "", validate=True).hex()
         except ValueError:
             return suma.hexdigest(), ""
 
@@ -525,7 +525,7 @@ class Red:
                     suma.update(x)
             except SinCopia as e:
                 raise Pendiente(str(e)) from e
-        return r.headers
+        return r
 
 
 # ---------------------------------------------------------------------------------------------------- las fuentes
