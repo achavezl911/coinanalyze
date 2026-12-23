@@ -352,6 +352,14 @@ def _avisa_retiradas(fuente: str, sobran: Sequence[EventoMacro], movidos: Mappin
         )
 
 
+def _ics_alcanza(g: EventoMacro, ics: Sequence[EventoMacro]) -> bool:
+    """El .ics, entero, tendria que dar `g`: trae ese nombre antes y despues de ella, o algun evento de los nuestros en cada
+    mes de su año (asi alcanza tambien a la ultima del año)."""
+    suyas = [e[1] for e in ics if e[2] == g[2]]
+    meses = {e[1].astimezone(EASTERN).month for e in ics if _anio_ny(e[1]) == _anio_ny(g[1])}
+    return len(meses) == 12 or (bool(suyas) and min(suyas) < g[1] < max(suyas))
+
+
 def une_bls(
     ics: Sequence[EventoMacro],
     ics_entero: bool,
@@ -375,9 +383,12 @@ def une_bls(
         movidas = {g[0] for g, _ in _misma_publicacion(futuras, [e for e in ics if e[0] not in claves])}
         del_ics = {g[0]: g for g in guardados if g[4] == FUENTE_BLS and g[0] not in movidas} | del_ics
     de_pagina = {e[0]: e for eventos in paginas.values() for e in eventos}
+    # Dos fechas distintas solo si el .ics tendria que dar la de la pagina. Si no llega hasta ella no la niega: el JOLTS del 1 de
+    # diciembre movido al 21 no es el del 5 de enero, que todavia no trae.
+    suyas_ics = list(del_ics.values())
     for uno, otro in _misma_publicacion(
-        [e for e in del_ics.values() if e[0] not in de_pagina],
-        [e for e in de_pagina.values() if e[0] not in del_ics],
+        [e for e in suyas_ics if e[0] not in de_pagina],
+        [e for e in de_pagina.values() if e[0] not in del_ics and _ics_alcanza(e, suyas_ics)],
     ):
         LOGGER.warning(
             "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=ics", uno[2], uno[1].isoformat(), otro[1].isoformat()
