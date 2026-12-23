@@ -98,6 +98,16 @@ Cuánto se mueve la σ al cambiar los pesos, con los mismos cierres y la regla d
 
 La mediana es la del valor absoluto; el peor, el mayor en valor absoluto, con su signo.
 
+La regla de días cortos (276 retornos, 27 de 30 días) no cambia. Del primer día entero de cada activo al 2026-11-12, con las velas publicadas:
+
+| | días | con 288 | cortos que cuentan (276 a 287) | no cuentan (menos de 276) |
+|---|---|---|---|---|
+| BTC | 2507 | 2500 | 6 | 1 |
+| ETH | 2507 | 2497 | 9 | 1 |
+| SOL | 2250 | 2219 | 30 | 1 |
+
+El que no cuenta es el mismo en los tres, 2021-03-02, con 275. Sin las velas publicadas los cortos eran 11, 14 y 41. Los que quedan son minutos en que la bolsa no cruzó ninguna operación.
+
 ## M2 · Primer toque y corrección de σ
 
 **3 y 9 días son horizontes.** En los insumos, `m2.py:3` define las duraciones, `m2.py:20–27` construye el segmento futuro y evalúa `sqrt(exp(P[d])*hs/86400)`, y `m2.py:33–34` prioriza SL. Véanse también `CONSULTAS-32-a-35.md:76` y `PARAMETROS-TRADING.md:65`. Las ventanas retrospectivas son 1, 7 y 30 días.
