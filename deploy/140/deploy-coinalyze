@@ -160,7 +160,7 @@ lee_lista(){
 
 # unidad_esta <is-enabled|is-active> [--quiet] <unidad>: 0 si, 1 no, 2 systemd no contesto. «No» es rc 1 (is-enabled) o 3
 # (is-active) SIN mensaje: sin bus tambien sale con 1, pero lo dice. El rc va en el texto: un subshell que no llego a
-# correr da 1 y no lo trae.
+# correr da 1 y no lo trae. De una unidad cuyo fichero no esta, is-active dice «inactive» con rc 4: tampoco corre.
 SYSTEMD_DICE=""
 unidad_esta(){
   local r
@@ -168,6 +168,7 @@ unidad_esta(){
   SYSTEMD_DICE="$r"
   case "$r" in
     *' rc=0') return 0 ;;
+    $'inactive\n rc=4') return 1 ;;
     *' '*' rc='*) return 2 ;;
     *' rc=1'|*' rc=3') return 1 ;;
   esac
@@ -602,9 +603,14 @@ stop_services(){
   [ "${#opt[@]}" -eq 0 ] || systemctl stop "${opt[@]}" || log "optional units did not stop: ${opt[*]}"
   local s est units=()
   lee_lista units deploy_units || { log "no se pudieron listar las unidades del despliegue"; return 1; }
-  systemctl stop "${units[@]}"
+  # 5: alguna no esta cargada, porque su fichero falta o esta cortado; las demas se paran igual. No es un fallo si esa no corre, y es lo
+  # que se mira ahora: la buena la trae el que entra. De la que falta, que no corre lo dice el texto y no el rc.
+  local q=0
+  systemctl stop "${units[@]}" || q=$?
+  case "$q" in 0) ;; 5) log "systemctl stop: rc 5, alguna no esta cargada; se mira que no corra ninguna" ;; *) return "$q" ;; esac
   for s in "${units[@]}"; do
     est=0; unidad_esta is-active --quiet "$s" || est=$?
+    [ "$est" != 2 ] || { est=0; unidad_esta is-active "$s" || est=$?; }
     if [ "$est" != 1 ]; then
       log "service failed to stop: $s$([ "$est" = 0 ] || echo ' (systemd no contesta)')"
       return 1
@@ -654,7 +660,8 @@ deploy_units(){
   printf '%s\n' "${SERVICES[@]}"
   local u est rc=0
   for u in "${PARTOF_API[@]}"; do
-    [ -f "$UNIT_DIR/$u.service" ] || continue
+    # La que ha perdido su fichero sigue siendo del despliegue y puede estar corriendo.
+    [ -f "$UNIT_DIR/$u.service" ] || [[ " ${UNITS_SIN[*]} " == *" $u.service "* ]] || continue
     if [ "${1:-}" = start ]; then
       case " ${PENDIENTES[*]} " in *" $u "*) continue ;; esac  # arranca_pendientes
       est=0
@@ -945,7 +952,10 @@ UNITS_GONE="${STATE%/*}/unidades-retiradas.txt"
 UNITS_FAIL=""
 UNITS_AVISO=""    # lo que no para una orden pero su desenlace tiene que decir
 UNITS_VUELTAS=()  # las retiradas que esta orden trae de vuelta (sin .service)
-UNITS_ARRANCA=()  # de esas, las que corrian: units_start, con current ya en su sitio
+UNITS_SIN=()      # las que no valen ni instaladas ni en el release activo (units_repara)
+UNITS_MIRAR=()    # de UNITS_SIN, las paradas que no han arrancado desde que arranco la maquina (units_miradas)
+UNITS_DEJADAS=()  # paradas, o enmascaradas, a proposito: se quedan como estan y el desenlace las nombra (dejadas)
+UNITS_ARRANCA=()  # de UNITS_VUELTAS, las que corrian: units_start, con current ya en su sitio
 # Existe solo entre la primera mutacion de un deploy/rollback y su cierre: si una orden lo encuentra, la anterior murio.
 TRANS="${STATE%/*}/transicion-en-curso.txt"
 
@@ -1196,7 +1206,6 @@ units_confirm(){
 # sustituye a ninguna, y se nombra. Si la instalada es la buena, se sigue con ella. Si tampoco lo es, queda en UNITS_SIN y rc 2: la
 # trae el release que entra, o no se sigue (units_sin_salida). rc 1 si alguna no se pudo reponer.
 UNITS_REPUESTAS=""
-UNITS_SIN=()
 units_repara(){
   local rel="$RELEASES/$1" linea suma src dst f que mal rc=0 tocadas=()
   UNITS_SIN=()
