@@ -276,7 +276,7 @@ def consulta_horas(que: str, vela: str, horaria: list[list[Any]], minutos: list[
 # LR8-B · la cuenta de operaciones sin los minutos repuestos cuya cuenta es de otra fuente (app.orderflow.AJENOS). Se resta lo que esos
 # minutos pusieron en cada nivel: el volumen se queda entero. Una hora sumada cuyos minutos ya podo la retencion no se puede partir: de
 # ella se quita la cuenta entera de ese venue.
-AJENOS_SQL = AJENOS.format(symbol="$1", desde="$3", hasta="$4") + " AND g.exchange = ANY($2::text[])"
+AJENOS_SQL = f"SELECT * FROM ({AJENOS.format(symbol='$1', desde='$3', hasta='$4')}) a WHERE venue = ANY($2::text[])"
 AJENAS_SQL = f"""
 WITH ajenos AS MATERIALIZED ({AJENOS_SQL}), x AS (
 SELECT c.ts, nivel, compras + ventas AS n FROM orderflow_celda c JOIN ajenos USING (venue, ts)

@@ -5,6 +5,7 @@ Las filas con exponente y con ruido de aqui son de los ficheros reales de BTC-US
 from __future__ import annotations
 
 import io
+import json
 import zipfile
 from datetime import date, timedelta
 from decimal import Decimal as D
@@ -134,3 +135,23 @@ async def test_4_en_el_borde_del_dia_el_numero_sigue_al_del_fichero_de_al_lado(b
     assert (inf["cuenta"]["hechos"], R.codigo(inf)) == ((1, 0) if como in ("principio", "final") else (0, 2)), log
     if "sin el" in como and como.startswith("final"):
         assert "no se pudo leer" in log
+
+
+# ------------------------------------------------------------------------------------------------ 6. una marca por minuto
+async def test_6_un_minuto_con_dos_marcas_se_resta_una_vez(base):  # noqa: F811
+    """Dos huecos que se pisan, cada uno con su marca. Vale la que dice que se oyo menos, y el minuto sale una vez."""
+
+    from app import orderflow as OF
+    from app import orderflow_lectura as OL
+    for a, b, seg, ops in ((M, M + 2 * MIN, 30, 5), (M + MIN, M + 3 * MIN, 12, 2)):
+        ya = await base.fetchval("SELECT coalesce(max(id), 0) FROM data_gap")
+        await hueco(base, "okx_swap", a, b)
+        marca = json.dumps({"repone": {"cuenta_ajena": [[a.isoformat(), b.isoformat(), seg, ops, "7"]]}})
+        await base.execute("UPDATE data_gap SET recovery_metadata = $2::jsonb WHERE id > $1", ya, marca)
+    espera = [(M, 30, 5), (M + MIN, 12, 2), (M + 2 * MIN, 12, 2)]
+    a, b = M - MIN, M + 9 * MIN
+    todas = await base.fetch(OF.AJENOS.format(symbol="$1", desde="$2", hasta="$3"), "BTC", a, b)
+    assert sorted((f["ts"], f["segundos"], f["operaciones"]) for f in todas) == espera
+    for venues, sale in ((["okx_swap"], espera), (["okx_spot"], [])):
+        suyas = await base.fetch(OL.AJENOS_SQL, "BTC", venues, a, b)
+        assert sorted((f["ts"], f["segundos"], f["operaciones"]) for f in suyas) == sale
