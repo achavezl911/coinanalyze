@@ -416,7 +416,11 @@ async def test_g_la_memoria_dura_hasta_el_cierre_y_no_sirve_velas_que_cambiaron(
         return {m for m, x in (await lector.leer(conn, SOL, marcos, ahora)).items() if x.nueva}
 
     async def igual_que_de_cero(ahora):
-        return await pide(conn, ahora, ",".join(marcos), lector) == await pide(conn, ahora, ",".join(marcos))
+        """Todo menos la hora de la lectura entera: lo guardado dice la suya, que es de antes."""
+        dicho, cero = [await pide(conn, ahora, ",".join(marcos), x) for x in (lector, T.Lector())]
+        assert all(m.pop("ventana_leida_at") == T._iso(ahora) for m in cero.values())
+        assert all(m.pop("ventana_leida_at") <= T._iso(ahora) for m in dicho.values())
+        return dicho == cero
 
     assert await nuevas(FIN) == set(marcos)
     assert await nuevas(FIN) == set() == await nuevas(FIN + 179 * SEG)
@@ -492,6 +496,61 @@ async def test_g4_en_cada_llamada_solo_la_cola_y_la_ventana_entera_cada_hora(con
     assert await nuevas(ruta, FIN + 120 * MIN + SEG) == set() and leidas[-1] == FIN - T.COLA
 
 
+async def planta_5min(conn, fin, dias=100):
+    """5 min de `dias` dias, con ondas de seis: la de 4h encuentra su ultimo cambio en la ventana normal (28 dias y medio)."""
+    velas = onda(12 * 24 * dias, 5 * MIN, fin, periodo=12 * 24 * 6)
+    await conn.copy_records_to_table("ohlcv", columns=COLUMNAS, records=[(ts, SOL, "5min", c, h, lo, c, 1.0, 0.0, 1, 0) for ts, h, lo, c in velas])
+    return velas
+
+
+async def test_g5_la_respuesta_dice_cuando_se_leyo_entera(conn):
+    """El caso de la auditoria: SOL 4h, una vela de hace tres dias reparada a las 17:00:01 y la pregunta a las 17:59:59."""
+    cinco = datetime(2026, 12, 9, 17, tzinfo=UTC)
+    limite = cinco - 60 * MIN
+    velas = await planta_5min(conn, limite)
+    ruta, registro = T.Lector(), T.Lector(siempre_entera=True)
+
+    async def dice(ahora, lector=ruta):
+        r = (await pide(conn, ahora, "4h", lector))["4h"]
+        assert r.pop("edad_s") == (ahora - limite).total_seconds()
+        return r.pop("ventana_leida_at"), r
+
+    async def de_cero(ahora):
+        return await dice(ahora, T.Lector())
+
+    ts, h, lo, c = next(v for v in velas if v[0] == limite - timedelta(days=3))
+    await conn.execute("DELETE FROM ohlcv WHERE ts=$1", ts)
+    antes = await dice(cinco)
+    assert antes == await de_cero(cinco) and antes[0] == "2026-12-09T17:00:00Z" and antes[1]["ventana_leida"]["incompletas"] == 1
+    await planta(conn, "5min", [(ts, h, lo - 50, c)])  # llega a las 17:00:01, y no como era
+    assert await dice(cinco + 2 * SEG) == antes == await dice(cinco + 60 * MIN - SEG)  # la hora dicha es la de su lectura, no las 17:59:59
+    dicho = await de_cero(cinco + 60 * MIN - SEG)
+    assert dicho[0] == "2026-12-09T17:59:59Z" and dicho[1]["E"]["estado"] != antes[1]["E"]["estado"]
+    assert await dice(cinco + 60 * MIN - SEG, registro) == dicho  # el del registro mira entera en cada vuelta y lo dice
+    seis = cinco + 60 * MIN
+    assert await dice(seis) == ("2026-12-09T18:00:00Z", dicho[1]) == await dice(seis + SEG)
+    # la misma vela otra vez, igual: nada se mueve. La primera de los dos ultimos dias se ve al momento; la de antes, no
+    await planta(conn, "5min", [(ts, h, lo - 50, c)])
+    assert (await dice(seis + 2 * SEG))[0] == "2026-12-09T18:00:00Z"
+    dentro = next(v for v in velas if v[0] == limite - T.COLA)
+    await planta(conn, "5min", [(dentro[0] - 5 * MIN, 900, lo, c)])
+    assert await dice(seis + 3 * SEG) == ("2026-12-09T18:00:00Z", dicho[1])
+    await planta(conn, "5min", [(dentro[0], 901, *dentro[2:])])
+    assert (await dice(seis + 4 * SEG))[0] == "2026-12-09T18:00:04Z"
+    assert await dice(seis + 5 * SEG) == ("2026-12-09T18:00:04Z", (await de_cero(seis + 5 * SEG))[1])
+
+
+async def test_g6_si_cada_llamada_lee_toda_la_ventana_la_hora_es_la_de_la_llamada(conn):
+    """Las diarias se leen todas siempre, y la ventana normal de 3m cabe en la cola: aunque nada cambie, la lectura es de ahora."""
+    dia = FIN.replace(hour=0)
+    await planta(conn, "1min", onda(3 * 171, MIN, FIN, periodo=60))
+    await planta(conn, "daily", onda(100, timedelta(days=1), dia) + en_curso(dia))
+    lector = T.Lector()
+    for ahora in (FIN, FIN + 59 * SEG, FIN + 179 * SEG):
+        r = await lector.leer(conn, SOL, ("3m", "1d", "3d"), ahora)
+        assert {m: (x.nueva, x.leida) for m, x in r.items()} == {m: (ahora == FIN, ahora) for m in r}
+
+
 async def test_g2_cada_simbolo_lo_suyo(conn):
     await planta(conn, "5min", onda(3 * 200, 5 * MIN, FIN, periodo=60))
     await planta(conn, "5min", [(ts, 300 - lo, 300 - h, 300 - c) for ts, h, lo, c in onda(3 * 200, 5 * MIN, FIN, periodo=60)], BTC)
@@ -532,11 +591,12 @@ async def test_h_el_contrato(conn, cliente):
     r = await cliente.get(RUTA, params={"symbol": "SOL"})
     assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
     j = r.json()
-    assert list(j) == ["symbol", "generado", "aviso", "definiciones", "medido_fuente", "marcos"]
+    assert list(j) == ["symbol", "generado", "aviso", "metodo_lectura", "definiciones", "medido_fuente", "marcos"]
     assert j["symbol"] == "SOL" and j["generado"] == "2026-12-09T08:00:00Z" and list(j["marcos"]) == list(T.MARCOS)
     assert set(j["definiciones"]) == {"D", "E"}
+    assert "más de dos días" in j["metodo_lectura"] and "como mucho una hora más tarde (en 15m, un cuarto de hora)" in j["metodo_lectura"]
     for marco in j["marcos"].values():
-        assert list(marco) == ["cerrada_hasta", "edad_s", "fuente", "ventana_leida", "D", "E"]  # dos lecturas: ningun campo las junta
+        assert list(marco) == ["cerrada_hasta", "edad_s", "fuente", "ventana_leida", "ventana_leida_at", "D", "E"]  # dos lecturas: ningun campo las junta
         for d in "DE":
             assert list(marco[d]) == ["estado", "falta", "velas_del_estado", "ultimo_cambio", "velas_desde_el_cambio", "falta_ultimo_cambio", "medido"]
             assert marco[d]["estado"] in ("sube", "baja", "sin_tendencia", None)
@@ -557,9 +617,9 @@ async def test_h2_lo_que_no_se_reconoce(cliente, params, estado):
 
 
 def test_h3_ningun_texto_recomienda():
-    textos = [T.AVISO, *(x["texto"] for x in T.DEFINICIONES.values()), *(m["texto"] for d in T.MEDIDO["definiciones"].values() for m in d.values())]
+    textos = [T.AVISO, T.METODO_LECTURA, *(x["texto"] for x in T.DEFINICIONES.values()), *(m["texto"] for d in T.MEDIDO["definiciones"].values() for m in d.values())]
     prohibidas = re.compile(r"\b(compra|vende|entra|entrada|sal|cierra|stop|señal|alcista|bajista|alineaci[oó]n)", re.I)
-    assert len(textos) == 21 and not [t for t in textos if prohibidas.search(t)]
+    assert len(textos) == 22 and not [t for t in textos if prohibidas.search(t)]
     for d in T.MEDIDO["definiciones"].values():
         for m in d.values():
             assert m["texto"].startswith("SIN CALIBRAR") is (m["clase"] == "SIN CALIBRAR")

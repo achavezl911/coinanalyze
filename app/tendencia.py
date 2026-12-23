@@ -23,7 +23,8 @@ mismas sentencias que las velas: no puede ser de otras.
   La ruta mira en cada llamada las velas de los dos ultimos dias (COLA) y la ventana entera al cerrar cada vela del marco
   o cada hora, lo que antes llegue: releer la de 8h entera en cada llamada, unas 41.000 filas si su ultimo cambio es
   viejo, era casi todo el tiempo de la respuesta. Una vela de hace MAS de dos dias que se repara tarda en verse, como
-  mucho, una hora (en 15m, un cuarto). El registro (app/tendencia_registro.py) la mira entera en cada vuelta.
+  mucho, una hora (en 15m, un cuarto): `ventana_leida_at` dice, por marco, cuando se leyo entera por ultima vez. El
+  registro (app/tendencia_registro.py) la mira entera en cada vuelta.
 
 No lee filas de operaciones del dueno y no dice que hacer: describe lo que ya paso."""
 
@@ -80,6 +81,8 @@ DEFINICIONES = {
 }
 AVISO = ("Son dos lecturas distintas de lo que ya pasó, cada una con lo que se midió de ella. No dicen qué hará el precio. "
          "La hora de un cambio es la del cierre de la vela en que se supo, no la del máximo o el mínimo.")
+METODO_LECTURA = ("ventana_leida_at es la hora en que se leyeron por última vez todas las velas de ese marco: una vela de hace más de dos "
+                  "días que se repare después se ve en la siguiente lectura entera, como mucho una hora más tarde (en 15m, un cuarto de hora).")
 
 
 # ------------------------------------------------------------------------------------------------ funciones puras
@@ -342,6 +345,7 @@ class Marco:
     cola_desde: datetime  # lo que se mira en cada llamada, y su huella
     cola: Any
     revisado: datetime  # la hora en que se miro la ventana entera
+    leida: datetime  # el corte de la llamada que la leyo entera: lo reparado antes de ese instante esta dentro
     nueva: bool = True
 
 
@@ -364,14 +368,15 @@ class Lector:
             if r and r.limite == limites[m] and not (r.velas.en_gracia and ahora - limites[m] >= GRACIA):
                 vivos[m] = r
         hora = abre_la_que_corre("1h", ahora)
-        enteras = {m for m, r in vivos.items() if self.siempre_entera or r.revisado != hora}
+        # Si la cola ya es toda la ventana (las diarias, y la de 3m casi siempre), cada llamada la lee entera
+        enteras = {m for m, r in vivos.items() if self.siempre_entera or r.revisado != hora or r.cola_desde == r.velas.desde}
         guardados = {m: r.velas.desde if m in enteras else r.cola_desde for m, r in vivos.items() if MARCOS[m][1] != "daily"}
         ahora_son = await self._huellas(conn, symbol, guardados, limites)
         fuera = {}
         for m in marcos:
             r = vivos.get(m)
             if r and (r.huella if m in enteras else r.cola) == ahora_son.get(m, de_los_dias):
-                fuera[m] = self.memoria[symbol, m] = replace(r, nueva=False, revisado=hora)
+                fuera[m] = self.memoria[symbol, m] = replace(r, nueva=False, revisado=hora, leida=ahora if m in enteras else r.leida)
                 continue
             fuera[m] = await self._calcula(conn, symbol, m, limites[m], ahora, ventana, dias, de_los_dias)
             if ventana == VENTANA:
@@ -420,7 +425,7 @@ class Lector:
                                              await conn.fetchval(_HAY_ANTES, symbol, base, desde)):
                 ventana *= AMPLIA
                 continue
-            return Marco(v, lecturas, limite, huella, cola_desde, cola, abre_la_que_corre("1h", ahora))
+            return Marco(v, lecturas, limite, huella, cola_desde, cola, abre_la_que_corre("1h", ahora), ahora)
 
 
 # ------------------------------------------------------------------------------------------------ la respuesta
@@ -518,6 +523,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, marcos: str, ahora: dateti
             "fuente": f"ohlcv {MARCOS[marco][1]}",
             # Todo lo que se leyo, tambien para buscar el ultimo cambio. Lo que le importa a cada estado, en su velas_del_estado
             "ventana_leida": _cuenta(v, primera),
+            "ventana_leida_at": _iso(m.leida),
             "D": await _definicion(conn, symbol, "D", m),
             "E": await _definicion(conn, symbol, "E", m),
         }
@@ -525,6 +531,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, marcos: str, ahora: dateti
         "symbol": WS_SYMBOL_MAP[symbol],
         "generado": _iso(ahora),
         "aviso": AVISO,
+        "metodo_lectura": METODO_LECTURA,
         "definiciones": DEFINICIONES,
         "medido_fuente": {"monedas": MEDIDO["monedas"], "tablas": MEDIDO["fuentes"]},
         "marcos": fuera,

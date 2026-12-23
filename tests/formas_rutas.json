@@ -6304,7 +6304,7 @@
  "symbols": {"con_dato": {"[]": {"asset,symbol": "texto"}}, "vacia": {"[]": {"asset,symbol": "texto"}}},
  "tendencia": {
   "con_dato": {
-   "aviso,generado,symbol": "texto",
+   "aviso,generado,metodo_lectura,symbol": "texto",
    "definiciones": {"D,E": {"nombre,texto": "texto"}},
    "marcos": {
     "15m,3m,9m": {
@@ -6360,7 +6360,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
@@ -6394,7 +6394,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
@@ -6451,7 +6451,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"},
       "velas_desde_el_cambio": "num"
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
@@ -6502,7 +6502,7 @@
       },
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
@@ -6530,7 +6530,7 @@
       },
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     },
@@ -6594,7 +6594,7 @@
       },
       "velas_del_estado": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
      },
-     "cerrada_hasta,fuente": "texto",
+     "cerrada_hasta,fuente,ventana_leida_at": "texto",
      "edad_s": "num",
      "ventana_leida": {"ausentes,incompletas,n": "num", "desde": "texto", "ultima_ausente,ultima_incompleta": "null"}
     }
@@ -6607,7 +6607,7 @@
    }
   },
   "vacia": {
-   "aviso,generado,symbol": "texto",
+   "aviso,generado,metodo_lectura,symbol": "texto",
    "definiciones": {"D,E": {"nombre,texto": "texto"}},
    "marcos": {
     "15m": {
@@ -6732,7 +6732,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "1d": {
@@ -6857,7 +6857,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "1h": {
@@ -6982,7 +6982,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "3d": {
@@ -7107,7 +7107,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "3m": {
@@ -7232,7 +7232,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "4h": {
@@ -7357,7 +7357,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "8h": {
@@ -7482,7 +7482,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "9d": {
@@ -7605,7 +7605,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     },
     "9m": {
@@ -7730,7 +7730,7 @@
       "velas_del_estado": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
      },
      "cerrada_hasta,edad_s": "null",
-     "fuente": "texto",
+     "fuente,ventana_leida_at": "texto",
      "ventana_leida": {"ausentes,incompletas,n": 0, "desde,ultima_ausente,ultima_incompleta": "null"}
     }
    },
