@@ -44,17 +44,22 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1003`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:102`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:104`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:107`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:81`
 
 ## Funciones que la componen
 
@@ -129,7 +134,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
-| **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124` _(+6)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2.py:261`, `tests/test_duenos_tabla_2_r1.py:52` _(+16)_ |
+| **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124` _(+6)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2.py:262`, `tests/test_duenos_tabla_2_r1.py:52` _(+16)_ |
 
 **La llama el panel: es superficie de producto.**
 

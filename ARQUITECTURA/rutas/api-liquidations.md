@@ -50,8 +50,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1003`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -86,7 +87,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1055`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1114`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
