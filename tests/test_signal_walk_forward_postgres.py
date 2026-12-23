@@ -22,6 +22,7 @@ from app.signal_walk_forward import (
     WalkForwardManifestOptions,
     _actionable_evaluated,
     _build_gross_views,
+    _fetch_execution_integrity_v2,
     _fetch_period_grid,
     _integrity_counters,
     _static_options_spec,
@@ -1660,6 +1661,33 @@ async def test_spec_v2_evaluate_walk_forward_gates_by_certificate_end_to_end(
     # outlier is provably absent, not merely down-weighted or diluted.
     assert row["discovery"]["n"] == 1
     assert row["discovery"]["expectancy_gross_pct"] == pytest.approx(2.0)
+
+
+@pytest.mark.asyncio
+async def test_spec_v2_la_integridad_de_ejecucion_no_cuenta_lo_certificado_despues_del_corte(conn: asyncpg.Connection) -> None:
+    """LR9: un paquete completo certificado tarde no existe para el corte, tampoco en la integridad de ejecucion. El filtro
+    es otro que el de la rejilla y ninguna prueba lo miraba: sin el, sus capturas contaban. En el borde justo, y 1 us antes."""
+    observado = await conn.fetchval("SELECT clock_timestamp()") - timedelta(days=2)
+    await _insert_v6_bundle(conn, observed_at=observado, directional_return_pct=2.0)
+    assert await certify_research_bundles(conn) == 1
+    sello = await conn.fetchval("SELECT verified_visible_at FROM signal_research_bundle_visibility")
+    options = _priced_options(
+        name="lr9-integridad-de-ejecucion",
+        symbols=("BTCUSDT_PERP.A",),
+        logic_version=SPEC_V2_SUPPORTED_LOGIC_VERSION,
+        evidence_version=6,
+        spec_version=WALK_FORWARD_SPEC_VERSION_V2,
+        research_visibility_version=1,
+    )
+
+    async def cuenta(corte: datetime) -> tuple[int, int]:
+        r = await _fetch_execution_integrity_v2(
+            conn, period_start=observado - timedelta(hours=1), period_end=observado + timedelta(hours=1),
+            knowledge_cutoff=corte, options=options)
+        return r["compatible_periodic_observations"], r["execution_covered_periodic_observations"]
+
+    assert await cuenta(sello) == (1, 1)
+    assert await cuenta(sello - timedelta(microseconds=1)) == (0, 0)
 
 
 # --- L2-R1 · subir la logic_version viva no deja ilegible lo ya congelado ----------------
