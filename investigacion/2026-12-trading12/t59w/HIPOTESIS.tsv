@@ -1,0 +1,375 @@
+id	tipo	hipotesis	tramo	n	n_ef	efecto	ic_li	ic_ls	p	holm	unidad	clase
+F1-D1-1h-spring-r12	preregistrada	D1 1h spring: r12 menos rango al azar	ajuste	275	236	-0.37239	-0.77956	0.045591	0.073393	0.51375	sigmas de una vela	RUIDO
+F1-D1-1h-spring-r12	preregistrada	D1 1h spring: r12 menos rango al azar	seleccion	128	109	0.22868	-0.40282	0.90195	0.48715	1	sigmas de una vela	RUIDO
+F1-D1-1h-upthrust-r12	preregistrada	D1 1h upthrust: r12 menos rango al azar	ajuste	220	193	1.1271	0.5964	1.7095	0.00029997	0.0023998	sigmas de una vela	RUIDO
+F1-D1-1h-upthrust-r12	preregistrada	D1 1h upthrust: r12 menos rango al azar	seleccion	131	114	0.66819	0.09138	1.3119	0.032397	0.12959	sigmas de una vela	RUIDO
+F1-D1-4h-spring-r12	preregistrada	D1 4h spring: r12 menos rango al azar	ajuste	58	53	-0.054358	-0.98281	0.91858	0.91301	1	sigmas de una vela	SIN CALIBRAR
+F1-D1-4h-spring-r12	preregistrada	D1 4h spring: r12 menos rango al azar	seleccion	20	15	0.12944	-1.7108	2.033	0.90031		sigmas de una vela	SIN CALIBRAR
+F1-D1-4h-upthrust-r12	preregistrada	D1 4h upthrust: r12 menos rango al azar	ajuste	44	40	-1.1534	-2.8734	0.30323	0.15548	0.77742	sigmas de una vela	SIN CALIBRAR
+F1-D1-4h-upthrust-r12	preregistrada	D1 4h upthrust: r12 menos rango al azar	seleccion	29	23	-0.54865	-2.134	0.92408	0.48985		sigmas de una vela	SIN CALIBRAR
+F1-D1-1d-spring-r12	preregistrada	D1 1d spring: r12 menos rango al azar	ajuste	6	5	-1.6618	-4.5373	0.30817	0.15972		sigmas de una vela	SIN CALIBRAR
+F1-D1-1d-spring-r12	preregistrada	D1 1d spring: r12 menos rango al azar	seleccion	6	6	-0.26102	-2.4366	2.2199	0.84722		sigmas de una vela	SIN CALIBRAR
+F1-D1-1d-upthrust-r12	preregistrada	D1 1d upthrust: r12 menos rango al azar	ajuste	5	4	2.2053	-0.57529	3.1823	0.049855		sigmas de una vela	SIN CALIBRAR
+F1-D1-1d-upthrust-r12	preregistrada	D1 1d upthrust: r12 menos rango al azar	seleccion	3	3	0.88468	-1.4672	2.8638	0.50101		sigmas de una vela	SIN CALIBRAR
+F1-D2-1h-spring-r12	preregistrada	D2 1h spring: r12 menos rango al azar	ajuste	385	292	0.06094	-0.32497	0.43115	0.74672	1	sigmas de una vela	RUIDO
+F1-D2-1h-spring-r12	preregistrada	D2 1h spring: r12 menos rango al azar	seleccion	159	121	-0.29365	-1.0384	0.39997	0.43626	1	sigmas de una vela	RUIDO
+F1-D2-1h-upthrust-r12	preregistrada	D2 1h upthrust: r12 menos rango al azar	ajuste	371	285	0.32341	-0.048085	0.66775	0.075992	0.51375	sigmas de una vela	RUIDO
+F1-D2-1h-upthrust-r12	preregistrada	D2 1h upthrust: r12 menos rango al azar	seleccion	185	140	-0.098853	-0.76709	0.51995	0.75972	1	sigmas de una vela	RUIDO
+F1-D2-4h-spring-r12	preregistrada	D2 4h spring: r12 menos rango al azar	ajuste	80	61	0.42346	-0.32905	1.2062	0.29107	1	sigmas de una vela	RUIDO
+F1-D2-4h-spring-r12	preregistrada	D2 4h spring: r12 menos rango al azar	seleccion	48	32	-1.2994	-2.3054	-0.4596	0.0078992	0.047395	sigmas de una vela	RUIDO
+F1-D2-4h-upthrust-r12	preregistrada	D2 4h upthrust: r12 menos rango al azar	ajuste	97	73	0.087395	-0.66283	0.80895	0.81362	1	sigmas de una vela	RUIDO
+F1-D2-4h-upthrust-r12	preregistrada	D2 4h upthrust: r12 menos rango al azar	seleccion	42	33	0.95282	0.15693	1.7114	0.014698	0.073493	sigmas de una vela	RUIDO
+F1-D2-1d-spring-r12	preregistrada	D2 1d spring: r12 menos rango al azar	ajuste	16	9	0.81807	-1.223	2.3253	0.30917		sigmas de una vela	SIN CALIBRAR
+F1-D2-1d-spring-r12	preregistrada	D2 1d spring: r12 menos rango al azar	seleccion	3	3	1.8281	-1.2618	4.7781	0.15143		sigmas de una vela	SIN CALIBRAR
+F1-D2-1d-upthrust-r12	preregistrada	D2 1d upthrust: r12 menos rango al azar	ajuste	17	11	1.2388	-1.0208	4.2697	0.34217		sigmas de una vela	SIN CALIBRAR
+F1-D2-1d-upthrust-r12	preregistrada	D2 1d upthrust: r12 menos rango al azar	seleccion	4	4	1.044	-0.31962	2.376	0.13722		sigmas de una vela	SIN CALIBRAR
+F2-D1-1h-spring-r1	preregistrada	D1 1h spring: r1 menos rango al azar	ajuste	275	236	-0.022749	-0.13028	0.087853	0.68413	1	sigmas de una vela	RUIDO
+F2-D1-1h-spring-r1	preregistrada	D1 1h spring: r1 menos rango al azar	seleccion	128	109	0.07136	-0.11618	0.24807	0.44976	1	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r1	preregistrada	D1 1h upthrust: r1 menos rango al azar	ajuste	220	193	0.053364	-0.080673	0.19728	0.45076	1	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r1	preregistrada	D1 1h upthrust: r1 menos rango al azar	seleccion	131	114	0.038651	-0.13304	0.22548	0.68283	1	sigmas de una vela	RUIDO
+F2-D1-4h-spring-r1	preregistrada	D1 4h spring: r1 menos rango al azar	ajuste	58	53	-0.048542	-0.25923	0.16345	0.65533	1	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-spring-r1	preregistrada	D1 4h spring: r1 menos rango al azar	seleccion	20	15	-0.25833	-1.1866	0.33662	0.49265		sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r1	preregistrada	D1 4h upthrust: r1 menos rango al azar	ajuste	44	40	-0.18126	-0.44601	0.059403	0.15238	1	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r1	preregistrada	D1 4h upthrust: r1 menos rango al azar	seleccion	29	23	0.13537	-0.19504	0.39764	0.36346		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r1	preregistrada	D1 1d spring: r1 menos rango al azar	ajuste	6	5	-0.091211	-0.60723	0.3782	0.69948		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r1	preregistrada	D1 1d spring: r1 menos rango al azar	seleccion	6	6	-0.18878	-0.47681	0.17089	0.29267		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r1	preregistrada	D1 1d upthrust: r1 menos rango al azar	ajuste	5	4	0.34069	-0.98383	0.95501	0.36957		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r1	preregistrada	D1 1d upthrust: r1 menos rango al azar	seleccion	3	3	-0.3201	-1.1329	1.0236	0.57763		sigmas de una vela	SIN CALIBRAR
+F2-D2-1h-spring-r1	preregistrada	D2 1h spring: r1 menos rango al azar	ajuste	385	292	0.015441	-0.088754	0.11664	0.77222	1	sigmas de una vela	RUIDO
+F2-D2-1h-spring-r1	preregistrada	D2 1h spring: r1 menos rango al azar	seleccion	159	121	0.029484	-0.1708	0.23116	0.77672	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r1	preregistrada	D2 1h upthrust: r1 menos rango al azar	ajuste	371	285	0.10107	-0.0039561	0.20681	0.063194	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r1	preregistrada	D2 1h upthrust: r1 menos rango al azar	seleccion	185	140	-0.10175	-0.28168	0.035182	0.19408	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r1	preregistrada	D2 4h spring: r1 menos rango al azar	ajuste	80	61	0.086087	-0.17213	0.34357	0.50665	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r1	preregistrada	D2 4h spring: r1 menos rango al azar	seleccion	48	32	-0.42479	-0.75793	-0.094665	0.013499	0.32397	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r1	preregistrada	D2 4h upthrust: r1 menos rango al azar	ajuste	97	73	-0.15368	-0.30911	-0.0026576	0.049395	1	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r1	preregistrada	D2 4h upthrust: r1 menos rango al azar	seleccion	42	33	0.19195	-0.031173	0.44021	0.10949	1	sigmas de una vela	RUIDO
+F2-D2-1d-spring-r1	preregistrada	D2 1d spring: r1 menos rango al azar	ajuste	16	9	0.20017	-0.45441	0.70019	0.54465		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-spring-r1	preregistrada	D2 1d spring: r1 menos rango al azar	seleccion	3	3	-0.11999	-1.0772	1.8982	0.83829		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r1	preregistrada	D2 1d upthrust: r1 menos rango al azar	ajuste	17	11	0.33406	-0.15741	0.91018	0.21948		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r1	preregistrada	D2 1d upthrust: r1 menos rango al azar	seleccion	4	4	-0.54639	-0.67364	-0.25155	0.0029026		sigmas de una vela	SIN CALIBRAR
+F2-D1-1h-spring-r3	preregistrada	D1 1h spring: r3 menos rango al azar	ajuste	275	236	-0.068956	-0.30162	0.16809	0.56594	1	sigmas de una vela	RUIDO
+F2-D1-1h-spring-r3	preregistrada	D1 1h spring: r3 menos rango al azar	seleccion	128	109	-0.03803	-0.26124	0.22931	0.75962	1	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r3	preregistrada	D1 1h upthrust: r3 menos rango al azar	ajuste	220	193	0.25878	-0.0024393	0.53981	0.060294	1	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r3	preregistrada	D1 1h upthrust: r3 menos rango al azar	seleccion	131	114	0.16049	-0.091173	0.47185	0.25507	1	sigmas de una vela	RUIDO
+F2-D1-4h-spring-r3	preregistrada	D1 4h spring: r3 menos rango al azar	ajuste	58	53	-0.0071767	-0.40018	0.34598	0.9693	1	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-spring-r3	preregistrada	D1 4h spring: r3 menos rango al azar	seleccion	20	15	-0.16825	-1.4948	0.90902	0.78762		sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r3	preregistrada	D1 4h upthrust: r3 menos rango al azar	ajuste	44	40	-0.59305	-1.2443	-0.0056693	0.061494	1	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r3	preregistrada	D1 4h upthrust: r3 menos rango al azar	seleccion	29	23	0.24937	-0.24385	0.67634	0.28477		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r3	preregistrada	D1 1d spring: r3 menos rango al azar	ajuste	6	5	-0.73099	-1.5891	-0.049373	0.057681		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r3	preregistrada	D1 1d spring: r3 menos rango al azar	seleccion	6	6	0.35115	-0.63314	1.4701	0.54055		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r3	preregistrada	D1 1d upthrust: r3 menos rango al azar	ajuste	5	4	0.65329	-0.99403	1.2417	0.14998		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r3	preregistrada	D1 1d upthrust: r3 menos rango al azar	seleccion	3	3	-0.13695	-1.5565	1.5552	0.87457		sigmas de una vela	SIN CALIBRAR
+F2-D2-1h-spring-r3	preregistrada	D2 1h spring: r3 menos rango al azar	ajuste	385	292	0.19749	0.037537	0.35797	0.015298	0.47425	sigmas de una vela	RUIDO
+F2-D2-1h-spring-r3	preregistrada	D2 1h spring: r3 menos rango al azar	seleccion	159	121	-0.094474	-0.29005	0.095733	0.34217	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r3	preregistrada	D2 1h upthrust: r3 menos rango al azar	ajuste	371	285	0.12588	-0.03752	0.28458	0.12529	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r3	preregistrada	D2 1h upthrust: r3 menos rango al azar	seleccion	185	140	-0.22005	-0.61004	0.10279	0.22108	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r3	preregistrada	D2 4h spring: r3 menos rango al azar	ajuste	80	61	0.31488	-0.088972	0.73281	0.13639	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r3	preregistrada	D2 4h spring: r3 menos rango al azar	seleccion	48	32	-0.42768	-1.0063	0.069936	0.11189	1	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r3	preregistrada	D2 4h upthrust: r3 menos rango al azar	ajuste	97	73	-0.10074	-0.41647	0.24193	0.54465	1	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r3	preregistrada	D2 4h upthrust: r3 menos rango al azar	seleccion	42	33	0.01374	-0.26966	0.26442	0.92071	1	sigmas de una vela	RUIDO
+F2-D2-1d-spring-r3	preregistrada	D2 1d spring: r3 menos rango al azar	ajuste	16	9	0.43953	-0.34312	1.0292	0.19668		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-spring-r3	preregistrada	D2 1d spring: r3 menos rango al azar	seleccion	3	3	0.61497	-0.35336	1.4905	0.13164		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r3	preregistrada	D2 1d upthrust: r3 menos rango al azar	ajuste	17	11	0.94659	-0.60116	3.5647	0.41806		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r3	preregistrada	D2 1d upthrust: r3 menos rango al azar	seleccion	4	4	-0.8295	-1.5892	0.093986	0.070564		sigmas de una vela	SIN CALIBRAR
+F2-D1-1h-spring-r6	preregistrada	D1 1h spring: r6 menos rango al azar	ajuste	275	236	-0.26481	-0.6051	0.061865	0.11669	1	sigmas de una vela	RUIDO
+F2-D1-1h-spring-r6	preregistrada	D1 1h spring: r6 menos rango al azar	seleccion	128	109	-0.015157	-0.4209	0.42369	0.94341	1	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r6	preregistrada	D1 1h upthrust: r6 menos rango al azar	ajuste	220	193	0.61501	0.25521	1.014	0.0024997	0.079992	sigmas de una vela	RUIDO
+F2-D1-1h-upthrust-r6	preregistrada	D1 1h upthrust: r6 menos rango al azar	seleccion	131	114	0.41876	-0.021436	0.89196	0.072593	1	sigmas de una vela	RUIDO
+F2-D1-4h-spring-r6	preregistrada	D1 4h spring: r6 menos rango al azar	ajuste	58	53	-0.047483	-0.70681	0.47486	0.87241	1	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-spring-r6	preregistrada	D1 4h spring: r6 menos rango al azar	seleccion	20	15	0.43182	-1.4635	2.0698	0.64794		sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r6	preregistrada	D1 4h upthrust: r6 menos rango al azar	ajuste	44	40	-1.0152	-1.9102	-0.12686	0.029797	0.89391	sigmas de una vela	SIN CALIBRAR
+F2-D1-4h-upthrust-r6	preregistrada	D1 4h upthrust: r6 menos rango al azar	seleccion	29	23	-0.36823	-1.016	0.23716	0.25457		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r6	preregistrada	D1 1d spring: r6 menos rango al azar	ajuste	6	5	-0.36555	-1.8295	0.52395	0.52774		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-spring-r6	preregistrada	D1 1d spring: r6 menos rango al azar	seleccion	6	6	-0.041862	-0.91248	1.3673	0.92201		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r6	preregistrada	D1 1d upthrust: r6 menos rango al azar	ajuste	5	4	1.0066	-0.5173	1.6433	0.075921		sigmas de una vela	SIN CALIBRAR
+F2-D1-1d-upthrust-r6	preregistrada	D1 1d upthrust: r6 menos rango al azar	seleccion	3	3	-0.27021	-2.2721	2.1227	0.79551		sigmas de una vela	SIN CALIBRAR
+F2-D2-1h-spring-r6	preregistrada	D2 1h spring: r6 menos rango al azar	ajuste	385	292	0.23258	0.0032862	0.4575	0.046295	1	sigmas de una vela	RUIDO
+F2-D2-1h-spring-r6	preregistrada	D2 1h spring: r6 menos rango al azar	seleccion	159	121	-0.11597	-0.57593	0.3246	0.61994	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r6	preregistrada	D2 1h upthrust: r6 menos rango al azar	ajuste	371	285	0.14886	-0.094638	0.39011	0.23258	1	sigmas de una vela	RUIDO
+F2-D2-1h-upthrust-r6	preregistrada	D2 1h upthrust: r6 menos rango al azar	seleccion	185	140	-0.12675	-0.71791	0.34727	0.64084	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r6	preregistrada	D2 4h spring: r6 menos rango al azar	ajuste	80	61	0.41371	-0.29543	1.1843	0.27287	1	sigmas de una vela	RUIDO
+F2-D2-4h-spring-r6	preregistrada	D2 4h spring: r6 menos rango al azar	seleccion	48	32	-0.8117	-1.5974	-0.12149	0.031697	0.66563	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r6	preregistrada	D2 4h upthrust: r6 menos rango al azar	ajuste	97	73	0.13935	-0.3357	0.65585	0.57784	1	sigmas de una vela	RUIDO
+F2-D2-4h-upthrust-r6	preregistrada	D2 4h upthrust: r6 menos rango al azar	seleccion	42	33	0.60326	0.027955	1.0957	0.024098	0.55424	sigmas de una vela	RUIDO
+F2-D2-1d-spring-r6	preregistrada	D2 1d spring: r6 menos rango al azar	ajuste	16	9	0.2668	-1.0045	1.0987	0.62774		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-spring-r6	preregistrada	D2 1d spring: r6 menos rango al azar	seleccion	3	3	0.30192	-0.96076	1.4317	0.34463		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r6	preregistrada	D2 1d upthrust: r6 menos rango al azar	ajuste	17	11	1.0133	-0.49151	3.2001	0.27297		sigmas de una vela	SIN CALIBRAR
+F2-D2-1d-upthrust-r6	preregistrada	D2 1d upthrust: r6 menos rango al azar	seleccion	4	4	-0.36296	-1.9049	0.98167	0.63317		sigmas de una vela	SIN CALIBRAR
+F2-D1-1h-spring-tp	preregistrada	D1 1h spring: tp menos rango al azar	ajuste	275	236	-0.026628	-0.091479	0.043513	0.42536	1	proporcion	RUIDO
+F2-D1-1h-spring-tp	preregistrada	D1 1h spring: tp menos rango al azar	seleccion	128	109	0.029176	-0.048251	0.10687	0.45785	1	proporcion	RUIDO
+F2-D1-1h-upthrust-tp	preregistrada	D1 1h upthrust: tp menos rango al azar	ajuste	220	193	0.046763	-0.013574	0.10354	0.11859	1	proporcion	RUIDO
+F2-D1-1h-upthrust-tp	preregistrada	D1 1h upthrust: tp menos rango al azar	seleccion	131	114	0.023155	-0.069558	0.12716	0.65363	1	proporcion	RUIDO
+F2-D1-4h-spring-tp	preregistrada	D1 4h spring: tp menos rango al azar	ajuste	58	53	0.031067	-0.076991	0.13134	0.54795	1	proporcion	SIN CALIBRAR
+F2-D1-4h-spring-tp	preregistrada	D1 4h spring: tp menos rango al azar	seleccion	20	15	0.047649	-0.30256	0.35112	0.78492		proporcion	SIN CALIBRAR
+F2-D1-4h-upthrust-tp	preregistrada	D1 4h upthrust: tp menos rango al azar	ajuste	44	40	-0.023748	-0.20105	0.13311	0.77882	1	proporcion	SIN CALIBRAR
+F2-D1-4h-upthrust-tp	preregistrada	D1 4h upthrust: tp menos rango al azar	seleccion	29	23	0.057033	-0.17689	0.2619	0.61114		proporcion	SIN CALIBRAR
+F2-D1-1d-spring-tp	preregistrada	D1 1d spring: tp menos rango al azar	ajuste	6	5	-0.11986	-0.53412	0.34183	0.66643		proporcion	SIN CALIBRAR
+F2-D1-1d-spring-tp	preregistrada	D1 1d spring: tp menos rango al azar	seleccion	6	6	0.079323	-0.3066	0.49601	0.72933		proporcion	SIN CALIBRAR
+F2-D1-1d-upthrust-tp	preregistrada	D1 1d upthrust: tp menos rango al azar	ajuste	5	4	0.39678	-0.42346	0.59628	0.10674		proporcion	SIN CALIBRAR
+F2-D1-1d-upthrust-tp	preregistrada	D1 1d upthrust: tp menos rango al azar	seleccion	3	3	-0.020468	-0.4878	0.5691	0.94215		proporcion	SIN CALIBRAR
+F2-D2-1h-spring-tp	preregistrada	D2 1h spring: tp menos rango al azar	ajuste	385	292	0.020048	-0.026609	0.064533	0.38646	1	proporcion	RUIDO
+F2-D2-1h-spring-tp	preregistrada	D2 1h spring: tp menos rango al azar	seleccion	159	121	0.010552	-0.068777	0.10248	0.80782	1	proporcion	RUIDO
+F2-D2-1h-upthrust-tp	preregistrada	D2 1h upthrust: tp menos rango al azar	ajuste	371	285	0.039878	-0.0077066	0.087032	0.09609	1	proporcion	RUIDO
+F2-D2-1h-upthrust-tp	preregistrada	D2 1h upthrust: tp menos rango al azar	seleccion	185	140	-0.040234	-0.10702	0.030771	0.25667	1	proporcion	RUIDO
+F2-D2-4h-spring-tp	preregistrada	D2 4h spring: tp menos rango al azar	ajuste	80	61	0.085288	-0.024375	0.21061	0.15598	1	proporcion	RUIDO
+F2-D2-4h-spring-tp	preregistrada	D2 4h spring: tp menos rango al azar	seleccion	48	32	-0.11774	-0.21733	-0.011342	0.027997	0.61594	proporcion	RUIDO
+F2-D2-4h-upthrust-tp	preregistrada	D2 4h upthrust: tp menos rango al azar	ajuste	97	73	0.01766	-0.079732	0.11823	0.71473	1	proporcion	RUIDO
+F2-D2-4h-upthrust-tp	preregistrada	D2 4h upthrust: tp menos rango al azar	seleccion	42	33	0.050958	-0.085233	0.18355	0.46675	1	proporcion	RUIDO
+F2-D2-1d-spring-tp	preregistrada	D2 1d spring: tp menos rango al azar	ajuste	16	9	-0.0071236	-0.20783	0.13797	0.92521		proporcion	SIN CALIBRAR
+F2-D2-1d-spring-tp	preregistrada	D2 1d spring: tp menos rango al azar	seleccion	3	3	0.039508	-0.31776	0.75781	0.78559		proporcion	SIN CALIBRAR
+F2-D2-1d-upthrust-tp	preregistrada	D2 1d upthrust: tp menos rango al azar	ajuste	17	11	0.015863	-0.1894	0.20893	0.87761		proporcion	SIN CALIBRAR
+F2-D2-1d-upthrust-tp	preregistrada	D2 1d upthrust: tp menos rango al azar	seleccion	4	4	-0.10239	-0.40351	0.33285	0.63387		proporcion	SIN CALIBRAR
+F3-D1-1h-spring-o_exceso	preregistrada	D1 1h spring: o_exceso menos rango al azar	ajuste	275	183	-0.034997	-0.088846	0.023313	0.22578	1	proporcion	RUIDO
+F3-D1-1h-spring-o_exceso	preregistrada	D1 1h spring: o_exceso menos rango al azar	seleccion	128	86	0.045216	-0.021893	0.11628	0.19458	0.58374	proporcion	RUIDO
+F3-D1-1h-upthrust-o_exceso	preregistrada	D1 1h upthrust: o_exceso menos rango al azar	ajuste	220	159	0.078715	0.015187	0.14293	0.014698	0.11759	proporcion	RUIDO
+F3-D1-1h-upthrust-o_exceso	preregistrada	D1 1h upthrust: o_exceso menos rango al azar	seleccion	131	86	-0.011713	-0.082196	0.06591	0.76472	1	proporcion	RUIDO
+F3-D1-4h-spring-o_exceso	preregistrada	D1 4h spring: o_exceso menos rango al azar	ajuste	58	42	-0.0078502	-0.097924	0.075777	0.85042	1	proporcion	SIN CALIBRAR
+F3-D1-4h-spring-o_exceso	preregistrada	D1 4h spring: o_exceso menos rango al azar	seleccion	20	12	0.16645	-0.13976	0.42147	0.26377		proporcion	SIN CALIBRAR
+F3-D1-4h-upthrust-o_exceso	preregistrada	D1 4h upthrust: o_exceso menos rango al azar	ajuste	44	33	-0.070809	-0.23025	0.073056	0.35826	1	proporcion	SIN CALIBRAR
+F3-D1-4h-upthrust-o_exceso	preregistrada	D1 4h upthrust: o_exceso menos rango al azar	seleccion	29	20	-0.056438	-0.18202	0.052577	0.34237		proporcion	SIN CALIBRAR
+F3-D1-1d-spring-o_exceso	preregistrada	D1 1d spring: o_exceso menos rango al azar	ajuste	6	5	-0.11606	-0.40311	0.14819	0.5015		proporcion	SIN CALIBRAR
+F3-D1-1d-spring-o_exceso	preregistrada	D1 1d spring: o_exceso menos rango al azar	seleccion	5	5	-0.090582	-0.41235	0.31969	0.59994		proporcion	SIN CALIBRAR
+F3-D1-1d-upthrust-o_exceso	preregistrada	D1 1d upthrust: o_exceso menos rango al azar	ajuste	5	3	0.51797	-0.0584	0.65871	0.048407		proporcion	SIN CALIBRAR
+F3-D1-1d-upthrust-o_exceso	preregistrada	D1 1d upthrust: o_exceso menos rango al azar	seleccion	2	2	-0.16787	-0.25292	-0.068559	0.00010934		proporcion	SIN CALIBRAR
+F3-D2-1h-spring-o_exceso	preregistrada	D2 1h spring: o_exceso menos rango al azar	ajuste	385	217	0.0084502	-0.027505	0.044959	0.65294	1	proporcion	RUIDO
+F3-D2-1h-spring-o_exceso	preregistrada	D2 1h spring: o_exceso menos rango al azar	seleccion	159	89	-0.0063383	-0.063724	0.047459	0.82532	1	proporcion	RUIDO
+F3-D2-1h-upthrust-o_exceso	preregistrada	D2 1h upthrust: o_exceso menos rango al azar	ajuste	371	202	0.038554	0.0050858	0.073335	0.026497	0.18548	proporcion	RUIDO
+F3-D2-1h-upthrust-o_exceso	preregistrada	D2 1h upthrust: o_exceso menos rango al azar	seleccion	183	91	-0.037098	-0.073025	-0.0024418	0.039396	0.15758	proporcion	RUIDO
+F3-D2-4h-spring-o_exceso	preregistrada	D2 4h spring: o_exceso menos rango al azar	ajuste	78	48	-0.019456	-0.089836	0.062187	0.61874	1	proporcion	SIN CALIBRAR
+F3-D2-4h-spring-o_exceso	preregistrada	D2 4h spring: o_exceso menos rango al azar	seleccion	48	23	-0.12841	-0.2186	-0.032176	0.009899		proporcion	SIN CALIBRAR
+F3-D2-4h-upthrust-o_exceso	preregistrada	D2 4h upthrust: o_exceso menos rango al azar	ajuste	94	50	-0.0026599	-0.072803	0.078187	0.94461	1	proporcion	SIN CALIBRAR
+F3-D2-4h-upthrust-o_exceso	preregistrada	D2 4h upthrust: o_exceso menos rango al azar	seleccion	42	20	0.036957	-0.040351	0.1101	0.33217		proporcion	SIN CALIBRAR
+F3-D2-1d-spring-o_exceso	preregistrada	D2 1d spring: o_exceso menos rango al azar	ajuste	16	6	0.060101	-0.17822	0.25544	0.61134		proporcion	SIN CALIBRAR
+F3-D2-1d-spring-o_exceso	preregistrada	D2 1d spring: o_exceso menos rango al azar	seleccion	3	2	0.15543	-0.13667	0.81334	0.48305		proporcion	SIN CALIBRAR
+F3-D2-1d-upthrust-o_exceso	preregistrada	D2 1d upthrust: o_exceso menos rango al azar	ajuste	17	10	0.0026699	-0.1526	0.18848	0.9719		proporcion	SIN CALIBRAR
+F3-D2-1d-upthrust-o_exceso	preregistrada	D2 1d upthrust: o_exceso menos rango al azar	seleccion	3	3	0.11288	-0.21352	0.63828	0.63184		proporcion	SIN CALIBRAR
+F4-D1-1h-spring-r12-bajo-alto	preregistrada	D1 1h spring: r12 bajo-alto menos rango al azar	ajuste	47	45	0.87756	-0.25758	1.978	0.12359	0.49435	sigmas de una vela	SIN CALIBRAR
+F4-D1-1h-spring-r12-bajo-alto	preregistrada	D1 1h spring: r12 bajo-alto menos rango al azar	seleccion	26	26	1.1037	-0.76209	3.4199	0.28077		sigmas de una vela	SIN CALIBRAR
+F4-D1-1h-upthrust-r12-bajo-alto	preregistrada	D1 1h upthrust: r12 bajo-alto menos rango al azar	ajuste	45	42	-0.319	-1.4387	0.9133	0.57944	0.73833	sigmas de una vela	RUIDO
+F4-D1-1h-upthrust-r12-bajo-alto	preregistrada	D1 1h upthrust: r12 bajo-alto menos rango al azar	seleccion	32	32	-0.41925	-2.999	1.7968	0.73403	0.73403	sigmas de una vela	RUIDO
+F4-D1-4h-spring-r12-bajo-alto	preregistrada	D1 4h spring: r12 bajo-alto menos rango al azar	ajuste	11	11	0.81678	-1.9579	2.9506	0.49935		sigmas de una vela	SIN CALIBRAR
+F4-D1-4h-spring-r12-bajo-alto	preregistrada	D1 4h spring: r12 bajo-alto menos rango al azar	seleccion	2	3	1.1937	-5.8074	7.8043	0.86841		sigmas de una vela	SIN CALIBRAR
+F4-D1-4h-upthrust-r12-bajo-alto	preregistrada	D1 4h upthrust: r12 bajo-alto menos rango al azar	ajuste	9	8	4.1827	0.27964	8.2368	0.039504		sigmas de una vela	SIN CALIBRAR
+F4-D1-4h-upthrust-r12-bajo-alto	preregistrada	D1 4h upthrust: r12 bajo-alto menos rango al azar	seleccion	7	7	1.7321	-4.373	8.0882	0.61589		sigmas de una vela	SIN CALIBRAR
+F4-D1-1d-spring-r12-bajo-alto	preregistrada	D1 1d spring: r12 bajo-alto menos rango al azar	ajuste	1	3	-6.478					sigmas de una vela	SIN CALIBRAR
+F4-D1-1d-spring-r12-bajo-alto	preregistrada	D1 1d spring: r12 bajo-alto menos rango al azar	seleccion	0	0						sigmas de una vela	SIN CALIBRAR
+F4-D1-1d-upthrust-r12-bajo-alto	preregistrada	D1 1d upthrust: r12 bajo-alto menos rango al azar	ajuste	0	0						sigmas de una vela	SIN CALIBRAR
+F4-D1-1d-upthrust-r12-bajo-alto	preregistrada	D1 1d upthrust: r12 bajo-alto menos rango al azar	seleccion	1	0						sigmas de una vela	SIN CALIBRAR
+F4-D2-1h-spring-r12-bajo-alto	preregistrada	D2 1h spring: r12 bajo-alto menos rango al azar	ajuste	39	37	0.82366	-0.38184	1.9203	0.16398	0.49435	sigmas de una vela	SIN CALIBRAR
+F4-D2-1h-spring-r12-bajo-alto	preregistrada	D2 1h spring: r12 bajo-alto menos rango al azar	seleccion	21	20	0.95817	-1.0412	3.3608	0.36456		sigmas de una vela	SIN CALIBRAR
+F4-D2-1h-upthrust-r12-bajo-alto	preregistrada	D2 1h upthrust: r12 bajo-alto menos rango al azar	ajuste	45	43	-0.8555	-3.0439	0.77977	0.36916	0.73833	sigmas de una vela	SIN CALIBRAR
+F4-D2-1h-upthrust-r12-bajo-alto	preregistrada	D2 1h upthrust: r12 bajo-alto menos rango al azar	seleccion	22	19	-0.34516	-4.2709	1.6642	0.80022		sigmas de una vela	SIN CALIBRAR
+F4-D2-4h-spring-r12-bajo-alto	preregistrada	D2 4h spring: r12 bajo-alto menos rango al azar	ajuste	12	11	0.029176	-3.8506	3.7646	0.985		sigmas de una vela	SIN CALIBRAR
+F4-D2-4h-spring-r12-bajo-alto	preregistrada	D2 4h spring: r12 bajo-alto menos rango al azar	seleccion	3	3	-0.895	-4.8616	4.8061	0.67256		sigmas de una vela	SIN CALIBRAR
+F4-D2-4h-upthrust-r12-bajo-alto	preregistrada	D2 4h upthrust: r12 bajo-alto menos rango al azar	ajuste	19	16	0.35341	-1.3784	2.2209	0.69773		sigmas de una vela	SIN CALIBRAR
+F4-D2-4h-upthrust-r12-bajo-alto	preregistrada	D2 4h upthrust: r12 bajo-alto menos rango al azar	seleccion	11	9	2.8868	-0.41612	6.1734	0.087891		sigmas de una vela	SIN CALIBRAR
+F4-D2-1d-spring-r12-bajo-alto	preregistrada	D2 1d spring: r12 bajo-alto menos rango al azar	ajuste	3	3	3.2313	0.34116	5.4295	0.018703		sigmas de una vela	SIN CALIBRAR
+F4-D2-1d-spring-r12-bajo-alto	preregistrada	D2 1d spring: r12 bajo-alto menos rango al azar	seleccion	1	0						sigmas de una vela	SIN CALIBRAR
+F4-D2-1d-upthrust-r12-bajo-alto	preregistrada	D2 1d upthrust: r12 bajo-alto menos rango al azar	ajuste	2	3	0.11531	-3.4619	1.7573	0.94927		sigmas de una vela	SIN CALIBRAR
+F4-D2-1d-upthrust-r12-bajo-alto	preregistrada	D2 1d upthrust: r12 bajo-alto menos rango al azar	seleccion	1	0						sigmas de una vela	SIN CALIBRAR
+FB-Q1	preregistrada	r12 springs - azar	ajuste	820	469	-0.055003	-0.33124	0.21928	0.70153	1	sigmas de una vela	RUIDO
+FB-Q1	preregistrada	r12 springs - azar	seleccion	364	186	-0.20132	-0.57612	0.17134	0.29857	1	sigmas de una vela	RUIDO
+FB-Q2	preregistrada	r12 upthrusts - azar	ajuste	754	394	0.47448	0.17745	0.76032	0.0009999	0.010999	sigmas de una vela	RUIDO
+FB-Q2	preregistrada	r12 upthrusts - azar	seleccion	394	206	0.25427	-0.20798	0.71472	0.28197	1	sigmas de una vela	RUIDO
+FB-Q3	preregistrada	r12 volumen bajo - alto	ajuste	233	168	0.33329	-0.33751	0.9744	0.32897	1	sigmas de una vela	RUIDO
+FB-Q3	preregistrada	r12 volumen bajo - alto	seleccion	126	88	0.51943	-0.81456	1.702	0.40836	1	sigmas de una vela	RUIDO
+FB-Q4	preregistrada	mejora r12 en 4h - en 1h	ajuste	279	178	-0.2724	-0.78902	0.24961	0.30677	1	sigmas de una vela	RUIDO
+FB-Q4	preregistrada	mejora r12 en 4h - en 1h	seleccion	139	83	-0.34258	-1.0219	0.31639	0.32277	1	sigmas de una vela	RUIDO
+FB-Q6	preregistrada	primer toque, exceso - azar	ajuste	1354	273	0.013339	-0.0077875	0.035708	0.22888	1	proporcion	RUIDO
+FB-Q6	preregistrada	primer toque, exceso - azar	seleccion	674	119	0.010553	-0.01769	0.040187	0.47435	1	proporcion	RUIDO
+FB-Q7	preregistrada	r12 contado no rompe - si rompe	ajuste	95	81	0.13591	-1.1134	1.2927	0.82192	1	sigmas de una vela	SIN CALIBRAR
+FB-Q7	preregistrada	r12 contado no rompe - si rompe	seleccion	27	25	0.1632	-1.1604	1.4984	0.80112		sigmas de una vela	SIN CALIBRAR
+FB-Q8	preregistrada	|r12| springs con OI a la baja - azar igual	ajuste	361	237	-0.40246	-0.61838	-0.15432	0.0012999	0.012999	sigmas de una vela	RUIDO
+FB-Q8	preregistrada	|r12| springs con OI a la baja - azar igual	seleccion	174	114	-0.22106	-0.58386	0.23726	0.28337	1	sigmas de una vela	RUIDO
+FB-Q9	preregistrada	springs, exceso al techo - azar	ajuste	796	251	-0.010482	-0.035277	0.01551	0.41336	1	proporcion	RUIDO
+FB-Q9	preregistrada	springs, exceso al techo - azar	seleccion	355	105	0.0054794	-0.035656	0.043591	0.79012	1	proporcion	RUIDO
+FB-Q10	preregistrada	springs, exceso tras caida - tras subida	ajuste	345	155	0.016632	-0.049445	0.077699	0.61184	1	proporcion	RUIDO
+FB-Q10	preregistrada	springs, exceso tras caida - tras subida	seleccion	161	67	0.0081891	-0.094858	0.12214	0.88061	1	proporcion	RUIDO
+FB-Q11	preregistrada	neto 5 min tarde - a tiempo	ajuste	1251	748	2.528	0.76299	4.2989	0.0042996	0.038696	pb	RUIDO
+FB-Q11	preregistrada	neto 5 min tarde - a tiempo	seleccion	603	335	1.1371	-0.25317	2.6743	0.12979	1	pb	RUIDO
+FB-Q12	preregistrada	springs r12 otras con mas largos - resto	ajuste	368	167	0.14819	-0.711	0.97425	0.73033	1	sigmas de una vela	RUIDO
+FB-Q12	preregistrada	springs r12 otras con mas largos - resto	seleccion	191	98	-0.36752	-1.1033	0.62431	0.40146	1	sigmas de una vela	RUIDO
+X-b-D1-1h-spring	exploratoria	D1 1h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	275		0.044319	-0.26843	0.33487	0.77092		sigmas de una vela	sin clase: exploratoria
+X-b-D1-1h-spring	exploratoria	D1 1h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	128		0.28971	-0.25305	0.95609	0.36006		sigmas de una vela	sin clase: exploratoria
+X-b-D1-1h-upthrust	exploratoria	D1 1h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	220		0.51137	0.12054	0.89172	0.009999		sigmas de una vela	sin clase: exploratoria
+X-b-D1-1h-upthrust	exploratoria	D1 1h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	131		0.22314	-0.12017	0.52313	0.18088		sigmas de una vela	sin clase: exploratoria
+X-b-D1-4h-spring	exploratoria	D1 4h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	58		-0.0092834	-0.67951	0.59896	0.9789		sigmas de una vela	sin clase: exploratoria
+X-b-D1-4h-spring	exploratoria	D1 4h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	20		0.38398	-0.78744	1.5496	0.51925		sigmas de una vela	sin clase: exploratoria
+X-b-D1-4h-upthrust	exploratoria	D1 4h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	44		-0.93186	-2.1041	0.23061	0.12079		sigmas de una vela	sin clase: exploratoria
+X-b-D1-4h-upthrust	exploratoria	D1 4h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	29		0.1908	-0.96243	0.83737	0.67393		sigmas de una vela	sin clase: exploratoria
+X-b-D2-1h-spring	exploratoria	D2 1h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	385		0.06404	-0.20539	0.2988	0.61554		sigmas de una vela	sin clase: exploratoria
+X-b-D2-1h-spring	exploratoria	D2 1h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	159		-0.038105	-0.35683	0.23151	0.79222		sigmas de una vela	sin clase: exploratoria
+X-b-D2-1h-upthrust	exploratoria	D2 1h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	371		0.18531	-0.092435	0.461	0.18748		sigmas de una vela	sin clase: exploratoria
+X-b-D2-1h-upthrust	exploratoria	D2 1h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	185		0.011069	-0.37267	0.33208	0.94861		sigmas de una vela	sin clase: exploratoria
+X-b-D2-4h-spring	exploratoria	D2 4h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	80		-0.1689	-0.83718	0.50657	0.63254		sigmas de una vela	sin clase: exploratoria
+X-b-D2-4h-spring	exploratoria	D2 4h spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	48		-0.4851	-0.879	-0.18289	0.0090991		sigmas de una vela	sin clase: exploratoria
+X-b-D2-4h-upthrust	exploratoria	D2 4h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	97		-0.097609	-0.60118	0.37014	0.68443		sigmas de una vela	sin clase: exploratoria
+X-b-D2-4h-upthrust	exploratoria	D2 4h upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	42		0.68365	-0.0023034	1.2876	0.038196		sigmas de una vela	sin clase: exploratoria
+X-b-D1+D2-1h+4h+1d-spring	exploratoria	D1+D2 1h+4h+1d spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	820		0.040919	-0.18797	0.23815	0.71463		sigmas de una vela	sin clase: exploratoria
+X-b-D1+D2-1h+4h+1d-spring	exploratoria	D1+D2 1h+4h+1d spring: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	364		0.042374	-0.20879	0.2194	0.70303		sigmas de una vela	sin clase: exploratoria
+X-b-D1+D2-1h+4h+1d-upthrust	exploratoria	D1+D2 1h+4h+1d upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	ajuste	754		0.20787	-0.0058027	0.38379	0.040096		sigmas de una vela	sin clase: exploratoria
+X-b-D1+D2-1h+4h+1d-upthrust	exploratoria	D1+D2 1h+4h+1d upthrust: esperar a la vuelta menos entrar en cualquier ruptura (r12)	seleccion	394		0.17972	-0.11866	0.37689	0.19878		sigmas de una vela	sin clase: exploratoria
+X-neto-1h-spring	exploratoria	1h spring: neto con barreras distinto de 0	ajuste	660	458	-16.044	-26.997	-6.1172			pb	sin clase: exploratoria
+X-neto-1h-spring	exploratoria	1h spring: neto con barreras distinto de 0	seleccion	287	182	-11.218	-22.358	0.66592			pb	sin clase: exploratoria
+X-neto-1h-upthrust	exploratoria	1h upthrust: neto con barreras distinto de 0	ajuste	591	411	-4.9362	-14.057	4.0627			pb	sin clase: exploratoria
+X-neto-1h-upthrust	exploratoria	1h upthrust: neto con barreras distinto de 0	seleccion	316	211	-16.464	-27.046	-4.5065			pb	sin clase: exploratoria
+X-neto-4h-spring	exploratoria	4h spring: neto con barreras distinto de 0	ajuste	138	99	3.0714	-48.412	57.819			pb	sin clase: exploratoria
+X-neto-4h-spring	exploratoria	4h spring: neto con barreras distinto de 0	seleccion	68	42	-39.465	-92.377	29.084			pb	sin clase: exploratoria
+X-neto-4h-upthrust	exploratoria	4h upthrust: neto con barreras distinto de 0	ajuste	141	94	-18.246	-58.199	25.372			pb	sin clase: exploratoria
+X-neto-4h-upthrust	exploratoria	4h upthrust: neto con barreras distinto de 0	seleccion	71	51	10.044	-38.735	55.536			pb	sin clase: exploratoria
+X-neto-1d-spring	exploratoria	1d spring: neto con barreras distinto de 0	ajuste	22	12	-55.92	-279.26	211.9			pb	SIN CALIBRAR: exploratoria
+X-neto-1d-spring	exploratoria	1d spring: neto con barreras distinto de 0	seleccion	9	8	131.72	-248.8	577.84			pb	SIN CALIBRAR: exploratoria
+X-neto-1d-upthrust	exploratoria	1d upthrust: neto con barreras distinto de 0	ajuste	22	14	-42.423	-344.08	260.07			pb	SIN CALIBRAR: exploratoria
+X-neto-1d-upthrust	exploratoria	1d upthrust: neto con barreras distinto de 0	seleccion	7	7	-105.96	-461.98	306.32			pb	SIN CALIBRAR: exploratoria
+X-neto-todos-spring	exploratoria	todos spring: neto con barreras distinto de 0	ajuste	820	469	-13.897	-27.538	-0.23444			pb	sin clase: exploratoria
+X-neto-todos-spring	exploratoria	todos spring: neto con barreras distinto de 0	seleccion	364	186	-12.961	-28.602	5.3063			pb	sin clase: exploratoria
+X-neto-todos-upthrust	exploratoria	todos upthrust: neto con barreras distinto de 0	ajuste	754	394	-8.5189	-20.794	3.8593			pb	sin clase: exploratoria
+X-neto-todos-upthrust	exploratoria	todos upthrust: neto con barreras distinto de 0	seleccion	394	206	-13.277	-28.35	3.527			pb	sin clase: exploratoria
+X-parte-moneda-BTC-spring	exploratoria	spring, por moneda = BTC: r12 menos rango al azar	los dos juntos	421	339	-0.08926	-0.44359	0.25589	0.61634		sigmas de una vela	sin clase: exploratoria
+X-parte-moneda-BTC-upthrust	exploratoria	upthrust, por moneda = BTC: r12 menos rango al azar	los dos juntos	436	345	0.38711	-0.029052	0.78373	0.061394		sigmas de una vela	sin clase: exploratoria
+X-parte-moneda-ETH-spring	exploratoria	spring, por moneda = ETH: r12 menos rango al azar	los dos juntos	406	318	-0.19334	-0.5586	0.17794	0.30607		sigmas de una vela	sin clase: exploratoria
+X-parte-moneda-ETH-upthrust	exploratoria	upthrust, por moneda = ETH: r12 menos rango al azar	los dos juntos	392	298	0.45905	0.11881	0.77785	0.0082992		sigmas de una vela	sin clase: exploratoria
+X-parte-moneda-SOL-spring	exploratoria	spring, por moneda = SOL: r12 menos rango al azar	los dos juntos	357	288	-0.029463	-0.38137	0.3069	0.86781		sigmas de una vela	sin clase: exploratoria
+X-parte-moneda-SOL-upthrust	exploratoria	upthrust, por moneda = SOL: r12 menos rango al azar	los dos juntos	320	246	0.33452	-0.15719	0.8232	0.18338		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2020-spring	exploratoria	spring, por anio = 2020: r12 menos rango al azar	los dos juntos	103	73	-0.19021	-0.8884	0.39448	0.56314		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2020-upthrust	exploratoria	upthrust, por anio = 2020: r12 menos rango al azar	los dos juntos	120	72	0.12984	-0.53619	0.62826	0.65304		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2021-spring	exploratoria	spring, por anio = 2021: r12 menos rango al azar	los dos juntos	249	143	0.36386	-0.12697	0.84638	0.14829		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2021-upthrust	exploratoria	upthrust, por anio = 2021: r12 menos rango al azar	los dos juntos	231	118	-0.00038934	-0.32022	0.37104	0.998		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2022-spring	exploratoria	spring, por anio = 2022: r12 menos rango al azar	los dos juntos	222	128	-0.12608	-0.69264	0.45591	0.66163		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2022-upthrust	exploratoria	upthrust, por anio = 2022: r12 menos rango al azar	los dos juntos	182	100	0.77341	0.26771	1.1189	0.0027997		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2023-spring	exploratoria	spring, por anio = 2023: r12 menos rango al azar	los dos juntos	246	126	-0.41988	-0.81377	-0.058766	0.027697		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2023-upthrust	exploratoria	upthrust, por anio = 2023: r12 menos rango al azar	los dos juntos	221	104	0.96177	0.38517	1.5713	0.00049995		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2024-spring	exploratoria	spring, por anio = 2024: r12 menos rango al azar	los dos juntos	249	130	-0.46725	-0.86362	-0.10806	0.013699		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2024-upthrust	exploratoria	upthrust, por anio = 2024: r12 menos rango al azar	los dos juntos	274	143	0.069392	-0.45578	0.62212	0.80752		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2025-spring	exploratoria	spring, por anio = 2025: r12 menos rango al azar	los dos juntos	115	56	0.33426	-0.14723	0.76993	0.19448		sigmas de una vela	sin clase: exploratoria
+X-parte-anio-2025-upthrust	exploratoria	upthrust, por anio = 2025: r12 menos rango al azar	los dos juntos	120	63	0.61124	-0.16726	1.2211	0.073093		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-EE._UU._(13-21Z)-spring	exploratoria	spring, por sesion = EE. UU. (13-21Z): r12 menos rango al azar	los dos juntos	361	249	-0.24994	-0.70438	0.20667	0.28147		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-EE._UU._(13-21Z)-upthrust	exploratoria	upthrust, por sesion = EE. UU. (13-21Z): r12 menos rango al azar	los dos juntos	311	230	0.59133	0.068265	1.0454	0.019298		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-fin_de_semana-spring	exploratoria	spring, por sesion = fin de semana: r12 menos rango al azar	los dos juntos	341	217	0.18053	-0.16248	0.53614	0.30317		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-fin_de_semana-upthrust	exploratoria	upthrust, por sesion = fin de semana: r12 menos rango al azar	los dos juntos	369	217	0.01468	-0.33558	0.36194	0.93391		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-resto_del_dia-spring	exploratoria	spring, por sesion = resto del dia: r12 menos rango al azar	los dos juntos	482	302	-0.23338	-0.60065	0.15166	0.22118		sigmas de una vela	sin clase: exploratoria
+X-parte-sesion-resto_del_dia-upthrust	exploratoria	upthrust, por sesion = resto del dia: r12 menos rango al azar	los dos juntos	468	289	0.51909	0.13643	0.88385	0.0069993		sigmas de una vela	sin clase: exploratoria
+X-parte-oi-OI_baja-spring	exploratoria	spring, por oi = OI baja: r12 menos rango al azar	los dos juntos	535	351	-0.099482	-0.41312	0.17866	0.51045		sigmas de una vela	sin clase: exploratoria
+X-parte-oi-OI_baja-upthrust	exploratoria	upthrust, por oi = OI baja: r12 menos rango al azar	los dos juntos	410	295	0.30192	-0.045888	0.66275	0.09559		sigmas de una vela	sin clase: exploratoria
+X-parte-oi-OI_sube-spring	exploratoria	spring, por oi = OI sube: r12 menos rango al azar	los dos juntos	422	290	-0.19978	-0.61941	0.23545	0.36726		sigmas de una vela	sin clase: exploratoria
+X-parte-oi-OI_sube-upthrust	exploratoria	upthrust, por oi = OI sube: r12 menos rango al azar	los dos juntos	510	326	0.68028	0.29711	1.0409	0.00059994		sigmas de una vela	sin clase: exploratoria
+X-parte-golpe-golpean_a_favor_de_la_ruptura-spring	exploratoria	spring, por golpe = golpean a favor de la ruptura: r12 menos rango al azar	los dos juntos	1055	593	-0.098215	-0.3365	0.14703	0.42356		sigmas de una vela	sin clase: exploratoria
+X-parte-golpe-golpean_a_favor_de_la_ruptura-upthrust	exploratoria	upthrust, por golpe = golpean a favor de la ruptura: r12 menos rango al azar	los dos juntos	751	491	0.50717	0.18564	0.83593	0.0019998		sigmas de una vela	sin clase: exploratoria
+X-parte-golpe-golpean_en_contra-spring	exploratoria	spring, por golpe = golpean en contra: r12 menos rango al azar	los dos juntos	129	117	-0.17851	-1.0063	0.55655	0.64543		sigmas de una vela	sin clase: exploratoria
+X-parte-golpe-golpean_en_contra-upthrust	exploratoria	upthrust, por golpe = golpean en contra: r12 menos rango al azar	los dos juntos	397	277	0.22715	-0.13865	0.59359	0.22328		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-alta-spring	exploratoria	spring, por volatilidad = alta: r12 menos rango al azar	los dos juntos	316	205	-0.036936	-0.40349	0.29957	0.84252		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-alta-upthrust	exploratoria	upthrust, por volatilidad = alta: r12 menos rango al azar	los dos juntos	373	245	0.13777	-0.17346	0.46567	0.40126		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-baja-spring	exploratoria	spring, por volatilidad = baja: r12 menos rango al azar	los dos juntos	515	323	-0.045703	-0.36773	0.25563	0.77222		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-baja-upthrust	exploratoria	upthrust, por volatilidad = baja: r12 menos rango al azar	los dos juntos	437	277	0.56271	0.056052	1.0287	0.023698		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-media-spring	exploratoria	spring, por volatilidad = media: r12 menos rango al azar	los dos juntos	353	250	-0.25888	-0.65499	0.17741	0.21838		sigmas de una vela	sin clase: exploratoria
+X-parte-volatilidad-media-upthrust	exploratoria	upthrust, por volatilidad = media: r12 menos rango al azar	los dos juntos	338	248	0.46888	0.084414	0.8483	0.018298		sigmas de una vela	sin clase: exploratoria
+X-parte-hondo-1_sigma_o_mas-spring	exploratoria	spring, por hondo = 1 sigma o mas: r12 menos rango al azar	los dos juntos	466	306	-0.22153	-0.60232	0.15885	0.26107		sigmas de una vela	sin clase: exploratoria
+X-parte-hondo-1_sigma_o_mas-upthrust	exploratoria	upthrust, por hondo = 1 sigma o mas: r12 menos rango al azar	los dos juntos	362	268	0.33874	-0.14863	0.79105	0.15778		sigmas de una vela	sin clase: exploratoria
+X-parte-hondo-menos_de_1_sigma-spring	exploratoria	spring, por hondo = menos de 1 sigma: r12 menos rango al azar	los dos juntos	718	494	-0.037185	-0.30211	0.22357	0.78072		sigmas de una vela	sin clase: exploratoria
+X-parte-hondo-menos_de_1_sigma-upthrust	exploratoria	upthrust, por hondo = menos de 1 sigma: r12 menos rango al azar	los dos juntos	786	473	0.43514	0.16509	0.70519	0.0013999		sigmas de una vela	sin clase: exploratoria
+X-parte-rapida-en_1_o_2_velas_mas-spring	exploratoria	spring, por rapida = en 1 o 2 velas mas: r12 menos rango al azar	los dos juntos	377	263	-0.049211	-0.43627	0.3666	0.80892		sigmas de una vela	sin clase: exploratoria
+X-parte-rapida-en_1_o_2_velas_mas-upthrust	exploratoria	upthrust, por rapida = en 1 o 2 velas mas: r12 menos rango al azar	los dos juntos	414	304	0.26961	-0.12936	0.66471	0.17858		sigmas de una vela	sin clase: exploratoria
+X-parte-rapida-vuelve_en_la_misma_vela-spring	exploratoria	spring, por rapida = vuelve en la misma vela: r12 menos rango al azar	los dos juntos	807	504	-0.14429	-0.39407	0.10328	0.25737		sigmas de una vela	sin clase: exploratoria
+X-parte-rapida-vuelve_en_la_misma_vela-upthrust	exploratoria	upthrust, por rapida = vuelve en la misma vela: r12 menos rango al azar	los dos juntos	734	458	0.45911	0.17148	0.72629	0.0010999		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-1-spring	exploratoria	spring, por orden en su rango = 1: r12 menos rango al azar	los dos juntos	1184	655	-0.10692	-0.32735	0.12146	0.34697		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-1-upthrust	exploratoria	upthrust, por orden en su rango = 1: r12 menos rango al azar	los dos juntos	1148	600	0.39702	0.1547	0.63788	0.0013999		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-2-spring	exploratoria	spring, por orden en su rango = 2: r12 menos rango al azar	los dos juntos	702	450	-0.24244	-0.53007	0.032355	0.088991		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-2-upthrust	exploratoria	upthrust, por orden en su rango = 2: r12 menos rango al azar	los dos juntos	622	412	0.36823	-0.0085905	0.72879	0.050095		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-3-spring	exploratoria	spring, por orden en su rango = 3: r12 menos rango al azar	los dos juntos	412	306	-0.10706	-0.43829	0.22198	0.52215		sigmas de una vela	sin clase: exploratoria
+X-parte-orden_en_su_rango-3-upthrust	exploratoria	upthrust, por orden en su rango = 3: r12 menos rango al azar	los dos juntos	362	278	0.17319	-0.22991	0.56346	0.40116		sigmas de una vela	sin clase: exploratoria
+X-cercana-todo	exploratoria	upthrust D1 1h, todo: r12 menos rango al azar	los dos juntos	351		0.94421	0.53944	1.3794	9.999e-05		sigmas de una vela	sin clase: exploratoria
+X-cercana-BTC	exploratoria	upthrust D1 1h, BTC: r12 menos rango al azar	los dos juntos	142		1.2196	0.62516	1.8247	9.999e-05		sigmas de una vela	sin clase: exploratoria
+X-cercana-ETH	exploratoria	upthrust D1 1h, ETH: r12 menos rango al azar	los dos juntos	109		0.68248	0.05833	1.3297	0.035596		sigmas de una vela	sin clase: exploratoria
+X-cercana-SOL	exploratoria	upthrust D1 1h, SOL: r12 menos rango al azar	los dos juntos	100		0.83849	0.041373	1.7361	0.054795		sigmas de una vela	sin clase: exploratoria
+X-cercana-2020	exploratoria	upthrust D1 1h, 2020: r12 menos rango al azar	los dos juntos	30		0.45707	-0.36986	1.0921	0.21318		sigmas de una vela	sin clase: exploratoria
+X-cercana-2021	exploratoria	upthrust D1 1h, 2021: r12 menos rango al azar	los dos juntos	52		-0.070233	-0.91118	0.89991	0.86801		sigmas de una vela	sin clase: exploratoria
+X-cercana-2022	exploratoria	upthrust D1 1h, 2022: r12 menos rango al azar	los dos juntos	64		1.5553	0.63498	2.5248	0.0026997		sigmas de una vela	sin clase: exploratoria
+X-cercana-2023	exploratoria	upthrust D1 1h, 2023: r12 menos rango al azar	los dos juntos	74		1.8046	0.86194	3.0436	0.0028997		sigmas de una vela	sin clase: exploratoria
+X-cercana-2024	exploratoria	upthrust D1 1h, 2024: r12 menos rango al azar	los dos juntos	96		0.40012	-0.24095	1.2457	0.29547		sigmas de una vela	sin clase: exploratoria
+X-cercana-2025	exploratoria	upthrust D1 1h, 2025: r12 menos rango al azar	los dos juntos	35		1.3061	0.67087	2.0567	0.00079992		sigmas de una vela	sin clase: exploratoria
+X-climax-base-1h-climax_de_venta	exploratoria	climax de venta, 1h: r12 hacia el giro menos tasa base	ajuste	507	284	-0.13879	-0.55928	0.29296	0.53325		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-climax_de_venta	exploratoria	climax de venta, 1h: r12 hacia el giro menos otras velas fuertes	ajuste	507	284	-0.38795	-0.926	0.13499	0.15199		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-climax_de_venta	exploratoria	climax de venta, 1h: seguir el movimiento con barreras, neto	ajuste	507	284	-7.4572	-19.55	4.8861			pb	sin clase: exploratoria
+X-climax-base-1h-climax_de_compra	exploratoria	climax de compra, 1h: r12 hacia el giro menos tasa base	ajuste	553	336	-0.88751	-1.2683	-0.44442	9.999e-05		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-climax_de_compra	exploratoria	climax de compra, 1h: r12 hacia el giro menos otras velas fuertes	ajuste	553	336	-0.89579	-1.4282	-0.34534	0.0012999		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-climax_de_compra	exploratoria	climax de compra, 1h: seguir el movimiento con barreras, neto	ajuste	553	336	1.2304	-6.4812	8.7161			pb	sin clase: exploratoria
+X-climax-base-1h-los_dos	exploratoria	los dos, 1h: r12 hacia el giro menos tasa base	ajuste	1060	596	-0.52906	-0.79869	-0.23359	0.00049995		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-los_dos	exploratoria	los dos, 1h: r12 hacia el giro menos otras velas fuertes	ajuste	1060	596	-0.65266	-1.0306	-0.25981	0.0009999		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-los_dos	exploratoria	los dos, 1h: seguir el movimiento con barreras, neto	ajuste	1060	596	-2.9288	-8.076	2.7442			pb	sin clase: exploratoria
+X-climax-base-1h-climax_de_venta	exploratoria	climax de venta, 1h: r12 hacia el giro menos tasa base	seleccion	242	124	-0.29482	-0.84673	0.37536	0.35996		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-climax_de_venta	exploratoria	climax de venta, 1h: r12 hacia el giro menos otras velas fuertes	seleccion	242	124	-0.49882	-1.3617	0.36784	0.26757		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-climax_de_venta	exploratoria	climax de venta, 1h: seguir el movimiento con barreras, neto	seleccion	242	124	-7.9791	-23.266	6.8593			pb	sin clase: exploratoria
+X-climax-base-1h-climax_de_compra	exploratoria	climax de compra, 1h: r12 hacia el giro menos tasa base	seleccion	229	132	-0.68011	-1.1418	-0.096671	0.013299		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-climax_de_compra	exploratoria	climax de compra, 1h: r12 hacia el giro menos otras velas fuertes	seleccion	229	132	-0.72295	-1.5116	0.07569	0.073593		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-climax_de_compra	exploratoria	climax de compra, 1h: seguir el movimiento con barreras, neto	seleccion	229	132	-6.122	-17.034	4.8179			pb	sin clase: exploratoria
+X-climax-base-1h-los_dos	exploratoria	los dos, 1h: r12 hacia el giro menos tasa base	seleccion	471	245	-0.48214	-0.88018	0.015131	0.039396		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-1h-los_dos	exploratoria	los dos, 1h: r12 hacia el giro menos otras velas fuertes	seleccion	471	245	-0.60779	-1.2677	0.071562	0.075692		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-1h-los_dos	exploratoria	los dos, 1h: seguir el movimiento con barreras, neto	seleccion	471	245	-7.0761	-15.922	2.6533			pb	sin clase: exploratoria
+X-climax-base-4h-climax_de_venta	exploratoria	climax de venta, 4h: r12 hacia el giro menos tasa base	ajuste	103	53	-1.3082	-3.1698	0.60592	0.18278		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-4h-climax_de_venta	exploratoria	climax de venta, 4h: r12 hacia el giro menos otras velas fuertes	ajuste	103	53	-1.5912	-3.7025	0.54465	0.13899		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-4h-climax_de_venta	exploratoria	climax de venta, 4h: seguir el movimiento con barreras, neto	ajuste	103	53	33.894	-15.314	87.694			pb	sin clase: exploratoria
+X-climax-base-4h-climax_de_compra	exploratoria	climax de compra, 4h: r12 hacia el giro menos tasa base	ajuste	135	83	-0.1262	-0.77026	0.68288	0.73533		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-4h-climax_de_compra	exploratoria	climax de compra, 4h: r12 hacia el giro menos otras velas fuertes	ajuste	135	83	-0.26146	-1.7108	1.2719	0.71783		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-4h-climax_de_compra	exploratoria	climax de compra, 4h: seguir el movimiento con barreras, neto	ajuste	135	83	10.335	-23.474	46.896			pb	sin clase: exploratoria
+X-climax-base-4h-los_dos	exploratoria	los dos, 4h: r12 hacia el giro menos tasa base	ajuste	238	133	-0.63925	-1.5133	0.30051	0.18848		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-4h-los_dos	exploratoria	los dos, 4h: r12 hacia el giro menos otras velas fuertes	ajuste	238	133	-0.83861	-2.4151	0.78119	0.29857		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-4h-los_dos	exploratoria	los dos, 4h: seguir el movimiento con barreras, neto	ajuste	238	133	20.561	-7.1631	50.606			pb	sin clase: exploratoria
+X-climax-base-4h-climax_de_venta	exploratoria	climax de venta, 4h: r12 hacia el giro menos tasa base	seleccion	60	28	-0.89817	-1.6759	0.2656	0.094891		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-climax-vela-4h-climax_de_venta	exploratoria	climax de venta, 4h: r12 hacia el giro menos otras velas fuertes	seleccion	60	28	-2.2089	-3.7861	-0.60264	0.0059994		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-climax-seguir-4h-climax_de_venta	exploratoria	climax de venta, 4h: seguir el movimiento con barreras, neto	seleccion	60	28	32.146	-1.5501	80.763			pb	SIN CALIBRAR: exploratoria
+X-climax-base-4h-climax_de_compra	exploratoria	climax de compra, 4h: r12 hacia el giro menos tasa base	seleccion	57	34	-0.85235	-1.4001	0.63268	0.13869		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-4h-climax_de_compra	exploratoria	climax de compra, 4h: r12 hacia el giro menos otras velas fuertes	seleccion	57	34	-0.28831	-1.9368	1.7944	0.77562		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-4h-climax_de_compra	exploratoria	climax de compra, 4h: seguir el movimiento con barreras, neto	seleccion	57	34	-9.6853	-42.267	21.729			pb	sin clase: exploratoria
+X-climax-base-4h-los_dos	exploratoria	los dos, 4h: r12 hacia el giro menos tasa base	seleccion	117	60	-0.87585	-1.3631	0.072341	0.038096		sigmas de una vela	sin clase: exploratoria
+X-climax-vela-4h-los_dos	exploratoria	los dos, 4h: r12 hacia el giro menos otras velas fuertes	seleccion	117	60	-1.2732	-2.5798	0.16775	0.075093		sigmas de una vela	sin clase: exploratoria
+X-climax-seguir-4h-los_dos	exploratoria	los dos, 4h: seguir el movimiento con barreras, neto	seleccion	117	60	11.767	-12.275	43.376			pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-las_tres	exploratoria	seguir tras un climax, los dos, las tres: 12 velas de 1h sin barreras, bruto	ajuste	1059		34.221	11.3	58.238	0.0061994		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-BTC	exploratoria	seguir tras un climax, los dos, BTC: 12 velas de 1h sin barreras, bruto	ajuste	378		41.074	18.712	64.362	0.00019998		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-ETH	exploratoria	seguir tras un climax, los dos, ETH: 12 velas de 1h sin barreras, bruto	ajuste	369		46.156	18.93	75.716	0.0022998		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-SOL	exploratoria	seguir tras un climax, los dos, SOL: 12 velas de 1h sin barreras, bruto	ajuste	312		11.804	-61.246	84.138	0.74233		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-las_tres	exploratoria	seguir tras un climax, venta, las tres: 12 velas de 1h sin barreras, bruto	ajuste	507		0.54421	-51.061	50.315	0.9823		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-BTC	exploratoria	seguir tras un climax, venta, BTC: 12 velas de 1h sin barreras, bruto	ajuste	187		22.277	-16.829	61.506	0.26827		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-ETH	exploratoria	seguir tras un climax, venta, ETH: 12 velas de 1h sin barreras, bruto	ajuste	176		10.252	-35.491	56.766	0.65233		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-SOL	exploratoria	seguir tras un climax, venta, SOL: 12 velas de 1h sin barreras, bruto	ajuste	144		-39.543	-177.46	88.314	0.54665		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-las_tres	exploratoria	seguir tras un climax, compra, las tres: 12 velas de 1h sin barreras, bruto	ajuste	552		65.153	27.954	102.81	0.00039996		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-BTC	exploratoria	seguir tras un climax, compra, BTC: 12 velas de 1h sin barreras, bruto	ajuste	191		59.477	28.565	91.387	0.00039996		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-ETH	exploratoria	seguir tras un climax, compra, ETH: 12 velas de 1h sin barreras, bruto	ajuste	193		78.897	39.524	118.78	0.00049995		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-SOL	exploratoria	seguir tras un climax, compra, SOL: 12 velas de 1h sin barreras, bruto	ajuste	168		55.816	-48.528	155.86	0.28247		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-las_tres	exploratoria	seguir tras un climax, los dos, las tres: 12 velas de 1h sin barreras, bruto	seleccion	471		18.867	-17.104	54.272	0.30097		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-BTC	exploratoria	seguir tras un climax, los dos, BTC: 12 velas de 1h sin barreras, bruto	seleccion	168		14.989	-19.41	49.92	0.39946		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-ETH	exploratoria	seguir tras un climax, los dos, ETH: 12 velas de 1h sin barreras, bruto	seleccion	151		38.268	-4.0102	85.158	0.090591		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-los_dos-SOL	exploratoria	seguir tras un climax, los dos, SOL: 12 velas de 1h sin barreras, bruto	seleccion	152		3.8807	-58.997	68.903	0.89951		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-las_tres	exploratoria	seguir tras un climax, venta, las tres: 12 velas de 1h sin barreras, bruto	seleccion	242		-2.1204	-61.856	55.216	0.94171		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-BTC	exploratoria	seguir tras un climax, venta, BTC: 12 velas de 1h sin barreras, bruto	seleccion	78		-18.512	-71.483	31.725	0.48895		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-ETH	exploratoria	seguir tras un climax, venta, ETH: 12 velas de 1h sin barreras, bruto	seleccion	86		35.519	-39.591	107.79	0.33367		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-venta-SOL	exploratoria	seguir tras un climax, venta, SOL: 12 velas de 1h sin barreras, bruto	seleccion	78		-27.228	-121.09	64.912	0.57194		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-las_tres	exploratoria	seguir tras un climax, compra, las tres: 12 velas de 1h sin barreras, bruto	seleccion	229		41.047	-0.74744	79.753	0.046395		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-BTC	exploratoria	seguir tras un climax, compra, BTC: 12 velas de 1h sin barreras, bruto	seleccion	90		44.024	6.8142	77.432	0.015998		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-ETH	exploratoria	seguir tras un climax, compra, ETH: 12 velas de 1h sin barreras, bruto	seleccion	65		41.905	-19.083	94.678	0.13269		pb	sin clase: exploratoria
+X-12h-seguir_tras_un_climax-compra-SOL	exploratoria	seguir tras un climax, compra, SOL: 12 velas de 1h sin barreras, bruto	seleccion	74		36.671	-50.727	126.44	0.41336		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-las_tres	exploratoria	corto tras upthrust D1, todos, las tres: 12 velas de 1h sin barreras, bruto	ajuste	220		49.63	6.6087	92.075	0.022798		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-BTC	exploratoria	corto tras upthrust D1, todos, BTC: 12 velas de 1h sin barreras, bruto	ajuste	95		51.502	13.969	92.318	0.0091991		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-ETH	exploratoria	corto tras upthrust D1, todos, ETH: 12 velas de 1h sin barreras, bruto	ajuste	68		36.138	-17.115	90.401	0.18758		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-SOL	exploratoria	corto tras upthrust D1, todos, SOL: 12 velas de 1h sin barreras, bruto	ajuste	57		62.607	-48.036	187.84	0.29927		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-las_tres	exploratoria	corto tras upthrust D1, todos, las tres: 12 velas de 1h sin barreras, bruto	seleccion	131		39.061	1.8655	79.953	0.051195		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-BTC	exploratoria	corto tras upthrust D1, todos, BTC: 12 velas de 1h sin barreras, bruto	seleccion	47		51.538	-10.748	102.86	0.074893		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-ETH	exploratoria	corto tras upthrust D1, todos, ETH: 12 velas de 1h sin barreras, bruto	seleccion	41		17.026	-40.037	70.622	0.54705		pb	sin clase: exploratoria
+X-12h-corto_tras_upthrust_D1-todos-SOL	exploratoria	corto tras upthrust D1, todos, SOL: 12 velas de 1h sin barreras, bruto	seleccion	43		46.434	-55.105	165.1	0.42016		pb	sin clase: exploratoria
+X-fase-1h-A	exploratoria	1h: r12 tras entrar en la fase A, menos tasa base	los dos juntos	1530	841	-0.60299	-0.85622	-0.34699	9.999e-05		sigmas de una vela	sin clase: exploratoria
+X-fase-1h-B	exploratoria	1h: r12 tras entrar en la fase B, menos tasa base	los dos juntos	306	274	-0.19563	-0.73834	0.3495	0.48335		sigmas de una vela	sin clase: exploratoria
+X-fase-1h-C	exploratoria	1h: r12 tras entrar en la fase C, menos tasa base	los dos juntos	122	117	-0.62348	-1.5008	0.22602	0.15499		sigmas de una vela	sin clase: exploratoria
+X-fase-1h-D	exploratoria	1h: r12 tras entrar en la fase D, menos tasa base	los dos juntos	36	36	-0.782	-2.2077	0.52112	0.25987		sigmas de una vela	sin clase: exploratoria
+X-fase-1h-E	exploratoria	1h: r12 tras entrar en la fase E, menos tasa base	los dos juntos	13	13	0.22347	-2.2269	2.4283	0.85242		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-fase-4h-A	exploratoria	4h: r12 tras entrar en la fase A, menos tasa base	los dos juntos	352	193	-1.0169	-1.8068	-0.26746	0.010999		sigmas de una vela	sin clase: exploratoria
+X-fase-4h-B	exploratoria	4h: r12 tras entrar en la fase B, menos tasa base	los dos juntos	69	63	-0.26982	-1.8555	1.0472	0.72253		sigmas de una vela	sin clase: exploratoria
+X-fase-4h-C	exploratoria	4h: r12 tras entrar en la fase C, menos tasa base	los dos juntos	30	29	-1.3218	-4.3716	1.256	0.37406		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-fase-4h-D	exploratoria	4h: r12 tras entrar en la fase D, menos tasa base	los dos juntos	11	11	-0.35609	-2.8206	2.2682	0.78722		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-fase-4h-E	exploratoria	4h: r12 tras entrar en la fase E, menos tasa base	los dos juntos	1	1	0.057672					sigmas de una vela	SIN CALIBRAR: exploratoria
+X-fase-1d-A	exploratoria	1d: r12 tras entrar en la fase A, menos tasa base	los dos juntos	52	34	0.23799	-0.893	1.6486	0.71353		sigmas de una vela	sin clase: exploratoria
+X-fase-1d-B	exploratoria	1d: r12 tras entrar en la fase B, menos tasa base	los dos juntos	9	8	-2.3415	-7.0885	0.35803	0.20178		sigmas de una vela	SIN CALIBRAR: exploratoria
+X-fase-1d-C	exploratoria	1d: r12 tras entrar en la fase C, menos tasa base	los dos juntos	2	2	-1.8579	-5.7745	2.0586	0.49295		sigmas de una vela	SIN CALIBRAR: exploratoria
+U-C1	congelada, leida una vez	C1 de CONGELADO.md	tramo ya usado	334	167	0.52144	0.20164	0.83495	0.0017998	0.0089991	sigmas de una vela	no decide
+U-C2	congelada, leida una vez	C2 de CONGELADO.md	tramo ya usado	422	205	-0.095574	-0.41273	0.23191	0.56654	0.58714	sigmas de una vela	no decide
+U-C3	congelada, leida una vez	C3 de CONGELADO.md	tramo ya usado	101	73	1.2823	-0.22757	2.2887	0.054995	0.21998	sigmas de una vela	no decide
+U-C4	congelada, leida una vez	C4 de CONGELADO.md	tramo ya usado	132	113	-0.37379	-1.0566	0.32331	0.29357	0.58714	sigmas de una vela	no decide
+U-C5	congelada, leida una vez	C5 de CONGELADO.md	tramo ya usado	460	220	-0.43108	-1.0638	0.25166	0.19218	0.57654	sigmas de una vela	no decide
