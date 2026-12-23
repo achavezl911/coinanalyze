@@ -1,12 +1,11 @@
 """LR8 · OKX: el contraste exige el volumen exacto celda a celda y dice la cuenta aparte. Desde LR8-B se escribe, con su marca (lo que
-esa marca hace esta en tests/test_lr8b_okx.py); aqui, por la API.
+esa marca hace esta en tests/test_lr8b_okx.py).
 
 Su historico trae cada ejecucion suelta; el canal en vivo, una por orden agresora y precio. Contra Postgres de verdad."""
 from __future__ import annotations
 
-import contextlib
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal as D
 
 import pytest
@@ -14,7 +13,6 @@ from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
 from test_orderflow_repone import RedOkx, _okx
 from test_orderflow_repone_pg import MIN, M, R, bd, dsn, hueco, ms  # noqa: F401 -- bd y dsn son fixtures
 
-from app import flujo_neto
 from app import orderflow as OF
 
 OKX = ["okx_spot", "okx_swap"]
@@ -124,58 +122,11 @@ async def test_4_en_los_demas_la_cuenta_sigue_mandando(base, monkeypatch, venue)
     assert venue not in R.SIN_CUENTA
 
 
-async def test_4_un_error_en_el_cuerpo_de_okx_queda_pendiente(base):  # noqa: F811
-    class Red:
-        def publicado(self, url):
-            return False
-
-        def json(self, url, params, pausa=0.0):
-            return {"code": "50011", "msg": "Too Many Requests", "data": []}
+async def test_4_un_dia_sin_fichero_queda_pendiente_y_dice_cuando_sale(base):  # noqa: F811
     for t in ANTES:
         await oido(base, "okx_spot", t)
     await hueco(base, "okx_spot", M, M + 2 * MIN)
     antes = await todo(base)
-    inf, log = await corre(base, Red(), "okx_spot")
-    assert R.codigo(inf) == 2 and "50011" in log and inf["cuenta"]["pendientes"] == 2 and await todo(base) == antes
-
-
-@pytest.mark.parametrize("marcado", [True, False])
-async def test_3_el_neto_de_las_grandes_distingue_ese_minuto_por_su_marca(base, marcado):  # noqa: F811
-    """Por esto estuvo OKX apagado (LR8): sin marca, el minuto contaba como medido y en grandes ponia 0. Con la marca (LR8-B) la compra
-    sigue entera y las grandes no tienen dato. Sin ella, lo de antes."""
-    await base.execute("CREATE TABLE IF NOT EXISTS orderflow_minuto_resto PARTITION OF orderflow_minuto DEFAULT")
-    await base.execute("TRUNCATE orderflow_minuto, orderflow_minuto_hecha")
-    hora = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(hours=2)
-    await base.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,'okx_swap','BTC',0,6,true)", hora)
-    await base.execute("INSERT INTO orderflow_celda VALUES ($1,'okx_swap','BTC',100000,11,0.5,1100000,50000,3,1)", hora)
-    await hueco(base, "okx_swap", hora, hora + MIN, {"cuenta_ajena": [[hora.isoformat(), (hora + MIN).isoformat()]]} if marcado else None)
-    await base.execute(OF.SUMA_MINUTO_SQL, "BTC", hora)
-    await base.execute(OF.MARCA_MINUTO_SQL, "BTC", hora, 1)
-    r = await flujo_neto.neto(base, symbol="BTC", rango=None, desde=hora.isoformat())
-    x = r["rangos"]["desde"]
-    assert x["cobertura"]["minutos_venue_con_dato"] == 1
-    assert x["futuros"]["compra_usd"] == 1_100_000 and x["grandes"]["compra_usd"] == (None if marcado else 0)
-    assert ("1 en desde" in r["regla"]) == marcado
-
-
-@pytest.mark.parametrize(("mandato", "n"), [(["okx_spot"], 5), (OKX, 5), (["okx_spot", "deribit_perp"], 5), (["deribit_perp"], 5), ([], 5),
-                                            (["okx_spot", "--contraste", "3"], 3), (["okx_spot", "--contraste", "0"], 0)])
-def test_2_cuantos_minutos_compara_el_mandato(monkeypatch, capsys, mandato, n):
-    """coin-op no deja pasar --contraste: sin el, cinco, tambien en OKX desde que se escribe (LR8-B); mientras solo se media, diez."""
-    pedido = {}
-
-    async def repone(conn, red, venues, desde, hasta, **k):
-        pedido.update(k)
-        return {"contraste": {}, "minutos": [], "pendientes": [], "elegidos": {}, "menos": [], "cerrados": [], "abiertos": {}, "invalidos": [],
-                "escribe": False, "cuenta": {"hechos": 0, "por_escribir": 0, "pendientes": 0, "fallidos": 0}}
-
-    @contextlib.asynccontextmanager
-    async def conexion(_):
-        yield None
-
-    monkeypatch.setattr(R, "repone", repone)
-    monkeypatch.setattr(R, "_conexion", conexion)
-    k = mandato.index("--contraste") if "--contraste" in mandato else len(mandato)
-    monkeypatch.setattr("sys.argv", ["x", "--desde", "2026-12-04T22", "--hasta", "2026-12-06T00",
-                                     *(y for v in mandato[:k] for y in ("--venue", v)), *mandato[k:]])
-    assert R.main() == 0 and pedido["contraste_n"] == n
+    inf, log = await corre(base, RedOkx([]), "okx_spot")
+    assert R.codigo(inf) == 2 and "sin publicar; su fichero suele salir entre las 23:15 y las 23:55 UTC" in log
+    assert inf["cuenta"]["pendientes"] == 2 and await todo(base) == antes

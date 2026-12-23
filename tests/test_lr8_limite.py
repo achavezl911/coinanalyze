@@ -37,10 +37,10 @@ def venue(monkeypatch):
     s.server_close()
 
 
-def test_5_los_tres_servidores_que_se_leen_estan_en_la_lista():
-    """www.deribit.com ya no: desde LR8-C no se le pide nada."""
-    hosts = {u.split("/")[2] for u in (R.URL_OKX, R.URL_OKX_DIA, R.URL_DERIBIT_HIST)}
-    assert hosts == set(R.SIN_INSISTIR) == {"www.okx.com", "static.okx.com", "history.deribit.com"}
+def test_5_los_dos_servidores_que_se_leen_estan_en_la_lista():
+    """www.deribit.com ya no: desde LR8-C no se le pide nada. Ni www.okx.com, desde LR8-B-R."""
+    hosts = {u.split("/")[2] for u in (R.URL_OKX_DIA, R.URL_DERIBIT_HIST)}
+    assert hosts == set(R.SIN_INSISTIR) == {"static.okx.com", "history.deribit.com"}
 
 
 @pytest.mark.parametrize("codigo", [418, 429])

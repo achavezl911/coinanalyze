@@ -180,7 +180,7 @@ def sirve(que: dict, v: str) -> None:
     que.update({("BTCUSDT", d.date().isoformat()): gz(bueno(v, d)) for d in DIAS})
 
 
-MOTIVOS = {"sin publicar": (lambda b: 404, "sin publicar"), "403": (lambda b: 403, "HTTP 403"),
+MOTIVOS = {"sin publicar": (lambda b: 404, "sin publicar"), "410": (lambda b: 410, "HTTP 410"),
            "429": (lambda b: 429, "HTTP 429"), "500": (lambda b: 500, "HTTP 500"),
            "cortada": (lambda b: ("cortada", b), "bajada cortada")}
 
@@ -240,12 +240,12 @@ async def test_6_un_activo_que_no_se_puede_no_para_a_los_otros(bd, fuente):  # n
     red, que = fuente
     await tres_dias(bd, V)
     sirve(que, V)
-    que |= {("ETHUSDT", d.date().isoformat()): 403 for d in DIAS}
+    que |= {("ETHUSDT", d.date().isoformat()): 410 for d in DIAS}      # un 403 pararia Bybit entera (LR8-B-R)
     await bd.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) "
                      "VALUES ($1,$2,'ETH',60,0,true), ($3,$2,'ETH',10,0,true)", DIAS[1] - MIN, V, DIAS[1])
     inf, _ = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1))
     assert R.codigo(inf) == 2 and [p.split(" (")[0] for p in inf["pendientes"]] == [
-        "bybit_spot ETH sin contraste, 2026-10-09: HTTP 403"]
+        "bybit_spot ETH sin contraste, 2026-10-09: HTTP 410"]
     assert inf["cuenta"]["hechos"] == 8 and all(e == "recovered" for _, e, _, _ in await como(bd))
 
 
@@ -277,14 +277,14 @@ def test_6_una_fuente_que_no_contesta(monkeypatch):
 
 @pytest.mark.usefixtures("okx_encendido")
 async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falta():
-    """OKX pagina: el contraste y el primer tramo (un minuto suelto) salen; en el segundo contesta 500."""
+    """Un venue que pagina (okx_encendido): el contraste y el primer tramo (un minuto suelto) salen; en el segundo contesta 500."""
     lejos = TS - timedelta(minutes=4)
 
     class Cae(RedOkx):
-        def json(self, url, params, pausa=0.0):
-            if params["type"] == 2 and params["after"] == ms(TS + 2 * MIN) + R.MARGEN_MS:
+        def pagina(self, ini, fin):
+            if fin == ms(TS + 2 * MIN):
                 raise R.Pendiente("HTTP 500")
-            return super().json(url, params, pausa)
+            return super().pagina(ini, fin)
 
     def base_():
         b = Base()
@@ -296,7 +296,7 @@ async def test_6_una_fuente_que_cae_a_mitad_deja_lo_escrito_y_cuenta_lo_que_falt
                        "status": "unrecoverable", "recovery_metadata": {}, "evidence_type": "disconnect"})
         return b
 
-    filas = [_okx(600, ms(TS - 5 * MIN, 30), "80000", "2", "buy"), *FILAS_OKX]
+    filas = [_okx(600, ms(TS - 5 * MIN, 30), "80000", "2", "buy"), *FILAS_OKX[1:]]      # sin la de TS - 200 s, que caeria en `lejos`
     base, entera = base_(), base_()
     await _repone(entera, RedOkx(filas))
     inf, log = await _repone(base, Cae(filas))
