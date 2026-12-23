@@ -221,3 +221,19 @@ def test_el_guion_se_niega_sobre_otra_cinta_y_no_reescribe(tmp_path, monkeypatch
     ext.write_text("y", encoding="utf-8")
     assert guion.main(base) == 2 and "correlacion-1: externas" in capsys.readouterr().err
     assert {f.name: f.read_bytes() for f in carpeta.iterdir()} == escrito
+
+
+# ------------------------------------------------------------------------------------------------- junto a las rutas de antes
+def _cifras(x) -> set[str]:
+    """Los nombres de las cifras de una respuesta, de tests/formas_rutas.json."""
+    fuera: set[str] = set()
+    for k, v in x.items() if isinstance(x, dict) else ():
+        fuera |= set(k.split(",")) if v in ("num", "null", "null|num") or isinstance(v, int | float) else _cifras(v)
+    return fuera
+
+
+@pytest.mark.parametrize(("nueva", "antes"), [("correlacion", "cross-asset"), ("estacional", "orderflow/sesiones")])
+def test_ninguna_cifra_nueva_se_llama_como_una_de_la_ruta_de_antes(nueva, antes):
+    """La pantalla puede pintar las dos: dos cifras distintas con el mismo nombre serian una contradiccion en la cara."""
+    formas = json.loads((RAIZ / "tests/formas_rutas.json").read_text(encoding="utf-8"))
+    assert len(_cifras(formas[nueva])) > 8 and _cifras(formas[antes]) and not _cifras(formas[nueva]) & _cifras(formas[antes])
