@@ -1,0 +1,29 @@
+estudio	cifra	programa_del_estudio	segunda_cuenta	coincide
+D1	BTC spot, V3, ajuste: dias	1233	1233	si
+D1	BTC spot, V3, ajuste: cuota media (%)	9.85789	9.85789	si
+D1	spot, ajuste, V3-V1: dias-moneda	3681	3681	si
+D1	spot, ajuste, V3-V1: efecto en L	-0.0504707	-0.0504707	si
+D1	BTC perpetuo, U del 2026-11-12 (USD)	2.36322e+06	2.36322e+06	si
+T49	Q2 spot, ajuste: dias-moneda	3553	3553	si
+T49	Q2 spot, ajuste: puntos por dia y moneda	1.03462	1.03462	si
+T49	Q5 fin de semana, seleccion: % de compra grande en minimos	3.86202	3.86202	si
+T49	Q5 fin de semana, seleccion: % de compra grande fuera	5.16782	5.16782	si
+T48	Q1 BTC, ajuste: veces que se resolvio (con pareja al azar)	1026	1026	si
+T48	Q1 BTC, ajuste: parte que aguanta	0.614035	0.614035	si
+T52	avisos de ballena, BTC, ajuste	364	364	si
+T52	avisos de ballena, BTC, seleccion	141	141	si
+T52	saltos de OI, BTC, ajuste	360	360	si
+T52	saltos de OI, BTC, seleccion	175	175	si
+T52	avisos de ballena, ETH, ajuste	360	360	si
+T52	avisos de ballena, ETH, seleccion	124	124	si
+T52	saltos de OI, ETH, ajuste	244	244	si
+T52	saltos de OI, ETH, seleccion	188	188	si
+T52	avisos de ballena, SOL, ajuste	299	299	si
+T52	avisos de ballena, SOL, seleccion	107	107	si
+T52	saltos de OI, SOL, ajuste	232	232	si
+T52	saltos de OI, SOL, seleccion	169	169	si
+T52	ballena, ajuste: retorno a 24 h desde el lado del aviso (sigmas)	0.1146	0.114623	si
+TCTX	T56-Q5 SOL: subidas juntas con OI	2485	2485	si
+TCTX	T56-Q5 SOL: subidas solas con OI	1024	1024	si
+TCTX	T56-Q5 SOL: parte de todas las horas en que cae el OI	0.491	0.49102	si
+TCTX	B1 BTC, OI por hora, seleccion: error que quita el perfil	0.0229857	0.0229857	si

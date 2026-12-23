@@ -28,6 +28,7 @@ DIAS = (pd.Timestamp("2026-11-13", tz="UTC") - CERO).days
 con = duckdb.connect()
 con.execute("SET memory_limit='4GB'; SET threads=4; SET TimeZone='UTC'")
 FILAS: list[list] = []
+CAJONES = (1, 3, 7)  # dias
 
 
 def tabla(brazo: str, ruta: str) -> list[dict]:
@@ -207,7 +208,7 @@ def compras_en_minimos(D1: dict) -> None:
         uh = np.repeat(u, 24)
         uh[np.arange(DIAS * 24) % 24 < 2] = np.repeat(np.r_[np.nan, u[:-1]], 24)[np.arange(DIAS * 24) % 24 < 2]
         t = pd.date_range(CERO, periods=DIAS * 24, freq="h")
-        ok = np.isfinite(uh) & (T > 0) & np.isfinite(sg) & np.isfinite(lo) & np.isfinite(antes) & (t >= F24) & (t < J25) & (t.weekday >= 5)
+        ok = np.isfinite(uh) & (T > 0) & np.isfinite(sg) & np.isfinite(lo) & np.isfinite(antes) & (t >= F24) & (t < J25) & (t.dayofweek >= 5)
         en = lo <= antes + 0.25 * sg
         minimos.append(G[ok & en].sum() / T[ok & en].sum())
         resto.append(G[ok & ~en].sum() / T[ok & ~en].sum())
@@ -217,13 +218,36 @@ def compras_en_minimos(D1: dict) -> None:
 
 
 def zona_cargada() -> None:
-    """T48-Q1, BTC, ajuste: parte de las veces que la zona mas cargada aguanta. Sin el azar: solo la cuenta de los sucesos."""
+    """T48-Q1, BTC, ajuste: parte de las veces que la zona mas cargada aguanta, entre los toques que tienen pareja al azar (plan de T48)."""
     v = velas("BTC", "binance", "perpetuo", "cierre, maximo, minimo, compra_usd + venta_usd AS vol")
     c, h, m = (np.log(v[k].to_numpy()) for k in ("cierre", "maximo", "minimo"))
     vol, sg = v["vol"].to_numpy(), sigma_har(v["cierre"])
-    fin, gana, casos = (F24 - CERO).days * 1440, 0, 0
-    for d in range(7, (fin - 14 * 1440) // 1440):
-        t = d * 1440
+    fin = (F24 - CERO).days * 1440
+    dias = np.arange(7, fin // 1440 - 14)
+    laborable = np.array([(CERO + pd.Timedelta(days=int(d))).weekday() < 5 for d in dias])
+    azar = np.random.default_rng(32052 + 100)  # el mismo sorteo que declara el plan: 20 dias del mismo tipo (laborable o no)
+
+    def toca(t: int, zl: float, zh: float, s: float) -> tuple | None:
+        """(por arriba, edad en cajones, aguanta) del primer toque viniendo de 0,25 s; aguanta = None si no se resuelve en 24 h."""
+        sep, z = 0.25 * s, np.arange(t - 1, min(t + 14 * 1440, fin))
+        lejos = z[(c[z] >= zh + sep) | (c[z] <= zl - sep)]
+        if not len(lejos):
+            return None
+        arriba = c[lejos[0]] >= zh + sep
+        z = np.arange(lejos[0] + 1, min(t + 14 * 1440, fin))
+        z = z[(m[z] <= zh) if arriba else (h[z] >= zl)]
+        if not len(z):
+            return None
+        q = np.arange(z[0], min(z[0] + 1440, fin))
+        rompe = q[(m[q] <= zl - sep) if arriba else (h[q] >= zh + sep)]
+        vuelve = q[(h[q] >= zh + sep) if arriba else (m[q] <= zl - sep)]
+        vuelve = vuelve[vuelve > z[0]]
+        fallo = None if not len(rompe) and not len(vuelve) else len(vuelve) > 0 and (not len(rompe) or vuelve[0] < rompe[0])
+        return bool(arriba), int(np.digitize((z[0] - t) / 1440, CAJONES)), fallo
+
+    resueltos, con_pareja = [], []
+    for d in dias:
+        t = int(d) * 1440
         a = slice(t - 7 * 1440, t)
         s, p = sg[d], c[t - 1]
         ok = np.isfinite(m[a]) & np.isfinite(h[a]) & np.isfinite(vol[a])
@@ -239,27 +263,22 @@ def zona_cargada() -> None:
             carga[k] += w1 * np.clip(np.minimum(h1, x[k + 1]) - np.maximum(l1, x[k]), 0, None) / (h1 - l1)
         tres = carga[:-2] + carga[1:-1] + carga[2:]
         k = int(np.argmax(tres)) + 1
-        zl, zh, sep = x[k - 1], x[k + 2], 0.25 * s
-        lejos = np.arange(t - 1, t + 14 * 1440)
-        lejos = lejos[(c[lejos] >= zh + sep) | (c[lejos] <= zl - sep)]
-        if not len(lejos):
+        zl, zh = x[k - 1], x[k + 2]
+        otros = [int(u) for u in azar.permutation(dias[(laborable == laborable[d - 7]) & (dias != d)]) if np.isfinite(sg[u]) and np.isfinite(c[u * 1440 - 1])][:20]
+        e = toca(t, zl, zh, s)
+        if e is None or e[2] is None:
             continue
-        ini, arriba = lejos[0], c[lejos[0]] >= zh + sep
-        z = np.arange(ini + 1, t + 14 * 1440)
-        z = z[(m[z] <= zh) if arriba else (h[z] >= zl)]
-        if not len(z):
-            continue
-        q = np.arange(z[0], min(z[0] + 1440, fin))
-        rompe = q[(m[q] <= zl - sep) if arriba else (h[q] >= zh + sep)]
-        vuelve = q[(h[q] >= zh + sep) if arriba else (m[q] <= zl - sep)]
-        vuelve = vuelve[vuelve > z[0]]
-        if not len(rompe) and not len(vuelve):
-            continue
-        casos += 1
-        gana += len(vuelve) > 0 and (not len(rompe) or vuelve[0] < rompe[0])
+        resueltos.append(e[2])
+        for u in otros:
+            pu, su = c[u * 1440 - 1], sg[u]
+            f = toca(u * 1440, pu + (zl - p) / s * su, pu + (zh - p) / s * su, su)
+            if f and f[2] is not None and f[:2] == e[:2]:
+                con_pareja.append(e[2])
+                break
     p = una(tabla("nuevo", "tbalc/T48_MAPAS.tsv"), familia="T48-Q1", tramo="ajuste", que="aguanta - AZAR, BTC")
-    anota("T48", "Q1 BTC, ajuste: veces que se resolvio", p["n"], casos, True)
-    anota("T48", "Q1 BTC, ajuste: parte que aguanta", p["media"], gana / casos)
+    print("T48: resueltos antes de pedir pareja:", len(resueltos), np.mean(resueltos))
+    anota("T48", "Q1 BTC, ajuste: veces que se resolvio (con pareja al azar)", p["n"], len(con_pareja), True)
+    anota("T48", "Q1 BTC, ajuste: parte que aguanta", p["media"], float(np.mean(con_pareja)))
 
 
 # ---------------------------------------------------------------- velas publicas y T52
@@ -332,7 +351,7 @@ def t52() -> None:
         sg = sigma_mensual(k.c)
         for e, lado in w:
             if e + 1440 <= a:
-                y = lado * (k.c[e + 1435:e + 1439].ffill().iloc[-1] / k.o[e] - 1) / sg[e // 1440]
+                y = lado * (k.c[e + 1435:e + 1440].ffill().iloc[-1] / k.o[e] - 1) / sg[e // 1440]
                 if np.isfinite(y):
                     suma, n = suma + y, n + 1
         oi = velas(s, "binance", "perpetuo", "CASE WHEN cobertura = 1 AND oi_base > 0 THEN oi_base END AS oi")["oi"].to_numpy()[4::5]

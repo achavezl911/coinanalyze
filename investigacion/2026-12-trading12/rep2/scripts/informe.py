@@ -41,15 +41,24 @@ def arbol(brazo: str, ruta: str) -> list[dict]:
     return lee(ARBOL / brazo / T12 / ruta)
 
 
+def bloques() -> dict:
+    """Donde el programa no da n efectiva, sus bloques del remuestreo (D1 y T49-Q5)."""
+    out = {(f"D1 {x['contraste']}", x["tipo"], x["tramo"]): x["bloques"] for x in arbol("nuevo", "tbalc/D1_CONTRASTES.tsv")}
+    return out | {(x["pregunta"], x["tipo"], x["tramo"]): x["bloques"] for x in arbol("nuevo", "tbalc/T49_PREGUNTAS.tsv") if x["pregunta"] == "T49-Q5" and x["primario"] == "1"}
+
+
 def tbal(ids: tuple[str, ...]) -> list[str]:
+    bl = bloques()
     a, b = arbol("viejo", "tbalc/HIPOTESIS.tsv"), arbol("nuevo", "tbalc/HIPOTESIS.tsv")
     out = ["| Contrast | Market, sample | n | eff. n (new) | Effect, old | Effect, new [95 % CI] | Net, new (bp) | Holm | Class |", "|---|---|---|---|---|---|---|---|---|"]
     for x, y in zip(a, b, strict=True):
         assert (x["id"], x["hipotesis"], x["tipo"], x["tramo"]) == (y["id"], y["hipotesis"], y["tipo"], y["tramo"])
         if x["id"].split()[0] not in ids or "EXPLORATORIO" in y["clase"] or x["id"] == "A exp.":
             continue
+        b30 = bl.get((x["id"], x["tipo"], x["tramo"]))
+        ef = n(y["n_ef"]) if n(y["n_ef"]) != "-" else (f"{b30} blocks" if b30 else "-")
         que = x["hipotesis"].removeprefix("umbral de orden grande: ").split(", error de la cuota")[0]
-        out.append(f"| {x['id'].split()[0]} · {que} | {MERCADO.get(x['tipo'], x['tipo'])}, {MUESTRA[x['tramo']]} | {paso(n(x['n']), n(y['n']))} | {n(y['n_ef'])} | {g(x['efecto'])} | "
+        out.append(f"| {x['id'].split()[0]} · {que} | {MERCADO.get(x['tipo'], x['tipo'])}, {MUESTRA[x['tramo']]} | {paso(n(x['n']), n(y['n']))} | {ef} | {g(x['efecto'])} | "
                    f"{g(y['efecto'])} [{g(y['lo'])}, {g(y['hi'])}] | {g(y['neto_pb'], 1)} | {paso(h(x['p_holm']), h(y['p_holm']))} | {paso(x['clase'], y['clase'])} |")
     return out
 
