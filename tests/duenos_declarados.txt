@@ -23,3 +23,5 @@ funcion app.orderflow.nivel_de pasa a app.orderflow_cobertura.nivel_de
 funcion app.orderflow.senal_de_vida pasa a app.orderflow_cobertura.senal_de_vida
 funcion app.datos.spot_trades_agg.da_por_enteros escribe spot_trades_agg
 funcion app.datos.spot_trades_agg.repone_cortos_de_60 escribe spot_trades_agg
+funcion app.escucha.Escucha.oido retirada
+funcion app.escucha.Escucha.vuelta retirada

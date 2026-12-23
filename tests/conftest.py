@@ -86,6 +86,16 @@ def _nada_buscado():
         metrics._BUSCADO.clear()
 
 
+@pytest.fixture(autouse=True)
+def _nada_oido():
+    """Lo que cada colector ha oido a cada bolsa (app/escucha.py) es del proceso: sin esto, la prueba que mueve un consumidor deja a
+    la siguiente con el canal cortado y sus minutos en 0 segundos (LR10-S). Sin importar nada, como arriba."""
+    for modulo in ("app.ws_collector", "app.scalp_collector"):
+        for venue, escucha in getattr(sys.modules.get(modulo), "ESCUCHA", {}).items():
+            escucha.__init__()
+            escucha.venue = venue
+
+
 @pytest.fixture
 def reloj(monkeypatch: pytest.MonkeyPatch):
     """El reloj parado de tests/reloj_fijo.py, para una prueba que compara dos respuestas o una cifra de antes (LR4)."""

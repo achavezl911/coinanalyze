@@ -33,7 +33,8 @@ from app.db import (
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import Escucha, segundos_sin_oir
+from app.escucha import EscuchaPorReloj as Escucha
+from app.escucha import segundos_sin_oir
 from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention

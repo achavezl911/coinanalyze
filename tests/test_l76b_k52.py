@@ -216,3 +216,28 @@ def test_el_ano_que_viene_tambien_se_mide(banco, monkeypatch, dia):
     assert rc == 0 and "1077 minutos sin reinicio" in sale, sale
     rc, sale = banco.corre("06:01", "12:00", [], {"09:15": 45})
     assert rc == 1 and "CONTROL POSITIVO ROTO: 3 buckets" in sale, sale
+
+
+# --- LR10-S: los cortos de hoy, con las lineas que escribe el colector
+@pytest.mark.parametrize("venue", ["binance", "bybit"])
+def test_el_minuto_en_que_vuelve_el_dato_tambien_esta_explicado(banco, venue):
+    """El socket abre a las :58 y la primera operacion llega a las :27 del minuto siguiente: los dos minutos van cortos. K52 cierra la
+    caida en «_connected», que ahora se dice al oirla; dicha al abrir, el segundo minuto salia sin explicar."""
+    cortos = {"09:00": 40, "09:01": 33}
+    antes = [_linea("09:00:50", f"WARNING {venue}_disconnected error=OSError code=104 cerro=red motivo='x' sin_mensajes=0.1s retry=1.0s"),
+             _linea("09:00:58", f"INFO {venue}_socket_abierto")]
+    rc, sale = banco.corre("06:01", "12:00", [*antes, _linea("09:01:27", f"INFO {venue}_connected")], cortos)
+    assert rc == 0 and "6 buckets cortos por la caida de un venue" in sale, sale
+    rc, sale = banco.corre("06:01", "12:00", [antes[0], _linea("09:00:58", f"INFO {venue}_connected")], cortos)
+    assert rc == 1, sale
+
+
+def test_tras_un_arranque_bybit_puede_tardar_un_minuto_mas_que_binance(banco):
+    """Binance se oye a las :28 y Bybit a las :05 del minuto siguiente: ese minuto dice 55 por Bybit, y lo explica su linea de arranque."""
+    lineas = [*REINICIO[:3], _linea("08:10:27", "INFO bybit_disconnected arranque"), _linea("08:10:27", "INFO binance_disconnected arranque"),
+              _linea("08:10:28", "INFO binance_connected"), _linea("08:11:05", "INFO bybit_connected")]
+    cortos = {"08:10": 32, "08:11": 55}
+    rc, sale = banco.corre("06:01", "12:00", lineas, cortos)
+    assert rc == 0, sale
+    rc, sale = banco.corre("06:01", "12:00", [x for x in lineas if "arranque" not in x], cortos)
+    assert rc == 1, sale
