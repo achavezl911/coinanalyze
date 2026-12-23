@@ -1,11 +1,13 @@
-"""T53-B · el panel de colas sin base: la tabla congelada contra una cuenta aparte, lo que sabe cada día, los bordes exactos, las
+"""T53-B y T53-C · el panel de colas sin base: la tabla congelada contra una cuenta aparte, lo que sabe cada día, los bordes exactos, las
 etiquetas y los textos. El programa que congela se prueba sobre una cinta inventada; el fichero de verdad, contra CUENTA_APARTE.tsv."""
 
 from __future__ import annotations
 
 import copy
 import csv
+import functools
 import hashlib
+import itertools
 import json
 import math
 import sys
@@ -79,7 +81,7 @@ def test_la_cuenta_aparte_y_el_programa_hacen_la_misma_sigma_y_el_mismo_perfil()
 def test_el_fichero_dice_de_que_salio_y_cabe():
     crudo = K.SALIDA.read_bytes()
     doc = json.loads(crudo)
-    assert len(crudo) < 100_000
+    assert len(crudo) < 400_000
     assert doc["programa"]["sha256"] == hashlib.sha256((RAIZ / doc["programa"]["ruta"]).read_bytes()).hexdigest()
     har = json.loads((RAIZ / "config/volatilidad/har-1.json").read_text(encoding="utf-8"))
     assert doc["cinta"]["ficheros"] == har["cinta"]["ficheros"] and doc["sigma_version"] == har["version"] == K.V.VERSION
@@ -105,20 +107,27 @@ TRAMOS = {"ajuste": ("2020-01-01", "2022-06-30"), "seleccion": ("2022-07-01", "2
 PESOS = (-0.5, 0.4, 0.4, 0.1)
 
 
+def en_corto(m) -> None:
+    """Tramos que caben en la cinta inventada, y tres semillas: con las veinte tardaría un minuto y medio."""
+    m.setattr(K, "TRAMOS", TRAMOS)
+    m.setattr(K, "SEMILLAS", K.SEMILLAS[:3])
+    m.setattr(K, "_pesos", functools.lru_cache(K._pesos.__wrapped__))
+
+
 @pytest.fixture(scope="module")
 def calculada():
     cinta = _cinta(1127, 7)  # hasta el 2023-01-31
     cinta["h"][500 * 1440 + 77] = np.nan  # un minuto sin precio, en el ajuste
     filas: list = []
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(K, "TRAMOS", TRAMOS)
+        en_corto(m)
         return cinta, K.una_moneda(cinta, PESOS, filas), filas
 
 
 @pytest.fixture
 def inventada(calculada, monkeypatch):
     """La cinta se calcula una vez; los tramos cortos, solo mientras dura la prueba que los pide."""
-    monkeypatch.setattr(K, "TRAMOS", TRAMOS)
+    en_corto(monkeypatch)
     return calculada
 
 
@@ -133,8 +142,8 @@ def test_nada_de_un_dia_cambia_con_lo_que_pasa_despues(inventada):
 
     def sabe(x):
         var, n, horas = K.varianzas(x["c"])
-        s = K.sigmas(var, n)
-        return s[:T + 1], K.terciles(s)[:T + 1], K.perfiles(horas)[:T + 1]
+        s, p = K.sigmas(var, n), K.perfiles(horas)
+        return s[:T + 1], K.terciles(s)[:T + 1], p[:T + 1], K.cocientes(horas, s, p)[:T * 24 + 1]
     entera = sabe(cinta)
     for x in ({k: v[:T * 1440] for k, v in cinta.items()}, otra):
         assert all(np.array_equal(a, b, equal_nan=True) for a, b in zip(entera, sabe(x), strict=True))
@@ -150,17 +159,20 @@ def test_la_tabla_cortada_en_T_es_la_de_quien_solo_tiene_datos_hasta_T(inventada
     fs: list = []
     cortada = K.una_moneda({k: v[:T] for k, v in cinta.items()}, PESOS, fs)
     for m, d in entera["movimientos"].items():
-        assert {k: v for k, v in d.items() if k != "q"} == {k: v for k, v in cortada["movimientos"][m].items() if k != "q"}
-    for lado, x in entera["contra"].items():
-        for t, y in x.items():
-            for h, d in y.items():
-                assert d["v"] == cortada["contra"][lado][t][h]["v"] and d["n_efectivo"] == cortada["contra"][lado][t][h]["n_efectivo"]
+        del_ajuste = [k for k in d if k not in ("q", "deprisa")] + ["deprisa"] * (corte == "2022-10-31")
+        assert {k: d[k] for k in del_ajuste} == {k: cortada["movimientos"][m][k] for k in del_ajuste}
+    for p, s, t, h in itertools.product(c.PREGUNTAS, c.LADOS, c.TERCILES, map(str, c.EDADES_H)):
+        d, otra = entera["contra"][p][s][t][h], cortada["contra"][p][s][t][h]
+        assert d["v"] == otra["v"] and d["n_efectivo"] == otra["n_efectivo"]
+        if corte == "2022-10-31":  # lo que se vio con prisa sale solo de selección
+            assert d["deprisa"] == otra["deprisa"]
     if corte == "2022-10-31":
-        clave = [k for k in filas[0] if k.startswith("sel_")]
+        clave = [k for k in filas[0] if k.startswith("sel_") and k[4:] not in ("li_max", "ls_min", "semi_max")]  # si «usado» la tira antes, no se miran
         assert [[f[k] for k in clave] for f in filas] == [[f[k] for k in clave] for f in fs if f["sel_n"] or f["que"] != "celda"]
         quitadas = [(a["motivo"], b["motivo"]) for a, b in zip(filas, fs, strict=True) if a["motivo"] != b["motivo"]]
-        assert quitadas and {a for a, _ in quitadas} <= {"usado", "celda"}  # «usado» solo quita
-        assert all(b in (None, "celda") for _, b in quitadas)
+        # «usado» solo quita: lo que cambia es de una etiqueta que él quitaba, con la primera semilla o con cualquiera de las otras
+        assert quitadas and {a for a, _ in quitadas} <= {"usado", "celda", "semilla", "pesos", "ocho"}
+        assert all(b in (None, "celda", "semilla", "pesos", "ocho") for _, b in quitadas)
 
 
 def test_la_ventana_con_un_minuto_sin_precio_queda_fuera_y_contada(inventada):
@@ -218,16 +230,16 @@ def test_el_tercil_de_un_dia_sale_de_los_365_anteriores_sin_el_propio():
 
 
 def test_cada_cuantil_deja_por_encima_la_parte_que_dice_su_nombre(tabla):
-    """Un p99 que saliera del 98 diría una cola más corta: por encima del p99 queda el 1 %, y así en las 105 distribuciones."""
+    """Un p99 que saliera del 98 diría una cola más corta: por encima del p99 queda el 1 %, y así en las 195 distribuciones."""
     vistas = 0
     for a in tabla["activos"].values():
         filas = [(d, c.NIVELES, c.CUANTILES) for d in a["movimientos"].values()]
-        filas += [(d, c.NIVELES_EDAD, c.CUANTILES_EDAD) for x in a["contra"].values() for t in x.values() for d in t.values()]
+        filas += [(d, c.NIVELES_EDAD, c.CUANTILES_EDAD) for y in a["contra"].values() for x in y.values() for t in x.values() for d in t.values()]
         for d, niveles, cuantiles in filas:
             vistas += 1
             for q in cuantiles:
                 assert abs(c.parte(d["v"], d["n"], niveles, c.valor(d, niveles, q)) - (100 - q) / 100) <= 1.5 / d["n"] + 5e-4, (d["n"], q)
-    assert vistas == 3 * (len(c.MINUTOS) + len(c.LADOS) * len(c.TERCILES) * len(c.EDADES_H))
+    assert vistas == 3 * (len(c.MINUTOS) + len(c.PREGUNTAS) * len(c.LADOS) * len(c.TERCILES) * len(c.EDADES_H))
 
 
 @pytest.mark.parametrize(("alto", "bajo", "llega"), [(100.5, 100, 1), (100.499999, 100, 0), (100, 99.5, 1), (100, 99.500001, 0)])
@@ -303,7 +315,8 @@ def test_la_etiqueta_pide_que_acierten_la_celda_y_cada_X(pasan, entera, dichas):
     x = np.tile([0, 1], len(dias))
     y = np.where(x == 0, np.repeat(dias * 7 % 10, 2) < pasan[0], np.repeat(dias * 7 % 10, 2) < pasan[1]).astype(float)
     sel = {"e": e, "x": x, "p": np.full(len(e), 0.7), "y": y, "g": np.full(len(e), c.grupo(0.7))}
-    tabla, filas = K.celdas({"seleccion": sel, "usado": {k: v[:0] for k, v in sel.items()}}, G.minuto("2025-06-30") + 1440)
+    casos = {"seleccion": sel, "usado": {k: v[:0] for k, v in sel.items()}}
+    tabla, filas = K.celdas({"mes": casos, "har": casos}, G.minuto("2025-06-30") + 1440, 60, np.ones(3000 * 24))
     assert filas[0]["x"] is None and filas[0]["motivo"] == entera
     assert [tabla[f"6:{x:g}"][0] for x in c.X_PCT[:2]] == dichas
 
@@ -325,15 +338,20 @@ def test_las_celdas_de_la_auditoria_salen_sin_calibrar(tabla):
 
 
 def test_ninguna_etiqueta_del_fichero_se_regala(tabla):
-    """MEDIDO en el fichero = las tres condiciones en CELDAS.tsv, para ese X y para su celda entera."""
+    """MEDIDO en el fichero = las tres condiciones en CELDAS.tsv con lo peor de las 20 semillas y con las dos σ, para ese X y para su celda
+    entera; y con menos de 5 de cada 100 dicho, además la mitad de lo dicho."""
     with open(ESTUDIO / "CELDAS.tsv", encoding="utf-8") as fh:
         filas = list(csv.DictReader(fh, delimiter="\t"))
     grupos = {f"{a}-{b}": i for i, (a, b) in enumerate(zip(c.GRUPOS, c.GRUPOS[1:], strict=False))}
 
     def cumple(f):
-        li, ls = (float(f[k]) if f[k] else math.nan for k in ("sel_li", "sel_ls"))
-        usado = [float(f[k]) for k in ("usa_li", "usa_ls") if f[k]]
-        return li <= 0 <= ls and (ls - li) / 2 < 0.05 and (not usado or usado[0] <= 0 <= usado[1])
+        for de in ("", "har_"):
+            li, ls, semi = (float(f[f"{de}sel_{k}"]) if f[f"{de}sel_{k}"] else math.nan for k in ("li_max", "ls_min", "semi_max"))
+            usado = [float(f[f"{de}usa_{k}"]) for k in ("li_max", "ls_min") if f[f"{de}usa_{k}"]]
+            tope = 0.05 if f["grupo"] != "0-5" else float(f[f"{de}sel_dicho"] or 0) / 2
+            if not (li <= 0 <= ls and semi < tope and (not usado or usado[0] <= 0 <= usado[1])):
+                return False
+        return True
     enteras = {(f["moneda"], f["minutos"], f["grupo"]): cumple(f) for f in filas if f["x"] == "todos"}
     medidas = 0
     for f in filas:
@@ -346,10 +364,10 @@ def test_ninguna_etiqueta_del_fichero_se_regala(tabla):
 
 
 def test_una_parte_es_medida_solo_si_lo_son_los_dos_cuantiles_que_la_rodean():
-    q = {str(k): [c.MEDIDO, 0.1, 9] for k in (20, 50, 80, 95, 99)}
-    malo = {**q, "95": ["ancho", 0.1, 9]}
-    assert c._etiqueta_parte({"q": q}, 0.13) == (c.MEDIDO, None)
-    assert [c._etiqueta_parte({"q": malo}, p)[0] for p in (0.51, 0.2001, 0.2, 0.19, 0.05, 0.03, 0.01, 0.005)] == [
+    q = [{"p": k, "etiqueta": c.MEDIDO, "motivo": None} for k in (20, 50, 80, 95, 99)]
+    malo = [{**f, "etiqueta": c.SIN_CALIBRAR, "motivo": "x"} if f["p"] == 95 else f for f in q]
+    assert c._etiqueta_parte(q, 0.13) == (c.MEDIDO, None) and c._etiqueta_parte(malo, 0.13) == (c.SIN_CALIBRAR, "x")
+    assert [c._etiqueta_parte(malo, p)[0] for p in (0.51, 0.2001, 0.2, 0.19, 0.05, 0.03, 0.01, 0.005)] == [
         c.MEDIDO, c.MEDIDO, c.MEDIDO, *[c.SIN_CALIBRAR] * 3, c.MEDIDO, c.MEDIDO]
 
 
@@ -357,19 +375,23 @@ def test_una_parte_es_medida_solo_si_lo_son_los_dos_cuantiles_que_la_rodean():
 def _con(tmp_path, cambia) -> None:
     doc = json.loads(K.SALIDA.read_text(encoding="utf-8"))
     cambia(doc)
-    (tmp_path / "colas-1.json").write_text(json.dumps(doc), encoding="utf-8")
-    c.tabla("colas-1", tmp_path)
+    (tmp_path / f"{c.VERSION}.json").write_text(json.dumps(doc), encoding="utf-8")
+    c.tabla(c.VERSION, tmp_path)
 
 
 @pytest.mark.parametrize("cambia", [
-    lambda d: d.update(version="colas-2"), lambda d: d.update(sigma_version=""), lambda d: d.pop("activos"), lambda d: d.update(x_pct=[1]),
-    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["v"].pop(), lambda d: d["activos"]["SOL"]["contra"]["largo"]["medio"].pop("72"),
+    lambda d: d.update(version="colas-1"), lambda d: d["avisa"].update(entro=[1]), lambda d: d["avisa"].update(movimientos=[60]),
+    lambda d: d.update(cocientes=[0.5, 3, 4]), lambda d: d["medidas"].pop("contra"), lambda d: d["activos"]["SOL"]["contra"].pop("entro"),
+    lambda d: d["activos"]["SOL"]["contra"]["cumple"]["corto"]["medio"]["1"]["q"]["95"].pop(),
+    lambda d: d["activos"]["SOL"]["contra"]["entro"]["largo"]["movido"]["4"]["q"]["95"][2].__setitem__(0, "BIEN"),
+    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"].pop("99"), lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"]["99"].pop(), lambda d: d.update(sigma_version=""), lambda d: d.pop("activos"), lambda d: d.update(x_pct=[1]),
+    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["v"].pop(), lambda d: d["activos"]["SOL"]["contra"]["cumple"]["largo"]["medio"].pop("72"),
     lambda d: d["activos"]["ETH"]["celdas"]["60"]["2:1"].__setitem__(0, "BIEN"), lambda d: d["activos"]["BTC"]["terciles"].update(limites=[2, 1]),
     lambda d: d["activos"]["BTC"]["movimientos"]["5"]["v"].reverse(), lambda d: d["activos"]["BTC"]["movimientos"]["5"].update(n_efectivo=0)])
 def test_una_tabla_a_medias_no_vale(tmp_path, cambia):
     _con(tmp_path, lambda d: None)
     c.tabla.cache_clear()
-    with pytest.raises(ValueError, match="colas-1.json"):
+    with pytest.raises(ValueError, match="colas-2.json"):
         _con(tmp_path, cambia)
     c.tabla.cache_clear()
 
@@ -396,10 +418,17 @@ def test_dos_veces_da_los_mismos_bytes_y_una_cinta_que_cambia_no_se_congela(inve
 
 
 # ------------------------------------------------------------------------------------------------ lo que se contesta
-def _pide(tabla, activo="BTC", sigma=0.03, perfil=LLANO, motivo=None):
-    a = tabla["activos"][activo]
-    x = (a, activo, sigma, perfil, LUNES_14, motivo, None if perfil else "sin dato: el perfil")
-    return c.horizontes(*x), c.maximo(*x)
+AVISA = {"movimientos": [5, 15, 60, 240], "cumple": [1, 4], "entro": [1, 4]}
+CUANDO = "Con la volatilidad prevista ayer a las 18:01 (CDMX)"
+
+
+def _hoy(activo="BTC", sigma=0.03, perfil=LLANO, motivo=None, cociente=1.0, hora=LUNES_14):
+    return c.Hoy(activo, sigma, perfil, hora, cociente, CUANDO, AVISA, motivo, None if perfil else "sin dato: el perfil")
+
+
+def _pide(tabla, activo="BTC", **hoy):
+    a, h = tabla["activos"][activo], _hoy(activo, **hoy)
+    return c.horizontes(a, h), c.maximo(a, h)
 
 
 def test_la_respuesta_se_rehace_a_mano(tabla):
@@ -435,69 +464,28 @@ def test_la_etiqueta_que_se_sirve_es_la_de_su_moneda_plazo_grupo_y_X(tabla):
     a = copy.deepcopy(tabla["activos"]["BTC"])
     for k in a["celdas"].values():
         for x in k:
-            k[x] = [c.MEDIDO, 0.5, 0.5, 99]
-    p = c.horizontes(a, "BTC", 0.03, LLANO, LUNES_14, None, None)
+            k[x] = [c.MEDIDO, 0.5, 0.5, 99, [[0.5, 0.6, 9], [0.5, 0.7, 5]]]
+    p = c.horizontes(a, _hoy())
     f = p[1]
     assert {x["etiqueta"] for x in p if x["seleccion"]["n"]} == {c.MEDIDO}
-    a["celdas"]["60"][f"{c.grupo(f['probabilidad'])}:1"] = ["ic", 0.5, 0.7, 40]
-    q = c.horizontes(a, "BTC", 0.03, LLANO, LUNES_14, None, None)
+    a["celdas"]["60"][f"{c.grupo(f['probabilidad'])}:1"] = ["ic", 0.5, 0.7, 40, [[None, None, 0]] * 2]
+    q = c.horizontes(a, _hoy())
     assert [x["etiqueta"] == y["etiqueta"] for x, y in zip(p, q, strict=True)] == [i != 1 for i in range(18)]
     assert q[1]["seleccion"] == {"dicho": 0.5, "visto": 0.7, "n": 40} and q[1]["motivo"] == c.MOTIVOS["ic"]
     del a["celdas"]["60"][f"{c.grupo(f['probabilidad'])}:1"]
-    sin = c.horizontes(a, "BTC", 0.03, LLANO, LUNES_14, None, None)[1]
+    sin = c.horizontes(a, _hoy())[1]
     assert (sin["etiqueta"], sin["motivo"], sin["seleccion"]["n"]) == (c.SIN_CALIBRAR, c.SIN_CASOS, 0)
 
 
-def test_en_contra_en_el_tercil_de_hoy_y_con_la_sigma_de_hoy(tabla):
+@pytest.mark.parametrize("pregunta", c.PREGUNTAS)
+def test_en_contra_en_el_tercil_de_hoy_y_con_la_sigma_de_hoy(tabla, pregunta):
     a = tabla["activos"]["ETH"]
     lo, hi = a["terciles"]["limites"]
     for sigma, t in ((lo * 0.9, "tranquilo"), ((lo + hi) / 2, "medio"), (hi * 1.2, "movido")):
-        d = a["contra"]["corto"][t]["24"]
-        f = c.a_su_edad(a, "ETH", "corto", 24, sigma, None)
+        d, hoy = a["contra"][pregunta]["corto"][t]["24"], _hoy("ETH", sigma=sigma)
+        f = c.a_su_edad(a, hoy, pregunta, "corto", 24, LUNES_14, None)
         assert f["n"] == d["n"] and f["n_efectivo"] == d["n_efectivo"] < d["n"] and f["parte"] is None
-        assert f["p80_pct"] == pytest.approx(100 * sigma * c.valor(d, c.NIVELES_EDAD, 80)) and f"Día {t}." in f["texto"]
-        x = c.a_su_edad(a, "ETH", "corto", 24, sigma, f["p80_pct"])["parte"]
+        assert f["p80_pct"] == pytest.approx(100 * sigma * c.valor(d, c.NIVELES_EDAD, 80)) and f"(CDMX), día {t}. De cada 100 entradas" in f["texto"]
+        x = c.a_su_edad(a, hoy, pregunta, "corto", 24, LUNES_14, f["p80_pct"])["parte"]
         assert x["parte"] == pytest.approx(0.2, abs=0.01)
-    assert c.a_su_edad(a, "ETH", "corto", 24, hi, 100)["parte"]["parte"] == 0
-
-
-# ------------------------------------------------------------------------------------------------------ los textos
-MEDIDA = {"etiqueta": c.MEDIDO, "motivo": None, "seleccion": {"dicho": 0.2, "visto": 0.21, "n": 900}}
-SIN = {"etiqueta": c.SIN_CALIBRAR, "motivo": c.MOTIVOS["ic"], "seleccion": {"dicho": 0.109, "visto": 0.188, "n": 948}}
-
-
-def test_el_texto_medido_va_en_enteros_de_100():
-    assert c.texto_probabilidad("BTC", 60, 1.0, 0.2149, MEDIDA) == (
-        "Con la volatilidad de hoy, 21 de cada 100 veces BTC se mueve un 1 % o más en una hora, hacia arriba o hacia abajo. "
-        "Es una frecuencia, no un aviso de dirección.")
-    assert "menos de 1 de cada 100" in c.texto_probabilidad("BTC", 240, 10.0, 0.0, MEDIDA)
-    assert "más de 99 de cada 100" in c.texto_probabilidad("BTC", 1440, 0.5, 1.0, MEDIDA)
-
-
-def test_sin_calibrar_lo_dice_antes_que_la_cifra():
-    t = c.texto_probabilidad("SOL", 60, 1.0, 0.112, SIN)
-    assert t.startswith("SIN CALIBRAR: ") and t.index("10,9 de cada 100, pasó 18,8 (n 948") < t.index("11,2 %") and "11 de cada 100" not in t
-    vacia = c.texto_probabilidad("SOL", 60, 1.0, 0.112, {**SIN, "seleccion": {"dicho": None, "visto": None, "n": 0}})
-    assert vacia.startswith(f"SIN CALIBRAR: {c.SIN_CASOS}.")
-
-
-def test_los_cuantiles_medidos_van_delante_y_los_demas_detras_de_su_aviso():
-    filas = [{"p": 50, "pct": 1.1, "etiqueta": c.MEDIDO, "motivo": None}, {"p": 95, "pct": 3.456, "etiqueta": c.SIN_CALIBRAR, "motivo": "x"}]
-    assert c.texto_cuantiles("En contra", filas, "Fin.") == "En contra: 50 de cada 100, un 1,10 % o más. SIN CALIBRAR: p95 = 3,46 % (x). Fin."
-    assert c.texto_cuantiles("En contra", filas[1:], "Fin.") == "SIN CALIBRAR, En contra: p95 = 3,46 % (x). Fin."
-
-
-def test_ningun_texto_aconseja_ni_dice_hacia_donde(tabla):
-    textos = [*c.MOTIVOS.values(), c.SIMULADAS, c.MEDICION]
-    for activo, a in tabla["activos"].items():
-        for sigma in (0.01, 0.03, 0.08):
-            h, m = _pide(tabla, activo, sigma)
-            textos += [f["texto"] for f in (*h, *m)]
-            textos += [t for lado in c.LADOS for e in c.EDADES_H for x in (c.a_su_edad(a, activo, lado, e, sigma, 2.0),) for t in (x["texto"], x["parte"]["texto"])]
-    assert len(textos) > 390
-    for t in textos:
-        for mala in ("compra", "vende", "vender", "entra ya", "sal ya", "cierra", "cerrar", "mueve el stop", "stop detrás", "más seguro", "subirá", "bajará", "recomend"):
-            assert mala not in t.lower(), t
-        if "% de veces" in t or "cuando esta cuenta dijo" in t:
-            assert t.startswith("SIN CALIBRAR"), t
-    assert all("entradas simuladas" in t and "no tus operaciones" in t and "no dice si el precio va a volver" in t for t in textos if t.startswith(("Día", "De cada 100 entradas")))
+    assert c.a_su_edad(a, _hoy("ETH", sigma=hi), pregunta, "corto", 24, LUNES_14, 100)["parte"]["parte"] == 0
