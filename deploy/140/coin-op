@@ -58,6 +58,18 @@ sistema() {
 recarga() { sistema systemctl reload postgresql@17-main; }
 consulta() { sistema runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -P pager=off -d postgres -c "$1"; }
 errores() { consulta 'SELECT sourcefile, sourceline, name, error FROM pg_file_settings WHERE error IS NOT NULL'; }
+ajustes() { consulta 'SELECT name, setting FROM pg_file_settings WHERE applied ORDER BY name'; }
+# Lo que cambia entre dos lecturas de los ficheros: no hay que esperar a que el servidor acabe de recargar.
+ensena_cambios() {
+    local linea
+    echo 'cambios:'
+    while IFS= read -r linea; do
+        case $linea in
+            '< '*) echo "  antes ${linea#??}" ;;
+            '> '*) echo "  ahora ${linea#??}" ;;
+        esac
+    done < <(diff <(printf '%s\n' "$1") <(printf '%s\n' "$2"))
+}
 pendientes() {
     echo 'pending_restart:'
     consulta 'SELECT name, setting FROM pg_settings WHERE pending_restart'
@@ -145,7 +157,7 @@ bloquea_conf() {
 }
 
 instala_conf() {
-    local src f fallo fuentes=()
+    local src f fallo previos nuevos fuentes=()
     bloquea_conf
     for src in "$origen/postgresql/"*.conf; do
         if [[ $src != "$reinicio" ]]; then fuentes+=("$src"); fi
@@ -156,6 +168,7 @@ instala_conf() {
         regular "$src" && [[ ! -L $conf/$f && ( ! -e $conf/$f || -f $conf/$f ) ]] ||
             rechaza 'configuración inválida'
     done
+    previos=$(ajustes) || previos='sin lectura'
     # Las copias y los nuevos rechazados quedan fuera del include_dir.
     copia=$(mktemp -d "$conf.antes-XXXXXXXX")
     for src in "${fuentes[@]}"; do
@@ -169,6 +182,8 @@ instala_conf() {
     fallo=$(errores)
     if [[ -n $fallo ]]; then echo "$fallo" >&2; exit 1; fi
     cambios=()
+    nuevos=$(ajustes) || nuevos='sin lectura'
+    ensena_cambios "$previos" "$nuevos"
     pendientes
 }
 

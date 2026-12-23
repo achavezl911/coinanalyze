@@ -176,6 +176,53 @@ y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repe
 conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
 `coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
 
+### Lo que la base escribe en el disco del nodo (NV-1)
+
+Postgres escribe varias veces lo que guarda: el registro de cambios (WAL), las páginas en cada punto de control y los ficheros
+temporales de las sentencias que no caben en `work_mem`. `10-coinalyze-recarga.conf` comprime las páginas enteras del WAL
+(`wal_compression = lz4`) y separa los puntos de control 10 minutos (`checkpoint_timeout`). `fsync`, `synchronous_commit` y
+`full_page_writes` siguen como vienen: lo confirmado no se pierde en un corte.
+
+Se instala en 140, como root, con `coin-op pg-conf-instala`, sin reiniciar. Enseña en `cambios:` los dos ajustes y debajo de
+`pending_restart:` no tiene que salir nada; si el `coin-op` instalado es anterior no enseña los cambios (antes,
+`coin-op puerta-instala`). Si el servidor no acepta el fichero, el verbo devuelve solo el de antes. Para volver más tarde se
+activa el release anterior y se repite el verbo. `pg-conf-retira 10-coinalyze-recarga.conf` no vale para esto: quita los
+catorce ajustes. Hasta instalarlo, `K127` sale en rojo.
+
+Para medir, esta consulta, que solo lee (`harness/bin/prodsql` desde 143), dos veces con 24 horas entre medias; lo escrito es la
+resta. Si `desde` cambia entre las dos, las cuentas empezaron de cero y hay que repetir:
+
+```sql
+SELECT now() AS ahora, stats_reset AS desde, 'wal' AS que, round(wal_bytes / 1e9, 2) AS gb, wal_fpi AS veces FROM pg_stat_wal
+UNION ALL
+SELECT now(), max(stats_reset), 'tablas: ' || backend_type, round(sum((coalesce(writes, 0) + coalesce(extends, 0)) * op_bytes) / 1e9, 2),
+       sum(coalesce(writes, 0) + coalesce(extends, 0))::bigint
+  FROM pg_stat_io GROUP BY backend_type HAVING sum(coalesce(writes, 0) + coalesce(extends, 0)) > 0
+UNION ALL
+SELECT now(), stats_reset, 'puntos de control', round(buffers_written * 8192 / 1e9, 2), num_timed + num_requested FROM pg_stat_checkpointer
+UNION ALL
+SELECT now(), stats_reset, 'temporales', round(temp_bytes / 1e9, 2), temp_files FROM pg_stat_database WHERE datname = current_database()
+ORDER BY que;
+```
+
+En `wal`, `veces` son las páginas enteras; en `tablas`, los bloques; en `puntos de control`, los puntos (sus GB ya están en
+`tablas: checkpointer`); en `temporales`, los ficheros. Antes de NV-1, el 2026-12-23, en las 21,7 h desde que arrancó la base:
+
+| Qué | GB | Veces |
+|---|---|---|
+| WAL | 15,8 | 901.233 páginas enteras |
+| Puntos de control | 14,0 | 260 |
+| Tablas que crecen | 5,4 | |
+| Autovacuum y escritor de fondo | 3,8 | |
+| Temporales | 7,5 | 312 ficheros |
+| Todo lo que recibió el disco de 140 | 89 | |
+
+Tras un corte de luz la base repasa el WAL desde el último punto de control antes de atender. En el servidor
+de pruebas, compartido, muy cargado y leyendo todo del disco: 230 MB de WAL (lo peor de una hora normal con 10 minutos entre
+puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora normal entera, o una con el doble de actividad y
+15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
+Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
+
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un

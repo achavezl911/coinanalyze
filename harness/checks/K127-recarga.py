@@ -81,7 +81,7 @@ def precargada(canal):
 
 
 def comprueba():
-    recarga = lee(CONF, 12)
+    recarga = lee(CONF, 14)
     reinicio = lee(REINICIO, 4)
     presente = instalado()
     canal = os.environ.get("K127_PRODSQL", RAIZ / "harness/bin/prodsql")
@@ -140,7 +140,7 @@ def comprueba():
     elif pendientes:
         print(f"AMBAR: {REINICIO.name} pendiente de reinicio ({', '.join(sorted(pendientes))})")
     else:
-        print("VERDE: 12 ajustes recargables, 4 de reinicio y el log del rol del bot iguales y ningun pending_restart")
+        print("VERDE: 14 ajustes recargables, 4 de reinicio y el log del rol del bot iguales y ningun pending_restart")
     return 0
 
 
