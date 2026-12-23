@@ -67,7 +67,7 @@ from app.db import (
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
-    AJENOS,
+    AJENOS,  # noqa: F401
     DESFASE_S,
     VENUES_CUENTA_AJENA,  # noqa: F401
     Cinta,
@@ -90,7 +90,15 @@ from app.orderflow_cobertura import (
     sondea,
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
-from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
+from app.orderflow_juicio import (  # noqa: F401
+    FALTA_TAMANO_SQL,
+    JUICIO_TAMANO_SQL,
+    Falta,
+    _texto_falta,
+    borde_usd,
+    escalon,
+    umbral_de,
+)
 from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
 from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
 
@@ -356,44 +364,7 @@ HIJA_TAMANO_SQL = """
 SELECT c.tableoid FROM orderflow_cinta c
  WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '24 hours'
  LIMIT 1"""
-# L3b · lo que un dia necesita para poder juzgarse: sus 24 horas sumadas en orderflow_minuto y velas de sus minutos.
-# `velas` son las que hay, las mismas que cuenta JUICIO_TAMANO_SQL; 0 si ninguna tiene volumen, que no pesan nada.
-FALTA_TAMANO_SQL = """
-SELECT ARRAY(SELECT to_char(h.ts AT TIME ZONE 'UTC', 'HH24')
-               FROM generate_series($2::timestamptz, $2::timestamptz + interval '23 hours', interval '1 hour') h(ts)
-              WHERE NOT EXISTS (SELECT 1 FROM orderflow_minuto_hecha d WHERE d.symbol = $1 AND d.ts = h.ts)
-              ORDER BY h.ts) AS horas,
-       (SELECT CASE WHEN max(v.volume) > 0 THEN count(*) ELSE 0 END FROM ohlcv v
-         WHERE v.symbol = $3 AND v.interval = '1min' AND v.ts >= $2 AND v.ts < $2 + interval '24 hours'
-           AND v.ts = date_trunc('minute', v.ts)) AS velas"""
 VELAS_DIA = 1440
-# L3b · los datos del juicio, por venue: los segundos perdidos de cada minuto pesados con el volumen de la vela de 1 min
-# del perpetuo de Binance (`con_vela`), los de los minutos sin vela sin pesar (`sin_vela`: juzga_dia les da el peso medio
-# del dia), el volumen y el numero de velas, y los USD de las celdas. Un minuto sin fila de cobertura definitiva se
-# perdio entero. El producto en numeric: el limite se compara exacto. Un minuto de AJENOS cuenta como lo dejo el vivo: su volumen
-# repuesto no tiene cinta.
-JUICIO_TAMANO_SQL = f"""
-WITH ajenos AS MATERIALIZED ({AJENOS.format(symbol="$1", desde="$2::timestamptz", hasta="$2::timestamptz + interval '24 hours'")}
-), velas AS MATERIALIZED (
-    SELECT ts, volume::numeric * close::numeric AS usd FROM ohlcv
-     WHERE symbol = $3 AND interval = '1min' AND ts >= $2::timestamptz AND ts < $2::timestamptz + interval '24 hours'
-), oido AS MATERIALIZED (
-    SELECT venue, ts, coalesce(a.segundos, c.segundos) AS segundos FROM orderflow_cobertura c LEFT JOIN ajenos a USING (venue, ts)
-     WHERE symbol = $1 AND ts >= $2 AND ts < $2 + interval '24 hours' AND definitivo
-), celdas AS MATERIALIZED (
-    SELECT venue, sum(coalesce(a.usd, compra_usd + venta_usd)) AS usd FROM orderflow_minuto LEFT JOIN ajenos a USING (venue, ts)
-     WHERE symbol = $1 AND ts >= $2 AND ts < $2 + interval '24 hours' GROUP BY venue
-)
-SELECT v.venue, coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0) AS con_vela,
-       coalesce(sum(60 - coalesce(o.segundos, 0)) FILTER (WHERE w.usd IS NULL), 0) AS sin_vela,
-       coalesce(sum(w.usd), 0) AS volumen, count(w.usd) AS velas,
-       coalesce((SELECT c.usd FROM celdas c WHERE c.venue = v.venue), 0) AS celdas,
-       (SELECT count(*) FROM ajenos a WHERE a.venue = v.venue) AS ajenos
-  FROM unnest($4::text[]) AS v(venue)
- CROSS JOIN generate_series($2, $2 + interval '1439 minutes', interval '1 minute') AS m(ts)
-  LEFT JOIN velas w ON w.ts = m.ts
-  LEFT JOIN oido o ON o.venue = v.venue AND o.ts = m.ts
- GROUP BY v.venue"""
 PERDIDOS_TAMANO_SQL = """
 INSERT INTO orderflow_tamano_hecha(symbol, dia, filas, perdida) VALUES ($1, $2, NULL, true)
 ON CONFLICT (symbol, dia) DO NOTHING"""
@@ -901,6 +872,23 @@ async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minut
     return True
 
 
+SIN_FILA_SQL = """
+INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo)
+SELECT $2,$3,$1,$4,$5,true
+ WHERE NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = $1
+                      AND g.start_ts <= $2 AND g.end_ts > $2 AND g.evidence_type <> 'queue_full')
+ON CONFLICT DO NOTHING RETURNING true"""
+
+
+async def declara_sin_fila(conn: asyncpg.Connection, venue: str, activo: str, minuto: int, operaciones: int, segundos: int,
+                           evidencia: str, motivo: str) -> bool:
+    """CIN-1: un minuto corto sin fila ni hueco: los que habria dejado un corte. Si entre tanto tiene cualquiera de los dos, no se toca."""
+    if not await conn.fetchval(SIN_FILA_SQL, activo, _ts(minuto), venue, segundos, operaciones):
+        return False
+    await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, motivo)
+    return True
+
+
 async def declara_dudosas(conn: asyncpg.Connection, dudosas: Mapping[tuple[str, str, int], int]) -> None:
     """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
     ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
@@ -1025,6 +1013,21 @@ REPONE_COBERTURA_SQL = """
 INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES ($1,$2,$3,60,$4,true)
 ON CONFLICT (symbol,ts,venue) DO UPDATE SET segundos = 60, operaciones = EXCLUDED.operaciones, definitivo = true,
                                             escrito = now()"""
+
+
+async def pon_grandes(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str, grandes: list[tuple]) -> None:
+    """CIN-1: solo las grandes que le faltan a un minuto con sus celdas enteras. Su hora se vuelve a sumar: orderflow_minuto las cuenta."""
+    await conn.execute(DESMARCA_SQL, [activo], [minuto], [venue])
+    await conn.execute(GRANDES_SQL, *map(list, zip(*grandes, strict=True)))
+
+
+async def pon_ordenes(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str, ordenes: str) -> None:
+    """CIN-1: las ordenes de UN minuto, las de `ordenes` (JSON) por las que haya; sin precio_medio, la division de SUMA_ORDEN_SQL."""
+    await conn.execute("DELETE FROM orderflow_orden WHERE symbol=$1 AND venue=$2 AND ts >= $3 AND ts < $3 + interval '1 minute'",
+                       activo, venue, minuto)
+    await conn.execute("""INSERT INTO orderflow_orden(ts, venue, symbol, compra, tipo, usd, base, trozos, precio_medio, ts_ultimo, suelo_usd)
+        SELECT ts, venue, symbol, compra, tipo, usd, base, trozos, coalesce(precio_medio, usd / base), ts_ultimo, suelo_usd
+          FROM json_populate_recordset(NULL::orderflow_orden, $1::json)""", ordenes)
 
 
 async def repone_minuto(conn: asyncpg.Connection, activo: str, minuto: datetime, venue: str,

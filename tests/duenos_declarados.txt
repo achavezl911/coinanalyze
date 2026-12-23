@@ -27,3 +27,6 @@ funcion app.datos.spot_trades_agg.da_por_enteros escribe spot_trades_agg
 funcion app.datos.spot_trades_agg.repone_cortos_de_60 escribe spot_trades_agg
 funcion app.datos.data_gap.tope_a_cobertura escribe data_gap  # HAL-2 (LR6-N3): el hueco del minuto que baja
 funcion app.orderflow.rebaja_minuto escribe data_gap  # HAL-2 (LR6-N3): por tope_a_cobertura
+funcion app.orderflow.declara_sin_fila escribe orderflow_cobertura # CIN-1: el minuto corto que no tenia ni fila ni hueco
+funcion app.orderflow.pon_grandes escribe orderflow_grande # CIN-1: las que faltan en un minuto con sus celdas enteras
+funcion app.orderflow.pon_ordenes escribe orderflow_orden # CIN-1: las de un minuto repuesto
