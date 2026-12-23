@@ -322,6 +322,8 @@ async def test_el_limite_de_cada_consulta_corta(base, tmp_path, monkeypatch):
 async def test_todas_van_por_un_indice_de_tiempo(base, tmp_path):
     _, _, consultas = await _pregunta(base, tmp_path)
     assert len(consultas) == 11
+    # sin filas, el plan de data_gap dependia del tamano que le dejo a cada indice la prueba de antes; esto lo deshace la transaccion
+    await base.execute("TRUNCATE data_gap")
     await base.execute("SET LOCAL enable_seqscan = off")
     for que, q in consultas.items():
         plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.rsplit("; ", 1)[1]))
