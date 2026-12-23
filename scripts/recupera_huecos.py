@@ -245,13 +245,13 @@ async def _archiva_saltos(conn, plan, ident, devueltos: Devueltos, ini: datetime
     return archivadas
 
 
-async def _tramo(conn, desde: datetime, hasta: datetime) -> dict | None:
+async def _tramo(conn, desde: datetime, hasta: datetime, solo_horizonte: bool = False) -> dict | None:
     """Un tramo del conciliador, entero o nada. Si otra conexion retiene una fila mas que el lock_timeout, None: el
     tramo se aplaza a la corrida siguiente y esta sigue con lo suyo (L4-R2). Cualquier otro error sube."""
     try:
         async with conn.transaction():
             return await concilia_contra_tabla(conn, series=SERIES_CADENCIA, desde=desde, hasta=hasta,
-                                               proof_source=RECUPERA_DETECTION_SOURCE)
+                                               proof_source=RECUPERA_DETECTION_SOURCE, solo_horizonte=solo_horizonte)
     except asyncpg.exceptions.LockNotAvailableError as e:
         print(f"recupera_huecos: conciliacion ({desde.isoformat()}, {hasta.isoformat()}] aplazada: {e}", file=sys.stderr)
         return None
@@ -261,7 +261,9 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
     """El hueco contra la tabla (L4). ``historia`` es el cursor de la corrida anterior: None (nunca se recorrio),
     un ISO (recorrida hasta ahi, por end_ts) o "completa". No pide nada a la fuente: va antes que las peticiones.
     Un tramo aplazado por un candado para la conciliacion de esta corrida con el cursor ANTES de el y deja el aviso
-    "concilia_aplazada" en el resumen (y en el latido)."""
+    "concilia_aplazada" en el resumen (y en el latido).
+    Con la historia completa, lo cerrado porque la fuente ya no lo servia se mira entero en cada corrida (L63O-N2): solo lo
+    rellena otra via, cuando sea. Con lo que se cerro asi en todo 2026 son unas pocas lecturas por indice."""
     borde = ahora - HORIZONTE_CONCILIA
     t0 = time.monotonic()
     hecho = await _tramo(conn, borde, ahora + FRESCO)
@@ -287,6 +289,12 @@ async def concilia(conn, *, ahora: datetime, historia: str | None, tope_s: float
             if time.monotonic() - t0 > tope_s:
                 break
         historia = "completa" if cursor >= borde else cursor.isoformat()
+    if historia == "completa":
+        hecho = await _tramo(conn, datetime(2000, 1, 1, tzinfo=UTC), borde, solo_horizonte=True)
+        if hecho is None:
+            aviso = "lock_timeout"
+        else:
+            miradas, cerradas = miradas + hecho["miradas"], cerradas + hecho["cerradas"]
     resumen = {"conciliados_en_tabla": cerradas, "miradas_en_tabla": miradas, "historia_conciliada": historia}
     if aviso:
         resumen["concilia_aplazada"] = aviso

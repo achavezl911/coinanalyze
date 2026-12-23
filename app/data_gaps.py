@@ -711,14 +711,16 @@ async def reconcile_cadence_coverage(
 
 # EL HUECO SE JUZGA CONTRA LA TABLA (L4: Z2-06, Z5-03). Una fila que bloquea y cuyos buckets estan TODOS hoy en su
 # tabla no le falta a nadie, se llegara como se llegara: la ingesta trajo el bucket tarde despues de archivar la
-# ausencia (Z2-06), o un recuperador guardo y se corto antes de conciliar (Z5-03). Solo 'unresolved' y la ausencia
-# en la fuente: los demas archivados (horizonte, particion, libro, orderflow) no se tocan aqui.
+# ausencia (Z2-06), un recuperador guardo y se corto antes de conciliar (Z5-03), o alguien la relleno por otra via cuando
+# la fuente ya no la servia (L63O-N2). Solo 'unresolved', la ausencia en la fuente y su horizonte: los demas archivados
+# (particion, libro, orderflow) no se tocan aqui.
 _CANDIDATA_SQL = (
     "g.feed_class='cadence' AND g.evidence_type='missing_interval'"
     " AND (g.status='unresolved' OR (g.status='unrecoverable'"
-    " AND g.recovery_metadata->>'method'='source_response_absence'))"
+    " AND g.recovery_metadata->>'method' IN ('source_response_absence', 'provider_horizon_exhausted')))"
     " AND g.end_ts > $1 AND g.end_ts <= $2"
 )
+_DE_HORIZONTE_SQL = " AND g.status='unrecoverable' AND g.recovery_metadata->>'method'='provider_horizon_exhausted'"
 
 
 async def concilia_contra_tabla(
@@ -728,17 +730,20 @@ async def concilia_contra_tabla(
     desde: datetime,
     hasta: datetime,
     proof_source: str,
+    solo_horizonte: bool = False,
 ) -> dict[str, int]:
     """Pasa a recovered/present_in_table las filas candidatas con ``end_ts`` en ``(desde, hasta]`` que tienen todos
     sus buckets en su tabla. ``series`` son (tabla, feed, exchange, interval); solo se lee la tabla de las series que
     tienen alguna candidata en el tramo. Devuelve cuantas filas miro y cuantas cerro.
 
     Una fila sin cadencia positiva no tiene buckets que contar (L62): «no falta ninguno» no significa nada en ella. No se
-    cierra: se nombra en el registro y se cuenta en ``sin_cadencia``, que solo sale si hay alguna."""
+    cierra: se nombra en el registro y se cuenta en ``sin_cadencia``, que solo sale si hay alguna.
+    ``solo_horizonte``: solo las archivadas porque la fuente ya no las servia."""
+    candidata = _CANDIDATA_SQL + (_DE_HORIZONTE_SQL if solo_horizonte else "")
     desde, hasta = _validated_window(desde, hasta)
     tablas = {(feed, exchange, interval): tabla for tabla, feed, exchange, interval in series}
     hay = await conn.fetch(
-        f"SELECT DISTINCT feed, exchange, granularity FROM data_gap g WHERE {_CANDIDATA_SQL}",  # noqa: S608 -- constante
+        f"SELECT DISTINCT feed, exchange, granularity FROM data_gap g WHERE {candidata}",  # noqa: S608 -- constante
         desde, hasta,
     )
     miradas = cerradas = 0
@@ -750,12 +755,12 @@ async def concilia_contra_tabla(
         if not tabla.isidentifier():
             raise ValueError(f"tabla de cadencia invalida: {tabla!r}")
         miradas += await conn.fetchval(
-            f"SELECT count(*) FROM data_gap g WHERE {_CANDIDATA_SQL}"  # noqa: S608 -- constante
+            f"SELECT count(*) FROM data_gap g WHERE {candidata}"  # noqa: S608 -- constante
             " AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5",
             desde, hasta, r["feed"], r["exchange"], r["granularity"],
         )
         sin_cadencia += [int(f["id"]) for f in await conn.fetch(
-            f"SELECT g.id FROM data_gap g WHERE {_CANDIDATA_SQL}"  # noqa: S608 -- constante
+            f"SELECT g.id FROM data_gap g WHERE {candidata}"  # noqa: S608 -- constante
             " AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5"
             " AND (g.expected_cadence > interval '0') IS NOT TRUE ORDER BY g.id",
             desde, hasta, r["feed"], r["exchange"], r["granularity"],
@@ -766,7 +771,7 @@ async def concilia_contra_tabla(
             f"""
             SELECT g.id, g.status, g.recovery_metadata->>'method' AS method
             FROM data_gap g
-            WHERE {_CANDIDATA_SQL} AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5
+            WHERE {candidata} AND g.feed=$3 AND g.exchange=$4 AND g.granularity=$5
               AND g.expected_cadence > interval '0'
               AND NOT EXISTS (
                 SELECT 1 FROM generate_series(g.start_ts, g.end_ts - interval '1 microsecond',
