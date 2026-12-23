@@ -730,6 +730,9 @@ vuelta_en_disco(){
     while read -r src dst; do [ ! -f "$UNIT_DIR/$dst" ] || en+=("$UNIT_DIR/$dst"); done <<< "$lines"
   fi
   sync -- "${en[@]}" && unidades_al_disco || { VUELTA_MAL+=": no se pudo sincronizar con sus unidades"; return 1; }
+  while read -r src dst; do
+    [ -z "$dst" ] || cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" || { VUELTA_MAL+=": $dst no es la suya"; return 1; }
+  done <<< "$lines"
   [ ! -L "$CURRENT" ] || [ "$(active_sha)" = "$1" ] || { VUELTA_MAL+=": current ya no esta en el"; return 1; }
 }
 
@@ -1082,6 +1085,42 @@ units_confirm(){
   [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
 }
 
+# units_repara <release>: las unidades instaladas son las del manifiesto de <release>, o se reponen de el. Una vacia es, para systemd,
+# una enmascarada: su servicio no arranca, y nadie lo dice. La que se encuentra distinta y con algo dentro no se borra: queda en
+# <destino>.apartada. Lo que por eso no corre, y tendria que correr, entra en PENDIENTES: lo arranca arranca_pendientes, y si no
+# arranca lo nombra el desenlace. UNITS_REPUESTAS va al desenlace. rc 1 si alguna no se pudo reponer.
+UNITS_REPUESTAS=""
+units_repara(){
+  local rel="$RELEASES/$1" lines src dst f u que rc=0 tocadas=()
+  [ -n "$1" ] && [ -f "$rel/$MANIFEST" ] || return 0
+  lines="$(units_manifest "$rel")" || return 1
+  while read -r src dst; do
+    f="$UNIT_DIR/$dst"
+    ! cmp -s "$rel/$src" "$f" || continue
+    if ! existe "$f"; then que="no estaba"; elif [ ! -s "$f" ]; then que="estaba vacia"; else que="no era la de su release"; fi
+    if [ ! -s "$rel/$src" ]; then units_fail "$dst $que, y en el release $1 tambien esta vacia"; rc=1; continue; fi
+    if [ -s "$f" ] && ! { cp -a "$f" "$f.apartada.nuevo" && pon "$f.apartada.nuevo" "$f.apartada"; }; then
+      rm -f "$f.apartada.nuevo"
+      units_fail "$dst $que, y no se pudo guardar la que habia"; rc=1; continue
+    fi
+    { mkdir -p "${f%/*}" && units_put "$rel/$src" "$dst" 0644; } || { rc=1; continue; }
+    log "WARNING: units: $dst $que: repuesta la del release $1"
+    UNITS_REPUESTAS+="${UNITS_REPUESTAS:+, }$dst ($que)"
+    tocadas+=("$dst")
+  done <<< "$lines"
+  [ "${#tocadas[@]}" -gt 0 ] || return "$rc"
+  { unidades_al_disco && systemctl daemon-reload; } || { units_fail "repuestas, pero sin releer (${tocadas[*]})"; rc=1; }
+  for dst in "${tocadas[@]}"; do
+    u="${dst%.service}"
+    units_propia "$dst" && [[ "$(< "$UNIT_DIR/$dst")" != *Type=oneshot* ]] || continue
+    case " ${SERVICES[*]} " in *" $u "*) ;; *) unidad_esta is-enabled --quiet "$dst" || continue ;; esac
+    ! unidad_esta is-active --quiet "$u" || continue
+    log "WARNING: units: $u estaba PARADA, y su unidad $dst no valia"
+    case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
+  done
+  return "$rc"
+}
+
 # Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
 units_plan_add(){
   local u="$1" est=0 todas=()
@@ -1391,6 +1430,7 @@ undo_transition(){
   fi
   # Con current clavado en el candidato, sus unidades se quedan con el: mezclar dos releases es peor.
   [ -n "$UNDO_FAIL" ] || units_undo || UNDO_FAIL="$UNITS_FAIL"
+  [ -n "$UNDO_FAIL" ] || units_repara "$DEPLOY_PREV" || UNITS_AVISO="${UNITS_AVISO:+$UNITS_AVISO; }$UNITS_FAIL"
 
   # If services were stopped, start them. If the candidate had already been
   # switched in and started, restart after restoring the old symlink so the
@@ -1438,6 +1478,7 @@ undo_transition(){
 # Tras una vuelta completa: el smoke, y lo que el smoke no ve. rc 0 solo si todo quedo sano. <motivo> va al desenlace.
 judge_recovery(){
   local humo=humo
+  [ -z "$UNITS_REPUESTAS" ] || set -- "$1; unidades repuestas: $UNITS_REPUESTAS"
   smoke || humo=""
   quedan_paradas enteras
   if [ -z "$humo" ]; then
@@ -1572,7 +1613,7 @@ recover_interrupted(){
 # habia nada que cerrar; si no, el rc de arriba.
 RECOVERED=""
 close_interrupted(){
-  local cand="" prev=""
+  local cand="" prev="" activo
   lee_pendientes
   if [ -e "$TRANS" ] || [ -e "$UNITS_WIP" ]; then
     RECOVERED=0
@@ -1591,6 +1632,9 @@ close_interrupted(){
     esac
     [ -z "$SENAL" ] || die "una senal corto la orden; la anterior ya esta cerrada y nada nuevo se toca" 143
   fi
+  # Sin nada a medias, el activo es el de current: sus unidades son las que tienen que estar.
+  activo="$(active_sha)" || activo=""
+  units_repara "$activo" || die "unidades: $UNITS_FAIL; no son las del release activo y no se pudieron reponer; nada nuevo se toca" 18
   arranca_pendientes
   # En curso y sin transicion: murio ya de vuelta en el release anterior, mientras se juzgaba.
   if [[ "$DESENLACE" == *'"resultado": "en-curso"'* ]]; then
@@ -1617,7 +1661,7 @@ do_rollback_to(){
   log "rolling back to $target"
   ROLLBACK_FAIL="rollback: current no se pudo poner en $target"
   switch_to "$RELEASES/$target" || return 1
-  restore_units || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
+  restore_units && units_repara "$target" || { ROLLBACK_FAIL="rollback: unidades: $UNITS_FAIL"; return 1; }
 
   # Services may currently be stopped or running; restart gives a known state.
   DEPLOY_SWITCHED=1
@@ -1890,7 +1934,8 @@ cmd_deploy(){
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
   quedan_paradas enteras || true
-  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}" || die "deployment.json no se pudo escribir" 12
+  write_state "$commit" "$prev" "github-actions" "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}" \
+    || die "deployment.json no se pudo escribir" 12
   prune_releases || log "WARNING: la poda de releases fallo"
 
   log "DEPLOY OK $commit (previous $prev)"
@@ -1933,7 +1978,7 @@ cmd_rollback(){
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
   do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
   quedan_paradas enteras || true
-  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}" \
+  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}" \
     || die "deployment.json no se pudo escribir" 13
   echo "ROLLBACK_OK to $target"
 }
