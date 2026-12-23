@@ -19,16 +19,16 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/wyckoff.py:484 |
-| `bias` | literal en app/wyckoff.py:486 |
-| `chart_bars` | literal en app/wyckoff.py:508 |
-| `current` | literal en app/wyckoff.py:489 |
-| `events` | literal en app/wyckoff.py:488 |
-| `method` | literal en app/wyckoff.py:509 |
-| `phase` | literal en app/wyckoff.py:487 |
-| `range` | literal en app/wyckoff.py:485 |
+| `available` | literal en app/wyckoff.py:490 |
+| `bias` | literal en app/wyckoff.py:492 |
+| `chart_bars` | literal en app/wyckoff.py:514 |
+| `current` | literal en app/wyckoff.py:495 |
+| `events` | literal en app/wyckoff.py:494 |
+| `method` | literal en app/wyckoff.py:515 |
+| `phase` | literal en app/wyckoff.py:493 |
+| `range` | literal en app/wyckoff.py:491 |
 | `symbol` | literal en app/scalp_logic.py:1722 |
-| `trade_map` | literal en app/wyckoff.py:494 |
+| `trade_map` | literal en app/wyckoff.py:500 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -65,20 +65,20 @@ Llamadas directas del handler:
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.wyckoff._atr_abs` — `app/wyckoff.py:183`
-- `app.wyckoff._bar_date` — `app/wyckoff.py:42`
-- `app.wyckoff._bias_read` — `app/wyckoff.py:266`
-- `app.wyckoff._candidate_rank` — `app/wyckoff.py:83`
-- `app.wyckoff._clamp` — `app/wyckoff.py:25`
-- `app.wyckoff._clean_bars` — `app/wyckoff.py:54`
-- `app.wyckoff._events` — `app/wyckoff.py:197`
-- `app.wyckoff._phase` — `app/wyckoff.py:404`
-- `app.wyckoff._quantile` — `app/wyckoff.py:29`
-- `app.wyckoff._range_bounds` — `app/wyckoff.py:66`
-- `app.wyckoff._session_date` — `app/wyckoff.py:254`
-- `app.wyckoff._signed_balance` — `app/wyckoff.py:178`
-- `app.wyckoff.detect_latest_range` — `app/wyckoff.py:99`
-- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:450`
+- `app.wyckoff._atr_abs` — `app/wyckoff.py:188`
+- `app.wyckoff._bar_date` — `app/wyckoff.py:47`
+- `app.wyckoff._bias_read` — `app/wyckoff.py:271`
+- `app.wyckoff._candidate_rank` — `app/wyckoff.py:88`
+- `app.wyckoff._clamp` — `app/wyckoff.py:30`
+- `app.wyckoff._clean_bars` — `app/wyckoff.py:59`
+- `app.wyckoff._events` — `app/wyckoff.py:202`
+- `app.wyckoff._phase` — `app/wyckoff.py:410`
+- `app.wyckoff._quantile` — `app/wyckoff.py:34`
+- `app.wyckoff._range_bounds` — `app/wyckoff.py:71`
+- `app.wyckoff._session_date` — `app/wyckoff.py:259`
+- `app.wyckoff._signed_balance` — `app/wyckoff.py:183`
+- `app.wyckoff.detect_latest_range` — `app/wyckoff.py:104`
+- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:456`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
@@ -111,7 +111,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-control.bash:187`, `harness/checks/K43-foto-unica.sh:159`, `harness/checks/K43-foto-unica.sh:223`, `harness/checks/K44-control.bash:259` _(+9)_ | `harness/checks/K44-control.bash:256`, `harness/checks/K44-control.bash:586` |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:317`, `static/js/07-decision-y-ciclos.js:457` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1` |
+| **tests** | `tests/js/mesa_f12a.test.js:170`, `tests/test_wyckoff.py:112` | `tests/test_l40_wyckoff_dos_bordes.py:1`, `tests/test_wyc1_aviso_wyckoff.py:4` |
 
 **La llama el panel: es superficie de producto.**
 

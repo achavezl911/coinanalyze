@@ -3455,73 +3455,73 @@
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
-      "linea": 183,
-      "sitio": "`app/wyckoff.py:183`"
+      "linea": 188,
+      "sitio": "`app/wyckoff.py:188`"
     },
     "app.wyckoff._bar_date": {
       "fichero": "app/wyckoff.py",
-      "linea": 42,
-      "sitio": "`app/wyckoff.py:42`"
+      "linea": 47,
+      "sitio": "`app/wyckoff.py:47`"
     },
     "app.wyckoff._bias_read": {
       "fichero": "app/wyckoff.py",
-      "linea": 266,
-      "sitio": "`app/wyckoff.py:266`"
+      "linea": 271,
+      "sitio": "`app/wyckoff.py:271`"
     },
     "app.wyckoff._candidate_rank": {
       "fichero": "app/wyckoff.py",
-      "linea": 83,
-      "sitio": "`app/wyckoff.py:83`"
+      "linea": 88,
+      "sitio": "`app/wyckoff.py:88`"
     },
     "app.wyckoff._clamp": {
       "fichero": "app/wyckoff.py",
-      "linea": 25,
-      "sitio": "`app/wyckoff.py:25`"
+      "linea": 30,
+      "sitio": "`app/wyckoff.py:30`"
     },
     "app.wyckoff._clean_bars": {
       "fichero": "app/wyckoff.py",
-      "linea": 54,
-      "sitio": "`app/wyckoff.py:54`"
+      "linea": 59,
+      "sitio": "`app/wyckoff.py:59`"
     },
     "app.wyckoff._events": {
       "fichero": "app/wyckoff.py",
-      "linea": 197,
-      "sitio": "`app/wyckoff.py:197`"
+      "linea": 202,
+      "sitio": "`app/wyckoff.py:202`"
     },
     "app.wyckoff._phase": {
       "fichero": "app/wyckoff.py",
-      "linea": 404,
-      "sitio": "`app/wyckoff.py:404`"
+      "linea": 410,
+      "sitio": "`app/wyckoff.py:410`"
     },
     "app.wyckoff._quantile": {
       "fichero": "app/wyckoff.py",
-      "linea": 29,
-      "sitio": "`app/wyckoff.py:29`"
+      "linea": 34,
+      "sitio": "`app/wyckoff.py:34`"
     },
     "app.wyckoff._range_bounds": {
       "fichero": "app/wyckoff.py",
-      "linea": 66,
-      "sitio": "`app/wyckoff.py:66`"
+      "linea": 71,
+      "sitio": "`app/wyckoff.py:71`"
     },
     "app.wyckoff._session_date": {
       "fichero": "app/wyckoff.py",
-      "linea": 254,
-      "sitio": "`app/wyckoff.py:254`"
+      "linea": 259,
+      "sitio": "`app/wyckoff.py:259`"
     },
     "app.wyckoff._signed_balance": {
       "fichero": "app/wyckoff.py",
-      "linea": 178,
-      "sitio": "`app/wyckoff.py:178`"
+      "linea": 183,
+      "sitio": "`app/wyckoff.py:183`"
     },
     "app.wyckoff.detect_latest_range": {
       "fichero": "app/wyckoff.py",
-      "linea": 99,
-      "sitio": "`app/wyckoff.py:99`"
+      "linea": 104,
+      "sitio": "`app/wyckoff.py:104`"
     },
     "app.wyckoff.wyckoff_auto_read": {
       "fichero": "app/wyckoff.py",
-      "linea": 450,
-      "sitio": "`app/wyckoff.py:450`"
+      "linea": 456,
+      "sitio": "`app/wyckoff.py:456`"
     },
     "app.zones._atr_abs": {
       "fichero": "app/zones.py",
@@ -50886,7 +50886,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:183",
+        "sitio": "app/wyckoff.py:188",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50909,7 +50909,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:42",
+        "sitio": "app/wyckoff.py:47",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50929,7 +50929,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:266",
+        "sitio": "app/wyckoff.py:271",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50949,7 +50949,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:83",
+        "sitio": "app/wyckoff.py:88",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50971,7 +50971,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:25",
+        "sitio": "app/wyckoff.py:30",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -50991,7 +50991,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:54",
+        "sitio": "app/wyckoff.py:59",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51011,7 +51011,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:197",
+        "sitio": "app/wyckoff.py:202",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51031,7 +51031,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:404",
+        "sitio": "app/wyckoff.py:410",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51051,7 +51051,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:29",
+        "sitio": "app/wyckoff.py:34",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51071,7 +51071,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:66",
+        "sitio": "app/wyckoff.py:71",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51091,7 +51091,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:254",
+        "sitio": "app/wyckoff.py:259",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51111,7 +51111,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:178",
+        "sitio": "app/wyckoff.py:183",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51131,7 +51131,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:99",
+        "sitio": "app/wyckoff.py:104",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -51152,7 +51152,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/wyckoff.py:450",
+        "sitio": "app/wyckoff.py:456",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -69422,16 +69422,16 @@
     {
       "camino": "/api/wyckoff",
       "campos": {
-        "available": "literal en app/wyckoff.py:484",
-        "bias": "literal en app/wyckoff.py:486",
-        "chart_bars": "literal en app/wyckoff.py:508",
-        "current": "literal en app/wyckoff.py:489",
-        "events": "literal en app/wyckoff.py:488",
-        "method": "literal en app/wyckoff.py:509",
-        "phase": "literal en app/wyckoff.py:487",
-        "range": "literal en app/wyckoff.py:485",
+        "available": "literal en app/wyckoff.py:490",
+        "bias": "literal en app/wyckoff.py:492",
+        "chart_bars": "literal en app/wyckoff.py:514",
+        "current": "literal en app/wyckoff.py:495",
+        "events": "literal en app/wyckoff.py:494",
+        "method": "literal en app/wyckoff.py:515",
+        "phase": "literal en app/wyckoff.py:493",
+        "range": "literal en app/wyckoff.py:491",
         "symbol": "literal en app/scalp_logic.py:1722",
-        "trade_map": "literal en app/wyckoff.py:494"
+        "trade_map": "literal en app/wyckoff.py:500"
       },
       "campos_pendientes": [
         "por **wyckoff_auto_read: el objeto se expande con **expresion, que no se resuelve en el arbol: sus campos no se pueden derivar"
@@ -69528,7 +69528,8 @@
             "tests/test_wyckoff.py:112"
           ],
           "menciones": [
-            "tests/test_l40_wyckoff_dos_bordes.py:1"
+            "tests/test_l40_wyckoff_dos_bordes.py:1",
+            "tests/test_wyc1_aviso_wyckoff.py:4"
           ]
         }
       },
@@ -69536,7 +69537,7 @@
         "llamada_desde_el_panel": true,
         "llega_dentro_del_sobre": true,
         "n_llamadas": 17,
-        "n_menciones": 3,
+        "n_menciones": 4,
         "peticion_propia_del_panel": false,
         "sin_ninguno": false,
         "solo_mencion": false
