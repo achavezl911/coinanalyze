@@ -554,7 +554,7 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
             return
         ultimo = int(trades[-1]["timestamp"])
         if ultimo == t and not nuevos:
-            raise RuntimeError(f"deribit {inst}: mas de 1000 operaciones en el ms {t}")
+            raise Pendiente(f"deribit {inst}: una pagina entera de operaciones, y dice que hay mas, no pasa de las {_hora_ms(t)}")
         vistos = {x["trade_id"] for x in trades if int(x["timestamp"]) == ultimo} | (vistos if ultimo == t else set())
         t = ultimo
 

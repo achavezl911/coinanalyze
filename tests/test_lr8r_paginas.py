@@ -171,6 +171,18 @@ def test_3_mil_operaciones_en_un_milisegundo(n, vale):
     assert len(red.pedidos) <= 4
 
 
+@pytest.mark.parametrize(("n", "vale"), [(4, True), (5, False), (9, False)])
+async def test_3_en_el_servidor_normal_tampoco_para_la_corrida(base, n, vale):  # noqa: F811
+    """El mismo ms que llena la pagina, dentro de las 24 h: antes era un RuntimeError y se quedaban sin hacer los demas activos."""
+    ops = [x for x in mercado(M - 10 * MIN, 30) if x["timestamp"] != ms(M, 20_000)]
+    ops = _numera(sorted([x["timestamp"] - ms(M) for x in ops] + [20_000] * n))
+    suyos = await hueco(base, ops)
+    inf, log = await corre(base, Deribit(ops, M + timedelta(hours=2), 5), M + timedelta(hours=2))
+    llenos = await igual_que_la_verdad(base, ops, suyos)
+    assert (R.codigo(inf), len(llenos)) == ((0, 4) if vale else (2, 0))
+    assert vale or "no pasa de las 2026-10-10T09:00:20.000" in log
+
+
 # ------------------------------------------------------------------------------------------------ los numeros en el borde del hueco
 FIN = 4 * 60_000
 
