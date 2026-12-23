@@ -1601,6 +1601,42 @@ def test_6_el_journal_que_se_queja_no_esta_entero(corre, banco, fuente, queja):
     solo_falla(corre()[1], 0)
 
 
+def _apartado(t0: float | None) -> str:
+    """La queja de journalctl por un fichero que journald aparto a esa hora (None: roto sin que lo apartara, con una hora vieja y sin «~»)."""
+    nombre = "system@0005000000000000-e42a5296eef87bc9.journal" if t0 is None else f"system@{int(t0 * 1e6):016x}-e42a5296eef87bc9.journal~"
+    return f"Journal file /var/log/journal/0a1b/{nombre} is truncated, ignoring file."
+
+
+@pytest.mark.parametrize("fuente", [f for f in p72.FUENTES if f.startswith(("alcance_", "diario_"))])
+def test_lg2rc_n2_un_fichero_apartado_antes_de_lo_que_se_pide_no_quita_nada(corre, banco, fuente):
+    """El nombre trae la hora en que journald lo aparto: lo de dentro es de antes. Dentro de lo que se pide, o sin esa hora, si falta."""
+    doble, suyas = CASOS[fuente]
+    dos = linea(A + 60, "x[1]", "un mensaje") + linea(A + 61, "x[1]", "y otro")
+    for t0, calla in ((A - 40 * 86400, True), (A - p72.VUELTA_S - 1, True), (B - 60, False), (None, False)):
+        queja = _apartado(t0)
+        banco.cambia[doble] = lambda t, q=queja: t.replace(NADA, "") + dos + q + "\n"
+        rc, d = corre()
+        if calla:
+            solo_falla(d, 0)
+        else:
+            assert rc == 2 and {n for n, x in v(d).items() if x == "no se puede contestar"} == suyas
+            assert d["sin_leer"] == [f"{fuente}: {queja}"[:len(fuente) + 122]]
+
+
+@pytest.mark.parametrize("hace", [p72.REINTENTO_S + 60, 5 * 86400, p72.VUELTA_S - 60])
+def test_lg2rc_n2_lo_que_queda_es_la_condicion_4_y_no_se_puede_contestar(corre, banco, texto, hace):
+    """Un corte de luz antes de la ventana, visto por TODAS las lecturas a la vez: las demas condiciones contestan. Las unidades se
+    miran 35 dias atras, y ahi falta de verdad: «no se puede contestar», nunca cero reinicios."""
+    for fuente in p72.FUENTES:
+        if fuente.startswith(("alcance_", "diario_")):
+            banco.cambia[CASOS[fuente][0]] = lambda t: t.replace(NADA + "\n", "") + (NADA + "\n" if NADA in t else "") + _apartado(A - hace) + "\n"
+    rc, d = corre()
+    assert rc == 2 and d["veredicto"] == "no se puede contestar"
+    assert {n: x for n, x in v(d).items() if x != "si"} == {4: "no se puede contestar"}
+    assert len(d["sin_leer"]) == 1 and d["sin_leer"][0].startswith("diario_systemd: Journal file ")
+    assert any("diario_systemd" in ln for ln in texto()[1][3:])
+
+
 def test_6_por_el_prod_de_verdad(prod, monkeypatch):  # noqa: F811
     """harness/bin/prod con un ssh de mentira: la respuesta entera acaba en su salto de linea y vale; la cortada, no."""
     for n, dice in (("journalctl", "-- No entries --"), ("systemctl", "\n".join(["active"] * 10 + ["failed"]))):

@@ -318,9 +318,13 @@ serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están e
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
 lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
-pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un fichero del journal de 140
-roto por un corte de luz deja cinco condiciones sin contestar (rc 2) mientras siga ahí, unas cinco semanas: journalctl se queja en
-cada lectura y lo que devuelve no está entero. La respuesta trae el nombre del fichero; borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un corte de luz puede
+dejar roto un fichero del journal de 140. Al arrancar, journald lo aparta con la hora en el nombre (`…@HORA-….journal~`) y no
+escribe más en él: si lo apartó antes de lo que se pide, no puede faltar nada de ese tramo y la puerta contesta igual. Mientras
+el corte esté dentro de las 72 h, o si el fichero roto no lleva esa hora, las condiciones 1, 2, 3, 4 y 7 no se pueden contestar.
+La condición 4 (las unidades) mira además los 35 días de antes de la ventana, para saber cómo estaba cada una: con un fichero
+del journal perdido en esos 35 días no se puede contestar (rc 2), y no se da por buena. La respuesta trae el nombre del fichero;
+borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ## Reparar filas viejas de los resúmenes diarios

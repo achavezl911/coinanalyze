@@ -221,7 +221,9 @@ class Canal:
         """(epoca, linea) del journal de 140. Lo que sigue de un mensaje de varias lineas va con sangria y no cuenta; una
         linea sin hora y sin sangria no es del journal sino una queja (prod une el stderr: «Journal file ... is truncated,
         ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
-        eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
+        eso no lleva -q, que se lo calla): sin ella no es que no pasara nada. Un fichero que journald aparto ANTES de lo que se
+        pide no puede tener nada de ese tramo (LG2RC-N2): esa queja se pasa por alto; cualquier otra, no."""
+        desde = next((float(x[9:]) for x in args if x.startswith(("--since=@", "--until=@"))), 0.0)  # --since va siempre delante
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
         out, maquina = [], False
         for ln in texto.splitlines():
@@ -233,6 +235,8 @@ class Canal:
                 out.append((float(m.group(1)), m.group(2)))
             elif ln.startswith("-- Boot "):
                 maquina = True
+            elif (roto := APARTADO.fullmatch(ln)) and int(roto[1], 16) / 1e6 < desde:
+                continue
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
                 raise SinRespuesta(f"{nombre}: {ln[:120]}")
         if not out and NADA not in texto.splitlines():
@@ -259,6 +263,9 @@ NADA = "-- No entries --"
 VIVAS = ("active", "reloading", "refreshing")  # systemctl(1): la unidad corre
 ESTADOS = (*VIVAS, "inactive", "failed", "activating", "deactivating", "maintenance", "unknown")
 APAGADO, ENCENDIDO = ("disabled", "masked", "masked-runtime"), ("enabled", "enabled-runtime")  # systemctl(1), is-enabled
+# El fichero que journald encuentra mal cerrado al arrancar lo renombra con la hora de entonces, en microsegundos y en hexadecimal,
+# y no vuelve a escribir en el (journal_file_dispose, systemd 257): todo lo que tiene es de antes.
+APARTADO = re.compile(r"Journal file /\S+@([0-9a-f]{16})-[0-9a-f]{16}\.journal~ is truncated, ignoring file\.")
 LINEA = re.compile(r"^(\d{9,}(?:\.\d+)?) \S+?: (.*)$")
 ARRANQUE = "-- arranque de la maquina --"
 
