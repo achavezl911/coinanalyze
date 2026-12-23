@@ -898,19 +898,18 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
 REBAJA_SQL = """
 UPDATE orderflow_cobertura c SET segundos = $5, escrito = now()
  WHERE symbol = $1 AND ts = $2 AND venue = $3 AND definitivo AND segundos = $4 AND segundos > $5
-   AND NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = $1
-                      AND g.start_ts <= $2 AND g.end_ts > $2 AND g.recovery_metadata->>'method' = 'orderflow_tope')
 RETURNING true"""
 
 
 async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minuto: int, antes: int, segundos: int,
                         evidencia: str, motivo: str) -> bool:
     """LR6: un minuto ya cerrado del que se supo despues que se oyo menos: bajan sus segundos y se declara su hueco. Nunca al
-    reves, y solo si sigue con los `antes` que se le escribieron (repuesto desde el historico ya no es el que se juzgo). Con un
-    hueco orderflow_tope encima no se toca: ese metodo afirma que tiene sus 60 s, y el minuto ya esta declarado."""
+    reves, y solo si sigue con los `antes` que se le escribieron (repuesto desde el historico ya no es el que se juzgo). Si
+    ademas perdio cinta, tambien baja (LR6-N3) y su hueco orderflow_tope deja de afirmar los 60 s: seis lectores lo daban por entero."""
     if not await conn.fetchval(REBAJA_SQL, activo, _ts(minuto), venue, antes, segundos):
         return False
     await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, motivo)
+    await DG.tope_a_cobertura(conn, venue, activo, _ts(minuto))
     return True
 
 

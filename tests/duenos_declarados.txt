@@ -15,3 +15,5 @@
 # Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
+funcion app.datos.data_gap.tope_a_cobertura escribe data_gap  # HAL-2 (LR6-N3): el hueco del minuto que baja
+funcion app.orderflow.rebaja_minuto escribe data_gap  # HAL-2 (LR6-N3): por tope_a_cobertura

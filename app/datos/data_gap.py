@@ -392,6 +392,16 @@ async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado
     raise ValueError(f"declara_hueco solo es de libro y orderflow, no de {feed!r}")
 
 
+async def tope_a_cobertura(conn: asyncpg.Connection, venue: str, activo: str, minuto: datetime) -> None:
+    """LR6-N3: `minuto` perdio cinta y se cerro con 60 s que despues bajaron (app.orderflow.rebaja_minuto). Su hueco deja de decir
+    orderflow_tope, que afirma los 60 s, y dice lo que habria dicho de saberse al cerrar. La fila entera: si junta minutos con sus
+    60 s, su cuenta de operaciones los sostiene (K04, la misma prueba de las filas de antes de L76-A)."""
+    await conn.execute("""
+        UPDATE data_gap SET recovery_metadata = recovery_metadata || '{"method": "orderflow_sin_cobertura"}'::jsonb
+         WHERE feed='orderflow' AND exchange=$1 AND symbol=$2 AND start_ts<=$3 AND end_ts>$3
+           AND recovery_metadata->>'method'='orderflow_tope'""", venue, activo, minuto)
+
+
 
 async def declara_hueco_derivados(conn: asyncpg.Connection, venue: str, activo: str, evidencia: str, desde: datetime,
                                   hasta: datetime, motivo: str, mercado: str = "perp",

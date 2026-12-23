@@ -205,14 +205,14 @@ async def test_lo_que_no_es_un_borde_no_se_mira(bd, caso):  # noqa: F811
     assert (cuenta["cortos"], cuenta["bajados"], codigo) == (0, 0, 0) and await foto(bd) == antes
 
 
-async def test_el_declarado_por_su_cinta_conserva_sus_60(bd):  # noqa: F811
-    """K04 exige 60 s donde hay un hueco orderflow_tope: el minuto ya esta declarado y no se toca."""
+async def test_el_declarado_por_su_cinta_tambien_baja(bd):  # noqa: F811
+    """HAL-2 (LR6-N3): K04 exige 60 s donde hay un hueco orderflow_tope; al bajar el minuto, su hueco deja de decirlo."""
     await borde(bd)
     g = await hueco(bd, V, M, M + MIN, tipo="queue_full")
     await bd.execute("""UPDATE data_gap SET recovery_metadata = '{"method": "orderflow_tope"}' WHERE id = $1""", g)
-    antes = await foto(bd)
-    cuenta, _, texto = await busca(bd, fuente())
-    assert cuenta["bajados"] == 0 and "No se toca" in texto and await foto(bd) == antes
+    cuenta, codigo, texto = await busca(bd, fuente())
+    assert (cuenta["bajados"], codigo, await segundos(bd)) == (1, 0, 35) and texto.endswith("Bajado y declarado")
+    assert await bd.fetchval("SELECT recovery_metadata->>'method' FROM data_gap WHERE id = $1", g) == "orderflow_sin_cobertura"
 
 
 @pytest.mark.parametrize("por", ["fichero", "api"])
