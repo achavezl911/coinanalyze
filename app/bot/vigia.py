@@ -53,6 +53,7 @@ from app.bot.informativas import (
     FUENTES_SQL,
     FUENTES_VENTANA,
     INFORMATIVAS,
+    LATIDOS,
     SIN_LECTURA,
     hora_cdmx,
     hora_iso,
@@ -832,7 +833,7 @@ def sigue_fuentes(ahora: datetime, m: dict, lectura: dict | None, tapados: set, 
     vistos = {*lectura["filas"], *latidos}
     series = lectura["series"] | {s: {"primera": t, "ultima": min(t, ahora), "huecos": []} for s, (ok, t) in latidos.items() if ok}
     # sin pasadas recientes, el latido que se ve ahora no dice que callara entre medias (las filas si)
-    a_ciegas = ahora - m["leidos"].get("latidos", ahora - OLVIDO) > 3 * PASADA
+    a_ciegas = ahora - m["leidos"].get(LATIDOS, ahora - OLVIDO) > 3 * PASADA
     cerrados = []  # (serie, desde, hasta): los huecos acabados desde la pasada anterior
     for s, x in series.items():
         antes = ult.get(s)
@@ -876,7 +877,8 @@ def sigue_fuentes(ahora: datetime, m: dict, lectura: dict | None, tapados: set, 
         posibles = [p for p in posibles if p not in juntas]
         dentro = {(s, a) for s, a, _ in juntas}
         cumplen = [c for c in cumplen if c not in dentro]
-    return {"ultimas": ult, "leidos": m["leidos"] | dict.fromkeys([*lectura["filas"], "latidos"], ahora), "cubre": cubre, "conocidas": conocidas,
+    leidos = [*lectura["filas"], *([] if LATIDOS in lectura["sin_leer"] else [LATIDOS])]
+    return {"ultimas": ult, "leidos": m["leidos"] | dict.fromkeys(leidos, ahora), "cubre": cubre, "conocidas": conocidas,
             "caidas": [c for c in caidas if c["series"]]}
 
 
@@ -1071,7 +1073,8 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
                "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto)}
     if calladas is not None:
         publica["fuentes"] = _guarda(calladas)
-        publica["sin_juzgar"] |= {f"fuentes:{s}": f"fuentes: no pude leer las lecturas de {s} ({c})" for s, c in calladas["sin_leer"].items()}
+        publica["sin_juzgar"] |= {f"fuentes:{s}": f"fuentes: no pude leer {'los' if s == LATIDOS else 'las lecturas de'} {s} ({c})"
+                                  for s, c in calladas["sin_leer"].items()}
     if mira_nodo:  # desde cuando cuenta nodo_mudo si el fichero calla (recuerda_nodo)
         publica["nodo"] = {"visto": nodo_visto}
     if memoria is not None:  # y cuando se aviso cada despliegue en pie (repite)
