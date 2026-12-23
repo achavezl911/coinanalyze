@@ -287,9 +287,9 @@ async def test_antes_de_la_primera_y_despues_de_la_ultima_de_ese_nombre_no_se_sa
 
 async def test_cada_fuente_juzga_solo_lo_suyo(banco):  # noqa: F811
     """La pagina anual de 2026, entera, retira lo que escribio ella; lo del .ics y lo de otra fuente se queda."""
-    dia = utc(2026, 8, 19, 12, 30)
+    dia = utc(2026, 8, 19, 14)  # las 10:00 de Nueva York, que no son la hora del CPI (MAC1-R)
     filas = [("a", dia, CPI, "BLS schedule"), ("b", dia, CPI, "BLS calendar"), ("c", dia, CPI, "manual"),
-             ("d", utc(2025, 8, 19, 12, 30), CPI, "BLS schedule")]
+             ("d", utc(2025, 8, 19, 14), CPI, "BLS schedule")]
     await pon(banco, *filas)
     await banco.refresca(_2026=403, fomc=FED)
     assert await estan(banco, *filas) == [True] * 4
@@ -323,7 +323,7 @@ async def test_el_borde_entre_lo_pasado_y_lo_futuro_es_el_instante(banco, caplog
 async def test_a_la_vuelta_del_año_en_nueva_york_y_en_utc(banco, ahora, sale_la_de_bls):  # noqa: F811
     banco.reloj(ahora)
     noche = ("fomc-noche", utc(2027, 1, 1, 3), DECISION, FUENTE_FED)  # 22:00 del 31 en Nueva York
-    de_bls = ("bls-x", utc(2026, 8, 19, 12, 30), CPI, "BLS schedule")
+    de_bls = ("bls-x", utc(2026, 8, 19, 14), CPI, "BLS schedule")  # y no a las 8:30 (MAC1-R)
     await pon(banco, noche, de_bls, FALSAS[0])
     r = await banco.refresca(ics=500, fomc=FED, _2026=de_otro_anio(2026), _2027=PAGINA)
     assert [e for e in r["errors"] if e.startswith(("fomc", "macro_event"))] == []

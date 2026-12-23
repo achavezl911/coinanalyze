@@ -5,8 +5,8 @@ import csv
 import json
 import logging
 import re
-from collections import defaultdict
-from collections.abc import Iterator, Mapping, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
 from io import StringIO
@@ -552,6 +552,30 @@ def _ics_cubre(g: EventoMacro, ics: Sequence[EventoMacro]) -> bool:
     return len(meses) == 12 and bool(suyas) and min(suyas) < g[1] < max(suyas)
 
 
+def _a_otra_hora(g: EventoMacro, eventos: Iterable[EventoMacro]) -> bool:
+    """MAC1-R: `g` no esta a ninguna hora de Nueva York que su publicacion REPITA en el fichero de su fuente. Una sola vez no
+    es costumbre: es una movida. Si el fichero no repite ninguna, no se sabe la suya y no esta a otra."""
+    veces = Counter(e[1].astimezone(EASTERN).time() for e in eventos if e[2] == g[2])
+    habituales = {hora for hora, n in veces.items() if n > 1}
+    return bool(habituales) and g[1].astimezone(EASTERN).time() not in habituales
+
+
+def _pasadas_sin_listar(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """Lo guardado y ya PASADO que no esta en nada de lo leido.
+
+    `ics` y `paginas` son solo lecturas enteras; `leidos`, todo lo que se escribe. Una fecha que la pagina anual da y
+    une_bls cambia por la del .ics sigue estando en la pagina: no es de estas.
+    """
+    leidas = {e[:2] for e in (*leidos, *ics, *(e for eventos in paginas.values() for e in eventos))}
+    return [g for g in guardados if g[1] < ahora and g[:2] not in leidas]
+
+
 def pasadas_sin_fuente(
     guardados: Sequence[EventoMacro],
     leidos: Sequence[EventoMacro],
@@ -562,17 +586,52 @@ def pasadas_sin_fuente(
 ) -> list[EventoMacro]:
     """MAC-1: lo guardado y ya PASADO que no trae la fuente que lo escribio, si esta vez dio entero ese año.
 
-    Cada fuente juzga solo lo suyo. `ics` y `paginas` son solo lecturas enteras; `leidos`, todo lo que se escribe. Una
-    fecha que la pagina anual da y une_bls cambia por la del .ics sigue estando en la pagina: no es de estas.
+    Cada fuente juzga solo lo suyo. A la Fed le basta con no listarla: a un año suyo con una fila de menos se le nota. A BLS
+    no (MAC1-R): un nombre retocado o un hueco de un evento dejan el fichero igual de entero, asi que ademas la fila tiene
+    que estar a una hora que no es la de su publicacion. Lo demas se queda y se dice (bls_ya_no_da).
     """
-    leidas = {e[:2] for e in (*leidos, *ics, *(e for eventos in paginas.values() for e in eventos))}
-
     def cubierta(g: EventoMacro) -> bool:
+        if g[4] == FUENTE_FOMC:
+            return _anio_ny(g[1]) in fomc_enteros
         if g[4] == FUENTE_BLS:
-            return _ics_cubre(g, ics)
-        return _anio_ny(g[1]) in (fomc_enteros if g[4] == FUENTE_FOMC else paginas)
+            return _ics_cubre(g, ics) and _a_otra_hora(g, ics)
+        return _a_otra_hora(g, paginas.get(_anio_ny(g[1]), ()))
 
-    return [g for g in guardados if g[1] < ahora and g[:2] not in leidas and cubierta(g)]
+    return [g for g in _pasadas_sin_listar(guardados, leidos, ics, paginas, ahora) if cubierta(g)]
+
+
+def bls_ya_no_da(
+    guardados: Sequence[EventoMacro],
+    leidos: Sequence[EventoMacro],
+    ics: Sequence[EventoMacro],
+    paginas: Mapping[int, Sequence[EventoMacro]],
+    ahora: datetime,
+) -> list[EventoMacro]:
+    """MAC1-R: lo pasado de BLS que su fichero, leido entero, alcanza y no da, salga o no. El .ics alcanza desde el mes en
+    que empieza: si deja de traer un año, de ese año no dice nada."""
+    desde = min((e[1] for e in ics), default=ahora).astimezone(EASTERN).replace(day=1, hour=0, minute=0)
+
+    def alcanza(g: EventoMacro) -> bool:
+        if g[4] == FUENTE_BLS:
+            return bool(ics) and g[1] >= desde
+        return g[4] == FUENTE_BLS_PAGINA and _anio_ny(g[1]) in paginas
+
+    return [g for g in _pasadas_sin_listar(guardados, leidos, ics, paginas, ahora) if alcanza(g)]
+
+
+# Las filas que este proceso ya ha dicho que se quedan, y el pool con el que lo dijo (otro pool, otra base): el calendario se lee
+# cada hora y seguirian saliendo. Va la fila entera: si su fuente la vuelve a dar cambia su fetched_at, y si la pierde otra vez se
+# dice otra vez. Un arranque del servicio empieza de cero.
+_dichas: tuple[object, set[tuple[Any, ...]]] = (None, set())
+
+
+def _sin_decir(pool: object, filas: Iterable[tuple[Any, ...]]) -> set[tuple[Any, ...]]:
+    global _dichas
+    if _dichas[0] is not pool:
+        _dichas = (pool, set())
+    nuevas = set(filas) - _dichas[1]
+    _dichas[1].update(nuevas)
+    return nuevas
 
 
 def _calendario_hasta(events: Sequence[Mapping[str, Any]]) -> dict[str, datetime | None]:
@@ -1117,20 +1176,23 @@ async def refresh_external_macro(
             de_bls, sobran_bls = une_bls(
                 bls_ics, bls_ics_entero, bls_paginas, [g for g in guardados if g[4] != FUENTE_FOMC], ahora)
             sobran += sobran_bls
+            leidos, ics_entero = [*calendar_events, *de_bls], bls_ics if bls_ics_entero else []
             pasadas = pasadas_sin_fuente(
-                guardados, [*calendar_events, *de_bls], fomc_pasados if fomc_enteros else set(),
-                bls_ics if bls_ics_entero else [], bls_paginas, ahora)
+                guardados, leidos, fomc_pasados if fomc_enteros else set(), ics_entero, bls_paginas, ahora)
+            sin_fuente = {*bls_ya_no_da(guardados, leidos, ics_entero, bls_paginas, ahora), *pasadas}
             if len(pasadas) > TOPE_PASADAS:
                 errors.append(
                     f"macro_event: {len(pasadas)} fechas pasadas no estan en su fuente y el tope es {TOPE_PASADAS}, no se retira ninguna")
-            else:
-                sobran += pasadas
-                for fila in filas:
-                    if tuple(fila)[:5] in pasadas:  # la fila entera: con esto se vuelve a poner
-                        LOGGER.warning(
-                            "macro_event_pasada_retirada fila=%s",
-                            json.dumps(dict(fila), ensure_ascii=False, default=lambda v: v.isoformat()),
-                        )
+                pasadas = []
+            sobran += pasadas
+            se_quedan = _sin_decir(pool, (tuple(fila) for fila in filas if tuple(fila)[:5] in sin_fuente.difference(pasadas)))
+            for fila in filas:
+                entera = json.dumps(dict(fila), ensure_ascii=False, default=lambda v: v.isoformat())
+                if tuple(fila)[:5] in pasadas:  # la fila entera: con esto se vuelve a poner
+                    LOGGER.warning("macro_event_pasada_retirada fila=%s", entera)
+                elif tuple(fila) in se_quedan:
+                    LOGGER.warning(
+                        "macro_event_pasada_se_queda motivo='su fuente ya no la da: otro nombre, otra fecha o un hueco' fila=%s", entera)
             calendar_events = list({(row[0], row[1]): row for row in (*de_bls, *calendar_events)}.values())
             if observations:
                 await conn.executemany(
