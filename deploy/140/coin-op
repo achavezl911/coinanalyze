@@ -1409,9 +1409,8 @@ log_bot() {
         rm -f -- "$carpeta"/.log-bot-calla.*
         tmp=$(mktemp "$carpeta/.log-bot-calla.XXXXXXXX")
         printf '%s\n' "$ahora" > "$tmp"
-        sync -- "$tmp"
-        mv -fT "$tmp" "$fichero"
-        sync -- "$carpeta" "$raiz/var/lib"
+        pon "$tmp" "$fichero"
+        sync -- "$raiz/var/lib"
     fi
     if [[ -n $orden ]]; then
         consulta "$orden"
