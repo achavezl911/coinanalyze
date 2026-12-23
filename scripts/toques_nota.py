@@ -1,11 +1,13 @@
 """LA NOTA PREREGISTRADA de la tabla de objetivo antes que stop: lo que decide, plazo a plazo, si deja de estar SIN CALIBRAR.
 
     <python con duckdb y numpy> scripts/toques_nota.py --puntua     # se niega antes de su fecha, sin sello o ya leida
-    <python con duckdb y numpy> scripts/toques_nota.py --sella      # rehace el sello; se niega desde el 2027-01-01
+    <python con duckdb y numpy> scripts/toques_nota.py --sella      # rehace el sello; se niega desde el 2027-01-01 y sin la sigma
+    <python con duckdb y numpy> scripts/toques_nota.py --comprueba-sello
 
-Escrita el 2026-12-22, sin un solo dato de 2027. Todo lo que se podria escoger mirando el resultado esta fijado aqui (REGLA)
-y sellado con su huella en investigacion/2027-toques/sello.json: la tabla, este programa, el que cuenta las ventanas y la
-sigma que se sirve. Si algo cambia, la nota no se da: se lee desde la confirmacion sellada.
+Escrita el 2026-12-22 y rehecha el 23, sin un solo dato de 2027. Todo lo que se podria escoger mirando el resultado esta fijado
+aqui (REGLA) y sellado con su huella en investigacion/2027-toques/sello.json: la tabla y los ficheros de la cinta de que salio,
+este programa, el que cuenta las ventanas y la sigma que se sirve, con su regla de dias cortos. Si algo cambia, la nota no se
+da: se lee desde la confirmacion sellada. El sello lo rehace scripts/toques_cierra.py, con la tabla.
 
 QUE SE PUNTUA. Entradas desde el 2027-01-01 a las 00 UTC, una detras de otra sin solape, de BTC, ETH y SOL. A cada plazo, dos
 stops fijos en logaritmo del precio, cada uno con el objetivo a 1 y a 2 veces: el «escalado», 2 % x raiz(dias), que es del tamano
@@ -78,8 +80,8 @@ CUALES = tuple(G.stops(24))                                       # «escalado»
 REGLA = {
     "desde": DESDE.isoformat(), "primera_lectura": PRIMERA.isoformat(), "limite": LIMITE.isoformat(),
     "ventanas_minimas_por_moneda": {str(h): n for h, n in MINIMOS.items()}, "meses_minimos": MESES_MINIMOS, "fase_utc": 0,
-    "monedas": list(G.MONEDAS), "lados": list(T.LADOS), "ratios": list(RATIOS), "barrera_fija": G.BARRERA_FIJA,
-    "nivel": NIVEL, "sigma": SIGMA_SERVIDA,
+    "monedas": list(G.MONEDAS), "lados": list(T.LADOS), "ratios": list(RATIOS), "stops_log": {str(h): G.stops(h) for h in MINIMOS},
+    "nivel": NIVEL, "sigma": SIGMA_SERVIDA, "dia_corto": DIA_CORTO,
     "dia_malo": {"minutos_sin_precio": 1, "desvio_volumen_perpetuo_spot": DESVIO_VOLUMEN, "mediana_dias": MEDIANA_DIAS,
                  "mediana_minimo": MEDIANA_MINIMO},
 }
@@ -133,15 +135,21 @@ def prueba_sigma(V: ModuleType) -> list[float]:
 
 
 def volatilidad_servida() -> tuple[ModuleType | None, dict]:
-    """(app/volatilidad.py, su huella) o (None, por que no). La nota no lleva una copia: si no esta, no se puntua."""
+    """(app/volatilidad.py, su huella) o (None, por que no). La nota no lleva una copia: si no esta, no se puntua ni se sella."""
     try:
         V = importlib.import_module("app.volatilidad")
         crudo = (V.CONFIG / f"{SIGMA_SERVIDA}.json").read_bytes()
         if V.VERSION != SIGMA_SERVIDA:
-            return None, {"motivo": f"la σ que se sirve es {V.VERSION} y la nota se selló con {SIGMA_SERVIDA}"}
-        return V, {"version": V.VERSION, "coeficientes_sha256": hashlib.sha256(crudo).hexdigest(), "prueba": prueba_sigma(V)}
+            return None, {"motivo": f"la σ que se sirve es {V.VERSION} y la nota es de {SIGMA_SERVIDA}"}
+        corto = {k: getattr(V.REGLA, k) for k in DIA_CORTO}
+        if corto != DIA_CORTO:
+            return None, {"motivo": f"la regla de días cortos de la σ es {corto} y la nota es de {DIA_CORTO}"}
+        faltan = [m for m in G.MONEDAS if len(V.coeficientes()["activos"].get(m, {}).get("w", ())) != 4]
+        if faltan:
+            return None, {"motivo": f"los pesos de {SIGMA_SERVIDA} no traen {', '.join(faltan)}"}
+        return V, {"version": V.VERSION, "coeficientes_sha256": hashlib.sha256(crudo).hexdigest(), "dia_corto": corto, "prueba": prueba_sigma(V)}
     except (ImportError, OSError, AttributeError, KeyError, ValueError, TypeError) as e:
-        return None, {"motivo": f"no está la σ {SIGMA_SERVIDA} que se sirve (app/volatilidad.py): {type(e).__name__} {e}"}
+        return None, {"motivo": f"no se puede usar la σ {SIGMA_SERVIDA} que se sirve (app/volatilidad.py y su fichero de pesos): {type(e).__name__} {e}"}
 
 
 def prevista_servida(V: ModuleType, c: np.ndarray, moneda: str, primer_dia: int) -> np.ndarray:
@@ -326,7 +334,8 @@ def huella_funciones(ruta: Path, nombres: tuple[str, ...]) -> str:
 def sello(sigma: dict) -> dict:
     def de(x: bytes) -> str:
         return hashlib.sha256(x).hexdigest()
-    return {"tabla": {"version": T.VERSION, "sha256": de(T.RUTA.read_bytes())},
+    crudo = T.RUTA.read_bytes()
+    return {"tabla": {"version": T.VERSION, "sha256": de(crudo)}, "cinta_de_la_tabla": json.loads(crudo)["fuente"]["ficheros"],
             "codigo": {"scripts/toques_nota.py": de(Path(__file__).read_bytes()), "scripts/toques_tabla.py": de(Path(G.__file__).read_bytes()),
                        "app/toques.py: vecinos, sin_solape": huella_funciones(Path(T.__file__), ("vecinos", "sin_solape"))},
             "sigma": sigma, "regla": REGLA, "regla_sha256": de(json.dumps(REGLA, sort_keys=True).encode())}
@@ -461,6 +470,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cinta", type=Path, default=G.CINTA)
     p.add_argument("--sella", action="store_true")
+    p.add_argument("--comprueba-sello", action="store_true")
     p.add_argument("--puntua", action="store_true")
     a = p.parse_args(argv)
     ahora = ahora or datetime.now(UTC)
@@ -472,13 +482,19 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
     if a.sella:
         if ahora >= DESDE:
             return no(f"ya hay datos que se podrían mirar: no se sella desde el {DESDE:%Y-%m-%d}")
-        if V is None:                                                    # la rama de la sigma aun no esta: vale la ya sellada
-            sigma = json.loads((carpeta / "sello.json").read_text(encoding="utf-8"))["sigma"]
-        carpeta.mkdir(parents=True, exist_ok=True)
-        (carpeta / "sello.json").write_text(json.dumps(sello(sigma), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if V is None:                                                    # nunca con la sigma de otro sello: despues no se podria leer
+            return no(f"no se sella: {sigma['motivo']}")
+        if not (tabla := T.carga())["disponible"]:
+            return no(f"no se sella: {tabla['motivo']}")
+        G.escribe_fichero(carpeta / "sello.json", json.dumps(sello(sigma), ensure_ascii=False, indent=1) + "\n")
+        print(f"sellado con los pesos {sigma['version']}, sha256 {sigma['coeficientes_sha256']}")
         return 0
+    if a.comprueba_sello:
+        malo = sigma["motivo"] if V is None else comprueba_sello(carpeta, sigma)
+        print(f"EL SELLO NO VALE: {malo}" if malo else "el sello es el de este árbol")
+        return 1 if malo else 0
     if not a.puntua:
-        p.error("falta --puntua o --sella")
+        p.error("falta --puntua, --sella o --comprueba-sello")
     if ahora < PRIMERA:
         return no(f"cada plazo se lee una sola vez, desde el {PRIMERA:%Y-%m-%d}")
     if V is None:

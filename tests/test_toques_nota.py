@@ -406,14 +406,59 @@ def test_la_sigma_de_la_nota_es_la_del_modulo_que_se_sirve_con_los_30_dias_de_an
     assert np.isnan(con[451]).all() and np.isfinite(con[452:]).all() and (con[452] != sale[452]).all()
 
 
-def test_sin_el_modulo_de_la_sigma_se_dice_y_con_el_es_la_sellada():
+def test_la_sigma_de_este_arbol_es_la_sellada_con_su_regla_de_dias_cortos():
     V, s = N.volatilidad_servida()
     guardada = json.loads((N.CARPETA / "sello.json").read_text(encoding="utf-8"))["sigma"]
-    assert guardada["version"] == "har-1" and len(guardada["coeficientes_sha256"]) == 64 and len(guardada["prueba"]) == 6
-    if V is None:                                                         # la rama de la sigma aun no se ha juntado
-        assert "app/volatilidad.py" in s["motivo"]
-    else:
-        assert s == guardada
+    assert V is not None and s == guardada and guardada["version"] == "har-1" and len(guardada["prueba"]) == 6
+    assert guardada["dia_corto"] == {"retornos_min": 276, "dias_min": 27} and guardada["coeficientes_sha256"] == hashlib.sha256((V.CONFIG / "har-1.json").read_bytes()).hexdigest()
+
+
+def _estropea_sigma(monkeypatch, tmp_path, como):
+    """app/volatilidad.py como quedaria en un arbol equivocado."""
+    V = importlib.import_module("app.volatilidad")
+    if como == "sin modulo":
+        monkeypatch.setitem(sys.modules, "app.volatilidad", None)
+        return
+    if como == "otra version":
+        monkeypatch.setattr(V, "VERSION", "har-2")
+        return
+    if como.startswith("regla"):
+        monkeypatch.setattr(V, "REGLA", V.Regla(*{"regla 286": (286, 27), "regla 28": (276, 28), "regla 1": (1, 28)}[como]))
+        return
+    crudo = (V.CONFIG / "har-1.json").read_text(encoding="utf-8")
+    if como != "sin pesos":
+        doc = json.loads(crudo)
+        if como == "pesos sin SOL":
+            del doc["activos"]["SOL"]
+        elif como == "peso infinito":
+            doc["activos"]["ETH"]["pesos"]["ayer"] = math.inf
+        elif como == "pesos de otra version":
+            doc["version"] = "har-2"
+        (tmp_path / "har-1.json").write_text(crudo[:len(crudo) // 2] if como == "pesos cortados" else json.dumps(doc), encoding="utf-8")
+    leidos = V.coeficientes.__wrapped__
+    monkeypatch.setattr(V, "CONFIG", tmp_path)
+    monkeypatch.setattr(V, "coeficientes", lambda version="har-1": leidos(version, tmp_path))
+
+
+@pytest.mark.parametrize("como", ["sin modulo", "otra version", "sin pesos", "pesos cortados", "pesos sin SOL", "peso infinito", "pesos de otra version",
+                                  "regla 286", "regla 28", "regla 1"])
+def test_no_se_sella_ni_se_lee_con_la_sigma_equivocada_y_se_dice(tmp_path, monkeypatch, capsys, como):
+    carpeta, otra = tmp_path / "sello", tmp_path / "pesos"
+    shutil.copytree(N.CARPETA, carpeta)
+    otra.mkdir()
+    antes = (carpeta / "sello.json").read_bytes()
+    _estropea_sigma(monkeypatch, otra, como)
+    assert N.main(["--sella"], ahora=N.DESDE - UN, carpeta=carpeta) == 2
+    dice = capsys.readouterr().out
+    assert dice.startswith("NO MEDIDO: no se sella: ") and len(dice) > 50 and (carpeta / "sello.json").read_bytes() == antes
+    assert N.main(["--comprueba-sello"], carpeta=carpeta) == 1 and "EL SELLO NO VALE" in capsys.readouterr().out
+    assert N.main(["--puntua"], ahora=N.PRIMERA, carpeta=carpeta) == 2 and [x.name for x in carpeta.iterdir() if "lectura" in x.name] == []
+
+
+def test_no_se_sella_con_una_tabla_que_no_es_la_que_se_sirve(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(T, "carga", lambda: {"disponible": False, "motivo": "la tabla ha cambiado"})
+    assert N.main(["--sella"], ahora=N.DESDE - UN, carpeta=tmp_path) == 2 and "no se sella: la tabla ha cambiado" in capsys.readouterr().out
+    assert not list(tmp_path.iterdir())
 
 
 # ---------------------------------------------------------------- los casos
@@ -496,9 +541,11 @@ def test_el_sello_guardado_es_el_de_este_arbol():
     guardada = json.loads((N.CARPETA / "sello.json").read_text(encoding="utf-8"))
     assert N.comprueba_sello(N.CARPETA, guardada["sigma"]) is None
     assert guardada["tabla"] == {"version": T.VERSION, "sha256": T.SHA256} and guardada["regla"] == json.loads(json.dumps(N.REGLA))
+    lista = (N.CARPETA / "ficheros-cinta.tsv").read_bytes()               # y la lista de los ficheros de que salio la tabla
+    assert guardada["cinta_de_la_tabla"] == {"n": lista.count(b"\n"), "sha256": hashlib.sha256(lista).hexdigest()} == json.loads(T.RUTA.read_bytes())["fuente"]["ficheros"]
 
 
-@pytest.mark.parametrize("donde", ["tabla", "codigo", "sigma", "regla", "regla_sha256"])
+@pytest.mark.parametrize("donde", ["tabla", "cinta_de_la_tabla", "codigo", "sigma", "regla", "regla_sha256"])
 def test_un_sello_que_no_casa_dice_que_ha_cambiado(tmp_path, donde):
     sigma = {"version": "har-1"}
     s = N.sello(sigma)

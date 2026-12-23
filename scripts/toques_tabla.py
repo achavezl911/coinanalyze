@@ -3,6 +3,8 @@
     <python con duckdb y numpy> scripts/toques_tabla.py --salida config/volatilidad/toques-2.json
     <python con duckdb y numpy> scripts/toques_tabla.py --comprueba     # la rehace y la compara con la del repo
 
+Para cambiar la del repo la orden es scripts/toques_cierra.py, que ademas pone su huella y rehace el sello.
+
 Las velas de 1 min son las del perpetuo de Binance en /datos/derivados/v2; solo la lectura usa duckdb, y el calculo solo
 numpy. La lee app/toques.py, que explica que es y que no es: aqui esta como se cuenta.
 
@@ -673,6 +675,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--cinta", type=Path, default=CINTA)
     p.add_argument("--salida", type=Path)
+    p.add_argument("--ficheros", type=Path, help="donde dejar la lista de los ficheros de la cinta que ha usado")
     p.add_argument("--comprueba", action="store_true", help="rehace la tabla y la compara con la del repo")
     a = p.parse_args(argv)
     lista, publicados, contraste = ficheros(a.cinta), {}, []
