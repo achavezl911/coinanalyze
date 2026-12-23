@@ -15,3 +15,9 @@
 # Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
+funcion app.orderflow._d pasa a app.orderflow_cobertura._d
+funcion app.orderflow._grupos pasa a app.orderflow_cobertura._grupos
+funcion app.orderflow._ms_iso pasa a app.orderflow_cobertura._ms_iso
+funcion app.orderflow._ts pasa a app.orderflow_cobertura._ts
+funcion app.orderflow.nivel_de pasa a app.orderflow_cobertura.nivel_de
+funcion app.orderflow.senal_de_vida pasa a app.orderflow_cobertura.senal_de_vida
