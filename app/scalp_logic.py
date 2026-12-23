@@ -826,7 +826,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     if measured_weight > 0:
         long_score *= expected_weight / measured_weight
         short_score *= expected_weight / measured_weight
-    coverage_pct = round(measured_weight / expected_weight * 100, 1)
+    coverage_pct = measured_weight / expected_weight * 100  # exacta: 49,96 no llega a 50 (SLA-N5); se redondea al servirla
     book_status = str(ctx.get("book_status") or "missing")
     state, confidence = scalp_bias_label(long_score, short_score)
     if book_status != "ok":
@@ -866,7 +866,7 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
         "spot_fut_divergence_norm": spot_fut_divergence_norm,
         "measured_weight": round(measured_weight, 1),
         "expected_weight": expected_weight,
-        "evidence_coverage_pct": coverage_pct,
+        "evidence_coverage_pct": round(coverage_pct, 1),
         "missing_components": missing,
         "fut_price": as_float(ctx.get("fut_price")) if realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms) else None,  # Z3-06: vieja = None
         "spot_price": as_float(ctx.get("spot_price")),
@@ -5029,7 +5029,7 @@ def profile_view(
         for name, layer in layers.items()
         if layer["measurable_timeframes"] < layer["expected_timeframes"]
     ]
-    coverage = round(total_weight / sum(c["weight"] for c in spec["layers"].values()) * 100, 1)
+    coverage = total_weight / sum(c["weight"] for c in spec["layers"].values()) * 100  # exacta (SLA-N5)
     if coverage >= 90 and not contradictions:
         confidence = "alta"
     elif coverage >= 60:
@@ -5045,7 +5045,7 @@ def profile_view(
         "bias": bias,
         "net_score": None if net is None else round(net, 3),
         "confidence": confidence,
-        "coverage_pct": coverage,
+        "coverage_pct": round(coverage, 1),
         "layers": layers,
         "reference_only": list(spec["reference_only"]),
         "contradictions": contradictions,
@@ -6628,7 +6628,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     # mudos, que se pintaba como consenso unanime en el medidor del panel.
     long_share = round(lp / total_weight * 100, 1) if total_weight else 0.0
     short_share = round(sp / total_weight * 100, 1) if total_weight else 0.0
-    coverage = round(measured / total_weight * 100, 1) if total_weight else 0.0
+    coverage = measured / total_weight * 100 if total_weight else 0.0  # exacta (SLA-N5)
     if measured == 0:
         bias, conviction, total, long_share, short_share = "SIN_DATOS", "sin datos", None, None, None
     else:
@@ -6643,7 +6643,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "long_share_pct": long_share,
         "short_share_pct": short_share,
         "neutral_share_pct": None if measured == 0 else round(100 - long_share - short_share, 1),
-        "evidence_coverage_pct": coverage,
+        "evidence_coverage_pct": round(coverage, 1),
         "measured_weight": measured,
         "total_weight": total_weight,
         "conflicts": conflicts,

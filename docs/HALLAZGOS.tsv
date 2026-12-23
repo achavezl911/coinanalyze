@@ -162,7 +162,7 @@ L53R-N2	BAJA	cerrado	LR6	tren10	test_lr6_borde.py::test_5_el_reloj_salta_y_la_co
 SLA-N1	-	cerrado	L27	#380	test_corte_unico.py::test_d_ninguna_lectora_ve_lo_posterior_a_su_corte	El minuto abierto del agregado entraba en las ventanas de flujo largas.	-
 SLA-N2	-	cerrado	L26	#380	test_l26v_perdida_spot.py::test_una_perdida_declarada_anula_el_spot_en_las_dos_matrices	Una perdida declarada en contado no anulaba la pata de contado del delta.	-
 SLA-N4	-	cerrado	L26	#380	test_l26v_fuerza_relativa.py::test_un_tick_a_cada_lado_guarda_su_lado	La fuerza relativa se redondeaba antes de compararla con cero.	-
-SLA-N5	-	abierto	L26	-	-	Dos umbrales de cobertura se comparan con la cifra redondeada.	Sin tarea: no cambia el lado de nada.
+SLA-N5	-	cerrado	HAL-2	tren10	test_hal2_cobertura_exacta.py::test_el_borde_se_juzga_sin_redondear_y_se_sirve_redondeado test_hal2_cobertura_exacta.py::test_con_los_pesos_de_hoy_ninguna_combinacion_cambia_de_lado	Dos umbrales de cobertura se comparan con la cifra redondeada.	Los tres se comparan con la cifra exacta y se redondea solo al servir. Con los pesos de hoy no cambia el lado de nada.
 SLA-N6	-	abierto	L27	-	-	Con el canal parado poco mas de un minuto, dos matrices no contestan lo mismo.	Sin tarea: es anterior a L27.
 SLA-N7	-	abierto	L27	-	-	En un corte dentro de un cubo, las bolsas y el combinado pueden diferir en un cubo.	Sin tarea.
 SLB-N1	-	abierto	L26	-	-	Durante unos segundos tras cada cierre de cinco minutos el horizonte va sin dato.	Sin tarea: no llega al veredicto guardado.
