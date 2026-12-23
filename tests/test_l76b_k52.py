@@ -13,6 +13,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from banco_checks import arnes, corre, ejecutable
 
+from app.escucha import Escucha
+
 K52 = "K52-el-minuto-corto.sh"
 DIA = datetime(2026, 12, 22, 6, 0, tzinfo=UTC)
 UNIDAD = "coinalyze-ws.service"
@@ -70,13 +72,13 @@ class Banco:
             (self.dobles / nombre).write_text("\n".join(_linea(x, "algo") for x in (a, b)) + "\n", encoding="utf-8")
 
     def corre(self, desde: str, hasta: str, journal: list[str], cortos: dict[str, int] | None = None,
-              faltan: tuple[str, str] | None = None) -> tuple[int, str]:
+              faltan: tuple[str, str] | None = None, monedas=("BTCUSDT", "ETHUSDT", "SOLUSDT")) -> tuple[int, str]:
         filas, t = [], _h(desde)
         while t < _h(hasta):
             hm = f"{t:%H:%M}"
             if not (faltan and _h(faltan[0]) <= t < _h(faltan[1])):
-                filas += [f"{t:%Y-%m-%dT%H:%M:%SZ}|{s}|{(cortos or {}).get(hm, 60)}|900"
-                          for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")]
+                filas += [f"{t:%Y-%m-%dT%H:%M:%SZ}|{s}|{(cortos or {}).get((hm, s), (cortos or {}).get(hm, 60))}|900"
+                          for s in monedas]
             t += timedelta(minutes=1)
         (self.tmp / "datos").write_text("\n".join(filas) + "\n", encoding="utf-8")
         (self.tmp / "journal").write_text("".join(f"{x}\n" for x in journal), encoding="utf-8")
@@ -287,3 +289,42 @@ def test_tras_un_arranque_bybit_puede_tardar_un_minuto_mas_que_binance(banco):
     assert rc == 0, sale
     rc, sale = banco.corre("06:01", "12:00", [x for x in lineas if "arranque" not in x], cortos)
     assert rc == 1, sale
+
+
+@pytest.mark.parametrize("venue", ["binance", "bybit"])
+@pytest.mark.parametrize(("volvio", "segundos", "rc_debido"), [("09:01:59", 59, 0), ("09:01:59", 58, 1), ("09:01:58", 59, 1)])
+def test_la_vuelta_justo_antes_del_minuto_explica_el_59_del_siguiente(banco, venue, volvio, segundos, rc_debido):
+    """La primera operacion llega a las 09:01:59: una moneda callada dice 59 en las 09:02 (CRUCE_S). Un 58, o volver un
+    segundo antes, ya es de otra cosa y sale rojo."""
+    lineas = [_linea("09:01:40", f"WARNING {venue}_disconnected error=OSError code=104 retry=1.0s"), _linea(volvio, f"INFO {venue}_connected")]
+    rc, sale = banco.corre("06:01", "12:00", lineas, {"09:01": 40, "09:02": segundos})
+    assert rc == rc_debido, sale
+    assert ("CONTROL POSITIVO ROTO: 3 buckets" in sale and "09:02/" in sale) is bool(rc_debido), sale
+
+
+def _dicha(caplog, moneda: str | None, cuando: str, **mas) -> str:
+    """La linea tal como la escribe el colector: la hace Escucha, no esta prueba."""
+    caplog.clear()
+    ahora = _h(cuando).timestamp()
+    with pytest.MonkeyPatch.context() as mp, caplog.at_level("WARNING"):
+        mp.setattr("app.escucha.time.time", lambda: ahora)
+        Escucha("bybit").tira(moneda, mas.get("precio", "10"), "1", mas.get("ts_ms", int(ahora * 1000) + 5000))
+    return _linea(cuando, f"WARNING app.escucha {caplog.records[-1].getMessage()}")
+
+
+def test_las_operaciones_tiradas_explican_su_minuto_y_su_moneda_y_se_nombran(banco, caplog):
+    btc, todas = _dicha(caplog, "BTC", "09:15:20"), _dicha(caplog, None, "10:20:10", precio="x")
+    monedas = ("BTC", "ETH", "SOL")
+    assert "minutos=[BTC 09:15 adelantada x1]" in btc and "minutos=[todas 10:20 " in todas
+    rc, sale = banco.corre("06:01", "12:00", [btc, todas], {("09:15", "BTC"): 59, "10:20": 59}, monedas=monedas)
+    assert rc == 0 and "4 buckets cortos por OPERACIONES TIRADAS" in sale, sale
+    for otro in (("09:15", "ETH"), ("09:16", "BTC"), ("10:21", "BTC")):
+        rc, sale = banco.corre("06:01", "12:00", [btc, todas], {("09:15", "BTC"): 59, "10:20": 59, otro: 59}, monedas=monedas)
+        assert rc == 1 and f"CONTROL POSITIVO ROTO: 1 buckets marcados sin reinicio que los explique: {otro[0]}/{otro[1]}" in sale, sale
+
+
+def test_la_hora_de_una_tirada_es_la_del_dia_de_su_linea(banco, caplog):
+    """La linea trae solo la hora: dicha a las 06:03 de una operacion de las 06:01, es de hoy y no de ayer."""
+    linea = _dicha(caplog, "BTC", "06:03:00", ts_ms=int(_h("06:01:30").timestamp() * 1000), precio="x")
+    rc, sale = banco.corre("06:01", "12:00", [linea], {("06:01", "BTC"): 59}, monedas=("BTC", "ETH", "SOL"))
+    assert rc == 0 and "1 buckets cortos por OPERACIONES TIRADAS" in sale, sale

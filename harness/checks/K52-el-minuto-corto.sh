@@ -77,7 +77,7 @@ trap 'rm -f "$JOURNAL" "$DATOS"' EXIT
 # ruidoso las caidas viejas de la ventana no se leian. Lo que acota es el grep.
 # MAQUINA <ultima linea de un arranque de la maquina> <primera del siguiente>: es lo unico que
 # deja un corte de luz, porque el servicio no llego a escribir su parada.
-TODO=1 "$B/bin/prod" "journalctl -u $UNIDAD --since '$HORAS hours ago' --no-pager -o short-iso --utc 2>/dev/null | grep -E 'Stopping $UNIDAD|Stopped $UNIDAD|Started $UNIDAD|Main process exited|Failed with result|Scheduled restart job|(binance|bybit)_(connected|disconnected|consumer_failed)'
+TODO=1 "$B/bin/prod" "journalctl -u $UNIDAD --since '$HORAS hours ago' --no-pager -o short-iso --utc 2>/dev/null | grep -E 'Stopping $UNIDAD|Stopped $UNIDAD|Started $UNIDAD|Main process exited|Failed with result|Scheduled restart job|(binance|bybit)_(connected|disconnected|consumer_failed)|operaciones_tiradas'
 for b in 1 2 3; do
   echo MAQUINA \$(journalctl -b -\$b -n 1 --no-pager -o short-iso --utc 2>/dev/null | cut -c1-25) \$(journalctl -b -\$((b-1)) --no-pager -o short-iso --utc 2>/dev/null | head -1 | cut -c1-25)
 done
@@ -156,6 +156,7 @@ def hora(t):
 # --- las ventanas de indisponibilidad, emparejando Stopping con la primera escritura ---
 paradas, arranques, cierres = [], [], []
 venues = {"binance": [], "bybit": []}   # (instante, True si conecto) de cada uno
+tiradas = set()                         # (moneda o «todas», minuto) que el colector dice cortos sin que haya corte
 maquina = []                            # (ultima linea de un arranque de la maquina, primera del siguiente)
 testigo = {}                            # ultima linea de un arranque de la maquina -> ultima muestra de otro colector
 for linea in open(camino_journal):
@@ -174,6 +175,13 @@ for linea in open(camino_journal):
     try:
         t = hora(partes[0])
     except ValueError:
+        continue
+    if "operaciones_tiradas" in linea:
+        # LR10-S: minutos=[BTC 06:27 adelantada x3, todas 06:28 ilegible x1]. Solo trae la hora: el dia es el mas cercano.
+        for trozo in linea.partition("minutos=[")[2].partition("]")[0].split(", "):
+            de, hm = trozo.split()[:2]
+            dicho = t.replace(hour=int(hm[:2]), minute=int(hm[3:]), second=0, microsecond=0)
+            tiradas.add((de, min((dicho + timedelta(days=d) for d in (-1, 0, 1)), key=lambda x: abs(x - t))))
         continue
     for venue, sucesos in venues.items():
         if f"{venue}_connected" in linea:
@@ -335,7 +343,7 @@ else:
 
 # LAS CAIDAS DE CADA VENUE. Empiezan en su ultimo mensaje, no en la linea del log: el consumidor
 # espera 60 s sin mensajes antes de cortar (wait_for(..., timeout=60), app/ws_collector.py), y
-# acaban al volver a conectar -con 1 s por el truncado del journal-. Una conexion sin su caida
+# acaban al volver el dato -con 1 s por el truncado del journal-. Una conexion sin su caida
 # delante es una caida de antes de las 6 h: entre linea y linea caben 60 s de espera, 60 de
 # reintento y 10 de apertura. Sin reconexion, la caida sigue abierta.
 SIN_MENSAJES, ENTRE_LINEAS = timedelta(seconds=60), timedelta(seconds=130)
@@ -355,8 +363,10 @@ for sucesos in venues.values():
     if abierta is not None:
         caidas.append((abierta, datetime.max.replace(tzinfo=UTC)))
 
-def en_caida(ts):
-    return any(ini < ts + MINUTO and fin > ts for ini, fin in caidas)
+def en_caida(ts, segundos):
+    # Un 59, y solo un 59, se explica 1 s mas alla de la vuelta: una moneda callada no dice 60 hasta entonces (CRUCE_S, app/escucha.py)
+    desde = ts - timedelta(seconds=1 if segundos == 59 else 0)
+    return any(ini < ts + MINUTO and fin > desde for ini, fin in caidas)
 
 def solapa(ts):
     fin = ts + timedelta(minutes=1)
@@ -378,7 +388,7 @@ if not marcados_ts:
 corte = min(marcados_ts)
 
 sin_marcar, marcados, control_malo, control_bueno, legado, nulos_tarde = [], 0, [], 0, 0, []
-por_venue = 0
+por_venue = por_tiradas = 0
 for ts, simbolo, cubierto, _n in filas:
     if cubierto == "NULO":
         if ts >= corte:
@@ -394,8 +404,10 @@ for ts, simbolo, cubierto, _n in filas:
             marcados += 1
     else:
         # --- CONTROL POSITIVO: sin reinicio ni caida de un venue no se marca ---
-        if segundos < 60 and en_caida(ts):
+        if segundos < 60 and en_caida(ts, segundos):
             por_venue += 1
+        elif segundos < 60 and {(simbolo, ts), ("todas", ts)} & tiradas:
+            por_tiradas += 1
         elif segundos < 60:
             control_malo.append(f"{ts.strftime("%H:%M")}/{simbolo} marcado {segundos}s SIN reinicio")
         else:
@@ -420,6 +432,8 @@ cola = (f"CONTROL POSITIVO: {control_bueno} minutos sin reinicio, ninguno marcad
         f"-{legado} filas- de un productor que dejo de marcar")
 if por_venue:
     cola += f"; {por_venue} buckets cortos por la caida de un venue, que el journal explica"
+if por_tiradas:
+    cola += f"; {por_tiradas} buckets cortos por OPERACIONES TIRADAS, sin corte: mira operaciones_tiradas en el journal"
 if juzga_solape:
     print(f"{marcados} buckets que solapan un reinicio llevan marca legible y ninguno pasa por "
           f"completo, sobre {len(ventanas)} ventanas de indisponibilidad del journal; {cola}")
