@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -151,3 +152,114 @@ async def test_falta_uno_de_los_nueve_y_se_ve(como_el_bot, dueno, monkeypatch, n
         assert caidos == ({"contado", "futuros"} if tabla.endswith("_trades_agg") else NUEVE[tabla])
     finally:
         await dueno.execute(f'GRANT SELECT ON {tabla} TO "{BOT}"')
+
+
+# ------------------------------------------------------------------------------------- el registro del servidor (decision 4)
+def _valores(texto: str) -> list[str]:
+    """Lo que de una operacion se veria en el registro del servidor: su identificador, sus precios, su hora, su resultado."""
+    return re.findall(rf"{str(ms(T))[:9]}\d+|50123\.5|49001\.5|52002\.5|0\.0137|{T:%Y-%m-%d %H:%M}|contexto-1|-7\.7", texto)
+
+
+@pytest.fixture
+async def lento(base, dueno):
+    """El rol del bot, con el umbral de 140 (1000 ms, los parametros enteros), y un disparador que hace lento cada INSERT."""
+    adm = await asyncpg.connect(base.dsn(BASE))
+    await adm.execute(f'ALTER ROLE "{BOT}" SET log_min_duration_statement = 1000')
+    await adm.execute("CREATE OR REPLACE FUNCTION tarda() RETURNS trigger LANGUAGE plpgsql AS"
+                      " $$ BEGIN PERFORM pg_sleep(current_setting('t51.tarda')::float8); RETURN NEW; END $$")
+    for t in ("operacion_contexto", "operacion_cierre"):
+        await adm.execute(f"CREATE TRIGGER tarda BEFORE INSERT ON {t} FOR EACH ROW EXECUTE FUNCTION tarda()")
+
+    async def pon(s: float, **mas):
+        for k, v in ({"t51.tarda": s} | mas).items():
+            await adm.execute(f"ALTER ROLE \"{BOT}\" SET {k} = '{v}'")
+
+    await pon(0)
+    try:
+        yield pon
+    finally:
+        for t in ("operacion_contexto", "operacion_cierre"):
+            await adm.execute(f"DROP TRIGGER tarda ON {t}")
+        await adm.execute(f'ALTER ROLE "{BOT}" RESET ALL')
+        await adm.close()
+
+
+async def _tic(base, i: str, t, monkeypatch, bot: Bot | None = None) -> Bot:
+    pool = await asyncpg.create_pool(base.dsn(BASE, BOT), min_size=1, max_size=1, server_settings={"timezone": "UTC"})
+    try:
+        bot = bot or Bot(None, {i: lectura(lado=-1, entrada=50123.5, stop=51000.0, objetivo=49001.5, cantidad=0.0137)})
+        bot.db = pool
+        monkeypatch.setattr(escritor.time, "time", lambda: t.timestamp())
+        await bot.registro.tic()
+    finally:
+        await pool.close()
+    return bot
+
+
+@pytest.mark.parametrize("n, tarda", [(20, 0.9), (21, 1.2)])
+async def test_un_insert_lento_se_corta_y_no_deja_un_valor(base, dueno, lento, monkeypatch, n, tarda):
+    """0,9 y 1,2 s: el INSERT se corta antes del umbral del servidor y vuelve en la pasada siguiente; en su registro no hay nada."""
+    i, fin = _suya(n), T + 20 * MIN
+    donde = base.log.stat().st_size
+    nuevo = lambda: base.log.read_text(encoding="utf-8")[donde:]  # noqa: E731
+    hay = lambda t: dueno.fetchval(f"SELECT count(*) FROM {t} WHERE posicion = $1", i)  # noqa: E731
+    await lento(tarda)
+    bot = await _tic(base, i, T + 100 * SEG, monkeypatch)
+    assert await hay("operacion_contexto") == 0 and bot.dicho == [("REGISTRO", "1 sin apuntar: QueryCanceledError", escritor.OP)]
+    await lento(0)
+    await _tic(base, i, T + 160 * SEG, monkeypatch, bot)  # la siguiente, no «dentro de un rato»
+    assert await hay("operacion_contexto") == 1
+    await cerrada(dueno, i, [(f"lenta{n}", 0.0137, 50123.5, 50600.5, -7.7, fin)], -7.7, primera=lectura(lado=-1))
+    await lento(tarda)
+    await _tic(base, i, fin + timedelta(hours=2), monkeypatch, bot)
+    assert await hay("operacion_cierre") == 0
+    await lento(0)
+    await _tic(base, i, fin + timedelta(hours=2, minutes=1), monkeypatch, bot)
+    assert await hay("operacion_cierre") == 1
+    texto = nuevo()
+    assert texto.count("canceling statement due to statement timeout") == 2 and _valores(texto) == []
+
+
+async def test_fallo_plantado_con_el_tope_de_antes_se_ve(base, dueno, lento, monkeypatch):
+    """Con 2 s fijos, el INSERT de 1,2 s acaba y el servidor escribe la operacion entera: la prueba de arriba mira donde debe."""
+    donde = base.log.stat().st_size
+    monkeypatch.setattr(escritor, "tope_ms", lambda ajustes: 2000)
+    await lento(1.2)
+    await _tic(base, _suya(22), T + 100 * SEG, monkeypatch)
+    assert len(set(_valores(base.log.read_text(encoding="utf-8")[donde:]))) >= 4
+
+
+@pytest.mark.parametrize("n, ajustes, escribe", [(23, {"log_min_duration_statement": "0"}, False), (24, {"log_statement": "mod"}, False),
+                                                 (25, {"log_parameter_max_length": "0"}, True), (26, {"log_min_duration_statement": "-1"}, True)])
+async def test_el_umbral_se_lee_del_servidor(base, dueno, lento, monkeypatch, n, ajustes, escribe):
+    """Una base que lo apunta todo no recibe ningun valor; una que no apunta parametros deja los 2 s de siempre (tarda 1,2)."""
+    i, donde = _suya(n), base.log.stat().st_size
+    await lento(1.2 if escribe else 0, **ajustes)
+    bot = await _tic(base, i, T + 100 * SEG, monkeypatch)
+    assert await dueno.fetchval("SELECT count(*) FROM operacion_contexto WHERE posicion = $1", i) == escribe
+    assert bot.dicho == ([] if escribe else [("REGISTRO", "1 sin apuntar: LaBaseLoApunta", escritor.OP)])
+    assert _valores(base.log.read_text(encoding="utf-8")[donde:]) == []
+
+
+def test_tope_en_los_bordes():
+    todo = {"log_min_duration_statement": "1000", "log_min_duration_sample": "-1", "log_statement_sample_rate": "1",
+            "log_transaction_sample_rate": "0", "log_statement": "none", "log_parameter_max_length": "-1", "log_parameter_max_length_on_error": "0"}
+    tope = lambda **k: escritor.tope_ms(todo | k)  # noqa: E731
+    assert tope() == 800 and tope(log_min_duration_statement="5000") == 2000 and tope(log_min_duration_sample="500") == 400
+    assert tope(log_min_duration_sample="500", log_statement_sample_rate="0") == 800
+    assert tope(log_min_duration_statement="63") == 50 and tope(log_parameter_max_length="0", log_statement="all") == 2000
+    for malo in ({"log_min_duration_statement": "62"}, {"log_statement": "all"}, {"log_transaction_sample_rate": "0.1"},
+                 {"log_parameter_max_length_on_error": "-1"}, {"log_parameter_max_length_on_error": "9", "log_parameter_max_length": "0"}):
+        with pytest.raises(escritor.LaBaseLoApunta):
+            tope(**malo)
+
+
+def test_sin_initdb_en_la_ci_es_un_fallo(monkeypatch):
+    import cluster_propio
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    with pytest.raises(pytest.fail.Exception, match="no hay initdb"):
+        cluster_propio.sin_initdb()
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    with pytest.raises(pytest.skip.Exception, match="no hay initdb"):
+        cluster_propio.sin_initdb()

@@ -4,6 +4,9 @@ Va aparte de la lectura de Bybit y de los avisos: su bucle, UNA conexion (el poo
 por vida con sus topes de tiempo y nada de lo suyo sale de tic(). Un fallo se dice con su CLASE y nada mas: ni el
 identificador, ni un precio, ni el texto de la excepcion, que puede llevar la fila. Lo que aun no escribio no lo recuerda el
 bot sino la base: que vidas hay sale de lo que se ve ahora, de bot_evaluacion y de las ultimas cerradas del libro de vidas.
+
+NI UN VALOR EN EL REGISTRO DE LA BASE: Postgres apunta con sus parametros la consulta que pasa de su umbral. Cada pasada lee ese
+umbral (tope_ms) y ninguna consulta suya vive tanto: se corta antes, y una cortada solo deja su texto, sin parametros.
 """
 
 from __future__ import annotations
@@ -24,9 +27,15 @@ PASO_S = 60
 ESPERA_S = 90  # el contexto se escribe 90 s despues de abrir: lo que cerro antes de abrir ya esta en la base
 REINTENTA_S = 900  # si una fuente falla, lo que se reintenta antes de escribirla sin_dato
 TOPE_S = 30  # una pasada entera
-VIDA_S = 20  # una vida: con todas sus consultas agotadas (2 s cada una) aun se escribe
+VIDA_S = 20  # una vida: con todas sus consultas agotadas aun se escribe
+CONSULTA_MS = 2000  # una consulta, si la base no apunta parametros; si los apunta, UMBRAL_PARTE de su umbral
+UMBRAL_PARTE = 0.8
+MINIMO_MS = 50  # con menos no cabe ni una consulta sana: es una base que lo apunta todo
 POR_PASADA = 5  # vidas por pasada de cada clase: ponerse al dia tras un paron no acapara la base
 
+AJUSTES_SQL = """
+SELECT name, setting FROM pg_settings WHERE name IN ('log_min_duration_statement', 'log_min_duration_sample', 'log_statement_sample_rate',
+  'log_transaction_sample_rate', 'log_statement', 'log_parameter_max_length', 'log_parameter_max_length_on_error')"""
 SIN_CONTEXTO_SQL = """
 SELECT DISTINCT ON (e.posicion) e.posicion, e.detalle->'posicion' AS primera
   FROM bot_evaluacion e
@@ -55,7 +64,26 @@ class Contrato(ValueError):
 
 
 class FuenteCaida(RuntimeError):
-    """Una fuente no contesto y la vida es reciente: se reintenta antes de dejarla sin_dato para siempre."""
+    """Una fuente no contesto: se reintenta antes de dejarla sin_dato para siempre."""
+
+
+class LaBaseLoApunta(RuntimeError):
+    """La base escribe en su registro los parametros de cualquier consulta: no se le pasa ninguno."""
+
+
+def tope_ms(ajustes: dict[str, str]) -> int:
+    """Lo que puede durar una consulta del registro para que la base no apunte sus parametros, segun los ajustes de ESA base."""
+    if ajustes["log_parameter_max_length_on_error"] != "0":
+        raise LaBaseLoApunta  # tambien los de una consulta cortada
+    if ajustes["log_parameter_max_length"] == "0":
+        return CONSULTA_MS
+    umbrales = [float(ajustes["log_min_duration_statement"])]
+    if float(ajustes["log_statement_sample_rate"]) > 0:
+        umbrales.append(float(ajustes["log_min_duration_sample"]))
+    tope = int(min([CONSULTA_MS, *(UMBRAL_PARTE * u for u in umbrales if u >= 0)]))  # -1: no apunta
+    if tope < MINIMO_MS or ajustes["log_statement"] in ("mod", "all") or float(ajustes["log_transaction_sample_rate"]) > 0:
+        raise LaBaseLoApunta
+    return tope
 
 
 def _json(x: Any) -> Any:
@@ -80,6 +108,8 @@ class Registro:
         self.bot = bot
         self.primeras: dict[str, dict] = {}  # id -> su primera lectura, hasta que su contexto esta escrito
         self.intentos: dict[str, tuple[int, float]] = {}  # id -> (fallos seguidos, cuando se puede volver a intentar)
+        self.desde: dict[str, float] = {}  # id -> su primer intento: REINTENTA_S corre desde ahi
+        self.tope = CONSULTA_MS
 
     async def tic(self) -> None:
         """Una pasada. Nunca lanza: un aviso o una lectura de ordenes no dependen de esto."""
@@ -101,6 +131,7 @@ class Registro:
         db, fallos = self.bot.db, []
         async with (db.acquire(timeout=5) if isinstance(db, asyncpg.Pool) else nullcontext(db)) as conn:
             async with conn.transaction():
+                self.tope = tope_ms({f["name"]: f["setting"] for f in await conn.fetch(AJUSTES_SQL)})
                 await self._topes(conn)
                 primeras: dict = dict(self.primeras)
                 for f in await conn.fetch(SIN_CONTEXTO_SQL):  # tras un reinicio, la guardada es anterior a la que se ve ahora
@@ -120,14 +151,20 @@ class Registro:
         return fallos
 
     def _toca(self, ids: list[str], vidas: dict, t: float, tope: int | None = POR_PASADA) -> list[str]:
-        """Las que pueden ir en esta pasada, la mas antigua primero: una que falla espera 1, 2, 4... min, hasta 1 h, y no
-        ocupa el sitio de las demas."""
+        """Las que pueden ir en esta pasada: primero las que no han fallado, y de ellas la mas antigua. Una que falla espera 1,
+        2, 4... min, hasta 1 h; una consulta cortada por su tope vuelve en la pasada siguiente. Ninguna ocupa el sitio de las demas."""
         self.intentos = {i: x for i, x in self.intentos.items() if x[1] > t - 86400}
-        return sorted((i for i in ids if t >= self.intentos.get(i, (0, 0.0))[1]), key=lambda i: vidas[i][2])[:tope]
+        return sorted((i for i in ids if t >= self.intentos.get(i, (0, 0.0))[1]),
+                      key=lambda i: (self.intentos.get(i, (0, 0.0))[0], vidas[i][2]))[:tope]
 
-    @staticmethod
-    async def _topes(conn: Any) -> None:
-        await conn.execute("SET LOCAL statement_timeout = '2s'; SET LOCAL lock_timeout = '1s'")
+    async def _topes(self, conn: Any) -> None:
+        await conn.execute(f"SET LOCAL statement_timeout = {self.tope}; SET LOCAL lock_timeout = {min(self.tope, 1000)}")
+
+    def _falla(self, i: str, e: Exception, fallos: list[str], t: float) -> None:
+        n = self.intentos.get(i, (0, 0.0))[0] + 1
+        cortada = isinstance(e, asyncpg.QueryCanceledError)
+        self.intentos[i] = (n, t if cortada else t + min(PASO_S * 2 ** (n - 1), 3600))
+        fallos.append(type(e).__name__)
 
     async def _una(self, conn: Any, i: str, fallos: list[str], t: float, trabajo: Any) -> None:
         try:
@@ -137,9 +174,7 @@ class Registro:
         except (ConnectionError, asyncpg.InterfaceError, asyncpg.PostgresConnectionError):
             raise  # sin conexion no hay mas que intentar en esta pasada
         except Exception as e:  # noqa: BLE001 - una vida que falla no se lleva a las demas
-            n = self.intentos.get(i, (0, 0.0))[0] + 1
-            self.intentos[i] = (n, t + min(PASO_S * 2 ** (n - 1), 3600))
-            fallos.append(type(e).__name__)
+            self._falla(i, e, fallos, t)
         else:
             self.intentos.pop(i, None)
         finally:

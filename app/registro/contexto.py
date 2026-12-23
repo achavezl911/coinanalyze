@@ -43,6 +43,8 @@ MARGEN_FLUJO = timedelta(seconds=80)
 MARGEN_LIBRO = timedelta(seconds=10)
 SIGMA_DIAS, SIGMA_MINIMO = 7, 0.95
 EMPUJE_H, EMPUJE_VENTANAS, EMPUJE_MINIMO, EMPUJE_Z = 4, 720, 360, 0.5
+EMPUJE_HORAS, EMPUJE_TRAMO = 724, 121  # las horas que caben en 30 dias y sus 4, pedidas de 121 en 121 (el porque, en EMPUJE_SQL)
+SIGMA_CLASE = "medida-7d"  # que sigma es: dos clases distintas no se promedian juntas (analitica.py)
 NUEVA_YORK = ZoneInfo("America/New_York")
 
 BOLSAS_CONTADO = ("binance_spot", "bybit_spot", "okx_spot", "coinbase_spot")
@@ -95,16 +97,17 @@ LIBRO_SQL = """
 SELECT compra::float8, venta::float8 FROM libro_minuto
  WHERE symbol = $1 AND venue = 'bybit_linear' AND minuto = $2 AND ts <= $3 AND ts_libro <= $3"""
 # Horas que ya estaban sumadas al abrir (hecha <= $2), con sus 60 minutos en cada mercado: lo comprueba empuje().
-# Primero se suma por horas y luego se cruza por igualdad: cruzar por tramos es cuadratico en cuanto faltan estadisticas (34 s medidos)
+# Primero se suma por horas y luego se cruza por igualdad: cruzar por tramos es cuadratico en cuanto faltan estadisticas (34 s
+# medidos). Se pide a tramos [$3, $4) de horas enteras: los 30 dias de una vez pasan del tope de una consulta (escritor.tope_ms)
 EMPUJE_SQL = """
 WITH horas AS MATERIALIZED (
   SELECT date_bin('1 hour', m.ts, 'epoch') AS hora, m.venue, count(*) AS minutos, sum(m.compra_usd - m.venta_usd)::float8 AS neto
     FROM orderflow_minuto m
-   WHERE m.symbol = $1 AND m.ts > $2::timestamptz - interval '725 hours' AND m.ts < $2 AND m.venue IN ('binance_spot', 'binance_usdm')
+   WHERE m.symbol = $1 AND m.ts >= $3 AND m.ts < $4 AND m.venue IN ('binance_spot', 'binance_usdm')
    GROUP BY 1, 2)
 SELECT x.hora, x.venue, x.minutos, x.neto
   FROM horas x JOIN orderflow_minuto_hecha h ON h.symbol = $1 AND h.ts = x.hora
- WHERE h.ts > $2::timestamptz - interval '725 hours' AND h.ts <= $2::timestamptz - interval '1 hour' AND h.hecha <= $2"""
+ WHERE h.ts >= $3 AND h.ts < $4 AND h.hecha <= $2"""
 SIGMA_SQL = """
 SELECT count(*) AS n, sum(r * r) AS suma, max(ts) AS ultima
   FROM (SELECT ts, CASE WHEN ts - lag(ts) OVER w = interval '5 minutes' THEN ln(close / lag(close) OVER w) END AS r
@@ -302,7 +305,11 @@ def empuje(filas: list, abierta: datetime) -> dict:
 
 
 async def empuja(conn: Any, simbolo: str, activo: str, abierta: datetime) -> dict:
-    return empuje(await conn.fetch(EMPUJE_SQL, activo, abierta), abierta)
+    fin = abierta.astimezone(UTC).replace(minute=0, second=0, microsecond=0)  # las horas ya cerradas al abrir
+    filas: list = []
+    for k in range(EMPUJE_HORAS, 0, -EMPUJE_TRAMO):
+        filas += await conn.fetch(EMPUJE_SQL, activo, abierta, fin - timedelta(hours=k), fin - timedelta(hours=max(k - EMPUJE_TRAMO, 0)))
+    return empuje(filas, abierta)
 
 
 async def volatilidad(conn: Any, simbolo: str, activo: str, abierta: datetime) -> dict:
