@@ -21,3 +21,4 @@ funcion app.datos.correlacion_dia.poda escribe correlacion_dia
 ruta /api/correlacion lee correlacion_dia
 ruta /api/correlacion lee external_macro_observation
 ruta /api/correlacion lee ohlcv
+ruta /api/estacional lee ohlcv

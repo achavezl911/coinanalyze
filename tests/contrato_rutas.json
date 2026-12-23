@@ -251,6 +251,33 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/correlacion": {
+  "atiende": "GET /api/correlacion",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "correlacion_ruta",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/cross-asset": {
   "atiende": "GET /api/cross-asset",
   "cabeceras": {
@@ -830,6 +857,51 @@
     "obligatorio": false,
     "restricciones": [],
     "tipo": "bool"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
+ "GET /api/estacional": {
+  "atiende": "GET /api/estacional",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "estacional_ruta",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "variable",
+    "defecto": "volumen",
+    "en": "query",
+    "nombre": "variable",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "Literal['volumen', 'volatilidad']"
+   },
+   {
+    "alias": "fecha",
+    "defecto": null,
+    "en": "query",
+    "nombre": "fecha",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "datetime.date | None"
    }
   ],
   "retorno": "dict[str, Any]"

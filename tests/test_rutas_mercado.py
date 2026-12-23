@@ -53,6 +53,7 @@ OPERACION_27 = ("/api/symbols", "/api/quality/feeds", "/api/healthz", "/api/stre
                 "/api/ai/context/bundle", "/api/ai/profiles", "/api/mesa/decide", "/api/mesa/entradas", "/api/entradas",
                 "/api/posicion")
 PAGINAS_27 = ("/mesa", "/panel", "/flujo", "/espacio", "/libro", "/")
+CONTEXTO_PANEL = tuple("/api/" + x for x in ("correlacion", "estacional"))  # T56-B, 2026-12-23: en su propio modulo
 OPERACION_TRAS_27 = ("/api/ai/context/liq-burst",)  # AV-LIQ, 2026-12-21
 
 
@@ -78,6 +79,8 @@ def _modulo_esperado(clave: str) -> str:
         return "app.rutas.paginas"
     if metodo == "GET" and camino in OPERACION_TRAS_27:
         return "app.rutas.operacion"
+    if metodo == "GET" and camino in CONTEXTO_PANEL:
+        return "app.rutas.contexto_panel"
     if camino.startswith("/api/derivados/"):
         return "app.derivados_lectura"
     return "app.api"
@@ -353,7 +356,7 @@ def test_cada_lista_ampliada_caza_su_marca_plantada_en_app_rutas(caso, tmp_path,
 def test_ningun_modulo_de_app_rutas_pasa_de_2000_lineas():
     tamanos = {p.name: len(p.read_text(encoding="utf-8").splitlines()) for p in (RAIZ / "app" / "rutas").glob("*.py")}
     assert set(tamanos) == {"__init__.py", "comun.py", "series.py", "orderflow.py", "libro.py", "scalp.py",
-                            "senales.py", "estructura.py", "contexto.py", "operacion.py",
+                            "senales.py", "estructura.py", "contexto.py", "contexto_panel.py", "operacion.py",
                             "paginas.py"}, tamanos  # scalp, senales: 26a; estructura: 26b1; contexto: 26b2; las dos ultimas: 27
     assert max(tamanos.values()) < 2000, tamanos
     # app/api.py baja de 4529 lineas (LA BASE) a ~3140; por debajo de 2000 hace falta mover las de PR 26-27
