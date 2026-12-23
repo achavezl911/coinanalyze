@@ -1,6 +1,6 @@
 # REP-1: who pushes the price, again, on the repaired tape
 
-1. **Two classes change, both down.** E1 (futures share of the explained move) in ETH at 4 h and at 1 day goes from DESCRIPTOR to **SIN CALIBRAR**: 2023 no longer gives a figure there. Both cells leave the 2027 freeze. No other verdict of the study moves, and there are still 0 CANDIDATA.
+1. **Two classes change, both down.** E1 (futures share of the explained move) in ETH at 4 h and at 1 day goes from DESCRIPTOR to **SIN CALIBRAR**: 2023 no longer gives a figure there. Both cells leave the 2027 freeze. No other verdict of the study moves, and there are still 0 CANDIDATA. (A robustness check, R4 in BTC 5m, now passes; by its own rules it creates no class.)
 2. **The answer stands: futures explain more than spot in all three coins.** Futures' share of the part both explain: BTC 61-68 % (was 60-68), ETH 64-73 % (was 64-75), SOL 56-74 % (same).
 3. **What moves is 2023, and mostly ETH.** ETH 1 h: 71.5 → 66.3 % (n 8,756 → 4,647). BTC rises 0.9 to 2.8 points; SOL moves less than 1. From 2024 on, no share moves more than 0.5 points.
 4. **ETH in 2023 depends on how the 90 % rule is read.** Applied to each candle, as the study does and as I preregistered, ETH 1 m to 1 h stays DESCRIPTOR. Applied to whole months, seven ETH months drop out, 23 weeks remain (minimum 30) and all six ETH cells become SIN CALIBRAR. The operator has to choose (section "Two readings").
@@ -10,7 +10,7 @@
 8. **The live indicator is unchanged:** it names a leader in 11-17 % of hours (6-9 % shuffled), and "futures 70 %" is still an ordinary hour.
 9. **The open-interest label did look five minutes ahead.** Reading the row that closes changes two questions, T50-Q3 (+3.3 → +5.0 and +5.0 → +2.4 points) and T55-Q1 (+3.4 → +0.7). Both were RUIDO and stay RUIDO. The whole change is the label, not the tape.
 10. **The funding fix moves no published figure:** one single payment falls in a minute without data (SOL, 2026-06-06 00:00Z).
-11. Proof: the old tape returns 324 of 324 published rows; a separate recount matches in 12 of 12 figures; look-ahead tests pass, and the one on open interest fails, as it should, with the old label.
+11. Proof: the old tape returns 324 of 324 published rows; a separate recount matches in 12 of 12 figures; two full runs from the tape give the same bytes in 102 of 102 files; look-ahead tests pass, and the one on open interest fails, as it should, with the old label.
 
 ## Two readings of "less than 90 % of its minutes is left out"
 

@@ -7,17 +7,17 @@ de este árbol (base `ffa48067`). Nada va a producción hasta pasar la puerta de
 
 Faltaban operaciones de una bolsa y el minuto se daba por completo. Nadie lo vio porque la fila existía. En vivo puede pasar lo mismo:
 
-- `orderflow_minuto_hecha` (`sql/schema.sql`, bloque N1) marca la hora por moneda, **no por bolsa**. Si una de las seis no manda nada en un minuto, no hay fila suya y la marca de la hora no lo dice.
-- `app/flujo_neto.py:19-31` suma lo que haya de cada bolsa en las horas marcadas. Para un neto vale; para un reparto entre futuros y spot, que falte una bolsa mueve el resultado hacia el otro lado.
+- `orderflow_minuto_hecha` (`sql/schema.sql`, bloque N1) marca la hora por moneda, **no por mercado**. Si uno de los seis (Binance, Bybit y OKX, en futuros y en spot) no manda nada en un minuto, no hay fila suya y la marca de la hora no lo dice.
+- `app/flujo_neto.py:19-31` suma lo que haya de cada mercado en las horas marcadas. En un reparto entre futuros y spot, que falte uno mueve el resultado hacia el otro lado.
 
-**Regla para la ruta:** un minuto cuenta solo si las seis bolsas del reparto tienen dato probado en ese minuto. «Sin fila» no se lee como «sin operaciones»: o hay un registro de que la bolsa estaba conectada, o el minuto es «sin dato».
+**Regla para la ruta:** un minuto cuenta solo si los seis mercados tienen dato probado en ese minuto. «Sin fila» no se lee como «sin operaciones»: si `data_gap` (`sql/schema.sql`) tiene un hueco abierto ahí para ese mercado, el minuto es «sin dato».
 Con menos de 54 de 60 minutos, la hora entera es «sin dato» (es la regla medida).
 
 ## 2. Contrato de la ruta: lo que cambia
 
 | Campo | Antes | Ahora |
 |---|---|---|
-| `faltan` | lista de bolsas | lista de `{bolsa, minutos}`: cuál falta y cuántos minutos |
+| `faltan` | lista de mercados | lista de `{mercado, minutos}`: cuál falta y cuántos minutos |
 | `normal_futuros_pct` | un número fijo | sale de `empuje_hora`, con su `n` y sus fechas; vacío si hay menos de 30 días |
 | `version` | `empuje-v1` | `empuje-v2`: misma cuenta, valores normales de la cinta reparada |
 
@@ -40,13 +40,13 @@ Lo normal en una hora con movimiento (parte de futuros; mitad de las horas por d
 | `sin dato` | «Falta dato: Bybit spot no mandó 14 de los 60 minutos. No se reparte.» |
 
 - **No se escribe** «el largo se apoya en spot» salvo con el estado `spot`: en 2.755 subidas de 4 horas se sostuvo en 11.
-- **No se enseña** el impacto por dólar de SOL: una sola vela lo cambia casi un tercio.
+- **No se enseña** el impacto por dólar de SOL: según se cuente o no una sola vela, un dólar de futuros mueve 24 veces lo que uno de spot, o 9.
 - **ETH a 4 horas y a 1 día** se enseña con datos de 2024 en adelante, o no se enseña.
 - Sin aviso al móvil y sin flecha de compra o venta.
 
 ## 4. Coste en vivo
 
-El de la primera medición, porque la cuenta es la misma: 4 a 7 ms por moneda y lectura, con los impactos recalculados una vez por hora. Comprobar los minutos por bolsa es una lectura más sobre las mismas filas: no se ha medido y su
+El de la primera medición, porque la cuenta es la misma: 4 a 7 ms por moneda y lectura, con los impactos recalculados una vez por hora. Comprobar los minutos por mercado es una lectura más sobre las mismas filas: no se ha medido y su
 tope está en el criterio del PR 1. `empuje_hora`: 72 filas al día.
 
 ## 5. Capturas
@@ -57,7 +57,7 @@ Ninguna nueva por esta tarea. Lo que se pierde cada día sigue siendo lo del lib
 
 | PR | Tamaño | Qué | Hecho cuando (medible) |
 |---|---|---|---|
-| 1 | M | Ruta y tabla del plan anterior (su PR 4), con la regla del minuto por bolsa y `faltan` con minutos | en 30 días, estado igual al de `../tfluc/scripts/empuje.py` en el 100 % de las horas; quitar 7 minutos de UNA sola bolsa da `sin dato` y la nombra; quitar 6 no; p95 < 50 ms |
+| 1 | M | Ruta y tabla del plan anterior (su PR 4), con la regla del minuto por mercado y `faltan` con minutos | en 30 días, estado igual al de `../tfluc/scripts/empuje.py` en el 100 % de las horas; quitar 7 minutos de UN solo mercado da `sin dato` y lo nombra; quitar 6 no; p95 < 50 ms |
 | 2 | S | Lo normal sale de `empuje_hora` y no de un número escrito en el código | una prueba cambia la tabla y cambia el texto; con menos de 30 días el campo sale vacío y el texto no lo nombra |
 | 3 | S | Preparar la lectura del 2027-09-24: prueba de `tfluc` con 34 celdas, envoltorio con el hash nuevo, y decidir por escrito qué se hace con un mes de una sola vela y con el interés abierto de los minutos sin dato | las pruebas de `tfluc` en verde; el ensayo del envoltorio pasa con las 34; la regla está escrita ANTES de esa fecha |
 

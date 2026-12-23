@@ -34,6 +34,7 @@ cierra() {
   corre nuevo compara_oi
   corre nuevo frases
   bash "$S/py.sh" "$S/contra.py" "$REP_DATOS/tablas/nuevo"
+  corre nuevo tablas_dueno      # las tablas de RESPUESTAS.md, por pantalla: tests/test_piezas.py exige que coincidan
   corre nuevo huellas
 }
 segunda() {                     # otra vez entera, desde la cinta: los mismos bytes
@@ -45,5 +46,8 @@ segunda() {                     # otra vez entera, desde la cinta: los mismos by
 }
 pruebas() { bash "$S/py.sh" -m pytest -q -p no:cacheprovider "$S/../tests"; }
 
-if [ $# -eq 0 ]; then set -- antes medir usado cierra segunda pruebas; fi
-for e in "$@"; do "$e"; done
+todo() {
+  if [ $# -eq 0 ]; then set -- antes medir usado cierra segunda pruebas; fi
+  for e in "$@"; do "$e"; done
+}
+todo "$@"; exit                 # en la misma linea: si alguien edita este fichero mientras corre, bash ya no lee mas
