@@ -6394,8 +6394,8 @@
      "estudio": {
       "ajuste": {"desde,hasta": "texto", "filas": "num"},
       "desde,fuente,hasta": "texto",
-      "meses": 16,
-      "n": 452,
+      "meses": 17,
+      "n": 469,
       "qlike": {"ayer,ewma,har": "num"}
      }
     }

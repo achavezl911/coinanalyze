@@ -166,3 +166,10 @@ def test_el_fichero_del_repo_dice_de_que_cinta_salio():
     assert "reparada" in doc["fuente_ajuste"] and "vela publicada" in doc["fuente_ajuste"]
     for a in doc["activos"].values():
         assert a["estudio"]["qlike"]["har"] < min(a["estudio"]["qlike"]["ayer"], a["estudio"]["qlike"]["ewma"])
+
+
+def test_la_huella_de_la_cinta_de_har_1_es_la_de_la_cinta_reparada():
+    """Escrita a mano a propósito: la lista de los 242 ficheros tal como están en /datos/derivados/v2 desde el 2026-12-23. Sin
+    esto solo la ve `volatilidad_congela.py --comprueba`, que pide la cinta y no corre en la CI."""
+    doc = json.loads((RAIZ / "config/volatilidad/har-1.json").read_text(encoding="utf-8"))
+    assert doc["cinta"]["ficheros"] == {"n": 242, "sha256": "042701a95e73fa10b3406b1ce3748b4f859413f4b6bae3092cdc5231545f25ce"}
