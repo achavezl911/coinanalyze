@@ -1186,13 +1186,13 @@
     },
     "app.datos.ohlcv.finales": {
       "fichero": "app/datos/ohlcv.py",
-      "linea": 143,
-      "sitio": "`app/datos/ohlcv.py:143`"
+      "linea": 172,
+      "sitio": "`app/datos/ohlcv.py:172`"
     },
     "app.datos.ohlcv.tabla_finales": {
       "fichero": "app/datos/ohlcv.py",
-      "linea": 166,
-      "sitio": "`app/datos/ohlcv.py:166`"
+      "linea": 205,
+      "sitio": "`app/datos/ohlcv.py:205`"
     },
     "app.db._ingest_required_max_ages": {
       "fichero": "app/db.py",
@@ -3776,6 +3776,9 @@
         "predicted_funding_rate",
         "spot_trades_agg"
       ],
+      "app.daily_agg.asienta": [
+        "ohlcv"
+      ],
       "app.daily_agg.compute_session": [
         "daily_session_agg"
       ],
@@ -3953,6 +3956,9 @@
       ],
       "app.datos.metrics_snapshot.retencion": [
         "metrics_snapshot"
+      ],
+      "app.datos.ohlcv.quita": [
+        "ohlcv"
       ],
       "app.datos.ohlcv.retencion": [
         "ohlcv"
@@ -8081,6 +8087,7 @@
             "app.libro_reposicion.escribe"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -8531,6 +8538,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -8862,6 +8870,7 @@
             "app.daily_agg._store_baseline"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -9097,6 +9106,7 @@
           ],
           "ohlcv": [
             "app.daily_agg.apply_retention",
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.retencion",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -9139,6 +9149,198 @@
         ],
         "total": 58,
         "total_exacto": 57
+      },
+      "app.daily_agg.asienta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.daily_agg._corre",
+          "app.daily_agg.cycle"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/wyckoff",
+          "/api/zone/analysis"
+        ],
+        "sitio": "app/daily_agg.py:1203",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "daily_verdict": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "daily_verdict_outcome": [
+            "app.daily_agg.materialize_daily_verdict_outcomes"
+          ],
+          "daily_verdict_snapshot": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "ohlcv": [
+            "app.daily_agg.asienta",
+            "app.datos.ohlcv.quita",
+            "app.datos.ohlcv.upsert",
+            "app.ingest.rollup_ohlcv_5m",
+            "app.ingest.upsert_ohlcv"
+          ],
+          "open_interest_daily": [
+            "app.daily_agg.rollup_open_interest_daily"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [
+          "ohlcv"
+        ],
+        "total": 51,
+        "total_exacto": 43
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -9275,6 +9477,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -9458,6 +9661,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -9535,7 +9739,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/daily_agg.py:1203",
+        "sitio": "app/daily_agg.py:1229",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -9600,6 +9804,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -9743,6 +9948,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -9897,6 +10103,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -10041,6 +10248,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -10190,6 +10398,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -10454,6 +10663,7 @@
             "app.daily_agg._store_baseline"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -10704,6 +10914,7 @@
           ],
           "ohlcv": [
             "app.daily_agg.apply_retention",
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -10859,6 +11070,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -11003,6 +11215,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -11181,6 +11394,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -11321,6 +11535,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -18149,8 +18364,11 @@
           "app.ai_context._armar_sobre",
           "app.daily_agg._store_baseline",
           "app.daily_agg.refresh_baselines",
+          "app.datos.ohlcv.rehechas",
           "app.datos.ohlcv.tabla_finales",
           "app.delta_profile.delta_profile",
+          "app.entradas.insumos.barras",
+          "app.entradas.insumos.cargar",
           "app.rutas.contexto.dashboard_state",
           "app.rutas.contexto.signal_base_rate",
           "app.rutas.estructura.level_breakout_endpoint",
@@ -18208,7 +18426,7 @@
           "/api/scalp/summary"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/datos/ohlcv.py:143",
+        "sitio": "app/datos/ohlcv.py:172",
         "solo_por_tabla": [
           "/api/baselines",
           "/api/market-impact",
@@ -18227,6 +18445,339 @@
         "tablas_k0": [],
         "total": 30,
         "total_exacto": 22
+      },
+      "app.datos.ohlcv.quita": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.daily_agg.asienta",
+          "app.daily_agg.cycle"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "por_tabla_k0": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/wyckoff",
+          "/api/zone/analysis"
+        ],
+        "sitio": "app/datos/ohlcv.py:237",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "daily_verdict": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "daily_verdict_outcome": [
+            "app.daily_agg.materialize_daily_verdict_outcomes"
+          ],
+          "daily_verdict_snapshot": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "ohlcv": [
+            "app.daily_agg.asienta",
+            "app.datos.ohlcv.quita",
+            "app.datos.ohlcv.upsert",
+            "app.ingest.rollup_ohlcv_5m",
+            "app.ingest.upsert_ohlcv"
+          ],
+          "open_interest_daily": [
+            "app.daily_agg.rollup_open_interest_daily"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
+        "tablas_k0": [
+          "ohlcv"
+        ],
+        "total": 51,
+        "total_exacto": 43
+      },
+      "app.datos.ohlcv.rehechas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.daily_agg._corre",
+          "app.daily_agg.cycle"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/ohlcv.py:211",
+        "solo_por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "daily_verdict": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "daily_verdict_outcome": [
+            "app.daily_agg.materialize_daily_verdict_outcomes"
+          ],
+          "daily_verdict_snapshot": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "ohlcv": [
+            "app.daily_agg.asienta",
+            "app.ingest.rollup_ohlcv_5m",
+            "app.ingest.upsert_ohlcv"
+          ],
+          "open_interest_daily": [
+            "app.daily_agg.rollup_open_interest_daily"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 51,
+        "total_exacto": 0
       },
       "app.datos.ohlcv.retencion": {
         "cota_mas_ancha_que_k0": true,
@@ -18339,7 +18890,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/datos/ohlcv.py:198",
+        "sitio": "app/datos/ohlcv.py:268",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -18555,7 +19106,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/datos/ohlcv.py:176",
+        "sitio": "app/datos/ohlcv.py:246",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -18620,6 +19171,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.rollup_5m",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -18639,8 +19191,10 @@
         "total_exacto": 43
       },
       "app.datos.ohlcv.tabla_finales": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.daily_agg.cycle",
+          "app.datos.ohlcv.rehechas",
           "app.delta_profile.delta_profile",
           "app.rutas.contexto.dashboard_state",
           "app.rutas.contexto.flow_spot_vs_perp",
@@ -18678,18 +19232,126 @@
           "/api/volatility",
           "/api/zone/analysis"
         ],
-        "por_tabla": [],
+        "por_tabla": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/dashboard/state",
+          "/api/data-confidence",
+          "/api/delta-profile",
+          "/api/desk/state",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/external-macro",
+          "/api/flow/spot-vs-perp",
+          "/api/healthz",
+          "/api/hypothesis",
+          "/api/level/breakout",
+          "/api/liquidation-map",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/decide",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/passive-flow",
+          "/api/posicion",
+          "/api/price-barriers",
+          "/api/profile",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/structure-detail",
+          "/api/swing-score",
+          "/api/trend-matrix",
+          "/api/verdicts",
+          "/api/volatility",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/api/zone/analysis",
+          "/metrics"
+        ],
         "por_tabla_k0": [],
-        "sitio": "app/datos/ohlcv.py:166",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
+        "sitio": "app/datos/ohlcv.py:205",
+        "solo_por_tabla": [
+          "/api/cross-asset",
+          "/api/cvd",
+          "/api/cvd/divergence",
+          "/api/cvd/spot",
+          "/api/daily",
+          "/api/data-confidence",
+          "/api/divergences",
+          "/api/entradas",
+          "/api/estructura/cerrada",
+          "/api/healthz",
+          "/api/level/breakout",
+          "/api/liquidations",
+          "/api/market-impact",
+          "/api/market-memory",
+          "/api/mesa/entradas",
+          "/api/ohlcv",
+          "/api/oi",
+          "/api/oi-context",
+          "/api/posicion",
+          "/api/quality/feeds",
+          "/api/range/validate",
+          "/api/rango/estructura",
+          "/api/reference-levels",
+          "/api/scalp/alerts",
+          "/api/scalp/execution-cost",
+          "/api/scalp/liquidation-levels",
+          "/api/scalp/summary",
+          "/api/structure",
+          "/api/verdicts",
+          "/api/volume-profile",
+          "/api/whale/delta",
+          "/api/wyckoff",
+          "/metrics"
+        ],
+        "tablas_escritas": {
+          "daily_verdict": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "daily_verdict_outcome": [
+            "app.daily_agg.materialize_daily_verdict_outcomes"
+          ],
+          "daily_verdict_snapshot": [
+            "app.daily_agg.persist_verdicts"
+          ],
+          "ohlcv": [
+            "app.daily_agg.asienta",
+            "app.ingest.rollup_ohlcv_5m",
+            "app.ingest.upsert_ohlcv"
+          ],
+          "open_interest_daily": [
+            "app.daily_agg.rollup_open_interest_daily"
+          ],
+          "pipeline_heartbeat": [
+            "app.db.heartbeat"
+          ]
+        },
         "tablas_k0": [],
-        "total": 18,
+        "total": 51,
         "total_exacto": 18
       },
       "app.datos.ohlcv.upsert": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.daily_agg.asienta",
           "app.daily_agg.cycle",
           "app.ingest.ingest_ohlcv_cycle",
           "app.ingest.upsert_ohlcv"
@@ -18793,7 +19455,7 @@
           "/api/wyckoff",
           "/api/zone/analysis"
         ],
-        "sitio": "app/datos/ohlcv.py:172",
+        "sitio": "app/datos/ohlcv.py:242",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -18858,6 +19520,8 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
+            "app.datos.ohlcv.quita",
             "app.datos.ohlcv.upsert",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -21237,6 +21901,7 @@
             "app.scalp_collector._restore_liquidation_heartbeat"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -21856,6 +22521,7 @@
             "app.scalp_collector._restore_liquidation_heartbeat"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -22200,6 +22866,7 @@
             "app.external_macro.refresh_external_macro"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -22625,6 +23292,7 @@
             "app.libro_reposicion.escribe"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -25126,7 +25794,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:106",
+        "sitio": "app/entradas/insumos.py:99",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25153,7 +25821,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:148",
+        "sitio": "app/entradas/insumos.py:141",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25182,7 +25850,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:219",
+        "sitio": "app/entradas/insumos.py:222",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25215,7 +25883,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:183",
+        "sitio": "app/entradas/insumos.py:186",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25242,7 +25910,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:199",
+        "sitio": "app/entradas/insumos.py:202",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25268,7 +25936,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:299",
+        "sitio": "app/entradas/insumos.py:302",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25300,7 +25968,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:292",
+        "sitio": "app/entradas/insumos.py:295",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25327,7 +25995,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:122",
+        "sitio": "app/entradas/insumos.py:115",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -25354,7 +26022,7 @@
           "/api/mesa/entradas"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/entradas/insumos.py:113",
+        "sitio": "app/entradas/insumos.py:106",
         "solo_por_tabla": [
           "/api/entradas",
           "/api/mesa/entradas"
@@ -32370,6 +33038,7 @@
             "app.data_gaps.reconcile_cadence_coverage"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -32956,6 +33625,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -33128,6 +33798,7 @@
             "app.external_macro.refresh_external_macro"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.upsert",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -33791,6 +34462,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.rollup_5m",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -33968,6 +34640,7 @@
             "app.external_macro.refresh_external_macro"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.upsert",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -34795,6 +35468,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.upsert",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -34972,6 +35646,7 @@
             "app.external_macro.refresh_external_macro"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.datos.ohlcv.upsert",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
@@ -35126,6 +35801,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -35752,6 +36428,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -38191,6 +38868,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -49943,6 +50621,7 @@
             "app.daily_agg.persist_verdicts"
           ],
           "ohlcv": [
+            "app.daily_agg.asienta",
             "app.ingest.rollup_ohlcv_5m",
             "app.ingest.upsert_ohlcv"
           ],
@@ -74450,7 +75129,7 @@
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _FUNDING_SQL",
-          "sitio": "app/entradas/insumos.py:89"
+          "sitio": "app/entradas/insumos.py:82"
         },
         {
           "funcion": "app.entradas.resultados.resolver_fila",
@@ -74895,7 +75574,7 @@
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _EVENTOS_SQL",
-          "sitio": "app/entradas/insumos.py:95"
+          "sitio": "app/entradas/insumos.py:88"
         },
         {
           "funcion": "app.external_macro.refresh_external_macro",
@@ -75110,25 +75789,31 @@
         {
           "funcion": "app.datos.ohlcv.retencion",
           "origen": "constante RETENCION_SQL",
-          "sitio": "app/datos/ohlcv.py:103",
+          "sitio": "app/datos/ohlcv.py:104",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.datos.ohlcv.upsert",
           "origen": "constante UPSERT_SQL",
-          "sitio": "app/datos/ohlcv.py:17",
+          "sitio": "app/datos/ohlcv.py:18",
           "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.datos.ohlcv.quita",
+          "origen": "literal",
+          "sitio": "app/datos/ohlcv.py:239",
+          "verbo": "DELETE"
         },
         {
           "funcion": "app.datos.ohlcv.rollup_5m",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/datos/ohlcv.py:181",
+          "sitio": "app/datos/ohlcv.py:251",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.datos.ohlcv.rollup_5m",
           "origen": "literal",
-          "sitio": "app/datos/ohlcv.py:182",
+          "sitio": "app/datos/ohlcv.py:252",
           "verbo": "INSERT"
         }
       ],
@@ -75196,22 +75881,42 @@
         {
           "funcion": "app.datos.ohlcv.retencion",
           "origen": "constante RETENCION_SQL",
-          "sitio": "app/datos/ohlcv.py:103"
+          "sitio": "app/datos/ohlcv.py:104"
         },
         {
           "funcion": "app.datos.ohlcv.finales",
           "origen": "literal",
-          "sitio": "app/datos/ohlcv.py:144"
+          "sitio": "app/datos/ohlcv.py:173"
         },
         {
           "funcion": "app.datos.ohlcv.tabla_finales",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/datos/ohlcv.py:168"
+          "sitio": "app/datos/ohlcv.py:207"
         },
         {
           "funcion": "app.datos.ohlcv.tabla_finales",
           "origen": "literal",
-          "sitio": "app/datos/ohlcv.py:168"
+          "sitio": "app/datos/ohlcv.py:207"
+        },
+        {
+          "funcion": "app.datos.ohlcv.rehechas",
+          "origen": "literal",
+          "sitio": "app/datos/ohlcv.py:214"
+        },
+        {
+          "funcion": "app.datos.ohlcv.rehechas",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/datos/ohlcv.py:219"
+        },
+        {
+          "funcion": "app.datos.ohlcv.rehechas",
+          "origen": "literal",
+          "sitio": "app/datos/ohlcv.py:222"
+        },
+        {
+          "funcion": "app.datos.ohlcv.quita",
+          "origen": "literal",
+          "sitio": "app/datos/ohlcv.py:239"
         },
         {
           "funcion": "app.delta_profile.delta_profile",
@@ -75219,24 +75924,29 @@
           "sitio": "app/delta_profile.py:245"
         },
         {
-          "funcion": "app.entradas.insumos.cargar",
-          "origen": "constante _APERTURA_SIGUIENTE_SQL",
-          "sitio": "app/entradas/insumos.py:102"
+          "funcion": "app.entradas.insumos.barras",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/entradas/insumos.py:148"
+        },
+        {
+          "funcion": "app.entradas.insumos.barras",
+          "origen": "literal",
+          "sitio": "app/entradas/insumos.py:148"
         },
         {
           "funcion": "app.entradas.insumos.velas_perfil",
           "origen": "constante _VELAS_SQL",
-          "sitio": "app/entradas/insumos.py:35"
-        },
-        {
-          "funcion": "app.entradas.insumos.barras",
-          "origen": "constante _BARRAS_SQL",
-          "sitio": "app/entradas/insumos.py:49"
+          "sitio": "app/entradas/insumos.py:36"
         },
         {
           "funcion": "app.entradas.insumos.cargar",
           "origen": "constante _PRECIO_CORTE_SQL",
-          "sitio": "app/entradas/insumos.py:57"
+          "sitio": "app/entradas/insumos.py:50"
+        },
+        {
+          "funcion": "app.entradas.insumos.cargar",
+          "origen": "constante _APERTURA_SIGUIENTE_SQL",
+          "sitio": "app/entradas/insumos.py:95"
         },
         {
           "funcion": "app.entradas.resultados.resolver_fila",
@@ -75806,7 +76516,7 @@
         {
           "funcion": "app.entradas.insumos.libro",
           "origen": "constante _LIBRO_SQL",
-          "sitio": "app/entradas/insumos.py:82"
+          "sitio": "app/entradas/insumos.py:75"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",

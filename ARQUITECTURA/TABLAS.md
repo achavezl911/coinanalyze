@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 5 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -652,10 +652,11 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:103`
-- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:17`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:104`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:18`
+- `app.datos.ohlcv.quita` — **DELETE** en `app/datos/ohlcv.py:239`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:251`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:252`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 
