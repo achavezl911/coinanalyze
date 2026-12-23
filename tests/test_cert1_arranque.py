@@ -15,6 +15,7 @@ Que se diga cuando no acaba una pasada entera: tests/test_cert1_aviso.py.
 
 from __future__ import annotations
 
+import asyncio
 import random
 import re
 from datetime import UTC, datetime, timedelta
@@ -540,6 +541,51 @@ async def test_c_la_vuelta_se_corta_por_tiempo_solo_donde_lo_recorrido_queda_en_
         assert visto == [(10, False), (20, False), (30, False), (37, True)]
         assert await _certificados(c) == await _desde_cero(c)
     finally:
+        await _fuera(c, esquema)
+
+
+async def test_c_los_huecos_de_ids_se_saltan_sin_dejar_atras_lo_que_aun_no_se_ve(monkeypatch):
+    """En 140 hay 85 ids por salida: por tramos de ids seguidos, recorrerlo todo eran miles de consultas vacias. El hueco se
+    salta, y el cursor solo lo cruza si detras hay una fila vieja: x tiene sus ids en el hueco y todavia no ha confirmado."""
+    monkeypatch.setattr(sv, "_TRAMO_MINIMO", 3)
+    c, esquema = await _abre()
+    otra = await asyncpg.connect(_dsn())
+    try:
+        m = _Mundo(c)
+
+        async def hueco():
+            await c.execute("SELECT setval(q, nextval(q) + 50000000) FROM (SELECT pg_get_serial_sequence('signal_outcome',"
+                            " 'outcome_id')::regclass AS q) s")
+
+        await m.nace()
+        await hueco()
+        await m.nace()
+        await m.termina(await m.pendientes())
+        await m.envejece(timedelta(days=2))
+        viejas = await c.fetchval("SELECT max(outcome_id) FROM signal_outcome")
+        await hueco()
+        await otra.execute(f'SET search_path TO "{esquema}", public')
+        tr = otra.transaction()
+        await tr.start()
+        x = await m.nace(c=otra)
+        await hueco()
+        y = await m.nace()
+        await m.termina(await m.pendientes())
+        g, cursor = _Corta(c), CertificationCursor(salidas=sv._Tramos(4))
+        async with asyncio.timeout(60):
+            await run_certification_cycle(g, cursor=cursor)
+        assert cursor.salidas.entera and g.n < 100, g.n
+        assert cursor.outcome_id == viejas + 1  # cruzo el primer hueco y no el segundo: ahi esta x
+        assert await c.fetchval("SELECT count(*) FROM signal_outcome_final_visibility v JOIN signal_outcome s USING"
+                                " (outcome_id) WHERE s.observation_id = $1", y) == 8
+        await tr.commit()
+        assert viejas < await c.fetchval("SELECT min(outcome_id) FROM signal_outcome WHERE observation_id = $1", x)
+        await m.termina(await m.pendientes())
+        async with asyncio.timeout(60):
+            await _hasta_vaciar(c, cursor, 500)
+        assert await _certificados(c) == await _desde_cero(c)
+    finally:
+        await otra.close()
         await _fuera(c, esquema)
 
 

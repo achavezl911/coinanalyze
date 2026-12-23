@@ -153,7 +153,7 @@ _CERTIFICATION_SCAN_MULTIPLIER = 4
 class _Tramo:
     certificadas: int
     lleno: bool  # quedaron candidatas sin mirar dentro del tramo: la pasada acaba aqui
-    queda: bool  # hay filas despues del tramo
+    sigue: int | None  # la primera fila despues del tramo, donde empieza el siguiente; None: no hay mas
     cursor: int = 0  # hasta donde puede ir el cursor cuando esta transaccion confirme
 
 
@@ -207,7 +207,9 @@ _ARRANQUE_FINALES = 50_000
 # mueve cuando confirma: una consulta que se corta no deshace los anteriores ni lo deja por delante de lo leido. El trozo
 # se encoge si se corta o si pasa de medio tercio del statement_timeout, y vuelve a crecer. Por debajo de la primera
 # abierta lo recorrido queda en el cursor, y ahi la vuelta se corta a los _VUELTA_SEGUNDOS para no parar el bucle de las
-# señales; por encima no se corta, porque la siguiente tendria que empezar otra vez.
+# señales; por encima no se corta, porque la siguiente tendria que empezar otra vez. LOS HUECOS SE SALTAN: en 140 hay 580
+# millones de ids para 6,8 millones de salidas (hasta L56-R, cada despliegue gastaba uno por fila en la siembra de
+# sql/schema.sql). El cursor cruza un hueco con la regla de siempre: solo si detras hay una fila de hace mas del margen.
 _TERCIO_DEL_TOPE_SEGUNDOS = 20 / 3  # statement_timeout de app/db.py (create_pool)
 _VUELTA_SEGUNDOS = 2.0
 _TRAMO_MINIMO = 1_000
@@ -260,7 +262,7 @@ def aviso_de_atraso(cursor: CertificationCursor, ahora: float) -> str | None:
 
 
 def _avanza(cursor: int, primera_abierta: int | None, ultima_vieja: int | None, hasta: int = _SIN_TECHO) -> int:
-    """`hasta`: el final (sin incluir) del tramo leido."""
+    """`hasta`: el final (sin incluir) de lo leido, con el hueco que le siga."""
     if ultima_vieja is None:
         return cursor
     tope = min(ultima_vieja + 1, hasta)
@@ -287,8 +289,9 @@ async def _ultima_vieja(conn: asyncpg.Connection, sql: str, desde: int) -> int |
     return None if valor is None else int(valor)
 
 
-async def _queda(conn: asyncpg.Connection, sql: str, hasta: int) -> bool:
-    return await conn.fetchval(sql, hasta) is not None
+async def _sigue(conn: asyncpg.Connection, sql: str, hasta: int) -> int | None:
+    """La primera fila de id >= hasta. DESPUES de las candidatas: una que se vea entre las dos lecturas sale aqui."""
+    return None if hasta == _SIN_TECHO else await conn.fetchval(sql, hasta)
 
 
 async def _primera_pendiente(conn: asyncpg.Connection, desde: int, hasta: int) -> int | None:
@@ -459,11 +462,11 @@ async def _por_tramos(
         certificadas += tramo.certificadas
         if tramo.lleno:
             return certificadas
-        if not tramo.queda:
+        if tramo.sigue is None:
             tramos.entera = True
             return certificadas
-        desde = hasta
-        if getattr(cursor, campo) >= hasta and ahora - inicio >= _VUELTA_SEGUNDOS:
+        desde = tramo.sigue
+        if getattr(cursor, campo) == desde and ahora - inicio >= _VUELTA_SEGUNDOS:
             return certificadas
 
 
@@ -552,6 +555,9 @@ async def _certify_research_bundles_once(
     ventana_llena = len(pendientes) == batch_size * _CERTIFICATION_SCAN_MULTIPLIER
     lleno = len(candidates) == batch_size or ventana_llena
     siguiente = 0  # este tramo no mueve el cursor
+    sigue = await _sigue(
+        conn, "SELECT observation_id FROM signal_observation WHERE observation_id >= $1 ORDER BY observation_id LIMIT 1", hasta
+    )
     if mueve:
         ultima_vieja = await _ultima_vieja(
             conn,
@@ -567,15 +573,10 @@ async def _certify_research_bundles_once(
         # abiertas al confirmar: las pendientes de la ventana que esta pasada no certifica
         van = {int(row["observation_id"]) for row in candidates}
         abiertas = [i for row in pendientes if (i := int(row["observation_id"])) not in van]
-        leido = int(pendientes[-1]["observation_id"]) + 1 if ventana_llena else hasta
+        leido = int(pendientes[-1]["observation_id"]) + 1 if ventana_llena else sigue or hasta
         siguiente = _avanza(desde, min(abiertas, default=None), ultima_vieja, leido)
-    queda = hasta != _SIN_TECHO and await _queda(
-        conn,
-        "SELECT observation_id FROM signal_observation WHERE observation_id >= $1 ORDER BY observation_id DESC LIMIT 1",
-        hasta,
-    )
     if not candidates:
-        return _Tramo(0, lleno, queda, siguiente)
+        return _Tramo(0, lleno, sigue, siguiente)
     observation_ids = [int(row["observation_id"]) for row in candidates]
     outcome_versions = [int(row["outcome_version"]) for row in candidates]
 
@@ -604,7 +605,7 @@ async def _certify_research_bundles_once(
         _CERTIFIED_EXECUTION_SNAPSHOT_VERSION,
         verified_visible_at,
     )
-    return _Tramo(len(inserted), lleno, queda, siguiente)
+    return _Tramo(len(inserted), lleno, sigue, siguiente)
 
 
 async def _certify_final_outcomes_once(
@@ -663,6 +664,9 @@ async def _certify_final_outcomes_once(
         hasta,
     )
     lleno, siguiente = len(candidates) == batch_size, 0  # 0: este tramo no mueve el cursor
+    sigue = await _sigue(
+        conn, "SELECT outcome_id FROM signal_outcome WHERE outcome_id >= $1 ORDER BY outcome_id LIMIT 1", hasta
+    )
     if mueve:
         ultima_vieja = await _ultima_vieja(
             conn,
@@ -675,15 +679,10 @@ async def _certify_final_outcomes_once(
             """,
             desde,
         )
-        leido = int(candidates[-1]["outcome_id"]) + 1 if lleno else hasta
+        leido = int(candidates[-1]["outcome_id"]) + 1 if lleno else sigue or hasta
         siguiente = _avanza(desde, barrera, ultima_vieja, leido)
-    queda = hasta != _SIN_TECHO and await _queda(
-        conn,
-        "SELECT outcome_id FROM signal_outcome WHERE outcome_id >= $1 ORDER BY outcome_id DESC LIMIT 1",
-        hasta,
-    )
     if not candidates:
-        return _Tramo(0, lleno, queda, siguiente)
+        return _Tramo(0, lleno, sigue, siguiente)
 
     outcome_ids: list[int] = []
     outcome_versions: list[int] = []
@@ -702,7 +701,7 @@ async def _certify_final_outcomes_once(
         statuses.append(str(row["status"]))
         finalized_ats.append(_aware_utc(finalized_at))
     if not outcome_ids:
-        return _Tramo(0, lleno, queda, siguiente)
+        return _Tramo(0, lleno, sigue, siguiente)
 
     verified_visible_at = await conn.fetchval("SELECT clock_timestamp()")
     if not isinstance(verified_visible_at, datetime):
@@ -729,7 +728,7 @@ async def _certify_final_outcomes_once(
         statuses,
         finalized_ats,
     )
-    return _Tramo(len(inserted), lleno, queda, siguiente)
+    return _Tramo(len(inserted), lleno, sigue, siguiente)
 
 
 async def certify_research_bundles(
