@@ -22,6 +22,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 PUERTA = RAIZ / "deploy/140/coin-op"
+GUION = RAIZ / "scripts/configure_secrets.sh"
 REPO = (RAIZ / "deploy/nginx/coinalyze.conf").read_text(encoding="utf-8")
 HUECO = "__API_INTERNAL_TOKEN__"
 CLAVE = "dueno:clave de prueba"
@@ -120,6 +121,38 @@ fi
 }
 
 
+# Las ordenes de fuera que llama scripts/configure_secrets.sh. Cada una deja escritos sus argumentos y su entorno; en el paso
+# CORTE, antes o despues de hacer lo suyo, mata al guion con todo lo que cuelga de el (SENAL=KILL), se lo pide solo a el
+# (TERM, un `kill`) o a todos a la vez (TERM@, HUP@, INT@: la sesion que se cuelga, un Ctrl-C).
+DEL_GUION = ("awk", "chmod", "chown", "comm", "cut", "grep", "head", "hostname", "install", "mv", "nginx", "openssl", "ps", "python3", "rm", "sed",
+             "sleep", "sort", "stat", "sync", "systemctl")
+ESPIA = r"""#!/bin/bash
+orden=${0##*/}
+{ printf '%s ' "$0" "$@"; echo; cat "/proc/$$/environ"; echo; } >> "@TMP@/espia"
+exec 3>> "@TMP@/pasos"  # las de una tuberia llegan a la vez: cada una, su numero
+/usr/bin/flock 3
+echo "$orden $*" >&3
+n=$(/usr/bin/wc -l < "@TMP@/pasos")
+exec 3>&-
+corta() {
+    if [[ $n != "$CORTE" || $1 != "$CUANDO" ]]; then return; fi
+    if [[ $SENAL == *@ || $SENAL == KILL ]]; then kill "-${SENAL%@}" -- "-$(< "@TMP@/guion.pid")"; else kill "-$SENAL" "$(< "@TMP@/guion.pid")"; fi
+}
+corta antes
+if [[ $orden == install ]]; then
+    a=()
+    while (( $# )); do case $1 in -o|-g) shift ;; *) a+=("$1") ;; esac; shift; done
+    set -- "${a[@]}"
+fi
+if [[ $orden == chown ]]; then echo "chown $*" >> "@TMP@/duenos"
+elif [[ $orden != python3 && -x @TMP@/bin/$orden ]]; then PATH=/usr/bin:/bin "@TMP@/bin/$orden" "$@"
+else "/usr/bin/$orden" "$@"; fi
+rc=$?
+corta despues
+exit "$rc"
+"""
+
+
 def puertos(n: int) -> list[int]:
     """Libres, y por debajo de los que el sistema da por su cuenta: nadie los toma entre mirarlos y usarlos."""
     salen: list[int] = []
@@ -174,6 +207,8 @@ class Banco:
         self.viejo = self.adapta(SIN_STATIC).replace(HUECO, self.crudo) + f"# apunte: el token es {self.token}, ojo\n# y otro {self.crudo}\n"
         self.vivo.write_bytes(self.viejo.encode())
         self.vivo.chmod(0o640)
+        self.gastados: list[tuple[str, str]] = []  # los tokens de antes, que tampoco pueden salir
+        self.env = self.raiz / "etc/coinalyze/coinalyze.env"
         self.servidor = http.server.ThreadingHTTPServer(("127.0.0.1", self.api), Api)
         self.servidor.daemon_threads, self.servidor.banco = True, self
         threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
@@ -243,6 +278,63 @@ class Banco:
         self.sin_token(self.dicho)
         return self.dicho
 
+    # ---- cambiar el token, con el guion de verdad
+    def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None) -> str:
+        """scripts/configure_secrets.sh contra este banco, con ENTER a todas sus preguntas. Mira /proc cada 5 ms mientras corre."""
+        espias = self.tmp / "espias"
+        espias.mkdir(exist_ok=True)
+        for x in DEL_GUION:
+            (espias / x).write_text(ESPIA.replace("@TMP@", str(self.tmp)))
+            (espias / x).chmod(0o755)
+        for x in ("espia", "pasos", "traza", "duenos"):
+            (self.tmp / x).write_text("")
+        texto, n = re.subn(r"(?m)^\[\[ \$EUID -eq 0 \]\].*$", "", GUION.read_text())
+        texto = texto.replace("/etc/nginx", f"{self.raiz}/etc/nginx").replace('"/etc/coinalyze"', f'"{self.env.parent}"')
+        assert n == 1 and "/etc/" not in texto.replace(f"{self.raiz}/etc/", "")
+        entero = self.tmp / "configure_secrets.sh"
+        entero.write_text(f'echo $$ > "{self.tmp}/guion.pid"\n{texto}')
+        entorno = {"PATH": f"{espias}:/usr/bin:/bin", "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
+        visto: set[bytes] = set()  # lo de sus ordenes
+        todo: set[bytes] = set()  # lo de cualquier proceso: las sumas de otros comparten trozos de seis con cualquier token
+        fin = threading.Event()
+
+        def muestrea():
+            while not todo or not fin.wait(0.005):
+                for pid in filter(str.isdigit, os.listdir("/proc")):
+                    with contextlib.suppress(OSError):
+                        dice = [Path(f"/proc/{pid}/{que}").read_bytes() for que in ("cmdline", "environ")]
+                        todo.update(dice)
+                        sesion = Path(f"/proc/{pid}/stat").read_bytes().rsplit(b")", 1)[1].split()[3]
+                        if sesion == Path(self.tmp / "guion.pid").read_bytes().strip():
+                            visto.update(dice)
+        hilo = threading.Thread(target=muestrea)
+        hilo.start()
+        try:
+            r = subprocess.run(["bash", entero, *args], cwd=RAIZ, input=b"\n" * 13, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               start_new_session=True, env=entorno, timeout=240)
+        finally:
+            fin.set()
+            hilo.join()
+        self.dicho, self.rc = r.stdout.decode(), r.returncode
+        assert rc is None or self.rc == rc, (self.rc, self.dicho)
+        self.pasos = (self.tmp / "pasos").read_text().splitlines()
+        assert todo and not [t for _, t in [*self.gastados, (self.crudo, self.token)] for x in todo if t.encode() in x]
+        self.sin_token(self.dicho, b"\0".join(visto).decode("utf-8", "replace") + (self.tmp / "espia").read_text())
+        return self.dicho
+
+    def pon_en_el_entorno(self, token: tuple[str, str] | None = None):
+        """El dueño cambia el token en el fichero de entorno y reinicia la API; nginx sigue con el de antes."""
+        self.gastados.append((self.crudo, self.token))
+        nuevo = os.urandom(32).hex()
+        self.crudo, self.token = token or (f'"{nuevo}"', nuevo)
+        self.env.parent.mkdir(exist_ok=True)
+        self.env.write_text(f'API_KEY="{"k" * 20}"\nAPI_INTERNAL_TOKEN="{self.token}"\nPG_PASSWORD="{"p" * 20}"\n')
+        self.env.chmod(0o640)
+
+    def cambia_token(self, *args: str, token: tuple[str, str] | None = None) -> str:
+        self.pon_en_el_entorno(token)
+        return self.guion(*args)
+
     @property
     def llamadas(self) -> list[str]:
         return [x for x in (self.tmp / "traza").read_text().splitlines()
@@ -252,21 +344,32 @@ class Banco:
     def recargas(self) -> int:
         return self.llamadas.count("systemctl reload nginx")
 
-    def sin_token(self, dicho: str):
-        """El token no sale por ningun lado: ni en la salida, ni en los registros, ni en un fichero que otro pueda leer."""
-        dentro = self.crudo[1:-1] if self.crudo[0] in "\"'" else self.crudo
+    def sin_token(self, dicho: str, visto: str = ""):
+        """El token no sale por ningun lado: ni en la salida, ni en los registros, ni en un fichero que otro pueda leer. Ni los
+        que hubo antes."""
+        for crudo, token in [*self.gastados, (self.crudo, self.token)]:
+            self.sin_este(crudo, token, dicho, visto)
+
+    def sin_este(self, crudo: str, token: str, dicho: str, visto: str):
+        dentro = crudo[1:-1] if crudo[0] in "\"'" else crudo
         # tampoco a trozos: cada racha de ocho caracteres del hexadecimal, y lo mas largo sin espacios de los otros
-        trozos = {self.crudo, self.token, dentro} | ({self.token[:8]} if re.fullmatch("[0-9a-f]+", self.token) else {"b&c", "&/", "d|e"})
+        trozos = {crudo, token, dentro} | ({token[:8]} if re.fullmatch("[0-9a-f]+", token) else {"b&c", "&/", "d|e"})
         # y ninguna racha de seis con alguna letra: seis cifras seguidas las tiene cualquier hora
-        seis = {x[i:i + 6] for x in (self.token, dentro) for i in range(len(x) - 5) if re.search("[a-zA-Z]", x[i:i + 6])}
+        seis = {x[i:i + 6] for x in (token, dentro) for i in range(len(x) - 5) if re.search("[a-zA-Z]", x[i:i + 6])}
         procesos = self.tmp / "procesos"
-        for donde, texto in (("salida", dicho), ("registro", self.log.read_text()), ("traza", (self.tmp / "traza").read_text()),
+        for donde, texto in (("salida", dicho), ("registro", self.log.read_text() if self.log.exists() else ""), ("traza", (self.tmp / "traza").read_text()),
                              ("ordenes y entornos", procesos.read_text() if procesos.exists() else "")):
             for t in trozos | seis:
                 assert t not in texto, (donde, texto)
+        for t in seis | {token}:
+            assert t not in visto, [x for x in re.split("[\0\n]", visto) if t in x]
         for f in self.raiz.rglob("*"):
-            if f != self.plantilla and f.is_file() and not f.is_symlink() and self.token.encode() in f.read_bytes():
-                if f.parent == self.copias:
+            if f != self.plantilla and f.is_file() and not f.is_symlink() and token.encode() in f.read_bytes():
+                if f.parent == self.env.parent:
+                    assert f.stat().st_mode & 0o137 == 0, f
+                elif f.name == ".coinalyze.secretos":  # el temporal del guion, si lo mataron de golpe
+                    assert f.parent == self.sitios and f.stat().st_mode & 0o137 == 0, f
+                elif f.parent == self.copias:
                     assert f.stat().st_mode & 0o777 == 0o600 and self.copias.stat().st_mode & 0o777 == 0o700, f
                 else:
                     assert f.parent.name in ("sites-available", "sites-enabled") and f.stat().st_mode & 0o777 in (0o600, self.vivo.stat().st_mode & 0o777), f

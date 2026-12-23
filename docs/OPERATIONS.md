@@ -111,6 +111,13 @@ entonces y se instala el suyo. Un release que cambia de nombre la cabecera del t
 con `scripts/configure_secrets.sh`, el fichero ya no es, byte a byte, el que dejó: `--deshace` y un release que cambie o
 quite una directiva dan rc 2 (uno que solo añade entra, y desde ahí todo vuelve a valer).
 
+**El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
+`0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
+falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Con `--solo-nginx` hace
+solo eso, sin preguntas y sin tocar nada más: `bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
+página contesta con el token nuevo cuando se reinicia la API. Un corte de golpe (`kill -9`) puede dejar un
+`.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía leer el suyo; lo quita la siguiente corrida.
+
 La máquina no tiene la clave de Basic Auth, así que por nginx se comprueba el 401 con todas las cabeceras, y el 200 directo
 a la API con el token del fichero. El 200 por nginx se mira desde 143: `harness/bin/api /api/healthz`. La comprobación del
 límite deja unos cientos de líneas de `127.0.0.77` y `127.0.0.78` en los registros de nginx; no gasta el cupo de nadie ni
