@@ -1,15 +1,18 @@
 """QUIEN ESCRIBE Y QUIEN LEE CADA TABLA, en hechos de primera mano: un cambio a proposito es UNA linea declarada.
 
-La foto (tests/fixtures/duenos_hechos.json) guarda dos hechos y nada mas:
+La foto (tests/fixtures/duenos_hechos.json) guarda tres hechos y nada mas:
   funciones   cada funcion de app/ -> las tablas que escribe ella misma ([] si ninguna). «Ella misma» es el k=0 de
               harness/bin/arquitectura: su SQL y el que app/datos/<tabla>.py lanza con el conn que ella le pasa;
-  rutas       cada ruta -> las tablas que lee.
+  rutas       cada ruta -> las tablas que lee;
+  llamadas    [F, G]: F llama a G, y G escribe una tabla o lleva a quien la escribe. Sin ella la tabla deja de escribirse
+              aunque el SQL siga en su sitio. Solo se pide la que se PIERDE, y si F y G siguen: la nueva no se declara.
 La cota por tabla y las rutas de cada funcion NO se guardan: `cota` las deriva de esos hechos y de quien llama a quien.
-Quien llama a quien tampoco: que una escritora se quede sin nadie que la llame lo ve `sin_quien_la_nombre`.
+A la escritora que se pasa sin llamarla (un callback) la mira `sin_quien_la_nombre`.
 
 Lo que cambia respecto de la foto se declara en tests/duenos_declarados.txt, un hecho por linea:
   ruta R lee T            ruta R ya no lee T            ruta R retirada
   funcion F escribe T     funcion F ya no escribe T     funcion F retirada     funcion F pasa a G
+  funcion F ya no llama a G
 - Una linea que no casa con nada (lo que dice no ha cambiado) es ROJA, igual que un hecho sin declarar.
 - El orden da igual y una linea repetida cuenta una vez: dos ramas se juntan quedandose con las lineas de las dos.
 - Las funciones de dentro de F van con F: si F pasa a G, F.x pasa a G.x. Tras una mudanza valen el nombre viejo y el nuevo.
@@ -41,17 +44,17 @@ PRUEBAS = ("tests/test_duenos_tabla_2_r1.py", "tests/test_duenos_tabla_2_r2.py")
 MARCA = "# ---- lineas declaradas, debajo de esta ----\n"
 K = 2  # la cota por tabla sube dos llamadores, como la publica ARQUITECTURA/
 
-Hechos = dict[str, dict[str, set[str]]]  # {"funciones": {F: tablas que escribe}, "rutas": {R: tablas que lee}}
-FORMA = re.compile(r"(?P<de>funcion|ruta) (?P<quien>\S+) (?:(?P<hace>escribe|ya no escribe|pasa a|lee|ya no lee) (?P<que>\S+)"
+# {"funciones": {F: tablas que escribe}, "rutas": {R: tablas que lee}, "llamadas": {F: funciones a las que llama}}
+Hechos = dict[str, dict[str, set[str]]]
+FORMA = re.compile(r"(?P<de>funcion|ruta) (?P<quien>\S+) (?:(?P<hace>escribe|ya no escribe|ya no llama a|pasa a|lee|ya no lee) (?P<que>\S+)"
                    r"|(?P<retirada>retirada))")
-VALE = {"funcion": {"escribe", "ya no escribe", "pasa a", "retirada"}, "ruta": {"lee", "ya no lee", "retirada"}}
+VALE = {"funcion": {"escribe", "ya no escribe", "ya no llama a", "pasa a", "retirada"}, "ruta": {"lee", "ya no lee", "retirada"}}
 
 
 # ------------------------------------------------------------------------------------------- lo que dice el arbol
 @dataclass
 class Medida:
-    hechos: Hechos
-    llama: dict[str, set[str]]  # funcion -> las del arbol a las que llama
+    hechos: Hechos  # con todas las llamadas del arbol; la foto guarda solo las `de_escritura`
     sitio: dict[str, str]
     derivada: dict
 
@@ -83,21 +86,34 @@ def mide(a: ModuleType, arbol: Path) -> Medida:
     rutas: dict[str, set[str]] = {}
     for r in d["rutas"]:  # el mismo camino con dos metodos es una ruta, como en leida_por
         rutas.setdefault(r["camino"], set()).update(r["tablas_lee"])
-    return Medida({"funciones": {f: set(escribe.get(f, ())) for f in vistas}, "rutas": rutas},
-                  {f: set(fn.llama) for f, fn in vistas.items()},
+    return Medida({"funciones": {f: set(escribe.get(f, ())) for f in vistas}, "rutas": rutas,
+                   "llamadas": {f: set(fn.llama) for f, fn in vistas.items()}},
                   {f: f"{fn.fichero}:{fn.linea}" for f, fn in vistas.items()}, d)
+
+
+def de_escritura(h: Hechos) -> Hechos:
+    """Los mismos hechos, y de las llamadas solo las de a quien escribe una tabla o lleva, por las que sea, a quien la escribe."""
+    llevan = {f for f, tablas in h["funciones"].items() if tablas}
+    while mas := {f for f, suyas in h["llamadas"].items() if f not in llevan and suyas & llevan}:
+        llevan |= mas
+    return {**h, "llamadas": {f: gs for f, suyas in h["llamadas"].items() if (gs := (suyas & llevan) - {f})}}
 
 
 def lee_foto(raiz: Path = RAIZ) -> Hechos:
     d = json.loads((raiz / FOTO).read_text(encoding="utf-8"))
-    return {de: {k: set(v) for k, v in d[de].items()} for de in ("funciones", "rutas")}
+    llamadas: dict[str, set[str]] = {}
+    for f, g in d["llamadas"]:
+        llamadas.setdefault(f, set()).add(g)
+    return {**{de: {k: set(v) for k, v in d[de].items()} for de in ("funciones", "rutas")}, "llamadas": llamadas}
 
 
 def texto_de_foto(h: Hechos) -> str:
-    """Una linea por funcion y por ruta: el diff de la foto se lee como los hechos que cambian."""
+    """Una linea por funcion, por ruta y por llamada: el diff de la foto se lee como los hechos que cambian."""
     def bloque(de):
         return ",\n".join(f"  {json.dumps(k)}: {json.dumps(sorted(v))}" for k, v in sorted(h[de].items()))
-    return f'{{"funciones": {{\n{bloque("funciones")}\n }},\n "rutas": {{\n{bloque("rutas")}\n }}}}\n'
+    llamadas = ",\n".join(f"  {json.dumps([f, g])}" for f, gs in sorted(de_escritura(h)["llamadas"].items()) for g in sorted(gs))
+    return (f'{{"funciones": {{\n{bloque("funciones")}\n }},\n "rutas": {{\n{bloque("rutas")}\n }},\n'
+            f' "llamadas": [\n{llamadas}\n ]}}\n')
 
 
 def declaradas(raiz: Path = RAIZ) -> list[str]:
@@ -164,13 +180,16 @@ def _aplica(foto: Hechos, lineas: Iterable[str], arbol: Hechos) -> tuple[Hechos,
     mudanzas = {x: y for x, y in mudanzas.items() if pares[x, y] not in malas}
 
     en_foto = {_nombre(f, mudanzas): f for f in f_foto}
-    espera = {"funciones": {hoy: set(f_foto[f]) for hoy, f in en_foto.items()}, "rutas": {r: set(t) for r, t in foto["rutas"].items()}}
+    espera = {"funciones": {hoy: set(f_foto[f]) for hoy, f in en_foto.items()}, "rutas": {r: set(t) for r, t in foto["rutas"].items()},
+              "llamadas": {_nombre(f, mudanzas): {_nombre(g, mudanzas) for g in gs} for f, gs in foto["llamadas"].items()}}
     antes = {de: {k: frozenset(v) for k, v in espera[de].items()} for de in espera}
     for linea, de, quien, hace, tabla in leidas:
         if hace == "pasa a":
             continue
-        grupo = "funciones" if de == "funcion" else "rutas"
+        grupo = "rutas" if de == "ruta" else "llamadas" if hace == "ya no llama a" else "funciones"
         x = _nombre(quien, mudanzas) if de == "funcion" else quien
+        if grupo == "llamadas":
+            tabla = _nombre(tabla, mudanzas)
         eran, son = antes[grupo].get(x), arbol[grupo].get(x)
         if hace == "retirada":
             if eran is None:
@@ -188,6 +207,9 @@ def _aplica(foto: Hechos, lineas: Iterable[str], arbol: Hechos) -> tuple[Hechos,
                 malas[linea] = "lo sigue haciendo"
             elif x in espera[grupo]:
                 espera[grupo][x].discard(tabla)
+                if grupo == "funciones":  # lo que escribe app/datos es de quien la llama: esta linea dice tambien esa llamada
+                    espera["llamadas"][x] = {g for g in espera["llamadas"].get(x, ())
+                                             if not (g.startswith("app.datos.") and tabla in antes[grupo].get(g, ()))}
         elif tabla in (eran or ()):
             malas[linea] = "la foto ya lo dice"
         elif tabla not in (son or ()):
@@ -225,7 +247,9 @@ def _primera_que_falta(foto: Hechos, lineas: list[str], arbol: Hechos, sitio: di
         vieja = en_foto.get(x, x)
         libres = {g for g in set(son) - set(foto["funciones"]) - set(en_foto) if f"funcion {vieja} pasa a {g}" not in malas}
         nueva = _mudada(x, vieja, e, son, libres)
-        que = f"{vieja} ya no esta" + (f" (escribia {', '.join(sorted(e[x]))})" if e[x] else "")
+        hacia = [f"escribia {', '.join(sorted(e[x]))}"] * bool(e[x])
+        hacia += [f"llamaba a {g}" for g in sorted(espera["llamadas"].get(x, ()))]  # quien escribe por ella, si lo hacia alguien
+        que = f"{vieja} ya no esta" + (f" ({'; '.join(hacia)})" if hacia else "")
         if nueva is not None:
             return f"{que}; hay una nueva que se llama igual, en {sitio.get(nueva, '?')}", f"funcion {vieja} pasa a {nueva}"
         return f"{que}; si solo cambia de sitio o de nombre, la linea es «funcion {vieja} pasa a <la nueva>»", f"funcion {vieja} retirada"
@@ -243,6 +267,11 @@ def _primera_que_falta(foto: Hechos, lineas: list[str], arbol: Hechos, sitio: di
             return f"{r} lee {t} y la foto no lo dice", f"ruta {r} lee {t}"
         for t in sorted(e.get(r, set()) - son[r]):
             return f"{r} ya no lee {t}", f"ruta {r} ya no lee {t}"
+    e, son = espera["llamadas"], arbol["llamadas"]
+    for x in sorted(e.keys() & son.keys()):
+        for g in sorted((e[x] - son[x]) & arbol["funciones"].keys()):
+            return (f"{x} ({sitio.get(x, '?')}) ya no llama a {g}, que escribe una tabla o lleva a quien la escribe",
+                    f"funcion {x} ya no llama a {g}")
     return None
 
 

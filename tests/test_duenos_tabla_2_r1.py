@@ -3,7 +3,8 @@ tests/duenos_declarados.txt, y nada mas. Las reglas estan en tests/duenos_hechos
 
 El generador corre en proceso sobre app/ y sql/ (sin consumidores ni campos, que no entran en estos hechos). No usa el
 historial de git: corre igual con un clon de profundidad 1.
-(a) los hechos del arbol; la cota por tabla que publica el generador, derivada aparte de esos hechos; y sus controles.
+(a) los hechos del arbol: que tablas escribe cada funcion, cuales lee cada ruta y que llamadas llevan a una escritora;
+    la cota por tabla que publica el generador, derivada aparte de esos hechos; y sus controles.
 (b) averias puestas en una copia del arbol: cada una pide SU linea y ninguna mas.
 (c) las lineas: que valen, que sobra, mudanzas, orden y repeticion, y las cinco ramas de verdad que cambiaron algo.
 (d) la orden del operador: asienta la foto y vacia las lineas en un commit, o no toca nada.
@@ -50,7 +51,7 @@ def test_a_la_cota_del_generador_es_la_que_sale_de_los_hechos(rama):
     if any(D.juzga(foto, lineas, rama.hechos)):
         pytest.fail("la cota se deriva de los hechos y estos no cuadran: primero, test_a_los_hechos", pytrace=False)
     publicada = rama.derivada["impacto"]["funciones"]
-    derivada = D.cota(D.esperado(foto, lineas, rama.hechos), rama.llama)
+    derivada = D.cota(D.esperado(foto, lineas, rama.hechos), rama.hechos["llamadas"])
     assert set(publicada) <= set(derivada) and len(publicada) > 0
     distintas = {}
     for f, suya in derivada.items():
@@ -91,6 +92,14 @@ DEJAN = [("app.orderflow.suma_minutos", "orderflow_minuto_hecha"), ("app.orderfl
          ("app.orderflow.suma_horas", "orderflow_hora_hecha"), ("app.orderflow._poda_vuelta", "orderflow_minuto_hecha"),
          ("app.orderflow.vuelca", "orderflow_cobertura")]
 MINUTO = ("app.ws_collector._write_minute", "ohlcv")  # y la del control write_minute_k0
+# y doce llamadas que se pierden: el SQL sigue en su sitio y la tabla deja de escribirse. Nueve no las ve ninguna otra prueba.
+CALLAN = [("app.daily_agg._corre", "app.daily_agg.cycle"), ("app.daily_agg.cycle", "app.daily_agg.backfill"),
+          ("app.daily_agg.cycle", "app.daily_agg.rollup_open_interest_daily"), ("app.ingest._corre", "app.ingest.ingest_ohlcv_cycle"),
+          ("app.ingest.publish_snapshot", "app.metrics.compute_and_store_all"), ("app.scalp_collector._corre", "app.scalp_collector.flush_trades"),
+          ("app.scalp_collector.persist_scalp_signals", "app.signal_visibility.run_certification_cycle"),
+          ("app.ws_collector._corre", "app.ws_collector.flush_minute"), ("app.libro._corre", "app.libro.poda"),
+          ("app.libro._corre", "app.libro.declara_parada_anterior"), ("app.derivados._corre", "app.derivados.escritor"),
+          ("app.ratio_posiciones.vuelta_segura", "app.ratio_posiciones.vuelta")]
 
 
 def _averias(m: D.Medida) -> tuple[list, list]:
@@ -107,9 +116,18 @@ def _averias(m: D.Medida) -> tuple[list, list]:
     dejan = [(f, t) for f, t in DEJAN if t in escribe.get(f, ())]
     dejan += [(f, t) for f in sueltas for t in sorted(escribe[f]) if (f, t) not in dejan and _quien(m, f, t)
               and all(e["origen"].startswith(("literal", "constante ")) for e in _quien(m, f, t))
-              and not any(t in escribe[g] for g in m.llama[f] if m.sitio[g].startswith("app/datos/"))
+              and not any(t in escribe[g] for g in m.hechos["llamadas"][f] if m.sitio[g].startswith("app/datos/"))
               and f not in {g for g, _ in [*empiezan, *dejan, MINUTO]}][:len(DEJAN) - len(dejan)]
     return empiezan, dejan
+
+
+def _callan(m: D.Medida) -> list[tuple[str, str]]:
+    """CALLAN en el arbol de hoy; la que ya no este deja su sitio a otra."""
+    llama = D.de_escritura(m.hechos)["llamadas"]
+    callan = [(f, g) for f, g in CALLAN if g in llama.get(f, ())]
+    otras = [(f, g) for f in sorted(llama) for g in sorted(llama[f]) if (f, g) not in callan and f.count(".") == g.count(".") == 2
+             and f.rsplit(".", 1)[0] == g.rsplit(".", 1)[0]]
+    return callan + otras[:len(CALLAN) - len(callan)]
 
 
 def _quien(m: D.Medida, f: str, t: str) -> list[dict]:
@@ -152,6 +170,19 @@ def _quita(arbol: Path, m: D.Medida, f: str, t: str) -> None:
     ruta.write_bytes(b"".join(crudo))
 
 
+def _calla(arbol: Path, m: D.Medida, f: str, g: str) -> None:
+    """Donde `f` llama a `g` llama ahora a print: lo demas de la funcion, como estaba."""
+    ruta, texto, nodo = _nodo(arbol, m, f)
+    crudo = texto.encode().splitlines(keepends=True)
+    nombre = g.rsplit(".", 1)[1]
+    trozos = [n.func for n in ast.walk(nodo) if isinstance(n, ast.Call) and nombre in (getattr(n.func, "id", ""), getattr(n.func, "attr", ""))]
+    assert trozos, (f, g)
+    for n in sorted(trozos, key=lambda n: (n.lineno, n.col_offset), reverse=True):
+        antes, despues = crudo[n.lineno - 1][:n.col_offset], crudo[n.end_lineno - 1][n.end_col_offset:]
+        crudo[n.lineno - 1:n.end_lineno] = [antes + b"print" + despues]
+    ruta.write_bytes(b"".join(crudo))
+
+
 @pytest.fixture(scope="module")
 def averiado(tmp_path_factory, rama) -> D.Medida:
     """El arbol con todas las averias a la vez: cada una es un hecho distinto, asi que se piden todas y solo esas."""
@@ -161,6 +192,8 @@ def averiado(tmp_path_factory, rama) -> D.Medida:
     empiezan, dejan = _averias(rama)
     for f, t in dejan:
         _quita(arbol, rama, f, t)
+    for f, g in _callan(rama):
+        _calla(arbol, rama, f, g)
     for f, t in [*empiezan, MINUTO]:
         _mete(arbol, rama, f, f'await conn.execute("DELETE FROM {t} WHERE false")')
     guarda = _guarda(rama)  # y una pura nueva cuyo valor guarda quien escribe metrics_snapshot
@@ -176,12 +209,14 @@ def _guarda(m: D.Medida) -> str:
 
 def test_b_cada_averia_pide_su_linea_y_ninguna_mas(rama, averiado):
     empiezan, dejan = _averias(rama)
-    assert (len(empiezan), len(dejan)) == (10, 5)
+    callan = _callan(rama)
+    assert (len(empiezan), len(dejan), len(callan)) == (10, 5, 12)
     # contra el arbol sin averiar y no contra la foto: lo que tu rama tenga por declarar es cosa de (a)
-    faltan, sobran = D.juzga(rama.hechos, [], averiado.hechos, averiado.sitio)
+    faltan, sobran = D.juzga(D.de_escritura(rama.hechos), [], averiado.hechos, averiado.sitio)
     assert sobran == {}
     assert sorted(_lineas(faltan)) == sorted([f"funcion {f} escribe {t}" for f, t in [*empiezan, MINUTO]]
-                                             + [f"funcion {f} ya no escribe {t}" for f, t in dejan])
+                                             + [f"funcion {f} ya no escribe {t}" for f, t in dejan]
+                                             + [f"funcion {f} ya no llama a {g}" for f, g in callan])
 
 
 def test_b_pura_nueva_guardada_por_quien_escribe_la_foto(rama, averiado):
@@ -196,11 +231,11 @@ def test_b_write_minute_k0_ve_su_escritura_propia(averiado):
 
 
 # ------------------------------------------------------------------------------------------------------------ (c)
-def _h(funciones: str = "", rutas: str = "") -> D.Hechos:
-    """«a.F:t1,t2 a.G» -> {a.F: {t1, t2}, a.G: {}}."""
+def _h(funciones: str = "", rutas: str = "", llamadas: str = "") -> D.Hechos:
+    """«a.F:t1,t2 a.G» -> {a.F: {t1, t2}, a.G: {}}. En las llamadas, a quien llama cada una."""
     def lee(texto):
         return {k: set(filter(None, v.split(","))) for k, _, v in (x.partition(":") for x in texto.split())}
-    return {"funciones": lee(funciones), "rutas": lee(rutas)}
+    return {"funciones": lee(funciones), "rutas": lee(rutas), "llamadas": lee(llamadas)}
 
 
 FOTO = _h("a.F:t a.F.dentro a.G:u a.H", "/r:t,u /s:t /vacia")
@@ -271,21 +306,53 @@ CASOS = {  # nombre: (el arbol, las lineas declaradas, las que se piden, las que
     "a una que no esta": (_h("a.G:u a.H", "/r:t,u /s:t /vacia"), ["funcion a.F pasa a b.F"], ["funcion a.F retirada"],
                           ["funcion a.F pasa a b.F"]),
 }
+# F escribe t; G la llama, y H a las dos; D escribe t por app/datos, que es a quien llama
+FOTO_LL = _h("a.F:t a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H:a.F,a.G a.D:app.datos.t.pon")
+DE_LLAMADAS = {
+    "llamadas iguales, y una nueva": (_h("a.F:t a.G a.H a.D:t app.datos.t.pon:t a.N", "",
+                                         "a.G:a.F,a.N a.H:a.F,a.G a.D:app.datos.t.pon,a.F a.N:a.F"), [], [], []),
+    "llamada perdida": (_h("a.F:t a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H:a.F a.D:app.datos.t.pon"), [],
+                        ["funcion a.H ya no llama a a.G"], []),
+    "todas las de una": (_h("a.F:t a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H: a.D:app.datos.t.pon"),
+                         ["funcion a.H ya no llama a a.G"], ["funcion a.H ya no llama a a.F"], []),
+    "llamada que sigue": (FOTO_LL, ["funcion a.H ya no llama a a.G"], [], ["funcion a.H ya no llama a a.G"]),
+    "llamada que nunca hubo": (FOTO_LL, ["funcion a.F ya no llama a a.H", "funcion a.Z ya no llama a a.F", "funcion a.G ya no llama a a.Z",
+                                         "ruta /r ya no llama a a.F"], [],
+                               ["funcion a.F ya no llama a a.H", "funcion a.G ya no llama a a.Z", "funcion a.Z ya no llama a a.F",
+                                "ruta /r ya no llama a a.F"]),
+    "se retira la que llamaba": (_h("a.F:t a.G a.D:t app.datos.t.pon:t", "", "a.G:a.F a.D:app.datos.t.pon"), [], ["funcion a.H retirada"], []),
+    "se retira la llamada": (_h("a.F:t a.H a.D:t app.datos.t.pon:t", "", "a.H:a.F a.D:app.datos.t.pon"), [], ["funcion a.G retirada"], []),
+    "una rama la calla y otra la retira": (_h("a.F:t a.H a.D:t app.datos.t.pon:t", "", "a.H:a.F a.D:app.datos.t.pon"),
+                                           ["funcion a.H ya no llama a a.G", "funcion a.G retirada"], [], []),
+    "se mudan las dos": (_h("a.F:t b.G b.H a.D:t app.datos.t.pon:t", "", "b.G:a.F b.H:a.F,b.G a.D:app.datos.t.pon"), [],
+                         ["funcion a.G pasa a b.G", "funcion a.H pasa a b.H"], []),
+    "se muda y la callan": (_h("a.F:t b.G a.H a.D:t app.datos.t.pon:t", "", "b.G:a.F a.H:a.F a.D:app.datos.t.pon"), [],
+                            ["funcion a.G pasa a b.G", "funcion a.H ya no llama a b.G"], []),
+    "la callan con el nombre viejo": (_h("a.F:t b.G a.H a.D:t app.datos.t.pon:t", "", "b.G:a.F a.H:a.F a.D:app.datos.t.pon"),
+                                      ["funcion a.G pasa a b.G", "funcion a.H ya no llama a a.G"], [], []),
+    # la escritura de app/datos es de quien la llama: una linea y no dos; si por otra la sigue escribiendo, la de la llamada
+    "la de app/datos": (_h("a.F:t a.G a.H a.D app.datos.t.pon:t", "", "a.G:a.F a.H:a.F,a.G a.D:"), [], ["funcion a.D ya no escribe t"], []),
+    "la de app/datos, y la sigue escribiendo": (_h("a.F:t a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H:a.F,a.G a.D:"), [],
+                                                ["funcion a.D ya no llama a app.datos.t.pon"], []),
+    "la llamada deja de escribir": (_h("a.F a.G a.H a.D:t app.datos.t.pon:t", "", "a.G:a.F a.H:a.F,a.G a.D:app.datos.t.pon"), [],
+                                    ["funcion a.F ya no escribe t"], []),
+}
+TODOS = {**{c: (FOTO, *x) for c, x in CASOS.items()}, **{c: (FOTO_LL, *x) for c, x in DE_LLAMADAS.items()}}
 
 
-@pytest.mark.parametrize("caso", CASOS)
+@pytest.mark.parametrize("caso", TODOS)
 def test_c_que_se_pide_y_que_sobra(caso):
-    arbol, lineas, pide, sobra = CASOS[caso]
+    foto, arbol, lineas, pide, sobra = TODOS[caso]
     for orden in itertools.islice(itertools.permutations(lineas), 24):  # el orden da igual, y repetir una linea tambien
-        faltan, sobran = D.juzga(FOTO, [*orden, *orden], arbol)
+        faltan, sobran = D.juzga(foto, [*orden, *orden], arbol)
         assert (_lineas(faltan), sorted(sobran)) == (pide, sobra), orden
-    assert D.juzga(FOTO, [x for x in lineas if x not in sobra] + pide, arbol) == ([], {})  # haciendole caso, verde
+    assert D.juzga(foto, [x for x in lineas if x not in sobra] + pide, arbol) == ([], {})  # haciendole caso, verde
 
 
-@pytest.mark.parametrize("caso", [c for c, (_, _, pide, _) in CASOS.items() if pide])
+@pytest.mark.parametrize("caso", [c for c, (*_, pide, _) in TODOS.items() if pide])
 def test_c_el_mensaje_lleva_la_linea_exacta(caso):
-    arbol, lineas, pide, sobra = CASOS[caso]
-    m = D.mensaje(*D.juzga(FOTO, lineas, arbol))
+    foto, arbol, lineas, pide, sobra = TODOS[caso]
+    m = D.mensaje(*D.juzga(foto, lineas, arbol))
     assert [x.strip() for x in m.splitlines() if x.startswith("      ")][:len(pide)] == pide
     assert "tests/duenos_declarados.txt" in m and "regener" not in m.lower() and "asienta" not in m
 
@@ -322,7 +389,7 @@ def test_c_las_cinco_ramas_piden_una_linea_por_hecho(nombre):
 
 @pytest.mark.parametrize("una, otra", list(itertools.permutations([r for r in RAMAS if r != "LR8-R"], 2)))
 def test_c_dos_ramas_se_juntan_con_las_lineas_de_las_dos(una, otra):
-    juntos = [{de: {**RAMAS[una][i][de], **RAMAS[otra][i][de]} for de in ("funciones", "rutas")} for i in (0, 1)]
+    juntos = [{de: {**RAMAS[una][i][de], **RAMAS[otra][i][de]} for de in ("funciones", "rutas", "llamadas")} for i in (0, 1)]
     lineas = RAMAS[una][2] + RAMAS[otra][2]
     assert D.juzga(juntos[0], lineas, juntos[1]) == ([], {})
     for i, linea in enumerate(lineas):  # y sin una cualquiera, se pide esa
@@ -333,6 +400,20 @@ def test_c_la_mudada_es_la_que_mas_se_parece():
     dos = D.juzga(_h("a.F:t,u,v b.F:t"), [], _h("c.F:t"))[0]
     assert _lineas(dos) == ["funcion a.F retirada", "funcion b.F pasa a c.F"]
     assert "pasa a <la nueva>" in dos[0][0]  # y si no era esa, el mensaje dice como se declara
+
+
+def test_c_si_se_va_la_que_llamaba_el_mensaje_dice_a_quien():
+    arbol = _h("a.F:t a.G a.D:t app.datos.t.pon:t", "", "a.G:a.F a.D:app.datos.t.pon")
+    assert "a.H ya no esta (llamaba a a.F; llamaba a a.G)" in D.mensaje(*D.juzga(FOTO_LL, [], arbol))
+
+
+def test_c_la_foto_guarda_solo_las_llamadas_que_llevan_a_una_escritora(tmp_path):
+    h = _h("e:t uno dos nada otra", "/r:t", "dos:uno,nada uno:e,uno nada:otra otra:")  # nada y otra no llevan a ninguna; uno se llama a si misma
+    assert D.de_escritura(h)["llamadas"] == {"dos": {"uno"}, "uno": {"e"}}
+    (tmp_path / D.FOTO).parent.mkdir(parents=True)
+    (tmp_path / D.FOTO).write_text(D.texto_de_foto(h))
+    assert D.lee_foto(tmp_path) == D.de_escritura(h)
+    assert {'  ["dos", "uno"],', '  ["uno", "e"]'} <= set((tmp_path / D.FOTO).read_text().splitlines())  # una por linea
 
 
 def test_c_como_se_lee_el_fichero():
@@ -359,7 +440,7 @@ def test_c_una_escritora_a_la_que_ya_no_llama_nadie(tmp_path):
         (tmp_path / f).parent.mkdir(exist_ok=True)
         (tmp_path / f).write_text(texto)
     sitio = {f"app.uno.{f}": "app/uno.py:1" for f in ("F", "G", "H", "K", "C.m")} | {"app.otro.H": "app/otro.py:1"}
-    m = D.Medida(_h(" ".join(f"{f}:t" for f in sitio)), {}, sitio, {})
+    m = D.Medida(_h(" ".join(f"{f}:t" for f in sitio)), sitio, {})
     assert D.sin_quien_la_nombre(tmp_path, m) == {"app.uno.H", "app.uno.K"}
     m.hechos["funciones"]["app.uno.K"] = set()  # la que no escribe no se mira
     assert D.sin_quien_la_nombre(tmp_path, m) == {"app.uno.H"}
@@ -400,7 +481,7 @@ def test_d_asienta_en_un_commit(repo, monkeypatch, capsys):
     raiz, hechos, linea = repo
     monkeypatch.setattr(D, "declaradas", lambda _de=D.declaradas: _de(raiz))
     assert D.asienta() == 0, capsys.readouterr().out
-    assert D.lee_foto(raiz) == hechos and (raiz / D.DECLARADOS).read_text() == "# ayuda\n" + D.MARCA
+    assert D.lee_foto(raiz) == D.de_escritura(hechos) and (raiz / D.DECLARADOS).read_text() == "# ayuda\n" + D.MARCA
     assert D._git("status", "--porcelain").stdout == ""
     assert D._git("diff", "--name-only", "HEAD~1", "HEAD").stdout.split() == [str(D.DECLARADOS), str(D.FOTO)]
     assert linea in D._git("log", "-1", "--format=%b").stdout.splitlines()

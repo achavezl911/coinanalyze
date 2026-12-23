@@ -7,6 +7,7 @@
 #   funcion app.modulo.funcion ya no escribe tabla
 #   funcion app.modulo.funcion retirada
 #   funcion app.modulo.funcion pasa a app.otro.funcion
+#   funcion app.modulo.funcion ya no llama a app.otro.funcion      (a una que escribe, o que lleva a quien escribe)
 #
 # Lo de antes esta en tests/fixtures/duenos_hechos.json, y ese no lo toca una rama. Si un cambio no esta declarado, la
 # prueba tests/test_duenos_tabla_2_r1.py cae y dice la linea exacta; para verlas todas: python tests/duenos_hechos.py
