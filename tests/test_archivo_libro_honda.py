@@ -289,8 +289,8 @@ def escenario(k) -> tuple[str, list[str]]:
     pase, h1 = ahora.replace(minute=13), timedelta(hours=1)
     sql, man = [], [CABECERA]
     for t in k.TABLAS:
-        sql.append(f"CREATE TABLE {t} (symbol text NOT NULL, ts timestamptz NOT NULL);")
-        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=ret[t]))), []
+        sql.append(f"CREATE TABLE {t} (symbol text NOT NULL, {k.TIEMPO.get(t, 'ts')} timestamptz NOT NULL);")
+        h, vals = (k.lee(k.NACE[t]) if k.NACE[t] else k.techo(ahora - timedelta(hours=min(ret[t], 72)))), []  # las de 400 dias, nacidas hace 3
         while h < ahora:
             n = 1 + (int(h.timestamp()) // 3600 + len(t)) % 4
             for i in range(n):
@@ -336,7 +336,7 @@ async def test_e_k115_cuenta_libro_honda(base_k115, tmp_path):
     honda = [li for li in man if li.startswith("libro_honda\t")]
     assert len(honda) == 71  # 72 h de retencion menos la hora de las 21:00Z, que aun no ha cerrado
     r = juzga(tmp_path, schema, man)
-    assert r.returncode == 0 and r.stdout.startswith("VERDE  K115 · el archivo: 9 tablas"), r.stdout[:600]
+    assert r.returncode == 0 and r.stdout.startswith("VERDE  K115 · el archivo: 11 tablas"), r.stdout[:600]
     m = re.search(r"libro_honda: 71 lineas desde 2026-10-16T22:00:00Z \(sin NACE\), (\d+) horas contadas contra la "
                   r"base \(retencion 72 h, borde 2026-10-16T22:00:00Z\)", r.stdout)
     assert m and int(m[1]) == 70, r.stdout  # de 10-16T23:00Z (tras el borde) a 10-19T20:00Z

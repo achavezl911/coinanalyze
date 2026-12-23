@@ -2,7 +2,7 @@
 # K115 · EL ARCHIVO · campana 147
 #
 # QUE JUZGA. El MANIFIESTO del archivo del historial fino (tools/archivo/archiva.sh, que corre en el nodo prox y
-# guarda cada hora cerrada de ocho tablas en /mnt/archivo) contra la base de la que sale:
+# guarda cada hora cerrada de once tablas en /mnt/archivo) contra la base de la que sale:
 #   (a) ninguna hora que la base aun tiene y que cerro hace mas de 75 min falta en el manifiesto;
 #   (b) las filas de cada linea == count(*) de su hora en la base, mientras la base la tenga entera;
 #   (c) el archivador vive: la ultima linea de la copia del manifiesto se escribio hace menos de 75 min;
