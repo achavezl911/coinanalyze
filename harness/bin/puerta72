@@ -662,13 +662,18 @@ def huecos_largos(suyos: list[tuple[Corte, str]], sobre: int) -> list[Largo]:
 
 
 # ---- 1 · los derivados ----
+def _modulo(nombre: str, carpeta: str = "tools"):
+    """Un fichero de tools/ (o de app/), del mismo arbol que este: su formato se define alli y solo alli."""
+    spec = importlib.util.spec_from_file_location(nombre, RAIZ / carpeta / f"{nombre}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[nombre] = mod  # sus dataclass buscan aqui su modulo
+    spec.loader.exec_module(mod)
+    return mod
+
+
 CALLA_S = 90  # el paso de los trimestrales es de 60 s y el de los perpetuos de 5: una fila que llega con unos segundos no calla
 CADENCIA_TRIM_S, TARDE_TRIM_S = 60, 10  # app/derivados.py: SONDEO_TRIM_S y PLAZO_TRIM_S, lo mas que tarda una muestra en llegar
-FRENO = re.compile(r"\(frena \d|venue frenado|retCode 10006\b")  # un 418 o un 429: pedimos de mas
-SIN_DNS = re.compile(r"gaierror|name resolution|Name or service not known|nodename nor servname")
-# lo que en la cinta es «se corto», «en silencio» o «no acepta la conexion»: por REST, no contestar o contestar con un error
-NO_CONTESTA = re.compile(r"\((?:HTTPStatusError|ConnectError|ConnectTimeout|ReadTimeout|WriteTimeout|TimeoutError|ReadError|WriteError|"
-                         r"RemoteProtocolError|CloseError)\b")
+RV = _modulo("respuestas_venue", "app")  # que respuesta es culpa de quien: la misma tabla que usa el colector
 MESES = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
 
 
@@ -721,17 +726,18 @@ def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, segui
         return NUESTRO, "servicio parado o arrancando"
     if r.prueba == "queue_full":
         return NUESTRO, "memoria llena (queue_full)"
-    if FRENO.search(r.motivo):
+    culpa = RV.culpa(r.venue, r.motivo)
+    if culpa == RV.FRENO:
         return NUESTRO, "el venue nos frenó por pedir de más"
     if not x.diario:
         return DESCONOCIDO, "falta la fuente que lo diria"
-    red = SIN_DNS.search(r.motivo) or any(-REINTENTO_S <= t - r.desde <= 60 + SILENCIO_S for _, _, t in x.de_linea)
+    red = culpa == RV.DNS or any(-REINTENTO_S <= t - r.desde <= 60 + SILENCIO_S for _, _, t in x.de_linea)
     minuto = int(r.desde) // 60 * 60
     if a_la_vez and not (red and (len(x.feeds) < len(FEEDS) or any(x.cortes.get((f, minuto + d)) for f in FEEDS for d in (-60, 0, 60, 120)))):
         return NUESTRO, f"las {a_la_vez} series a la vez"
     if red:
-        return LINEA_RED, "sin DNS" if SIN_DNS.search(r.motivo) else f"{VENUES_LINEA} o mas venues en {LINEA_S} s"
-    return (VENUE, "no contesta o contesta un error") if NO_CONTESTA.search(r.motivo) else (NUESTRO, "sin clasificar")
+        return LINEA_RED, "sin DNS" if culpa == RV.DNS else f"{VENUES_LINEA} o mas venues en {LINEA_S} s"
+    return (VENUE, "no contesta o contesta un error") if culpa == RV.VENUE else (NUESTRO, "sin clasificar")
 
 
 def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str, list[Largo]]:
@@ -1297,15 +1303,6 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
 
 
 # ---- juntarlo todo ----
-def _modulo(nombre: str):
-    """Un fichero de tools/, del mismo arbol que este: su formato se define alli y solo alli."""
-    spec = importlib.util.spec_from_file_location(nombre, RAIZ / "tools" / f"{nombre}.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[nombre] = mod  # sus dataclass buscan aqui su modulo
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _lee(f: pathlib.Path) -> bytes:
     try:
         return f.read_bytes()

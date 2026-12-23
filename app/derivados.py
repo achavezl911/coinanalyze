@@ -47,6 +47,7 @@ from typing import Any
 import asyncpg
 import httpx
 
+from app import respuestas_venue as RV
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -76,7 +77,7 @@ VIEJO_S = 15.0
 HUECO_S = 20.0  # Bybit: cuatro sondeos seguidos sin muestra; Binance: diez
 AVISO_S = 1.0  # como mucho un NOTIFY por serie y segundo
 TIMEOUT_S = 3.0
-FRENO_S = 60.0  # un 418/429 para el venue entero este tiempo (o el Retry-After si lo da)
+FRENO_S = 60.0  # un «pides de mas» o un veto (RV.TABLA) para el venue entero este tiempo (o el Retry-After si lo da)
 MINUTOS_TOPE = 30  # filas sin escribir que se guardan en memoria si la base no acepta; las demas se declaran
 PENDIENTES_TOPE = MINUTOS_TOPE * 60 // FILA_S * len(ACTIVOS) * len(VENUES)
 CENTIMO = Decimal("0.01")
@@ -320,8 +321,8 @@ class Serie:
 
 
 class Frena(Exception):
-    def __init__(self, segundos: float) -> None:
-        super().__init__(f"frena {segundos:.0f} s")
+    def __init__(self, segundos: float, que: str = "") -> None:
+        super().__init__(f"frena {segundos:.0f} s" + (f": {que}" if que else ""))
         self.segundos = segundos
 
 
@@ -346,11 +347,15 @@ class Colector:
 
     async def _json(self, url: str, params: dict[str, str], limite: float = TIMEOUT_S) -> Any:
         r = await self.cliente.get(url, params=params, timeout=limite)
-        if r.status_code in (418, 429):
+        casa = "binance" if url.startswith(self.binance_url) else "bybit"
+        if RV.frena(casa, http=r.status_code):
             espera = r.headers.get("Retry-After", "")
-            raise Frena(float(espera) if espera.isdigit() else FRENO_S)
+            raise Frena(float(espera) if espera.isdigit() else FRENO_S, f"HTTP {r.status_code}")
         r.raise_for_status()
-        return r.json()
+        cuerpo = r.json()
+        if isinstance(cuerpo, dict) and RV.frena(casa, retcode=cuerpo.get("retCode")):
+            raise Frena(FRENO_S, f"retCode {cuerpo['retCode']}")
+        return cuerpo
 
     async def _oi_y_prima(self, par: str) -> tuple[Any, Any]:
         oi, prima = await asyncio.gather(

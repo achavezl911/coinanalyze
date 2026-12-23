@@ -1889,6 +1889,10 @@ def test_lg2t_1_179_180_y_181_nuestros_y_del_venue(corre, texto, banco, s, bien,
     ("ConnectError: [Errno -3] Temporary failure in name resolution", "linea", "sin DNS"), ("ConnectError: All connection attempts failed", "venue", "no contesta o contesta un error"),
     ("frena 60 s", "nuestro", "el venue nos frenó por pedir de más"), ("Rota: retCode 10006: Too many visits!", "nuestro", "el venue nos frenó por pedir de más"),
     ("venue frenado (418/429)", "nuestro", "el venue nos frenó por pedir de más"),
+    *((f"HTTPStatusError: Client error '{n} x' for url", "nuestro", "el venue nos frenó por pedir de más") for n in (403, 418, 429)),
+    ("frena 60 s: HTTP 403", "nuestro", "el venue nos frenó por pedir de más"),
+    ("HTTPStatusError: Client error '408 Request Timeout' for url", "venue", "no contesta o contesta un error"),
+    ("HTTPStatusError: Client error '400 Bad Request' for url", "nuestro", "sin clasificar"),
     ("Rota: markPrice: ''", "nuestro", "sin clasificar"), ("PoolTimeout: ", "nuestro", "sin clasificar"), ("sin motivo", "nuestro", "sin clasificar")])
 def test_lg2t_1_de_quien_es_segun_lo_que_dejo_dicho_el_colector(corre, texto, banco, motivo, dueno, por):
     banco.deriva(PERP[:3], A + 6000, A + 6600, "source_failure", motivo)
@@ -1918,6 +1922,14 @@ def test_lg2t_1_las_seis_a_la_vez_son_nuestras_si_los_otros_colectores_no_perdie
     banco.sin_leer_derivados = [f for f in banco.sin_leer_derivados if (f["venue"], f["symbol"]) != PERP[0]]
     banco.caidas, banco.faltas, banco.huecos = [], {}, []
     solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("codigo,dueno", [(10006, "nuestro"), (10009, "nuestro"), (10018, "nuestro"), (10429, "nuestro"), (10000, "venue"),
+                                          (10016, "venue"), (10001, "nuestro"), (100160, "nuestro")])
+def test_lg2u_3_el_retcode_de_bybit_dice_de_quien_es(corre, banco, codigo, dueno):
+    """Bybit cuenta sus fallos y sus limites con HTTP 200 y un codigo dentro."""
+    banco.deriva(BYBIT[:1], A + 6000, A + 6600, "source_failure", f"Rota: retCode {codigo}: algo")
+    solo_falla(corre()[1], 1 if dueno == "nuestro" else 0)
 
 
 @pytest.mark.parametrize("s,falta", [(60, 0), (120.3, 60), (180.4, 120), (205, 180), (240.4, 180), (249.9, 180), (250, 240), (3600, 3540)])
@@ -2047,11 +2059,11 @@ def test_lg2t_1_lo_que_copia_de_derivados():
     from app import derivados as dv
     assert tuple((x, a) for x in dv.VENUES for a in dv.ACTIVOS) == p72.PERPETUOS
     assert (p72.CADENCIA_TRIM_S, p72.TARDE_TRIM_S) == (dv.SONDEO_TRIM_S, dv.PLAZO_TRIM_S) and dv.SONDEO_TRIM_S < p72.CALLA_S < dv.HUECO_TRIM_S
-    assert p72.FRENO.search(f"({dv.Frena(60)})") and not p72.FRENO.search("(ReadTimeout: )")
+    assert [p72.RV.culpa("bybit_linear", str(x)) for x in (dv.Frena(60), dv.Frena(60, "HTTP 403"), "ReadTimeout: ")] == ["freno", "freno", "venue"]
     fuente = Path(dv.__file__).read_text(encoding="utf-8")
     for forma in ('"venue frenado (418/429)"', 'f"{type(exc).__name__}: {exc}"', "({s.motivo or 'sin motivo'})", 'f"retCode {resp.get(\'retCode\')!r}: '):
         assert forma in fuente
-    for quien in re.findall(r"[A-Z]\w+", p72.NO_CONTESTA.pattern):
+    for quien in re.findall(r"[A-Z]\w+", p72.RV.NO_CONTESTA.pattern):
         assert quien == "TimeoutError" or issubclass(getattr(httpx, quien), httpx.HTTPError)
 
 
