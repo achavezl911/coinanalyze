@@ -32,6 +32,7 @@ VIEJO_TRIM_S = 150.0  # app/derivados.py HUECO_TRIM_S: un trimestral se lee una 
 DIAS_BASE_MIN = 3.0  # con menos, 365 / dias convierte un tick en cientos de puntos al ano
 REGLA_8H = 0.02  # % por 8 h, media de 3 dias (preregistro T57): el doble de la tasa neutra
 VENTANA_CARRY = timedelta(days=7)
+PRIMERO = datetime(2019, 1, 1, tzinfo=UTC)  # antes del primer pago de las tres: toda la historia
 CAPITAL = 1.33  # el contado entero y un tercio de margen para el corto (3x)
 COSTES = (
     ("comisión de contado, entrada y salida", 20.0, "2 x 10 pb, tarifa base de contado de Binance (preregistro T57)"),
@@ -168,6 +169,12 @@ def _es(v: float, decimales: int) -> str:
     return f"{v + 0.0:.{decimales}f}".replace(".", ",")
 
 
+def _dos(a: float, b: float) -> tuple[str, str]:
+    """Dos cifras distintas con los decimales justos para que se vea que lo son."""
+    n = next((d for d in (4, 6) if _es(a, d) != _es(b, d)), 10)
+    return _es(a, n), _es(b, n)
+
+
 def _junta(partes: list[str]) -> str:
     return partes[0] if len(partes) == 1 else f"{', '.join(partes[:-1])} y {partes[-1]}"
 
@@ -176,6 +183,14 @@ def _junta(partes: list[str]) -> str:
 PAGOS_SQL = """
 SELECT venue, ts, tasa::float8 AS tasa, intervalo_h FROM funding_pago
  WHERE venue = ANY($1::text[]) AND symbol = $2 AND ts > $3 AND ts <= $4 AND recibido <= $4
+ ORDER BY venue, ts"""
+# La ultima palabra de la bolsa sobre cada pago; si volvio a la guardada, ya no hay nada que decir.
+CORREGIDOS_SQL = """
+SELECT venue, ts, tasa_guardada::float8 AS guardada, tasa_nueva::float8 AS nueva, visto
+  FROM (SELECT DISTINCT ON (venue, ts) * FROM funding_pago_correccion
+         WHERE venue = ANY($1::text[]) AND symbol = $2 AND ts > $3 AND ts <= $4 AND visto <= $4
+         ORDER BY venue, ts, visto DESC) c
+ WHERE tasa_nueva <> tasa_guardada
  ORDER BY venue, ts"""
 # La ventana de una hora acota las particiones: sin ella, una bolsa sin filas recorreria los 90 dias de su simbolo.
 VIVO_SQL = """
@@ -215,6 +230,29 @@ async def pagos_por_bolsa(conn: asyncpg.Connection, symbol: str, ahora: datetime
     for f in await conn.fetch(PAGOS_SQL, list(VENUES), symbol, desde, ahora):
         por.setdefault(f["venue"], []).append((f["ts"], f["tasa"], f["intervalo_h"]))
     return {v: completa(filas) for v, filas in por.items()}
+
+
+async def corregidos(conn: asyncpg.Connection, symbol: str, ahora: datetime, ventanas: dict[str, datetime],
+                     dichas: tuple[str, ...]) -> tuple[dict[str, Any], list[str]]:
+    """Los pagos que la bolsa cambio despues de guardarlos: el campo de la respuesta y sus frases; nada si no hay ninguno.
+    `ventanas`: cada cifra y desde cuando mira (sin incluirlo); en la frase, solo los que entran en una de `dichas`."""
+    filas = await conn.fetch(CORREGIDOS_SQL, list(VENUES), symbol, min(ventanas.values()), ahora)
+    if not filas:
+        return {}, []
+    pagos = [{"venue": f["venue"], "hora": _hora(f["ts"]), "guardada_pct": _r(f["guardada"] * 100, 12),
+              "nueva_pct": _r(f["nueva"] * 100, 12), "visto": _hora(f["visto"]), "usa": "guardada",
+              "ventanas": [q for q, desde in ventanas.items() if f["ts"] > desde]} for f in filas]
+    frases = []
+    for v in VENUES:
+        suyos = [p for p in pagos if p["venue"] == v and set(p["ventanas"]) & set(dichas)]
+        if suyos:
+            a, b = _dos(suyos[-1]["guardada_pct"], suyos[-1]["nueva_pct"])
+            cuantos = "un pago ya guardado" if len(suyos) == 1 else f"{len(suyos)} pagos ya guardados"
+            frases.append(f"{NOMBRE[v]} ha cambiado {cuantos} de los que se usan aquí; el {'de' if len(suyos) == 1 else 'último, el de'} "
+                          f"{suyos[-1]['hora']} se guardó con {a} % y ahora dice {b} %: se usa lo guardado.")
+    return {"corregidos": {"que": "pagos que la bolsa cambió después de guardarlos; las cifras usan la tasa guardada",
+                           "n": len(pagos), "pagos": pagos, "unidades": "% de ese pago, sin llevar a 8 h",
+                           "fuente": "funding_pago_correccion"}}, frases
 
 
 def _previsto(fila: Any, pagos: list[Cobro], ahora: datetime) -> tuple[dict[str, Any], str | None]:
@@ -268,11 +306,15 @@ async def funding_bolsas(conn: asyncpg.Connection, symbol: str, ahora: datetime)
     frase += [f"{NOMBRE[s['venue']]}: sin dato ({s['motivo']})." for s in sin_dato]
     if distinto:
         frase.append("Las bolsas marcan signo distinto: no saques el signo de una sola.")
+    cambiados, dicho = await corregidos(conn, symbol, ahora, {
+        "media_3d_8h_pct": ahora - timedelta(days=DIAS_MEDIA), "percentil_90d": ahora - timedelta(days=DIAS_PERCENTIL)},
+        ("media_3d_8h_pct", "percentil_90d"))
+    frase += dicho
     frase.append("Medido, no dice qué hará el precio.")
     return {
         "symbol": symbol, "bolsas": bolsas,
         "diferencia_8h_pct": _r(max(al_dia.values()) - min(al_dia.values())) if len(al_dia) >= 2 else None,
-        "signo_distinto": distinto, "sin_dato": sin_dato, "frase": " ".join(frase),
+        "signo_distinto": distinto, "sin_dato": sin_dato, **cambiados, "frase": " ".join(frase),
         "fuente": "funding_pago (historia pública de cada bolsa) y derivados_vivo (previsto)",
         "unidades": "% por 8 h con el intervalo real de cada pago; positivo, pagan los largos",
         "hora": _hora(ahora),
@@ -280,7 +322,7 @@ async def funding_bolsas(conn: asyncpg.Connection, symbol: str, ahora: datetime)
 
 
 async def carry_bolsas(conn: asyncpg.Connection, symbol: str, dias: int, ahora: datetime) -> dict[str, Any]:
-    por = await pagos_por_bolsa(conn, symbol, ahora, datetime(2019, 1, 1, tzinfo=UTC))
+    por = await pagos_por_bolsa(conn, symbol, ahora, PRIMERO)
     bolsas, sin_dato, frase = [], [], []
     for v in VENUES:
         pagos = por.get(v)
@@ -306,9 +348,13 @@ async def carry_bolsas(conn: asyncpg.Connection, symbol: str, dias: int, ahora: 
         else:
             sin_dato.append({"venue": v, "motivo": no_suma})
     frase += [f"{NOMBRE[s['venue']]}: sin dato ({s['motivo']})." for s in sin_dato]
+    cambiados, dicho = await corregidos(conn, symbol, ahora, {
+        "cobrado_pct": ahora - timedelta(days=dias), "media_3d_8h_pct": ahora - timedelta(days=DIAS_MEDIA), "casos": PRIMERO},
+        ("cobrado_pct", "media_3d_8h_pct"))
+    frase += dicho
     frase.append("SIN CALIBRAR: en la última muestra del estudio la regla solo tuvo 3 episodios.")
     return {
-        "symbol": symbol, "dias": dias, "bolsas": bolsas, "sin_dato": sin_dato, "clase": SIN_CALIBRAR, "frase": " ".join(frase),
+        "symbol": symbol, "dias": dias, "bolsas": bolsas, "sin_dato": sin_dato, **cambiados, "clase": SIN_CALIBRAR, "frase": " ".join(frase),
         "coste": {"total_pb": COSTE_PB, "partes": [{"que": q, "pb": pb, "origen": o} for q, pb, o in COSTES]},
         "regla": {"que": f"media de {DIAS_MEDIA} días >= {REGLA_8H} % por 8 h", "ventana_dias": VENTANA_CARRY.days,
                   "origen": "preregistro T57, congelado"},
@@ -401,10 +447,13 @@ async def base_trimestrales(conn: asyncpg.Connection, symbol: str, ahora: dateti
              + (_junta([f"{NOMBRE['bybit_linear' if c['venue'].startswith('bybit') else c['venue']]} {c['symbol']} "
                         f"{_es(c['base_anual_pct'], 1)} %" for c in con_anual]) + "." if con_anual else "sin dato."),
              f"SIN CALIBRAR: datos desde {desde:%Y-%m-%d}." if desde else "Aún no hay ninguna fila de trimestrales."]
+    cambiados, dicho = await corregidos(conn, symbol, ahora, {"funding_anual_pct": ahora - timedelta(days=DIAS_MEDIA)},
+                                        ("funding_anual_pct",))
+    frase += dicho
     return {
         "symbol": symbol, "contratos": contratos, "funding_anual_pct": funding,
         "perpetuo": [_perpetuo(v, vivo.get(v), contado, ahora) for v in VENUES], "desvios_del_perpetuo": _desvios(symbol),
-        "desde": _hora(desde), "n_dias": n_dias, "clase": SIN_CALIBRAR, "sin_dato": sin_dato, "frase": " ".join(frase),
+        "desde": _hora(desde), "n_dias": n_dias, "clase": SIN_CALIBRAR, "sin_dato": sin_dato, **cambiados, "frase": " ".join(frase),
         "fuente": "derivados_vivo (marca e índice de la misma fila), funding_pago y spot_trades_realtime (último contado de"
                   " Binance y Bybit)",
         "unidades": "base = (marca - índice) / índice en %; anual x 365 / días hasta el vencimiento; funding_anual_pct, la media de"

@@ -205,7 +205,7 @@ async def test_a_el_previsto_con_las_horas_hasta_su_pago(conn, ahora):
     f = {"ts": ahora - 5 * S, "previsto": 0.0001, "funding_proximo": ultimo + 8 * H}
     pagos = [fb.Cobro(ultimo, 0.0001, 8)]
     assert fb._previsto(f, pagos, ahora)[0]["previsto_8h_pct"] == 0.01
-    assert fb._previsto({**f, "funding_proximo": ultimo + 4 * H}, pagos, ultimo + H)[0]["previsto_8h_pct"] == 0.02
+    assert fb._previsto({**f, "ts": ultimo + H, "funding_proximo": ultimo + 4 * H}, pagos, ultimo + H)[0]["previsto_8h_pct"] == 0.02
     for cambia, cuando in (({"ts": ahora - 601 * S}, ahora), ({"funding_proximo": ahora}, ahora), ({"funding_proximo": ultimo + 16 * H}, ahora)):
         d, motivo = fb._previsto({**f, **cambia}, pagos, cuando)
         assert d["previsto_8h_pct"] is None and motivo.startswith("previsto: ")

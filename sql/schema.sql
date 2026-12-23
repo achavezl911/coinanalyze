@@ -4257,7 +4257,7 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 -- ts es la hora del pago al minuto (Binance le pone unos ms de mas); tasa, la fraccion que se pago en ese pago (no en
 -- porcentaje ni a 8 h); intervalo_h, las horas REALES desde el pago anterior de esa bolsa, medidas con los propios pagos:
 -- NULL si al recibirlo no se sabia (el primero, o falta uno por medio), nunca 8 por defecto. Solo anadir: si la bolsa
--- cambia despues una tasa, la guardada se queda y el latido `derivados:funding` lo dice. Un pago que tocaba y no llego va
+-- cambia despues una tasa, la guardada se queda y la nueva va a funding_pago_correccion. Un pago que tocaba y no llego va
 -- a data_gap (feed 'funding_pago'), no aqui. 27 filas por dia con pagos cada 8 h: sin particiones y sin poda.
 CREATE TABLE IF NOT EXISTS funding_pago (
     venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'okx_swap')),
@@ -4271,6 +4271,21 @@ CREATE TABLE IF NOT EXISTS funding_pago (
 SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_solo_anadir BEFORE UPDATE OR DELETE ON funding_pago
     FOR EACH ROW EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
 SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_sin_truncate BEFORE TRUNCATE ON funding_pago
+    FOR EACH STATEMENT EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+-- Lo que la bolsa cambio despues de un pago ya guardado: la tasa guardada, que no se toca, la que dice ahora y cuando se
+-- vio. Una fila cada vez que dice otra cosa, no una por pasada; si vuelve a la guardada, tambien. Quien lee mira la ultima.
+CREATE TABLE IF NOT EXISTS funding_pago_correccion (
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'okx_swap')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    ts timestamptz NOT NULL CHECK (extract(second FROM ts) = 0),
+    tasa_guardada numeric NOT NULL CHECK (tasa_guardada > -1 AND tasa_guardada < 1),
+    tasa_nueva numeric NOT NULL CHECK (tasa_nueva > -1 AND tasa_nueva < 1),
+    visto timestamptz NOT NULL,
+    PRIMARY KEY (venue, symbol, ts, visto)
+);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_correccion_solo_anadir BEFORE UPDATE OR DELETE ON funding_pago_correccion
+    FOR EACH ROW EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
+SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER funding_pago_correccion_sin_truncate BEFORE TRUNCATE ON funding_pago_correccion
     FOR EACH STATEMENT EXECUTE FUNCTION bot_rechaza_mutacion()$ddl$);
 -- <<< T57
 

@@ -1,0 +1,158 @@
+"""T57-B · lo que la auditoria de T57 dejo por hacer (app/funding_pago.py, app/funding_bolsas.py, app/derivados.py).
+
+(a) la tasa que la bolsa cambia deja rastro y las rutas lo dicen; (b) un pago tardio se vuelve a pedir pronto; (c) el plazo
+entero de cada llamada y los frenos compartidos; (d) okx_swap en derivados_vivo_venue_check, en los dos ordenes; (e) la
+cuenta de casos en memoria; (f) las respuestas grabadas; (g) el latido `derivados:funding` y la salud de la API."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+import asyncpg
+import pytest
+from t57_bolsas import H, base_que_se_deshace, planta, serie
+from test_t57_funding_pago import Banco
+
+from app import funding_bolsas as fb
+from app import funding_pago as fp
+
+BI, BY, OK = fp.VENUES
+T0 = datetime(2026, 12, 14, 8, tzinfo=UTC)
+S = timedelta(seconds=1)
+DIA = timedelta(days=1)
+
+
+@pytest.fixture
+async def conn():
+    async with base_que_se_deshace() as c:
+        yield c
+
+
+async def las_tres(conn, symbol: str, ahora: datetime, dias: int = 7) -> dict[str, dict]:
+    return {"funding": await fb.funding_bolsas(conn, symbol, ahora), "base": await fb.base_trimestrales(conn, symbol, ahora),
+            "carry": await fb.carry_bolsas(conn, symbol, dias, ahora)}
+
+
+async def cambia(conn, venue: str, activo: str, ts: datetime, de: str, a: str, visto: datetime) -> None:
+    await conn.execute(fp.CORRECCION_SQL, venue, activo, ts, Decimal(de), Decimal(a), visto)
+
+
+# --------------------------------------------------------------------------------------------- (a)
+@pytest.fixture
+async def banco(conn):
+    b = Banco(conn)
+    for v in fp.VENUES:
+        for a in fp.ACTIVOS:
+            b.bolsas.pagos[v, a] = serie(T0, 12)
+    return b
+
+
+async def correcciones(conn) -> list[tuple]:
+    return [(f["venue"], f["symbol"], f["ts"], f["tasa_guardada"], f["tasa_nueva"], f["visto"])
+            for f in await conn.fetch("SELECT * FROM funding_pago_correccion ORDER BY visto, venue, symbol, ts")]
+
+
+async def test_a_una_fila_por_cambio_y_no_una_por_pasada(banco):
+    guardada = Decimal("0.0001")
+    await banco.pasa(T0 + 90 * S)
+    assert await correcciones(banco.conn) == []
+    esperadas = []
+    for k, tasa in enumerate(("0.0005", "0.0005", "0.0007", "0.00010", "0.0001", "0.0005")):
+        banco.bolsas.pagos[BY, "ETH"][T0] = tasa
+        ahora = T0 + (k + 1) * H
+        estado = await banco.pasa(ahora)
+        if k not in (1, 4):  # la misma de la pasada anterior no se repite; volver a la guardada tambien es un cambio
+            esperadas.append((BY, "ETH", T0, guardada, Decimal(tasa), ahora))
+        assert await correcciones(banco.conn) == esperadas, k
+        assert estado[0] == ("ok" if Decimal(tasa) == guardada else "degraded")
+    assert (await banco.filas(BY, "ETH"))[-1] == (T0, "0.0001", 8)  # la guardada no se toca
+
+
+async def test_a_solo_anadir_y_lo_que_no_vale_no_entra(conn):
+    await cambia(conn, BI, "BTC", T0, "0.0001", "0.0002", T0 + H)
+    for sql in ("UPDATE funding_pago_correccion SET tasa_nueva = 0", "DELETE FROM funding_pago_correccion",
+                "TRUNCATE funding_pago_correccion"):
+        with pytest.raises(asyncpg.PostgresError, match="solo anadir"):
+            async with conn.transaction():
+                await conn.execute(sql)
+    for mala in (("deribit", "BTC", T0, "0", "0.1"), (BI, "DOGE", T0, "0", "0.1"), (BI, "ETH", T0 + S, "0", "0.1"),
+                 (BI, "ETH", T0, "1", "0.1"), (BI, "ETH", T0, "0", "-1"), (BI, "ETH", T0, "0", "NaN")):
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with conn.transaction():
+                await cambia(conn, *mala, T0 + H)
+
+
+async def test_a_las_rutas_lo_dicen_hoy_a_las_72_h_y_a_los_30_dias(banco):
+    """La bolsa cambia el pago el mismo dia. La pasada deja de pedirlo a los 3 dias y el latido se calla; las rutas no,
+    mientras el pago siga en su ventana, y todas las cifras son las de la tasa guardada."""
+    conn = banco.conn
+    for v in fp.VENUES:
+        banco.bolsas.pagos[v, "BTC"] = serie(T0, 12) | {T0 + k * 8 * H: "0.0001" for k in range(1, 300)}
+    await banco.pasa(T0 + 90 * S)
+    antes = await las_tres(conn, "BTC", T0 + H)
+    assert not any("corregidos" in r for r in antes.values())
+    banco.bolsas.pagos[BY, "BTC"][T0] = "0.0005"
+    await banco.pasa(T0 + H)
+    ventanas = {"funding": ["media_3d_8h_pct", "percentil_90d"], "base": ["funding_anual_pct"],
+                "carry": ["cobrado_pct", "media_3d_8h_pct", "casos"]}
+    dicho = (" Bybit ha cambiado un pago ya guardado de los que se usan aquí; el de 2026-12-14T08:00:00Z se guardó con"
+             " 0,0100 % y ahora dice 0,0500 %: se usa lo guardado.")
+    for que, r in (await las_tres(conn, "BTC", T0 + H)).items():
+        c = r.pop("corregidos")
+        assert c["n"] == 1 and c["fuente"] == "funding_pago_correccion" and c["unidades"].startswith("% de ese pago")
+        assert c["pagos"] == [{"venue": BY, "hora": "2026-12-14T08:00:00Z", "guardada_pct": 0.01, "nueva_pct": 0.05,
+                               "visto": "2026-12-14T09:00:00Z", "usa": "guardada", "ventanas": ventanas[que]}]
+        assert dicho in r["frase"]
+        r["frase"] = r["frase"].replace(dicho, "")
+        assert json.dumps(r) == json.dumps(antes[que]), que  # las cifras, las de antes
+    await banco.pasa(T0 + 2 * DIA)
+    for d, salen in ((3 * DIA - S, "funding base carry"), (3 * DIA, "funding carry"), (3 * DIA + H, "funding carry"),
+                     (30 * DIA, "funding carry"), (90 * DIA - S, "funding carry"), (90 * DIA, "carry")):
+        ahora = T0 + d
+        r = await las_tres(conn, "BTC", ahora)
+        assert [q for q in r if "corregidos" in r[q]] == salen.split(), d
+        if d in (3 * DIA + H, 30 * DIA):  # la pasada ya no lo pide y el latido no lo sabe
+            assert "corregido" not in (await banco.pasa(ahora + 90 * S))[1]
+        if d >= 7 * DIA:  # el carry de 7 dias: ya solo entra en la cuenta de casos, y la frase no lo repite
+            assert r["carry"]["corregidos"]["pagos"][0]["ventanas"] == ["casos"] and "ha cambiado" not in r["carry"]["frase"]
+    r = (await las_tres(conn, "BTC", T0 + 30 * DIA, 90))["carry"]
+    assert r["corregidos"]["pagos"][0]["ventanas"] == ["cobrado_pct", "casos"] and "ha cambiado" in r["frase"]
+
+
+async def test_a_lo_que_la_bolsa_cambia_a_los_30_dias_lo_ve_la_carga(banco):
+    """La pasada pide 3 dias: un cambio mas viejo solo lo encuentra --historia --escribe, y entonces las rutas lo dicen."""
+    conn, bolsas = banco.conn, banco.bolsas
+    bolsas.pagos[BI, "SOL"] = serie(T0 + 30 * DIA, 120)
+    ahora, dichas = T0 + 30 * DIA + H, []
+    async with bolsas.cliente() as cliente:
+        a = (fp.Historia(cliente), conn, fp.EPOCA, [(BI, "SOL")], ahora)
+        await fp.carga(*a, dichas.append)
+        bolsas.pagos[BI, "SOL"][T0] = "-0.0002"
+        await banco.pasa(ahora)
+        assert await correcciones(conn) == []
+        assert await fp.carga(*a, dichas.append) == 0 and "corregidos=1" in dichas[-1]
+        await fp.carga(*a, dichas.append)
+    assert await correcciones(conn) == [(BI, "SOL", T0, Decimal("0.0001"), Decimal("-0.0002"), ahora)]
+    c = (await fb.funding_bolsas(conn, "SOL", ahora))["corregidos"]
+    assert [(p["hora"], p["nueva_pct"], p["ventanas"]) for p in c["pagos"]] == [("2026-12-14T08:00:00Z", -0.02, ["percentil_90d"])]
+
+
+async def test_a_manda_lo_ultimo_visto_y_volver_a_lo_guardado_se_calla(conn):
+    await planta(conn, BI, "BTC", serie(T0, 30))
+    await cambia(conn, BI, "BTC", T0 - 8 * H, "0.0001", "0.0003", T0 + 3 * H)  # desordenadas: la de despues entra antes
+    await cambia(conn, BI, "BTC", T0 - 8 * H, "0.0001", "0.0002", T0 + 2 * H)
+    await cambia(conn, BI, "BTC", T0, "0.0001", "0.00010001", T0 + 2 * H)
+
+    async def dicen(ahora):
+        r = await fb.funding_bolsas(conn, "BTC", ahora)
+        return [p["nueva_pct"] for p in r["corregidos"]["pagos"]] if "corregidos" in r else None, r["frase"]
+
+    assert (await dicen(T0 + 2 * H - S))[0] is None  # en T no se sabe lo que se vio despues de T
+    assert (await dicen(T0 + 2 * H))[0] == [0.02, 0.010001] and (await dicen(T0 + 3 * H - S))[0] == [0.02, 0.010001]
+    nuevas, frase = await dicen(T0 + 3 * H)
+    assert nuevas == [0.03, 0.010001] and "2 pagos ya guardados" in frase and "con 0,010000 % y ahora dice 0,010001 %" in frase
+    await cambia(conn, BI, "BTC", T0 - 8 * H, "0.0001", "0.0001", T0 + 4 * H)
+    assert (await dicen(T0 + 4 * H))[0] == [0.010001] and (await dicen(T0 + 3 * H))[0] == [0.03, 0.010001]
+    assert "corregidos" not in await fb.funding_bolsas(conn, "ETH", T0 + 4 * H)

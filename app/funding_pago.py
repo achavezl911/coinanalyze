@@ -17,7 +17,9 @@ UN PAGO QUE TOCABA Y NO LLEGA es un hueco de data_gap (feed `funding_pago`, la h
 el pago aparece en la tabla (present_in_table) o, cuando la bolsa da ya el pago de antes y el de despues y ninguno en medio,
 como ausencia en la fuente (source_response_absence, la prueba que K04 rehace). Si la bolsa no contesta se queda abierto.
 
-SI LA BOLSA CORRIGE una tasa que ya esta guardada, la tabla no cambia: el latido queda degradado y dice cual y cuanto.
+SI LA BOLSA CORRIGE una tasa que ya esta guardada, la tabla no cambia: la nueva va a funding_pago_correccion (solo anadir, una
+fila cada vez que dice otra cosa), el latido queda degradado mientras el pago se vuelve a pedir (REPASO) y las rutas lo dicen
+mientras el pago este en su ventana.
 
 LA PRIMERA CARGA es del operador y va en seco si no se dice otra cosa:
     python -m app.funding_pago --historia [--desde AAAA-MM-DD] [--venue V] [--symbol S] [--escribe]
@@ -242,6 +244,10 @@ CONOCIDOS_SQL = """
 SELECT ts, tasa FROM funding_pago WHERE venue = $1 AND symbol = $2 AND ts >= $3
 UNION ALL (SELECT ts, tasa FROM funding_pago WHERE venue = $1 AND symbol = $2 AND ts < $3 ORDER BY ts DESC LIMIT 6)
 ORDER BY ts"""
+CORRECCION_SQL = """INSERT INTO funding_pago_correccion(venue, symbol, ts, tasa_guardada, tasa_nueva, visto)
+                    VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING"""
+CORRECCIONES_SQL = """SELECT DISTINCT ON (ts) ts, tasa_nueva FROM funding_pago_correccion
+                       WHERE venue = $1 AND symbol = $2 ORDER BY ts, visto DESC"""
 HUECOS_SQL = """
 SELECT id, status, start_ts, end_ts, recovery_metadata->>'method' AS method FROM data_gap
  WHERE feed = 'funding_pago' AND exchange = $1 AND symbol = $2"""
@@ -263,6 +269,11 @@ async def guarda(conn: asyncpg.Connection, venue: str, activo: str, pagos: list[
     dados = dict(pagos or ())
     r = Resultado(corregidos=[f"{venue} {activo} {ts:%Y-%m-%dT%H:%MZ}: guardado {antes[ts]:f}, ahora dice {tasa:f}"
                               for ts, tasa in dados.items() if ts in antes and antes[ts] != tasa])
+    dice = {f["ts"]: f["tasa_nueva"] for f in await conn.fetch(CORRECCIONES_SQL, venue, activo)}  # lo ultimo que se le oyo
+    cambios = [(venue, activo, ts, antes[ts], tasa, ahora) for ts, tasa in dados.items()
+               if ts in antes and tasa != dice.get(ts, antes[ts])]
+    if cambios:
+        await conn.executemany(CORRECCION_SQL, cambios)
     horas = sorted({*antes, *dados})
     nuevos = [(venue, activo, ts, dados[ts], h, ahora)
               for ts, h in zip(horas, intervalos(horas), strict=True) if ts not in antes]
