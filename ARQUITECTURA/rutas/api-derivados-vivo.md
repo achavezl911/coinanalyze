@@ -89,7 +89,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | — | `harness/checks/K20-cincoxx.sh:65`, `harness/checks/K20-rellena.py:99` |
 | **herramientas** | `tools/compara_rutas.py:113`, `tools/dato_sintetico.py:91` | — |
-| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_derivados_vivo.py:319`, `tests/test_derivados_vivo.py:327`, `tests/test_derivados_vivo.py:332` _(+1)_ | `tests/test_k20_barrido.py:8` |
+| **tests** | `tests/test_compara_rutas.py:59`, `tests/test_derivados_vivo.py:322`, `tests/test_derivados_vivo.py:330`, `tests/test_derivados_vivo.py:335` _(+1)_ | `tests/test_k20_barrido.py:8` |
 
 **No la llama el panel**, pero si 7 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

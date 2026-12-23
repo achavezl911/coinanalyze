@@ -55375,9 +55375,9 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:59",
-            "tests/test_derivados_vivo.py:319",
-            "tests/test_derivados_vivo.py:327",
-            "tests/test_derivados_vivo.py:332",
+            "tests/test_derivados_vivo.py:322",
+            "tests/test_derivados_vivo.py:330",
+            "tests/test_derivados_vivo.py:335",
             "tests/test_k20_barrido.py:162"
           ],
           "menciones": [
@@ -57294,7 +57294,7 @@
             "tests/test_ingest_health.py:238",
             "tests/test_k20_verdad.py:94",
             "tests/test_l5b_latido_parcial.py:497",
-            "tests/test_rutas_marcadas.py:43",
+            "tests/test_rutas_marcadas.py:44",
             "tests/test_rutas_operacion.py:3",
             "tests/test_smoke_arranque.py:1"
           ]
