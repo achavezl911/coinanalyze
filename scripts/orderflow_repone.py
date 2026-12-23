@@ -39,7 +39,7 @@ Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de o
 DE DONDE SALE deribit_perp (LR8). Su servidor normal solo guarda 24 h (API_DERIBIT); history.deribit.com, con el mismo camino, los
 mismos parametros y sin clave, lo anterior. Se decide como en binance_usdm: por la hora de lo que necesita cada hueco, entero de uno
 solo. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de su instrumento,
-sube de uno en uno desde la ultima de ANTES del hueco hasta la primera de DESPUES (hasta 6 h a cada lado). Si falta una, o no hay
+sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, o no hay
 con que cerrar la cuenta, esos minutos quedan PENDIENTES. En data_gap, repone.fuente dice el servidor y repone.del_historico, los
 tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero sin --escribe:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
@@ -193,6 +193,9 @@ MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
 CIERRE_MS = 6 * 3_600_000  # hasta donde se busca, a cada lado de un hueco, la operacion que cierra la cuenta (deribit_historico)
+# Cuanto puede ir la hora de una operacion de Deribit por detras de la de otra con un trade_seq menor. Medido: 3 ms como mucho
+# (69 veces en 1,5 millones, 36 h de las tres monedas). Con margen de sobra: no cuesta mas que esperar a la pagina siguiente.
+DESORDEN_MS = 1000
 # Lo mas pronto que puede acabar un fichero diario de Bybit sin que su final se de por cortado. Medido en 129 ficheros
 # reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho. Vale tambien para el principio, cuando el hueco
 # empieza con el dia (LR2T-N1): en 64 dias reales la primera cae a 5,8 s como mucho.
@@ -558,13 +561,17 @@ def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[O
 
 def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """Lo que el servidor normal ya no guarda, de history.deribit.com: mismo camino y mismos parametros. Lo que falte de una respuesta
-    pareceria calma y se certificaria con ceros, asi que cada pagina se comprueba ANTES de dar una operacion suya: los trade_seq,
-    correlativos por instrumento, siguen uno a uno a la ultima operacion anterior a `ini`, y solo se acaba en la primera de `fin` o
-    posterior. Lo que no se puede cerrar asi es Pendiente. Una operacion repetida (mismo trade_seq) cuenta una vez."""
+    pareceria calma y se certificaria con ceros, asi que se cuentan: los trade_seq, correlativos por instrumento, tienen que llegar uno a
+    uno desde una operacion anterior a `ini` hasta pasado `fin`, y ninguna sale de aqui antes de tiempo. Lo que no se puede cerrar asi
+    es Pendiente. Una operacion repetida (mismo trade_seq) cuenta una vez.
+    Las paginas (medido 2026-12-23, 40 seguidas de BTC): 1000 en orden de hora, pero dentro de un ms en uno cualquiera, y el corte cae en
+    medio de un ms. Por eso, si hay mas, el ultimo ms de la pagina se tira y la siguiente empieza en el. Y el numero no sigue siempre a
+    la hora (retrocede 1-3 ms, 69 veces en 36 h): la que falta puede venir en la pagina siguiente, y solo se da por perdida cuando la
+    pagina ya pasa en DESORDEN_MS de una con numero mayor. Con ese mismo margen se sueltan las operaciones y se cierra el final."""
     inst = OF.MERCADOS[venue].instrumentos[activo]
 
-    def pide(desde: int, hasta: int, count: int, orden: str) -> tuple[list[dict], bool]:
-        r = red.json(URL_DERIBIT_HIST, {"instrument_name": inst, "start_timestamp": desde, "end_timestamp": hasta, "count": count,
+    def pide(desde: int, hasta: int, orden: str) -> tuple[list[dict], bool]:
+        r = red.json(URL_DERIBIT_HIST, {"instrument_name": inst, "start_timestamp": desde, "end_timestamp": hasta, "count": 1000,
                                         "sorting": orden}, PAUSA_HIST_S)
         x = r.get("result") if isinstance(r, dict) else None
         if not isinstance(x, dict) or "trades" not in x:
@@ -573,28 +580,49 @@ def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> 
             raise Pendiente(f"historico de deribit, {inst}: trae operaciones de {sorted(ajenas)}")
         return x["trades"], bool(x.get("has_more"))
 
-    antes, _ = pide(ini - CIERRE_MS, ini - 1, 100, "desc")
+    def hora(x: dict) -> int:
+        return int(x["timestamp"])
+
+    # La cuenta empieza en una de DESORDEN_MS antes del hueco, si la hay: ninguna de dentro tiene un numero menor. Y se lee desde
+    # DESORDEN_MS antes de ella: las de numero mayor estan todas de ahi en adelante
+    antes = pide(ini - CIERRE_MS, ini - DESORDEN_MS - 1, "desc")[0] or pide(ini - CIERRE_MS, ini - 1, "desc")[0]
     if not antes:
         raise Pendiente(f"historico de deribit, {inst}: ninguna operacion en las 6 h de antes del hueco; no se puede saber si lo da entero")
-    seq, t = max(int(x["trade_seq"]) for x in antes), ini
+    base = max([x for x in antes if hora(x) < ini - DESORDEN_MS] or antes, key=lambda x: int(x["trade_seq"]))
+    seq, alto = int(base["trade_seq"]), hora(base)
+    t, sueltas, contadas = alto - DESORDEN_MS, dict[int, dict](), list[dict]()     # llegadas sin su turno; con el, y aun sin dar
     while True:
-        trades, hay_mas = pide(t, fin - 1 + CIERRE_MS, 1000, "asc")
-        por_seq = {int(x["trade_seq"]): x for x in trades}
-        nuevas = sorted((x for n, x in por_seq.items() if n > seq), key=lambda x: (int(x["timestamp"]), int(x["trade_seq"])))
-        cierra = next((i for i, x in enumerate(nuevas) if int(x["timestamp"]) >= fin), None)
-        if cierra is not None:
-            nuevas = nuevas[:cierra + 1]
-        if {int(x["trade_seq"]) for x in nuevas} != set(range(seq + 1, seq + 1 + len(nuevas))):
-            raise Pendiente(f"historico de deribit, {inst}: faltan operaciones, tras la {seq} no vienen las {len(nuevas)} siguientes")
-        for x in nuevas:
-            if int(x["timestamp"]) < fin:
+        trades, hay_mas = pide(t, fin - 1 + CIERRE_MS, "asc")
+        corte = max(map(hora, trades), default=0) if hay_mas else fin + CIERRE_MS          # hasta aqui, sin incluirlo, esta todo dado
+        if corte <= t:
+            raise Pendiente(f"historico de deribit, {inst}: una pagina de {len(trades)} operaciones, y dice que hay mas, no pasa de las "
+                            f"{_hora_ms(t)}; no se puede seguir")
+        for x in trades:
+            if hora(x) < corte and int(x["trade_seq"]) > seq:
+                sueltas[int(x["trade_seq"])] = x
+        while x := sueltas.pop(seq + 1, None):
+            seq, alto = seq + 1, max(alto, hora(x))
+            contadas.append(x)
+        if sueltas and min(map(hora, sueltas.values())) + DESORDEN_MS < corte:
+            raise Pendiente(f"historico de deribit, {inst}: faltan operaciones, la {seq + 1} no viene y la {min(sueltas)} si")
+        # Lo que aun no ha llegado es de `alto` - DESORDEN_MS o posterior: lo de antes puede salir, y en orden de hora
+        contadas.sort(key=lambda x: (hora(x), int(x["trade_seq"])))
+        salen = sum(hora(x) < alto - DESORDEN_MS for x in contadas)
+        for x in contadas[:salen]:
+            if ini <= hora(x) < fin:
                 yield from _vivo(venue, {"jsonrpc": "2.0", "method": "subscription",
                                          "params": {"channel": f"trades.{inst}.100ms", "data": [x]}})
-        if cierra is not None:
+        del contadas[:salen]
+        if alto - DESORDEN_MS >= fin:
             return
-        if not hay_mas or not nuevas:
-            raise Pendiente(f"historico de deribit, {inst}: se acaba en la operacion {seq + len(nuevas)}, antes del final del hueco")
-        seq, t = seq + len(nuevas), int(nuevas[-1]["timestamp"])
+        if not hay_mas:
+            raise Pendiente(f"historico de deribit, {inst}: se acaba en la operacion {seq}, de las {_hora_ms(alto)}, y para cerrar el "
+                            f"hueco hace falta una de las {_hora_ms(fin + DESORDEN_MS)} o posterior")
+        t = corte
+
+
+def _hora_ms(ms: int) -> str:
+    return f"{datetime.fromtimestamp(ms // 1000, UTC):%Y-%m-%dT%H:%M:%S}.{ms % 1000:03d}"
 
 
 def _fila_bybit(venue: str, inst: str, d: str, cab: list[str], linea: str) -> tuple[int, dict]:
