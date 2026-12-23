@@ -63,5 +63,5 @@ def test_la_version_del_codigo_sube_y_la_anterior_se_queda():
     from app.entradas import codigo as C
 
     registradas = C.registradas()
-    assert M.CODIGO_VERSION == "entradas-motor-6" and registradas[M.CODIGO_VERSION] == C.huella_codigo()
+    assert M.CODIGO_VERSION == "entradas-motor-7" and registradas[M.CODIGO_VERSION] == C.huella_codigo()
     assert registradas["entradas-motor-5"] == "f8800e13eeba439bead81822de05200ad2ad24b01feb1e5ce6e9e33b4efa6e4a"
