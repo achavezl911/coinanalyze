@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="sin TEST_DATABASE_URL")
 
 @pytest.fixture
 async def db():
-    """El libro de dos bolsas, minuto a minuto; bybit_linear, sin una foto en los ultimos 100 min. El latido, ok y de ahora."""
+    """El libro de dos bolsas, minuto a minuto; bybit_linear, sin una foto en los ultimos 200 min. El latido, ok y de ahora."""
     conn = await asyncpg.connect(DSN)
     tr = conn.transaction()
     await tr.start()
@@ -33,8 +33,8 @@ async def db():
         await conn.execute("INSERT INTO pipeline_heartbeat (service, updated_at, status) VALUES ('libro', now(), 'ok')")
         await conn.execute(
             "INSERT INTO libro_cobertura (ts, venue, symbol, segundos, fotos) SELECT date_trunc('minute', now()) - n * interval '1 minute', v, 'BTC',"
-            " CASE WHEN v = 'bybit_linear' AND n < 100 THEN 0 ELSE 60 END, CASE WHEN v = 'bybit_linear' AND n < 100 THEN 0 ELSE 12 END"
-            " FROM generate_series(1, 180) n, unnest(ARRAY['binance_usdm', 'bybit_linear']) v")
+            " CASE WHEN v = 'bybit_linear' AND n < 200 THEN 0 ELSE 60 END, CASE WHEN v = 'bybit_linear' AND n < 200 THEN 0 ELSE 12 END"
+            " FROM generate_series(1, 300) n, unnest(ARRAY['binance_usdm', 'bybit_linear']) v")
         yield conn
     finally:
         await tr.rollback()
@@ -69,7 +69,7 @@ async def test_el_dueno_se_entera_de_la_bolsa_muerta(db, tmp_path: pathlib.Path)
         async with httpx.AsyncClient(transport=httpx.MockTransport(responde)) as http:
             await vigia.pasada(e, http, {"ActiveState": "active"}, conecta, tmp_path / "estado.json", ahora + timedelta(seconds=n),
                                disco_libre=10**12, orderflow=True, **kw)
-    assert sum("bybit_linear" in t for t in enviados) == 1, "una bolsa muerta desde hace 100 min y ni un aviso"
+    assert sum("bybit_linear" in t for t in enviados) == 1, "una bolsa muerta desde hace 200 min y ni un aviso"
 
 
 async def test_estado_no_dice_la_edad_del_latido(db):

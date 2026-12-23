@@ -759,9 +759,13 @@ async def lee_ojos(entorno: dict, http: httpx.AsyncClient) -> dict:
 # no deshace un despliegue) y fallan_healthz() tampoco las mira: una bolsa podia llevar dos dias muerta sin que nadie lo
 # dijera. Aqui se juzga cada serie (servicio, venue, activo) por su ultima lectura BUENA (informativas.lee_fuentes), nunca por
 # el latido. Umbrales (P5: aqui, una vez), y valen incluidos:
-#   30 min  la cinta (orderflow) y el libro       60 min  lo demas
-#   JUNTAS  lo que cae con menos de esto de diferencia es UNA caida: un aviso, y otro cuando ha vuelto todo (si a los JUNTAS
-#           de volver lo primero aun falta algo, se dice lo que vuelve y lo que sigue)
+#   30 min   la cinta (orderflow) o el libro ENTEROS: todas sus series calladas a la vez       60 min  lo demas, entero
+#   180 min  una parte: un activo, una bolsa, o varias sin ser todas. Desde el telefono el dueno no puede hacer nada con ella
+#            (13 mensajes en 15 dias, medido en la auditoria). Por su latido (sin permiso, o sin tabla) «degraded» no dice si es
+#            una bolsa o todas: es una parte, salvo que el latido mismo se haya parado
+#   JUNTAS   lo que cae con menos de esto de diferencia es UNA caida: un aviso, y otro cuando ha vuelto todo (si a los JUNTAS
+#            de volver lo primero aun falta algo, se dice lo que vuelve y lo que sigue). Una parte que cae a la vez que otra
+#            fuente entera no va en su aviso: espera a sus 180
 # No es un aviso nuevo (ya hay otro que lo cuenta):
 #   - mientras esten en pie «base», «unidad:coinalyze-<servicio>» u «orderflow» (la cinta entera parada: 5 min). Si aquel se
 #     resuelve y la fuente sigue callada, su plazo cuenta desde ahi
@@ -773,14 +777,26 @@ async def lee_ojos(entorno: dict, http: httpx.AsyncClient) -> dict:
 FUENTE_MIN = {"orderflow": 30, "libro": 30}
 FUENTE_TARDE = timedelta(minutes=3)
 FUENTE_MIN_RESTO = 60
+FUENTE_PARTE = timedelta(minutes=180)
 JUNTAS = CONOCIDA = timedelta(minutes=10)
 OLVIDO = timedelta(days=30)  # una fuente sin una lectura buena en esto (retirada) deja de seguirse
 PASADA = timedelta(minutes=5)  # el timer
 INIT = pathlib.Path("/proc/1/stat")
 
 
-def umbral_fuente(serie: str) -> timedelta:
-    return timedelta(minutes=FUENTE_MIN.get(serie.split(" ")[0], FUENTE_MIN_RESTO))
+def umbral_entera(servicio: str) -> timedelta:
+    return timedelta(minutes=FUENTE_MIN.get(servicio, FUENTE_MIN_RESTO))
+
+
+def fuentes_enteras(ahora: datetime, silencios: dict) -> dict:
+    """{servicio: [(desde, hasta)]}: los ratos en que callaron TODAS sus series a la vez. silencios: {serie: [(desde, hasta)]},
+    con hasta = ahora si sigue callada; una serie sin silencios, con su lista vacia. Las series de un servicio se escriben en la
+    misma tanda: si una ya volvio, de las que siguen se sabe hasta ahi."""
+    out: dict = {}
+    for s, ratos in silencios.items():
+        antes = out.get(_servicio(s), [(datetime.min.replace(tzinfo=UTC), ahora)])
+        out[_servicio(s)] = [(max(a, c), min(b, d)) for a, b in antes for c, d in ratos if max(a, c) < min(b, d)]
+    return out
 
 
 def lee_arranque(ahora: datetime) -> datetime | None:
@@ -848,6 +864,14 @@ def sigue_fuentes(ahora: datetime, m: dict, lectura: dict | None, tapados: set, 
              or (_servicio(s) in vistos and (" " in s) == (_servicio(s) in latidos))}
     ult = {s: t for s, t in ult.items() if s not in fuera}
     cerrados = [c for c in cerrados if c[0] not in fuera]
+    silencios: dict = {s: [] for s in ult if _servicio(s) in vistos}
+    for s, a, b in cerrados:
+        if s not in latidos:  # el hueco ya cerrado de un latido no dice si callaba el proceso o una bolsa
+            silencios[s].append((a, b))
+    for s, ratos in silencios.items():  # de un latido cuenta su hora, diga ok o no: parado, no queda ninguna bolsa
+        if ahora - (a := latidos[s][1] if s in latidos else ult[s]) >= SIN_LECTURA:
+            ratos.append((a, ahora))
+    enteras = fuentes_enteras(ahora, silencios)
     abiertas = set()
     for c in caidas:
         c["series"] = {s: t for s, t in c["series"].items() if s not in fuera}
@@ -865,11 +889,22 @@ def sigue_fuentes(ahora: datetime, m: dict, lectura: dict | None, tapados: set, 
                 or (apagon is not None and apagon[0] - PASADA <= desde < apagon[1] + CONOCIDA))
 
     conocidas = {s: t for s, t in ult.items() if conocida(s, t)}
-    # candidatas: lo callado ahora y lo que ya volvio. «cumple»: paso su umbral, sin contar lo que tapo otro aviso
+
+    def calla(s: str, a: datetime, b: datetime | None) -> timedelta:
+        """Lo que cuenta de un silencio: sin lo que tapo otro aviso y, si sigue, hasta donde se sabe."""
+        return (b if b and b < ahora else _visto(s, ahora)) - max(a, cubre.get(_servicio(s), a))
+
+    def entera(s: str, a: datetime, b: datetime | None, minimo: timedelta) -> bool:
+        """El silencio de la serie abarca un rato de su fuente entera callada de `minimo` o mas."""
+        return any(a <= i and f <= (b or ahora) and calla(s, i, f) >= minimo for i, f in enteras.get(_servicio(s), ()))
+
+    # candidatas: lo callado ahora y lo que ya volvio. «cumple»: paso su umbral, el de su fuente entera o el de una parte
     posibles = [(s, t, None) for s, t in ult.items() if _servicio(s) in vistos and s not in abiertas and ahora - t >= SIN_LECTURA]
     posibles = [p for p in posibles + cerrados if not conocida(p[0], p[1]) and (cubre.get(_servicio(p[0])) or p[1]) < (p[2] or ahora)]
     posibles.sort(key=lambda p: (p[1], p[0]))
-    cumplen = [(s, a) for s, a, b in posibles if (b or _visto(s, ahora)) - max(a, cubre.get(_servicio(s), a)) >= umbral_fuente(s)]
+    cumplen = [(s, a) for s, a, b in posibles if calla(s, a, b) >= FUENTE_PARTE or entera(s, a, b, umbral_entera(_servicio(s)))]
+    # con la que cumple van las que cayeron con ella: las de una fuente entera, y las partes a las que les faltan < JUNTAS
+    posibles = [p for p in posibles if (p[0], p[1]) in cumplen or calla(*p) > FUENTE_PARTE - JUNTAS or entera(*p, timedelta(0))]
     while cumplen:
         t0 = cumplen[0][1]
         juntas = [p for p in posibles if abs(p[1] - t0) < JUNTAS]
