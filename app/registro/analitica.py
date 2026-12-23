@@ -21,8 +21,10 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
 
+from app.config import MARKET_SYMBOL_CATALOG
 from app.diario.marcador import N_DIAS, SEMILLA, B
-from app.registro.contexto import ATRAS, iso
+from app.registro.cierre import ESPERA_VELAS, enteros, lista_en
+from app.registro.contexto import ATRAS, MINUTO, iso
 
 MINIMO, CALIBRA = 5, 30
 DIFERENCIA_PB = 25
@@ -48,6 +50,33 @@ SELECT count(DISTINCT e.posicion) FROM bot_evaluacion e
             THEN to_timestamp(split_part(e.posicion, ':', 3)::bigint / 1000.0) < $1::timestamptz END
    AND ($2::text IS NULL OR split_part(e.posicion, ':', 1) = $2)
    AND NOT EXISTS (SELECT 1 FROM operacion_contexto c WHERE c.posicion = e.posicion)"""
+# Las cerradas que esperan su fila. Ningun valor de una operacion va de parametro: la base podria apuntarlo en su registro
+CERRADAS_SQL = """
+WITH fin AS (
+  SELECT DISTINCT ON (e.posicion) e.posicion, e.detalle->'ordenes' AS ordenes
+    FROM bot_evaluacion e JOIN operacion_contexto c USING (posicion)
+   WHERE e.tipo = 'cierre' AND NOT EXISTS (SELECT 1 FROM operacion_cierre r WHERE r.posicion = e.posicion)
+   ORDER BY e.posicion, e.ts DESC)
+SELECT f.posicion, max(o.cerrada) AS cerrada, count(o.orden) = count(*) AS enteras
+  FROM fin f LEFT JOIN LATERAL jsonb_array_elements_text(f.ordenes) AS x(orden) ON true LEFT JOIN bot_operacion o ON o.orden = x.orden
+ GROUP BY f.posicion"""
+# Y los minutos que les faltan a las cerradas en las ultimas 24 h (lo que se espera por ellos)
+FALTAN_SQL = """
+WITH fin AS (
+  SELECT DISTINCT ON (e.posicion) e.posicion, e.detalle->'ordenes' AS ordenes
+    FROM bot_evaluacion e JOIN operacion_contexto c USING (posicion)
+   WHERE e.tipo = 'cierre' AND NOT EXISTS (SELECT 1 FROM operacion_cierre r WHERE r.posicion = e.posicion)
+   ORDER BY e.posicion, e.ts DESC),
+v AS (SELECT c.posicion, s.symbol, c.abierta, (SELECT max(o.cerrada) FROM bot_operacion o
+             WHERE o.orden IN (SELECT jsonb_array_elements_text(f.ordenes))) AS cerrada
+        FROM fin f JOIN operacion_contexto c USING (posicion)
+        JOIN unnest($1::text[], $2::text[]) AS s(par, symbol) ON s.par = c.symbol
+       WHERE c.apertura_de <> 'bolsa')
+SELECT v.posicion, m.ts FROM v
+ CROSS JOIN LATERAL (SELECT generate_series(date_trunc('minute', v.abierta), v.cerrada, interval '1 minute') AS ts
+                     EXCEPT SELECT o.ts FROM ohlcv o WHERE o.symbol = v.symbol AND o.interval = '1min'
+                        AND o.ts >= date_trunc('minute', v.abierta) AND o.ts <= v.cerrada) m
+ WHERE v.cerrada > $3::timestamptz - interval '24 hours' ORDER BY 1, 2"""
 APERTURA = {"lecturas": "el bot vio la apertura",
             "ejecuciones": "el bot no vio la apertura; la hora sale de sus ejecuciones en la bolsa",
             "bolsa": "la bolsa da esta hora; la apertura no se vio"}
@@ -102,17 +131,54 @@ def _excursion(f: Any, detalle: dict) -> str:
     cifras = f"{_coma(f['mae_sigmas'])} sigmas en contra y {_coma(f['mfe_sigmas'])} a favor"
     if not f["minutos_sin_dato"]:
         return cifras
-    return f"al menos {cifras}: faltan {f['minutos_sin_dato']} de {detalle['minutos_enteros']} minutos"
+    return f"al menos {cifras}: faltan {f['minutos_sin_dato']} de {detalle.get('minutos_enteros', 'los')} minutos"
 
 
-def _operacion(f: Any) -> dict:
+def _tramos(minutos: list[datetime]) -> list[dict]:
+    """Los minutos que faltan, juntando los seguidos: [{desde, hasta, minutos}] con los dos extremos dentro."""
+    out: list[list[datetime]] = []
+    for m in minutos:
+        if out and m - out[-1][1] == MINUTO:
+            out[-1][1] = m
+        else:
+            out.append([m, m])
+    return [{"desde": iso(a), "hasta": iso(b), "minutos": round((b - a) / MINUTO) + 1} for a, b in out]
+
+
+def espera(f: Any, cerrada: Any, faltan: list[datetime], ahora: datetime) -> dict:
+    """Por que una operacion no tiene aun su cierre: sigue abierta, espera a su control o espera velas (cuales)."""
+    e = {"estado": "abierta", "lista_en": None, "velas": [], "velas_faltan": None}
+    if cerrada is None:
+        return e | {"texto": "abierta: el bot no la ha dado por cerrada (lo confirma unos 35 minutos después de que cierre)"}
+    if not cerrada["enteras"] or cerrada["cerrada"] is None:
+        return e | {"estado": "espera_control", "texto": "cerrada: se apunta en la próxima pasada, sin sus filas de la bolsa"}
+    conocida = f["apertura_de"] != "bolsa"
+    lista = lista_en(f["abierta"], cerrada["cerrada"], conocida)
+    if ahora < lista:
+        return e | {"estado": "espera_control", "lista_en": iso(lista),
+                    "texto": ("cerrada: espera a que acabe su control, listo" if conocida else "cerrada: sin control, que la apertura no se vio; se apunta")
+                    + f" a las {lista:%H:%M} UTC del {lista:%d-%m-%Y}"}
+    desde, hasta, _ = enteros(f["abierta"], cerrada["cerrada"])
+    faltan = [m for m in faltan if desde <= m < hasta]
+    tope = cerrada["cerrada"] + ESPERA_VELAS
+    if faltan and conocida and ahora < tope:
+        tramos = _tramos(faltan)
+        cuales = ", ".join(t["desde"][11:16] + (f" a {t['hasta'][11:16]}" if t["minutos"] > 1 else "") for t in tramos[:3])
+        return e | {"estado": "espera_velas", "lista_en": iso(tope), "velas": tramos[:50], "velas_faltan": len(faltan),
+                    "texto": f"cerrada: espera {len(faltan)} velas de 1 min que faltan ({cuales} UTC{' y más' if len(tramos) > 3 else ''});"
+                             f" si no se reponen, se apunta sin ellas a las {tope:%H:%M} UTC del {tope:%d-%m-%Y}"}
+    return e | {"estado": "espera_control", "lista_en": iso(lista),
+                "texto": "cerrada: " + ("su control ya está listo y " if conocida else "") + "se apunta en la próxima pasada"}
+
+
+def _operacion(f: Any, cerrada: Any, faltan: list[datetime], ahora: datetime) -> dict:
     out = {"posicion": f["posicion"], "symbol": f["symbol"], "lado": "largo" if f["lado"] > 0 else "corto",
            "abierta": iso(f["abierta"]), "apertura_vista": f["apertura_vista"], "apertura_de": f["apertura_de"],
            "apertura_texto": APERTURA[f["apertura_de"]], "registrada_en": iso(f["registrada_en"]), "version": f["version"],
            "contexto": _json(f["contexto"]), "cierre": None, "cierre_motivo": None, "espera": None}
     if not f["con_cierre"]:
-        return out | {"cierre_motivo": "sin apuntar: sigue abierta, acaba de cerrar (se apunta al menos una hora después) o"
-                                       " espera hasta 24 h a que se repongan velas que faltan"}
+        e = espera(f, cerrada, faltan, ahora)
+        return out | {"cierre_motivo": e["texto"], "espera": e}
     neto, r, motivo = _cifra(f)
     detalle = _json(f["detalle"])
     return out | {"cierre": {
@@ -129,11 +195,19 @@ async def _viejas(conn: Any, symbol: str | None, ahora: datetime) -> dict:
 
 async def registro(conn: Any, symbol: str | None, limite: int, ahora: datetime) -> dict:
     filas = await conn.fetch(REGISTRO_SQL, symbol, limite)
+    cerradas: dict = {}
+    faltan: dict[str, list[datetime]] = {}
+    if any(not f["con_cierre"] for f in filas):
+        cerradas = {f["posicion"]: f for f in await conn.fetch(CERRADAS_SQL)}
+        if cerradas:
+            pares = [(m.futures_pair, m.symbol) for m in MARKET_SYMBOL_CATALOG]
+            for x in await conn.fetch(FALTAN_SQL, [p for p, _ in pares], [s for _, s in pares], ahora):
+                faltan.setdefault(x["posicion"], []).append(x["ts"])
     return {"hora": iso(ahora), "fuente": "operacion_contexto y operacion_cierre", "n": len(filas),
             "total": await conn.fetchval(CUENTA_SQL, symbol), "clase": "SIN CALIBRAR",
             "aviso": "Es un registro de lo que pasó, con lo que se sabía al abrir. No dice qué hacer.",
             "sin_apuntar_por_viejas": await _viejas(conn, symbol, ahora),
-            "operaciones": [_operacion(f) for f in filas]}
+            "operaciones": [_operacion(f, cerradas.get(f["posicion"]), faltan.get(f["posicion"], []), ahora) for f in filas]}
 
 
 def _media(xs: list[float]) -> float:
