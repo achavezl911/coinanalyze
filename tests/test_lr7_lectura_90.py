@@ -481,6 +481,36 @@ async def test_el_minuto_fuerte_que_nadie_declaro_tampoco_deja_fuera(leidas, tab
         assert "entre los 5" not in aviso(await lee(c)) and "faltan 1 de 1.440" in aviso(await lee(c))
 
 
+async def test_el_minuto_que_falta_no_entra_en_la_media_con_la_que_se_compara(leidas) -> None:  # noqa: F811
+    """Con el dentro, un minuto muy fuerte se mediria en parte contra si mismo, y el margen saldria corto."""
+    async with l35.base() as c:
+        await siembra(c)
+        await minutos(c, sesion(30))
+        await quita_minuto(c, sesion(30), 700)  # a y 10
+        await c.execute("UPDATE ohlcv SET volume=1e6 WHERE ts=$1", session_bounds(sesion(30))[0] + 700 * MIN)
+        reloj = [(30 + k) % 60 for k in range(1440) if k != 700]
+        assert (await su_margen(c, 30))["cvd_spot_usd"] == pytest.approx(espera_margen(
+            [{30: 200, 31: -300}.get(m, 0) for m in reloj], [100 * (1000.0 - m) for m in reloj], [1e8]))
+
+
+@pytest.mark.parametrize("desde,mueve", [(1437, True), (1436, False), (600, False)], ids=["las-ultimas", "queda-la-ultima", "en-medio"])
+async def test_las_ultimas_velas_que_no_estan_mueven_el_cierre_aunque_nadie_diga_cuales_faltan(leidas, desde, mueve) -> None:  # noqa: F811
+    """A la tabla le faltan 3 y la cuenta dice 2: no se sabe cuales eran. Si la que queda no es la del cierre, el cierre se mueve."""
+    async with l35.base() as c:
+        await siembra(c)
+        await minutos(c, sesion(30))
+        await c.execute("UPDATE ohlcv SET close=100.5 WHERE extract(minute FROM ts)=30")
+        ini = session_bounds(sesion(30))[0]
+        assert await c.execute("DELETE FROM ohlcv WHERE ts >= $1 AND ts < $2", ini + desde * MIN, ini + (desde + 3) * MIN) == "DELETE 3"
+        await c.execute("UPDATE daily_session_agg SET futures_ohlcv_minutes=1438 WHERE session_date=$1", sesion(30))
+        suya = (await con_cobertura(c))[-31]["cobertura_90"]
+        assert suya["faltan"] == 2 and not suya["donde"]["ohlcv_1min"], "no se sabe cuales faltaban"
+        reloj = [(30 + k) % 60 for k in range(1440)]
+        # sin sitio, cada una pesa como el minuto de contado mas fuerte del dia
+        assert suya["margen"] == ({"price_close": pytest.approx(espera_margen(
+            [0.005 if m == 30 else 0.0 for m in reloj[:1437]], [2 * (5000.0 - m) for m in reloj], [10_000.0] * 3))} if mueve else {})
+
+
 async def test_las_dos_puntas_de_la_sesion_y_lo_que_se_suma(leidas) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
