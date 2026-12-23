@@ -99,31 +99,17 @@ def pasa(corre, **extra: str) -> str:
     return p.stdout
 
 
-async def poda(conn, r: Path, dia: datetime, monkeypatch) -> tuple[list, bool]:
+async def poda(conn, r: Path, dia: datetime) -> tuple[list, bool]:
     """(lo que conserva la poda de verdad, si la particion sigue ahi)."""
-    vistos: list[str] = []
-
-    class Tx:
-        async def __aenter__(self):
-            self.t = conn.transaction()
-            await self.t.start()
-
-        async def __aexit__(self, *e):
-            await (self.t.rollback() if e[0] else self.t.commit())
-
-    async def tira(c, tabla, d, *, transaccion):
-        vistos.append(f"{tabla}_p{d:%Y%m%d}")
-        await c.execute(f"DROP TABLE {vistos[-1]}")
-
-    monkeypatch.setattr(of, "tira_hija", tira)
     s = SimpleNamespace(ORDERFLOW_TAPE_MANIFEST_PATH=str(r / "MANIFIESTO.tsv"), ORDERFLOW_CINTA_DISCO_RUTA="/",
                         ORDERFLOW_CINTA_DISCO_MIN_GB=0)
-    conserva = await of._poda_cinta(conn, Tx, s, dia + timedelta(days=2, minutes=11))
-    return conserva, not vistos
+    conserva = await of._poda_cinta(conn, conn.transaction, s, dia + timedelta(days=2, minutes=11))
+    return conserva, await conn.fetchval("SELECT to_regclass(format('%I.%I', current_schema(), $1::text)) IS NOT NULL",
+                                         f"orderflow_cinta_p{dia:%Y%m%d}")
 
 
 # ------------------------------------------------------------------------------------------------------ el archivador
-async def test_una_hora_con_una_fila_mas_se_archiva_otra_vez_vuelve_entera_y_la_poda_tira_el_dia(base, tmp_path, monkeypatch):  # noqa: F811
+async def test_una_hora_con_una_fila_mas_se_archiva_otra_vez_vuelve_entera_y_la_poda_tira_el_dia(base, tmp_path):  # noqa: F811
     conn, schema = base
     dia = dia_cerrado()
     await dia_de_cinta(conn, dia, 0)
@@ -132,7 +118,7 @@ async def test_una_hora_con_una_fila_mas_se_archiva_otra_vez_vuelve_entera_y_la_
     antes, bytes_v1 = ta.manifiesto(r), ruta(r, dia + 5 * H1).read_bytes()
     hora = dia + 5 * H1
     await cinta(conn, hora, 1, "tarde")
-    assert await poda(conn, r, dia, monkeypatch) == ([(dia.date(), 1, False)], True)
+    assert await poda(conn, r, dia) == ([(dia.date(), 1, False)], True)
     salida = pasa(corre)
     assert f"repaso orderflow_cinta {iso(hora)}: la base tiene 7 filas y su linea 6; se archiva la version 2" in salida
     assert [li[2] for li in de(r, "orderflow_cinta", hora)] == ["6", "7"]
@@ -142,7 +128,7 @@ async def test_una_hora_con_una_fila_mas_se_archiva_otra_vez_vuelve_entera_y_la_
     # otra pasada: nada mas
     assert " orderflow_cinta " not in pasa(corre) and len(ta.manifiesto(r)) == len(antes) + 1
     # la poda ya cuadra y tira el dia; restaurar pidiendo CUALQUIERA de los dos ficheros carga la ultima, una vez
-    assert await poda(conn, r, dia, monkeypatch) == ([], False)
+    assert await poda(conn, r, dia) == ([], False)
     for pedida in (1, 2):
         p = ta.restaura(schema, ruta(r, hora, pedida), r / "MANIFIESTO.tsv")
         assert (p.returncode == 0) == (pedida == 1), p.stdout + p.stderr
