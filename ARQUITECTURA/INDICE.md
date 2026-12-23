@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -101,6 +101,7 @@
 | `/api/symbols` | GET | 2 | 0 | 0 | [ficha](rutas/api-symbols.md) |
 | `/api/trend-matrix` | GET | 8 | 4 | 28 | [ficha](rutas/api-trend-matrix.md) |
 | `/api/verdicts` | GET | 13 | 2 | 9 | [ficha](rutas/api-verdicts.md) |
+| `/api/volatilidad` | GET | 17 | 2 | 15 | [ficha](rutas/api-volatilidad.md) |
 | `/api/volatility` | GET | 7 | 2 | 11 | [ficha](rutas/api-volatility.md) |
 | `/api/volume-profile` | GET | 17 | 1 | 6 | [ficha](rutas/api-volume-profile.md) |
 | `/api/whale/delta` | GET | 5 | 3 | 21 | [ficha](rutas/api-whale-delta.md) |
@@ -115,7 +116,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -169,3 +170,5 @@
 | `signal_replay_frame` | 1 | 0 |
 | `spot_trades_agg` | 12 | 0 |
 | `spot_trades_realtime` | 13 | 0 |
+| `volatilidad_dia` | 1 | 0 |
+| `volatilidad_pronostico` | 1 | 0 |

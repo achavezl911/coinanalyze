@@ -6364,6 +6364,45 @@
    "sessions_by_logic_version": {"daily-verdict-v4,daily-verdict-v5": 0}
   }
  },
+ "volatilidad": {
+  "con_dato": {
+   "activos": {
+    "[]": {
+     "activo,dia,escrito,estado,symbol,version": "texto",
+     "en_vivo": {"desde,estado,fuente,hasta": "texto", "motivo": "null", "n": "num", "qlike": {"ayer,ewma,har": "num"}},
+     "entrada": {"completos,cortos_escalados,dias,sin_usar": "num", "desde,hasta,regla,texto": "texto"},
+     "estudio": {
+      "ajuste": {"desde,hasta": "texto", "filas": "num"},
+      "desde,fuente,hasta": "texto",
+      "meses,n": "num",
+      "qlike": {"ayer,ewma,har": "num"}
+     },
+     "motivo": "null",
+     "sigma_pct": {"1d,3d,9d": "num"},
+     "tarde": "bool"
+    }
+   },
+   "as_of,dia_utc,fuente,nota": "texto"
+  },
+  "vacia": {
+   "activos": {
+    "[]": {
+     "activo,dia,estado,motivo,symbol,version": "texto",
+     "en_vivo": {"desde,hasta,qlike": "null", "estado,fuente,motivo": "texto", "n": 0},
+     "entrada": {"completos,cortos_escalados": 0, "desde,hasta,regla,texto": "texto", "dias,sin_usar": 30},
+     "escrito,sigma_pct,tarde": "null",
+     "estudio": {
+      "ajuste": {"desde,hasta": "texto", "filas": "num"},
+      "desde,fuente,hasta": "texto",
+      "meses": 16,
+      "n": 452,
+      "qlike": {"ayer,ewma,har": "num"}
+     }
+    }
+   },
+   "as_of,dia_utc,fuente,nota": "texto"
+  }
+ },
  "volatility": {
   "con_dato": {
    "atr": {"15m,1h,4h,5m": {"atr,atr_pct": "num"}, "1d": {"atr,atr_pct": "null"}},

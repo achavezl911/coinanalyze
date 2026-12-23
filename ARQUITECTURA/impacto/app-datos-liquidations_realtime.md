@@ -15,7 +15,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/liquidations_realtime.py:35` · clave completa `app.datos.liquidations_realtime.inserta`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 21** (mas ancha)
+**Radio exacto: 16 rutas** de 106 · **cota superior: 21** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -114,7 +114,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/liquidations_realtime.py:39` · clave completa `app.datos.liquidations_realtime.restaura`
 
-**Radio exacto: 16 rutas** de 105 · **cota superior: 16** (igual al exacto)
+**Radio exacto: 16 rutas** de 106 · **cota superior: 16** (igual al exacto)
 
 ### Por llamada — 0 rutas
 

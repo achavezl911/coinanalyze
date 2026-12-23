@@ -4165,6 +4165,33 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/volatilidad": {
+  "atiende": "GET /api/volatilidad",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "volatilidad",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/volatility": {
   "atiende": "GET /api/volatility",
   "cabeceras": {

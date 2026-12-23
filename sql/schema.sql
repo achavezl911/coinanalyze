@@ -4230,6 +4230,62 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
 );
 -- <<< T20
 
+-- T24A >>>
+-- T24-A · el pronostico diario de volatilidad (app/volatilidad.py; escribe app/volatilidad_pasada.py). Dia = dia UTC.
+-- volatilidad_dia: la suma de los retornos de 5 min al cuadrado y cuantos fueron, SIN escalar; solo mejora (mas retornos,
+-- tras una recuperacion de velas). 3 filas por dia. volatilidad_pronostico: lo pronosticado para `dia` por cada metodo y
+-- con que: las varianzas y los retornos de los 30 dias anteriores, por posicion (la 1 es dia - 30; la 30, ayer; null = sin
+-- dato). `f` son varianzas: nueve dias en `har` y solo el suyo en los rivales. No se reescribe nunca. `tarde`: escrito
+-- despues de las 00:30Z de su dia; no se puntua. 9 filas por dia. Las dos sin particiones y sin poda.
+CREATE TABLE IF NOT EXISTS volatilidad_dia (
+    symbol text NOT NULL REFERENCES symbols(symbol),
+    dia date NOT NULL,
+    varianza double precision NOT NULL CHECK (finite_float8(varianza) AND varianza >= 0),
+    retornos smallint NOT NULL CHECK (retornos BETWEEN 1 AND 288),
+    escrito timestamptz NOT NULL,
+    PRIMARY KEY (symbol, dia),
+    CONSTRAINT volatilidad_dia_cerrado_check CHECK (escrito >= (dia + 1)::timestamp AT TIME ZONE 'UTC')
+);
+CREATE TABLE IF NOT EXISTS volatilidad_pronostico (
+    symbol text NOT NULL REFERENCES symbols(symbol),
+    dia date NOT NULL,
+    metodo text NOT NULL CHECK (metodo IN ('har', 'ayer', 'ewma')),
+    version text NOT NULL,
+    f double precision[] NOT NULL,
+    entrada_varianzas double precision[] NOT NULL CHECK (cardinality(entrada_varianzas) = 30),
+    entrada_retornos smallint[] NOT NULL CHECK (cardinality(entrada_retornos) = 30),
+    estado_previo double precision,
+    escrito timestamptz NOT NULL,
+    tarde boolean NOT NULL GENERATED ALWAYS AS (escrito > (dia::timestamp + interval '30 minutes') AT TIME ZONE 'UTC') STORED,
+    PRIMARY KEY (symbol, dia, metodo, version),
+    CONSTRAINT volatilidad_pronostico_en_su_dia_check CHECK (escrito >= dia::timestamp AT TIME ZONE 'UTC'
+                                                             AND escrito < (dia + 1)::timestamp AT TIME ZONE 'UTC'),
+    CONSTRAINT volatilidad_pronostico_f_check CHECK (cardinality(f) = CASE metodo WHEN 'har' THEN 9 ELSE 1 END
+        AND array_position(f, NULL) IS NULL AND 0 < ALL (f) AND 'Infinity'::float8 > ALL (f))
+);
+COMMENT ON COLUMN volatilidad_pronostico.estado_previo IS
+    'Solo ewma: su estado (log de la varianza) antes del primero de los 30 dias. NULL = empieza en ellos.';
+
+CREATE OR REPLACE FUNCTION reject_volatilidad_pronostico_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'volatilidad_pronostico is append-only; % is not allowed', TG_OP
+        USING ERRCODE = '55000';
+    RETURN NULL;
+END
+$$;
+
+SELECT esquema_ddl($ddl$CREATE TRIGGER volatilidad_pronostico_no_update_delete
+BEFORE UPDATE OR DELETE ON volatilidad_pronostico
+FOR EACH ROW EXECUTE FUNCTION reject_volatilidad_pronostico_mutation()$ddl$);
+
+SELECT esquema_ddl($ddl$CREATE TRIGGER volatilidad_pronostico_no_truncate
+BEFORE TRUNCATE ON volatilidad_pronostico
+FOR EACH STATEMENT EXECUTE FUNCTION reject_volatilidad_pronostico_mutation()$ddl$);
+-- <<< T24A
+
 -- LREP >>>
 -- LREP (L1-M1, L1-M2, L74) · cada cifra de los resumenes diarios que se cambio A MANO con tools/archivo/repara_diario.py:
 -- el valor que habia, el que se puso y de donde salio, escritos en la MISMA transaccion que el cambio y antes que el.

@@ -222,6 +222,14 @@ async def _lo_que_falta(c: asyncpg.Connection, t: datetime) -> None:
         WHERE ts >= $1::timestamptz - interval '30 hours' GROUP BY 1, 2, 3""", t)
     await c.execute("""INSERT INTO orderflow_minuto_hecha (ts, symbol, filas) SELECT date_bin('1 hour', ts, '2000-01-01 00:00Z'),
         symbol, count(*) FROM orderflow_minuto GROUP BY 1, 2""")
+    # T24-A: 35 días de varianza, el quinto corto, y sus pronósticos a las 00:01Z, el de hoy incluido
+    await c.execute("""INSERT INTO volatilidad_dia SELECT s, $1::date - k, 0.0004 * (1 + 0.3 * sin(k)), CASE k WHEN 5 THEN 281 ELSE 288 END,
+        ($1::date - k + 1)::timestamp AT TIME ZONE 'UTC' + interval '1 minute' FROM unnest($2::text[]) s, generate_series(1, 35) k""",
+                    t.date(), sorted(WS_SYMBOL_MAP))
+    await c.execute("""INSERT INTO volatilidad_pronostico (symbol, dia, metodo, version, f, entrada_varianzas, entrada_retornos, escrito)
+        SELECT s, $1::date - k, m, CASE m WHEN 'har' THEN 'har-1' ELSE m || '-1' END, array_fill(0.0005::float8, ARRAY[CASE m WHEN 'har' THEN 9 ELSE 1 END]),
+               array_fill(0.0004::float8, ARRAY[30]), array_fill(288::smallint, ARRAY[30]), ($1::date - k)::timestamp AT TIME ZONE 'UTC' + interval '1 minute'
+          FROM unnest($2::text[]) s, generate_series(0, 34) k, unnest(ARRAY['har', 'ayer', 'ewma']) m""", t.date(), sorted(WS_SYMBOL_MAP))
     for k in range(1, 8):
         dia = t.date() - timedelta(days=k)
         await c.executemany("INSERT INTO orderflow_tamano (dia, venue, symbol, compra, escalon, n, usd) VALUES ($1,$2,$3,$4,$5,3,$6)",

@@ -102,5 +102,7 @@ spot_trades_agg	app/datos/spot_trades_agg.py	3
 spot_trades_agg	tools/dato_sintetico.py	1
 spot_trades_realtime	app/ws_collector.py	2
 symbols	app/db.py	1
+volatilidad_dia	app/datos/volatilidad.py	1
+volatilidad_pronostico	app/datos/volatilidad.py	1
 orderflow_paso	excusa	Valores iniciales en sql/schema.sql, solo lectura en app
 schema_migration	excusa	La escribe la migracion de sql/schema.sql

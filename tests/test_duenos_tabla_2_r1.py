@@ -61,6 +61,12 @@ MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
            "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas"}
 
 
+# T24-A: dos tablas nuevas y su lectora. Solo llegan a ellas, a k<=2, las dos de app.db por las que pasa toda escritura con
+# dueno; en cualquier otra funcion de main tienen que caer.
+T24A = {"volatilidad_dia", "volatilidad_pronostico"}
+RUTA_T24A = "/api/" + "volatilidad"
+
+
 def _generador():
     loader = importlib.machinery.SourceFileLoader("arquitectura_r1", str(RAIZ / "harness/bin/arquitectura"))
     spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -130,6 +136,9 @@ def test_a_cota_igual_que_en_main(rama):
         i = imp.get(donde[clave], {})
         ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
+        if clave in ("app.db.assert_service_ownership", "app.db.fenced_transaction"):
+            assert set(ahora[1]) >= T24A and not T24A & set(ahora[0])
+            ahora = (ahora[0], [t for t in ahora[1] if t not in T24A], ahora[2], [r for r in ahora[3] if r != RUTA_T24A])
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
