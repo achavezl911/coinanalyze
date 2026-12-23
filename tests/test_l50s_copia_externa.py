@@ -9,6 +9,7 @@ import pathlib
 import shutil
 import time
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -29,7 +30,8 @@ from tests.test_vigia_nodo import (
 )
 
 CABECERA = "tabla\thora\tfilas\tbytes\tsha256\tescrito"
-VIEJAS = set(getattr(vigia, "CLAVES_NODO", ())) - {"externo"}
+EXTERNAS = {"externo", "externo:cifrada", "externo:mercado"}  # L50-T: el disco y cada copia (tests/test_l50t_clave_por_copia.py)
+VIEJAS = set(getattr(vigia, "CLAVES_NODO", ())) - EXTERNAS
 
 
 class Nodo:
@@ -87,18 +89,24 @@ class Nodo:
         return doc
 
     def dice(self) -> tuple[dict, str | None]:
-        """-> (externo, lo que avisa el vigia). Las demas claves no se mueven con lo que pase en el disco externo."""
+        """-> (externo, lo que avisa el vigia, sus claves en orden). Las demas claves no se mueven con lo que pase en el disco."""
         doc = self.corre()
         ts = datetime.fromisoformat(doc["ts"])
         p = _p(doc, ts)
         assert not VIEJAS & set(p), p
-        assert ("externo" in p) + ("externo" in _sj(doc, ts)) <= 1
-        return doc["externo"], p.get("externo")
+        assert not EXTERNAS & set(p) & _sj(doc, ts)
+        for k, suyo in (("externo:cifrada", "copia cifrada diaria: "), ("externo:mercado", "copia del archivo de mercado: ")):
+            assert all((suyo in p[x]) == (x == k) for x in EXTERNAS & set(p)), p  # cada clave habla de lo suyo
+        return doc["externo"], "\n".join(p[k] for k in sorted(EXTERNAS & set(p))) or None
 
 
 @pytest.fixture
 def nodo(tmp_path):
     return Nodo(tmp_path)
+
+
+def _cdmx(iso: str) -> str:
+    return f"{datetime.fromisoformat(iso).astimezone(ZoneInfo('America/Mexico_City')):%m-%d %H:%M} CDMX"
 
 
 def _escrito(iso: str) -> float:
@@ -129,7 +137,7 @@ def test_sin_montar_dice_que_las_dos_copias_estan_paradas_y_desde_cuando(nodo):
         x, aviso = nodo.dice()
         assert x == {"visto_ts": antes, "montado": False, "libre_gb": None, "copias": dict.fromkeys(x["copias"]),
                      "archivo": dict.fromkeys(x["archivo"])}
-        assert "no esta montado" in aviso and f"{datetime.fromisoformat(antes):%m-%d %H:%MZ}" in aviso
+        assert "no esta montado" in aviso and _cdmx(antes) in aviso
         assert "cifrada" in aviso and "mercado" in aviso
 
 
@@ -191,7 +199,7 @@ def test_la_linea_de_la_suma_distinta_o_ausente(nodo):
     suma_archivo = pathlib.Path(nodo.env["_copias"]) / suma.name
     suma_archivo.unlink()  # sin la del archivo no hay con que comparar: no se sabe
     doc = nodo.corre()
-    assert doc["externo"]["copias"]["suma_ok"] is None and "externo" in _sj(doc, datetime.fromisoformat(doc["ts"]))
+    assert doc["externo"]["copias"]["suma_ok"] is None and EXTERNAS & _sj(doc, datetime.fromisoformat(doc["ts"])) == {"externo:cifrada"}
 
 
 def test_la_que_se_esta_copiando_no_se_juzga_hasta_que_reposa(nodo):
@@ -213,7 +221,7 @@ def test_ninguna_cifrada_es_un_aviso_y_no_poder_mirar_no(nodo):
         nodo.copias.chmod(0o755)
     ts = datetime.fromisoformat(doc["ts"])
     assert doc["externo"]["copias"]["n_enc"] is None and doc["externo"]["visto_ts"] == visto
-    assert "externo" not in _p(doc, ts) and "externo" in _sj(doc, ts)
+    assert not EXTERNAS & set(_p(doc, ts)) and EXTERNAS & _sj(doc, ts) == {"externo:cifrada"}
     shutil.rmtree(nodo.copias)
     x, aviso = nodo.dice()
     assert x["copias"]["n_enc"] == 0 and "no hay ninguna" in aviso
@@ -229,7 +237,7 @@ def test_el_archivo_de_mercado_un_dia_atras_es_lo_normal_y_dos_no(nodo):
     nodo.rsync(40)
     x, aviso = nodo.dice()
     assert 38.9 < x["archivo"]["atraso_h"] <= 40.1 and "copia del archivo de mercado: atrasada" in aviso and "cifrada" not in aviso
-    assert f"desde {datetime.fromisoformat(x['archivo']['falta_ts']):%m-%d %H:%MZ}" in aviso
+    assert f"desde {_cdmx(x['archivo']['falta_ts'])}" in aviso
 
 
 def test_un_rsync_cortado_con_el_manifiesto_ya_puesto(nodo):
@@ -284,7 +292,7 @@ def test_sin_el_disco_de_archivo_no_hay_con_que_comparar(nodo):
     doc = nodo.corre()
     assert doc["externo"]["montado"] is True and doc["externo"]["archivo"]["atraso_h"] is None
     ts = datetime.fromisoformat(doc["ts"])
-    assert "externo" not in _p(doc, ts) and "externo" in _sj(doc, ts)
+    assert not EXTERNAS & set(_p(doc, ts)) and EXTERNAS & _sj(doc, ts) == {"externo:cifrada", "externo:mercado"}
 
 
 def test_un_disco_colgado_no_para_la_tarea_ni_amontona_procesos(nodo):
@@ -340,23 +348,26 @@ SEG = 1 / 3600
 
 
 @pytest.mark.parametrize("cambio, avisa", [
-    ({"copias": {"ultimo_ts": _iso(3 + 36)}}, False), ({"copias": {"ultimo_ts": _iso(3 + 36 + SEG)}}, True),
-    ({"archivo": {"atraso_h": 36}}, False), ({"archivo": {"atraso_h": 36.01}}, True),
-    ({"libre_gb": 20}, False), ({"libre_gb": 19}, True),
-    ({"visto_ts": _iso(3)}, False), ({"visto_ts": _iso(3 + SEG)}, True),
-    ({"montado": None, "visto_ts": _iso(3)}, False), ({"montado": None, "visto_ts": _iso(3 + SEG)}, True),
+    ({"copias": {"ultimo_ts": _iso(3 + 36)}}, None), ({"copias": {"ultimo_ts": _iso(3 + 36 + SEG)}}, "externo:cifrada"),
+    ({"archivo": {"atraso_h": 36}}, None), ({"archivo": {"atraso_h": 36.01}}, "externo:mercado"),
+    ({"libre_gb": 20}, None), ({"libre_gb": 19}, "externo"),
+    ({"visto_ts": _iso(3)}, None), ({"visto_ts": _iso(3 + SEG)}, "externo"),
+    ({"montado": None, "visto_ts": _iso(3)}, None), ({"montado": None, "visto_ts": _iso(3 + SEG)}, "externo"),
 ])
 def test_borde_exacto(cambio, avisa):
-    assert ("externo" in _p(_con(**cambio))) is avisa
+    assert EXTERNAS & set(_p(_con(**cambio))) == ({avisa} if avisa else set())
 
 
-def test_dos_males_salen_juntos_en_un_aviso():
-    aviso = _p(_con(copias={"tamano_ok": False}, archivo={"atraso_h": 50, "falta_ts": _iso(50)})).get("externo", "")
-    assert "copia cifrada diaria" in aviso and "copia del archivo de mercado: atrasada 50 h" in aviso
+def test_dos_males_de_la_misma_copia_salen_juntos_y_los_de_la_otra_aparte():
+    p = _p(_con(copias={"tamano_ok": False, "suma_ok": False}, archivo={"atraso_h": 50, "falta_ts": _iso(50)}))
+    assert EXTERNAS & set(p) == {"externo:cifrada", "externo:mercado"}
+    assert "no mide lo mismo" in p["externo:cifrada"] and ".sha256" in p["externo:cifrada"] and "atrasada 50 h" in p["externo:mercado"]
 
 
-@pytest.mark.parametrize("campo", ["montado", "libre_gb", "copias", "archivo", "n_enc", "ultimo_ts", "tamano_ok", "suma_ok", "atraso_h"])
-def test_lo_que_falta_es_sin_juzgar(campo):
+@pytest.mark.parametrize("campo, clave", [
+    ("montado", "externo"), ("libre_gb", "externo"), ("copias", "externo:cifrada"), ("archivo", "externo:mercado"), ("n_enc", "externo:cifrada"),
+    ("ultimo_ts", "externo:cifrada"), ("tamano_ok", "externo:cifrada"), ("suma_ok", "externo:cifrada"), ("atraso_h", "externo:mercado")])
+def test_lo_que_falta_es_sin_juzgar(campo, clave):
     for quita in (False, True):
         d = _con()
         x = d["externo"]
@@ -364,21 +375,21 @@ def test_lo_que_falta_es_sin_juzgar(campo):
         en[campo] = None
         if quita:
             del en[campo]
-        assert "externo" not in _p(d) and "externo" in _sj(d), (campo, quita)
+        assert not EXTERNAS & set(_p(d)) and EXTERNAS & _sj(d) == {clave}, (campo, quita)
 
 
 def test_nodo_json_viejo_es_sin_juzgar_y_el_nuevo_no_mueve_las_demas_claves():
     for externo in (None, [], "x", {}, {"montado": "si", "libre_gb": "9", "copias": [], "archivo": 3, "visto_ts": "2026-12-01T00:00:00"}):
         d = _con() | {"externo": externo}
-        assert "externo" not in _p(d) and "externo" in _sj(d), externo
+        assert not EXTERNAS & set(_p(d)) and _sj(d) >= EXTERNAS, externo
     for resto in ({}, {"pool": {"data_pct": 91}}, {"archivo": {"sha_ok": False}}, {"archivo": {"libre_gb": None}}):
         viejo = _doc(ts=_iso(0), **resto)
         del viejo["externo"]
-        assert "externo" not in _p(viejo) and "externo" in _sj(viejo)
+        assert not EXTERNAS & set(_p(viejo)) and _sj(viejo) >= EXTERNAS
         for x in (_con(), _con(montado=False)):
             nuevo = viejo | {"externo": x["externo"]}
-            assert {k: v for k, v in _p(nuevo).items() if k != "externo"} == _p(viejo)
-            assert _sj(nuevo) - {"externo"} == _sj(viejo) - {"externo"}
+            assert {k: v for k, v in _p(nuevo).items() if k not in EXTERNAS} == _p(viejo)
+            assert _sj(nuevo) - EXTERNAS == _sj(viejo) - EXTERNAS
 
 
 # --- la pasada entera ---
@@ -399,7 +410,7 @@ async def test_una_caida_un_aviso_aunque_el_bot_reinicie_y_otro_al_volver(tmp_pa
     assert len(avisos) == 1 and "ALERTA" in avisos[0] and "no esta montado" in avisos[0]
     assert await pasa(65, montado=False, visto_ts=vista) == []
     assert await pasa(120, montado=None, visto_ts=vista) == []  # no se sabe: ni otro aviso ni un «resuelto» falso
-    assert await pasa(180, copias={"suma_ok": None}, visto_ts=_iso(-3)) == []
+    assert await pasa(180, libre_gb=None, visto_ts=_iso(-3)) == []
     avisos = await pasa(240, visto_ts=_iso(-4))
     assert len(avisos) == 1 and "resuelto" in avisos[0] and "no esta montado" in avisos[0]
     assert await pasa(245, visto_ts=_iso(-4)) == []

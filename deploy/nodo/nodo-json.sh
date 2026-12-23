@@ -3,7 +3,7 @@
 # el vigia (app/bot/vigia.py, lee_nodo; fijado por tests/test_vigia_nodo.py). Ningun agente llega al nodo (P20): el nodo
 # EMPUJA un fichero sin secretos (pct push a .tmp + pct exec mv: atomico, 644 root). La lanza coinalyze-nodo-json.timer.
 # Lo que no puede medir lo deja en null, y el vigia lo da por SIN JUZGAR (P2); si este guion no llega, nodo_mudo a las 3 h.
-#   pool     lvs del pool fino            -> pool_nodo
+#   pool     lvs del pool fino            -> pool_nodo; si no contesta en LVS_S, null
 #   archivo  df del disco de archivo, el ultimo .enc y su sha256 contra su .sha256 (una vez mientras ninguno de los dos cambie)
 #   fuera    null hasta PR 7
 #   externo  (L50-S) el segundo disco fisico (USB) y sus dos copias: la cifrada diaria y la del archivo de mercado -> externo
@@ -23,6 +23,7 @@ EXTERNO=${EXTERNO:-/mnt/externo}
 EXTERNO_COPIAS=${EXTERNO_COPIAS:-$EXTERNO/coinalyze/copias}
 EXTERNO_MERCADO=${EXTERNO_MERCADO:-$EXTERNO/archivo-nodo}
 EXTERNO_S=${EXTERNO_S:-120}
+LVS_S=${LVS_S:-60}
 
 num() { if [[ ${1:-} =~ ^[0-9]+([.][0-9]+)?$ ]]; then printf '%s' "$1"; else printf null; fi; }
 # Lo que ata una verificacion a ESE fichero y a ESA suma (Z5-28): nombre, tamano, inodo y fecha de los dos. Si falta uno, vacia.
@@ -97,7 +98,12 @@ mira_externo() {
     "$(str "$falta")" "$(str "$falta_ts")" "$(num "$atraso")"
 }
 
-read -r _lv data meta < <(lvs --noheadings -o lv_name,data_percent,metadata_percent "$POOL" 2>/dev/null)
+# lvs mira todos los discos, tambien uno que no conteste: con su limite (L50S-N3), y ninguno mas mientras el de antes siga ahi. Aqui
+# no sirve un flock: lvs cierra los descriptores que hereda
+mira_pool() { [ "$(cat "/proc/$(cat "$ESTADO/lvs.pid")/comm")" != lvs ] || return
+  sh -c 'echo $$ > "$0"; exec lvs --noheadings -o lv_name,data_percent,metadata_percent "$1"' "$ESTADO/lvs.pid" "$POOL"; }
+mkdir -p "$ESTADO"
+read -r -t "$LVS_S" _lv data meta < <(exec 2> /dev/null; mira_pool)
 
 libre="" n_enc="" ultimo_enc="" ultimo_ts="" sha_ok=null
 if [ -e "$ARCHIVO/.DISCO-ARCHIVO" ]; then  # el testigo del disco de archivo (como archivo-coinalyze.service): sin el, df mediria /
@@ -127,7 +133,6 @@ fi
 
 # El limite es de quien espera, no de quien mira: matar al que mira no basta si el disco no contesta. Y el que se queda mirando
 # no retiene ninguna salida de este guion
-mkdir -p "$ESTADO"
 read -r -t "$EXTERNO_S" bien externo < <(exec 2> /dev/null; mira_externo) || { bien=0; externo=$SIN_MEDIR; }
 # visto_ts: la ultima vez que contesto a todo (o la primera que se le busco): desde cuando falta, si falta
 ahora=$(date -u +%Y-%m-%dT%H:%M:%SZ); visto=$(cat "$ESTADO/externo-visto" 2>/dev/null)

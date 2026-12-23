@@ -206,11 +206,16 @@ Telegram, una vez al caer y otra al volver, si:
 - algo del archivo de mercado lleva más de 36 h escrito y sin copiar;
 - quedan menos de 20 GB.
 
+Son tres claves: `externo` (el disco: sin montar, sin contestar o sin sitio), `externo:cifrada` y `externo:mercado`. Cada una tiene su
+aviso y su «resuelto», con la hora de CDMX. Sin montar sale un solo aviso, el del disco; al volver, una copia que siga atrasada da el suyo.
+
+Volver a un release anterior con uno de estos avisos abierto da un «resuelto» falso (en L50-S, solo de las copias, y repite su ALERTA).
+
 El aviso dice cuál de las dos copias es y desde cuándo. No se lee el contenido de ninguna copia. Del archivo de mercado se comparan
 los dos `MANIFIESTO.tsv` y los ficheros de los dos últimos días cerrados: uno más viejo que se borre de la copia no se ve aquí.
 
-El guion no llega con el despliegue: lo pone el operador en el nodo, en `/root/coinalyze-nodo/nodo-json.sh`. Hasta entonces la clave
-`externo` sale «sin juzgar». Comprobar en el nodo, como root:
+El guion no llega con el despliegue: lo pone el operador en el nodo, en `/root/coinalyze-nodo/nodo-json.sh`. Hasta entonces las
+tres claves salen «sin juzgar». Comprobar en el nodo, como root:
 
 ```bash
 sha256sum /root/coinalyze-nodo/nodo-json.sh   # el de deploy/nodo/nodo-json.sh del release
