@@ -61594,10 +61594,13 @@
             "static/js/07-decision-y-ciclos.js:344",
             "static/js/07-decision-y-ciclos.js:505"
           ],
-          "menciones": []
+          "menciones": [
+            "static/js/05-mercado-y-precio.js:450"
+          ]
         },
         "tests": {
           "llamadas": [
+            "tests/js/vivo1_conexion.test.js:91",
             "tests/nginx_casos.py:21",
             "tests/nginx_casos.py:78",
             "tests/nginx_casos.py:87",
@@ -61650,8 +61653,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 45,
-        "n_menciones": 22,
+        "n_llamadas": 46,
+        "n_menciones": 23,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -63276,6 +63279,8 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:132",
             "tests/js/terminal_escalera.test.js:248",
+            "tests/js/vivo1_libro.test.js:25",
+            "tests/js/vivo1_libro.test.js:36",
             "tests/test_compara_rutas.py:801",
             "tests/test_libro.py:679",
             "tests/test_t19_convenio_simbolo.py:88"
@@ -63287,7 +63292,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 9,
+        "n_llamadas": 11,
         "n_menciones": 4,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -72252,12 +72257,16 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/08-arranque.js:8"
+            "static/js/08-arranque.js:27"
           ],
-          "menciones": []
+          "menciones": [
+            "static/js/05-mercado-y-precio.js:451",
+            "static/js/08-arranque.js:8"
+          ]
         },
         "tests": {
           "llamadas": [
+            "tests/js/vivo1_conexion.test.js:43",
             "tests/nginx_casos.py:349",
             "tests/test_posicion.py:263",
             "tests/test_rutas_mercado.py:52",
@@ -72265,6 +72274,7 @@
             "tests/test_rutas_operacion.py:75"
           ],
           "menciones": [
+            "tests/js/vivo1_conexion.test.js:2",
             "tests/test_rutas_operacion.py:3",
             "tests/test_rutas_operacion.py:70"
           ]
@@ -72272,8 +72282,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 10,
-        "n_menciones": 3,
+        "n_llamadas": 11,
+        "n_menciones": 6,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -72906,7 +72916,7 @@
         },
         "panel": {
           "llamadas": [
-            "static/js/08-arranque.js:160"
+            "static/js/08-arranque.js:264"
           ],
           "menciones": []
         },
@@ -74602,6 +74612,7 @@
             "tests/js/libro_doble_clic.test.js:2",
             "tests/js/libro_hueco_vivo.test.js:2",
             "tests/js/libro_perfil_borde.test.js:2",
+            "tests/js/vivo1_libro.test.js:2",
             "tests/test_k122_esquema_lector.py:18",
             "tests/test_rutas_operacion.py:5"
           ]
@@ -74610,7 +74621,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 27,
-        "n_menciones": 31,
+        "n_menciones": 32,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -74988,6 +74999,7 @@
           ],
           "menciones": [
             "tests/js/harness.js:168",
+            "tests/js/vivo1_conexion.test.js:2",
             "tests/test_la_puerta.py:3",
             "tests/test_la_puerta.py:128",
             "tests/test_rutas_operacion.py:5"
@@ -74997,7 +75009,7 @@
       "consumo": {
         "llamada_desde_el_panel": false,
         "n_llamadas": 25,
-        "n_menciones": 11,
+        "n_menciones": 12,
         "sin_ninguno": false,
         "solo_mencion": false
       },

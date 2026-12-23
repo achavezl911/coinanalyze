@@ -54,7 +54,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **herramientas** | `tools/compara_rutas.py:117` | — |
 | **panel-html** | — | `static/index.html:89` |
 | **readme** | — | `README.md:63` |
-| **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:64`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:47` _(+7)_ | `tests/js/harness.js:168`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:128`, `tests/test_rutas_operacion.py:5` |
+| **tests** | `tests/js/harness.js:169`, `tests/test_contrato_rutas.py:64`, `tests/test_espacio_cabeceras.py:66`, `tests/test_la_puerta.py:47` _(+7)_ | `tests/js/harness.js:168`, `tests/js/vivo1_conexion.test.js:2`, `tests/test_la_puerta.py:3`, `tests/test_la_puerta.py:128` _(+1)_ |
 
 **No la llama el panel**, pero si 25 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

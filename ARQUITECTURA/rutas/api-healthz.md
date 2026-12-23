@@ -115,8 +115,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
-| **panel** | `static/js/07-decision-y-ciclos.js:344`, `static/js/07-decision-y-ciclos.js:505` | — |
-| **tests** | `tests/nginx_casos.py:21`, `tests/nginx_casos.py:78`, `tests/nginx_casos.py:87`, `tests/nginx_casos.py:294` _(+27)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+10)_ |
+| **panel** | `static/js/07-decision-y-ciclos.js:344`, `static/js/07-decision-y-ciclos.js:505` | `static/js/05-mercado-y-precio.js:450` |
+| **tests** | `tests/js/vivo1_conexion.test.js:91`, `tests/nginx_casos.py:21`, `tests/nginx_casos.py:78`, `tests/nginx_casos.py:87` _(+28)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+10)_ |
 
 **La llama el panel: es superficie de producto.**
 
