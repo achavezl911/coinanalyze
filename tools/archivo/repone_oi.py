@@ -105,6 +105,7 @@ MEZCLA = 0.7  # la dispersion en su instante, contra la de los dos de al lado: c
 # Las filas de daily_session_agg hasta esta son del dia UTC, y no de la sesion de 09:30 a 09:30 de Nueva York: precio y OI. Las
 # siguientes las escribio compute_session, que siempre ha usado session_bounds y solo mira DAILY_LOOKBACK_DAYS (60 como mucho).
 ULTIMA_SESION_UTC = date(2026, 6, 28)
+SESION_LLENA = "compute_session, o las barras del dia UTC hasta la del 2026-06-28"
 DIAS_LOTE = 3
 TOPE_LOTE_S = 2.5  # menos que el lock_timeout de los colectores (3 s, app/db.py): ninguno llega a caer esperando a un lote
 PAUSA_S = 0.5  # entre lotes
@@ -563,16 +564,14 @@ def _dias(buckets: Buckets) -> dict[str, tuple[str, str, datetime, datetime]]:
 
 
 def _sesiones(buckets: Buckets) -> dict[str, tuple[str, str, datetime, datetime]]:
-    """Lo mismo con las sesiones de daily_session_agg, que solo leen open_interest."""
-    from app.daily_agg import session_bounds
-
+    """Lo mismo con las sesiones de daily_session_agg, que solo leen open_interest: cada una con su ventana, que es la de su precio."""
     salida = {}
     for (tabla, symbol), ts_ in buckets.items():
         if tabla != "open_interest":
             continue
         for ts in sorted(ts_):
             for sesion in (ts.date(), ts.date() + timedelta(days=1)):
-                inicio, fin = session_bounds(sesion)
+                inicio, fin = ventana_de(sesion)
                 if inicio <= ts < fin:
                     salida[f"{symbol}/{sesion}"] = (tabla, symbol, inicio, fin)
     return salida
@@ -600,6 +599,9 @@ async def _oi_de_sesion(conn: asyncpg.Connection, clave: str) -> dict[str, Any]:
     from app import daily_agg as d
 
     symbol, dia = clave.split("/")
+    if (sesion := date.fromisoformat(dia)) <= ULTIMA_SESION_UTC:  # compute_session le pondria la de Nueva York, y su precio es del dia UTC
+        r = resume(await _guardadas(conn, "open_interest", symbol, *ventana_de(sesion)))
+        return dict(zip(RESUMEN_SESION, r.values(), strict=True)) if r else dict.fromkeys(CAMPOS) | {"oi_5m_samples": 0}
     prueba = conn.transaction()
     await prueba.start()
     try:
@@ -1303,7 +1305,7 @@ async def _un_lote(conn: asyncpg.Connection, lote: list[Dia], sha256: str, por_d
     await _sesiones_guardadas(conn, listas, bloquea=True)
     for clave, f in listas.items():
         hecha = await _oi_de_sesion(conn, clave)
-        suyos = [Cambio(0, "daily_session_agg", clave, c, f[c], hecha[c], "compute_session") for c in RESUMEN_SESION]
+        suyos = [Cambio(0, "daily_session_agg", clave, c, f[c], hecha[c], SESION_LLENA) for c in RESUMEN_SESION]
         await rd._pon(conn, suyos, "nuevo")
         cambios += suyos
     cuenta.lote = await rd._apunta_lote(conn, sha256, cambios)
@@ -1391,7 +1393,7 @@ async def _deshace_historia(conn: asyncpg.Connection, lote: int, vivas: list[asy
     # una sesion que lleno otro lote contando con estas barras se quedaria sin ellas: primero, ese
     if despues := await conn.fetch(
             "SELECT DISTINCT lote FROM reparacion_diaria WHERE tabla = 'daily_session_agg' AND columna = 'oi_close' AND lote <> $1 "
-            "AND fuente = 'compute_session' AND deshecha_en IS NULL AND clave = ANY($2::text[]) ORDER BY 1 DESC", lote, list(_sesiones(buckets))):
+            "AND fuente = $3 AND deshecha_en IS NULL AND clave = ANY($2::text[]) ORDER BY 1 DESC", lote, list(_sesiones(buckets)), SESION_LLENA):
         raise Para(3, "antes hay que deshacer, en este orden: " + ", ".join(f"lote {p['lote']}" for p in despues)
                       + " (llenaron una sesion con barras de este)")
     hay = await _tiene(conn, buckets)
