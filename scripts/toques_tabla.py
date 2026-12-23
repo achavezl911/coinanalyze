@@ -6,6 +6,11 @@
 Las velas de 1 min son las del perpetuo de Binance en /datos/derivados/v2; solo la lectura usa duckdb, y el calculo solo
 numpy. La lee app/toques.py, que explica que es y que no es: aqui esta como se cuenta.
 
+EL MINUTO SIN PRECIO: la cinta sale de las operaciones, y donde faltan no hay precio. Entonces los cuatro -apertura, maximo,
+minimo y cierre- son los de la vela que publico Binance (<cinta>/precio_vela/datos.parquet), siempre los cuatro juntos y
+nunca en lugar de uno que la cinta tenga. El volumen no se toca: sigue faltando. Sin ese fichero no se rellena nada, y la
+tabla dice cuantos minutos salieron de alli (fuente.minutos_de_la_vela_publicada).
+
 LA SIGMA es la `v2` de investigacion/2026-12-revision/scripts/m2.py: HAR del logaritmo de la varianza diaria (cuadrados de
 retornos de 5 min), con ayer y las medias de 7 y 30 dias, reajustado cada mes con todo lo anterior menos 9 dias. A 3 y 9
 dias suma las previsiones de cada dia; a 4 y 8 h y 1 dia es la de un dia por la raiz del tiempo. En cada entrada se usa la
@@ -77,6 +82,8 @@ COBERTURA: dict = {
 }
 
 CINTA = Path("/datos/derivados/v2")
+PUBLICADAS = "precio_vela/datos.parquet"
+M2 = RAIZ / "investigacion" / "2026-12-revision" / "M2.tsv"
 MONEDAS = ("BTC", "ETH", "SOL")
 HORIZONTES = (4, 8, 24, 72, 216)
 FASES = (0, 6, 12, 18)
@@ -118,16 +125,58 @@ def texto(m: int) -> str:
 
 
 # ---------------------------------------------------------------- la cinta
-def lee_cinta(raiz: Path, moneda: str, fin: datetime = FIN) -> dict:
-    """{o, h, l, c}: un valor por minuto desde ORIGEN; NaN = sin precio. Solo velas completas y conocidas a su cierre."""
+def lee_cinta(raiz: Path, moneda: str, fin: datetime = FIN, publicados: dict | None = None) -> dict:
+    """{o, h, l, c}: un valor por minuto desde ORIGEN; NaN = sin precio. Solo velas completas y conocidas a su cierre; donde no la hay,
+    la publicada. En `publicados[moneda]`, cuantos minutos salen de ella."""
     import duckdb
 
     con = duckdb.connect(config={"threads": 4, "memory_limit": "6GB"})
-    ruta = f"{raiz}/velas_1m/bolsa=binance/mercado=perpetuo/simbolo={moneda}/*/*.parquet"
-    v = con.execute(f"""select (epoch(ts)::bigint - {int(ORIGEN.timestamp())}) // 60 m, apertura o, maximo h, minimo l, cierre c
-                        from '{ruta}' where cobertura = 1 and conocido_ts = ts + interval '1 minute'
-                        and epoch(ts) >= {int(ORIGEN.timestamp())} and epoch(ts) < {int(fin.timestamp())} order by 1""").fetchnumpy()
-    return coloca(np.asarray(v["m"]), {k: np.ma.filled(np.ma.asarray(v[k], dtype=float), np.nan) for k in "ohlc"})
+    a, b = int(ORIGEN.timestamp()), int(fin.timestamp())
+    minuto_ = f"(epoch(ts)::bigint - {a}) // 60 m"
+    cuatro = {"apertura": "o", "maximo": "h", "minimo": "l", "cierre": "c"}
+    completa = "cobertura = 1 and conocido_ts = ts + interval '1 minute'"           # lo demas deja su minuto, sin precio
+
+    def velas(consulta: str) -> tuple[np.ndarray, np.ndarray]:
+        v = con.execute(f"{consulta} and epoch(ts) >= {a} and epoch(ts) < {b} order by ts").fetchnumpy()
+        return np.asarray(v["m"]), np.stack([np.ma.filled(np.ma.asarray(v[k], dtype=float), np.nan) for k in "ohlc"])
+    m, x = velas(f"""select {minuto_}, {', '.join(f'case when {completa} then {k} end {v}' for k, v in cuatro.items())}
+                     from '{raiz}/velas_1m/bolsa=binance/mercado=perpetuo/simbolo={moneda}/*/*.parquet' where true""")
+    otra = Path(raiz) / PUBLICADAS
+    mp, xp = velas(f"""select {minuto_}, {', '.join(f'{k} {v}' for k, v in cuatro.items())} from '{otra}' where bolsa = 'binance' and mercado = 'perpetuo' and simbolo = '{moneda}'
+                       and fuente = 'binance_klines_1m'""") if otra.exists() else (m[:0], x[:, :0])
+    m, x, n = con_publicadas(m, x, mp, xp)
+    if publicados is not None:
+        publicados[moneda] = n
+    return coloca(m, dict(zip("ohlc", x, strict=True)))
+
+
+def con_publicadas(m: np.ndarray, x: np.ndarray, mp: np.ndarray, xp: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+    """La cinta (minutos y sus cuatro precios, (4, minutos)) con los de la vela publicada en los minutos en que le falta alguno: los
+    cuatro de un sitio o los cuatro del otro. Tambien los minutos que la cinta no trae. Una vela publicada a medias, o con el maximo y el
+    minimo que no encierran a los otros dos, no es un precio. El tercero es cuantos se han usado."""
+    for quien, t in (("la cinta", m), ("la vela publicada", mp)):
+        if len(t) and (np.diff(t) <= 0).any():
+            raise ValueError(f"{quien} trae minutos repetidos o en desorden")
+    if not len(m):
+        return m, x, 0
+    o, hi, lo, c = xp
+    vale = np.isfinite(xp).all(0) & (lo > 0) & (lo <= np.minimum(o, c)) & (hi >= np.maximum(o, c))
+    con_precio = m[np.isfinite(x).all(0)]
+    usa = vale & ~np.isin(mp, con_precio)
+    todos = np.union1d(m, mp[usa])
+    sale = np.full((4, len(todos)), np.nan)
+    sale[:, np.searchsorted(todos, m)] = x
+    sale[:, np.searchsorted(todos, mp[usa])] = xp[:, usa]
+    return todos, sale, int(usa.sum())
+
+
+def ficheros(raiz: Path) -> str:
+    """Los ficheros de la cinta que usa la tabla, uno por linea: ruta, bytes y sha256. Su huella es la de este texto."""
+    raiz, lineas = Path(raiz), []
+    for m in MONEDAS:
+        lineas += sorted((raiz / "velas_1m/bolsa=binance/mercado=perpetuo" / f"simbolo={m}").glob("*/*.parquet"))
+    lineas += [x for x in [raiz / PUBLICADAS] if x.exists()]
+    return "".join(f"{x.relative_to(raiz)}\t{len(crudo)}\t{hashlib.sha256(crudo).hexdigest()}\n" for x in lineas for crudo in [x.read_bytes()])
 
 
 def coloca(m: np.ndarray, velas: dict) -> dict:
@@ -511,12 +560,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--salida", type=Path)
     p.add_argument("--comprueba", action="store_true", help="rehace la tabla y la compara con la del repo")
     a = p.parse_args(argv)
-    cintas = {m: lee_cinta(a.cinta, m) for m in MONEDAS}
-    huellas = {m: hashlib.sha256(b"".join(c[k].tobytes() for k in "ohlc")).hexdigest() for m, c in cintas.items()}
-    sale = escribe(construye(cintas, huellas, "perpetuo USDT de Binance, velas de 1 min de la cinta pública (derivados v2)",
-                             lambda *x: print(*x, file=sys.stderr, flush=True)))
+    lista, publicados, contraste = ficheros(a.cinta), {}, []
+    cintas = {m: lee_cinta(a.cinta, m, publicados=publicados) for m in MONEDAS}
+    if (ahora := ficheros(a.cinta)) != lista:
+        cuales = sorted({x.split("\t")[0] for x in {*lista.splitlines()} ^ {*ahora.splitlines()}})
+        print(f"NO MEDIDO: la cinta ha cambiado mientras se leía ({len(cuales)}: {', '.join(cuales[:3])}): no hay tabla", file=sys.stderr)
+        return 2
+    fuente = {"texto": "perpetuo USDT de Binance, velas de 1 min de la cinta pública (derivados v2)",
+              "huellas": {m: hashlib.sha256(b"".join(c[k].tobytes() for k in "ohlc")).hexdigest() for m, c in cintas.items()},
+              "ficheros": {"n": lista.count("\n"), "sha256": hashlib.sha256(lista.encode()).hexdigest()}, "minutos_de_la_vela_publicada": publicados}
+    sale = escribe(construye(cintas, fuente, lambda *x: print(*x, file=sys.stderr, flush=True), contraste))
     T.prepara(json.loads(sale))
-    print("sha256", hashlib.sha256(sale.encode()).hexdigest(), file=sys.stderr)
+    print("minutos de la vela publicada:", ", ".join(f"{m} {n}" for m, n in publicados.items()), "" if (a.cinta / PUBLICADAS).exists() else f"(no está {PUBLICADAS})")
+    print(contra_m2(contraste))
+    print("ficheros de la cinta:", fuente["ficheros"]["n"], "sha256", fuente["ficheros"]["sha256"])
+    print("tabla: sha256", hashlib.sha256(sale.encode()).hexdigest())
+    if a.ficheros:
+        escribe_fichero(a.ficheros, lista)
     if a.salida:
         a.salida.parent.mkdir(parents=True, exist_ok=True)
         a.salida.write_text(sale, encoding="utf-8")

@@ -223,6 +223,16 @@ def test_un_dia_no_cuenta_por_su_volumen_o_por_un_minuto_sin_precio():
     assert malos(dia_grande) == set()
 
 
+def test_un_minuto_con_precio_publicado_cuenta_y_uno_a_medias_no():
+    x = np.full((4, 3 * DIA + 5), 10.0)
+    x[:, 7] = x[2, DIA + 3] = np.nan
+    cinta = dict(zip("ohlc", x, strict=True))
+    assert N.minutos_con_precio(cinta, 3).tolist() == [1439, 1439, 1440] and N.minutos_con_precio(cinta, 4).tolist() == [1439, 1439, 1440, 5]
+    m = np.arange(x.shape[1])
+    _, y, _ = G.con_publicadas(m, x, np.array([7]), np.array([[10.0], [11.0], [9.0], [10.0]]))
+    assert N.minutos_con_precio(dict(zip("ohlc", y, strict=True)), 3).tolist() == [1440, 1439, 1440]
+
+
 def test_la_regla_de_dias_malos_no_mira_adelante():
     g = np.random.default_rng(3)
     x = [np.where(g.random(300) < .05, 1400.0, 1440.0), 500 * np.exp(g.normal(0, .4, 300)), np.full(300, 100.0)]
@@ -413,7 +423,7 @@ def test_de_punta_a_punta_con_fechas_de_ensayo_lee_una_vez_y_se_niega_a_la_segun
         n = (fin - G.ORIGEN).days
         perpetuo = np.full(n, 5.0)
         perpetuo[430] = 10                                                # el volumen de ese dia, repetido
-        return np.full(n, 1440.0), perpetuo, np.ones(n)
+        return perpetuo, np.ones(n)
     monkeypatch.setattr(N, "lee_dias", dias)
     ahora = datetime(2021, 4, 9, tzinfo=UTC)
     assert N.main(["--sella"], ahora=dia - UN, carpeta=tmp_path) == 0

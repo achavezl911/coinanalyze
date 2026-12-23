@@ -87,6 +87,21 @@ def test_el_fichero_es_el_que_escribe_el_programa_y_cabe(tabla):
     assert tabla["periodos"] == list(G.PERIODOS) and tabla["horizontes_h"] == [4, 8, 24, 72, 216]
 
 
+def test_la_tabla_trae_la_referencia_de_los_dos_stops_y_dice_de_que_ficheros_sale(tabla):
+    x = tabla["sin_sigma"]
+    assert x["stops"] == {str(h): {"escalado": 0.02 * (h / 24) ** .5, "fijo": 0.025} for h in G.HORIZONTES}
+    filas = {tuple(f[:6]): f[6:] for f in x["filas"]}
+    assert len(filas) == len(x["filas"]) == 3 * 2 * 5 * 2 * 2 * 2
+    for (m, lado, h, cual, r, p), (n, o, s) in filas.items():
+        assert min(o, s) >= 0 and o + s <= n
+        if r == 1:                                                        # mas lejos el objetivo, menos veces y mas stops
+            assert filas[m, lado, h, cual, 2, p][1] < o and filas[m, lado, h, cual, 2, p][2] >= s
+        cerca, lejos = sorted(("escalado", "fijo"), key=lambda k: x["stops"][str(h)][k])
+        assert sum(filas[m, lado, h, lejos, r, p][1:]) <= sum(filas[m, lado, h, cerca, r, p][1:])
+    f = tabla["fuente"]["ficheros"]
+    assert f["n"] >= 241 and len(f["sha256"]) == 64 and set(tabla["fuente"]["minutos_de_la_vela_publicada"]) == set(G.MONEDAS)
+
+
 def test_cada_ventana_de_la_rejilla_se_cuenta_o_se_dice_por_que_no(tabla):
     for b in tabla["bloques"]:
         f = b["fuera"]
@@ -274,6 +289,89 @@ def test_la_cinta_repetida_o_en_desorden_se_para_y_la_que_falta_queda_vacia():
             G.coloca(np.array(m, int), x)
     c = G.coloca(np.array([1, 2, 4]), x)["c"]
     assert np.isnan(c[[0, 3]]).all() and c[[1, 2, 4]].tolist() == [1, 2, 3]
+
+
+def _publicada(m, precio=50.0):
+    p = np.full(len(m), precio)
+    return np.array(m, int), np.stack([p, p + 2, p - 2, p + 1])
+
+
+def test_el_minuto_sin_precio_toma_los_cuatro_de_la_vela_publicada_y_ningun_otro():
+    m, x = np.arange(6), np.full((4, 6), 10.0)
+    x[:, 2] = np.nan                                                     # sin precio
+    x[1, 4] = np.nan                                                     # le falta solo el maximo: tampoco es una vela
+    todos, y, n = G.con_publicadas(m, x, *_publicada([1, 2, 4, 6]))
+    assert n == 3 and todos.tolist() == list(range(7))                   # el 6 no lo traia la cinta
+    assert y[:, 1].tolist() == [10.0] * 4                                # donde hay precio manda la cinta
+    assert all(y[:, k].tolist() == [50, 52, 48, 51] for k in (2, 4, 6))  # los cuatro de la publicada, no una mezcla
+    assert np.array_equal(y[:, [0, 3, 5]], x[:, [0, 3, 5]]) and np.isnan(x[0, 2])
+    nada, z, n = G.con_publicadas(m, x, *_publicada([]))                 # sin vela publicada no se inventa
+    assert n == 0 and np.array_equal(nada, m) and np.array_equal(z, x, equal_nan=True)
+
+
+@pytest.mark.parametrize("fila,valor", [(0, np.nan), (1, 49.0), (2, 50.5), (2, 0.0), (3, 53.0)])
+def test_una_vela_publicada_a_medias_o_imposible_no_es_un_precio(fila, valor):
+    m, x = np.arange(3), np.full((4, 3), 10.0)
+    x[:, 1] = np.nan
+    mp, xp = _publicada([1])
+    assert G.con_publicadas(m, x, mp, xp)[2] == 1
+    xp[fila, 0] = valor
+    _, y, n = G.con_publicadas(m, x, mp, xp)
+    assert n == 0 and np.isnan(y[:, 1]).all()
+
+
+def test_la_vela_publicada_repetida_o_en_desorden_se_para():
+    x = np.full((4, 3), 10.0)
+    for mp in ([1, 1], [2, 1]):
+        with pytest.raises(ValueError, match="la vela publicada trae minutos repetidos o en desorden"):
+            G.con_publicadas(np.arange(3), x, *_publicada(mp))
+    with pytest.raises(ValueError, match="la cinta trae minutos"):
+        G.con_publicadas(np.array([0, 2, 1]), x, *_publicada([]))
+
+
+def test_rellenar_un_minuto_devuelve_su_ventana_y_la_sigma_del_dia_siguiente_y_no_mueve_las_demas(cinta):
+    _, entera = _todas(cinta, 8, 0)
+    k = int(np.flatnonzero(entera["motivo"] == "")[60])
+    minuto = int(entera["inicio"][k]) + 4                                # el cierre de un bloque de 5 min
+    x = np.stack([cinta[z] for z in "ohlc"])
+    x[:, minuto] = np.nan
+    m = np.arange(x.shape[1])
+    rota = _todas(dict(zip("ohlc", x, strict=True)), 8, 0)[1]
+    _, y, n = G.con_publicadas(m, x, np.array([minuto]), np.array([[cinta[z][minuto]] for z in "ohlc"]))
+    llena = _todas(dict(zip("ohlc", y, strict=True)), 8, 0)[1]
+    assert n == 1 and (rota["motivo"] != "").sum() > (entera["motivo"] != "").sum() + 80        # se lleva 30 dias de sigma
+    for z in ("motivo", "sigma", "sube", "baja"):
+        np.testing.assert_array_equal(llena[z], entera[z])
+
+
+def test_la_lista_de_ficheros_dice_ruta_bytes_y_huella_y_cambia_con_un_byte(tmp_path):
+    base = tmp_path / "velas_1m/bolsa=binance/mercado=perpetuo"
+    for m in G.MONEDAS:
+        for mes in ("2026-02", "2026-01"):
+            (base / f"simbolo={m}/mes={mes}").mkdir(parents=True)
+            (base / f"simbolo={m}/mes={mes}/datos.parquet").write_bytes(f"{m}{mes}".encode())
+    otra = tmp_path / "velas_1m/bolsa=binance/mercado=spot/simbolo=BTC/mes=2026-01"
+    otra.mkdir(parents=True)
+    (otra / "datos.parquet").write_bytes(b"no se usa")
+    antes = G.ficheros(tmp_path)
+    lineas = [x.split("\t") for x in antes.splitlines()]
+    assert len(lineas) == 6 and lineas == sorted(lineas) and "spot" not in antes and lineas[0][1:] == ["10", hashlib.sha256(b"BTC2026-01").hexdigest()]
+    (otra / "datos.parquet").write_bytes(b"sigue sin usarse")
+    assert G.ficheros(tmp_path) == antes
+    (tmp_path / "precio_vela").mkdir()
+    (tmp_path / G.PUBLICADAS).write_bytes(b"velas")
+    assert G.ficheros(tmp_path).startswith(antes) and "precio_vela/datos.parquet\t5\t" in G.ficheros(tmp_path)
+    (base / "simbolo=SOL/mes=2026-02/datos.parquet").write_bytes(b"SOL2026-03")
+    assert G.ficheros(tmp_path) != antes
+
+
+def test_si_la_cinta_cambia_mientras_se_lee_no_hay_tabla(tmp_path, monkeypatch, capsys):
+    listas = iter(["a\t1\tx\nb\t1\tx\n", "a\t1\tx\nb\t1\ty\n"])
+    monkeypatch.setattr(G, "ficheros", lambda _: next(listas))
+    monkeypatch.setattr(G, "lee_cinta", lambda *_, **__: _llana())
+    monkeypatch.setattr(G, "construye", lambda *_: pytest.fail("no se llega a contar"))
+    assert G.main(["--salida", str(tmp_path / "t.json"), "--ficheros", str(tmp_path / "f.tsv")]) == 2
+    assert not list(tmp_path.iterdir()) and "la cinta ha cambiado mientras se leía (1: b)" in capsys.readouterr().err
 
 
 # ---------------------------------------------------------------- el margen y el n efectivo

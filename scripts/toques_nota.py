@@ -31,8 +31,9 @@ contando ventanas, sin mirar que salio, y las posteriores a ese dia no entran au
 el minimo, se queda SIN CALIBRAR para siempre. Cada plazo tiene su lectura: un fichero que se crea antes de calcular nada y
 que impide la segunda. Que uno pase no levanta la etiqueta de otro (app/toques.py ESTADOS), y cambiarla es otra PR.
 
-DIAS QUE NO CUENTAN, por regla y no por lista: aquel al que le falta el precio de algun minuto, o en que el volumen del
-perpetuo entre el del spot se aparta mas de 1,8 veces de su mediana de los 30 dias anteriores (volumen repetido o vacio).
+DIAS QUE NO CUENTAN, por regla y no por lista: aquel al que le falta el precio de algun minuto, en la cinta y en la vela
+publicada, o en que el volumen del perpetuo entre el del spot se aparta mas de 1,8 veces de su mediana de los 30 dias
+anteriores (volumen repetido o vacio).
 """
 
 from __future__ import annotations
@@ -77,22 +78,25 @@ REGLA = {
 
 
 # ---------------------------------------------------------------- los dias que no cuentan
-def lee_dias(raiz: Path, moneda: str, fin: datetime) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Por dia UTC desde ORIGEN: minutos con precio del perpetuo y volumen, en monedas, del perpetuo y del spot."""
+def lee_dias(raiz: Path, moneda: str, fin: datetime) -> tuple[np.ndarray, np.ndarray]:
+    """Por dia UTC desde ORIGEN, el volumen, en monedas, del perpetuo y del spot, tal cual esta en la cinta: lo que falta, falta."""
     import duckdb
 
     con = duckdb.connect(config={"threads": 4, "memory_limit": "4GB"})
     a, n = int(G.ORIGEN.timestamp()), (fin - G.ORIGEN).days
-    sale = np.zeros((3, n))
+    sale = np.zeros((2, n))
     for k, mercado in enumerate(("perpetuo", "spot")):
         ruta = f"{raiz}/velas_1m/bolsa=binance/mercado={mercado}/simbolo={moneda}/*/*.parquet"
-        for dia, minutos, volumen in con.execute(f"""select (epoch(ts)::bigint - {a}) // 86400,
-                count(cierre) filter (cobertura = 1 and conocido_ts = ts + interval '1 minute'), sum(volumen_base)
-                from '{ruta}' where epoch(ts) >= {a} and epoch(ts) < {a + n * 86400} group by 1""").fetchall():
-            if not k:
-                sale[0, dia] = minutos
-            sale[1 + k, dia] = volumen or 0
-    return sale[0], sale[1], sale[2]
+        for dia, volumen in con.execute(f"""select (epoch(ts)::bigint - {a}) // 86400, sum(volumen_base) from '{ruta}'
+                where epoch(ts) >= {a} and epoch(ts) < {a + n * 86400} group by 1""").fetchall():
+            sale[k, dia] = volumen or 0
+    return sale[0], sale[1]
+
+
+def minutos_con_precio(cinta: dict, dias: int) -> np.ndarray:
+    """Cuantos minutos de cada dia tienen sus cuatro precios, de la cinta o de la vela publicada: los mismos con que se cuenta."""
+    hay = np.isfinite(np.stack([cinta[k] for k in "ohlc"])).all(0)[:dias * G.DIA]
+    return np.pad(hay, (0, dias * G.DIA - len(hay))).reshape(dias, G.DIA).sum(1)
 
 
 def dias_malos(minutos: np.ndarray, perpetuo: np.ndarray, spot: np.ndarray) -> np.ndarray:
@@ -410,7 +414,7 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None, carpeta: 
         if len(cinta["c"]) < (hasta - G.ORIGEN) / timedelta(minutes=1):
             return no(f"la cinta de {m} no llega al {hasta:%Y-%m-%d}")
         huellas[m] = hashlib.sha256(b"".join(cinta[k].tobytes() for k in "ohlc")).hexdigest()
-        malos = np.flatnonzero(dias_malos(*lee_dias(a.cinta, m, hasta)))
+        malos = np.flatnonzero(dias_malos(minutos_con_precio(cinta, (hasta - G.ORIGEN).days), *lee_dias(a.cinta, m, hasta)))
         sin_contar[m] = [G.texto(d * G.DIA)[:10] for d in malos if d >= primer_dia]
         for nombre, prevista in ((SIGMA_SERVIDA, prevista_servida(V, cinta["c"], m, primer_dia)),
                                  ("estudio", G.modelo(G.dias(G.varianza_5m(cinta["c"]), 0), 0))):
