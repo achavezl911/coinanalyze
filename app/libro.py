@@ -67,6 +67,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
+from app.escucha import sondea
 from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.orderflow import Cobertura, nivel_de
@@ -1047,8 +1048,8 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
         conectado = ultimo = time.time()
         conexion: dict[str, Any] = {"seq": None}
         try:
-            async with connect(v.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=20,
-                               max_size=64_000_000, max_queue=2048) as ws:
+            async with connect(v.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=None,
+                               max_size=64_000_000, max_queue=2048) as ws:  # sin plazo: sondea (L73-S)
                 for s in suscripciones(v, ACTIVOS):
                     await ws.send(s)
                 abierta = time.time()
@@ -1060,13 +1061,13 @@ async def escucha(v: Venue, libros: dict[str, Libro], salud: dict[str, Any], cli
                 salud["reconexiones"][(v.venue, int(time.time()) // 60 * 60)] += 1
                 pinger = asyncio.create_task(_pinga(ws, v.ping, v.cada)) if v.ping else None
                 LOGGER.info("libro_connected venue=%s", v.venue)
-                ultimo = time.time()
+                ultimo, sonda = time.time(), None
                 try:
                     while True:
                         try:
-                            raw = await asyncio.wait_for(ws.recv(), timeout=1)
-                        except TimeoutError:
-                            raw = None
+                            raw, sonda = await asyncio.wait_for(ws.recv(), timeout=1), None
+                        except TimeoutError:  # callada 5 s se le pregunta: si esta muerta se corta a los 20, como el order-flow
+                            raw, sonda = None, await sondea(ws, sonda) if sonda or time.time() - ultimo >= 5 else None
                         ahora = time.time()
                         if raw is not None:
                             ultimo = recibido[v.venue] = ahora

@@ -2212,7 +2212,7 @@ def test_lg2t_1_lo_que_copia_de_derivados():
 # ---------------------------------------------------------------- lo que copia de otros sitios sigue siendo asi
 def test_los_numeros_y_nombres_que_son_de_otros():
     from app import db, libro, orderflow
-    from app.orderflow_cobertura import MUERTA_S
+    from app.escucha import MUERTA_S
     from app.rutas import operacion
     assert db.healthz_required_max_ages() == p72.EDAD_LATIDO_S and p72.EDAD_OTROS_S == db.DEFAULT_HEARTBEAT_MAX_AGE
     assert db.EDADES_MAX_S["metrics_snapshot"] == p72.EDAD_SIMBOLO_S and p72.INFORMATIVOS == operacion.HEALTHZ_INFORMATIVOS
@@ -2221,9 +2221,8 @@ def test_los_numeros_y_nombres_que_son_de_otros():
     for modulo in (orderflow, libro):
         fuente = Path(modulo.__file__).read_text(encoding="utf-8")
         assert "open_timeout=30," in fuente and "min(60.0, 2.0 ** intento)" in fuente  # REINTENTO_S
-        # L73-R: el order-flow ya no se cae por su propio pong; una conexion muerta se corta a los 20 s, dentro de REZAGO_S
-        plazo = "None" if modulo is orderflow else "20"
-        assert f"ping_interval=20, ping_timeout={plazo}," in fuente and p72.REZAGO_S == 20 + 20 > 5 + MUERTA_S
+        # L73-R y L73-S: ninguno se cae por su propio pong; una conexion muerta se corta a los 20 s, dentro de REZAGO_S
+        assert "ping_interval=20, ping_timeout=None," in fuente and p72.REZAGO_S == 20 + 20 > 5 + MUERTA_S
         for forma in ("_disconnected venue=%s error=%s code=%s", "_silencio venue=%s %s"):
             assert modulo.__name__.split(".")[1] + forma in fuente
     assert "libro_fotografo_tarde retraso=%.2fs" in fuente

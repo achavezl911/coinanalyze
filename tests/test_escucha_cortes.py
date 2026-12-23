@@ -49,12 +49,6 @@ class _Ws:
             raise cosa
         return cosa
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
-        return await self.recv()
-
 
 def _conecta(reloj: list[float], conexiones: list):
     """connect() doble: cada conexion es (instante en que abre, pasos)."""

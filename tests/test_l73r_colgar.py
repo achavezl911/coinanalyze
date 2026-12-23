@@ -14,8 +14,8 @@ import pytest
 from lg1_mundo import _Bucle
 from websockets.asyncio.server import serve
 
+from app import escucha as oc
 from app import orderflow as of
-from app import orderflow_cobertura as oc
 
 V = "binance_usdm"
 

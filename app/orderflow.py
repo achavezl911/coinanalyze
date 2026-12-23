@@ -64,6 +64,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
+from app.escucha import sondea
 from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
@@ -87,7 +88,6 @@ from app.orderflow_cobertura import (
     nivel_de,
     senal_de_vida,
     sobran,
-    sondea,
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401

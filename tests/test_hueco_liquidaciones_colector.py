@@ -17,6 +17,7 @@ from typing import Any
 
 import asyncpg
 import pytest
+from websockets.exceptions import ConnectionClosedOK
 
 import app.orderflow_lectura as lec
 import app.scalp_collector as scalp
@@ -114,13 +115,8 @@ class _Socket:
     def __init__(self, fin: BaseException | None) -> None:
         self.fin = fin
 
-    def __aiter__(self) -> _Socket:
-        return self
-
-    async def __anext__(self) -> str:
-        if self.fin is not None:
-            raise self.fin
-        raise StopAsyncIteration
+    async def recv(self) -> str:
+        raise self.fin if self.fin is not None else ConnectionClosedOK(None, None)
 
 
 class _Conexion:

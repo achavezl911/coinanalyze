@@ -202,10 +202,7 @@ class _FakeBybitSocket:
     async def send(self, _payload: str) -> None:
         return None
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self) -> str:
+    async def recv(self) -> str:
         try:
             return json.dumps(next(self.messages))
         except StopIteration:
