@@ -7,8 +7,9 @@ para BTC, ETH y SOL, guardada de cuatro formas:
                        comprador y del vendedor, en base y en USD, y sus conteos. El dato base del footprint.
   orderflow_cinta      cada operacion: hoy y ayer (UTC) enteros; anteayer hasta que el archivo la tenga.
   orderflow_grande     las operaciones de al menos un umbral en USD por activo (config/orderflow.json), 365 dias.
-  orderflow_cobertura  por minuto, venue y activo: segundos que la conexion ESTUVO entregando, operaciones,
-                       tardias, fuera de plazo y reconexiones. Un minuto con menos de 60 s se declara en data_gap;
+  orderflow_cobertura  por minuto, venue y activo: segundos que la conexion ESTUVO entregando, en la hora de la bolsa de lo
+                       que se leyo (Lectura, LR6), operaciones, tardias, fuera de plazo y reconexiones. Un minuto con menos de
+                       60 s se declara en data_gap, tambien si se sabe despues de cerrarlo (rebaja_minuto);
                        solo lo rellena scripts/orderflow_repone.py, desde el historico publico del venue, con
                        contraste previo y marca de origen en su fila de data_gap (recovery_metadata.repone).
 
@@ -38,7 +39,7 @@ import os
 import random
 import signal
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -64,7 +65,8 @@ from app.db import (
 )
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import Cobertura, _escritos
+from app.orderflow_cobertura import DESFASE_S, Lectura, Minuto, Op, _escritos, es_pong, hora_de_vida
+from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
 from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
 from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
@@ -496,17 +498,7 @@ MERCADOS: dict[str, Mercado] = {
     )
 }
 INVERSOS = {"BTC-PERPETUAL", "ETH-PERPETUAL"}
-
-
-@dataclass(frozen=True, slots=True)
-class Op:
-    activo: str
-    ts_ms: int
-    precio: Decimal
-    base: Decimal
-    usd: Decimal
-    compra: bool  # True = el agresor compro
-    id: str
+ACTIVO_DE = {v: {inst: a for a, inst in m.instrumentos.items()} for v, m in MERCADOS.items()}
 
 
 def _d(valor: object) -> Decimal:
@@ -532,7 +524,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     msg = json.loads(raw, parse_float=Decimal)
     if not isinstance(msg, dict):
         return []
-    activo_de = {inst: a for a, inst in m.instrumentos.items()}
+    activo_de = ACTIVO_DE[venue]
     out: list[Op] = []
     if venue in ("binance_spot", "binance_usdm"):
         x = msg.get("data")
@@ -620,30 +612,17 @@ def carga_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------------------------- almacen
-@dataclass
-class Minuto:
-    celdas: dict[Decimal, list[Any]] = field(default_factory=dict)  # nivel -> [cb, vb, cu, vu, nc, nv]
-    ids: set[str] = field(default_factory=set)
-    ops: int = 0
-    tardias: int = 0
-    escrito: bool = False
-    sucio: bool = False
-    segundos: int | None = None
-    revision: int = 0  # sube con cada operacion que entra
-    enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
-
-
-class Almacen:
+class Almacen(Lectura):
     """Solo los minutos ABIERTOS (hasta REESCRIBE_S tras su cierre) viven en memoria; la cinta, hasta su lote."""
 
     def __init__(self, pasos: dict[str, Decimal], umbral: dict[str, Decimal], inicio: float) -> None:
+        super().__init__(MERCADOS)
         self.pasos = pasos
         self.umbral = umbral
         self.minutos: dict[tuple[str, str, int], Minuto] = {}
         self.cinta: list[tuple[Any, ...]] = []
         self.grandes: list[tuple[Any, ...]] = []
         self.fuera: dict[tuple[str, str, int], int] = defaultdict(int)
-        self.coberturas = {v: Cobertura() for v in MERCADOS}
         # El primer minuto con fila de cobertura es el del arranque (sale incompleto y se declara).
         self.primer_minuto = int(inicio) // 60 * 60
         self.proximo_primera = self.primer_minuto
@@ -656,46 +635,18 @@ class Almacen:
         self.perdidos: set[int] = set()  # minutos tirados por MINUTOS_TOPE: se escriben con 0 s y queue_full
         self.cerrados: set[int] = set()  # cierre confirmado que hay que repetir (cambio entretanto); huecos ya declarados
         self.rota: dict[tuple[str, str, int], int] = defaultdict(int)  # cinta/grandes que no cupieron, por minuto
-        # A3 (DATOS A, F3-F2): la cobertura de arriba es de la CONEXION. Si el venue deja de servir UN activo y
-        # los otros siguen, ese activo salia «60 s, 0 operaciones» para siempre. Un activo sin una operacion en
-        # SILENCIO_S con la conexion abierta -la misma regla que tumba la conexion entera- se da por mudo desde
-        # su ultima operacion (o desde que abrio la conexion) hasta la siguiente, y esos segundos no cuentan.
-        # Medido en produccion (api /api/orderflow/cobertura, 2026-11-14, sabado): el par mas lento, SOL en
-        # okx_spot, da 164276 operaciones al dia, 0.53 s de media entre ellas.
-        # LG1: ETH de Deribit si pasa minutos sin una operacion (47 de los 48 mudos de 12-08..12-22 eran falsos). Oir de
-        # ese activo otra cosa por la misma conexion (Mercado.vida) tambien es oirlo.
-        self.oido: dict[tuple[str, str], float] = {}
-        self.visto = 0.0  # cuando llego lo ultimo, de cualquier venue: si lo siguiente llega antes, el reloj retrocedio
-        self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
-        self.mudos: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
-        # LG1: venue -> cuando llego el ultimo mensaje de su conexion, sea de lo que sea. Un corte empieza ahi, no cuando se
-        # detecta: un socket muerto tarda hasta 45 s en verse y esos segundos salian como oidos.
-        self.recibido: dict[str, float] = {}
-        # LG1: (venue, activo, minuto) -> (segundos, reconexiones) que el proceso anterior dejo escritos del minuto en que
-        # arranca este (hereda_minuto). Se suman a los de aqui: los dos procesos no escucharon a la vez.
-        self.heredado: dict[tuple[str, str, int], tuple[int, int]] = {}
-
-    def hasta(self, venue: str, ahora: float) -> float:
-        """Hasta cuando se sabe que la conexion de `venue` entregaba: su ultimo mensaje (sin apuntar, `ahora`)."""
-        return min(ahora, self.recibido.get(venue, ahora))
-
-    def _desde(self, venue: str, activo: str) -> float | None:
-        """Desde cuando no se oye `activo` en la conexion abierta de `venue` (None si esta cerrada)."""
-        cob = self.coberturas[venue]
-        if not cob.abierta():
-            return None
-        apertura = cob.tramos[-1][0] - self.retro.get(venue, 0)  # type: ignore[operator]
-        ultimo = self.oido.get((venue, activo))
-        return apertura if ultimo is None else max(ultimo, apertura)  # type: ignore[type-var,return-value]
 
     def reloj(self, ahora: float) -> None:
         """L32-P · el silencio se mide con el reloj de pared. Si retrocede, lo que un activo llevaba callado pasa al reloj
         nuevo: sin esto su ultima operacion quedaba en el futuro, no se le daba por mudo hasta volver a alcanzarla y los
         minutos repetidos salian con 60 s oidos. El que ya estaba mudo lo queda tambien en los del reloj viejo. Los
-        tramos de la conexion no se mueven: no se cuenta como oido nada de antes de abrirla."""
+        tramos de la conexion no se mueven: no se cuenta como oido nada de antes de abrirla.
+        LR6: el silencio de una conexion que ya trajo algo con fecha se mide en la hora de la bolsa, que no salta."""
         atras = self.visto - ahora
         if atras > 0:
             for venue, cob in self.coberturas.items():
+                if venue in self.suya:
+                    continue
                 for activo in ACTIVOS:
                     clave, desde = (venue, activo), self._desde(venue, activo)
                     if desde is None:
@@ -710,53 +661,60 @@ class Almacen:
         self.visto = ahora
 
     def _oye(self, venue: str, activo: str, ahora: float) -> None:
-        desde = self._desde(venue, activo)
-        if desde is not None and ahora - desde > SILENCIO_S:
-            self.mudos[(venue, activo)].append((desde, ahora))
-        self.oido[(venue, activo)] = ahora
+        clave = (venue, activo)
+        ultimo = self.oido.get(clave)
+        if ultimo is None or ahora - ultimo > SILENCIO_S:  # si no, tampoco desde la apertura, que es posterior
+            desde = self._desde(venue, activo)
+            if desde is not None and ahora - desde > SILENCIO_S:
+                self.mudos[clave].append((desde, ahora))
+        if ultimo is None or ahora > ultimo:
+            self.oido[clave] = ahora
 
     def vive(self, venue: str, activo: str, ahora: float) -> None:
         """El venue sirve `activo` por esta conexion aunque nadie opere (LG1)."""
         self.reloj(ahora)
-        self._oye(venue, activo, ahora)
+        self._oye(venue, activo, self.hasta(venue, ahora))
 
     def cierra(self, venue: str, t: float) -> None:
-        """Cierra la conexion de `venue` y apunta el silencio final de cada activo que llevaba mudo."""
-        cob = self.coberturas[venue]
+        """Cierra la conexion de `venue` y apunta el silencio final de cada activo que llevaba mudo y, de los demas, lo que
+        va de donde se sabe que se le oyo a donde se cierra (LR6)."""
+        cob, t = self.coberturas[venue], self.al_cortar(venue, t)
         if cob.abierta():
-            fin = max(t, cob.tramos[-1][0])  # type: ignore[type-var]
+            apertura, suyas = cob.tramos[-1][0], self.suya.get(venue, {})
+            fin = max(t, apertura)  # type: ignore[type-var]
             for activo in ACTIVOS:
-                desde = self._desde(venue, activo)
+                desde, probado = self._desde(venue, activo), max(apertura, self.hasta(venue, t, activo))  # type: ignore[type-var]
                 if desde is not None and fin - desde > SILENCIO_S:
                     self.mudos[(venue, activo)].append((desde, fin))
+                    probado = min(desde, probado)
+                elif probado < fin:
+                    self.mudos[(venue, activo)].append((probado, fin))
+                if activo in suyas:
+                    self.antes[venue, activo] = (probado, suyas[activo][1])
         cob.cierra(t)
         self.retro.pop(venue, None)
 
     def mudos_de(self, venue: str, activo: str, ahora: float) -> list[tuple[float, float]]:
         mudos = list(self.mudos.get((venue, activo), ()))
-        desde = self._desde(venue, activo)
+        desde, ahora = self._desde(venue, activo), self.hasta(venue, ahora)
         if desde is not None and ahora - desde > SILENCIO_S:
             mudos.append((desde, ahora))
         return mudos
 
     def segundos(self, venue: str, activo: str, minuto: int, ahora: float) -> int:
-        # LG1: la conexion abierta cuenta hasta su ultimo mensaje. Con un corte sin detectar, la primera escritura del minuto
+        # LG1: la conexion abierta cuenta hasta lo ultimo que se leyo. Con un corte sin detectar, la primera escritura del minuto
         # ya sale corta, y si la conexion solo estaba quieta la definitiva, un minuto despues, lo da entero.
-        seg = self.coberturas[venue].segundos(minuto, self.hasta(venue, ahora), self.mudos_de(venue, activo, ahora))
+        seg = self.coberturas[venue].segundos(minuto, self.hasta(venue, ahora, activo), self.mudos_de(venue, activo, ahora),
+                                              self.puentes.get((venue, activo), ()))
         antes = self.heredado.get((venue, activo, minuto), (0, 0))[0]
         return 60 if antes == 60 else min(59, antes + seg) if antes else seg  # entre los dos hubo un hueco: nunca 60
 
-    def poda_mudos(self, antes_de: float) -> None:
-        for clave in list(self.mudos):
-            self.mudos[clave] = [m for m in self.mudos[clave] if m[1] >= antes_de]
-            if not self.mudos[clave]:
-                del self.mudos[clave]
-
-    def anade(self, venue: str, ops: list[Op], ahora: float) -> None:
+    def anade(self, venue: str, ops: list[Op], ahora: float, hora: float | None = None) -> None:
+        """`hora`: la de la bolsa de lo ultimo que trae el mensaje (lee), que es cuando se oyo; sin ella, `ahora`."""
         self.reloj(ahora)
         for activo in {op.activo for op in ops}:
             if activo in ACTIVOS:
-                self._oye(venue, activo, ahora)
+                self._oye(venue, activo, ahora if hora is None else hora)
         for op in ops:
             if op.precio <= 0 or op.base <= 0 or op.usd <= 0 or not op.precio.is_finite():
                 self.descartadas += 1
@@ -772,6 +730,8 @@ class Almacen:
             if minuto < self.proximo_final or ahora >= minuto + 60 + REESCRIBE_S or minuto in self.perdidos:
                 # Su minuto ya se cerro: no entra en las celdas ni en la cinta, solo se cuenta.
                 self.fuera[clave] += 1
+                if minuto >= self.proximo_final and minuto not in self.perdidos:
+                    self.fuera_de_plazo(venue, op, minuto)
                 continue
             mi = self.minutos.get(clave)
             if mi is None:
@@ -861,6 +821,8 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
                 mi = alm.minutos.get((venue, activo, minuto))
                 if mi is not None:
                     mi.enviada = (mi.revision, seg)
+                if final:
+                    alm.cierre[venue, activo, minuto] = seg
                 ts = _ts(minuto)
                 if perdido:
                     borrar.append((activo, ts, venue))
@@ -915,6 +877,25 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
     return huecos
 
 
+REBAJA_SQL = """
+UPDATE orderflow_cobertura c SET segundos = $5, escrito = now()
+ WHERE symbol = $1 AND ts = $2 AND venue = $3 AND definitivo AND segundos = $4 AND segundos > $5
+   AND NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = $1
+                      AND g.start_ts <= $2 AND g.end_ts > $2 AND g.recovery_metadata->>'method' = 'orderflow_tope')
+RETURNING true"""
+
+
+async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minuto: int, antes: int, segundos: int,
+                        evidencia: str, motivo: str) -> bool:
+    """LR6: un minuto ya cerrado del que se supo despues que se oyo menos: bajan sus segundos y se declara su hueco. Nunca al
+    reves, y solo si sigue con los `antes` que se le escribieron (repuesto desde el historico ya no es el que se juzgo). Con un
+    hueco orderflow_tope encima no se toca: ese metodo afirma que tiene sus 60 s, y el minuto ya esta declarado."""
+    if not await conn.fetchval(REBAJA_SQL, activo, _ts(minuto), venue, antes, segundos):
+        return False
+    await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, motivo)
+    return True
+
+
 def _trozos(filas: list) -> list[list]:
     return [filas[i:i + LOTE_FILAS] for i in range(0, len(filas), LOTE_FILAS)]
 
@@ -964,6 +945,12 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await escribe_minutos(conn, alm, grupo, ahora, final=final, inicio=inicio)
             _escritos(alm, grupo, final)
+        if menos := alm.rebajas(ahora):
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                for v, a, m, antes, seg in menos:
+                    await rebaja_minuto(conn, v, a, m, antes, seg, "collector_outage" if m < inicio else "disconnect",
+                                        f"orderflow: minuto con {seg} s de 60 cubiertos por la conexion de {v}, y no {antes}")
+            alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         while alm.fuera:
@@ -1175,25 +1162,30 @@ class Silencio(Exception):
     pass
 
 
-async def _pinga(ws: Any, texto: str, cada: float) -> None:
+async def _pinga(ws: Any, texto: str, cada: float, enviados: deque[float]) -> None:
+    tic = asyncio.get_running_loop().time
+    va = time.time() - tic()
     with contextlib.suppress(Exception):  # si la conexion muere, la cierra el bucle de lectura, no este
         while True:
             await asyncio.sleep(cada)
+            iba, va = va, time.time() - tic()
+            enviados.append(va + tic() if abs(va - iba) < DESFASE_S else 0.0)  # si el reloj salto, ese ping no fecha nada
             await ws.send(texto)
 
 
 async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
     """Una conexion por venue con sus tres activos. Reconecta con espera exponencial y jitter. La cobertura
-    empieza con el primer mensaje tras suscribirse y termina en el ultimo que llego antes de cerrarse la conexion, o -si
+    empieza con el primer mensaje tras suscribirse y termina en la hora DE LA BOLSA de lo ultimo que se leyo antes de cerrarse
+    la conexion (LR6: leyendo con retraso, lo que el corte deja en el socket no se ha oido), o -si
     se queda muda SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada.
     Donde el venue tiene canal `vida`, su aviso de un activo vale como oirlo (LG1), salvo que diga que la ultima operacion
     fue a otro precio que la ultima que llego aqui: entonces hay operaciones que no estan llegando, y eso es estar mudo."""
     m = MERCADOS[venue]
-    cob, recibido, con_vida = alm.coberturas[venue], alm.recibido, m.vida is not None
+    con_vida = m.vida is not None
     intento = 0
     while True:
         conectado = time.time()
-        ultimo = conectado
+        ultimo = leido = conectado  # lo ultimo que trajo una operacion o un aviso, y de ello, lo ultimo que adelanto la lectura
         try:
             async with connect(m.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=20,
                                max_size=4_000_000, max_queue=1024) as ws:
@@ -1201,7 +1193,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                     if peticion:
                         await ws.send(peticion)
                 precios: dict[str, Decimal] = {}  # activo -> el de su ultima operacion en esta conexion
-                pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada)) if m.ping else None
+                suscrito, pings = time.time(), deque()  # y los pings que aun no se han contestado
+                pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada, pings)) if m.ping else None
+                nueva = True
                 LOGGER.info("orderflow_connected venue=%s", venue)
                 try:
                     while True:
@@ -1212,27 +1206,30 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                         ahora = time.time()
                         if ahora < ultimo:  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
                             ultimo = ahora
-                        if raw is None:
-                            recibido[venue] = alm.hasta(venue, ahora)
-                        else:
-                            recibido[venue] = ahora
-                            cob.abre(ahora)
+                        if raw is not None:
+                            if nueva:
+                                nueva = False
+                                alm.abre(venue, ahora, suscrito)
                             ops: list[Op] = []
                             try:
                                 if con_vida and (vida := senal_de_vida(m, raw)):
                                     if precios.get(vida[0], vida[1]) == vida[1]:
                                         ultimo = ahora
+                                        if (hora := hora_de_vida(raw)) and alm.avisa(venue, hora, ahora):
+                                            leido = ahora
                                         alm.vive(venue, vida[0], ahora)
                                 else:
                                     ops = interpreta(venue, raw)
+                                    if pings and not ops and es_pong(raw):
+                                        alm.pong(venue, pings.popleft() - leido)
                             except Exception:  # noqa: BLE001
                                 salud["mal_formados"][venue] += 1
                             if ops:
-                                ultimo = ahora
+                                ultimo = leido = ahora
                                 if con_vida:  # un mensaje de operaciones es de un solo activo
                                     op = ops[-1]
                                     precios[op.activo] = op.precio
-                                alm.anade(venue, ops, ahora)
+                                alm.anade(venue, ops, ahora, alm.lee(venue, ops, ahora))
                                 salud["ultimo"][venue] = ahora
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
@@ -1240,13 +1237,13 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                     if pinger is not None:
                         pinger.cancel()
         except asyncio.CancelledError:
-            alm.cierra(venue, alm.hasta(venue, time.time()))
+            alm.cierra(venue, time.time())
             raise
         except Silencio as exc:
             alm.cierra(venue, ultimo)
             LOGGER.warning("orderflow_silencio venue=%s %s", venue, exc)
         except Exception as exc:  # noqa: BLE001
-            alm.cierra(venue, alm.hasta(venue, time.time()))
+            alm.cierra(venue, time.time())
             LOGGER.warning("orderflow_disconnected venue=%s error=%s code=%s", venue, type(exc).__name__,
                            getattr(exc, "code", None))
         salud["caidas"][venue] += 1

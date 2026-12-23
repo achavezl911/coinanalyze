@@ -189,6 +189,13 @@ def _planta(base: Base, contraste_compra_base=D("0.02")):
                                                                      "okx_swap")}
 
 
+@pytest.fixture
+def okx_encendido(monkeypatch):
+    """OKX ya no se escribe (LR8, SIN_CUENTA; tests/test_lr8_okx_solo_contraste.py). Estas pruebas lo usan solo de vehiculo: lo que
+    miran, la escritura, las grandes, las filas del hueco, vale igual para cualquier venue que pagine."""
+    monkeypatch.setattr(R, "SIN_CUENTA", {})
+
+
 async def _repone(base, red, escribe=True, n=2):
     lineas = []
     inf = await R.repone(base, red, ("okx_swap",), TS - timedelta(minutes=5), TS + timedelta(minutes=5),
@@ -209,6 +216,7 @@ def test_a_un_minuto_solo_en_data_gap_se_elige():
     assert R.elige(gaps, cob, TS, TS + timedelta(hours=1), TS + timedelta(seconds=90)) == {}
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_abe_repone_el_hueco_con_las_grandes_del_vivo_sin_duplicar_y_desmarca_la_hora():
     base = Base()
     _planta(base)
@@ -252,6 +260,7 @@ async def test_abe_repone_el_hueco_con_las_grandes_del_vivo_sin_duplicar_y_desma
     assert inf["minutos"] == [] and base.estado() == despues
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_d_un_venue_cuyo_contraste_no_cuadra_no_se_escribe_y_se_dice():
     base = Base()
     _planta(base, contraste_compra_base=D("0.03"))
@@ -420,6 +429,7 @@ def test_d_okx_volumen_exacto_y_operaciones_no_no_cuadra_y_lo_dice():
     assert R._cuadra(acc, [{**fila, "compras": 3}]) is None
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     """Una desconexion dentro de la parada: dos filas de data_gap con el minuto TS. Repuesto el hueco, las DOS pasan a
     recovered; una fila no se cierra mientras le quede un minuto sin 60 s (la 3 sigue mas alla de la ventana)."""
@@ -436,6 +446,7 @@ async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps] == [2, 1, 4]
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_d_un_minuto_parcial_con_mas_en_vivo_que_en_la_fuente_no_se_escribe():
     """Lo oido en vivo de un minuto parcial es un suelo: si la fuente trae menos (aqui, el vivo oyo DOS ventas a 80030
     y la fuente una), ese minuto no se escribe, la corrida lo dice y sale con 1; el resto del hueco si."""

@@ -83,6 +83,34 @@ coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
+**Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
+`deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
+Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una
+orden (los ve cualquier usuario de la máquina mientras corre). Los `__HUECOS__` del fichero del release (hoy, ese token) se
+rellenan con lo que tenga el vivo. Un valor solo sale por pantalla si esa misma directiva está, letra por letra, en el
+fichero de nginx de algún release de `/opt/coinalyze/releases`; de lo demás se ve el nombre y `«valor oculto»`, y un
+comentario que no es de ningún release se ve `# ***`. Si el vivo tiene una directiva
+que el release no trae (alguien lo cambió a mano), o falta el valor de un hueco, dice cuál y en qué línea y no escribe
+nada; no cuenta como cambio a mano lo que dejó o devolvió el propio verbo. Un release que abriría la página sin clave (sin
+`auth_basic` o sin su fichero en el servidor con TLS, con `auth_basic off` o con `satisfy any`) se rechaza antes de escribir
+(rc 2). El fichero vivo acaba `0640` de `root:root`, o más cerrado si ya lo estaba, aunque el contenido no cambie: nginx lo
+lee siendo root y sus obreros no lo necesitan. Al escribir: copia en `/var/lib/coin-op-nginx` (de root,
+cerrada, fuera de lo que nginx incluye; nada las borra, y llevan el token), `nginx -t`, recarga (nunca reinicio) y
+comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin-op nginx-instala --deshace` enseña la vuelta
+a la última copia y `--deshace --escribe` la hace, salvo que el vivo haya cambiado después (por ejemplo, un token nuevo).
+
+Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
+entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2. Y, después de cambiar el token
+con `scripts/configure_secrets.sh`, el fichero ya no es, byte a byte, el que dejó: `--deshace` y un release que cambie o
+quite una directiva dan rc 2 (uno que solo añade entra, y desde ahí todo vuelve a valer).
+
+La máquina no tiene la clave de Basic Auth, así que por nginx se comprueba el 401 con todas las cabeceras, y el 200 directo
+a la API con el token del fichero. El 200 por nginx se mira desde 143: `harness/bin/api /api/healthz`. La comprobación del
+límite deja unos cientos de líneas de `127.0.0.77` y `127.0.0.78` en los registros de nginx; no gasta el cupo de nadie ni
+llega a la API. Salidas: 0 hecho o nada que hacer, 1 no se pudo empezar, 2 no vale lo que hay (en las dos no se cambia
+nada), 3 se probó y se volvió a lo de antes, 4 quedó algo por mirar, y lo dice. Si se corta a medias, el fichero está
+entero, el viejo o el nuevo: la misma orden sin `--escribe` dice cuál y cómo acabar o volver.
+
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
