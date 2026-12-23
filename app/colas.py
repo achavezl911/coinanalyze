@@ -52,17 +52,21 @@ ROCE = 1e-9  # llegar justo cuenta, aunque el último bit de la división diga o
 NIVELES = (*(k / 200 for k in range(180)), *(k / 1000 for k in range(900, 990, 2)), *(k / 10_000 for k in range(9900, 10_001, 5)))
 ENTERA = 1000  # y con tantos casos o menos (los de 1 día), todos: con uno de cada cinco, la parte se iba 4 décimas de punto
 NIVELES_EDAD = (*(k / 50 for k in range(45)), *(k / 100 for k in range(90, 100)), 0.995, 1.0)
-# Cómo va cada etiqueta en la tabla: MEDIDO o, si no lo es, su motivo; lo dicho, solo en las celdas (en un cuantil es él mismo)
-COLUMNAS = {"celdas": ["etiqueta", "dicho", "visto", "n"], "q": ["etiqueta", "visto", "n"]}
+# Cómo va cada etiqueta en la tabla: MEDIDO o, si no lo es, su motivo; lo dicho, solo en las celdas (en un cuantil es él mismo).
+# «deprisa»: lo mismo solo en los casos con las 3 horas anteriores a más del doble, y a más de 4 veces, de lo previsto
+COLUMNAS = {"celdas": ["etiqueta", "dicho", "visto", "n", "deprisa"], "q": ["etiqueta", "visto", "n"], "deprisa": ["visto", "n"]}
 MOTIVOS = {
-    "ic": "lo que pasó se aparta de lo que se dijo más de lo que explica el azar",
-    "ancho": "hay pocos casos para saberlo: el margen de lo visto menos lo dicho es demasiado ancho",
-    "pocos": "menos de 30 casos, o de 10 semanas con casos, en 2024-01..2025-06",
-    "usado": "en 2024-2025 cuadraba y desde 2025-07 no",
+    "ic": "se aparta más de lo que explica el azar",
+    "ancho": "hay pocos casos para asegurarlo",
+    "pocos": "hay menos de 30 casos, o de 10 semanas con casos",
+    "usado": "desde 2025-07 ya no cuadra",
     "celda": "con este X cuadra, pero su grupo entero no",
-    "cola": "hay menos de 5 casos sueltos más allá de este cuantil en 2021-2023",
+    "cola": "en 2021-2023 hubo menos de 5 casos sueltos tan lejos",
+    "semilla": "cuadra por tan poco que depende del sorteo con que se mide",
+    "pesos": "no cuadra con los pesos fijos de la volatilidad que se sirve",
+    "ocho": "en alguna hora o con otro ritmo se pasa más de 8 de cada 100 veces, y no 5",
 }
-SIN_CASOS = "en 2024-01..2025-06 no hubo ningún caso como este"
+SIN_CASOS = "en 2024-25 no hubo ningún caso como este"
 DEPRISA = "hoy se mueve más de lo previsto: pasa más a menudo"
 SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve más de lo previsto"
 MEDICION = "medido en historia, no en vivo"
@@ -254,7 +258,6 @@ class Hoy(NamedTuple):
         return self.motivo or (None if minutos >= 1440 or self.perfil is not None else self.motivo_perfil)
 
 
-# ---------------------------------------------------------------------------------------------------- las respuestas
 def _etiqueta(x: str) -> dict[str, Any]:
     return {"etiqueta": MEDIDO, "motivo": None} if x == MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": MOTIVOS[x]}
 

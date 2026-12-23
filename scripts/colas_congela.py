@@ -40,6 +40,8 @@ HASTA = "2026-11-12"  # último día UTC que entra
 TRAMOS = {"ajuste": ("2020-01-01", "2023-12-31"), "seleccion": ("2024-01-01", "2025-06-30"), "usado": ("2025-07-01", "2026-11-12")}
 SALIDA = RAIZ / f"config/volatilidad/{C.VERSION}.json"
 CINTA_DE_HAR = RAIZ / f"config/volatilidad/{V.VERSION}.json"
+SEMILLAS, REPLICAS = tuple(range(32053, 32073)), 10_000  # la etiqueta se sostiene con todas o no se da
+FUERA = ("seleccion", "usado")  # los tramos que la tabla no ha visto
 ANCHO = 0.05  # media anchura del intervalo por debajo de la cual hay etiqueta
 TOPE_P95 = 0.08  # lo más que se puede pasar un p95 MEDIDO en cualquier hora de entrada o con cualquier cociente
 CASOS_MIN, SEMANAS_MIN, COLA_MIN = 30, 10, 5
@@ -163,9 +165,10 @@ def semana(e) -> np.ndarray:
 
 
 # ------------------------------------------------------------------------------------------------- los intervalos
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=4)
 def _pesos(k: int) -> np.ndarray:
-    return np.random.default_rng(SEMILLA).multinomial(k, [1 / k] * k, REPLICAS).astype(float)
+    """[semilla, réplica, bloque]: cuántas veces sale cada bloque."""
+    return np.stack([np.random.default_rng(s).multinomial(k, [1 / k] * k, REPLICAS).astype(float) for s in SEMILLAS])
 
 
 def bloques(nombre: str, hasta: int, de: Callable = semana) -> np.ndarray:
@@ -174,38 +177,68 @@ def bloques(nombre: str, hasta: int, de: Callable = semana) -> np.ndarray:
     return np.unique(de(np.arange(G.minuto(a), min(G.minuto(z) + DIA, hasta), DIA)))
 
 
-def intervalo(dif: np.ndarray, bloque: np.ndarray, todos: np.ndarray) -> tuple[float, float]:
-    """El 95 % de la media, remuestreando bloques enteros."""
+def intervalo(dif: np.ndarray, bloque: np.ndarray, todos: np.ndarray, semillas: int | None = None) -> np.ndarray:
+    """[semilla, (abajo, arriba)]: el 95 % de la media, remuestreando bloques enteros. Con todas las semillas o con las primeras."""
     i, k = np.searchsorted(todos, bloque), len(todos)
-    w = _pesos(k)
-    n = w @ np.bincount(i, minlength=k)
-    s = w @ np.bincount(i, dif, k)
-    lo, hi = np.quantile(s[n > 0] / n[n > 0], (0.025, 0.975))
-    return float(lo), float(hi)
+    w = _pesos(k)[:semillas]
+    n, s = w @ np.bincount(i, minlength=k), w @ np.bincount(i, dif, k)
+    return np.array([np.quantile(b[a > 0] / a[a > 0], (0.025, 0.975)) for a, b in zip(n, s, strict=True)])
 
 
-def mira(dicho: np.ndarray, visto: np.ndarray, e: np.ndarray, nombre: str, hasta: int, de: Callable = semana) -> dict[str, Any]:
-    """Lo dicho contra lo visto en un tramo, con el intervalo de la diferencia si hay casos y semanas bastantes."""
+def mira(dicho: np.ndarray, visto: np.ndarray, e: np.ndarray, nombre: str, hasta: int, de: Callable = semana, semillas: int | None = None
+         ) -> dict[str, Any]:
+    """Lo dicho contra lo visto en un tramo, con el intervalo de la diferencia si hay casos y semanas bastantes: el de la primera
+    semilla (li, ls) y, si se miran todas, lo peor de ellas (el li más alto, el ls más bajo y la media anchura mayor)."""
     b = de(e)
-    r = {"n": len(e), "ventanas": len(np.unique(e)), "semanas": len(np.unique(semana(e))), "dicho": None, "visto": None, "li": None, "ls": None}
+    r: dict[str, Any] = {"n": len(e), "ventanas": len(np.unique(e)), "semanas": len(np.unique(semana(e))), "dicho": None, "visto": None,
+                         **dict.fromkeys(("li", "ls", "li_max", "ls_min", "semi_max"))}
     if len(e):
         r |= {"dicho": float(dicho.mean()), "visto": float(visto.mean())}
     if r["ventanas"] >= CASOS_MIN and r["semanas"] >= SEMANAS_MIN:
-        r["li"], r["ls"] = intervalo(visto - dicho, b, bloques(nombre, hasta, de))
+        x = intervalo(visto - dicho, b, bloques(nombre, hasta, de), semillas)
+        r |= {"li": float(x[0, 0]), "ls": float(x[0, 1])}
+        if semillas is None:
+            r |= {"li_max": float(x[:, 0].max()), "ls_min": float(x[:, 1].min()), "semi_max": float((x[:, 1] - x[:, 0]).max() / 2)}
     return r
 
 
-def juzga(sel: Mapping[str, Any], usado: Mapping[str, Any], tope: float = ANCHO) -> str | None:
-    """None si es MEDIDO; si no, el motivo (app/colas.py MOTIVOS). «Usado» solo puede quitar."""
+def juzga(sel: Mapping[str, Any], usado: Mapping[str, Any], tope: float = ANCHO, todas: bool = False) -> str | None:
+    """None si es MEDIDO; si no, el motivo (app/colas.py MOTIVOS). «Usado» solo puede quitar. `todas`: con lo peor de las 20 semillas."""
     if sel["li"] is None:
         return "pocos"
-    if not sel["li"] <= 0 <= sel["ls"]:
+    li, ls = ("li_max", "ls_min") if todas else ("li", "ls")
+    if not sel[li] <= 0 <= sel[ls]:
         return "ic"
-    if not (sel["ls"] - sel["li"]) / 2 < tope:
+    if not (sel["semi_max"] if todas else (sel["ls"] - sel["li"]) / 2) < tope:
         return "ancho"
-    if usado["li"] is not None and not usado["li"] <= 0 <= usado["ls"]:
+    if usado["li"] is not None and not usado[li] <= 0 <= usado[ls]:
         return "usado"
     return None
+
+
+Tramos = Mapping[str, tuple[np.ndarray, np.ndarray, np.ndarray]]  # por tramo: lo dicho, lo visto y la entrada de cada caso
+
+
+def decide(casos: Mapping[str, Tramos], hasta: int, tope: float, baja: bool = False, de: Callable = semana) -> tuple[str | None, dict[str, Any]]:
+    """(el motivo de una etiqueta o None, las columnas de su fila). La regla con la primera semilla; si pasa, con las 20; y si pasa, con
+    la σ de har-1 y las 20. `baja`: lo dicho no llega a 5 de cada 100, y el tope es la mitad de lo dicho."""
+    r = {"mes": {t: mira(*x, t, hasta, de, 1) for t, x in casos["mes"].items()}}
+
+    def juicio(w: str, todas: bool) -> str | None:
+        dicho = r[w]["seleccion"]["dicho"] or 0.0
+        return juzga(r[w]["seleccion"], r[w]["usado"], min(tope, dicho / 2) if baja else tope, todas)
+    motivo = juicio("mes", False)
+    for w, si_no in (("mes", "semilla"), ("har", "pesos")):
+        if motivo is None:
+            r[w] = {t: mira(*x, t, hasta, de) for t, x in casos[w].items()}
+            motivo = juicio(w, True) and si_no
+    return motivo, columnas(r)
+
+
+def columnas(r: Mapping[str, Mapping[str, Mapping[str, Any]]]) -> dict[str, Any]:
+    """Las columnas de una fila de los TSV. Lo de las 20 semillas y lo de har-1, vacío si la etiqueta ya había caído antes."""
+    sale = {f"{t[:3]}_{k}": v for t, x in r["mes"].items() for k, v in x.items() if k not in ("ventanas", "semanas")}
+    return sale | {f"har_{t[:3]}_{k}": r["har"][t][k] if "har" in r else None for t in FUERA for k in ("dicho", "visto", "li_max", "ls_min", "semi_max")}
 
 
 # ------------------------------------------------------------------------------------- lo que se ha movido hoy
@@ -253,15 +286,21 @@ def distribucion(x: np.ndarray, niveles: tuple[float, ...], n_efectivo: int) -> 
     return {"n": len(x), "n_efectivo": n_efectivo, "v": v}
 
 
-def cuantil(d: Mapping[str, Any], niveles: tuple[float, ...], q: int, x: dict[str, np.ndarray], e: dict[str, np.ndarray], hasta: int
-            ) -> tuple[list[Any], dict[str, Any]]:
-    """(lo que va en la tabla, la fila entera): la parte de los casos de cada tramo que pasa el cuantil q del ajuste."""
+Casos = Mapping[str, Mapping[str, tuple[np.ndarray, np.ndarray]]]
+
+
+def cuantil(d: Mapping[str, Any], niveles: tuple[float, ...], q: int, casos: Casos, hasta: int) -> tuple[list[Any], dict[str, Any]]:
+    """(lo que va en la tabla, la fila entera): la parte de los casos de cada tramo que pasa el cuantil q del ajuste. `casos`: por σ y
+    por tramo, (recorrido en σ, entrada)."""
     corte, dicho = C.valor(d, niveles, q), (d["n"] - C.puesto(d["n"], q)) / d["n"]
-    r = {t: mira(np.full(len(x[t]), dicho), (x[t] >= corte).astype(float), e[t], t, hasta) for t in ("seleccion", "usado")}
-    motivo = "cola" if d["n_efectivo"] * dicho < COLA_MIN else juzga(r["seleccion"], r["usado"], min(ANCHO, dicho))
-    s = r["seleccion"]
-    return ([motivo or C.MEDIDO, redondo(s["visto"]), s["n"]],
-            {"cuantil": q, "sigmas": corte, "motivo": motivo, **{f"{t[:3]}_{k}": v for t in r for k, v in r[t].items()}})
+    y = {w: {t: (np.full(len(x), dicho), (x >= corte).astype(float), e) for t, (x, e) in de.items()} for w, de in casos.items()}
+    nominal = (100 - q) / 100
+    motivo, fila = decide(y, hasta, min(ANCHO, nominal / 2 if nominal < BAJA else dicho))
+    if d["n_efectivo"] * dicho < COLA_MIN:
+        motivo = "cola"
+    if q == 95 and motivo is None and any(fila[k] is not None and fila[k] > TOPE_P95 for k in ("sel_visto", "usa_visto", "har_sel_visto", "har_usa_visto")):
+        motivo = "ocho"
+    return [motivo or C.MEDIDO, redondo(fila["sel_visto"]), fila["sel_n"]], {"cuantil": q, "sigmas": corte, "motivo": motivo, **fila}
 
 
 def redondo(x: float | None) -> float | None:
@@ -281,16 +320,18 @@ def casos_probabilidad(x: np.ndarray, e: np.ndarray, sigma: np.ndarray, tr: np.n
     return sale
 
 
-def celdas(casos: Mapping[str, Mapping[str, np.ndarray]], hasta: int, de: Callable = semana) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """(lo que va en la tabla, por grupo y X; las filas enteras, también la del grupo entero)."""
+def celdas(casos: Mapping[str, Mapping[str, Mapping[str, np.ndarray]]], hasta: int, m: int, coc: np.ndarray, de: Callable = semana
+           ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """(lo que va en la tabla, por grupo y X; las filas enteras, también la del grupo entero). `casos`: por σ y por tramo."""
     tabla, filas = {}, []
 
+    def suyos(c: Mapping[str, np.ndarray], g: int, x: int | None) -> np.ndarray:
+        return (c["g"] == g) & (True if x is None else c["x"] == x)
+
     def fila(g: int, x: int | None) -> dict[str, Any]:
-        r = {}
-        for t, c in casos.items():
-            k = (c["g"] == g) & (True if x is None else c["x"] == x)
-            r[t] = mira(c["p"][k], c["y"][k], c["e"][k], t, hasta, de)
-        return {"grupo": g, "x": x, "motivo": juzga(r["seleccion"], r["usado"]), **{f"{t[:3]}_{k}": v for t in r for k, v in r[t].items()}}
+        y = {w: {t: (c["p"][k], c["y"][k], c["e"][k]) for t, c in por.items() for k in [suyos(c, g, x)]} for w, por in casos.items()}
+        motivo, columnas_ = decide(y, hasta, ANCHO, g == 0, de)
+        return {"grupo": g, "x": x, "motivo": motivo, **columnas_}
 
     for g in range(len(C.GRUPOS) - 1):
         entera = fila(g, None)
@@ -303,7 +344,10 @@ def celdas(casos: Mapping[str, Mapping[str, np.ndarray]], hasta: int, de: Callab
                 continue
             f["motivo"] = f["motivo"] or ("celda" if entera["motivo"] else None)
             filas.append(f)
-            tabla[f"{g}:{x:g}"] = [f["motivo"] or C.MEDIDO, redondo(f["sel_dicho"]), redondo(f["sel_visto"]), f["sel_n"]]
+            c = casos["mes"]["seleccion"]
+            k = suyos(c, g, i)
+            tabla[f"{g}:{x:g}"] = [f["motivo"] or C.MEDIDO, redondo(f["sel_dicho"]), redondo(f["sel_visto"]), f["sel_n"],
+                                   deprisa(c["y"][k], grupos_de(c["e"][k], m, coc), c["p"][k])]
     return tabla, filas
 
 
@@ -316,6 +360,18 @@ def en_punto(cinta: Mapping[str, np.ndarray], horas: int) -> tuple[np.ndarray, n
         sube, baja = hi.max(1) / cinta["o"][e] - 1, 1 - lo.min(1) / cinta["o"][e]
     malo = ~(np.isfinite(sube) & np.isfinite(baja))
     return e, np.where(malo, np.nan, np.maximum(sube, 0)), np.where(malo, np.nan, np.maximum(baja, 0))
+
+
+class Moneda:
+    """Lo que hace falta de una moneda: las dos σ de cada día, su tercil, el perfil y el cociente de cada hora."""
+
+    def __init__(self, cinta: Mapping[str, np.ndarray], fijos: Sequence[float]) -> None:
+        self.cinta, self.fin = cinta, len(cinta["c"])
+        self.var, n, horas = varianzas(cinta["c"])
+        self.perfil = perfiles(horas)
+        self.sigma = {"mes": sigmas(self.var, n), "har": sigmas(self.var, n, fijos)}
+        self.tercil = {w: terciles(s) for w, s in self.sigma.items()}
+        self.cociente = {w: cocientes(horas, s, self.perfil) for w, s in self.sigma.items()}
 
 
 def movimientos(z: Moneda, filas: list[dict[str, Any]], avisa: dict[str, set[int]]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
