@@ -3636,9 +3636,7 @@ def _pearson(x: list, y: list):
 
 
 def _beta(asset_ret: list, base_ret: list):
-    pairs = [
-        (a, b) for a, b in zip(asset_ret, base_ret, strict=False) if a is not None and b is not None
-    ]
+    pairs = [(a, b) for a, b in zip(asset_ret, base_ret, strict=False) if a is not None and b is not None]
     if len(pairs) < 10:
         return None
     n = len(pairs)
@@ -3683,10 +3681,13 @@ async def cross_asset(
     if not all(data.values()):
         return {"symbol": symbol, "as_of": cutoff.isoformat(), "available": False}
     fin = align_down(cutoff, timedelta(minutes=5)) - timedelta(minutes=5)  # la ultima vela de 5 min CERRADA al corte; la abierta acortaria el horizonte
+    # SLB-N1: su ultimo minuto llega unos segundos despues del cierre. En ese primer minuto, si aun falta en algun activo, va
+    # la vela cerrada anterior y la nota dice su hora; pasado el minuto ya no esta llegando: es un hueco y va null.
+    llega = cutoff - fin - timedelta(minutes=5) < PRICE_CADENCE and any(data[s].get(fin) is None for s in assets)
+    fin -= timedelta(minutes=5) * llega
 
     def short(s):
         return s.split("USDT")[0].lower()
-
     corr, beta, rs = {}, {}, {}
     for lab, k in (("1h", 12), ("4h", 48), ("24h", 288)):
         # k retornos piden k+1 cierres, uno en CADA fecha de la rejilla; si falta uno, ese horizonte va null.
@@ -3708,7 +3709,8 @@ async def cross_asset(
         "beta_vs_base": beta,
         "relative_strength_vs_base_pct": rs,
         "note": "correlacion Pearson de retornos 5min; RS>0 = el activo supera a BTC en la ventana. "
-        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null",
+        "Velas de 5min cerradas; si a la ventana le falta alguna, su valor es null"
+        + (f". La de {fin + timedelta(minutes=10):%H:%M}Z esta llegando: cifras al cierre de {fin + timedelta(minutes=5):%H:%M}Z" if llega else ""),
     }
 
 
