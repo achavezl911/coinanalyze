@@ -1,5 +1,5 @@
-"""VIG-1: una fuente informativa (orderflow, libro, derivados*) que lleva 30 o 60 min sin una lectura buena se le dice al
-dueno, una vez, y otra al volver; /estado y el parte dicen desde cuando, no la edad del latido.
+"""VIG-1: una fuente informativa (orderflow, libro, derivados*) que lleva 30 o 60 min sin una lectura buena (entera; una
+parte, 180: tests/test_vig1r_umbrales.py) se le dice al dueno, una vez, y otra al volver; /estado y el parte dicen desde cuando, no la edad del latido.
 
 Los dias simulados pasan por el nucleo entero (leer las filas -> estado -> avisos) con las filas en memoria; el SQL de
 verdad, contra Postgres, mas abajo."""
@@ -40,8 +40,8 @@ def leyenda(cortes: dict, s: str, t: datetime) -> bool:
 class Mundo:
     """Las fuentes de mentira: cada serie da una lectura buena por minuto menos en sus cortes [a, b). El latido, siempre vivo."""
 
-    def __init__(self, cortes: dict | None = None, series=TODAS) -> None:
-        self.cortes, self.retraso, self.existen = cortes or {}, 2 * MIN, series
+    def __init__(self, cortes: dict | None = None, series=TODAS, inicio: datetime = T0 - timedelta(hours=3)) -> None:
+        self.cortes, self.retraso, self.existen, self.inicio = cortes or {}, 2 * MIN, series, inicio
         self.sin_leer: dict = {}
         self.latido_ok = datetime.min.replace(tzinfo=UTC)
 
@@ -52,7 +52,7 @@ class Mundo:
             if servicio in self.sin_leer:
                 continue
             minuto = servicio in ("orderflow", "libro")
-            t = max(desde[servicio], T0 - timedelta(hours=3)).replace(second=0, microsecond=0)
+            t = max(desde[servicio], self.inicio).replace(second=0, microsecond=0)
             tope = ahora - (self.retraso if minuto else timedelta(0))
             buenos = []
             while t <= tope:
@@ -104,13 +104,13 @@ def corte(series, minutos: float, a: datetime = T0 + timedelta(hours=8)) -> dict
 @pytest.mark.parametrize("desfase", range(5))
 @pytest.mark.parametrize("fuente", list(POR_FUENTE))
 def test_un_dia_por_fuente_con_sus_cortes(fuente, desfase):
-    """5, 29, 31, 59, 61 min y 26 h, en las cinco fases del timer: justo los que pasan de 30 (cinta y libro) o de 60."""
+    """La fuente ENTERA: 5, 29, 31, 59, 61 min y 26 h, en las cinco fases del timer: justo los que pasan de 30 (cinta y libro) o de 60."""
     for minutos in (5, 29, 30, 31, 59, 60, 61, 26 * 60):
         if fuente == FUNDING and minutos in (59, 60, 61):
             continue  # por su latido la resolucion es la de la pasada: su prueba, abajo
         if minutos == 26 * 60 and desfase:
             continue  # un dia entero, en una fase
-        existen = [x for x in (*POR_FUENTE[fuente], CINTA[0], PERP[0]) if x != FUNDING]
+        existen = [x for x in (*POR_FUENTE[fuente], *(y for y in (CINTA[0], PERP[0]) if y.split(' ')[0] != fuente)) if x != FUNDING]
         desde = 0 if minutos == 26 * 60 else 7
         e = Vigia(Mundo(corte(POR_FUENTE[fuente], minutos), existen), desfase).corre(
             8 - desde + minutos / 60 + 1.5, desde=T0 + timedelta(hours=desde))
@@ -131,14 +131,14 @@ def test_el_aviso_sale_en_la_primera_pasada_y_dice_cuanto_duro():
     v = Vigia(Mundo(corte(POR_FUENTE["libro"], 26 * 60)))
     v.corre(36)
     (cuando, alerta), (vuelta, texto) = v.enviados
-    assert cuando == T0 + timedelta(hours=8, minutes=35, seconds=30)
-    assert "- libro bybit_linear: sin lectura buena desde las 08:00 (CDMX), hace 35 min" in alerta
+    assert cuando == T0 + timedelta(hours=11, minutes=5, seconds=30)
+    assert "- libro bybit_linear: sin lectura buena desde las 08:00 (CDMX), hace 3 h 5 min" in alerta
     assert vuelta - (T0 + timedelta(hours=34)) <= timedelta(minutes=8)
     assert "- libro bybit_linear: 26 h 0 min sin lectura buena, de las 08:00 (CDMX) del 2026-12-22 a las 10:00 (CDMX)" in texto
 
 
 def test_borde_exacto_de_cada_umbral():
-    """Lo que sigue callado: la cinta y el libro, 30 min y los 3 que tarda en escribirse un minuto."""
+    """Lo que sigue callado, entero: la cinta y el libro, 30 min y los 3 que tarda en escribirse un minuto."""
     for s, n in ((LIBRO[0], 33), (CINTA[0], 33), (PERP[0], 60), (TRIM[0], 60), (FUNDING, 60)):
         t = T0 + timedelta(hours=1)
         for falta, sale in ((timedelta(microseconds=1), False), (timedelta(0), True)):
@@ -150,12 +150,12 @@ def test_borde_exacto_de_cada_umbral():
 
 @pytest.mark.parametrize("desfase", range(5))
 def test_tres_fuentes_a_la_vez_son_un_aviso(desfase):
-    """La cinta pasa a los 30 min y los derivados a los 60, pero cayeron juntas: un aviso y una vuelta."""
-    e = Vigia(Mundo(corte(CINTA[3:6] + LIBRO[3:6] + PERP[3:], 90)), desfase).corre(12)
+    """Una bolsa en tres fuentes: pasan sus 180 min en pasadas distintas, pero cayeron juntas: un aviso y una vuelta."""
+    e = Vigia(Mundo(corte(CINTA[3:6] + LIBRO[3:6] + PERP[3:], 200)), desfase).corre(14)
     assert len(e) == 2 and "ALERTA" in e[0] and "de vuelta" in e[1], e
     for s in ("orderflow bybit_linear", "libro bybit_linear", "derivados bybit_linear"):
         assert s in e[0] and s in e[1]
-    e = Vigia(Mundo(corte(CINTA[3:6] + LIBRO[3:6] + PERP[3:], 31)), desfase).corre(12)
+    e = Vigia(Mundo(corte(CINTA[3:6] + LIBRO[3:6] + PERP[3:], 181)), desfase).corre(14)
     assert len([x for x in e if "ALERTA" in x or "ya han vuelto" in x]) == 1
 
 
@@ -167,15 +167,15 @@ def test_dos_caidas_separadas_son_dos():
 
 def test_vuelve_una_parte_y_se_dice_lo_que_sigue():
     a = T0 + timedelta(hours=8)
-    e = Vigia(Mundo(corte(LIBRO[3:5], 60, a) | corte(LIBRO[5:6], 600, a))).corre(20)
+    e = Vigia(Mundo(corte(LIBRO[3:5], 240, a) | corte(LIBRO[5:6], 600, a))).corre(20)
     assert len(e) == 3 and "libro bybit_linear (BTC, ETH): 1" not in e[0]
-    assert "libro bybit_linear (BTC, ETH): 60 min" in e[1] and "siguen sin lectura: libro bybit_linear (SOL)" in e[1]
+    assert "libro bybit_linear (BTC, ETH): 4 h 0 min" in e[1] and "siguen sin lectura: libro bybit_linear (SOL)" in e[1]
     assert "libro bybit_linear (SOL): 10 h 0 min" in e[2]
 
 
 def test_repetida_cada_caida_su_aviso():
     a = T0 + timedelta(hours=2)
-    cortes = {s: [(a + timedelta(hours=3 * i), a + timedelta(hours=3 * i, minutes=40)) for i in range(4)] for s in LIBRO[:3]}
+    cortes = {s: [(a + timedelta(hours=3 * i), a + timedelta(hours=3 * i, minutes=40)) for i in range(4)] for s in LIBRO}
     e = Vigia(Mundo(cortes)).corre(14)
     assert sum("ALERTA" in x for x in e) == 4 and sum("de vuelta" in x for x in e) == 4
 
@@ -187,7 +187,7 @@ def test_noche_tranquila_cero_avisos():
 # ---------------------------------------------------------------------------------------------- reinicios y fallos
 def test_cinco_reinicios_en_mitad_de_la_caida():
     """Cada pasada ya es un proceso nuevo; ademas se para 5 veces unos minutos, y una de ellas cruza la vuelta."""
-    v = Vigia(Mundo(corte(LIBRO[:3], 180)))
+    v = Vigia(Mundo(corte(LIBRO, 180)))
     paradas = [(T0 + timedelta(hours=8, minutes=m), 14) for m in (20, 60, 100, 140, 172)]
     t = T0 + timedelta(seconds=30)
     while t < T0 + timedelta(hours=14):
@@ -199,14 +199,14 @@ def test_cinco_reinicios_en_mitad_de_la_caida():
 
 
 def test_la_caida_entera_con_el_vigia_parado_se_dice_al_volver():
-    v = Vigia(Mundo(corte(LIBRO[:3], 45)))
+    v = Vigia(Mundo(corte(LIBRO, 45)))
     v.corre(8)
     v.corre(2, desde=T0 + timedelta(hours=9))
     assert len(v.enviados) == 1 and "ya han vuelto" in v.enviados[0][1] and "45 min" in v.enviados[0][1]
 
 
 def test_telegram_caido_ni_pierde_ni_repite():
-    v = Vigia(Mundo(corte(LIBRO[:3], 60)))
+    v = Vigia(Mundo(corte(LIBRO, 60)))
     v.llega = False
     v.corre(14)  # la caida y la vuelta enteras, sin canal, y seis horas mas
     assert not v.enviados and len(v.previo["caidas"]) == 1
@@ -230,8 +230,8 @@ def test_la_caida_de_un_despliegue_es_el_aviso_conocido(antes, sale):
     e = v.corre(12, despliegue=lambda t: d if t >= d else None)
     assert bool(e) is sale
     if not sale:  # ni al volver: y la siguiente caida, lejos del despliegue, si
-        v.mundo.cortes = {s: [*v.mundo.cortes[s], (T0 + timedelta(hours=40), T0 + timedelta(hours=41))] for s in LIBRO[:3]}
-        assert len(v.corre(32, desde=T0 + timedelta(hours=12), despliegue=d)) == 2
+        v.mundo.cortes = {s: [*v.mundo.cortes[s], (T0 + timedelta(hours=40), T0 + timedelta(hours=44))] for s in LIBRO[:3]}
+        assert len(v.corre(33, desde=T0 + timedelta(hours=12), despliegue=d)) == 2
 
 
 def test_con_la_maquina_apagada_es_el_aviso_conocido():
@@ -253,9 +253,9 @@ def test_lo_que_tapa_otro_aviso_no_se_repite_y_lo_que_sigue_si(clave):
     tapa = lambda t: vigia.tapados_por({clave: "x"}, {}) if en_pie(t) else set()  # noqa: E731
     e = v.corre(10, tapados=tapa, base=lambda t: clave != "base" or not en_pie(t))
     assert e == []
-    e = v.corre(1, desde=T0 + timedelta(hours=10), tapados=tapa)
+    e = v.corre(4, desde=T0 + timedelta(hours=10), tapados=tapa)
     assert len(e) == 1 and "deribit_perp" in e[0] and "bybit" not in e[0] and "desde las 08:00" in e[0]
-    assert v.enviados[0][0] >= a + timedelta(minutes=150)
+    assert v.enviados[0][0] >= a + timedelta(minutes=300)  # una parte: 180 desde que el otro aviso se fue
 
 
 def test_que_tapa_cada_clave():
@@ -281,10 +281,11 @@ def test_sin_permiso_se_juzga_por_su_latido():
     v = Vigia(Mundo())
     v.mundo.sin_leer = {"libro": "InsufficientPrivilegeError"}
     lee = v.mundo.lee
-    malo = (T0 + timedelta(hours=3), T0 + timedelta(hours=5))
+    malo = (T0 + timedelta(hours=3), T0 + timedelta(hours=7))  # vivo y «degraded»: no se sabe si es una bolsa o todas
     v.mundo.lee = lambda t, d: (x := lee(t, d)) | {"latidos": x["latidos"] | {"libro": (not malo[0] <= t < malo[1], t)}}
-    e = v.corre(8)
+    e = v.corre(10)
     assert len(e) == 2 and "- libro: sin lectura buena desde las" in e[0]
+    assert timedelta(hours=3) <= v.enviados[0][0] - malo[0] <= timedelta(hours=3, minutes=8)
 
 
 def test_el_latido_vivo_no_dice_nada_de_la_fuente():
@@ -395,17 +396,17 @@ async def db():
 
 
 async def _planta(db, ahora: datetime, muerta: timedelta) -> None:
-    """Tres horas de filas por minuto; bybit_linear callado desde hace `muerta` en la cinta (conectada y sin operaciones), el
+    """Cinco horas de filas por minuto; bybit_linear callado desde hace `muerta` en la cinta (conectada y sin operaciones), el
     libro (sin fotos) y los derivados (sin filas); los latidos, vivos y ok."""
     base = ahora.replace(second=0, microsecond=0)
     for tabla, cuenta in (("orderflow_cobertura", "operaciones"), ("libro_cobertura", "fotos")):
         await db.execute(f"INSERT INTO {tabla} (ts, venue, symbol, segundos, {cuenta})"
                          " SELECT t, v, s, 60, CASE WHEN v = 'bybit_linear' AND t >= $2 THEN 0 ELSE 9 END"
-                         " FROM generate_series($1::timestamptz - interval '3 hours', $1::timestamptz - interval '2 minutes', '1 minute') t,"
+                         " FROM generate_series($1::timestamptz - interval '5 hours', $1::timestamptz - interval '2 minutes', '1 minute') t,"
                          " unnest(ARRAY['binance_usdm', 'bybit_linear']) v, unnest(ARRAY['BTC', 'ETH', 'SOL']) s", base, base - muerta)
     await db.execute("INSERT INTO derivados_vivo (ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice, funding_previsto, funding_proximo)"
                      " SELECT t, t, v, s, 1, 1, 1, 1, CASE WHEN length(s) = 3 THEN 0 END, CASE WHEN length(s) = 3 THEN t END"
-                     " FROM generate_series($1::timestamptz - interval '3 hours', $1::timestamptz, '1 minute') t,"
+                     " FROM generate_series($1::timestamptz - interval '5 hours', $1::timestamptz, '1 minute') t,"
                      " (VALUES ('binance_usdm', 'BTC'), ('bybit_linear', 'BTC'), ('binance_usdm', 'BTCUSDT_991225'), ('bybit_inverse', 'ETHUSDH99'),"
                      " ('bybit_linear', 'SOLUSDT-26MAR99')) x (v, s) WHERE v <> 'bybit_linear' OR t < $2", base, base - muerta)
     await db.execute("DELETE FROM pipeline_heartbeat")
@@ -463,7 +464,7 @@ async def test_la_pasada_entera_y_el_estado(db, tmp_path: pathlib.Path, monkeypa
     monkeypatch.setattr(vigia, "_systemctl_show", lambda *_a: None)
     monkeypatch.setattr(vigia, "DESPLIEGUE", tmp_path / "no")
     ahora, enviados, canal = await _ahora(db), [], {"vivo": False}
-    await _planta(db, ahora, timedelta(minutes=45))
+    await _planta(db, ahora, timedelta(minutes=200))
     await db.execute("DELETE FROM bot_estado")
 
     def responde(r):

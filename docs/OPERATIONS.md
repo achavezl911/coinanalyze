@@ -114,14 +114,17 @@ entero, el viejo o el nuevo: la misma orden sin `--escribe` dice cuál y cómo a
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
-despliegue. Quien lo dice es `coinalyze-bot-vigia` (cada 5 min), por Telegram: un aviso cuando una bolsa lleva 30 min (cinta y
-libro; con los 3 que tarda en escribirse un minuto) o 60 (lo demás) sin una lectura **buena**, y otro cuando vuelve, con lo que
-duró. Lo que cae a la vez es un solo aviso. La lectura buena sale de las filas (`orderflow_cobertura`, `libro_cobertura`,
-`derivados_vivo`), no del latido; `/estado` y el parte dicen «sin lectura buena desde las HH:MM (CDMX)».
+despliegue. Quien lo dice es `coinalyze-bot-vigia` (cada 5 min), por Telegram: un aviso cuando una fuente entera (todas
+sus bolsas a la vez) lleva 30 min (cinta y libro; con los 3 que tarda en escribirse un minuto) o 60 (lo demás) sin una lectura
+**buena**, y otro cuando vuelve, con lo que duró. Una bolsa o un activo solos, o varias bolsas sin ser todas: a los 180 min. Lo que cae a la vez es un solo aviso. La lectura buena sale de las filas (`orderflow_cobertura`, `libro_cobertura`,
+`derivados_vivo`), no del latido; `/estado` y el parte dicen, desde los 10 min, «sin lectura buena desde las HH:MM (CDMX)».
 
-No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue o con la máquina apagada; eso solo sale en
-`/estado` y en el parte. El rol del bot tiene que poder leer las tres tablas; sin permiso, juzga el servicio entero por su latido
-y la línea `sin juzgar: fuentes: …` del diario lo dice:
+No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue o con la máquina apagada;
+eso solo sale en `/estado` y en el parte. El rol del bot (`coinalyze-ai`) tiene que poder leer cuatro tablas:
+`pipeline_heartbeat`, `orderflow_cobertura`, `libro_cobertura` y `derivados_vivo`. El permiso lo da `sql/schema.sql`. Cada una se
+lee por su cuenta: si falta la de una fuente, se juzga entera por su latido (un latido vivo que dice que falla no dice si es una
+bolsa o todas: 180 min; uno parado, 30 o 60); si falta la de los latidos, valen las otras. Una fuente sin ninguna de las dos
+sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso». El diario dice cuál no se pudo leer:
 
 ```bash
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
