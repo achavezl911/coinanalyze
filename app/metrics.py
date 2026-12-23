@@ -1001,6 +1001,8 @@ async def cobertura_para_leer(
     ``caben``, si con eso la sesion ``cuenta``, las cifras guardadas (``valores``) y las que calla si no cuenta (``calla``).
     Faltan los minutos que toca un hueco declarado y los que no tienen fila en las tablas de minutos o, si son mas, los que
     dice la cuenta guardada en la fila. De una sesion a la que no le falta nada no se dice nada.
+    Coste medido en la 140 el 2026-12-23, con 532 sesiones, y aceptado: la primera vez por moneda y proceso, 160 a 205 ms de SQL, y
+    unos 450 si la lectura habla (con los margenes); despues, de 9 a 12 ms de CPU por peticion (estimado).
     """
     de_la_lectura = [hueco for hueco in huecos if hueco["feed"] in PATAS_DE_LA_LECTURA]
     vistas: dict[int, dict[str, Any]] = {}
