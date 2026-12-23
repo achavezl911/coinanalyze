@@ -12,8 +12,9 @@ la ultima vez que se puede, porque desde ese dia hay datos que se podrian mirar.
   5. la rehace otra vez y la compara byte a byte (scripts/toques_tabla.py --comprueba)
   6. dice todas las huellas, y lo que queda por confirmar en git: aqui no se confirma ni se sube nada
 
-SE NIEGA, sin tocar nada, si ya es 2027, si los pesos no son los dichos o no se pueden usar, o si el arbol tiene algun cambio
-que no sea lo que deja esta misma orden; y sin poner la tabla, si la cinta cambia mientras se lee.
+SE NIEGA, sin tocar nada, si ya es 2027, si los pesos no son los dichos o no se pueden usar, si el arbol tiene algun cambio que
+no sea lo que deja esta misma orden, o si la cinta no es la sellada, aunque solo cambie un byte de un fichero: cerrar con otra es
+sellar otra tabla, y se pide con --cinta-nueva. Y sin poner la tabla, si la cinta cambia mientras se lee.
 
 PARADA A MEDIAS: se vuelve a correr. Cada fichero se cambia entero o no se cambia, y los cuatro se rehacen desde el principio,
 asi que el final es el mismo, byte a byte. Entre tanto la tabla y su huella pueden no casar, y entonces app/toques.py da
@@ -66,7 +67,16 @@ def cambios_ajenos() -> list[str]:
     return ajenos
 
 
-def comprueba_antes(pesos: str, ahora: datetime) -> None:
+def cinta_sellada() -> str:
+    """El sha256 de la lista de ficheros de la cinta que dice el sello guardado."""
+    try:
+        return json.loads((RAIZ / SELLO).read_text(encoding="utf-8"))["cinta_de_la_tabla"]["sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "no se puede leer"
+
+
+def comprueba_antes(pesos: str, ahora: datetime, cinta: Path, nueva: bool) -> str:
+    """Lanza SeNiega si no se puede cerrar. Devuelve el sha256 de la lista de ficheros de la cinta con la que se va a cerrar."""
     if ahora >= ULTIMO:
         raise SeNiega(f"desde el {ULTIMO:%Y-%m-%d} hay datos que se podrían mirar: ya no se rehace ni se sella")
     es = huella(PESOS) if (RAIZ / PESOS).exists() else "no está"
@@ -77,6 +87,10 @@ def comprueba_antes(pesos: str, ahora: datetime) -> None:
         raise SeNiega(sigma["motivo"])
     if ajenos := cambios_ajenos():
         raise SeNiega(f"el árbol tiene cambios sin confirmar que no son de esta orden: {', '.join(ajenos[:5])}")
+    lista, sellada = hashlib.sha256(G.ficheros(cinta).encode()).hexdigest(), cinta_sellada()
+    if lista != sellada and not nueva:
+        raise SeNiega(f"la cinta de {cinta} no es la sellada (la lista de sus ficheros es {lista} y la del sello, {sellada}); para cerrar con otra, --cinta-nueva")
+    return lista
 
 
 def corre(paso: str, programa: str, *que: str, se_niega: str = "") -> None:
@@ -112,13 +126,16 @@ def main(argv: list[str] | None = None, ahora: datetime | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--pesos", required=True, metavar="SHA256", help=f"el de los pesos que hay que sellar ({PESOS})")
     p.add_argument("--cinta", type=Path, default=G.CINTA)
+    p.add_argument("--cinta-nueva", action="store_true", help="cierra aunque la cinta no sea la sellada: saldra otra tabla y otro sello")
     a = p.parse_args(argv)
     try:
-        comprueba_antes(a.pesos, ahora or datetime.now(UTC))
+        cinta = comprueba_antes(a.pesos, ahora or datetime.now(UTC), a.cinta, a.cinta_nueva)
         for x in PROPIOS:                                                # lo que dejara a medio escribir una vuelta parada
             (RAIZ / (x + G.A_MEDIAS)).unlink(missing_ok=True)
         corre("1. la tabla", "toques_tabla.py", "--cinta", str(a.cinta), "--salida", str(RAIZ / TABLA), "--ficheros", str(RAIZ / FICHEROS),
               se_niega="la cinta ha cambiado mientras se leía, y no se pone ninguna tabla")
+        if huella(FICHEROS) != cinta:                                    # cambio entre la comprobacion y la lectura: no se sella
+            raise RuntimeError("la cinta que se ha leído no es la que se comprobó")
         print(f"-- 2. la huella en {LECTOR}: {pon_huella()}", flush=True)
         corre("3. el sello", "toques_nota.py", "--sella")
         corre("4. el sello contra este árbol", "toques_nota.py", "--comprueba-sello")
