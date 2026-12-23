@@ -64,7 +64,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.scalp_collector.declare_liquidation_silence`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `external_api_rate_event` — la escribe `app.coinalyze.PostgresSlidingWindowRateLimiter.acquire`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
@@ -287,7 +287,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `daily_verdict` — la escribe `app.daily_agg.persist_verdicts`
 - `daily_verdict_outcome` — la escribe `app.daily_agg.materialize_daily_verdict_outcomes`
 - `daily_verdict_snapshot` — la escribe `app.daily_agg.persist_verdicts`
-- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.scalp_collector.declare_liquidation_silence`
+- `data_gap` — la escribe `app.datos.data_gap.declara_hueco_derivados`, `app.derivados.declara_parada_anterior`, `app.derivados.escribe`, `app.libro.declara_hueco`, `app.orderflow.declara_hueco`, `app.orderflow.rebaja_minuto`, `app.scalp_collector.declare_liquidation_silence`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `external_macro_observation` — la escribe `app.external_macro.refresh_external_macro`
 - `funding_rate` — la escribe `app.ingest.upsert_ohlc_metric`
