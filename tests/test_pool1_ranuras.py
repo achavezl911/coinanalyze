@@ -113,7 +113,7 @@ async def test_se_cierran_las_sesiones_con_carga(carpeta, pon):
                 if momento == "clavadas":  # en cada ronda, una sesion en cada estado; en los otros momentos es donde las pille
                     assert all(r["cortadas_en"].get(e, 0) >= n for e in pc.ESTADOS), (quien, r)
             assert en["transaccion"] and sum(en.values()) > en["ociosa"], en  # se cerro con trabajo en curso
-            assert await base.conexiones(f"pool1-{quien}") == 0
+            assert await base.quedan(f"pool1-{quien}") == 0
 
 
 @con_pg

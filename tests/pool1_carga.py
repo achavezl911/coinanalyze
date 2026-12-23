@@ -84,7 +84,7 @@ class Base:
         return f"postgresql://{BD}@/{BD}?host={host or self.cl.raiz}&port={puerto}"
 
     async def pide(self, sql: str, *args: object):
-        c = await asyncpg.connect(self.dsn(), timeout=5)
+        c = await asyncpg.connect(self.dsn(), timeout=TOPE_S)  # quien mira no es lo que se prueba: con la maquina llena, 5 s no bastan
         try:
             return await c.fetch(sql, *args)
         finally:
@@ -100,6 +100,14 @@ class Base:
 
     async def conexiones(self, nombre: str) -> int:
         return (await self.pide("SELECT count(*) AS n FROM pg_stat_activity WHERE application_name=$1", nombre))[0]["n"]
+
+    async def quedan(self, nombre: str, tope: int = 0, plazo_s: float = 2.0) -> int:
+        """Cuantas sesiones pasan de `tope` cuando acaba el plazo. Postgres tarda en despedir a la que se corta (26 ms lo mas
+        medido, con el servidor cargado): se mira hasta que se van, y la que siga alli a los `plazo_s` es una fuga."""
+        hasta = time.monotonic() + plazo_s
+        while (sobran := max(0, await self.conexiones(nombre) - tope)) and time.monotonic() < hasta:
+            await asyncio.sleep(0.01)
+        return sobran
 
     async def _ctl(self, *args: str) -> None:
         await asyncio.to_thread(self.cl._pg, "pg_ctl", "-D", str(self.cl.datos), "-l", str(self.cl.raiz / "pg.log"), "-w", *args)
@@ -311,8 +319,8 @@ async def rondas(base: Base, quien: str, momento: str, n: int, semilla: int = 1,
                     en += await base.corta(f"pool1-{quien}")
                     await asyncio.sleep(0.02)
             mal += not await entero(pool)
-            sobran = max(sobran, await base.conexiones(f"pool1-{quien}") - 4)
-    return {"rondas": n, "colgadas": cuenta.pop("colgadas"), "incompleto": mal, "de_mas": max(0, sobran), "cortadas_en": dict(en),
+            sobran = max(sobran, await base.quedan(f"pool1-{quien}", tope=4))
+    return {"rondas": n, "colgadas": cuenta.pop("colgadas"), "incompleto": mal, "de_mas": sobran, "cortadas_en": dict(en),
             "salidas": dict(cuenta)}
 
 
@@ -332,7 +340,7 @@ async def _principal(n: int) -> None:
                         await base.reinicia(modo)
                 print("5 reinicios", quien, "entero:", await entero(pool), dict(cuenta), flush=True)
         r = await rondas(base, "ws", "transaccion", 1000, semilla=2)
-        print("1000 rondas:", r, "sesiones al cerrar:", await base.conexiones("pool1-ws"))
+        print("1000 rondas:", r, "sesiones al cerrar:", await base.quedan("pool1-ws"))
     padre.rmdir()
 
 
