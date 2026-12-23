@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 22 | 19 | 0 |
+| [`data_gap`](#data-gap) | 24 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -320,6 +320,8 @@ La escriben:
 - `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:423`
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
 - `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:433`
+- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:442`
+- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:443`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
@@ -1007,18 +1009,18 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `opciones_oi` — la escriben 2: `app/opciones_oi.py:170`, `app/opciones_oi.py:56`
 - `opciones_oi_foto` — la escriben 2: `app/opciones_oi.py:193`, `app/opciones_oi.py:61`
 - `open_interest_daily` — la escriben 3: `app/daily_agg.py:839`, `app/daily_agg.py:839`, `app/daily_agg.py:877`
-- `orderflow_celda` — la escriben 6: `app/orderflow.py:1022`, `app/orderflow.py:1027`, `app/orderflow.py:854`, `app/orderflow.py:857`
-- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:144`, `app/orderflow.py:1512`
-- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1030`, `app/orderflow.py:1037`, `app/orderflow.py:1100`, `app/orderflow.py:1470`
-- `orderflow_grande` — la escriben 3: `app/orderflow.py:1041`, `app/orderflow.py:1467`, `app/orderflow.py:979`
-- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1475`, `app/orderflow.py:151`
-- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1535`
-- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1479`, `app/orderflow.py:203`
-- `orderflow_orden` — la escriben 1: `app/orderflow.py:1575`
-- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1483`, `app/orderflow.py:277`
-- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1655`, `app/orderflow.py:380`
-- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:364`, `app/orderflow.py:384`
-- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1860`, `app/orderflow.py:1863`
+- `orderflow_celda` — la escriben 6: `app/orderflow.py:1003`, `app/orderflow.py:1004`, `app/orderflow.py:1038`, `app/orderflow.py:1043`
+- `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:1528`, `app/orderflow.py:157`
+- `orderflow_cobertura` — la escriben 8: `app/orderflow.py:1009`, `app/orderflow.py:1046`, `app/orderflow.py:1053`, `app/orderflow.py:1116`
+- `orderflow_grande` — la escriben 3: `app/orderflow.py:1057`, `app/orderflow.py:1483`, `app/orderflow.py:995`
+- `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:1491`, `app/orderflow.py:164`
+- `orderflow_minuto` — la escriben 1: `app/orderflow.py:1551`
+- `orderflow_minuto_hecha` — la escriben 2: `app/orderflow.py:1495`, `app/orderflow.py:216`
+- `orderflow_orden` — la escriben 1: `app/orderflow.py:1591`
+- `orderflow_orden_hecha` — la escriben 2: `app/orderflow.py:1499`, `app/orderflow.py:290`
+- `orderflow_tamano` — la escriben 2: `app/orderflow.py:1671`, `app/orderflow.py:396`
+- `orderflow_tamano_hecha` — la escriben 2: `app/orderflow.py:380`, `app/orderflow.py:400`
+- `orderflow_umbral` — la escriben 2: `app/orderflow.py:1878`, `app/orderflow.py:1881`
 - `ratio_posiciones_grandes` — la escriben 1: `app/ratio_posiciones.py:69`
 - `rutas_marcadas_uso` — la escriben 1: `app/rutas_marcadas.py:65`
 - `service_ownership` — la escriben 2: `app/db.py:384`, `app/db.py:390`

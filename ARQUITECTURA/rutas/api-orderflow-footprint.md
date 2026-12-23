@@ -81,7 +81,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:889`, `harness/checks/K108-orderflow.py:891`, `harness/checks/K108-orderflow.py:927`, `harness/checks/K108-orderflow.py:929` _(+8)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
+| **checks** | `harness/checks/K108-orderflow.py:908`, `harness/checks/K108-orderflow.py:910`, `harness/checks/K108-orderflow.py:946`, `harness/checks/K108-orderflow.py:948` _(+8)_ | `harness/checks/K109-banco.py:12`, `harness/checks/K111-banco.py:23`, `harness/checks/K111-banco.py:348` |
 | **herramientas** | `tools/compara_rutas.py:90` | — |
 | **tests** | `tests/js/l76a_rechazos.test.js:100`, `tests/js/libro_hueco_vivo.test.js:89`, `tests/test_compara_rutas.py:62`, `tests/test_compara_rutas.py:65` _(+8)_ | — |
 
