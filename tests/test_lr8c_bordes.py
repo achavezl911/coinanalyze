@@ -149,6 +149,20 @@ async def test_6_no_se_deshace_si_el_hueco_ya_cubre_otro_minuto(bd, tmp_path):  
     assert await todo(bd) == antes
 
 
+async def test_6_deshacer_una_rebaja_no_toca_un_hueco_de_otro_tipo(bd, tmp_path):  # noqa: F811
+    """La fila que otro abrio despues sobre el mismo minuto, y por otra razon, no la declaro la rebaja: se queda."""
+    await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "le falta")
+    antes = await todo(bd)
+    await B.busca(bd, RedOkx(RED), [X], M - MIN, M + MIN, escribe=True, ahora=M + timedelta(days=2), copias=tmp_path, log=lambda x: None)
+    otro = await hueco(bd, X, M, M + MIN, tipo="queue_full")
+    copia, = tmp_path.glob("*.jsonl.gz")
+    assert await R.deshace(bd, copia, escribe=True, log=lambda x: None) == (1, 0)
+    assert [f["id"] for f in await bd.fetch("SELECT id FROM data_gap")] == [otro]
+    await bd.execute("DELETE FROM data_gap")
+    assert await todo(bd) == antes
+
+
 async def test_6_sin_sitio_para_la_copia_no_se_baja(bd, tmp_path):  # noqa: F811
     await minuto_okx(bd, M - MIN)
     await minuto_okx(bd, M, "le falta")
