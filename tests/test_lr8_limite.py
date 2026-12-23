@@ -37,9 +37,9 @@ def venue(monkeypatch):
     s.server_close()
 
 
-def test_5_los_tres_servidores_estan_en_la_lista():
-    hosts = {u.split("/")[2] for u in (R.URL_OKX, R.URL_DERIBIT, R.URL_DERIBIT_HIST)}
-    assert hosts == set(R.SIN_INSISTIR) == {"www.okx.com", "www.deribit.com", "history.deribit.com"}
+def test_5_los_cuatro_servidores_estan_en_la_lista():
+    hosts = {u.split("/")[2] for u in (R.URL_OKX, R.URL_OKX_DIA, R.URL_DERIBIT, R.URL_DERIBIT_HIST)}
+    assert hosts == set(R.SIN_INSISTIR) == {"www.okx.com", "static.okx.com", "www.deribit.com", "history.deribit.com"}
 
 
 @pytest.mark.parametrize("codigo", [418, 429])

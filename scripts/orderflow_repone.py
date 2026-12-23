@@ -10,7 +10,7 @@ suyo):
   sin --escribe   lista lo que haria (por venue y activo: minutos, el primero y el ultimo) y, con --contraste N >= 1, hace lo
                   mismo que con --escribe, bajadas incluidas, menos escribir: de cada hueco dice como sale su contraste y que
                   minutos se escribirian. Con la misma base y la misma fuente, --escribe escribe esos y ninguno mas.
-  --contraste N   (por defecto 5; 10 si solo se pide OKX) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
+  --contraste N   (por defecto 5) por venue y activo, los N minutos anteriores al primero del hueco que el servicio dejo
                   ENTEROS (60 s, definitivos; hasta 6 h antes) se reconstruyen desde la fuente y se comparan CELDA A
                   CELDA con orderflow_celda. Un venue en el que un solo minuto no cuadra NO se escribe y se dice.
                   Ese es el primer hueco de cada activo. Ademas CADA hueco se contrasta con sus propios N minutos enteros de
@@ -45,12 +45,16 @@ tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
 
-OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
-que ejecuciones son de la misma orden: el volumen de cada celda se puede reponer, y ni el numero de operaciones ni cuales son
-grandes. Lo que lee orderflow_minuto (app/flujo_neto.py, el neto de las grandes) no distinguiria ese minuto de uno del vivo: contaria
-un cero en grandes que nadie midio. Por eso esta en SIN_CUENTA: el contraste compara el volumen celda a celda, exacto, y dice aparte
-las operaciones y las grandes, y ahi se acaba. Sin --contraste, compara 10 minutos por activo. Para medirlo (y lo mismo con okx_swap; no
-escribe ni con --escribe):
+OKX: EL VOLUMEN SI, LA CUENTA NO (LR8-B). Su historico trae cada ejecucion suelta y el canal en vivo junta varias en un mensaje, sin que
+nada diga cuales: el volumen de cada celda es el mismo; el numero de operaciones y cuales son grandes, no. Se escriben las celdas, con
+la cuenta de la fuente, y NINGUNA grande; las que se oyeron en vivo se quedan. En data_gap, repone.cuenta_ajena dice que minutos son:
+tramos [desde, hasta) y, de uno oido a medias, [desde, hasta, segundos, operaciones, USD] de lo que se oyo. Quien usa la cuenta o el
+tamano de las operaciones los aparta con ella (app/orderflow.py, AJENOS). repone.metodo dice como, y repone.ficheros, la suma de cada uno.
+Sale del fichero diario de OKX (static.okx.com), que va de las 16:00Z del dia anterior a las 16:00Z del suyo: su md5 tiene que ser el que
+da el servidor en content-md5, y sus trade_id, todos, uno a uno. La API, con la misma exigencia, solo para los dias cuyo fichero no ha
+salido. El contraste compara el volumen celda a celda, exacto, en TODOS los minutos de antes de CADA hueco, y en el que le sigue si se
+oyo entero: una operacion que el vivo hubiera juntado a los dos lados del borde se contaria dos veces o ninguna, y se veria ahi. Los
+tres cortes de diciembre de 2026, primero sin --escribe, y lo mismo con okx_swap:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue okx_spot
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue okx_spot
   coin-op repone-cinta --desde 2026-12-22T09 --hasta 2026-12-22T14 --venue okx_spot
@@ -126,6 +130,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import contextlib
 import gzip
 import hashlib
@@ -159,6 +164,11 @@ FUENTE = "scripts.orderflow_repone"
 URL_BINANCE = {"binance_spot": "https://api.binance.com/api/v3/aggTrades",
                "binance_usdm": "https://fapi.binance.com/fapi/v1/aggTrades"}
 URL_OKX = "https://www.okx.com/api/v5/market/history-trades"
+# El fichero de un dia de OKX, de las 16:00Z del anterior a las 16:00Z del suyo (UTC+8), y las columnas que se usan de el
+URL_OKX_DIA = "https://static.okx.com/cdn/okex/traderecords/trades/daily/{c}/{i}-trades-{d}.zip"
+DIA_OKX = timedelta(hours=8)
+CAB_OKX = ("instrument_name", "trade_id", "side", "price", "size", "created_time")
+POSITIVO = re.compile(r"\d+(?:\.\d+)?")
 URL_COINBASE = "https://api.exchange.coinbase.com/products/{}/trades"
 URL_BITGET = "https://api.bitget.com/api/v2/mix/market/fills-history"
 URL_DERIBIT = "https://www.deribit.com/api/v2/public/get_last_trades_by_instrument_and_time"
@@ -178,13 +188,14 @@ FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),\d+,\d+,(\d+),(tr
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
            "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
 # Al primer 418 o 429 de estos no se insiste ni se les pide nada mas en toda la corrida: lo que falte queda PENDIENTE.
-SIN_INSISTIR = ("www.okx.com", "www.deribit.com", "history.deribit.com")
+SIN_INSISTIR = ("www.okx.com", "static.okx.com", "www.deribit.com", "history.deribit.com")
 PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite: mas despacio que el normal
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
-# Los venues cuyo historico no trae la orden agresora: solo se contrastan (volumen exacto; la cuenta, aparte). Por que, para la salida.
-SIN_CUENTA = dict.fromkeys(("okx_spot", "okx_swap"), "su historico no dice que ejecuciones son de una misma orden: el numero de "
-                           "operaciones y las grandes no se pueden reponer, y quien lee orderflow_minuto las tomaria por medidas")
+# Los venues cuyo historico no trae la orden agresora: de ellos se repone el volumen, y la cuenta queda marcada como ajena. El metodo,
+# para recovery_metadata.
+SIN_CUENTA = dict.fromkeys(OF.VENUES_CUENTA_AJENA, "volumen por celda, de cada ejecucion suelta; ni el numero de operaciones ni las "
+                           "grandes son comparables con los del vivo, que junta varias")
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
 # Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
 # 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance,
@@ -290,7 +301,7 @@ class Corto(Pendiente):
     def __init__(self, dia: str, ultima_ms: int, fin_dia_ms: int) -> None:
         hora = datetime.fromtimestamp(ultima_ms / 1000, UTC)
         super().__init__(f"{dia}: el fichero acaba a las {hora:%H:%M:%S} UTC, {(fin_dia_ms - ultima_ms) // 1000} s antes de "
-                         f"medianoche; de las {hora:%H:%M} en adelante no se certifica")
+                         f"{'medianoche' if not fin_dia_ms % 86_400_000 else 'las 16:00, donde acaba su dia'}; de las {hora:%H:%M} en adelante no se certifica")
 
 
 class Invalido(RuntimeError):
@@ -408,10 +419,32 @@ class Red:
 
     def baja(self, url: str, sitio: IO[bytes]) -> str | None:
         """El fichero, a `sitio` y a trozos. Devuelve su sha256, o None si no esta publicado. Si no cabe en el disco: Pendiente."""
+        suma = hashlib.sha256()
+        return None if self._baja(url, sitio, suma) is None else suma.hexdigest()
+
+    def baja_md5(self, url: str, sitio: IO[bytes]) -> tuple[str, str] | None:
+        """Como baja(): (su md5, el que el servidor dice en content-md5 o "" si no dice ninguno), los dos en hexadecimal."""
+        suma = hashlib.md5(usedforsecurity=False)
+        cabeceras = self._baja(url, sitio, suma)
+        if cabeceras is None:
+            return None
+        try:
+            return suma.hexdigest(), base64.b64decode(cabeceras.get("Content-MD5") or "", validate=True).hex()
+        except ValueError:
+            return suma.hexdigest(), ""
+
+    def publicado(self, url: str) -> bool:
+        """Si el fichero esta (no un 404), sin leerlo."""
+        r = self._publicado(url)
+        if r is not None:
+            r.close()
+        return r is not None
+
+    def _baja(self, url: str, sitio: IO[bytes], suma: Any) -> Any:
         r = self._publicado(url)
         if r is None:
             return None
-        suma, cuerpo = hashlib.sha256(), _Bajada(r)
+        cuerpo = _Bajada(r)
         with r:
             try:
                 _cabe(CARPETA_BAJADAS, r.length or 0, "la bajada")
@@ -421,7 +454,7 @@ class Red:
                     suma.update(x)
             except SinCopia as e:
                 raise Pendiente(str(e)) from e
-        return suma.hexdigest()
+        return r.headers
 
 
 # ---------------------------------------------------------------------------------------------------- las fuentes
@@ -452,34 +485,33 @@ def _trozos(ini: int, fin: int) -> Iterator[tuple[int, int]]:
 
 def okx(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
     """history-trades, de la mas nueva hacia atras: type=2 (por ts) la primera, type=1 (por tradeId) despues; 100 por
-    peticion. El canal trades en vivo AGREGA: un mensaje por orden agresora y precio, con la suma de sz y el tradeId
-    de la ULTIMA (medido 12-05 contra tres grandes de 140). Se agregan igual las seguidas con mismo ts, lado y px.
-    LIMITE (medido 12-05 contra el footprint de 140, SOL 12-04 23:00-23:02Z): el volumen cuadra nivel a nivel, el
-    numero de operaciones NO (okx_spot vivo 993, crudas 1682, agregadas asi 812): history-trades no trae la orden
-    agresora, que es la clave del canal en vivo. Por eso OKX se contrasta y no se escribe (SIN_CUENTA)."""
+    peticion. Sale una por ejecucion, como del fichero diario. El canal trades en vivo AGREGA, con el tradeId de la ULTIMA, y nada dice
+    cuales junta: el volumen cuadra nivel a nivel y el numero de operaciones NO (medido 12-05 contra el footprint de 140, SOL 12-04
+    23:00-23:02Z: okx_spot vivo 993, sueltas 1682). Por eso esta en SIN_CUENTA.
+    Una pagina vacia o cortada pareceria calma: los tradeId van de uno en uno, y tienen que llegar todos desde una operacion de antes
+    del trozo hasta una de despues (en MARGEN_MS). Si no, Pendiente. Una repetida cuenta una vez."""
     inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
     for a, b in _trozos(ini, fin):
-        filas, params = [], {"instId": inst, "type": 2, "after": b + MARGEN_MS, "limit": 100}
+        vistas: dict[int, dict] = {}
+        params = {"instId": inst, "type": 2, "after": b + MARGEN_MS, "limit": 100}
         while True:
             r = red.json(URL_OKX, params, pausa)
             if r.get("code") != "0":
                 raise Pendiente(f"okx {inst}: contesta {str(r)[:200]}")
             data = r["data"]
-            filas += [x for x in data if a <= int(x["ts"]) < b]
-            if not data or min(int(x["ts"]) for x in data) < a:
+            nuevas = {int(x["tradeId"]): x for x in data if int(x["tradeId"]) not in vistas}
+            if not nuevas:
+                raise Pendiente(f"okx {inst}: la respuesta se acaba antes de llegar a las {_hora_ms(a)}")
+            vistas |= nuevas
+            if min(int(x["ts"]) for x in data) < a:
                 break
-            params = {"instId": inst, "type": 1, "after": data[-1]["tradeId"], "limit": 100}
-        filas.sort(key=lambda x: int(x["tradeId"]))
-        grupos: list[dict] = []
-        for x in filas:
-            g = grupos[-1] if grupos else None
-            if g and (g["ts"], g["side"], Decimal(g["px"])) == (x["ts"], x["side"], Decimal(x["px"])) \
-                    and int(x["tradeId"]) == int(g["tradeId"]) + 1:
-                g["sz"], g["tradeId"] = str(Decimal(g["sz"]) + Decimal(x["sz"])), x["tradeId"]
-            else:
-                grupos.append(dict(x))
-        for g in grupos:
-            yield from _vivo(venue, {"arg": {"channel": "trades", "instId": inst}, "data": [g]})
+            params = {"instId": inst, "type": 1, "after": min(vistas), "limit": 100}
+        if len(vistas) != max(vistas) - min(vistas) + 1:
+            raise Pendiente(f"okx {inst}: entre la operacion {min(vistas)} y la {max(vistas)} solo llegan {len(vistas)}")
+        if max(int(x["ts"]) for x in vistas.values()) < b:
+            raise Pendiente(f"okx {inst}: ninguna operacion en el minuto que empieza a las {_hora_ms(b)}: no se sabe si faltan las ultimas")
+        for x in sorted((x for x in vistas.values() if a <= int(x["ts"]) < b), key=lambda x: (int(x["ts"]), int(x["tradeId"]))):
+            yield from _vivo(venue, {"arg": {"channel": "trades", "instId": inst}, "data": [x]})
 
 
 def coinbase(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
@@ -717,9 +749,9 @@ def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.
         dia += timedelta(days=1)
 
 
-def _mira_el_final(dia: date, ultima: int, fin: int) -> None:
+def _mira_el_final(dia: date, ultima: int, fin: int, desfase: timedelta = timedelta(0)) -> None:
     """Corto, si el fichero de `dia` acaba lejos de medianoche y se pidio el minuto de su ultima operacion o alguno posterior."""
-    fin_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC)) + 86_400_000
+    fin_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC) - desfase) + 86_400_000
     if fin_dia - ultima > FIN_FICHERO_MS and fin > ultima // 60_000 * 60_000:
         raise Corto(dia.isoformat(), ultima, fin_dia)
 
@@ -819,9 +851,9 @@ class DiasUsdm:
                 self._suelta((activo, dia))
                 self.dias[activo, dia] = mal
         x = self.dias[activo, dia]
-        if isinstance(x, _DiaUsdm):
-            return x
-        raise x
+        if isinstance(x, Exception):
+            raise x
+        return x
 
     def ops(self, red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
         """Como las demas fuentes, con [ini, fin) de un solo dia. Nada sale antes de validar el fichero entero."""
@@ -841,6 +873,144 @@ class DiasUsdm:
         _mira_el_final(dia, x.ultima, fin)
 
 
+def _dia_de(t: datetime, venue: str) -> date:
+    """El dia del fichero diario en que cae un instante: el UTC o, en OKX, el suyo."""
+    return (t + (DIA_OKX if venue in SIN_CUENTA else timedelta(0))).date()
+
+
+@dataclass
+class _DiaOkx:
+    """Un fichero ya bajado y validado entero: {minuto: [donde empieza su primera fila en el CSV, donde acaba la ultima]}."""
+    zip: zipfile.ZipFile
+    extremos: dict[int, list[int]]
+    ultima: int
+    columnas: list[int]                                   # donde esta cada una de CAB_OKX
+
+
+def _valida_okx(z: zipfile.ZipFile, inst: str, dia: date) -> _DiaOkx:
+    """El fichero de `dia`, leido ENTERO. ValueError si algo no es lo esperado. trade_id es correlativo por instrumento: tienen que
+    estar todos entre el menor y el mayor, una vez cada uno, en el orden que sea (`visto`, un byte por operacion)."""
+    if len(z.namelist()) != 1:
+        raise ValueError("no trae un CSV y nada mas")
+    ini = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC) - DIA_OKX)
+    extremos: dict[int, list[int]] = {}
+    n = base = menor = mayor = primera = ultima = 0
+    visto = bytearray()
+    with io.TextIOWrapper(z.open(z.namelist()[0]), encoding="ascii", newline="") as texto:
+        cab = next(texto, "")
+        nombres = cab.rstrip("\r\n").split(",")
+        if not set(CAB_OKX) <= set(nombres):
+            raise ValueError(f"cabecera inesperada {cab.strip()[:100]!r}" if cab else "esta vacio")
+        ci, ct, cl, cp, cz, ch = columnas = [nombres.index(c) for c in CAB_OKX]
+        sitio = len(cab)
+        for n, linea in enumerate(texto, 1):
+            c = linea.rstrip("\r\n").split(",")
+            if len(c) != len(nombres) or not (c[ct].isdecimal() and c[ch].isdecimal() and c[cl].lower() in ("buy", "sell")
+                                              and POSITIVO.fullmatch(c[cp]) and POSITIVO.fullmatch(c[cz])):
+                raise ValueError(f"no se entiende {linea.strip()[:100]!r}, fila {n}")
+            if c[ci] != inst:
+                raise ValueError(f"trae operaciones de {c[ci][:40]!r}, fila {n}")
+            i, ts = int(c[ct]), int(c[ch])
+            if not ini <= ts < ini + 86_400_000:
+                raise ValueError(f"operacion de otro dia ({ts}), fila {n}")
+            if n == 1:
+                base, menor, mayor, primera = i, i, i, ts
+            menor, mayor, primera, ultima = min(menor, i), max(mayor, i), min(primera, ts), max(ultima, ts)
+            if mayor - menor > 2**28:                                           # 100 veces un dia: no se reserva memoria para eso
+                raise ValueError(f"la operacion {i} no sigue a las demas, fila {n}")
+            if i < base:
+                visto, base = bytearray(base - i + 2**16) + visto, i - 2**16
+            if (k := i - base) >= len(visto):
+                visto.extend(bytes(k - len(visto) + 2**20))
+            if visto[k]:
+                raise ValueError(f"la operacion {i} viene dos veces, fila {n}")
+            visto[k] = 1
+            fin = sitio + len(linea)
+            if e := extremos.get(ts // 60_000):
+                e[1] = fin
+            else:
+                extremos[ts // 60_000] = [sitio, fin]
+            sitio = fin
+    if not n:
+        raise ValueError("no trae ninguna operacion")
+    if mayor - menor + 1 != n:
+        raise ValueError(f"faltan {mayor - menor + 1 - n} operaciones entre la {menor} y la {mayor}")
+    if primera - ini > FIN_FICHERO_MS:
+        raise ValueError(f"empieza {(primera - ini) // 1000} s despues de su hora: puede faltarle el principio")
+    return _DiaOkx(z, extremos, ultima, columnas)
+
+
+class DiasOkx(DiasUsdm):
+    """Los ficheros diarios de OKX (URL_OKX_DIA), como los de binance_usdm. La suma que los da por buenos es el content-md5 de la
+    respuesta; sin ella no valen. `sumas`: {nombre del fichero: su md5}."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sumas: dict[str, str] = {}
+        self.estan: dict[str, bool] = {}
+
+    @staticmethod
+    def url(inst: str, dia: date) -> str:
+        return URL_OKX_DIA.format(c=f"{dia:%Y%m%d}", i=inst, d=dia.isoformat())
+
+    def esta(self, red: Any, venue: str, activo: str, m: datetime, ahora: datetime) -> bool:
+        """Si el dia de `m` ya tiene fichero. Lo que no sea un 404 no dice que no este: ese dia espera a su fichero, no cambia de fuente."""
+        dia = _dia_de(m, venue)
+        if _dia_de(ahora, venue) <= dia:
+            return False
+        url = self.url(OF.MERCADOS[venue].instrumentos[activo], dia)
+        if url not in self.estan:
+            try:
+                self.estan[url] = red.publicado(url)
+            except Pendiente:
+                return True
+        return self.estan[url]
+
+    def _baja(self, red: Any, activo: str, inst: str, dia: date) -> Any:
+        url = self.url(inst, dia)
+        f = self.ficheros[activo, dia] = tempfile.TemporaryFile(dir=CARPETA_BAJADAS)  # noqa: SIM115 -- lo cierra _suelta
+        sumas = red.baja_md5(url, f)
+        if sumas is None:
+            raise Pendiente("sin publicar")
+        if not sumas[1]:
+            raise ValueError("el servidor no dice su content-md5: no se puede comprobar")
+        if sumas[0] != sumas[1]:
+            raise ValueError("su md5 no es el content-md5 que dice el servidor")
+        x = _valida_okx(zipfile.ZipFile(f), inst, dia)
+        self.sumas[url.rsplit("/", 1)[-1]] = sumas[0]
+        return x
+
+    def ops(self, red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+        """[ini, fin) de un solo dia de OKX, minuto a minuto. Las filas no tienen por que ir en orden: un minuto sale cuando ya se ha
+        pasado la ultima de las suyas."""
+        inst, dia = OF.MERCADOS[venue].instrumentos[activo], _dia_de(datetime.fromtimestamp(ini / 1000, UTC), venue)
+        x: Any = self._dia(red, inst, inst, dia)
+        minutos = [m for m in range(ini // 60_000, fin // 60_000) if m in x.extremos]
+        if minutos:
+            sitio = queda = min(x.extremos[m][0] for m in minutos)
+            espera: dict[int, list[OF.Op]] = {}
+            _, ct, cl, cp, cz, ch = x.columnas
+            with x.zip.open(x.zip.namelist()[0]) as crudo:
+                while queda and (salta := crudo.read(min(queda, 2**20))):
+                    queda -= len(salta)
+                filas = io.TextIOWrapper(crudo, encoding="ascii", newline="")
+                for m in minutos:
+                    while sitio < x.extremos[m][1]:
+                        linea = next(filas)
+                        sitio += len(linea)
+                        c = linea.rstrip("\r\n").split(",")
+                        if ini <= int(c[ch]) < fin:
+                            espera.setdefault(int(c[ch]) // 60_000, []).extend(_vivo(venue, {
+                                "arg": {"channel": "trades", "instId": inst}, "data": [
+                                    {"instId": inst, "tradeId": c[ct], "px": c[cp], "sz": c[cz], "side": c[cl].lower(), "ts": c[ch]}]}))
+                    yield from espera.pop(m)
+        _mira_el_final(dia, x.ultima, fin, DIA_OKX)
+
+    def origen(self, venue: str, activo: str, m: datetime) -> dict[str, str]:
+        nombre = self.url(OF.MERCADOS[venue].instrumentos[activo], _dia_de(m, venue)).rsplit("/", 1)[-1]
+        return {nombre: f"md5:{self.sumas[nombre]}"}
+
+
 FUENTES: dict[str, Callable[..., Iterator[OF.Op]]] = {
     "binance_spot": binance, "binance_usdm": binance, "okx_spot": okx, "okx_swap": okx, "coinbase_spot": coinbase,
     "bitget_usdt": bitget, "deribit_perp": deribit, "bybit_linear": bybit, "bybit_spot": bybit}
@@ -851,7 +1021,8 @@ DOC = {
     "bybit_spot": "https://public.bybit.com/spot/"}
 DOC_USDM = URL_USDM.split("{")[0]                         # la otra fuente de binance_usdm
 # Los venues con dos fuentes: en que clave de recovery_metadata.repone van los tramos de la segunda, y su direccion.
-OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "deribit_perp": ("del_historico", URL_DERIBIT_HIST)}
+OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "deribit_perp": ("del_historico", URL_DERIBIT_HIST),
+        **dict.fromkeys(SIN_CUENTA, ("del_fichero", URL_OKX_DIA.split("{")[0]))}
 
 
 # ------------------------------------------------------------------------------------------- lo puro: que y como
@@ -892,6 +1063,7 @@ class Acum:
     descartadas: int = 0
     grandes: list[tuple[Any, ...]] = field(default_factory=list)
     de_otra: bool = False                     # de la segunda fuente de su venue (OTRA)
+    origen: dict[str, str] = field(default_factory=dict)      # de OKX, el fichero del que sale y su suma
 
 
 def por_minuto(ops: Iterable[OF.Op], ini: int, fin: int, paso: Decimal, umbral: Decimal,
@@ -951,10 +1123,10 @@ def _ms(t: datetime) -> int:
     return int(t.timestamp() * 1000)
 
 
-def _por_dias(minutos: list[datetime]) -> list[list[datetime]]:
+def _por_dias(minutos: list[datetime], venue: str = "") -> list[list[datetime]]:
     dias: dict[date, list[datetime]] = {}
     for m in minutos:
-        dias.setdefault(m.date(), []).append(m)
+        dias.setdefault(_dia_de(m, venue), []).append(m)
     return list(dias.values())
 
 
@@ -978,12 +1150,15 @@ class Grupo:
 
 
 async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: int, ahora: datetime,
-                  dias: DiasUsdm) -> list[Grupo]:
+                  dias: DiasUsdm, de_okx: DiasOkx, red: Any) -> list[Grupo]:
     """En binance_usdm y deribit_perp, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero
     de cada uno de sus dias (binance_usdm) o del servidor historico (deribit_perp). Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es
-    anterior a lo que necesita el de antes, asi que los de la segunda fuente van siempre delante."""
+    anterior a lo que necesita el de antes, asi que los de la segunda fuente van siempre delante. En OKX, cada dia suyo sale de su
+    fichero; de la API, los que aun no lo tienen."""
+    if venue in SIN_CUENTA:
+        return [Grupo(ms, True, de_okx.ops) if de_okx.esta(red, venue, activo, ms[0], ahora) else Grupo(ms) for ms in _por_dias(minutos, venue)]
     if venue in URL_BYBIT:
-        return [Grupo(ms, True) for ms in _por_dias(minutos)]
+        return [Grupo(ms, True) for ms in _por_dias(minutos, venue)]
     if venue not in OTRA:
         return [Grupo(minutos)]
     api: list[datetime] = []
@@ -992,7 +1167,7 @@ async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: 
         necesita = min([a, *(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n))])
         (api if fuente_de(venue, necesita, ahora, dias) is FUENTES[venue] else otra).extend(m for m in minutos if a <= m < b)
     viejos = [Grupo(otra, lee=deribit_historico)] * bool(otra) if venue == "deribit_perp" else \
-        [Grupo(ms, True, dias.ops) for ms in _por_dias(otra)]
+        [Grupo(ms, True, dias.ops) for ms in _por_dias(otra, venue)]
     return viejos + ([Grupo(api)] if api else [])
 
 
@@ -1000,11 +1175,14 @@ def reconstruye(red: Any, venue: str, activo: str, minutos: list[datetime], paso
                 lee: Callable[..., Iterator[OF.Op]] | None = None) -> Iterator[tuple[datetime, Acum]]:
     """Los minutos pedidos y, si salen de ficheros diarios, tambien los de en medio: cada fichero se lee UNA vez por dia, no una
     por tramo (quien llama se queda con los suyos)."""
-    por_dia = venue in URL_BYBIT or venue == "binance_usdm" and lee is not None
-    for a, b in [(g[0], g[-1] + MINUTO) for g in _por_dias(minutos)] if por_dia else _tramos(minutos):
+    por_dia = venue in URL_BYBIT or venue != "deribit_perp" and lee is not None
+    ficheros: Any = getattr(lee, "__self__", None)
+    for a, b in [(g[0], g[-1] + MINUTO) for g in _por_dias(minutos, venue)] if por_dia else _tramos(minutos):
         ops = (lee or FUENTES[venue])(red, venue, activo, _ms(a), _ms(b))
         for m, acc in por_minuto(ops, int(a.timestamp()), int(b.timestamp()), paso, umbral, venue):
             acc.de_otra = lee is not None
+            if isinstance(ficheros, DiasOkx):
+                acc.origen = ficheros.origen(venue, activo, a)
             yield datetime.fromtimestamp(m, UTC), acc
 
 
@@ -1234,6 +1412,7 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
         puesto = hay.pop("repone", {})
         rechazos = {**habia.get("rechazos", {}), **puesto.get("rechazos", {})}
         de_otra = {OTRA[venue][0]: puesto.get(OTRA[venue][0], [])} if venue in OTRA else {}
+        de_otra |= {x: puesto[x] for x in ("cuenta_ajena", "ficheros") if x in puesto}
         k, _ = await _cuenta(db, {**fila, "recovery_metadata": {"repone": {**habia, "rechazos": rechazos, **de_otra}}})
         if not k["repuestos"]:
             k.pop("ultimo", None)
@@ -1300,12 +1479,10 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
     """Los N minutos enteros anteriores al hueco, por activo, celda a celda contra orderflow_celda. Si la fuente no puede
     dar ahora los de un grupo (un dia, si sale de un fichero), ese grupo queda en `aplazados` y se prueba con los anteriores al
     siguiente: en `listos` solo quedan minutos con un contraste hecho. Con `suelo`, ninguno anterior a el. En `probados`, los
-    activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada. Un venue de SIN_CUENTA no
-    cuadra nunca: `volumen` dice cuantos minutos lo tienen exacto, y `aparte`, minuto a minuto, el volumen y la cuenta."""
+    activos con algun minuto exacto que ademas tiene operaciones: dos vacios son iguales y no prueban nada. En un venue de SIN_CUENTA
+    cuadra el volumen: `volumen` dice cuantos minutos lo tienen exacto, y `aparte`, minuto a minuto, el volumen y la cuenta."""
     inf: dict[str, Any] = {"cuadra": True, "minutos": 0, "difieren": [], "invalidos": {}, "aplazados": [], "listos": {},
                            "probados": set(), "volumen": 0, "cuenta": [0, 0, 0, 0], "aparte": []}
-    if venue in SIN_CUENTA:
-        inf["cuadra"] = False
     for activo, suyos in sorted(elegidos.items()):
         grupos, espera = list(suyos), None
         while grupos:
@@ -1328,15 +1505,15 @@ async def contrasta(db: Any, red: Any, venue: str, elegidos: dict[str, list[Grup
                     faltan.discard(m)
                     inf["minutos"] += 1
                     filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
-                    dif = _cuadra(acc, filas)
+                    exacto = venue in SIN_CUENTA and _cuadra_volumen(acc, filas)
+                    dif = None if exacto else _cuadra(acc, filas)
                     if venue in SIN_CUENTA:
-                        exacto = _cuadra_volumen(acc, filas)
                         cuenta, dicha = _cuenta_aparte(acc, filas, await db.fetch(GRANDES_LEE_SQL, venue, activo, m))
                         inf["volumen"] += exacto
                         inf["cuenta"] = [a + b for a, b in zip(inf["cuenta"], cuenta, strict=True)]
                         inf["aparte"].append(f"{activo} {m.isoformat()}: volumen " + (
                             f"exacto en los {len(filas)} niveles" if exacto else f"NO exacto, {dif}") + f"; {dicha}")
-                    elif dif:
+                    if dif:
                         inf["cuadra"] = False
                         inf["difieren"].append(f"{activo} {m.isoformat()}: {dif}")
                     prueba |= not dif and acc.ops > 0
@@ -1388,16 +1565,16 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         log(f"{v} {a}: {len(ms)} minutos por reponer, {ms[0].isoformat()} .. {ms[-1].isoformat()}")
     if escribe and contraste_n < 1:
         raise ValueError("--escribe exige un contraste previo (--contraste N, N >= 1)")
-    with contextlib.closing(DiasUsdm()) as dias:
+    with contextlib.closing(DiasUsdm()) as dias, contextlib.closing(DiasOkx()) as de_okx:
         for venue in venues:
             mios = {a: ms for (v, a), ms in elegidos.items() if v == venue}
             if not mios:
                 continue
             if contraste_n:
-                grupos = {a: await _grupos(db, venue, a, ms, contraste_n, ahora, dias) for a, ms in sorted(mios.items())}
+                grupos = {a: await _grupos(db, venue, a, ms, contraste_n, ahora, dias, de_okx, red) for a, ms in sorted(mios.items())}
                 for activo, gs in grupos.items() if venue in OTRA else ():
                     log(f"{venue} {activo}: {sum(len(g.minutos) for g in gs if g.lee)} minutos salen del "
-                        + ("fichero diario" if venue == "binance_usdm" else "servidor historico")
+                        + ("servidor historico" if venue == "deribit_perp" else "fichero diario")
                         + f" y {sum(len(g.minutos) for g in gs if not g.lee)} de la API")
                 c = await contrasta(db, red, venue, grupos, contraste_n, pasos, umbral, desde if por_horas else None)
                 for activo, ms, motivo in c["aplazados"]:
@@ -1410,12 +1587,12 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
                     vivo, fuente, grandes, suyas = c["cuenta"]
                     log(f"{venue}: volumen exacto, celda a celda, en {c['volumen']} de {c['minutos']} minutos; aparte, operaciones: vivo "
                         f"{vivo}, fuente {fuente}; grandes: vivo {grandes}, fuente {suyas}"
-                        + "".join(f"\n    {d}" for d in c["aparte"] + c["difieren"]))
-                else:
+                        + "".join(f"\n    {d}" for d in c["aparte"]))
+                if venue not in SIN_CUENTA or not c["cuadra"]:
                     log(f"{venue}: contraste {'cuadra' if c['cuadra'] else 'NO CUADRA'} ({c['minutos']} minutos)"
                         + "".join(f"\n    {d}" for d in c["difieren"][:10]))
                 if not c["cuadra"]:
-                    log(f"{venue}: NO se escribe" + (f": {SIN_CUENTA[venue]}" if venue in SIN_CUENTA else ""))
+                    log(f"{venue}: NO se escribe")
                     inf["cuenta"]["fallidos"] += sum(map(len, mios.values()))
                     for activo, e in c["invalidos"].items():
                         await _rechaza(db, venue, activo, mios[activo], e, escribe, inf)
@@ -1435,14 +1612,15 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
     return inf
 
 
-def _contiene(acc: Acum, filas: list) -> str | None:
+def _contiene(acc: Acum, filas: list, venue: str = "") -> str | None:
     """Lo que el servicio oyo de un minuto parcial es un SUELO: cada celda viva tiene que estar en la de la fuente con
-    sus seis valores <=. Si no, a la fuente le falta algo y ese minuto no se escribe."""
+    sus seis valores <= (en SIN_CUENTA, los cuatro del volumen). Si no, a la fuente le falta algo y ese minuto no se escribe."""
+    k = 4 if venue in SIN_CUENTA else 6
     for f in filas:
         n = Decimal(f["nivel"])
         vivo = [f["compra_base"], f["venta_base"], f["compra_usd"], f["venta_usd"], f["compras"], f["ventas"]]
         fuente = acc.celdas.get(n)
-        if fuente is None or any(v > s for v, s in zip(vivo, fuente, strict=True)):
+        if fuente is None or any(v > s for v, s in zip(vivo[:k], fuente[:k], strict=True)):
             return f"nivel {n}: vivo {vivo} fuente {fuente}"
     return None
 
@@ -1469,18 +1647,21 @@ class Tramo:
         return f"{self.venue} {self.activo}: hueco {_rango(self.minutos[0], self.minutos[-1] + MINUTO)}{fuente}"
 
     def con_el_dia(self) -> bool:
-        """Lo que empieza a las 00:00 en un fichero diario: en el no hay ningun minuto anterior con que compararlo."""
+        """Lo que empieza con el dia de un fichero diario (las 00:00; OKX, las 16:00): en el no hay ningun minuto anterior con que
+        compararlo."""
         m = self.minutos[0]
-        return self.fichero and not (m.hour or m.minute)
+        return self.fichero and _dia_de(m - MINUTO, self.venue) != _dia_de(m, self.venue)
 
     def prueba(self, m: datetime, acc: Acum, filas: list) -> None:
         """Uno de sus minutos enteros: lo que se oyo (`filas`) contra lo que trae la fuente."""
-        falta = _contiene(acc, filas)
-        if falta:
+        falta = _contiene(acc, filas, self.venue)
+        if self.venue in SIN_CUENTA and not _cuadra_volumen(acc, filas):
+            self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} el volumen no es el del vivo ({_cuadra(acc, filas)})"
+        elif falta:
             self.menos = self.menos or f"en {m:%Y-%m-%dT%H:%M} la fuente trae MENOS que el vivo ({falta})"
         elif not filas and not acc.ops:
             self.vacios += 1
-        elif _cuadra(acc, filas) is None:
+        elif self.venue in SIN_CUENTA or _cuadra(acc, filas) is None:
             self.exactos += 1
 
     def motivo(self) -> str | None:
@@ -1513,7 +1694,7 @@ async def _tramos_de(db: Any, venue: str, activo: str, grupos: list[Grupo], n: i
         out.append([])
         for a, b in _tramos(g.minutos):
             previos = sorted(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n)
-                             if not g.fichero or f["ts"].date() == a.date())
+                             if not g.fichero or _dia_de(f["ts"], venue) == _dia_de(a, venue))
             out[-1].append(Tramo(venue, activo, [m for m in g.minutos if a <= m < b], previos, probado, g.fichero, g.lee))
     return out
 
@@ -1546,6 +1727,24 @@ def _casa_grandes(grandes: list[tuple], guardadas: list, umbral: Decimal) -> tup
         if libres[contenido(f)] and f["usd"] >= umbral:
             return [], f"grande {f['id']} ({f['precio']} x {f['base']}) guardada en vivo y la fuente no la trae"
     return faltan, None
+
+
+def _ajenos(repone: dict) -> dict[datetime, list]:
+    """{minuto: lo que se oyo de el en vivo: [segundos, operaciones, USD], o [] si nada} de repone.cuenta_ajena."""
+    out = {}
+    for desde, hasta, *oido in repone.get("cuenta_ajena", []):
+        m, fin = datetime.fromisoformat(desde), datetime.fromisoformat(hasta)
+        while m < fin:
+            out[m] = oido
+            m += MINUTO
+    return out
+
+
+def _cuenta_ajena(ajenos: dict[datetime, list]) -> list[list]:
+    """Al reves: los que nadie oyo, por tramos; los demas, uno a uno."""
+    x = [[a, b] for a, b in _tramos(sorted(m for m, oido in ajenos.items() if not oido))]
+    x += [[m, m + MINUTO, *oido] for m, oido in ajenos.items() if oido]
+    return [[a.isoformat(), b.isoformat(), *oido] for a, b, *oido in sorted(x, key=lambda t: t[0])]
 
 
 def _de_otra(venue: str, repone: dict) -> set[datetime]:
@@ -1582,6 +1781,13 @@ async def _cuenta(db: Any, g: Any) -> tuple[dict, bool]:
         k[clave] = [[a.isoformat(), b.isoformat()] for a, b in _tramos(sorted(_de_otra(g["venue"], k) & cubiertos.keys()))]
         if not k[clave]:
             del k[clave]
+    if ajenos := {m: oido for m, oido in _ajenos(k).items() if m in cubiertos}:
+        suyos = {_dia_de(m, g["venue"]).isoformat() for m in ajenos}
+        k |= {"cuenta_ajena": _cuenta_ajena(ajenos), "metodo": SIN_CUENTA[g["venue"]],
+              "ficheros": {f: suma for f, suma in k.get("ficheros", {}).items() if any(d in f for d in suyos)}}
+    else:
+        for clave in ("cuenta_ajena", "metodo", "ficheros"):
+            k.pop(clave, None)
     if cubiertos:
         k["ultimo"] = max(cubiertos).isoformat()
     # el motivo de un fichero que no valio (_rechaza) dura mientras a ese dia le falte algun minuto
@@ -1659,11 +1865,22 @@ async def _juzga(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbra
     if copia and (await _huellas(db, venue, [(activo, m)]))[activo, m] != copia.huellas[activo, m]:
         raise Cambio
     if cob and cob["operaciones"]:
-        falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue))
+        falta = _contiene(acc, await db.fetch(CELDAS_LEE_SQL, activo, m, venue), venue)
         if falta:
             return None, f"la fuente trae MENOS que el vivo ({falta})"
+    if venue in SIN_CUENTA:                    # ninguna grande nueva: las de la fuente no son las que el vivo habria visto
+        return [], None
     grandes, falta = _casa_grandes(acc.grandes, await db.fetch(GRANDES_LEE_SQL, venue, activo, m), umbral)
     return (None, f"las grandes no cuadran ({falta})") if falta else (grandes, None)
+
+
+async def _oido(db: Any, venue: str, activo: str, m: datetime) -> list[list]:
+    """La marca de un minuto cuya cuenta va a ser ajena, con lo que el vivo oyo de el: su cuenta se pisa con la de la fuente."""
+    cob = next((f for f in await db.fetch(COB_SQL, [venue], m, m + MINUTO) if f["symbol"] == activo), None)
+    if not cob or not (cob["segundos"] or cob["operaciones"]):
+        return _cuenta_ajena({m: []})
+    usd = sum((f["compra_usd"] + f["venta_usd"] for f in await db.fetch(CELDAS_LEE_SQL, activo, m, venue)), Decimal(0))
+    return _cuenta_ajena({m: [cob["segundos"], cob["operaciones"], str(usd)]})
 
 
 async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Acum, umbral: Decimal,
@@ -1679,6 +1896,7 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
         grandes, falta = await _juzga(db, venue, activo, m, acc, umbral, copia)
         if grandes is None:
             return None, falta
+        ajena = await _oido(db, venue, activo, m) if venue in SIN_CUENTA else []
         await OF.repone_minuto(db, activo, m, venue, acc.celdas, acc.ops, grandes)
         filas = await _filas(db, venue, activo, m, m + MINUTO)
         if copia and not {g["id"] for g in filas} <= copia.huecos:
@@ -1688,11 +1906,17 @@ async def _escribe_minuto(db: Any, venue: str, activo: str, m: datetime, acc: Ac
                 k, clave = _json(g["recovery_metadata"]).get("repone") or {}, OTRA[venue][0]
                 suyos = [*k.get(clave, []), [m.isoformat(), (m + MINUTO).isoformat()]]
                 g = {**g, "recovery_metadata": {"repone": {**k, clave: suyos}}}
+            if ajena:
+                k = _json(g["recovery_metadata"]).get("repone") or {}
+                g = {**g, "recovery_metadata": {"repone": {**k, "cuenta_ajena": [*k.get("cuenta_ajena", []), *ajena],
+                                                           "ficheros": {**k.get("ficheros", {}), **acc.origen}}}}
             k, completo = await _cuenta(db, g)
             await DG.repone(db, g["id"], json.dumps(k), completo, FUENTE, RAZON)
         if not filas:
             meta = {"fuente": OTRA[venue][1] if acc.de_otra else DOC[venue], "venue": venue, "minuto": m.isoformat(), "minutos": 1,
                     "repuestos": 1, "operaciones": acc.ops}
+            if ajena:
+                meta |= {"cuenta_ajena": ajena, "metodo": SIN_CUENTA[venue], "ficheros": acc.origen}
             await DG.repone_suelto(db, venue, OF.MERCADOS[venue].mercado, activo, m,
                                    f"orderflow: minuto parcial de {venue} repuesto", FUENTE, json.dumps(meta))
         if copia:
@@ -1711,6 +1935,22 @@ def _dice(t: Tramo, escribe: bool, inf: dict, log: Callable[[str], None]) -> Non
     inf["tramos"].append(t)
 
 
+async def _mira_el_siguiente(db: Any, red: Any, grupo: list[Tramo], paso: Decimal, umbral: Decimal) -> None:
+    """SIN_CUENTA: el minuto que sigue a cada hueco, si se oyo entero, tambien tiene que tener el volumen de la fuente. El canal en vivo
+    junta varias ejecuciones con una sola hora: si alguna fuera del otro lado del borde, al reponer el hueco se contaria dos veces, o
+    ninguna. El de antes ya esta en los `previos`. Uno del dia siguiente al del fichero se mira en la API: es uno solo."""
+    for t in grupo:
+        m = t.minutos[-1] + MINUTO
+        cob = next((f for f in await db.fetch(COB_SQL, [t.venue], m, m + MINUTO) if f["symbol"] == t.activo), None)
+        if not (cob and cob["segundos"] == 60 and cob["definitivo"]):
+            continue
+        lee = t.lee if _dia_de(m, t.venue) == _dia_de(t.minutos[0], t.venue) else None
+        for _, acc in reconstruye(red, t.venue, t.activo, [m], paso, umbral, lee):
+            filas = await db.fetch(CELDAS_LEE_SQL, t.activo, m, t.venue)
+            if not _cuadra_volumen(acc, filas):
+                t.menos = f"en {m:%Y-%m-%dT%H:%M}, el que sigue al hueco, el volumen no es el del vivo ({_cuadra(acc, filas)})"
+
+
 async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list[Tramo]], paso: Decimal, umbral: Decimal,
                    inf: dict, log: Callable[[str], None], escribe: bool, copias: dict[date, Copia] | None = None) -> None:
     """Los huecos de un activo, en orden, cada uno detras de su contraste. Con el primero que no lo pasa se acaba el activo. Sin
@@ -1723,6 +1963,8 @@ async def _escribe(db: Any, red: Any, venue: str, activo: str, grupos: list[list
             for m in t.previos:
                 previos.setdefault(m, []).append(t)
         try:
+            if venue in SIN_CUENTA:
+                await _mira_el_siguiente(db, red, grupo, paso, umbral)
             for m, acc in reconstruye(red, venue, activo, sorted(faltan.keys() | previos.keys()), paso, umbral, grupo[0].lee):
                 if m in previos:
                     filas = await db.fetch(CELDAS_LEE_SQL, activo, m, venue)
@@ -1830,7 +2072,7 @@ async def _main(args: argparse.Namespace) -> int:
     async with _conexion(args.dsn) as conn:
         try:
             venues = args.venue or OF.VENUES_CELDA
-            n = args.contraste if args.contraste is not None else 10 if set(venues) <= SIN_CUENTA.keys() else 5
+            n = args.contraste if args.contraste is not None else 5
             inf = await repone(conn, Red(), venues, _momento(args.desde), _momento(args.hasta), contraste_n=n, escribe=args.escribe,
                                copias=Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS) if args.escribe else None,
                                por_horas=any(map(HORA.fullmatch, (args.desde, args.hasta))))
