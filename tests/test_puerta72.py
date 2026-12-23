@@ -1886,7 +1886,7 @@ def test_lg2t_1_179_180_y_181_nuestros_y_del_venue(corre, texto, banco, s, bien,
 @pytest.mark.parametrize("motivo,dueno,por", [
     ("ConnectTimeout: ", "venue", "no contesta o contesta un error"), ("RemoteProtocolError: Server disconnected", "venue", "no contesta o contesta un error"),
     ("HTTPStatusError: Server error '502 Bad Gateway' for url", "venue", "no contesta o contesta un error"), ("TimeoutError: ", "venue", "no contesta o contesta un error"),
-    ("ConnectError: [Errno -3] Temporary failure in name resolution", "linea", "sin DNS"), ("ConnectError: All connection attempts failed", "venue", "no contesta o contesta un error"),
+    ("ConnectError: [Errno -3] Temporary failure in name resolution", "nuestro", "sin DNS y ningún otro venue lo notó"), ("ConnectError: All connection attempts failed", "venue", "no contesta o contesta un error"),
     ("frena 60 s", "nuestro", "el venue nos frenó por pedir de más"), ("Rota: retCode 10006: Too many visits!", "nuestro", "el venue nos frenó por pedir de más"),
     ("venue frenado (418/429)", "nuestro", "el venue nos frenó por pedir de más"),
     *((f"HTTPStatusError: Client error '{n} x' for url", "nuestro", "el venue nos frenó por pedir de más") for n in (403, 418, 429)),
@@ -1922,6 +1922,52 @@ def test_lg2t_1_las_seis_a_la_vez_son_nuestras_si_los_otros_colectores_no_perdie
     banco.sin_leer_derivados = [f for f in banco.sin_leer_derivados if (f["venue"], f["symbol"]) != PERP[0]]
     banco.caidas, banco.faltas, banco.huecos = [], {}, []
     solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("serie,s,bien", [(PERP[0], 180, True), (PERP[0], 180.4, False), (PERP[0], 600, False), (TRIM[0], 249.9, True), (TRIM[0], 250, False)])
+def test_lg2u_1_una_fila_de_antes_y_larga_es_nuestra(corre, texto, banco, serie, s, bien):
+    """La del colector anterior solo guarda su primer motivo: pasado el tope no se sabe de quien es lo demas, y se dice. Ni el diario
+    ni otra bolsa la mandan a otro sitio. Con sus motivos, la misma es del venue."""
+    banco.deriva([serie], A + 6000, A + 6000 + s, "source_failure", VENUE_CALLA, viejo=True)
+    for i, venue in enumerate(("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")):
+        banco.cae("libro", venue, A + 6005 + i)
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    if bien:
+        assert _uno(d)[1] == 0 and "derivados, linea: " in _ajeno(texto)[0]
+    else:
+        assert _uno(d)[2] == "la fila es de antes y solo guarda su primer motivo"
+    (banco.d / "caidas.rc").write_text("255")  # sin el diario tampoco cambia: si era un no, sigue siendolo
+    assert v(corre()[1])[1] == ("no se puede contestar" if bien else "no")
+    (banco.d / "caidas.rc").unlink()
+    banco.sin_leer_derivados.clear()
+    banco.deriva([serie], A + 6000, A + 6000 + s, "source_failure", VENUE_CALLA)
+    solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("trozos_,suyo,ajeno", [
+    ([[100, "Rota: x"], [500, VENUE_CALLA], [80, "Rota: x"]], 180, 500), ([[100, "Rota: x"], [500, VENUE_CALLA], [80.5, "Rota: x"]], 181, 500),
+    ([[90, "Rota: x"], [90, "frena 60 s"], [400, VENUE_CALLA]], 180, 400), ([[400, VENUE_CALLA]], 200, 400)])
+def test_lg2u_1_de_un_hueco_cada_dueno_se_queda_con_la_suma_de_lo_suyo(corre, texto, banco, trozos_, suyo, ajeno):
+    """Lo nuestro de un mismo hueco se suma aunque el venue fallara en medio. Lo que ningun motivo cubre (el ultimo caso, 200 s) es
+    que nadie pregunto."""
+    dura_ = sum(s for s, _ in trozos_) + (200 if len(trozos_) == 1 else 0)
+    banco.deriva(PERP[:1], A + 6000, A + 6000 + dura_, motivos=trozos_)
+    banco.sin_leer_derivados += banco.sin_leer_derivados[::-1]  # repetido
+    _, d = corre()
+    solo_falla(d, 1 if suyo > 180 else 0)
+    assert _uno(d)[1] == suyo and len(_ajeno(texto)) == 1 and p72.dura(ajeno) in _ajeno(texto)[0]
+
+
+@pytest.mark.parametrize("trozos_,perdidas", [([[180, "Rota: x"], [180, VENUE_CALLA]], 3), ([[240, "Rota: x"], [120, VENUE_CALLA]], 4),
+                                              ([[120, VENUE_CALLA], [240, "Rota: x"]], 3), ([[120, VENUE_CALLA], [300, "Rota: x"]], 4),
+                                              ([[62, "Rota: x"], [178, VENUE_CALLA], [181, "Rota: x"]], 3)])
+def test_lg2u_1_en_un_trimestral_cada_dueno_se_queda_con_sus_muestras(corre, banco, trozos_, perdidas):
+    """La lectura que cierra el hueco llego: el ultimo trozo pierde una menos."""
+    banco.deriva(TRIM[:1], A + 6031, A + 6031 + sum(s for s, _ in trozos_), motivos=trozos_)
+    _, d = corre()
+    solo_falla(d, 1 if perdidas > 3 else 0)
+    assert _uno(d)[1] == 60 * perdidas
 
 
 @pytest.mark.parametrize("codigo,dueno", [(10006, "nuestro"), (10009, "nuestro"), (10018, "nuestro"), (10429, "nuestro"), (10000, "venue"),
@@ -2061,7 +2107,7 @@ def test_lg2t_1_lo_que_copia_de_derivados():
     assert (p72.CADENCIA_TRIM_S, p72.TARDE_TRIM_S) == (dv.SONDEO_TRIM_S, dv.PLAZO_TRIM_S) and dv.SONDEO_TRIM_S < p72.CALLA_S < dv.HUECO_TRIM_S
     assert [p72.RV.culpa("bybit_linear", str(x)) for x in (dv.Frena(60), dv.Frena(60, "HTTP 403"), "ReadTimeout: ")] == ["freno", "freno", "venue"]
     fuente = Path(dv.__file__).read_text(encoding="utf-8")
-    for forma in ('"venue frenado (418/429)"', 'f"{type(exc).__name__}: {exc}"', "({s.motivo or 'sin motivo'})", 'f"retCode {resp.get(\'retCode\')!r}: '):
+    for forma in ('f"venue frenado (', 'f"{type(exc).__name__}: {exc}"', "({s.motivo or 'sin motivo'})", 'f"retCode {resp.get(\'retCode\')!r}: '):
         assert forma in fuente
     for quien in re.findall(r"[A-Z]\w+", p72.RV.NO_CONTESTA.pattern):
         assert quien == "TimeoutError" or issubclass(getattr(httpx, quien), httpx.HTTPError)

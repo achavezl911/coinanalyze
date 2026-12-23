@@ -178,12 +178,16 @@ class Banco:
         self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta, "prueba": prueba,
                             "motivo": motivo, "recuperado": recuperado, "repone": repone, "cola": cola})
 
-    def deriva(self, series, desde: float, hasta: float, prueba: str | None = "source_failure", motivo: str = "sin motivo") -> None:
-        """Un rato sin leer de unas series de derivados: sus filas faltan, y con `prueba` el colector lo declara."""
+    def deriva(self, series, desde: float, hasta: float, prueba: str | None = "source_failure", motivo: str = "sin motivo",
+               motivos: list | None = None, viejo: bool = False) -> None:
+        """Un rato sin leer de unas series de derivados: sus filas faltan, y con `prueba` el colector lo declara, con sus motivos
+        ([[segundos, motivo], ...]; por defecto, `motivo` todo el rato). viejo: como el colector de antes de LG2-U, sin ellos."""
+        if prueba == "source_failure" and not viejo:
+            motivos = motivos or [[hasta - desde, motivo]]
         for s in series:
             if prueba:
                 self.sin_leer_derivados.append({
-                    "venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": prueba, "n": 0, "motivo":
+                    "venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": prueba, "n": 0, "motivos": motivos, "motivo":
                     f"derivados: {s[0]} {s[1]} sin muestra nueva ({motivo})" if prueba == "source_failure" else f"derivados: {prueba}"})
             antes, primera, ultima = self.vivo[s]
             if desde <= A and hasta >= B:
@@ -198,7 +202,7 @@ class Banco:
     def _derivados(self) -> list[dict]:
         """Lo que devuelve q_derivados."""
         def fila(s, desde, hasta, n=1):
-            return {"venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": None, "motivo": None, "n": n}
+            return {"venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": None, "motivo": None, "motivos": None, "n": n}
         out = []
         for s, (antes, primera, ultima) in self.vivo.items():
             out += [fila(s, antes, primera), fila(s, ultima, None)] if primera else [fila(s, antes, None, 0)] if antes else []

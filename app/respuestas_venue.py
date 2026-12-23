@@ -43,6 +43,23 @@ HTTP = re.compile(r"\bHTTPStatusError: \w+ error '(\d{3})\b")
 RETCODE = re.compile(r"\bretCode '?(-?\d+)\b")
 
 
+MOTIVOS_TOPE = 40  # los que caben en una fila de data_gap; los demas se juntan en el ultimo
+
+
+def suma_motivo(venue: str, motivos: list[list], segundos: float, motivo: str) -> None:
+    """Anade un rato a la lista [[segundos, motivo], ...] de un hueco, en orden. El que se repite se alarga. Llena la lista, el
+    ultimo se queda con todo el tiempo y con el motivo de mas PESO: si algo de lo que junta es nuestro, es nuestro entero."""
+    if segundos <= 0:
+        return
+    if motivos and motivos[-1][1] == motivo:
+        motivos[-1][0] += segundos
+    elif len(motivos) < MOTIVOS_TOPE:
+        motivos.append([segundos, motivo])
+    else:
+        motivos[-1][0] += segundos
+        motivos[-1][1] = max(motivos[-1][1], motivo, key=lambda m: PESO[culpa(venue, m)])
+
+
 def frena(venue: str, http: int | None = None, retcode: object = None) -> bool:
     """Esa respuesta quiere decir que pedimos de mas o que nos vetaron."""
     c = TABLA[venue.split("_")[0]]

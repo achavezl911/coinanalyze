@@ -319,14 +319,15 @@ def q_derivados(a: int, b: int) -> tuple[str, str]:
             f"WHERE NOT s.symbol = ANY({_lista(ACTIVOS)})), "
             f"e AS (SELECT venue, symbol, (SELECT max(x.ts) {suya} x.ts < to_timestamp({a})) AS antes, "
             f"(SELECT min(x.ts) {suya} {_ventana(a, b, 'x.ts')}) AS primera FROM k), "
-            "t AS (SELECT k.venue, k.symbol, w.ts AS desde, w.sig AS hasta, NULL AS prueba, NULL AS motivo, 1 AS n FROM k CROSS JOIN LATERAL "
+            "t AS (SELECT k.venue, k.symbol, w.ts AS desde, w.sig AS hasta, NULL AS prueba, NULL AS motivo, NULL::jsonb AS motivos, 1 AS n FROM k CROSS JOIN LATERAL "
             f"(SELECT x.ts, lead(x.ts) OVER (ORDER BY x.ts) AS sig {suya} {_ventana(a, b, 'x.ts')}) w "
             f"WHERE w.sig IS NULL OR w.sig - w.ts > make_interval(secs => {CALLA_S}) "
-            "UNION ALL SELECT venue, symbol, antes, primera, NULL, NULL, CASE WHEN primera IS NULL THEN 0 ELSE 1 END FROM e "
+            "UNION ALL SELECT venue, symbol, antes, primera, NULL, NULL, NULL, CASE WHEN primera IS NULL THEN 0 ELSE 1 END FROM e "
             "WHERE antes IS NOT NULL OR primera IS NOT NULL "
-            "UNION ALL SELECT exchange, symbol, start_ts, end_ts, evidence_type, left(detection_reason, 300), 0 FROM data_gap "
+            "UNION ALL SELECT exchange, symbol, start_ts, end_ts, evidence_type, left(detection_reason, 300), "
+            "recovery_metadata->$$motivos$$, 0 FROM data_gap "
             f"WHERE feed = $$derivados$$ AND start_ts < to_timestamp({b}) AND end_ts > to_timestamp({a})) "
-            "SELECT venue, symbol, extract(epoch FROM desde)::float8 AS desde, extract(epoch FROM hasta)::float8 AS hasta, prueba, motivo, n FROM t",
+            "SELECT venue, symbol, extract(epoch FROM desde)::float8 AS desde, extract(epoch FROM hasta)::float8 AS hasta, prueba, motivo, motivos, n FROM t",
             "SELECT extract(epoch FROM min(ts))::bigint FROM derivados_vivo WHERE symbol = $$BTC$$")
 
 
@@ -705,18 +706,40 @@ def falta_derivado(symbol: str, d: float) -> int:
 
 
 class Rato(NamedTuple):
-    """Un rato sin muestra de una serie. prueba y motivo, los de su fila de data_gap; sin prueba, lo que calla la tabla."""
+    """Un rato sin muestra de una serie. prueba y motivo, los de su fila de data_gap; sin prueba, lo que calla la tabla. inicio: el
+    del hueco entero, si es solo un trozo suyo. viejo: la fila es larga y solo guarda su primer motivo."""
     venue: str
     symbol: str
     desde: float
     hasta: float
     prueba: str | None = None
     motivo: str = ""
+    inicio: float | None = None
+    viejo: bool = False
+
+
+def trozos(r: Rato, motivos) -> list[Rato]:
+    """El hueco partido por sus motivos, en orden y con los segundos de cada uno. Lo que no cubre ninguno es que nadie pregunto.
+    Una fila del colector de antes de LG2-U trae solo el primer motivo que tuvo: si pasa del tope, no se sabe de quien es lo demas."""
+    if r.prueba != "source_failure":
+        return [r]
+    if not motivos:
+        return [r._replace(viejo=falta_derivado(r.symbol, r.hasta - r.desde) > TOPES["hueco"].valor)]
+    out, t = [], r.desde
+    for s, motivo in [*motivos, (math.inf, RV.SIN_PEDIR)]:
+        hasta = min(r.hasta, t + s)
+        if r.hasta - hasta < 0.05 and motivo != RV.SIN_PEDIR:  # los segundos van redondeados
+            hasta = r.hasta
+        if hasta > t:
+            out.append(r._replace(desde=t, hasta=hasta, motivo=motivo, inicio=r.desde))
+        t = max(t, hasta)
+    return out
 
 
 def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, seguia: bool) -> tuple[str, str]:
     """(dueno, por que), con el criterio de REGLAS. a_la_vez: cuantas series son, si callaron todas las de su clase y son de mas
-    de una casa. escribio: mientras callaba, otra de su clase si dejo filas. seguia: despues volvio a escribir."""
+    de una casa. escribio: mientras callaba, otra de su clase si dejo filas. seguia: despues volvio a escribir. De la linea solo es
+    lo que no obtuvo respuesta, y porque lo dice el diario de los otros venues: un «sin DNS» que nadie mas noto es nuestro."""
     if r.prueba is None:  # nadie lo declaro
         if not escribio:
             return NUESTRO, "nadie escribió y ningún hueco lo dice"
@@ -729,26 +752,50 @@ def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, segui
     culpa = RV.culpa(r.venue, r.motivo)
     if culpa == RV.FRENO:
         return NUESTRO, "el venue nos frenó por pedir de más"
+    if r.viejo:
+        return NUESTRO, "la fila es de antes y solo guarda su primer motivo"
+    if r.motivo == RV.SIN_PEDIR:
+        return NUESTRO, "el colector no llegó a preguntar"
     if not x.diario:
         return DESCONOCIDO, "falta la fuente que lo diria"
-    red = culpa == RV.DNS or any(-REINTENTO_S <= t - r.desde <= 60 + SILENCIO_S for _, _, t in x.de_linea)
+    inicio = r.desde if r.inicio is None else r.inicio
+    red = culpa in (RV.DNS, RV.VENUE) and any(inicio - REINTENTO_S <= t <= r.desde + 60 + SILENCIO_S for _, _, t in x.de_linea)
     minuto = int(r.desde) // 60 * 60
     if a_la_vez and not (red and (len(x.feeds) < len(FEEDS) or any(x.cortes.get((f, minuto + d)) for f in FEEDS for d in (-60, 0, 60, 120)))):
         return NUESTRO, f"las {a_la_vez} series a la vez"
     if red:
         return LINEA_RED, "sin DNS" if culpa == RV.DNS else f"{VENUES_LINEA} o mas venues en {LINEA_S} s"
-    return (VENUE, "no contesta o contesta un error") if culpa == RV.VENUE else (NUESTRO, "sin clasificar")
+    if culpa == RV.VENUE:
+        return VENUE, "no contesta o contesta un error"
+    return NUESTRO, "sin DNS y ningún otro venue lo notó" if culpa == RV.DNS else "sin clasificar"
+
+
+def suma_derivado(symbol: str, desde: float, hasta: float, suyos: list[tuple[float, float]]) -> int:
+    """De un hueco, lo que falta en los trozos de un dueno: todo menos lo de los demas, que en un trimestral va por muestras. La
+    lectura que cierra el hueco si llego: por eso el trozo que acaba con el pierde una menos."""
+    ajenos, t = [], desde
+    for d, h in sorted(suyos):
+        if d > t + 0.001:
+            ajenos.append((t, d))
+        t = max(t, h)
+    if hasta > t + 0.001:
+        ajenos.append((t, hasta))
+    if symbol in ACTIVOS:
+        return falta_derivado(symbol, hasta - desde - sum(h - d for d, h in ajenos))
+    return max(0, falta_derivado(symbol, hasta - desde) - sum(
+        falta_derivado(symbol, h - d) if h == hasta else round((h - d) / CADENCIA_TRIM_S) * CADENCIA_TRIM_S for d, h in ajenos))
 
 
 def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str, list[Largo]]:
     """dueno -> sus huecos de [a, b), del mayor al menor. Lo declarado es de quien diga su fila; lo que calla la tabla y nadie
     declaro solo cuenta si por si solo pasa del tope (sus filas llevan el reloj del venue y los huecos el nuestro: los bordes no
-    casan al segundo). Lo nuestro que se toca es un solo hueco. Un contrato acaba cuando vence, y empieza en su primera fila."""
-    dichos, callados = defaultdict(list), defaultdict(list)
+    casan al segundo). De un hueco con varios motivos, cada dueno se queda con la suma de sus segundos. Lo que se toca es un solo hueco. Un contrato acaba cuando vence, y empieza en su primera fila."""
+    dichos, callados, motivos = defaultdict(list), defaultdict(list), {}
     for f in filas:
         k = (f["venue"], f["symbol"])
         r = Rato(*k, -math.inf if f["desde"] is None else f["desde"], math.inf if f["hasta"] is None else f["hasta"], f["prueba"], f["motivo"] or "")
         (callados if r.prueba is None else dichos)[k].append(r)
+        motivos[r] = f["motivos"]
     series = {*dichos, *callados}
 
     def calla(k: tuple[str, str], r: Rato) -> bool:
@@ -757,9 +804,10 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
         return any(o.desde <= r.desde + m and o.hasta >= r.hasta - m for o in (*callados[k], *dichos[k]))
 
     def corta(r: Rato) -> Rato:
-        return r._replace(desde=max(r.desde, a), hasta=min(r.hasta, b, vence(r.symbol)))
+        return r._replace(desde=max(r.desde, a), hasta=min(r.hasta, b, vence(r.symbol)),
+                          inicio=None if r.inicio is None else max(r.inicio, a))
 
-    suyos = defaultdict(list)  # (dueno, serie) -> [(Rato, por que)]
+    suyos = defaultdict(list)  # (dueno, serie) -> [(desde y hasta del hueco, sus trozos, por que)]
     for k in series:
         clase = [s for s in series if (s[1] in ACTIVOS) == (k[1] in ACTIVOS)]
         sueltos = []
@@ -773,25 +821,32 @@ def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str
                     trozo = trozo._replace(desde=d.hasta)
             sueltos.append(trozo)
         sueltos = [r for r in sueltos if r.hasta > r.desde and falta_derivado(k[1], r.hasta - r.desde) > TOPES["hueco"].valor]
-        for r in (*(corta(d) for d in dichos[k]), *sueltos):
+        for r, partes in (*((corta(d), trozos(d, motivos[d])) for d in dichos[k]), *((r, [r]) for r in sueltos)):
             if r.hasta <= r.desde:
                 continue
             callan = all(calla(s, r) for s in clase if s != k)
             juntas = len(clase) if callan and len({v.split("_")[0] for v, _ in clase}) > 1 else 0
-            dueno, por = derivado_de_quien(r, x, juntas, not callan, r.hasta < min(b, vence(k[1])))
-            suyos[(dueno, k)].append((r, por))
+            de = defaultdict(list)
+            for p in map(corta, partes):
+                if p.hasta > p.desde:
+                    dueno, por = derivado_de_quien(p, x, juntas, not callan, r.hasta < min(b, vence(k[1])))
+                    de[dueno].append((p.desde, p.hasta, por))
+            for dueno, ps in de.items():
+                por = max(ps, key=lambda p: p[1] - p[0])[2]
+                suyos[(dueno, k)].append((r.desde, r.hasta, [p[:2] for p in ps], por))
     juntos = defaultdict(lambda: defaultdict(list))
     for (dueno, (venue, symbol)), rs in suyos.items():
         tramos: list = []
-        for r, por in sorted(rs, key=lambda y: (y[0].desde, y[0].hasta)):
-            if tramos and r.desde <= tramos[-1][1] + 0.001:
-                tramos[-1][1] = max(tramos[-1][1], r.hasta)
+        for desde, hasta, ps, por in sorted(rs, key=lambda y: y[:2]):
+            if tramos and desde <= tramos[-1][1] + 0.001:
+                tramos[-1][1] = max(tramos[-1][1], hasta)
+                tramos[-1][2].extend(ps)
             else:
-                tramos.append([r.desde, r.hasta, por])
-        for desde, hasta, por in tramos:
-            s = falta_derivado(symbol, hasta - desde)
+                tramos.append([desde, hasta, ps, por])
+        for desde, hasta, ps, por in tramos:
+            s, empieza = suma_derivado(symbol, desde, hasta, ps), int(min(ps)[0])
             if s:
-                juntos[dueno][(int(desde) // 60, por)].append((s, int(desde), f"{venue} {symbol}"))
+                juntos[dueno][(empieza // 60, por)].append((s, empieza, f"{venue} {symbol}"))
     return {dueno: sorted((Largo("derivados", min(t for _, t, _ in ss), max(s for s, _, _ in ss), tuple(sorted(q for _, _, q in ss)), por)
                            for (_, por), ss in gs.items()), key=lambda h: (-h.s, h.desde, h.series)) for dueno, gs in juntos.items()}
 
