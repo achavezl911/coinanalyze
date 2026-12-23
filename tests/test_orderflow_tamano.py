@@ -19,6 +19,7 @@ from fractions import Fraction
 from pathlib import Path
 
 import asyncpg
+import corte_del_pool as corte
 import pytest
 
 from app import orderflow as of
@@ -469,14 +470,18 @@ def _dos_dias() -> list:
 
 
 async def test_r1_c2_el_trozo_de_una_hora_no_lo_corta_el_command_timeout_del_pool(conn, monkeypatch) -> None:
-    monkeypatch.setattr(of, "LLAMADA_TIMEOUT_S", 10, raising=False)
-    monkeypatch.setattr(of, "TAMANO_HORA_SQL", of.TAMANO_HORA_SQL.replace(
-        "WHERE c.symbol = $1", "WHERE (SELECT pg_sleep(CASE WHEN extract(hour FROM $2::timestamptz) = 13 THEN 1.5 "
-        "ELSE 0 END)::text) IS NOT NULL AND c.symbol = $1"))
+    """El pool corta a los 30 s (command_timeout) aunque ORDEN_TIMEOUT de 120 s a Postgres. A escala: el trozo de las 13 h
+    tarda diez veces el corte de la conexion (tests/corte_del_pool.py); sin su timeout por llamada no acaba, y con el si."""
+    assert of.LLAMADA_TIMEOUT_S > of.ORDEN_TIMEOUT_S >= 10 * corte.TARDA_S
+    monkeypatch.setattr(of, "TAMANO_HORA_SQL", corte.lenta(
+        of.TAMANO_HORA_SQL, "WHERE c.symbol = $1", "extract(hour FROM $2::timestamptz) = 13"))
     await _cinta(conn, [f for f in _dos_dias() if f[2] == "SOL"])
     await _escucha(conn, DOMINGO - DIA, LUNES2, ("SOL",))
-    lenta = await _otra_conexion(conn, command_timeout=1)
+    lenta = await _otra_conexion(conn, connection_class=corte.ConCorte)
     try:
+        with monkeypatch.context() as sin_limite:
+            sin_limite.setattr(of, "LLAMADA_TIMEOUT_S", None)
+            assert await of.suma_tamanos(_Pool(lenta), None, 1, ahora=AHORA2) == []
         hechos = await of.suma_tamanos(_Pool(lenta), None, 1, ahora=AHORA2)
     finally:
         await lenta.close()

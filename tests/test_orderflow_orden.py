@@ -18,6 +18,7 @@ from decimal import Decimal, localcontext
 from pathlib import Path
 
 import asyncpg
+import corte_del_pool as corte
 import pytest
 
 from app import orderflow as of
@@ -346,7 +347,7 @@ async def test_r1_c4_la_hora_de_min_ts_no_es_entera_aunque_caiga_en_su_borde(con
 
 
 async def _otra_conexion(conn, **kw):
-    """Una conexion al mismo esquema de la prueba (con el command_timeout que se le pida, como el del pool)."""
+    """Otra conexion al mismo esquema de la prueba."""
     camino = await conn.fetchval("SHOW search_path")
     otra = await asyncpg.connect(_dsn(), **kw)
     await otra.execute(f"SET search_path TO {camino}")
@@ -355,15 +356,17 @@ async def _otra_conexion(conn, **kw):
 
 
 async def test_r1_c2_la_suma_de_una_hora_no_la_corta_el_command_timeout_del_pool(conn, monkeypatch):
-    """El pool corta a los 30 s (command_timeout) aunque ORDEN_TIMEOUT de 120 s a Postgres: a escala, una conexion con
-    command_timeout=1 y una suma que tarda 1,5 s; con su timeout por llamada no se corta."""
-    monkeypatch.setattr(of, "LLAMADA_TIMEOUT_S", 10, raising=False)
-    monkeypatch.setattr(of, "SUMA_ORDEN_SQL", of.SUMA_ORDEN_SQL.replace(
-        "WHERE c.symbol = $1", "WHERE (SELECT pg_sleep(1.5)::text) IS NOT NULL AND c.symbol = $1"))
+    """El pool corta a los 30 s (command_timeout) aunque ORDEN_TIMEOUT de 120 s a Postgres. A escala: la suma tarda diez
+    veces el corte de la conexion (tests/corte_del_pool.py); sin su timeout por llamada no acaba, y con el si."""
+    assert of.LLAMADA_TIMEOUT_S > of.ORDEN_TIMEOUT_S >= 10 * corte.TARDA_S
+    monkeypatch.setattr(of, "SUMA_ORDEN_SQL", corte.lenta(of.SUMA_ORDEN_SQL, "WHERE c.symbol = $1"))
     await _cinta(conn, [(H0 + 2 * HORA_1 - US, "binance_usdm", "BTC", 80000, 1, True),
                         (H0 + 2 * HORA_1 + timedelta(minutes=5), "binance_usdm", "BTC", 80000, 300000, True)])
-    lenta = await _otra_conexion(conn, command_timeout=1)
+    lenta = await _otra_conexion(conn, connection_class=corte.ConCorte)
     try:
+        with monkeypatch.context() as sin_limite:
+            sin_limite.setattr(of, "LLAMADA_TIMEOUT_S", None)
+            assert await of.suma_ordenes(_Pool(lenta), None, 9, ahora=AHORA) == []
         hechas = await of.suma_ordenes(_Pool(lenta), None, 9, ahora=AHORA)
     finally:
         await lenta.close()
