@@ -1,7 +1,8 @@
 """K115 · EL ARCHIVO · campana 147. Juzga el MANIFIESTO del archivo del nodo contra la base.
 
 El archivador del nodo (tools/archivo/archiva.sh) guarda cada hora cerrada de ocho tablas finas en /mnt/archivo y
-deja una linea por hora en su MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito), que copia a 140 al acabar cada
+deja una linea por hora en su MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito; otra si la hora crecio despues, y
+vale la ultima), que copia a 140 al acabar cada
 pase. Desde 143 no se ve el nodo: se lee esa copia por bin/prod y la base por bin/prodsql.
 
   (a) ninguna hora que la base aun tiene, cerrada hace mas de 75 min, falta en el manifiesto;
@@ -227,7 +228,7 @@ class Sujeto:
 
 def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], list[str]]:
     lineas = texto.rstrip("\n").split("\n")
-    malas, vistas = [], Counter()
+    malas, vistas, repetidas = [], Counter(), set()
     m: dict[tuple[str, str], tuple[int, dt.datetime]] = {}
     if lineas[0].split("\t") != ["tabla", "hora", "filas", "bytes", "sha256", "escrito"]:
         malas.append(f"cabecera: {lineas[0][:80]!r}")
@@ -236,12 +237,16 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
         try:
             assert len(c) == 6 and re.fullmatch(r"[0-9a-f]{64}", c[4])
             lee(c[1])
-            m[(c[0], c[1])] = (int(c[2]), lee(c[5]))
-            vistas[(c[0], c[1])] += 1
+            k, nueva = (c[0], c[1]), (int(c[2]), lee(c[5]))
+            if k in m and nueva[0] <= m[k][0]:
+                repetidas.add(k)
+            m[k] = nueva
+            vistas[k] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
-    # Un mes de signal_* puede tener varias versiones (archiva.sh senales); las horas, una sola linea.
-    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1 and not t.startswith("signal_")]
+    # Vale la ultima linea. Un mes de signal_* puede tener varias versiones cualesquiera (archiva.sh senales); una hora, solo si
+    # cada una trae MAS filas que la anterior: es la unica razon por la que archiva.sh la vuelve a archivar.
+    malas += [f"{t} {h} esta {vistas[t, h]} veces" for t, h in sorted(repetidas) if not t.startswith("signal_")]
     return m, malas
 
 

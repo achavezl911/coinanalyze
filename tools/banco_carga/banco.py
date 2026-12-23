@@ -459,8 +459,17 @@ def tramas(a: argparse.Namespace) -> int:
     return 0
 
 
+def ultimas(carpeta: Path) -> list[Path]:
+    """Un fichero por hora de cinta: el de su version mas nueva (<hora>Z.vN.tsv.gz, tools/archivo/archiva.sh)."""
+    horas: dict[str, tuple[int, Path]] = {}
+    for f in carpeta.glob("orderflow_cinta-*.tsv.gz"):
+        hora, _, v = f.name.removesuffix(".tsv.gz").partition(".v")
+        horas[hora] = max(horas.get(hora, (0, f)), (int(v or 1), f))
+    return [f for _, (_, f) in sorted(horas.items())]
+
+
 def censo(a: argparse.Namespace) -> int:
-    for hora in sorted(Path(a.carpeta).glob("orderflow_cinta-*.tsv.gz")):
+    for hora in ultimas(Path(a.carpeta)):
         with gzip.open(hora, "rb") as f:
             print(f"{hora.name}\t{sum(1 for _ in f)}", flush=True)
     return 0
