@@ -851,6 +851,28 @@ def test_un_vivo_que_leen_otros_se_dice_y_se_cierra(b):
         assert b.vivo.read_bytes() == b.viejo.encode() and {f.stat().st_mode & 0o7777 for f in b.copias.iterdir()} == {0o600}
 
 
+def test_un_rc_2_dice_el_modo_y_la_orden_que_lo_cierra(b):
+    """El vivo se queda como estaba: no se promete que se vaya a cerrar, y la orden que se dice lo cierra."""
+    raro = b.viejo.encode() + b"gzip_static on;\n"
+    for modo, queda in MODOS.items():
+        b.vivo.chmod(0o600)
+        b.vivo.write_bytes(raro)
+        for orden in ((), ("--escribe",)):
+            b.vivo.chmod(modo)
+            dicho = b.llama(*orden, rc=2)
+            assert f"{modo:04o} de {os.getuid()}:{os.getgid()}" in dicho and "Con --escribe queda" not in dicho
+            assert ("cualquier usuario" in dicho) == bool(modo & 4) and b.vivo.stat().st_mode & 0o7777 == modo and b.vivo.read_bytes() == raro
+            cierra = re.search(rf"^Para cerrarlo: chown root:root {b.vivo} && chmod (\d{{4}}) {b.vivo}$", dicho, re.M)
+            assert (cierra and int(cierra[1], 8)) == (queda if modo != queda else None), dicho
+    # tambien si no se llega a leer nada: la carpeta de las copias abierta, o un release sin el fichero
+    b.vivo.chmod(0o644)
+    b.copias.chmod(0o755)
+    assert "Para cerrarlo: " in b.llama(rc=2)
+    b.copias.chmod(0o700)
+    b.plantilla.unlink()
+    assert "Para cerrarlo: " in b.llama(rc=2)
+
+
 def test_cerrar_es_tambien_dejarlo_de_root(b):
     """Quien prueba no es root: se le hace creer que el vivo es de www-data hasta que alguien le ponga el dueño bueno."""
     preludio = f"""
