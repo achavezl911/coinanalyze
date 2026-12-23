@@ -39,6 +39,7 @@ from app.bot import auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
+from app.bot import informativas as inf
 from app.bot import seguimiento as seg
 from app.bot import sesgo as ses
 from app.bot import sombra as sb
@@ -1461,6 +1462,7 @@ class Bot:
             s["fuentes"] = {x["service"]: x.get("lag_seconds") for x in h.get("services") or []
                             if x.get("service") in ("ingest:ohlcv_1m", "ingest:metrics_5m", "ingest:liquidations_history", "scalp", "ws")}
             s["fuentes"] |= {x["service"]: x.get("lag_seconds") for x in h.get("informative_services") or []}
+            s["fuentes_mal"] = await inf.para_estado(self.db, {x["service"] for x in h.get("informative_services") or [] if x.get("failing")})
         except LookupError as e:
             s["fuentes"] = str(e)
         s["gasto_ayer"] = float(await self.db.fetchval(
@@ -1491,7 +1493,8 @@ class Bot:
 
     def texto_salud(self, s: dict, titulo: str) -> str:
         b, v, f = s["bybit"], s["validacion"], s["fuentes"]
-        fuentes = ", ".join(f"{k} {edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
+        mal = s.get("fuentes_mal") or {}  # (VIG-1) la que falla: desde cuando, y no la edad de su latido
+        fuentes = ", ".join(f"{k} {mal.get(k) or edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
         datos = s["datos"]
         velas = f"velas 1 min: la ultima {datos['ultima_vela']} ({datos['retraso_min']} min de retraso)" if isinstance(datos, dict) else f"velas 1 min: {datos}"
         atras = {a[:-4]: x for a, x in (datos.get("activos") or {}).items() if x["retraso_min"] > RETRASO_AVISO} if isinstance(datos, dict) else {}
