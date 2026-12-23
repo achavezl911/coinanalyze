@@ -50,15 +50,15 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:989`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:990`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

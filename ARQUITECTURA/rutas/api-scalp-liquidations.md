@@ -69,6 +69,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:158`, `harness/checks/K43-foto-unica.sh:227`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:171`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:172` _(+1)_ | — |
 | **panel-sobre** | `static/js/07-decision-y-ciclos.js:479` | — |
+| **tests** | `tests/pool1_carga.py:34` | — |
 
 **La llama el panel: es superficie de producto.**
 

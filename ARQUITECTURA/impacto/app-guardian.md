@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`base_contesta`](#base-contesta) | 132 | 0 | **0** | 38 ↑ | **0** |
+| [`base_contesta`](#base-contesta) | 134 | 0 | **0** | 38 ↑ | **0** |
 
 ## base_contesta
 
-`app/guardian.py:132` · clave completa `app.guardian.base_contesta`
+`app/guardian.py:134` · clave completa `app.guardian.base_contesta`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 38** (mas ancha)
 

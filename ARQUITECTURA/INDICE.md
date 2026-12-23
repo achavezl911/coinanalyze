@@ -33,7 +33,7 @@
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
 | `/api/funding-context` | GET | 10 | 2 | 8 | [ficha](rutas/api-funding-context.md) |
-| `/api/healthz` | GET | 9 | 4 | 8 | [ficha](rutas/api-healthz.md) |
+| `/api/healthz` | GET | 9 | 4 | 9 | [ficha](rutas/api-healthz.md) |
 | `/api/hypothesis` | GET | 83 | 13 | 96 | [ficha](rutas/api-hypothesis.md) |
 | `/api/level/breakout` | GET | 1 | 1 | 17 | [ficha](rutas/api-level-breakout.md) |
 | `/api/libro/cobertura` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-cobertura.md) |

@@ -54,7 +54,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.libro_lectura.venues_de` — `app/libro_lectura.py:71`
+- `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 
 </details>
