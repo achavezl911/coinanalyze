@@ -22,7 +22,10 @@ def test_el_verbo_esta_en_la_puerta_y_en_su_cabecera():
     texto = PUERTA.read_text()
     assert re.search(r'^    \[123\]:nginx-instala\) nginx_instala "\$\{@:2\}" ;;$', texto, re.M)
     assert "nginx-instala" in texto[:texto.index("set -euo pipefail")]
-    assert "systemctl restart" not in texto and not re.search(r'"restart"', texto)
+    # LOG-1-R: la puerta solo nombra un reinicio, el del bot, en la linea que le dice al operador como hacerlo
+    assert re.findall(r"^.*systemctl restart.*$", texto, re.M) == [
+        "    echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'"]
+    assert not re.search(r'"restart"', texto)
 
 
 @pytest.mark.parametrize("args", [
