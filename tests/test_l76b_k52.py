@@ -20,6 +20,7 @@ UNIDAD = "coinalyze-ws.service"
 PRODSQL = """#!/bin/sh
 case "$1" in
   *information_schema*) echo 1 ;;
+  *derivados_vivo*) cat "$DOBLES/testigo" 2>/dev/null || { echo "ERROR: no contesta" >&2; exit 3; } ;;
   *) cat "$BANCO_DATOS" ;;
 esac
 """
@@ -216,3 +217,48 @@ def test_el_ano_que_viene_tambien_se_mide(banco, monkeypatch, dia):
     assert rc == 0 and "1077 minutos sin reinicio" in sale, sale
     rc, sale = banco.corre("06:01", "12:00", [], {"09:15": 45})
     assert rc == 1 and "CONTROL POSITIVO ROTO: 3 buckets" in sale, sale
+
+
+# --- L76B-N2: un corte de luz de menos de seis minutos
+CORTO = (("10:04:40", "12:30:00"), ("06:00:00", "10:02:11"))
+
+
+def _testigo(banco, cuando: str) -> None:
+    (banco.dobles / "testigo").write_text(f"{_h(cuando):%Y-%m-%dT%H:%M:%SZ}\n" if cuando else "\n")
+
+
+def _corte_corto(banco, **k) -> tuple[int, str]:
+    """La maquina muere tras las 10:02:11, vuelve a las 10:04:40 y el servicio arranca a las 10:05:01."""
+    banco.arranques(*CORTO)
+    return banco.corre("07:00", "12:30", [_systemd("10:05:01", "Started")], {"10:05": 55}, **k)
+
+
+def test_un_minuto_entero_a_traves_de_un_corte_corto_es_rojo(banco):
+    """Sin testigo: el minuto en que la maquina estaba arrancando (10:04:40 a 10:05:01) no pudo escucharse entero."""
+    rc, sale = _corte_corto(banco)
+    assert rc == 1 and "3 buckets que solapan un reinicio pasan por completos: 10:04/" in sale, sale
+
+
+@pytest.mark.parametrize(("visto", "acusados"), [
+    ("10:02:25", ["10:03", "10:04"]),  # vivio hasta las 10:02:25: ni el 10:03 ni el 10:04 pudieron cerrarse
+    ("10:02:59", ["10:03", "10:04"]), ("10:03:00", ["10:04"]),  # el borde: un minuto despues son las 10:04:00
+    ("10:02:11", ["10:04"]), ("10:01:00", ["10:04"]),  # no pasa de la ultima linea del journal: no dice nada de la maquina
+    ("", ["10:04"])])
+def test_la_ultima_muestra_de_otro_colector_acota_el_corte(banco, visto, acusados):
+    _testigo(banco, visto)
+    rc, sale = _corte_corto(banco)
+    assert rc == 1 and f"{3 * len(acusados)} buckets que solapan un reinicio pasan por completos" in sale, sale
+    assert f": {acusados[0]}/" in sale, sale
+
+
+def test_un_corte_corto_bien_escrito_no_se_acusa(banco):
+    _testigo(banco, "10:02:25")
+    rc, sale = _corte_corto(banco, faltan=("10:02", "10:05"))
+    assert rc == 0 and "3 buckets que solapan un reinicio llevan marca" in sale, sale
+
+
+def test_el_testigo_tambien_estrecha_un_corte_largo(banco):
+    banco.arranques(("12:05:40", "12:30:00"), ("06:00:00", "10:02:11"))
+    _testigo(banco, "10:02:25")
+    rc, sale = banco.corre("07:00", "12:30", [_systemd("12:06:01", "Started")], {"12:06": 55})
+    assert rc == 1 and "10:03/BTCUSDT dice 60s" in sale and "10:02/" not in sale, sale

@@ -86,6 +86,18 @@ grep -q '^__CANAL_OK__$' "$JOURNAL" || {
   echo "NO MEDIDO: el canal del journal de 140 no contesto para $UNIDAD -no llego la marca de canal-. Esto NO es un dia sin reinicios: es una lectura que fallo, y confundirlas seria fallar ABIERTO"
   exit 2
 }
+# OTRO TESTIGO DEL CORTE (L76B-N2): la ultima muestra de derivados_vivo entre la ultima linea del journal y el arranque
+# siguiente. La escribe otro proceso (coinalyze-derivados, una fila cada 5 s), no el que se juzga. Sin ella -no hay, o la
+# consulta falla- queda la GRACIA de abajo.
+grep '^MAQUINA ' "$JOURNAL" | while read -r _ murio volvio; do
+  [[ "$murio|$volvio" =~ ^20[0-9:T-]{17}\+00:00\|20[0-9:T-]{17}\+00:00$ ]] || continue
+  visto=$("$B/bin/prodsql" "
+    SELECT to_char(max(recibido) AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SSZ') FROM derivados_vivo
+    WHERE symbol='BTC' AND ts >= '$murio'::timestamptz - interval '1 minute' AND ts < '$volvio'::timestamptz" 2>/dev/null \
+    < /dev/null | grep -xE '20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z' | head -1)
+  [ -n "$visto" ] && echo "TESTIGO $murio $visto"
+done > "$DATOS"
+cat "$DATOS" >> "$JOURNAL"
 EVENTOS=$(grep -cE "Stopping $UNIDAD|Started $UNIDAD|binance_connected" "$JOURNAL" 2>/dev/null || true)
 [ -n "$EVENTOS" ] || EVENTOS=0
 
@@ -145,9 +157,13 @@ def hora(t):
 paradas, arranques, cierres = [], [], []
 venues = {"binance": [], "bybit": []}   # (instante, True si conecto) de cada uno
 maquina = []                            # (ultima linea de un arranque de la maquina, primera del siguiente)
+testigo = {}                            # ultima linea de un arranque de la maquina -> ultima muestra de otro colector
 for linea in open(camino_journal):
     partes = linea.split()
     if len(partes) < 2:
+        continue
+    if partes[0] == "TESTIGO":
+        testigo[hora(partes[1])] = hora(partes[2])
         continue
     if partes[0] == "MAQUINA":
         try:
@@ -260,9 +276,16 @@ paradas = _ded
 # buenos. El tope lo pone la maquina: murio como mucho GRACIA despues de la ultima linea que
 # guardo su journal -journald vuelca cada 5 min (SyncIntervalSec) y se da uno mas entre
 # linea y linea-, y desde ahi un bucket completo es mentira.
+# UN CORTE DE MENOS DE GRACIA (L76B-N2) no lo veia ese tope: con la maquina muerta a las 10:02:11 y de vuelta a las
+# 10:04:40, los minutos de 60 s de las 10:03 y las 10:04 pasaban por buenos. Dos topes mas, y vale el primero:
+#   · la primera linea del arranque siguiente: de ahi al Started el servicio no corria, sin margen ninguno;
+#   · un minuto despues de la ultima muestra de derivados_vivo, si es posterior a la ultima linea del journal: sale cada 5 s
+#     y su escritura tiene un plazo de 10. Si es anterior, el que se paro fue ese colector y no dice nada de la maquina.
+# LO QUE SIGUE SIN VERSE, y no se puede: sin esa muestra, los minutos entre la ultima linea guardada y el arranque
+# siguiente cuando son menos de GRACIA. La maquina pudo estar viva cualquiera de ellos.
 # «Sin parada delante» es sin parada DESDE EL Started ANTERIOR: un corte de luz tras un
 # reinicio limpio de la misma ventana tambien es huerfano.
-GRACIA = timedelta(minutes=6)
+GRACIA, TRAS_TESTIGO = timedelta(minutes=6), timedelta(minutes=1)
 filas = []
 for linea in open(camino_datos):
     p = linea.rstrip("\n").split("|")
@@ -297,9 +320,12 @@ else:
             ultimo = max(f[0] for f in antes)
             corto = any(f[0] == ultimo and f[2] != "NULO" and int(f[2]) < 60 for f in antes)
             desde = ultimo if corto else ultimo + MINUTO
-            muertes = [m for m, vuelve in maquina if m < vuelve <= a and (previo is None or m >= previo)]
+            muertes = [(m, vuelve) for m, vuelve in maquina if m < vuelve <= a and (previo is None or m >= previo)]
             if muertes:
-                desde = min(desde, max(muertes) + GRACIA)
+                murio, vuelve = max(muertes)
+                desde = min(desde, murio + GRACIA, vuelve)
+                if testigo.get(murio, murio) > murio:
+                    desde = min(desde, testigo[murio] + TRAS_TESTIGO)
             elif previo is not None or not corto:
                 print(f"NO MEDIDO: el Started de {a.strftime("%H:%M:%SZ")} no tiene parada delante y el journal no dice cuando se apago la maquina: no se sabe que minutos estuvo fuera"); sys.exit(2)
         ventanas.append((desde, a))
