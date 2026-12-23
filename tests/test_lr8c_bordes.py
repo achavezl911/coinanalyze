@@ -156,6 +156,21 @@ async def test_6_sin_sitio_para_la_copia_no_se_baja(bd, tmp_path):  # noqa: F811
     assert (B.codigo(cuenta), cuenta["bajados"]) == (1, 0) and await todo(bd) == antes
 
 
+async def test_6_en_un_dia_de_solo_lista_okx_no_baja_si_no_se_pide_por_su_nombre(bd, tmp_path, monkeypatch):  # noqa: F811
+    """La decision del 2026-11-23 (SOLO_LISTA) vale tambien para OKX, que no pasa por el camino de las demas bolsas."""
+    monkeypatch.setattr(B, "SOLO_LISTA", frozenset({M.date()}))
+    await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "le falta")
+    antes = await todo(bd)
+    for dia, bajan in ((None, 0), (M.date(), 1)):
+        lineas: list[str] = []
+        cuenta = await B.busca(bd, RedOkx(RED), [X], M - MIN, M + MIN, escribe=True, ahora=M + timedelta(days=2), dia=dia, copias=tmp_path,
+                               log=lineas.append)
+        assert (cuenta["cortos"], cuenta["bajados"]) == (1, bajan)
+        assert (f"Ese dia solo se lista: para escribir, --dia {M:%Y-%m-%d}" in "\n".join(lineas)) == (not bajan)
+        assert (await todo(bd) == antes and not list(tmp_path.iterdir())) == (not bajan)
+
+
 # ------------------------------------------------------------------------------------------------ --dia
 @pytest.mark.parametrize("caso", ["como el 23 de noviembre", "nadie opero", "sin publicar", "siete seguidos"])
 async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):  # noqa: F811
