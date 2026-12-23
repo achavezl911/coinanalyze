@@ -6,8 +6,11 @@ from __future__ import annotations
 import contextlib
 import copy
 import gzip
+import hashlib
+import io
 import json
 import sys
+import zipfile
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
@@ -130,24 +133,69 @@ class Base:
 
 
 # ----------------------------------------------------------------------------------------- las redes dobles
-class RedOkx:
-    """/api/v5/market/history-trades: de la mas nueva a la mas vieja; type=2 pagina por ts, type=1 por tradeId,
-    `after` = las ANTERIORES (estricto)."""
+CAB_OKX = "instrument_name,trade_id,side,price,size,created_time,source"
 
-    def __init__(self, filas, limite=2):
-        self.filas = sorted(filas, key=lambda x: -int(x["tradeId"]))
-        self.limite = limite
-        self.pedidos = []
+
+def csv_okx(filas: list[dict], dia: str, inst: str) -> str | None:
+    """El fichero de un dia (de 16:00Z a 16:00Z): sus filas y, si no llegan a su primer o a su ultimo minuto, una alli; todas con su id
+    seguido. None si ese dia no tiene ninguna."""
+    ini = int(datetime.fromisoformat(dia).replace(tzinfo=UTC).timestamp() * 1000) - 8 * 3_600_000
+    suyas = sorted((x for x in filas if x["instId"] == inst and ini <= int(x["ts"]) < ini + 86_400_000), key=lambda x: int(x["tradeId"]))
+    if not suyas:
+        return None
+    i, j = int(suyas[0]["tradeId"]), int(suyas[-1]["tradeId"])
+    if int(suyas[0]["ts"]) >= ini + 60_000:
+        suyas.insert(0, _okx(i - 1, ini + 50, "99000", "1", "buy", inst))
+    if int(suyas[-1]["ts"]) < ini + 86_340_000:
+        suyas.append(_okx(j + 1, ini + 86_399_900, "99000", "1", "buy", inst))
+    return "\n".join([CAB_OKX, *(f"{inst},{x['tradeId']},{x['side']},{x['px']},{x['sz']},{x['ts']},0" for x in suyas)]) + "\n"
+
+
+def zip_okx(csv: str) -> bytes:
+    f = io.BytesIO()
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("x.csv", csv)
+    return f.getvalue()
+
+
+class RedOkx:
+    """static.okx.com, con el fichero de cada dia de sus filas (LR8-B-R: de OKX no se lee otra cosa); lo que falta es un 404. `md5`: lo que
+    dice el servidor, si no es la verdad. `pagina`, para okx_encendido."""
+
+    def __init__(self, filas, md5=None):
+        self.filas, self.md5, self.pedidos = sorted(filas, key=lambda x: int(x["tradeId"])), md5, []
+
+    def fichero(self, inst, dia):
+        csv = csv_okx(self.filas, dia, inst)
+        return csv and zip_okx(csv)
+
+    def _de(self, url):
+        inst, dia = url.rsplit("/", 1)[1].removesuffix(".zip").split("-trades-")
+        assert url == R.URL_OKX_DIA.format(c=dia.replace("-", ""), i=inst, d=dia)
+        self.pedidos.append(f"{inst}-trades-{dia}")
+        return self.fichero(inst, dia)
+
+    def baja_md5(self, url, sitio):
+        if (datos := self._de(url)) is None:
+            return None
+        sitio.write(datos)
+        suma = hashlib.md5(datos).hexdigest()
+        return suma, suma if self.md5 is None else self.md5
+
+    def primera(self, url):
+        datos = self._de(url)
+        return datos and zipfile.ZipFile(io.BytesIO(datos)).read("x.csv").decode().splitlines()[1]
 
     def json(self, url, params, pausa=0):
-        self.pedidos.append(dict(params))
-        assert url == R.URL_OKX and int(params["limit"]) <= 100
-        campo = "ts" if int(params["type"]) == 2 else "tradeId"
-        sel = [x for x in self.filas if x["instId"] == params["instId"] and int(x[campo]) < int(params["after"])]
-        return R.lee_json(json.dumps({"code": "0", "msg": "", "data": sel[:min(self.limite, int(params["limit"]))]}))
+        raise AssertionError(f"a la API de OKX no se le pide nada: {url}")
 
-    def publicado(self, url):                       # LR8-B: el fichero del dia aun no ha salido, y se pide a la API
-        return False
+    def pagina(self, ini, fin):
+        return [x for x in self.filas if ini <= int(x["ts"]) < fin]
+
+
+def fuente(venue):
+    """El lector de un venue: el de FUENTES o, de OKX, el de su fichero diario."""
+    return R.FUENTES.get(venue) or R.DiasOkx().ops
 
 
 def _okx(tid, t, px, sz, side, inst="BTC-USDT-SWAP"):
@@ -155,8 +203,8 @@ def _okx(tid, t, px, sz, side, inst="BTC-USDT-SWAP"):
 
 
 def _entre_dos(x):
-    """La fila, con la de antes del minuto y la de despues: sin ellas la API de OKX no prueba que no falte nada (LR8-B)."""
-    return RedOkx([{**x, "tradeId": str(int(x["tradeId"]) + k), "ts": str(t)} for k, t in ((-1, M0 - 1), (1, M1))] + [x], limite=100)
+    """La fila, con la de antes del minuto y la de despues: sin ellas no se sabe si el fichero empieza y acaba donde su dia (LR8-B)."""
+    return RedOkx([{**x, "tradeId": str(int(x["tradeId"]) + k), "ts": str(t)} for k, t in ((-1, M0 - 1), (1, M1))] + [x])
 
 
 def _okx_vivo(fila):
@@ -199,8 +247,13 @@ def _planta(base: Base, contraste_compra_base=D("0.02")):
 @pytest.fixture
 def okx_encendido(monkeypatch):
     """OKX se escribe con su marca y sin grandes (LR8-B, SIN_CUENTA; tests/test_lr8b_okx.py). Estas pruebas lo usan solo de vehiculo: lo que
-    miran, la escritura, las grandes, las filas del hueco, vale igual para cualquier venue que pagine."""
+    miran, la escritura, las grandes, las filas del hueco, vale igual para cualquier venue que pagine. Desde LR8-B-R el no pagina: el lector
+    que lo hace es este."""
+    def lee(red, venue, activo, ini, fin):
+        for x in red.pagina(ini, fin):
+            yield from R._vivo(venue, {"arg": {"channel": "trades", "instId": x["instId"]}, "data": [x]})
     monkeypatch.setattr(R, "SIN_CUENTA", {})
+    monkeypatch.setitem(R.FUENTES, "okx_swap", lee)
 
 
 async def _repone(base, red, escribe=True, n=2):
@@ -446,7 +499,7 @@ def test_c_la_fila_historica_da_la_misma_op_que_el_mensaje_en_vivo(clave):
     activo, red, vivo = MUESTRAS[clave]
     esperado = OF.interpreta(venue, vivo if isinstance(vivo, str) else json.dumps(vivo))
     assert len(esperado) == 1
-    assert list(R.FUENTES[venue](red, venue, activo, M0, M1)) == esperado
+    assert list(fuente(venue)(red, venue, activo, M0, M1)) == esperado
 
 
 def test_c_bybit_spot_el_fichero_no_trae_el_id_del_vivo_y_lleva_uno_propio():
@@ -478,7 +531,7 @@ def test_c_okx_da_las_sueltas_y_su_volumen_es_el_del_mensaje_en_vivo():
              _okx(900, t, "80000.1", "5000.4", "sell"), _okx(901, t, "80000.1", "0.02", "sell"),
              _okx(902, t, "80000.1", "0.03", "sell"), _okx(903, t, "79999.9", "2", "sell"),
              _okx(904, t, "79999.9", "1", "buy")]
-    ops = list(R.FUENTES["okx_swap"](RedOkx(filas, limite=100), "okx_swap", "BTC", ms(TS), ms(TS, 60)))
+    ops = list(fuente("okx_swap")(RedOkx(filas), "okx_swap", "BTC", ms(TS), ms(TS, 60)))
     vivos = [_okx(902, t, "80000.1", "5000.45", "sell"), filas[5], filas[6]]
 
     def por_precio(ops):

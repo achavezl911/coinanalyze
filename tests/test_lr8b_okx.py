@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pytest
 from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
-from test_orderflow_repone import RedOkx, _okx
+from test_orderflow_repone import CAB_OKX as CAB
+from test_orderflow_repone import RedOkx, _okx, csv_okx, zip_okx
 from test_orderflow_repone_pg import MIN, M, R, bd, dsn, hueco, ms  # noqa: F401 -- bd y dsn son fixtures
 
 from app import flujo_neto
@@ -29,7 +30,6 @@ RAIZ = Path(__file__).resolve().parents[1]
 OKX = ["okx_spot", "okx_swap"]
 INST = {v: OF.MERCADOS[v].instrumentos["BTC"] for v in OKX}
 MULT = {"okx_spot": D(1), "okx_swap": D("0.01")}                          # ctVal de BTC-USDT-SWAP
-CAB = "instrument_name,trade_id,side,price,size,created_time,source"
 HORA8 = timedelta(hours=8)
 # un minuto en vivo: (precio, base, compra) de cada mensaje, y en que ejecuciones sueltas lo parte el historico
 MENSAJES = [("100000", "11", True, ["4", "4", "3"]), ("100000", "0.5", False, ["0.5"]), ("100001", "0.25", True, ["0.05", "0.2"])]
@@ -61,53 +61,18 @@ def sueltas(venue: str, minutos: list[datetime], primero: int = 5000) -> list[di
     return [_okx(primero + k, ms(t), px, format(D(sz) / MULT[venue], "f"), lado, INST[venue]) for k, (t, px, sz, lado) in enumerate(filas)]
 
 
-def un_csv(filas: list[dict], dia: str, inst: str) -> str:
-    """El fichero de un dia: sus filas y, si no llegan a su primer o a su ultimo minuto, una alli; todas con su id seguido."""
-    ini = ms(datetime.fromisoformat(dia).replace(tzinfo=UTC) - HORA8)
-    suyas = sorted((x for x in filas if ini <= int(x["ts"]) < ini + 86_400_000), key=lambda x: int(x["tradeId"]))
-    i, j = int(suyas[0]["tradeId"]), int(suyas[-1]["tradeId"])
-    if int(suyas[0]["ts"]) >= ini + 60_000:
-        suyas.insert(0, _okx(i - 1, ini + 50, "99000", "1", "buy", inst))
-    if int(suyas[-1]["ts"]) < ini + 86_340_000:
-        suyas.append(_okx(j + 1, ini + 86_399_900, "99000", "1", "buy", inst))
-    return "\n".join([CAB, *(f"{inst},{x['tradeId']},{x['side']},{x['px']},{x['sz']},{x['ts']},0" for x in suyas)]) + "\n"
+un_csv, un_zip = csv_okx, zip_okx
 
 
-def un_zip(csv: str, nombre: str = "x.csv") -> bytes:
-    f = io.BytesIO()
-    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr(nombre, csv)
-    return f.getvalue()
+class RedDia(RedOkx):
+    """Como RedOkx, con los ficheros puestos a mano: {(instrumento, dia): bytes}."""
 
+    def __init__(self, dias: dict, md5: str | None = None):
+        super().__init__([], md5)
+        self.dias = dias
 
-class RedDia:
-    """static.okx.com: {(instrumento, dia): bytes}; lo que falta es un 404. `md5`: lo que dice el servidor, si no es la verdad. La API, la
-    de RedOkx con `api`."""
-
-    def __init__(self, dias: dict, api: list[dict] | None = None, md5: str | None = None):
-        self.dias, self.md5, self.pedidos = dias, md5, []
-        self.api = RedOkx(api or [], limite=100)
-
-    def _de(self, url: str) -> bytes | None:
-        nombre = url.rsplit("/", 1)[1].removesuffix(".zip")
-        inst, dia = nombre.split("-trades-")
-        assert url == R.URL_OKX_DIA.format(c=dia.replace("-", ""), i=inst, d=dia)
-        self.pedidos.append(nombre)
+    def fichero(self, inst: str, dia: str) -> bytes | None:
         return self.dias.get((inst, dia))
-
-    def publicado(self, url: str) -> bool:
-        return self._de(url) is not None
-
-    def baja_md5(self, url: str, sitio) -> tuple[str, str] | None:
-        datos = self._de(url)
-        if datos is None:
-            return None
-        sitio.write(datos)
-        suma = hashlib.md5(datos).hexdigest()
-        return suma, suma if self.md5 is None else self.md5
-
-    def json(self, *a, **k):
-        return self.api.json(*a, **k)
 
 
 def red_de(venue: str, filas: list[dict], **k) -> RedDia:
@@ -200,27 +165,30 @@ async def test_1_un_minuto_suelto_a_medias_deja_su_fila_con_la_marca(base, tmp_p
     assert await todo(base) == antes
 
 
-@pytest.mark.parametrize("como", ["dos ficheros", "el segundo por la API", "aun no acaba su dia"])
+@pytest.mark.parametrize("como", ["dos ficheros", "el segundo no ha salido", "aun no acaba su dia"])
 async def test_3_un_hueco_a_los_dos_lados_de_las_16(base, tmp_path, como):  # noqa: F811
-    """El dia de OKX acaba a las 16:00Z: el minuto de antes sale de un fichero y el de despues, de otro, o de la API si no ha salido."""
+    """El dia de OKX acaba a las 16:00Z: el minuto de antes sale de un fichero y el de despues, de otro. Si ese no ha salido (LR8-B-R), de su
+    dia no se escribe nada, se dice a que hora sale y la salida es 2; antes de que acabe su dia, ni se pide."""
     v, h = "okx_swap", M.replace(hour=16)
     previos, faltan = [h - i * MIN for i in range(7, 2, -1)], [h + i * MIN for i in range(-2, 3)]
     for t in [*previos, h + 3 * MIN]:
         await oido(base, v, t)
     await hueco(base, v, h - 2 * MIN, h + 3 * MIN)
-    filas = sueltas(v, [*previos, *faltan, h + 3 * MIN])
-    red = red_de(v, filas, api=filas)
+    red = red_de(v, sueltas(v, [*previos, *faltan, h + 3 * MIN]))
     if como != "dos ficheros":
         del red.dias[INST[v], dia_de(h)]
-    inf, _ = await corre(base, red, v, tmp_path, desde=h - timedelta(hours=1), hasta=h + timedelta(hours=1),
-                         ahora=h + timedelta(hours=3) if como == "aun no acaba su dia" else None)
-    assert inf["cuenta"]["hechos"] == 5 and R.codigo(inf) == 0
+    salen = faltan if como == "dos ficheros" else faltan[:2]
+    inf, log = await corre(base, red, v, tmp_path, desde=h - timedelta(hours=1), hasta=h + timedelta(hours=1),
+                           ahora=h + timedelta(hours=3) if como == "aun no acaba su dia" else None)
+    assert (inf["cuenta"]["hechos"], inf["cuenta"]["pendientes"], R.codigo(inf)) == ((5, 0, 0) if como == "dos ficheros" else (2, 3, 2))
+    assert ("entre las 23:15 y las 23:55 UTC" in log) == (como != "dos ficheros")
     vivo = await celdas(base, v, previos[0])
-    for t in faltan:
-        assert await celdas(base, v, t) == vivo and (await celdas(base, v, t, 6))[D(100000)][4:] == [3, 1]    # sueltas, de los dos sitios
+    for t in salen:
+        assert await celdas(base, v, t) == vivo and (await celdas(base, v, t, 6))[D(100000)][4:] == [3, 1]    # sueltas
+    assert [await celdas(base, v, t) for t in faltan if t not in salen] == [{}] * (5 - len(salen))
     x = await marcas(base)
-    assert len(x["ficheros"]) == (2 if como == "dos ficheros" else 1) and x["cuenta_ajena"] == [[faltan[0].isoformat(), (h + 3 * MIN).isoformat()]]
-    assert (R.DOC[v] in x["fuente"]) == (como != "dos ficheros")
+    assert len(x["ficheros"]) == (2 if como == "dos ficheros" else 1) and x["fuente"] == R.DOC[v] and "del_fichero" not in x
+    assert x["cuenta_ajena"] == [[salen[0].isoformat(), (salen[-1] + MIN).isoformat()]]
     assert (f"{INST[v]}-trades-{dia_de(h)}" in red.pedidos) == (como != "aun no acaba su dia")
 
 
@@ -398,41 +366,6 @@ async def test_2_si_al_fichero_le_falta_algo_de_lo_oido_a_medias_no_se_escribe(b
     assert inf["cuenta"]["hechos"] == 3 and "MENOS que el vivo" in log and R.codigo(inf) == 1
 
 
-# ------------------------------------------------------------------------------------------------------------ la API
-class ApiRota(RedOkx):
-    def __init__(self, filas, como, cual):
-        super().__init__(filas, limite=4)
-        self.como, self.cual, self.n = como, cual, 0
-
-    def json(self, url, params, pausa=0):
-        r = super().json(url, params, pausa)
-        self.n += 1
-        if self.n % 7 != self.cual:
-            return r
-        d = r["data"]
-        return {**r, "data": {"vacia": [], "sin la primera": d[1:], "sin una de en medio": d[:1] + d[2:], "sin la ultima": d[:-1],
-                              "repetida": d + d[-1:], "al reves": d[::-1]}[self.como]}
-
-
-@pytest.mark.parametrize("cual", range(1, 7))
-@pytest.mark.parametrize("como", ["vacia", "sin la primera", "sin una de en medio", "sin la ultima", "repetida", "al reves"])
-def test_3_de_la_api_o_todas_o_ninguna(como, cual):
-    v = "okx_spot"
-    filas = sueltas(v, TODOS)
-    bien = list(R.okx(RedOkx(filas, limite=100), v, "BTC", ms(M), ms(SIGUE)))
-    assert len(bien) == 6 * len(FALTAN) and bien == sorted(bien, key=lambda op: op.ts_ms)
-    try:
-        assert list(R.okx(ApiRota(filas, como, cual), v, "BTC", ms(M), ms(SIGUE))) == bien
-    except R.Pendiente:
-        assert como not in ("repetida", "al reves")
-
-
-def test_3_la_api_sin_nada_despues_no_cierra_el_final():
-    filas = sueltas("okx_spot", TODOS)[:-7]
-    with pytest.raises(R.Pendiente, match="no se sabe si faltan las ultimas"):
-        list(R.okx(RedOkx(filas, limite=100), "okx_spot", "BTC", ms(M), ms(SIGUE)))
-
-
 # --------------------------------------------------------------------------------------------------------- averias al azar
 async def test_3_averias_al_azar_ni_un_minuto_falso(base):  # noqa: F811
     """60 aqui; las 1.000, con el guion de la entrega. Lo que se escribe es el volumen del vivo o no se escribe."""
@@ -514,8 +447,8 @@ async def dos(base):  # noqa: F811
 
     async def repone():
         for v in OKX:
-            filas = sueltas(v, minutos)
-            inf, _ = await corre(base, RedDia({}, api=filas), v, desde=ini, hasta=ini + timedelta(hours=1), ahora=datetime.now(UTC))
+            inf, _ = await corre(base, red_de(v, sueltas(v, minutos)), v, desde=ini, hasta=ini + timedelta(hours=1),
+                                 ahora=datetime.now(UTC) + timedelta(days=2))
             assert inf["cuenta"]["hechos"] == 4
         await suma()
     base.suma, base.repone = suma, repone

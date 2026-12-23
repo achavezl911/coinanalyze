@@ -76,7 +76,7 @@ def sueltas(t) -> list[dict]:
 async def minuto_okx(bd, t, que="igual de volumen") -> None:  # noqa: F811
     """60 s oidos: el vivo cuenta 2 operaciones donde el historico trae 3."""
     celdas = {}
-    for acc in [a for _, a in R.reconstruye(RedOkx(sueltas(t), limite=100), X, "BTC", [t], D(1), D(10**9))]:
+    for acc in [a for _, a in R.reconstruye(RedOkx(sueltas(t)), X, "BTC", [t], D(1), D(10**9))]:
         celdas = {n: x[:4] for n, x in acc.celdas.items()}
     if que == "hueco":
         celdas = {}
@@ -103,7 +103,7 @@ async def test_6_okx_se_dice_aparte_y_no_cambia_la_salida(bd, que, codigo, dice)
     await hueco(bd, X, M + MIN, M + 2 * MIN)
     if que == "sin celdas":
         await bd.execute("DELETE FROM orderflow_celda WHERE ts = $1", M)
-    red = RedOkx([*sueltas(M - MIN), *sueltas(M)], limite=100)
+    red = RedOkx([*sueltas(M - MIN), *sueltas(M)])
     if que == "caida":
         red.json = lambda *a, **k: {"code": "50011", "data": []}
     antes = await todo(bd)
@@ -124,7 +124,7 @@ async def test_6_un_rango_con_okx_no_acaba_en_1_por_okx_y_si_por_otro(bd):  # no
         def json(self, url, params, pausa=0):
             if es_vela(url):
                 return super().json(url, params)
-            return RedOkx(sueltas(M), limite=100).json(url, params)
+            return RedOkx(sueltas(M)).json(url, params)
 
     async def sale(*filas):
         red = un_dia(v, *filas)
@@ -156,7 +156,7 @@ async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):
         red, motivo = type(un_dia(v))({}), "minuto hueco, se queda con sus 60 s: no se pudo comparar: "
         await cubre(bd, v, M, 60, 0)
     elif caso == "okx":
-        v, red = X, RedOkx(sueltas(M), limite=100)
+        v, red = X, RedOkx(sueltas(M))
         motivo = "minuto hueco, se queda con sus 60 s: la fuente trae mas volumen; guardadas, 0 operaciones; su historico no dice que"
         await minuto_okx(bd, M, "hueco")
     else:
