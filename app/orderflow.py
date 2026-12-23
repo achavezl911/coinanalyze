@@ -43,7 +43,7 @@ from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import ROUND_FLOOR, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -72,11 +72,15 @@ from app.orderflow_cobertura import (
     Lectura,
     Minuto,
     Op,
+    Silencio,
+    Tarde,
     _escritos,
     _grupos,
+    _ts,
     es_pong,
     estado,
     hora_de_vida,
+    nivel_de,
     senal_de_vida,
     sobran,
     sondea,
@@ -102,6 +106,9 @@ FUTURO_MAX_S = 3600  # una operacion fechada mas alla de esto es basura, no un r
 LOTE_FILAS, LOTE_CINTA = 2000, 10_000  # filas por sentencia y transaccion, tambien con atasco; la 2a, si hay tanta cinta y la base va bien (L73)
 CINTA_TOPE = 200_000  # ~27 MB, como los 60.000 de antes de L73; lo que no cabe se cuenta y su minuto se declara queue_full
 FRENA_DESDE = CINTA_TOPE - 20_000  # L73-R: desde aqui, si la base escribe, los lectores esperan sitio en vez de tirar
+# L73-R: una operacion se guarda hasta 130 s despues de empezar su minuto. Con FRENA_S de retraso ya no se espera sitio (sin cinta,
+# sus celdas aun salen enteras); con TARDE_S se pierde mas de la mitad de lo que se lee, y vale mas volver a la hora de ahora.
+FRENA_S, TARDE_S = 45.0, 100.0
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
 CEDE_CADA, CEDE_DESDE = 128, 60_000  # L73: con tantas filas esperando, cada conexion suelta el bucle cada tantos mensajes
 # El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
@@ -609,11 +616,6 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     return out
 
 
-def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
-    """Borde inferior del nivel que contiene `precio`: floor(precio/paso)*paso, exacto en Decimal."""
-    return (precio / paso).to_integral_value(rounding=ROUND_FLOOR) * paso
-
-
 def carga_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     datos = json.loads(path.read_text(encoding="utf-8"))
     umbral = {a: Decimal(str(datos["grandes_usd"][a])) for a in ACTIVOS}
@@ -797,10 +799,6 @@ class Almacen(Lectura):
 
 
 # --------------------------------------------------------------------------------------------- escritura
-
-
-def _ts(segundos: int) -> datetime:
-    return datetime.fromtimestamp(segundos, UTC)
 
 
 async def declara_hueco(conn: asyncpg.Connection, venue: str, activo: str, desde: int, hasta: int,
@@ -1187,10 +1185,6 @@ async def hereda_minuto(pool: asyncpg.Pool, alm: Almacen) -> int:
 
 
 # --------------------------------------------------------------------------------------------- conexiones
-class Silencio(Exception):
-    pass
-
-
 async def _pinga(ws: Any, texto: str, cada: float, enviados: deque[float]) -> None:
     tic = asyncio.get_running_loop().time
     va = time.time() - tic()
@@ -1208,7 +1202,8 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
     la conexion (LR6: leyendo con retraso, lo que el corte deja en el socket no se ha oido), o -si
     se queda muda SILENCIO_S- en la ultima operacion recibida: una conexion abierta que no entrega no cubre nada.
     Donde el venue tiene canal `vida`, su aviso de un activo vale como oirlo (LG1), salvo que diga que la ultima operacion
-    fue a otro precio que la ultima que llego aqui: entonces hay operaciones que no estan llegando, y eso es estar mudo."""
+    fue a otro precio que la ultima que llego aqui: entonces hay operaciones que no estan llegando, y eso es estar mudo.
+    L73-R: leer con retraso no la corta, salvo que pase de TARDE_S mas que al abrir: casi nada de lo que queda por leer cabria."""
     m = MERCADOS[venue]
     con_vida = m.vida is not None
     intento = 0
@@ -1224,7 +1219,7 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                 precios: dict[str, Decimal] = {}  # activo -> el de su ultima operacion en esta conexion
                 suscrito, pings = time.time(), deque()  # y los pings que aun no se han contestado
                 pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada, pings)) if m.ping else None
-                nueva, sonda = True, None
+                nueva, sonda, al_dia = True, None, float("inf")  # al_dia: lo menos que ha tardado algo en leerse
                 LOGGER.info("orderflow_connected venue=%s", venue)
                 seguidos = 0
                 try:
@@ -1261,7 +1256,12 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     precios[op.activo] = op.precio
                                 alm.anade(venue, ops, ahora, alm.lee(venue, ops, ahora))
                                 salud["ultimo"][venue] = ahora
-                                if len(alm.cinta) >= FRENA_DESDE:  # lo que se espera no es silencio del venue
+                                tarde = ahora - ops[-1].ts_ms / 1000
+                                al_dia = min(al_dia, tarde)
+                                if tarde - al_dia > TARDE_S:
+                                    ws.transport.abort()
+                                    raise Tarde
+                                if len(alm.cinta) >= FRENA_DESDE and tarde - al_dia < FRENA_S:  # esperar no es silencio del venue
                                     ultimo += await alm.cinta.espera_sitio(FRENA_DESDE)
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
