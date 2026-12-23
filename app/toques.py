@@ -3,7 +3,8 @@
 De las ventanas pasadas de una moneda, un lado y un plazo, con el objetivo y el stop a la misma distancia medida en
 movimientos normales (sigma del plazo), en cuantas llego antes el objetivo, en cuantas el stop y en cuantas ninguno. Es
 una frecuencia del pasado, no un pronostico, y va SIN CALIBRAR hasta que la nota preregistrada (scripts/toques_nota.py) la
-compruebe con datos nuevos: por plazo y solo para los stops que mira (BANDAS).
+compruebe con datos nuevos: por plazo y solo para los stops que mira (BANDAS). A 216 horas no se podra comprobar (NO_COMPROBABLES), y lo
+que la nota no ve va dicho en cada respuesta (NO_VE).
 
   carga     la tabla congelada config/volatilidad/toques-3.json (la hace scripts/toques_tabla.py, byte a byte). Solo vale
             la que tiene la huella SHA256 de aqui, que la pone scripts/toques_cierra.py
@@ -51,6 +52,12 @@ PASADA = "PASÓ LA NOTA"
 # logaritmo del precio (scripts/toques_nota.py los dice al leer). Que un plazo pase no levanta la de otro, y fuera de la banda
 # sigue SIN CALIBRAR. Cambiar una es otra PR, con su lectura.
 BANDAS: dict[int, tuple[float, float] | None] = {4: None, 8: None, 24: None, 72: None, 216: None}
+# A estos plazos la nota no se lee: con los anos que hay hasta su limite no distingue una tabla que acierta de una que no
+NO_COMPROBABLES = (216,)
+NO_VE = "Una tabla equivocada en 5 puntos solo en SOL pasaría la nota entre 14 y 34 de cada 100 veces."
+# Las dos coberturas de periodos[].margen se leen como una tasa de aciertos si no se dice de que son
+DEL_MARGEN = ("cobertura_medida_pct y un_ano_contiene_la_media_pct son del margen y no del objetivo: cuántos márgenes de cada 100 contienen la "
+              "frecuencia que tienen que contener, no cuántas veces se llega al objetivo")
 LADOS = {"largo": 1, "corto": -1}
 SALIDAS = ("objetivo", "stop", "ninguno")
 # Las columnas de una celda: cuentas y, en diezmilesimas, los intervalos y el saldo: la media del resultado de todas sus
@@ -119,8 +126,11 @@ def _prepara(cruda: dict) -> dict:
 
 
 def cobertura(tabla: dict, meses: int, h: int) -> dict:
-    """Lo que cubre el margen a ese plazo, medido con el numero de meses simulado mas parecido al del bloque."""
-    medidas = tabla["margen"]["cobertura"]["medidas"]
+    """Lo que cubre el margen a ese plazo, medido con el numero de meses simulado mas parecido al del bloque: en la tabla del release, ese
+    mismo (scripts/toques_simula.py MESES_TABLA). A cada plazo se midio con los suyos."""
+    medidas = {k: x for k, x in tabla["margen"]["cobertura"]["medidas"].items() if str(h) in x}
+    if not medidas:
+        raise ValueError(f"no dice lo que cubre el margen a {h} horas")
     k = min(medidas, key=lambda x: (abs(int(x) - meses), int(x)))
     return {"con_meses": int(k), **medidas[k][str(h)]}
 
@@ -265,6 +275,8 @@ def _sigmas(x: float) -> str:
 # ---------------------------------------------------------------- la etiqueta
 def etiqueta(horizonte_h: int, stop_log: float) -> tuple[str, dict]:
     """(estado, por que) de una distancia de stop, |ln(stop / entrada)|, a ese plazo. Los dos extremos de la banda entran."""
+    if horizonte_h in NO_COMPROBABLES:
+        return ESTADO, {"stops_comprobados_pct": None, "motivo": f"a {horizonte_h} horas no se podrá comprobar: harían falta unos 16 años de datos nuevos"}
     banda = BANDAS.get(horizonte_h)
     if banda is None:
         return ESTADO, {"stops_comprobados_pct": None, "motivo": f"ningún stop a {horizonte_h} horas ha pasado la nota preregistrada"}
@@ -272,8 +284,7 @@ def etiqueta(horizonte_h: int, stop_log: float) -> tuple[str, dict]:
     pct = [round(100 * x, 2) for x in banda]
     if menor * (1 - MISMO_PASO) <= stop_log <= mayor * (1 + MISMO_PASO):
         return PASADA, {"stops_comprobados_pct": pct, "motivo": None}
-    return ESTADO, {"stops_comprobados_pct": pct, "motivo": f"la nota a {horizonte_h} horas se comprobó con stops del {_coma(pct[0], 2)} al "
-                                                            f"{_coma(pct[1], 2)} % del precio, y este está al {_coma(100 * stop_log, 2)} %"}
+    return ESTADO, {"stops_comprobados_pct": pct, "motivo": f"solo pasaron la nota los stops del {_coma(pct[0], 2)} al {_coma(pct[1], 2)} %; este sigue {ESTADO}"}
 
 
 # ---------------------------------------------------------------- la respuesta
@@ -371,8 +382,9 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
         "regla": {"entre_pasos": "reparto entre los dos pasos vecinos por logaritmo de la distancia",
                   "error": copy.deepcopy(tabla["error_regla"][str(horizonte_h)][PARTES[d_obj > PARTES[0][1] * (1 + MISMO_PASO)][0]]),
                   "margen": tabla["margen"]["texto"], "margen_no_se_da": REGLA_MARGEN,
-                  "margen_medido_con": tabla["margen"]["cobertura"]["paseo"]},
-        "texto": f"{estado}. {' '.join(frases)} Es lo que pasó, no un pronóstico.",
+                  "margen_medido_con": f"{tabla['margen']['cobertura']['paseo']}. {DEL_MARGEN}"},
+        "texto": f"{estado}. {' '.join(frases)} Es lo que pasó, no un pronóstico. "
+                 + (f"A {horizonte_h} horas no se podrá comprobar." if horizonte_h in NO_COMPROBABLES else NO_VE),
         "fuente": tabla["fuente"]["texto"], "datos_hasta": tabla["fuente"]["hasta"]}
 
 

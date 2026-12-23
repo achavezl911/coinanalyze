@@ -153,17 +153,34 @@ def test_la_etiqueta_es_de_un_plazo_y_una_banda_de_stops_con_sus_dos_bordes(monk
     assert set(T.BANDAS) == {4, 8, 24, 72, 216} and set(T.BANDAS.values()) == {None}
     r = _pide(h=24)
     assert r["estado"] == "SIN CALIBRAR" and r["calibracion"] == {"stops_comprobados_pct": None, "motivo": "ningún stop a 24 horas ha pasado la nota preregistrada"}
+    assert r["texto"].endswith(f" Es lo que pasó, no un pronóstico. {T.NO_VE}")
     monkeypatch.setitem(T.BANDAS, 24, (0.02, 0.025))
     for d, dentro in ((1.0, True), (1.25, True), (1.1, True), (1.0 - 1e-6, False), (1.25 + 1e-6, False), (0.6, False), (2.0, False)):
         for lado in T.LADOS:
             r = _pide(1.0, d, lado)
             assert r["estado"] == ("PASÓ LA NOTA" if dentro else "SIN CALIBRAR"), d
             assert r["texto"].startswith(f"{r['estado']}. ") and r["calibracion"]["stops_comprobados_pct"] == [2.0, 2.5]
-            assert r["calibracion"]["motivo"] is None if dentro else "del 2,00 al 2,50 % del precio, y este está al" in r["calibracion"]["motivo"]
+            assert r["calibracion"]["motivo"] == (None if dentro else "solo pasaron la nota los stops del 2,00 al 2,50 %; este sigue SIN CALIBRAR")
     assert _pide(1.0, 1.0, h=8)["estado"] == "SIN CALIBRAR"                # el plazo de al lado no se entera
     assert _pide(20.0, 1.1)["estado"] == "SIN CALIBRAR"                    # y sin cifras no hay etiqueta que valga
     monkeypatch.setitem(T.BANDAS, 24, (0.02, 0.02))                       # paso un solo stop: esa distancia y ninguna mas
     assert [_pide(1.0, d)["estado"] for d in (1.0, 1.001)] == ["PASÓ LA NOTA", "SIN CALIBRAR"]
+
+
+def test_a_216_horas_se_dice_desde_hoy_que_no_se_podra_comprobar_aunque_alguien_le_ponga_banda(monkeypatch):
+    assert T.NO_COMPROBABLES == (216,)
+    monkeypatch.setitem(T.BANDAS, 216, (0.02, 0.09))
+    r = T.mide("BTC", "largo", 1e5, 1.09e5, 9.3e4, 216, SIGMA | {"valor": 0.07, "horizonte_h": 216}, AHORA)
+    assert r["disponible"] and r["estado"] == "SIN CALIBRAR" and r["texto"].endswith(" A 216 horas no se podrá comprobar.") and T.NO_VE not in r["texto"]
+    assert r["calibracion"] == {"stops_comprobados_pct": None, "motivo": "a 216 horas no se podrá comprobar: harían falta unos 16 años de datos nuevos"}
+
+
+def test_las_dos_coberturas_dicen_que_son_del_margen_y_no_del_objetivo():
+    r = _pide()
+    dicho = r["regla"]["margen_medido_con"]
+    assert dicho.startswith("un paseo. ") and "del margen y no del objetivo" in dicho
+    for clave in ("cobertura_medida_pct", "un_ano_contiene_la_media_pct"):
+        assert clave in dicho and all(clave in p["margen"] for p in r["periodos"])
 
 
 # ---------------------------------------------------------------- lo que no se puede medir
@@ -257,7 +274,7 @@ def _cambia(f):
     lambda t: t["bloques"].append(t["bloques"][0]), lambda t: t["periodos"].pop(), lambda t: t["rejilla_sigma"]["objetivo"].reverse(),
     lambda t: t["rejilla_sigma"]["stop"].reverse(), lambda t: t.pop("error_regla"), lambda t: t["error_regla"].pop("24"),
     lambda t: t["error_regla"]["8"].pop("de_4_a_8"), lambda t: t.pop("fuente"), lambda t: t["fuente"].pop("hasta"), lambda t: t["sigma"].clear(),
-    lambda t: t.pop("margen"), lambda t: t["margen"]["cobertura"]["medidas"]["16"].pop("24"), lambda t: t["margen"]["cobertura"]["medidas"].clear(),
+    lambda t: t.pop("margen"), lambda t: [x.pop("24", None) for x in t["margen"]["cobertura"]["medidas"].values()], lambda t: t["margen"]["cobertura"]["medidas"].clear(),
     lambda t: t["bloques"][0].pop("sigma_min"), lambda t: t["bloques"][0].pop("ensanche"), lambda t: t["bloques"][0]["ensanche"].update(stop=0.9),
     lambda t: t["margen"].pop("un_ano"), lambda t: t["margen"]["un_ano"]["medido"]["24"].update(stop=[5, 4]), lambda t: t["margen"]["cobertura"]["medidas"]["16"].update({"24": {"stop": 94}}), lambda t: t["bloques"][0].update(n_efectivo=0),
     lambda t: t["bloques"][0]["celdas"][0][0].__setitem__(0, -5), lambda t: t["periodos"][0].pop("desde"),
@@ -350,14 +367,20 @@ def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
     for p in r["periodos"]:
         medida = p["margen"]["cobertura_medida_pct"]
         assert min(p["margen"]["ensanche"].values()) > 1 and all(93 <= medida[k] <= 99 for k in T.CIFRAS), medida
-        assert abs(medida["con_meses"] - p["meses"]) <= 4
     r["regla"]["error"]["p95"] = 99                                       # tocar la respuesta no estropea la tabla guardada
     assert T.carga()["error_regla"]["24"]["hasta_4"]["p95"] < 0.5
     json.dumps(r, default=str)
 
 
+def test_lo_que_cubre_cada_margen_esta_medido_con_los_meses_que_tiene_su_bloque():
+    """En los 60 bloques de la tabla del release, no en uno. Si cae tras rehacerla, tiene otros meses: scripts/toques_simula.py MESES_TABLA."""
+    t = T.carga()
+    suyos = {k: (b["meses"], T.cobertura(t, b["meses"], b["horizonte_h"])["con_meses"]) for k, b in t["bloques"].items()}
+    assert len(suyos) == 60 and {k: x for k, x in suyos.items() if x[0] != x[1]} == {}
+
+
 def test_ningun_texto_recomienda_nada():
-    prohibido = re.compile(r"\b(compr|vend|entra\b|entrar|cierr|cerrar|muev|mover|sub[ei] el stop|recomend|conviene|buen[ao]?\b)", re.I)
+    prohibido = re.compile(r"\b(compr(?!ob)|vend|entra\b|entrar|cierr|cerrar|muev|mover|sub[ei] el stop|recomend|conviene|buen[ao]?\b)", re.I)
     vistos = []
 
     def recorre(x):
@@ -369,10 +392,11 @@ def test_ningun_texto_recomienda_nada():
                 recorre(v)
         elif isinstance(x, str):
             vistos.append(x)
-    for r in (_pide(comision_pb=11), _pide(2.0, 2.0, comision_pb=900), _pide(), _pide(0.1), _pide(sigma=None), T.mide("BTC", "largo", 1e5, 1.2e5, 99900, 24, SIGMA, AHORA, 11)):
+    for r in (_pide(comision_pb=11), _pide(2.0, 2.0, comision_pb=900), _pide(), _pide(0.1), _pide(sigma=None), T.mide("BTC", "largo", 1e5, 1.2e5, 99900, 24, SIGMA, AHORA, 11),
+              T.mide("BTC", "largo", 1e5, 1.09e5, 9.3e4, 216, SIGMA | {"valor": 0.07, "horizonte_h": 216}, AHORA, 11)):
         recorre(r)
     assert len(vistos) > 40 and not [v for v in vistos if prohibido.search(v)]
-    assert prohibido.search("entra ya")
+    assert prohibido.search("entra ya") and prohibido.search("compra") and any("no se podrá comprobar" in v for v in vistos)
 
 
 def test_es_puro_solo_biblioteca_estandar_y_sin_reloj():
