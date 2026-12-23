@@ -76,10 +76,13 @@ def test_lo_congelado_es_lo_que_paso():
     h = pd.read_csv(C.AQUI / "HIPOTESIS.tsv", sep="\t")
     futuro = q[q["lectura"] != "usado"]
     clase = h.drop_duplicates(K.CLAVE).set_index(K.CLAVE)["clase"]
-    assert len(futuro) == 36 and set(futuro["lectura"]) == set(K.FIN_DATO)
+    assert len(futuro) == 34 and set(futuro["lectura"]) == set(K.FIN_DATO)
     assert {clase[tuple(r)] for r in futuro[K.CLAVE].itertuples(index=False)} == {"DESCRIPTOR"}
     pasan = h[(h["clase"] == "DESCRIPTOR")].drop_duplicates(K.CLAVE)
-    assert len(pasan) == len(futuro)
+    # C11 y C12 pasaron con la cinta de antes y salieron al repetirse con la reparada (../../rep1/preregistro/ENMIENDA-1.md); por su nombre: si falta otra, o vuelve una de estas, se ve
+    salieron = {("E1", "parte de futuros menos 50", f"ETH {m} precio=medio") for m in ("4h", "1d")}
+    pasan, futuro = (list(x[K.CLAVE].itertuples(index=False, name=None)) for x in (pasan, futuro))
+    assert set(pasan) - set(futuro) == salieron and len(pasan) == len(futuro) + len(salieron)
 
 
 def test_un_oi_de_cero_o_a_medias_no_es_un_dato():
