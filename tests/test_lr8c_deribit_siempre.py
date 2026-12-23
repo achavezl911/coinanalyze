@@ -9,7 +9,7 @@ from decimal import Decimal as D
 
 import pytest
 from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
-from test_lr8_deribit_historico import HIST, Deribit, V, mercado
+from test_lr8_deribit_historico import HIST, Deribit, V, corre, hueco, igual_que_la_verdad, mercado
 from test_lr8r_paginas import _al_azar, paginas, reales, verdad  # noqa: F401 -- paginas y reales son fixtures
 from test_orderflow_repone_pg import MIN, M, R, bd, dsn, ms  # noqa: F401 -- bd y dsn son fixtures
 
@@ -84,3 +84,49 @@ def test_1_seis_de_diez_minutos_a_cero():
 def test_1_las_paginas_grabadas_dan_lo_mismo_a_cualquier_edad(reales, hace):  # noqa: F811
     red = Deribit(reales, M + hace, revuelve=False)
     assert lee(red, 21, M + hace) == (verdad(reales, M, 21), None) and red.hosts() == {HIST}
+
+
+# ------------------------------------------------------------------------------------------------ lo de hace menos de 5 minutos
+US = timedelta(microseconds=1)
+
+
+@pytest.mark.parametrize(("ahora", "hechos"), [(M + 9 * MIN, 4), (M + 9 * MIN - US, 3), (M + 8 * MIN, 3), (M + 8 * MIN - US, 2),
+                                               (M + 5 * MIN + timedelta(seconds=10), 0)])
+async def test_2_lo_que_acabo_hace_menos_de_cinco_minutos_espera(base, ahora, hechos):  # noqa: F811
+    """El hueco es de cuatro minutos. Los que esperan no se piden, se dicen con su motivo, y otra corrida los hace."""
+    ops = mercado(M - 10 * MIN, 30)
+    suyos = await hueco(base, ops)
+    for escribe in (False, True):
+        red = Deribit(ops, ahora)
+        inf, log = await corre(base, red, ahora, escribe=escribe)
+        c = inf["cuenta"]
+        assert (c["hechos"] + c["por_escribir"], c["pendientes"], c["fallidos"]) == (hechos, 4 - hechos, 0)
+        assert R.codigo(inf) == (0 if hechos == 4 else 2) and bool(red.pedidos) == (hechos > 0)
+        assert (f"PENDIENTE, acabo hace menos de 5 minutos, y el servidor historico de deribit puede ir con retraso: no se le pide todavia: "
+                f"{4 - hechos} minutos" in log) == (hechos < 4)
+    assert await igual_que_la_verdad(base, ops, suyos) == set(suyos[:hechos])
+    otra, _ = await corre(base, Deribit(ops, M + H), M + H)
+    assert R.codigo(otra) == 0 and await igual_que_la_verdad(base, ops, suyos) == set(suyos)
+
+
+async def test_2_un_hueco_viejo_no_espera_por_uno_de_ahora_ni_la_lista_lo_da_por_listo(base):  # noqa: F811
+    ops = mercado(M - 10 * MIN, 60)
+    viejo, nuevo = await hueco(base, ops), await hueco(base, ops, M + 20 * MIN, 3)
+    ahora = M + 25 * MIN + timedelta(seconds=10)
+    lista = await R.repone(base, None, [V], M - H, M + H, contraste_n=0, escribe=False, ahora=ahora, log=lambda x: None)
+    assert (lista["cuenta"]["por_escribir"], lista["cuenta"]["pendientes"], R.codigo(lista)) == (4, 3, 2)
+    inf, _ = await corre(base, Deribit(ops, ahora), ahora)
+    assert R.codigo(inf) == 2 and await igual_que_la_verdad(base, ops, viejo + nuevo) == set(viejo)
+
+
+@pytest.mark.parametrize("venue", sorted(R.FUENTES))
+def test_2_solo_espera_deribit(venue):
+    assert (R.aun_no(venue, M, M + 6 * MIN - US) is None) == (venue != V) and R.aun_no(venue, M, M + 6 * MIN) is None
+
+
+def test_2_si_va_con_retraso_lo_que_falta_se_queda_pendiente():
+    """El historico contesta bien, pero solo hasta hace siete minutos y medio: los minutos que cierra salen; los demas, no a cero."""
+    ops = mercado(M - 10 * MIN, 40)
+    red = Deribit([x for x in ops if x["timestamp"] < ms(M + 2 * MIN + timedelta(seconds=30))], M + 10 * MIN)
+    dados, motivo = lee(red, 5, M + 10 * MIN)
+    assert dados == verdad(ops, M, 2) and "se acaba en la operacion" in motivo

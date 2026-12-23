@@ -39,7 +39,8 @@ Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de o
 DE DONDE SALE deribit_perp (LR8). Siempre de history.deribit.com, sin clave: su servidor normal solo guarda 24 h, y de el no se sabia si
 una respuesta corta era calma. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de
 su instrumento, sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, si no hay
-con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la hora, esos minutos quedan PENDIENTES. En data_gap,
+con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la hora, esos minutos quedan PENDIENTES. Lo que acabo hace
+menos de 5 minutos (HIST_ESPERA) no se le pide: podria ir con retraso; queda PENDIENTE con ese motivo. En data_gap,
 repone.fuente dice el servidor y repone.del_historico, los tramos [desde, hasta) que salieron del historico: lo que no esta en ellos se
 repuso, antes de LR8-C, del normal. Los mismos dos cortes, primero sin --escribe:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
@@ -177,6 +178,7 @@ PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap
 # Al primer 418 o 429 de estos no se insiste ni se les pide nada mas en toda la corrida: lo que falte queda PENDIENTE.
 SIN_INSISTIR = ("www.okx.com", "history.deribit.com")
 PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite
+HIST_ESPERA = timedelta(minutes=5)       # un minuto que acabo hace menos no se le pide (visto: va al dia, a 1 s)
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 # Los venues cuyo historico no trae la orden agresora: solo se contrastan (volumen exacto; la cuenta, aparte). Por que, para la salida.
@@ -941,6 +943,14 @@ def fuente_de(venue: str, desde: datetime, ahora: datetime, dias: DiasUsdm) -> C
     return FUENTES[venue]
 
 
+def aun_no(venue: str, m: datetime, ahora: datetime) -> str | None:
+    """Por que el minuto `m` no se le pide todavia a la fuente de su venue, o None. Un minuto que acabo hace HIST_ESPERA justos, si."""
+    if venue == "deribit_perp" and m + MINUTO > ahora - HIST_ESPERA:
+        return (f"acabo hace menos de {HIST_ESPERA // MINUTO} minutos, y el servidor historico de deribit puede ir con retraso: "
+                "no se le pide todavia")
+    return None
+
+
 @dataclass
 class Grupo:
     """Lo que vale o no vale junto: los minutos de un dia, si salen de un fichero diario; si la fuente pagina, todos."""
@@ -1362,7 +1372,12 @@ async def repone(db: Any, red: Any, venues: Iterable[str], desde: datetime, hast
         raise ValueError("--escribe exige un contraste previo (--contraste N, N >= 1)")
     with contextlib.closing(DiasUsdm()) as dias:
         for venue in venues:
-            mios = {a: ms for (v, a), ms in elegidos.items() if v == venue}
+            mios = {}
+            for a, ms in ((a, ms) for (v, a), ms in elegidos.items() if v == venue):
+                if pronto := {m: x for m in ms if (x := aun_no(venue, m, ahora))}:
+                    _aplaza(inf, log, venue, a, list(pronto), pronto[min(pronto)])
+                if len(pronto) < len(ms):
+                    mios[a] = [m for m in ms if m not in pronto]
             if not mios:
                 continue
             if contraste_n:
