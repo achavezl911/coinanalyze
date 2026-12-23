@@ -98,6 +98,10 @@ CABECERA_DIA = ("tabla", "dia", "barras", "fuente", "sha256_origen")
 DE_FUENTE = {fuente: tabla for tabla, (_, fuente, _) in TABLAS.items()}
 AVERIA = timedelta(hours=2)  # a cada lado de una lectura a cero; el 2026-10-15 las parciales llegan a 1 h 40 min de la primera
 REFERENCIAS_MINIMAS = 5  # cierres guardados por trimestre: de una semana, pueden faltar dos
+MEZCLA = 0.7  # la dispersion en su instante, contra la de los dos de al lado: con 7 cierres acepta 99,7 de cada 100 y no se cuela ninguno
+# Las filas de daily_session_agg hasta esta son del dia UTC, y no de la sesion de 09:30 a 09:30 de Nueva York: precio y OI. Las
+# siguientes las escribio compute_session, que siempre ha usado session_bounds y solo mira DAILY_LOOKBACK_DAYS (60 como mucho).
+ULTIMA_SESION_UTC = date(2026, 6, 28)
 DIAS_LOTE = 3
 TOPE_LOTE_S = 2.5  # menos que el lock_timeout de los colectores (3 s, app/db.py): ninguno llega a caer esperando a un lote
 PAUSA_S = 0.5  # entre lotes
@@ -911,18 +915,25 @@ def con_calma(pide, espera=time.sleep):
     return _pide
 
 
+def ventana_de(sesion: date) -> tuple[datetime, datetime]:
+    """De cuando a cuando va una fila de daily_session_agg."""
+    from app.daily_agg import session_bounds
+
+    if sesion <= ULTIMA_SESION_UTC:
+        return _medianoche(sesion), _medianoche(sesion + timedelta(days=1))
+    return session_bounds(sesion)
+
+
 def _referencias(sesiones: Path | None, dias: Path | None) -> dict[Serie, dict[tuple[str, datetime], float]]:
     """serie -> (que cifra guardada es, instante de su foto) -> lo que vale en produccion. El cierre es el de su ultima barra: la
     foto del final de la sesion o del dia."""
-    from app.daily_agg import session_bounds
-
     salida: dict[Serie, dict[tuple[str, datetime], float]] = defaultdict(dict)
     try:
         for fichero, que in ((sesiones, "session_date"), (dias, "day")):
             for f in rd.lee_csv(fichero)[1] if fichero else ():
                 dia = date.fromisoformat(f[que])
                 tabla = "open_interest" if que == "session_date" else DE_FUENTE[f["source"]]
-                fin = session_bounds(dia)[1] if que == "session_date" else _medianoche(dia + timedelta(days=1))
+                fin = ventana_de(dia)[1] if que == "session_date" else _medianoche(dia + timedelta(days=1))
                 salida[tabla, f["symbol"]][que, fin] = _numero(f["oi_close"])
     except (KeyError, ValueError) as exc:
         raise Para(2, f"{fichero.name}: no vale ({type(exc).__name__}: {exc})") from None
@@ -931,23 +942,31 @@ def _referencias(sesiones: Path | None, dias: Path | None) -> dict[Serie, dict[t
 
 def juzga(guardado: dict[tuple[str, datetime], float], fotos: dict[datetime, Foto], trimestres: Iterable[str],
           *, exige: bool) -> tuple[list[str], str | None]:
-    """(lineas que decir, motivo de no fiarse o None): lo guardado contra la foto de su instante, trimestre a trimestre."""
+    """(lineas que decir, motivo de no fiarse o None): lo guardado contra la foto de su instante, trimestre a trimestre.
+
+    Dos cosas: ningun cierre a mas de P99_MAXIMO, y que sean de ESE instante y no del de al lado. Lo segundo lo dice la
+    dispersion alrededor de su mediana, no la mediana: lo de ETH lleva un escalon fijo del 0,077 %, tan grande como lo que se
+    mueve en 5 min, y con siete cierres la etiqueta corrida pasaba por suerte."""
     dichas, motivos, juzgados = [], [], 0
     por_trimestre: dict[str, list[tuple[float, datetime]]] = defaultdict(list)
     for (_, ts), v in guardado.items():
         por_trimestre[_trimestre((ts - CINCO).date())].append((v, ts))
     for t in sorted({*trimestres, *por_trimestre}):
-        difs = {paso: sorted(abs(v / fotos[ts + paso * CINCO].usd - 1) * 100 for v, ts in por_trimestre[t] if ts + paso * CINCO in fotos)
-                for paso in (-1, 0, 1)}
+        # solo los cierres con sus tres fotos: las tres cuentas, de los mismos
+        razones = {paso: [(v / fotos[ts + paso * CINCO].usd - 1) * 100 for v, ts in por_trimestre[t]
+                          if all(ts + p * CINCO in fotos for p in (-1, 0, 1))] for paso in (-1, 0, 1)}
+        difs = {paso: sorted(map(abs, x)) for paso, x in razones.items()}
         if len(difs[0]) < REFERENCIAS_MINIMAS:
             dichas.append(f"{t}: solo {len(difs[0])} cierres guardados con que comparar")
             if exige and t in trimestres:
                 motivos.append(f"{t}: hacen falta {REFERENCIAS_MINIMAS} cierres guardados y hay {len(difs[0])}")
             continue
         juzgados += 1
-        dichas.append(f"{t}: mediana={statistics.median(difs[0]):.4f} % peor={difs[0][-1]:.4f} % n={len(difs[0])}")
-        if min(difs, key=lambda p: statistics.median(difs[p]) if difs[p] else math.inf) != 0:
-            motivos.append(f"{t}: lo guardado casa mejor con la foto de al lado")
+        baile = {paso: math.sqrt(statistics.fmean((y - statistics.median(x)) ** 2 for y in x)) for paso, x in razones.items()}
+        dichas.append(f"{t}: mediana={statistics.median(difs[0]):.4f} % peor={difs[0][-1]:.4f} % n={len(difs[0])}; dispersion={baile[0]:.4f} %, "
+                      f"y con las fotos de al lado {baile[-1]:.4f} y {baile[1]:.4f}")
+        if baile[0] > MEZCLA * min(baile[-1], baile[1]):
+            motivos.append(f"{t}: lo guardado no casa mejor con la foto de su instante que con las de al lado")
         elif difs[0][-1] > P99_MAXIMO:
             motivos.append(f"{t}: la peor diferencia es {difs[0][-1]:.3f} % y el tope {P99_MAXIMO} %")
     if not juzgados and not motivos:
@@ -964,7 +983,9 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
         motivos, suyas, sin_foto = [], {}, 0
         fuera: list[str] = []
         for symbol in rd.SIMBOLOS:
-            referencias = guardado.get((tabla, symbol), {})
+            trimestres = {_trimestre(d) for d in dias}
+            referencias = {k: v for k, v in guardado.get((tabla, symbol), {}).items()  # los demas no juzgan nada de esto, y habria que bajarlos
+                           if _trimestre((k[1] - CINCO).date()) in trimestres}
             piden = {*dias, args.hasta + timedelta(days=1)} | ({args.desde - timedelta(days=1)} if tabla == "open_interest" else set())
             piden |= {(ts + paso * CINCO).date() for _, ts in referencias for paso in (-1, 0, 1)}
             piden = sorted(d for d in piden if d < datetime.now(UTC).date())
@@ -976,7 +997,7 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
             limpias = sin_averias(fotos, malas)
             for x in dice_desfases(f"{tabla} {symbol}", {dia: p.desfase for dia, p in publicos.items()}):
                 print(x)
-            dichas, motivo = juzga(referencias, limpias, {_trimestre(d) for d in dias}, exige=tabla == "open_interest")
+            dichas, motivo = juzga(referencias, limpias, trimestres, exige=tabla == "open_interest")
             print(f"{tabla} {symbol}: {len(malas)} lecturas a cero o rotas; {len(fotos) - len(limpias)} fotos apartadas a su lado")
             for x in dichas:
                 print(f"{tabla} {symbol}: {x}")
