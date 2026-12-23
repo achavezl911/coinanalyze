@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 
+from app.datos import ohlcv
 from app.entradas import codigo as C
 from app.entradas import motor as M
 from app.entradas import reglamento as R
@@ -48,5 +49,16 @@ def test_las_piezas_cubren_el_motor_lo_que_lee_y_lo_reutilizado():
     piezas = C.piezas()
     for nombre in ("app/entradas/motor.py", "app/entradas/insumos.py", "app/entradas/registro.py",
                    "app/entradas/servicio.py", "app/interpretation.py:_barrier_candidates",
-                   "app/interpretation.py:_barrier_zones", "app/interpretation.py:BARRIER_PIVOT_WIDTH"):
+                   "app/interpretation.py:_barrier_zones", "app/interpretation.py:BARRIER_PIVOT_WIDTH",
+                   "app/interpretation.py:number", "app/interpretation.py:BARRIER_LOOKBACK_SESSIONS",
+                   "app/datos/ohlcv.py:finales"):
         assert nombre in piezas, nombre
+
+
+def test_cambiar_la_regla_de_las_velas_mueve_la_huella_y_cambiar_sus_escrituras_no(monkeypatch):
+    """L39-Q: las entradas leen sus velas por app/datos/ohlcv.py finales; ese fichero no estaba en la huella."""
+    antes = C.huella_codigo()
+    monkeypatch.setattr(ohlcv, "UPSERT_SQL", ohlcv.UPSERT_SQL + " ")
+    assert C.huella_codigo() == antes
+    monkeypatch.setattr(ohlcv, "_PRUEBA", ohlcv._PRUEBA.replace("m.close = v.close", "true"))
+    assert C.huella_codigo() != antes
