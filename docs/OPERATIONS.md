@@ -110,6 +110,32 @@ ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFil
 `filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
 sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
 
+## Dejar entrar a OKX en `derivados_vivo` (T57), antes de desplegar
+
+`sql/schema.sql` ya admite `okx_swap` en `derivados_vivo_venue_check`. El interruptor `DERIVADOS_OKX_PREVISTO` sigue
+apagado: esto solo prepara la tabla. El orden importa por la espera, no por el resultado:
+
+1. **Antes del despliegue**, en 140, este SQL una vez, con `psql -X -v ON_ERROR_STOP=1`. Con 8,9 M de filas tardó 4,6 s y
+   quien escribe esperó 0,05 s como mucho. Si no consigue el cerrojo en 5 s, sale con error y no cambia nada: repetirlo.
+
+```sql
+-- T57 >>> okx_swap en derivados_vivo
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+ALTER TABLE derivados_vivo DROP CONSTRAINT derivados_vivo_venue_check;
+ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check
+    CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap')) NOT VALID;
+COMMIT;
+ALTER TABLE derivados_vivo VALIDATE CONSTRAINT derivados_vivo_venue_check;
+-- <<< T57
+```
+
+2. El despliegue. Su `schema.sql` encuentra la restricción puesta y no toca la tabla. Sin el paso 1 acaba igual, pero con
+   la tabla parada mientras la valida (4,5 s con esas filas). Repetir el paso 1 después del despliegue no cambia nada.
+
+Un `schema.sql` de **antes** de T57 aplicado encima vuelve a estrechar la lista sin avisar, y si ya hay filas de OKX falla:
+con OKX encendido, no se aplica el esquema de una versión anterior. Si se estrechó, se repite el paso 1.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;

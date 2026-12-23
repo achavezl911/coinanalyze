@@ -420,11 +420,14 @@ async def test_f_okx_apagado_por_defecto_y_encendido_no_pide_nada_si_la_tabla_no
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(responde_okx)) as cliente:
         col = d.OkxPrevisto(cliente, ahora)
-        assert await d.vuelta_okx(Pool(conn), None, col, reloj) is False and not pedidas
-        # lo que el operador aplica antes de encenderlo (entregas: activa-okx)
+        nuevo = await conn.fetchval("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'derivados_vivo_venue_check'"
+                                    " AND conrelid = 'derivados_vivo'::regclass")
         await conn.execute("ALTER TABLE derivados_vivo DROP CONSTRAINT derivados_vivo_venue_check")
         await conn.execute("ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check"
-                           " CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap'))")
+                           " CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse'))")  # la base de antes de T57
+        assert await d.vuelta_okx(Pool(conn), None, col, reloj) is False and not pedidas
+        await conn.execute("ALTER TABLE derivados_vivo DROP CONSTRAINT derivados_vivo_venue_check")
+        await conn.execute(f"ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check {nuevo}")  # la de schema.sql
         for _ in range(3):
             assert await d.vuelta_okx(Pool(conn), None, col, reloj) is True
         filas = await conn.fetch("SELECT * FROM derivados_vivo WHERE venue = 'okx_swap' ORDER BY symbol")

@@ -664,7 +664,7 @@ async def test_el_funding_sigue_siendo_obligatorio_en_un_perpetuo_y_prohibido_en
     a_medias = [(*fila(BI, s, ahora)[:8], *funding) for s in ("BTC", C1)
                 for funding in ((Decimal("0.0001"), None), (None, proximo))]
     for mala in (*a_medias, fila(BI, "BTC", ahora), fila(BI, C1, ahora, True), fila(BI, "XRPUSDT_261225", ahora),
-                 fila("okx_swap", C1, ahora), fila(BI, "BTC USDT", ahora)):
+                 fila("deribit", C1, ahora), fila(BI, "BTC USDT", ahora)):
         with pytest.raises(asyncpg.CheckViolationError):
             await base.execute(d.FILA_SQL, *mala)
     await base.execute(d.FILA_SQL, *fila(BI, "BTC", ahora, True))

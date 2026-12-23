@@ -232,6 +232,7 @@ if [ "$deriv_tabla" -eq 1 ]; then
               g.feed = 'derivados' AND g.feed_class = 'event_stream'
           AND CASE g.market || ' ' || g.granularity
                 WHEN 'perp 5s' THEN g.symbol IN ('BTC', 'ETH', 'SOL')
+                WHEN 'perp 1min' THEN g.exchange = 'okx_swap' AND g.symbol IN ('BTC', 'ETH', 'SOL')  -- T57
                 WHEN 'trimestral 1min' THEN g.end_ts <= (
                   SELECT (coalesce(f.uno + f.dia - 1, f.fin - (extract(isodow FROM f.fin)::int + 2) % 7) + time '08:00')
                          AT TIME ZONE 'UTC'

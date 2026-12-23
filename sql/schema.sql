@@ -3604,10 +3604,12 @@ $$;
 -- L68 · tambien los futuros trimestrales (el contrato vigente y el siguiente), una fila por contrato y minuto como mucho,
 -- con el simbolo del venue (BTCUSDT_260327): nunca BTC, ETH ni SOL, que son los perpetuos. Un trimestral no tiene funding:
 -- sus dos columnas van a NULL (no a 0), y en un perpetuo siguen siendo obligatorias (derivados_vivo_funding_check).
+-- T57 · okx_swap entra en la lista de bolsas para su funding previsto, que esta APAGADO (DERIVADOS_OKX_PREVISTO). En una base
+-- con filas, ANTES de este fichero va el SQL de docs/OPERATIONS.md: aqui el cambio valida la tabla entera con ella parada.
 CREATE TABLE IF NOT EXISTS derivados_vivo (
     ts timestamptz NOT NULL,
     recibido timestamptz NOT NULL,
-    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse')),
+    venue text NOT NULL CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap')),
     symbol text NOT NULL CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$'),
     oi_base numeric NOT NULL CHECK (oi_base >= 0),
     oi_usd numeric NOT NULL CHECK (oi_usd >= 0),
@@ -3627,7 +3629,7 @@ SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo
 SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_previsto DROP NOT NULL$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ALTER COLUMN funding_proximo DROP NOT NULL$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_venue_check
-    CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse'))$ddl$);
+    CHECK (venue IN ('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap'))$ddl$);
 SELECT esquema_ddl($ddl$ALTER TABLE derivados_vivo ADD CONSTRAINT derivados_vivo_symbol_check
     CHECK (symbol ~ '^(BTC|ETH|SOL)([A-Z0-9_-]{1,36})?$')$ddl$);
 -- <<< T30A

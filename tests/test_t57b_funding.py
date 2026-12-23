@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import re
+import subprocess
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -17,6 +20,7 @@ from types import SimpleNamespace
 import asyncpg
 import httpx
 import pytest
+import test_l68_trimestrales as l68
 from t57_bolsas import Bolsas, H, Pool, base_que_se_deshace, planta, serie
 from test_t57_funding_pago import Banco
 
@@ -323,3 +327,75 @@ async def test_c_el_servicio_da_a_los_pagos_los_frenos_de_todos(monkeypatch, okx
             frena[de] = 1070.0
             assert h.frenada(casa, 1000.0) == 70.0 and all(h.frenada(v, 1000.0) <= 0 for v in fp.VENUES if v != casa)
             frena[de] = 0.0
+
+
+# --------------------------------------------------------------------------------------------- (d)
+VIEJA = "('binance_usdm', 'bybit_linear', 'bybit_inverse')"
+NUEVA = "('binance_usdm', 'bybit_linear', 'bybit_inverse', 'okx_swap')"
+
+
+@pytest.fixture
+async def base():
+    async with l68.esquema(l68.SCHEMA_SQL) as c:
+        yield c
+
+
+def sql_del_manual() -> str:
+    """El SQL que el operador copia de docs/OPERATIONS.md, tal cual."""
+    texto = (l68.ROOT / "docs/OPERATIONS.md").read_text(encoding="utf-8")
+    (bloque,) = re.findall(r"-- T57 >>> okx_swap.*?-- <<< T57\n", texto, re.S)
+    return bloque
+
+
+@pytest.mark.parametrize("orden", [("esquema",), ("sql", "esquema"), ("esquema", "sql"), ("sql", "esquema", "sql", "esquema")])
+async def test_d_okx_entra_en_la_tabla_en_cualquier_orden_y_sin_tocar_sus_filas(base, orden):
+    """Una base de antes de T57-B, con filas en sus particiones: acaba igual que una nueva por los dos caminos."""
+    nueva = [tuple(f) for f in await base.fetch(l68.RESTRICCIONES_SQL)]
+    antes = l68.SCHEMA_SQL.replace(NUEVA, VIEJA, 1).replace(f"CHECK (venue IN {NUEVA})$ddl$", f"CHECK (venue IN {VIEJA})$ddl$")
+    assert antes.count(NUEVA) == 0 and l68.SCHEMA_SQL.count(NUEVA) == 2
+    async with l68.esquema(antes) as conn:
+        ahora = await l68.reloj_base(conn)
+        for k in range(50):
+            for v, s in ((BI, "BTC"), (BY, "SOL")):
+                await conn.execute(d.FILA_SQL, *l68.fila(v, s, ahora - 60 * k, True))
+        await conn.execute(d.FILA_SQL, *l68.fila("bybit_inverse", "BTCUSDH27", ahora))
+        filas = await conn.fetch("SELECT ctid, xmin, * FROM derivados_vivo ORDER BY ts, venue")
+        with pytest.raises(asyncpg.CheckViolationError):
+            await conn.execute(d.FILA_SQL, *l68.fila(OK, "BTC", ahora, True))
+        avisos: list[str] = []
+        conn.add_log_listener(lambda _, m: avisos.append(m.message))
+        for k, paso in enumerate(orden):
+            avisos.clear()
+            await conn.execute(l68.SCHEMA_SQL if paso == "esquema" else sql_del_manual())
+            await asyncio.sleep(0)
+            tocada = [a for a in avisos if "derivados_vivo" in a and "aplica" in a]
+            assert len(tocada) == (1 if (k, paso) == (0, "esquema") else 0), (orden, k, tocada)  # tras el SQL no hay nada que hacer
+            assert [tuple(f) for f in await conn.fetch(l68.RESTRICCIONES_SQL)] == nueva, (orden, k)  # y todas validadas
+        assert await conn.fetch("SELECT ctid, xmin, * FROM derivados_vivo ORDER BY ts, venue") == filas and len(filas) == 101
+        await conn.execute(d.FILA_SQL, *l68.fila(OK, "BTC", ahora, True))
+        with pytest.raises(asyncpg.CheckViolationError):
+            await conn.execute(d.FILA_SQL, *l68.fila("deribit", "BTC", ahora, True))
+
+
+async def test_d_un_hueco_del_previsto_de_okx_pasa_por_k04_y_una_fila_dentro_lo_desmiente(base, tmp_path):
+    ahora = await l68.reloj_base(base)
+    for minutos in (40, 20):
+        await base.execute(d.FILA_SQL, *l68.fila(OK, "BTC", ahora - 60 * minutos, True))
+    series = tuple((OK, a) for a in d.ACTIVOS)
+    assert await d.declara_parada_anterior(Pool(base), None, ahora, series, d.OkxPrevisto) == 1
+    prodsql = tmp_path / "bin/prodsql"
+    prodsql.parent.mkdir()
+    prodsql.write_text('#!/bin/sh\nexec psql -X -q -At -v ON_ERROR_STOP=1 -d "$TEST_DATABASE_URL" -c "$1"\n')
+    prodsql.chmod(0o755)
+    nombre = await base.fetchval("SELECT current_schema()")
+
+    def k04() -> int:
+        return subprocess.run(["bash", str(l68.ROOT / "harness/checks/K04-huecos.sh")], capture_output=True, text=True, env={
+            **os.environ, "K04_HARNESS": str(tmp_path), "PGOPTIONS": f"-c search_path={nombre},public -c timezone=UTC"}).returncode
+
+    assert k04() == 0
+    await base.execute("UPDATE data_gap SET exchange = 'deribit'")  # la rama es solo de OKX
+    assert k04() == 1
+    await base.execute("UPDATE data_gap SET exchange = 'okx_swap'")
+    await base.execute(d.FILA_SQL, *l68.fila(OK, "BTC", ahora - 600, True))
+    assert k04() == 1
