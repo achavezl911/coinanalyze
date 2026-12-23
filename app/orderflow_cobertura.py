@@ -175,6 +175,15 @@ async def sondea(ws: Any, sonda: tuple[Awaitable[float], float] | None) -> tuple
     return sonda
 
 
+def senal_de_vida(m: Any, raw: str | bytes) -> tuple[str, Decimal] | None:
+    """(activo, precio de su ultima operacion segun el venue) si el mensaje es del canal `vida`; None si no."""
+    if not isinstance(raw, str) or raw.find('"channel":"ticker.', 0, 120) < 0:
+        return None
+    x = json.loads(raw, parse_float=Decimal)["params"]["data"]
+    activo = next((a for a, i in m.instrumentos.items() if i == x.get("instrument_name")), None)
+    return None if activo is None or x.get("last_price") is None else (activo, Decimal(x["last_price"]))
+
+
 def hora_de_vida(raw: str) -> float | None:
     """La hora que el venue le pone a un ticker (Mercado.vida), en segundos."""
     i = raw.find('"timestamp":')
@@ -386,12 +395,21 @@ class Cinta:
     lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
     conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
 
-    __slots__ = ("fallo", "parada", "textos")
+    __slots__ = ("dudosas", "fallo", "parada", "textos")
 
     def __init__(self) -> None:
         self.textos: list[str] = []
         self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
         self.parada = False  # lo ultimo que se intento escribir fallo; hasta que la base confirme otro lote nadie espera sitio
+
+        self.dudosas: dict[tuple[str, str, int], int] = {}  # (venue, activo, minuto) -> filas de un COMMIT sin respuesta
+
+    def duda(self, lote: list[str]) -> None:
+        """El COMMIT de `lote` se mando y no se sabe si entro: cuantas filas de cada minuto, para declararlas."""
+        for texto in lote:
+            ts, venue, activo, _ = texto.split(SEP, 3)
+            clave = (venue, activo, int(ts) // 60_000 * 60)
+            self.dudosas[clave] = self.dudosas.get(clave, 0) + 1
 
     def encola(self, ts_ms: int, venue: str, op: Op) -> None:
         self.textos.append(f"{ts_ms}{SEP}{venue}{SEP}{op.activo}{SEP}{op.precio}{SEP}{op.base}{SEP}{op.usd}{SEP}{op.compra}"
@@ -455,6 +473,26 @@ def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]
         f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
     )
     return status, detail[:500]
+
+
+def _grupos(alm: Almacen, minutos: list[int], activos: int, tope: int) -> list[list[int]]:
+    """Minutos enteros, seguidos, hasta ~`tope` filas (celdas + cobertura) por grupo. Salio de app/orderflow.py con L73-R
+    (sus 2000 lineas)."""
+    celdas: dict[int, int] = defaultdict(int)
+    for (_v, _a, m), mi in alm.minutos.items():
+        celdas[m] += len(mi.celdas)
+    fijas = len(alm.coberturas) * activos
+    grupos: list[list[int]] = []
+    filas = 0
+    for m in minutos:
+        n = fijas + celdas.get(m, 0)
+        if grupos and filas + n <= tope:
+            grupos[-1].append(m)
+            filas += n
+        else:
+            grupos.append([m])
+            filas = n
+    return grupos
 
 
 def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
