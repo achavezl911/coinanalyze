@@ -23,7 +23,7 @@ def main() -> None:
             filas.append([*k, brazo, "si" if manda and r["tramo"] in ("ajuste", "seleccion") else "no", *v])
     base = ARBOL / "completo" / T12 / "tbalc"
     for x in lee(base / "HIPOTESIS.tsv"):
-        if x["id"].startswith(("D1", "T49", "A")):
+        if x["id"].startswith(("D1", "T49", "A")) and x["id"] != "A exp.":  # a_explora.py no se corrio en este brazo
             c = contraste("tbalc", x)
             filas.append(["tbalc", *c[:3], "completo", "no", *c[3:8], "EXPLORATORIO"])
     for x in lee(ARBOL / "estricto" / T12 / "tbalc" / "D1_CONTRASTES.tsv"):
