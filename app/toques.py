@@ -18,9 +18,10 @@ se reparte entre los dos vecinos segun su logaritmo (hasta cuatro celdas: dos de
 celdas de un bloque cuentan las MISMAS ventanas, asi que el reparto no mezcla muestras. Lo que se equivoca esa regla se
 midio recalculando 1.000 casos al azar y va en cada respuesta (regla.error), aparte con el objetivo a mas de 4 sigmas.
 
-EL MARGEN del 95 % remuestrea meses enteros y ensancha cada mitad segun cuantos hay (scripts/toques_tabla.py, factor). Lo
-que cubre de verdad se midio con un paseo sin deriva y va en cada respuesta (periodos[].margen). Con pocos casos cubre
-menos de lo que dice, y entonces no se da: CASOS_MINIMOS.
+EL MARGEN del 95 % remuestrea meses enteros y ensancha cada mitad segun cuantos hay y segun el plazo y la cifra, porque los
+errores de la sigma duran mas de un mes (scripts/toques_tabla.py, ensanches). Lo que cubre se midio con dos paseos sin
+deriva y va en cada respuesta la menor de las dos (periodos[].margen). No se da con pocos casos (CASOS_MINIMOS) ni en la
+cifra y el plazo en que, en la propia cinta, el de un solo ano no contiene la media de todos (UN_ANO_MINIMO_PCT).
 
 EL COSTE compara la frecuencia de objetivo medida con la que habria dejado la media en cero tras la comision. Las ventanas
 que vencen sin tocar nada cuentan, a su cierre: dejarlas fuera castiga al objetivo mas lejano que el stop, porque las que
@@ -63,6 +64,8 @@ PARTES = (("hasta_4", 4.0), ("de_4_a_8", 8.0))   # el error del reparto se midio
 # Un margen se da solo si esa salida paso, y dejo de pasar, al menos estas veces entre las ventanas que no se solapan: su
 # cuenta x n_efectivo / n, en cada celda usada. El de la diferencia con el empate lo pide a la vez del objetivo y del stop.
 CASOS_MINIMOS = 5
+UN_ANO_MINIMO_PCT = 90
+CIFRAS = (*SALIDAS, "diferencia")
 REGLA_MARGEN = (f"margen sin dato si esa salida pasó, o dejó de pasar, menos de {CASOS_MINIMOS} veces entre las ventanas sin "
                 "solaparse (cuenta x n_efectivo / n) en alguna celda usada")
 
@@ -100,10 +103,12 @@ def _prepara(cruda: dict) -> dict:
             raise ValueError(f"bloque sin todas sus celdas: {clave}")
         if any(len(c) != len(COLUMNAS) or min(c[:3]) < 0 or c[0] + c[1] > b["n"] for fila in b["celdas"] for c in fila):
             raise ValueError(f"celda con cuentas imposibles: {clave}")
-        if not (0 < b["n_efectivo"] <= b["n"] and b["meses"] > 1 and b["ensanche"] >= 1 and 0 < b["sigma_min"] <= b["sigma_max"]
+        if not (0 < b["n_efectivo"] <= b["n"] and b["meses"] > 1 and min(b["ensanche"][k] for k in CIFRAS) >= 1 and 0 < b["sigma_min"] <= b["sigma_max"]
                 and b["primera"] <= b["ultima"]):
             raise ValueError(f"bloque sin su n, sus meses o su σ: {clave}")
-        cobertura(cruda, b["meses"], b["horizonte_h"])
+        if not set(CIFRAS) <= set(cobertura(cruda, b["meses"], b["horizonte_h"])):
+            raise ValueError(f"no dice lo que cubre el margen de {clave}")
+        un_ano(cruda, b["horizonte_h"])
         bloques[clave] = b
     esperados = {(m, lado, h, p["id"]) for m in cruda["monedas"] for lado in LADOS for h in cruda["horizontes_h"]
                  for p in cruda["periodos"]}
@@ -117,6 +122,20 @@ def cobertura(tabla: dict, meses: int, h: int) -> dict:
     medidas = tabla["margen"]["cobertura"]["medidas"]
     k = min(medidas, key=lambda x: (abs(int(x) - meses), int(x)))
     return {"con_meses": int(k), **medidas[k][str(h)]}
+
+
+def un_ano(tabla: dict, h: int) -> dict[str, dict]:
+    """Por cifra, el % de margenes de un solo ano de la cinta que contienen la media de todos los anos, y si basta para darlo."""
+    sale = {}
+    for k in CIFRAS:
+        dentro, n = tabla["margen"]["un_ano"]["medido"][str(h)][k]
+        if not 0 <= dentro <= n:
+            raise ValueError(f"un año contra todos, imposible a {h} horas: {k}")
+        pct = round(100 * dentro / n, 1) if n else None
+        dicho = f"lo cumplen {dentro} de {n}" if n else "en la cinta no se pudo mirar"
+        sale[k] = {"pct": pct, "n": n, "motivo": None if n and 100 * dentro >= UN_ANO_MINIMO_PCT * n else (
+            f"margen sin dato a {h} horas: el de un solo año tiene que contener la media de todos los años al menos el {UN_ANO_MINIMO_PCT} % de las veces, y {dicho}")}
+    return sale
 
 
 _LEIDAS: dict[tuple, tuple[float | None, dict]] = {}     # (ruta, huella) -> cuando fallo (None si es buena), la tabla
@@ -182,15 +201,18 @@ def con_margen(x: int, b: dict) -> bool:
     return min(x, b["n"] - x) * b["n_efectivo"] >= CASOS_MINIMOS * b["n"]
 
 
-def _mezcla(celdas: list[tuple[float, list]], b: dict) -> dict:
+def _mezcla(celdas: list[tuple[float, list]], b: dict, anual: dict | None = None) -> dict:
     """Frecuencias e intervalos de unas celdas con su peso. Sin margen la salida que en alguna de ellas paso pocas veces, o
-    casi siempre: el remuestreo de meses se queda corto, y con 0 casos da anchura cero, que no es certeza."""
+    casi siempre: el remuestreo de meses se queda corto, y con 0 casos da anchura cero, que no es certeza. Ni la que `anual`
+    (un_ano) deja fuera a ese plazo."""
     sale, n = {}, b["n"]
     cuenta = {"objetivo": lambda c: c[0], "stop": lambda c: c[1], "ninguno": lambda c: n - c[0] - c[1]}
     for k, nombre in enumerate(SALIDAS):
         casos = [cuenta[nombre](c) for _, c in celdas]
         dato = {"valor": round(sum(p * x for (p, _), x in zip(celdas, casos, strict=True)) / n, 4), "ic95": None, "motivo": None}
-        if not all(con_margen(x, b) for x in casos):
+        if anual and anual[nombre]["motivo"]:
+            dato["motivo"] = anual[nombre]["motivo"]
+        elif not all(con_margen(x, b) for x in casos):
             pocas = min(min(x, n - x) for x in casos)
             sueltas = f"{pocas * b['n_efectivo'] / n:.1f}".replace(".", ",")
             dato["motivo"] = (f"margen sin dato: en una de las celdas usadas pasó, o dejó de pasar, {pocas} veces de {n}, unas "
@@ -201,7 +223,7 @@ def _mezcla(celdas: list[tuple[float, list]], b: dict) -> dict:
     return sale
 
 
-def _coste(comision_pb, objetivo_pb: float, stop_pb: float, celdas: list[tuple[float, list]], b: dict, objetivo: dict) -> dict:
+def _coste(comision_pb, objetivo_pb: float, stop_pb: float, celdas: list[tuple[float, list]], b: dict, objetivo: dict, anual: dict) -> dict:
     """La frecuencia de objetivo que habria dejado en cero la media de esas ventanas, y lo que la medida se aparta de ella.
     Con x, y, z las tres frecuencias, T y S las distancias, m la media del cierre de las que vencen y c la comision, la
     media neta es x T - y S + z m - c. Con z como fue, se anula en x* = ((1 - z) S - z m + c) / (T + S), y x - x* es
@@ -217,7 +239,9 @@ def _coste(comision_pb, objetivo_pb: float, stop_pb: float, celdas: list[tuple[f
     saldo, li, ls = (sum(p * cel[k] for p, cel in celdas) / 1e4 - pesa for k in (9, 10, 11))
     empate = sum(p * cel[0] for p, cel in celdas) / b["n"] - saldo
     dif = {"valor": round(saldo, 4), "ic95": [round(li, 4), round(ls, 4)], "motivo": None}
-    if not all(con_margen(cel[k], b) for _, cel in celdas for k in (0, 1)):
+    if anual["diferencia"]["motivo"]:
+        dif |= {"ic95": None, "motivo": anual["diferencia"]["motivo"]}
+    elif not all(con_margen(cel[k], b) for _, cel in celdas for k in (0, 1)):
         dif |= {"ic95": None, "motivo": "margen sin dato: pocas ventanas con objetivo, o con stop, en una de las celdas usadas"}
     return base | {
         "frecuencia_empate": round(empate, 4), "medida": objetivo, "diferencia": dif,
@@ -318,16 +342,17 @@ def mide(moneda: str, lado: str, entrada, objetivo, stop, horizonte_h: int, sigm
     for p, b in zip(tabla["periodos"], bloques, strict=True):
         usadas = [(pi * pj, i, j) for i, pi in ejes[0] for j, pj in ejes[1]]
         celdas = [(peso, b["celdas"][i][j]) for peso, i, j in usadas]
-        frec = _mezcla(celdas, b)
+        frec = _mezcla(celdas, b, anual)
         periodos.append({
             "periodo": p["id"], "desde": p["desde"], "hasta": p["hasta"], "primera_ventana": b["primera"],
             "ultima_ventana": b["ultima"], "n": b["n"], "n_efectivo": b["n_efectivo"], "meses": b["meses"],
             "frecuencias": frec,
-            "margen": {"nivel_pct": 95, "ensanche": b["ensanche"], "cobertura_medida_pct": cobertura(tabla, b["meses"], horizonte_h)},
+            "margen": {"nivel_pct": 95, "ensanche": b["ensanche"], "cobertura_medida_pct": cobertura(tabla, b["meses"], horizonte_h),
+                       "un_ano_contiene_la_media_pct": {k: x["pct"] for k, x in anual.items()}},
             "celdas": [{"objetivo_sigma": pasos_obj[i], "stop_sigma": pasos_stop[j], "peso": round(peso, 4), "objetivo": c[0],
                         "stop": c[1], "mismo_minuto": c[2], "ninguno": b["n"] - c[0] - c[1]}
                        for (peso, i, j), (_, c) in zip(usadas, celdas, strict=True)],
-            "coste": _coste(comision_pb, abs(o / e - 1) * 1e4, abs(s / e - 1) * 1e4, celdas, b, frec["objetivo"])})
+            "coste": _coste(comision_pb, abs(o / e - 1) * 1e4, abs(s / e - 1) * 1e4, celdas, b, frec["objetivo"], anual)})
         frases.append(
             f"De {b['n']} ventanas pasadas entre el {b['primera'][:10]} y el {b['ultima'][:10]} ({b['n_efectivo']} sin "
             f"solaparse), con el objetivo a "

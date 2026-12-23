@@ -24,15 +24,16 @@ def _celda(o, s, ms=0):
 def _cruda():
     """Tres pasos de stop, uno mas de objetivo, y 100 ventanas por bloque; el segundo periodo cuenta un caso mas de objetivo."""
     filas = [[(30, 40), (35, 20), (40, 10)], [(20, 45), (25, 30), (30, 12)], [(8, 50), (10, 35), (3, 0)], [(2, 52), (4, 40), (1, 0)]]
-    cubre = {str(h): dict.fromkeys((*T.SALIDAS, "diferencia"), 94.0) for h in (8, 24)}
+    cubre = {str(h): dict.fromkeys(T.CIFRAS, 94.0) for h in (8, 24)}
     def bloque(m, lado, h, p, k):
-        return {"moneda": m, "lado": lado, "horizonte_h": h, "periodo": p, "n": 100, "n_efectivo": 100, "meses": 12, "ensanche": 1.1,
+        return {"moneda": m, "lado": lado, "horizonte_h": h, "periodo": p, "n": 100, "n_efectivo": 100, "meses": 12, "ensanche": dict.fromkeys(T.CIFRAS, 1.1) | {"ninguno": 1.6},
                 "primera": "2021-01-01T00:00Z", "ultima": "2022-01-01T00:00Z", "fuera": {}, "sigma_min": 0.01, "sigma_max": 0.05,
                 "celdas": [[_celda(o + k if o else 0, s) for o, s in f] for f in filas]}
     return {"version": "prueba", "estado": "SIN CALIBRAR", "fuente": {"texto": "cinta de prueba", "hasta": "2026-11-13T00:00Z"},
             "sigma": {"version": "s"}, "monedas": ["BTC"], "horizontes_h": [8, 24], "rejilla_sigma": {"objetivo": [0.5, 1.0, 2.0, 6.0], "stop": [0.5, 1.0, 2.0]},
             "columnas": list(T.COLUMNAS), "error_regla": {h: {"hasta_4": {"p95": p}, "de_4_a_8": {"p95": 11 * p}} for h, p in (("8", 1), ("24", 2))},
-            "margen": {"texto": "95 % por meses", "cobertura": {"paseo": "un paseo", "medidas": {"16": cubre, "45": cubre}}},
+            "margen": {"texto": "95 % por meses", "cobertura": {"paseo": "un paseo", "medidas": {"16": cubre, "45": cubre}},
+                       "un_ano": {"medido": {str(h): dict.fromkeys(T.CIFRAS, [90, 100]) for h in (8, 24)}}},
             "periodos": [{"id": "a", "desde": "2020-01-01", "hasta": "2025-06-30"}, {"id": "b", "desde": "2025-07-01", "hasta": "2026-11-12"}],
             "bloques": [bloque("BTC", lado, h, p, k) for lado in T.LADOS for h in (8, 24) for k, p in enumerate("ab")]}
 
@@ -121,11 +122,12 @@ def test_el_margen_se_da_solo_con_bastantes_casos_sin_solape_a_los_dos_lados():
 
 def test_cada_periodo_dice_lo_que_cubre_su_margen_con_el_numero_de_meses_mas_parecido():
     t = _cruda()
-    t["margen"]["cobertura"]["medidas"]["45"] = {h: dict.fromkeys((*T.SALIDAS, "diferencia"), 95.5) for h in ("8", "24")}
+    t["margen"]["cobertura"]["medidas"]["45"] = {h: dict.fromkeys(T.CIFRAS, 95.5) for h in ("8", "24")}
     for b, meses in zip(t["bloques"], [30, 31] * 4, strict=True):
         b["meses"] = meses
     a, b = _pide(tabla=T.prepara(t))["periodos"]
-    assert a["margen"] == {"nivel_pct": 95, "ensanche": 1.1, "cobertura_medida_pct": {"con_meses": 16, **dict.fromkeys((*T.SALIDAS, "diferencia"), 94.0)}}
+    assert a["margen"] == {"nivel_pct": 95, "ensanche": {"objetivo": 1.1, "stop": 1.1, "ninguno": 1.6, "diferencia": 1.1},
+                           "cobertura_medida_pct": {"con_meses": 16, **dict.fromkeys(T.CIFRAS, 94.0)}, "un_ano_contiene_la_media_pct": dict.fromkeys(T.CIFRAS, 90.0)}
     assert b["margen"]["cobertura_medida_pct"]["con_meses"] == 45 and b["margen"]["cobertura_medida_pct"]["stop"] == 95.5
 
 
@@ -256,7 +258,8 @@ def _cambia(f):
     lambda t: t["rejilla_sigma"]["stop"].reverse(), lambda t: t.pop("error_regla"), lambda t: t["error_regla"].pop("24"),
     lambda t: t["error_regla"]["8"].pop("de_4_a_8"), lambda t: t.pop("fuente"), lambda t: t["fuente"].pop("hasta"), lambda t: t["sigma"].clear(),
     lambda t: t.pop("margen"), lambda t: t["margen"]["cobertura"]["medidas"]["16"].pop("24"), lambda t: t["margen"]["cobertura"]["medidas"].clear(),
-    lambda t: t["bloques"][0].pop("sigma_min"), lambda t: t["bloques"][0].pop("ensanche"), lambda t: t["bloques"][0].update(n_efectivo=0),
+    lambda t: t["bloques"][0].pop("sigma_min"), lambda t: t["bloques"][0].pop("ensanche"), lambda t: t["bloques"][0]["ensanche"].update(stop=0.9),
+    lambda t: t["margen"].pop("un_ano"), lambda t: t["margen"]["un_ano"]["medido"]["24"].update(stop=[5, 4]), lambda t: t["margen"]["cobertura"]["medidas"]["16"].update({"24": {"stop": 94}}), lambda t: t["bloques"][0].update(n_efectivo=0),
     lambda t: t["bloques"][0]["celdas"][0][0].__setitem__(0, -5), lambda t: t["periodos"][0].pop("desde"),
     lambda t: t["bloques"][0]["celdas"].pop(), lambda t: t["bloques"][0]["celdas"][0].pop(),
     lambda t: t["bloques"][0]["celdas"][0][0].__setitem__(0, 61), lambda t: t["bloques"][0]["celdas"][0][0].pop(),
@@ -346,8 +349,7 @@ def test_la_tabla_del_release_responde_y_dice_de_donde_sale():
     assert [t["error_regla"]["todos"][p]["casos"] for p, _ in T.PARTES] == [500, 500]
     for p in r["periodos"]:
         medida = p["margen"]["cobertura_medida_pct"]
-        assert p["margen"]["ensanche"] > 1 and all(93 <= medida[k] <= 97 for k in (*T.SALIDAS, "diferencia")), medida
-        assert medida["peor_celda"] > 91.5                               # 92 % menos el error de medirlo en una sola celda
+        assert min(p["margen"]["ensanche"].values()) > 1 and all(93 <= medida[k] <= 99 for k in T.CIFRAS), medida
         assert abs(medida["con_meses"] - p["meses"]) <= 4
     r["regla"]["error"]["p95"] = 99                                       # tocar la respuesta no estropea la tabla guardada
     assert T.carga()["error_regla"]["24"]["hasta_4"]["p95"] < 0.5

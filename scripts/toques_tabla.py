@@ -68,22 +68,57 @@ from app import toques as T  # noqa: E402
 
 # Lo que cubre de verdad el margen, en %, medido con scripts/toques_simula.py --cobertura (ver alli el paseo y las historias)
 COBERTURA: dict = {
-    "paseo": "paseo sin deriva con la volatilidad de la cinta (scripts/toques_simula.py): % de los márgenes dados que contienen la frecuencia verdadera; peor_celda, el de la peor distancia",
-    "historias": 600,
+    "paseo": "dos paseos sin deriva con la volatilidad de la cinta (scripts/toques_simula.py): % de los márgenes dados que contienen la frecuencia verdadera, el menor de los dos; peor_celda, el de la peor distancia",
+    "historias": {"dura": 600, "exacto": 600},
     "medidas": {
         "16": {
-            "4": {"objetivo": 94.9, "stop": 94.8, "ninguno": 94.7, "diferencia": 94.9, "peor_celda": 93.3},
-            "8": {"objetivo": 94.7, "stop": 94.6, "ninguno": 94.6, "diferencia": 94.8, "peor_celda": 93.2},
-            "24": {"objetivo": 94.5, "stop": 94.5, "ninguno": 94.5, "diferencia": 94.6, "peor_celda": 93.5},
-            "72": {"objetivo": 94.6, "stop": 94.6, "ninguno": 94.6, "diferencia": 94.6, "peor_celda": 93.1},
-            "216": {"objetivo": 95.3, "stop": 95.5, "ninguno": 95.8, "diferencia": 95.2, "peor_celda": 93.4},
+            "4": {"objetivo": 95.2, "stop": 95.2, "ninguno": 95.2, "diferencia": 94.8, "peor_celda": 93.2},
+            "8": {"objetivo": 94.7, "stop": 94.7, "ninguno": 95.2, "diferencia": 94.7, "peor_celda": 93.3},
+            "24": {"objetivo": 94.4, "stop": 94.4, "ninguno": 94.9, "diferencia": 94.8, "peor_celda": 93.1},
+            "72": {"objetivo": 94.9, "stop": 94.9, "ninguno": 95.1, "diferencia": 94.4, "peor_celda": 93.2},
+            "216": {"objetivo": 95.5, "stop": 95.5, "ninguno": 95.4, "diferencia": 94.9, "peor_celda": 93.4},
         },
         "45": {
-            "4": {"objetivo": 94.8, "stop": 94.6, "ninguno": 94.5, "diferencia": 94.6, "peor_celda": 92.7},
-            "8": {"objetivo": 94.6, "stop": 94.5, "ninguno": 94.5, "diferencia": 94.7, "peor_celda": 92.9},
-            "24": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.4, "diferencia": 94.9, "peor_celda": 92.5},
-            "72": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.7, "diferencia": 94.8, "peor_celda": 93.1},
-            "216": {"objetivo": 95.2, "stop": 95.2, "ninguno": 95.1, "diferencia": 95.4, "peor_celda": 93.0},
+            "4": {"objetivo": 94.5, "stop": 94.5, "ninguno": 94.7, "diferencia": 95.5, "peor_celda": 92.0},
+            "8": {"objetivo": 94.2, "stop": 94.2, "ninguno": 94.5, "diferencia": 95.7, "peor_celda": 92.7},
+            "24": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.0, "diferencia": 95.7, "peor_celda": 91.8},
+            "72": {"objetivo": 95.1, "stop": 95.1, "ninguno": 94.1, "diferencia": 94.8, "peor_celda": 92.7},
+            "216": {"objetivo": 95.2, "stop": 95.2, "ninguno": 94.5, "diferencia": 95.0, "peor_celda": 93.0},
+        },
+    },
+    # la de cada paseo: [en todas las celdas, en las corrientes]
+    "por_paseo": {
+        "dura": {
+            "16": {
+                "4": {"objetivo": [97.2, 95.2], "stop": [96.8, 95.2], "ninguno": [96.8, 95.2], "diferencia": [95.4, 94.8], "peor_celda": 93.2},
+                "8": {"objetivo": [96.6, 94.7], "stop": [96.2, 94.7], "ninguno": [97.0, 95.2], "diferencia": [95.3, 94.7], "peor_celda": 93.3},
+                "24": {"objetivo": [95.5, 94.4], "stop": [95.3, 94.4], "ninguno": [96.8, 94.9], "diferencia": [95.3, 94.8], "peor_celda": 93.1},
+                "72": {"objetivo": [95.3, 94.9], "stop": [95.2, 94.9], "ninguno": [96.6, 95.1], "diferencia": [94.6, 94.4], "peor_celda": 93.2},
+                "216": {"objetivo": [95.8, 95.5], "stop": [95.8, 95.5], "ninguno": [96.9, 95.4], "diferencia": [94.9, 95.1], "peor_celda": 93.4},
+            },
+            "45": {
+                "4": {"objetivo": [97.1, 94.5], "stop": [96.6, 94.5], "ninguno": [96.6, 94.7], "diferencia": [96.2, 96.5], "peor_celda": 92.0},
+                "8": {"objetivo": [96.6, 94.2], "stop": [96.1, 94.2], "ninguno": [96.7, 94.5], "diferencia": [96.3, 96.3], "peor_celda": 92.7},
+                "24": {"objetivo": [96.0, 94.7], "stop": [95.8, 94.7], "ninguno": [96.9, 94.0], "diferencia": [96.3, 96.8], "peor_celda": 91.8},
+                "72": {"objetivo": [95.5, 95.1], "stop": [95.4, 95.1], "ninguno": [96.5, 94.1], "diferencia": [95.3, 95.6], "peor_celda": 92.7},
+                "216": {"objetivo": [95.5, 95.2], "stop": [95.4, 95.2], "ninguno": [96.3, 94.5], "diferencia": [95.0, 95.4], "peor_celda": 93.0},
+            },
+        },
+        "exacto": {
+            "16": {
+                "4": {"objetivo": [99.1, 99.1], "stop": [99.0, 99.1], "ninguno": [99.7, 99.8], "diferencia": [95.7, 95.3], "peor_celda": 94.8},
+                "8": {"objetivo": [98.1, 97.9], "stop": [98.0, 97.9], "ninguno": [99.4, 99.5], "diferencia": [95.7, 95.0], "peor_celda": 94.6},
+                "24": {"objetivo": [96.3, 96.1], "stop": [96.3, 96.1], "ninguno": [98.3, 98.2], "diferencia": [95.5, 95.4], "peor_celda": 94.7},
+                "72": {"objetivo": [95.6, 95.3], "stop": [95.6, 95.3], "ninguno": [97.5, 97.5], "diferencia": [94.6, 94.4], "peor_celda": 93.6},
+                "216": {"objetivo": [96.2, 96.1], "stop": [96.3, 96.1], "ninguno": [97.8, 97.4], "diferencia": [95.2, 95.5], "peor_celda": 93.4},
+            },
+            "45": {
+                "4": {"objetivo": [99.2, 99.0], "stop": [99.1, 99.0], "ninguno": [99.7, 99.7], "diferencia": [95.7, 95.5], "peor_celda": 94.2},
+                "8": {"objetivo": [98.2, 98.0], "stop": [98.1, 98.0], "ninguno": [99.5, 99.4], "diferencia": [95.8, 95.7], "peor_celda": 93.8},
+                "24": {"objetivo": [96.5, 96.3], "stop": [96.5, 96.3], "ninguno": [98.5, 98.4], "diferencia": [95.9, 95.7], "peor_celda": 94.0},
+                "72": {"objetivo": [95.7, 95.4], "stop": [95.7, 95.4], "ninguno": [97.8, 97.6], "diferencia": [94.8, 94.9], "peor_celda": 93.3},
+                "216": {"objetivo": [96.2, 95.8], "stop": [96.2, 95.8], "ninguno": [97.5, 97.1], "diferencia": [95.4, 95.2], "peor_celda": 94.3},
+            },
         },
     },
 }
@@ -390,6 +425,11 @@ def factor(k: int, nivel: float = .95) -> float:
     return math.sqrt(k / (k - 1)) * t_student(nivel, k - 1) / {.95: Z95, .99: Z99}[nivel]
 
 
+def ensanches(k: int, h: int) -> tuple[float, ...]:
+    """Por cifra (CIFRAS), lo que se ensancha a ese plazo un margen de k meses: por los que son y por lo que dura el error."""
+    return tuple(factor(k) * x for x in EXTRA[h])
+
+
 def ensancha(centro: np.ndarray, extremos: np.ndarray, f: float, suelo: float, techo: float) -> np.ndarray:
     """(2, celdas): cada mitad, del centro a su extremo, por `f`, sin salir de lo que la cifra puede valer."""
     return np.clip(centro + (extremos - centro) * f, suelo, techo)
@@ -418,11 +458,34 @@ def cuenta(v: dict, vale: np.ndarray, lado: str, i: np.ndarray, j: np.ndarray, p
         m = meses(v["inicio"][vale])
         a, b = por_mes(tp, m), por_mes(sl, m)
         n = por_mes(np.ones((len(m), 1)), m)
-        w, f = pesos(len(n)), 1.0 if del_estudio else factor(len(n))
+        w, f = pesos(len(n)), (1.0,) * 4 if del_estudio else ensanches(len(n), v["fin"] // 60)
         r = saldos(v, vale, lado, pasos[i], pasos[j], tp, sl)
         sale[:, 9] = r.mean(0)
-        for k, x, suelo in ((3, a, 0), (5, b, 0), (7, n - a - b, 0), (10, por_mes(r, m), -1)):   # el saldo va de -1 a 1
-            sale[:, k:k + 2] = ensancha(x.sum(0) / n.sum(), margenes(x, n, w), f, suelo, 1).T
+        for q, (k, x, suelo) in enumerate(((3, a, 0), (5, b, 0), (7, n - a - b, 0), (10, por_mes(r, m), -1))):   # el saldo va de -1 a 1
+            sale[:, k:k + 2] = ensancha(x.sum(0) / n.sum(), margenes(x, n, w), f[q], suelo, 1).T
+    return sale
+
+
+def un_ano(v: dict, vale: np.ndarray) -> np.ndarray:
+    """(4, 2): por cifra, cuantos margenes hechos con 12 meses seguidos contienen la media de todos los que hay, y cuantos se dan.
+    En las celdas corrientes, a los dos lados; los meses de mas que no llegan a 12 no forman ano."""
+    pasos, sale = np.array(PASOS), np.zeros((4, 2), int)
+    i, j = (x.ravel() for x in np.meshgrid(*[[PASOS.index(x) for x in USUALES]] * 2, indexing="ij"))
+    donde = np.flatnonzero(vale)
+    m = meses(v["inicio"][donde])
+    hay = np.unique(m)
+    for lado in T.LADOS if len(hay) >= 24 else ():                       # con un solo ano no hay contra que mirar
+        x = cuenta(v, vale, lado, i, j, pasos)
+        media = np.column_stack([x[:, 0], x[:, 1], len(m) - x[:, 0] - x[:, 1], x[:, 9] * len(m)]) / len(m)
+        for k in range(0, len(hay) // 12 * 12, 12):
+            suyas = np.zeros(len(vale), bool)
+            suyas[donde[np.isin(m, hay[k:k + 12])]] = True
+            c = cuenta(v, suyas, lado, i, j, pasos)
+            b = {"n": int(suyas.sum()), "n_efectivo": T.sin_solape(v["inicio"][suyas].tolist(), v["fin"])}
+            dados = np.array([[T.con_margen(x, b) for x in (o, s, b["n"] - o - s)] for o, s in c[:, :2]])
+            dados = np.column_stack([dados, dados[:, 0] & dados[:, 1]])
+            dentro = np.column_stack([(c[:, q] <= media[:, z]) & (media[:, z] <= c[:, q + 1]) for z, q in enumerate((3, 5, 7, 10))])
+            sale += np.column_stack([(dentro & dados).sum(0), dados.sum(0)])
     return sale
 
 
@@ -439,7 +502,7 @@ def bloque(v: dict, moneda: str, lado: str, h: int, periodo: dict) -> dict:
     inicio, sg = v["inicio"][vale], v["sigma"][vale]
     return {"moneda": moneda, "lado": lado, "horizonte_h": h, "periodo": periodo["id"], "n": int(vale.sum()),
             "n_efectivo": T.sin_solape(inicio.tolist(), h * 60), "meses": (g := len(np.unique(meses(inicio)))),
-            "ensanche": float(f"{factor(g):.6g}"),
+            "ensanche": dict(zip(CIFRAS, (float(f"{x:.6g}") for x in ensanches(g, h)), strict=True)),
             "primera": texto(inicio[0]), "ultima": texto(inicio[-1]), "fuera": fuera,
             "sigma_min": float(f"{sg.min():.6g}"), "sigma_max": float(f"{sg.max():.6g}"),
             "celdas": [[en_entero(c[a * q + b]) for b in range(q)] for a in range(k)]}
@@ -524,6 +587,7 @@ def construye(cintas: dict, fuente: dict, avisa=lambda *_: None, contraste: list
             for f in FASES:
                 partes[h, f] = ventanas(cinta, moneda, h, f, prevista[f], rv, pasos, fijas(h)) | {"fin": h * 60}
             v = junta([{k: x for k, x in partes[h, f].items() if k != "fin"} for f in FASES]) | {"fin": h * 60}
+            anual[h] += un_ano(v, (v["motivo"] == "") & ~v["defecto"])
             for p in PERIODOS:
                 vale, _ = elige(v, h, p["desde"], p["hasta"])
                 for lado in T.LADOS:

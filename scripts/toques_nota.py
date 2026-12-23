@@ -25,7 +25,9 @@ inclinacion (la mitad de lo que el error del objetivo supera al del stop) se ens
 QUE GANA. Cada plazo y stop pasa o no por su cuenta. La etiqueta de un plazo vale para la banda que va del menor al mayor de sus
 stops que hayan pasado (app/toques.py BANDAS) y para ningun otro: si pasa uno solo, para esa distancia y nada mas.
 
-CUANDO. Un plazo se lee en el primer fin de mes, desde PRIMERA, con el minimo de ventanas en las tres monedas; se decide
+LO QUE DISTINGUE lo mide scripts/toques_simula.py --potencia: ver alli POTENCIA.
+
+CUANDO. Cada plazo y stop se lee en el primer fin de mes, desde PRIMERA, con el minimo de ventanas en las tres monedas; se decide
 contando ventanas, sin mirar que salio, y las posteriores a ese dia no entran aunque se lea mas tarde. Si llega a LIMITE sin
 el minimo, se queda SIN CALIBRAR para siempre.
 

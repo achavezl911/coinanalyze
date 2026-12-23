@@ -1,20 +1,32 @@
 """LO QUE CUBRE EL MARGEN de la tabla de objetivo antes que stop, y LO QUE DISTINGUE SU NOTA, medidos con un paseo sin deriva.
 
-    <python con duckdb y numpy> scripts/toques_simula.py --cobertura --historias 600 --carpeta <dir> [--procesos 4]
-    <python con duckdb y numpy> scripts/toques_simula.py --potencia --historias 400 --carpeta <dir>   # despues de la otra
+    <python con duckdb y numpy> scripts/toques_simula.py --cobertura --paseo dura --historias 900 --carpeta <dir> [--procesos 4]
+    <python con duckdb y numpy> scripts/toques_simula.py --cobertura --paseo exacto --historias 600 --carpeta <dir>
+    <python con duckdb y numpy> scripts/toques_simula.py --potencia --historias 300 --carpeta <dir>   # despues de la primera
 
-EL PASEO tiene la volatilidad de la cinta y ninguna direccion. De cada moneda se ajusta el HAR del logaritmo de la varianza
-diaria con todos sus dias; cada historia lo recorre con sus residuos sorteados, reparte la varianza del dia con el perfil
-horario de un dia de verdad sorteado (el cuadrado de sus retornos de 5 min, alisado a una hora) y anda minuto a minuto con
-el maximo y el minimo de un puente browniano. Las ventanas y las cuentas las hace scripts/toques_tabla.py, las mismas
-funciones que la tabla; la sigma es la prevision del HAR con lo que esa historia lleva visto.
+DOS PASEOS, los dos con la volatilidad de la cinta y sin ninguna direccion. En los dos la varianza del dia se reparte con el perfil
+horario de un dia de verdad sorteado (el cuadrado de sus retornos de 5 min, alisado a una hora) y se anda minuto a minuto con el
+maximo y el minimo de un puente browniano. Las ventanas y las cuentas las hace scripts/toques_tabla.py, las mismas funciones que
+la tabla. Se diferencian en como cambia la varianza, de un dia a otro y dentro del dia, y en lo que sabe quien la pronostica:
 
-LA COBERTURA: 45 meses por historia, y dentro dos tramos de 16. La verdad de cada celda es la media de todas las historias
-de su moneda. Se guarda, por celda, la cuenta y el margen, y se resume segun CASOS_MINIMOS de app/toques.py.
+  «exacto»  recorre el HAR ajustado a la moneda con sus residuos sorteados, y la sigma se pronostica con esa misma ley: sus
+            errores nacen y mueren cada dia. La cinta no es asi: olvida demasiado pronto.
+  «dura»    el logaritmo de la varianza es la suma de una parte lenta (vida media de 180 dias), una rapida (3 dias) y ruido, con
+            colas de t(4), y el patron de cada dia de la semana. Los perfiles horarios de cada 365 dias salen de un mismo ano de
+            verdad, porque a 4 y 8 horas tambien cambia de un ano a otro cuando se mueve el dia. La sigma se pronostica como la de la
+            tabla, con un HAR reajustado cada mes a lo que esa historia lleva visto: se equivoca durante meses, como la de verdad.
+            Las vidas y las partes se eligieron para dar la memoria de la cinta. Correlacion del logaritmo de la varianza a
+            1 / 10 / 30 / 60 / 90 dias, media de las tres monedas: cinta 0,77 / 0,47 / 0,38 / 0,30 / 0,26; paseo 0,76 / 0,49 /
+            0,40 / 0,35 / 0,29. Varianza de las medias de cada ano: cinta 0,26 a 0,29; paseo 0,27 a 0,28.
 
-LA POTENCIA: anos de las tres monedas a la vez (mismos dias sorteados y retornos correlados como en la cinta), puntuados con
-scripts/toques_nota.py: una tabla buena (las frecuencias del propio paseo) y la misma con 8 puntos movidos del stop al
-objetivo en los largos y al reves en los cortos.
+LA COBERTURA: 45 meses por historia, y dentro dos tramos de 16. La verdad de cada celda es la media de todas las historias de su
+moneda. Se guarda, por celda, la cuenta y el margen sin ensanchar, y se resume segun CASOS_MINIMOS de app/toques.py. De aqui sale
+el factor fijo (EXTRA de toques_tabla.py) y lo que cubre con el (COBERTURA): la menor de los dos paseos.
+
+LA POTENCIA: tres anos de las tres monedas a la vez, con los choques correlados como en la cinta, puntuados con
+scripts/toques_nota.py en su primera fecha posible: una tabla buena (las frecuencias del propio paseo) y la misma con 8 puntos
+movidos del stop al objetivo en los largos y al reves en los cortos. La sigma, con los pesos congelados de los anos de antes, como
+la que se sirve. Lo que dio va en POTENCIA.
 
 No decide nada ni lee precios posteriores al 2026-11-12.
 """
@@ -37,11 +49,21 @@ import toques_tabla as G  # noqa: E402
 T = G.T
 SEMILLA = 20261224
 ERROR_PLANTADO = 0.08                            # lo que se tuerce la tabla mala: 8 puntos del stop al objetivo, o al reves
+PASO_EXTRA, CUBRE_MINIMO = .05, 94               # el factor fijo: de cuanto en cuanto, y a que cobertura tiene que llegar, en %
+MESES_NOTA = 36                                  # del 2027-01-01 al limite de la nota
 ENTRADA = 31                                     # el primer dia con ventanas: 1 de febrero, con 30 dias detras
 MESES_LARGO, MESES_CORTO = 45, 16
 REMUESTREOS = 2000                               # en vez de 10.000: el extremo baila 0,06 desviaciones, nada que se note
 CELDAS_I = (*range(0, len(G.PASOS), 2), len(G.PASOS) - 1)       # una de cada dos celdas de la rejilla
 CELDAS_J = tuple(range(0, len(G.PASOS_STOP), 2))
+# El paseo cuyos errores duran: el logaritmo de la varianza diaria es la suma de una parte lenta, una rapida y ruido, los tres
+# con colas de t(4), mas el patron de cada dia de la semana. Vida media en dias y parte de la varianza; el ruido, el resto
+VIDA_LENTA, PARTE_LENTA = 180, .55
+VIDA_RAPIDA, PARTE_RAPIDA = 3, .32
+COLA = 4
+EPOCA = 365                                      # dias que dura un reparto horario: los de un ano salen de un ano de verdad, sorteado
+PREVIOS, PREVIOS_NOTA = 378, 2002                # dias de antes, semanas enteras: el primer ajuste tiene 365 filas, y el de la nota, mas de cinco anos
+PASEOS = {"exacto": ("c", "p"), "dura": ("d", "q")}             # como empiezan los ficheros de historias y de porvenires
 
 
 # ---------------------------------------------------------------- el paseo
@@ -70,14 +92,49 @@ def pasea(leyes: list[dict], n_dias: int, g: np.random.Generator, raiz: np.ndarr
         z = [x["media"]] * 30
         for k in en:
             z.append(x["w"] @ (1, z[-1], sum(z[-7:]) / 7, sum(z[-30:]) / 30) + x["residuo"][k])
-        v = np.exp(np.array(z[30 + previos:]))[:, None] * x["perfil"][en[previos:]] / 5
-        s = np.sqrt(np.repeat(v.ravel(), 5))
-        r = s * e
-        cierra = np.cumsum(r)
-        abre = np.r_[0.0, cierra[:-1]]
-        arriba, abajo = (np.sqrt(r * r - 2 * s * s * np.log(1 - g.random(len(r)))) for _ in range(2))
-        cintas.append({"o": np.exp(abre), "h": np.exp(abre + (r + arriba) / 2), "l": np.exp(abre + (r - abajo) / 2), "c": np.exp(cierra)})
+        cintas.append(minutos(np.exp(np.array(z[30 + previos:]))[:, None] * x["perfil"][en[previos:]], e, g))
     return cintas
+
+
+def minutos(v: np.ndarray, e: np.ndarray, g: np.random.Generator) -> dict:
+    """La cinta de 1 min con esa varianza cada 5 min (dias, 288) y esos choques, y los extremos de un puente browniano."""
+    s = np.sqrt(np.repeat(v.ravel() / 5, 5))
+    r = s * e
+    cierra = np.cumsum(r)
+    abre = np.r_[0.0, cierra[:-1]]
+    arriba, abajo = (np.sqrt(r * r - 2 * s * s * np.log(1 - g.random(len(r)))) for _ in range(2))
+    return {"o": np.exp(abre), "h": np.exp(abre + (r + arriba) / 2), "l": np.exp(abre + (r - abajo) / 2), "c": np.exp(cierra)}
+
+
+def logs_que_duran(leyes: list[dict], n: int, g: np.random.Generator, raiz: np.ndarray) -> np.ndarray:
+    """(monedas, n): el logaritmo de la varianza de cada dia del paseo cuyos errores duran. `raiz`, la de sus correlaciones."""
+    previos = 8 * VIDA_LENTA                                             # para olvidar el arranque
+    def choques() -> np.ndarray:                                         # t(4) de varianza 1, con la cola comun a las monedas
+        return raiz @ g.standard_normal((len(leyes), previos + n)) / np.sqrt(g.chisquare(COLA, previos + n) / (COLA - 2))
+    y = np.sqrt(1 - PARTE_LENTA - PARTE_RAPIDA) * choques()
+    for vida, parte in ((VIDA_LENTA, PARTE_LENTA), (VIDA_RAPIDA, PARTE_RAPIDA)):
+        a, x = .5 ** (1 / vida), np.zeros(len(leyes))
+        e = math.sqrt((1 - a * a) * parte) * choques()
+        for k in range(previos + n):
+            x = a * x + e[:, k]
+            y[:, k] += x
+    return np.stack([x["media"] + x["semana"][np.arange(n) % 7] + x["desvio"] * z for x, z in zip(leyes, y[:, previos:], strict=True)])
+
+
+def pasea_dura(leyes: list[dict], n_dias: int, g: np.random.Generator, raiz: np.ndarray, raiz_logs: np.ndarray, previos: int) -> list[tuple]:
+    """Por ley, (cinta de n_dias, la varianza de 5 min de los `previos` dias de antes): lo que hace falta para ajustar la sigma."""
+    z = logs_que_duran(leyes, previos + n_dias, g, raiz_logs)
+    comunes = np.array(sorted(set.intersection(*(set(x["dia"].tolist()) for x in leyes))))
+    epoca = g.integers(len(comunes) - EPOCA + 1, size=(previos + n_dias) // EPOCA + 2)       # donde empieza cada ano de verdad
+    desfase = g.integers(EPOCA)                                          # y a que altura de uno empieza la historia
+    sorteo = epoca[(np.arange(previos + n_dias) + desfase) // EPOCA] + g.integers(EPOCA, size=previos + n_dias)
+    choque = raiz @ g.standard_normal((len(leyes), n_dias * G.DIA))
+    sale = []
+    for x, y, e in zip(leyes, z, choque, strict=True):
+        v = np.exp(y)[:, None] * x["perfil"][np.searchsorted(x["dia"], comunes)[sorteo]]
+        antes = (v[:previos] * g.standard_normal((previos, 288)) ** 2).ravel()
+        sale.append((minutos(v[previos:], e, g), antes))
+    return sale
 
 
 def prevista(c: np.ndarray, fase: int, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -97,17 +154,24 @@ def dia_del_mes(meses: int) -> int:
 
 # ---------------------------------------------------------------- la cobertura
 def una_historia(arg: tuple) -> str:
-    carpeta, k, x, moneda = arg
-    sale = Path(carpeta) / f"c{k:04d}.npz"
+    carpeta, k, x, moneda, paseo = arg
+    sale = Path(carpeta) / f"{PASEOS[paseo][0]}{k:04d}.npz"
     if sale.exists():
         return sale.name
-    g = np.random.default_rng([SEMILLA, 1, k])
-    cinta = pasea([x], dia_del_mes(MESES_LARGO), g, np.eye(1))[0]
-    previstas = {f: prevista(cinta["c"], f, x["w"]) for f in G.FASES}
+    dura = paseo == "dura"
+    g = np.random.default_rng([SEMILLA, 3 if dura else 1, k])
+    if dura:
+        cinta, antes = pasea_dura([x], dia_del_mes(MESES_LARGO), g, np.eye(1), np.eye(1), PREVIOS)[0]
+        previstas = {f: prevista_ajustada(cinta["c"], antes, f) for f in G.FASES}
+    else:
+        cinta = pasea([x], dia_del_mes(MESES_LARGO), g, np.eye(1))[0]
+        previstas = {f: prevista(cinta["c"], f, x["w"]) for f in G.FASES}
     ii, jj = (a.ravel() for a in np.meshgrid(CELDAS_I, CELDAS_J, indexing="ij"))
     todas_i, todas_j = (a.ravel() for a in np.meshgrid(np.arange(len(G.PASOS)), np.arange(len(G.PASOS_STOP)), indexing="ij"))
-    tramos = ((0, MESES_LARGO), (0, MESES_CORTO), (MESES_CORTO, 2 * MESES_CORTO))
-    datos, cuentas, fijas, ns = [], [], [], []
+    uno = MESES_LARGO - 2 * MESES_CORTO if dura else 0                   # los cortos, los dos ultimos: en la cinta llevan anos detras
+    tramos = ((0, MESES_LARGO), (uno, uno + MESES_CORTO), (uno + MESES_CORTO, uno + 2 * MESES_CORTO))
+    datos, cuentas, fijas, ns, mensual = [], [], [], [], []
+    corrientes = np.isin(np.array(G.PASOS)[ii], G.USUALES) & np.isin(np.array(G.PASOS)[jj], G.USUALES)
     for h in G.HORIZONTES:
         v = G.junta([G.ventanas(cinta, moneda, h, f, *previstas[f], np.array(G.PASOS), G.fijas(h)) for f in G.FASES])
         v["fin"] = h * 60
@@ -135,14 +199,15 @@ def una_historia(arg: tuple) -> str:
     return sale.name
 
 
-def junta_historias(carpeta: Path) -> dict:
-    partes = [np.load(f) for f in sorted(carpeta.glob("c*.npz"))]
-    return {k: np.stack([p[k] for p in partes]) for k in ("datos", "n", "cuentas", "fijas", "moneda")}
+def junta_historias(carpeta: Path, paseo: str = "dura") -> dict:
+    partes = [np.load(f) for f in sorted(carpeta.glob(f"{PASEOS[paseo][0]}*.npz"))]
+    return {k: np.stack([p[k] for p in partes]) for k in partes[0].files}
 
 
-def cubre(d: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """(dentro, dentro sin ensanchar, casos sin solape de la salida menos frecuente), con la forma (historia, plazo, tramo,
-    lado, cifra, celda). La verdad: la media de las historias de esa moneda, con los dos lados juntos salvo en el saldo."""
+def hace_falta(d: dict) -> tuple[np.ndarray, np.ndarray]:
+    """(lo que habria que ensanchar ademas cada margen para que contenga la verdad, casos sin solape de la salida menos frecuente), con
+    la forma (historia, plazo, tramo, lado, cifra, celda). La verdad: la media de las historias de esa moneda, con los dos lados
+    juntos salvo en el saldo."""
     x, n = d["datos"].astype(float), d["n"].astype(float)
     valor, lo, hi = x[..., 0, :], x[..., 1, :], x[..., 2, :]
     verdad = np.empty_like(valor)
@@ -159,35 +224,72 @@ def cubre(d: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return dentro, (lo <= verdad) & (verdad <= hi), casos
 
 
-def cobertura(carpeta: Path) -> dict:
-    """La que va en la tabla: por meses y plazo, el % de margenes dados que contienen la verdad, y el de la peor celda entre
-    las que lo dan al menos la mitad de las veces."""
-    d = junta_historias(carpeta)
-    dentro, _, casos = cubre(d)
-    dado = casos >= T.CASOS_MINIMOS
-    medidas = {}
+def corrientes() -> np.ndarray:
+    """De las celdas de `datos`, las de las dos distancias corrientes."""
+    i, j = np.meshgrid(np.isin(np.array(G.PASOS)[list(CELDAS_I)], G.USUALES), np.isin(np.array(G.PASOS)[list(CELDAS_J)], G.USUALES), indexing="ij")
+    return (i & j).ravel()
+
+
+def cubre(visto: tuple[np.ndarray, np.ndarray], extra: dict) -> dict:
+    """Por meses, plazo y cifra, el % de margenes dados que contienen la verdad: [en todas las celdas, en las corrientes], y el de la peor
+    celda entre las que lo dan al menos la mitad de las veces. `visto`: hace_falta(); `extra`: por plazo, el factor de cada cifra."""
+    veces, casos = visto
+    dado, usuales, sale = casos >= T.CASOS_MINIMOS, corrientes(), {}
     for meses, tramos in ((MESES_CORTO, [1, 2]), (MESES_LARGO, [0])):
         for q, h in enumerate(G.HORIZONTES):
-            a, b = dentro[:, q][:, tramos], dado[:, q][:, tramos]
-            veces = b.sum((0, 1, 2))                                     # (cifra, celda)
-            celdas = (a & b).sum((0, 1, 2))[veces >= b[..., 0, 0].size / 2] / veces[veces >= b[..., 0, 0].size / 2]
-            medidas.setdefault(str(meses), {})[str(h)] = {
-                **{k: round(100 * float(a[..., c, :][b[..., c, :]].mean()), 1) for c, k in enumerate((*T.SALIDAS, "diferencia"))},
-                "peor_celda": round(100 * float(celdas.min()), 1)}
-    return {"paseo": "paseo sin deriva con la volatilidad de la cinta (scripts/toques_simula.py): % de los márgenes dados que "
-                     "contienen la frecuencia verdadera; peor_celda, el de la peor distancia", "historias": len(d["moneda"]), "medidas": medidas}
+            b = dado[:, q][:, tramos]
+            a = b & (veces[:, q][:, tramos] <= np.array(extra[h])[:, None])
+            cuantas, medio = b.sum((0, 1, 2)), b[..., 0, 0].size / 2     # (cifra, celda)
+            sale.setdefault(str(meses), {})[str(h)] = {
+                **{k: [100 * float(a[..., c, s].sum() / b[..., c, s].sum()) for s in (slice(None), usuales)] for c, k in enumerate(G.CIFRAS)},
+                "peor_celda": 100 * float((a.sum((0, 1, 2))[cuantas >= medio] / cuantas[cuantas >= medio]).min())}
+    return sale
+
+
+def factor_fijo(visto: tuple[np.ndarray, np.ndarray]) -> dict:
+    """El de cada plazo y cifra: el menor, de PASO_EXTRA en PASO_EXTRA, que llega a CUBRE_MINIMO con 16 y con 45 meses, en todas las celdas
+    y en las corrientes."""
+    sale = {h: [None] * 4 for h in G.HORIZONTES}
+    for k in range(41):
+        x = round(1 + k * PASO_EXTRA, 2)
+        medido = cubre(visto, dict.fromkeys(G.HORIZONTES, (x,) * 4))
+        for h in G.HORIZONTES:
+            for c, cifra in enumerate(G.CIFRAS):
+                if sale[h][c] is None and min(y for m in medido.values() for y in m[str(h)][cifra]) >= CUBRE_MINIMO:
+                    sale[h][c] = x
+    return {h: tuple(x) for h, x in sale.items()}
+
+
+def cobertura(carpeta: Path) -> dict:
+    """La que va en la tabla, con el factor fijo de G.EXTRA: por meses, plazo y cifra, la menor de los dos paseos y de los dos grupos de
+    celdas; y al lado la de cada paseo en todas las celdas."""
+    por_paseo, historias = {}, {}
+    for paseo, (prefijo, _) in sorted(PASEOS.items()):
+        if any(carpeta.glob(f"{prefijo}*.npz")):
+            d = junta_historias(carpeta, paseo)
+            por_paseo[paseo], historias[paseo] = cubre(hace_falta(d), G.EXTRA), len(d["moneda"])
+    medidas = {m: {h: {**{k: round(min(y for p in por_paseo.values() for y in p[m][h][k]), 1) for k in G.CIFRAS},
+                       "peor_celda": round(min(p[m][h]["peor_celda"] for p in por_paseo.values()), 1)} for h in x}
+               for m, x in next(iter(por_paseo.values())).items()}
+    return {"paseo": "dos paseos sin deriva con la volatilidad de la cinta (scripts/toques_simula.py): % de los márgenes dados que contienen la "
+                     "frecuencia verdadera, el menor de los dos; peor_celda, el de la peor distancia",
+            "historias": historias, "medidas": medidas,
+            "por_paseo": {p: {m: {h: {k: [round(z, 1) for z in y] if isinstance(y, list) else round(y, 1) for k, y in v.items()} for h, v in x.items()}
+                              for m, x in medido.items()} for p, medido in por_paseo.items()}}
 
 
 # ---------------------------------------------------------------- la potencia de la nota
 def un_porvenir(arg: tuple) -> str:
-    """Tres anos de las tres monedas a la vez: por plazo, mes, sigma y que toco cada barrera fija, en las ventanas de la nota."""
-    carpeta, k, leyes, raiz = arg
-    sale = Path(carpeta) / f"p{k:04d}.npz"
+    """Tres anos de las tres monedas a la vez: por plazo, inicio, sigma y que toco cada barrera fija, en las ventanas de la nota."""
+    carpeta, k, leyes, raiz, raiz_logs, paseo = arg
+    sale = Path(carpeta) / f"{PASEOS[paseo][1]}{k:04d}.npz"
     if not sale.exists():
-        g = np.random.default_rng([SEMILLA, 2, k])
-        datos = {}
-        for q, (cinta, x) in enumerate(zip(pasea(leyes, dia_del_mes(36), g, raiz), leyes, strict=True)):
-            pre, rv = prevista(cinta["c"], 0, x["w"])
+        dura = paseo == "dura"
+        g = np.random.default_rng([SEMILLA, 4 if dura else 2, k])
+        datos, dias = {}, dia_del_mes(MESES_NOTA)
+        cintas = pasea_dura(leyes, dias, g, raiz, raiz_logs, PREVIOS_NOTA) if dura else [(c, None) for c in pasea(leyes, dias, g, raiz)]
+        for q, ((cinta, antes), x) in enumerate(zip(cintas, leyes, strict=True)):
+            pre, rv = prevista_ajustada(cinta["c"], antes, 0, congelada=True) if dura else prevista(cinta["c"], 0, x["w"])
             for h in G.HORIZONTES:
                 v = G.ventanas(cinta, G.MONEDAS[q], h, 0, pre, rv, np.array([]), G.fijas(h), malos=set())
                 s = (v["motivo"] == "") & (v["inicio"] >= ENTRADA * G.DIA)
@@ -211,10 +313,25 @@ def tablas(d: dict) -> tuple[dict, dict]:
     return buena, ref
 
 
-def nota_simulada(arg: tuple) -> list[tuple]:
-    """(plazo, meses, tabla, combinacion, reparos por clase, anchura de la inclinacion) de un porvenir. Clases: Brier, salida y moneda."""
-    fichero, buena, ref, cortes = arg
-    datos, ejes, filas = np.load(fichero), {"objetivo": list(G.PASOS), "stop": list(G.PASOS_STOP)}, []
+def anuncia(buena: np.ndarray, d_obj: np.ndarray, d_stop: np.ndarray) -> np.ndarray:
+    """(ventanas, 3): lo que dice la tabla, como N.pronostica pero de una vez; NaN si alguna distancia cae fuera de la rejilla."""
+    reparto, fuera = [], np.zeros(len(d_obj), bool)
+    for d, pasos in ((d_obj, np.array(G.PASOS)), (d_stop, np.array(G.PASOS_STOP))):
+        k = np.clip(np.searchsorted(pasos, d), 1, len(pasos) - 1)
+        reparto.append((k, np.log(d / pasos[k - 1]) / np.log(pasos[k] / pasos[k - 1])))
+        fuera |= (d < pasos[0] * (1 - T.MISMO_PASO)) | (d > pasos[-1] * (1 + T.MISMO_PASO))
+    (i, a), (j, b) = reparto
+    a, b = a[:, None], b[:, None]
+    p = (1 - a) * ((1 - b) * buena[i - 1, j - 1] + b * buena[i - 1, j]) + a * ((1 - b) * buena[i, j - 1] + b * buena[i, j])
+    p[fuera] = np.nan
+    return np.column_stack([p, 1 - p.sum(1)])
+
+
+def nota_simulada(arg: tuple) -> dict:
+    """(plazo, stop, tabla) -> (meses hasta que se lee, reparos por clase) de un porvenir, o None si no junta el minimo en tres anos.
+    Clases: Brier, salida y moneda."""
+    fichero, buena, ref = arg
+    datos, sale = np.load(fichero), {}
     for h in G.HORIZONTES:
         for c, (cual, fija) in enumerate(G.stops(h).items()):
             partes = {}
@@ -302,20 +419,23 @@ def main() -> int:
         cierres = {m: G.lee_cinta(a.cinta, m)["c"] for m in G.MONEDAS}
         leyes = {m: ley(c) for m, c in cierres.items()}
         if a.cobertura:
-            hace, tareas = una_historia, [(a.carpeta, k, leyes[m], m) for k in range(a.historias) for m in [G.MONEDAS[k % 3]]]
+            hace, tareas = una_historia, [(a.carpeta, k, leyes[m], m, a.paseo) for k in range(a.historias) for m in [G.MONEDAS[k % 3]]]
         else:
             n = min(map(len, cierres.values()))
             r = np.stack([np.diff(np.log(c[4:n:5])) for c in cierres.values()])
-            raiz = np.linalg.cholesky(np.corrcoef(r[:, np.isfinite(r).all(0)]))
-            hace, tareas = un_porvenir, [(a.carpeta, k, list(leyes.values()), raiz) for k in range(a.historias)]
+            z = np.stack([x["logs"][:n // G.DIA] for x in leyes.values()])
+            raiz, raiz_logs = (np.linalg.cholesky(np.corrcoef(x[:, np.isfinite(x).all(0)])) for x in (r, z))
+            hace, tareas = un_porvenir, [(a.carpeta, k, list(leyes.values()), raiz, raiz_logs, a.paseo) for k in range(a.historias)]
         with ProcessPoolExecutor(a.procesos) as ex:
             for k, _ in enumerate(ex.map(hace, tareas)):
                 if k % 30 == 29:
                     print(k + 1, file=sys.stderr, flush=True)
     if a.cobertura:
+        if a.paseo == "dura":
+            print("EXTRA =", factor_fijo(hace_falta(junta_historias(a.carpeta))), file=sys.stderr)
         print(json.dumps(cobertura(a.carpeta), ensure_ascii=False, indent=1))
     if a.potencia:
-        print("\n".join("\t".join(map(str, f)) for f in potencia(a.carpeta, a.procesos)))
+        print("\n".join("\t".join(map(str, f)) for f in potencia(a.carpeta, a.procesos, a.paseo)))
     return 0
 
 

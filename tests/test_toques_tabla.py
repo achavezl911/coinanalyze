@@ -93,6 +93,8 @@ def test_el_fichero_es_el_que_escribe_el_programa_y_cabe(tabla):
     assert (G.PASOS[0], G.PASOS[-1], G.PASOS_STOP[-1]) == (0.1, 8.0, 4.0) and G.PASOS[:22] == G.PASOS_STOP
     assert all(1.16 < b / a < 1.26 for a, b in zip(G.PASOS, G.PASOS[1:], strict=False))
     assert tabla["margen"]["cobertura"] == G.COBERTURA and tabla["margen"]["no_se_da"] == T.REGLA_MARGEN
+    assert tabla["margen"]["factor_fijo"] == {str(h): dict(zip(T.CIFRAS, x, strict=True)) for h, x in G.EXTRA.items()}
+    assert all(b["ensanche"] == pytest.approx(dict(zip(T.CIFRAS, G.ensanches(b["meses"], b["horizonte_h"]), strict=True)), rel=1e-5) for b in tabla["bloques"])
     assert tabla["periodos"] == list(G.PERIODOS) and tabla["horizontes_h"] == [4, 8, 24, 72, 216]
 
 
@@ -411,11 +413,44 @@ def test_todos_los_margenes_de_una_celda_van_ensanchados_y_los_del_estudio_no(ci
     vale, uno, pasos = v["motivo"] == "", np.array([0]), np.array([0.5, 1.0, 2.0])
     ancho, crudo = (G.cuenta(v, vale, "corto", uno, uno, pasos, del_estudio=x)[0] for x in (False, True))
     m = G.meses(v["inicio"][vale])
-    f, n = G.factor(len(np.unique(m))), vale.sum()
+    n, f = vale.sum(), G.ensanches(len(np.unique(m)), 8)
     centros = {3: crudo[0] / n, 5: crudo[1] / n, 7: 1 - (crudo[0] + crudo[1]) / n, 10: crudo[9]}
-    assert f > 1.5 and (ancho[[0, 1, 2, 9]] == crudo[[0, 1, 2, 9]]).all()          # tres o cuatro meses
-    for k, c in centros.items():
-        np.testing.assert_allclose(ancho[k:k + 2] - c, (crudo[k:k + 2] - c) * f, rtol=1e-9)
+    assert min(f) > 1.5 and (ancho[[0, 1, 2, 9]] == crudo[[0, 1, 2, 9]]).all()     # tres o cuatro meses
+    for (k, c), veces in zip(centros.items(), f, strict=True):
+        cabe = np.clip(c + (crudo[k:k + 2] - c) * veces, -1 if k == 10 else 0, 1)      # una frecuencia no baja de 0 ni pasa de 1
+        np.testing.assert_allclose(ancho[k:k + 2], cabe, rtol=1e-9)
+
+
+def test_el_factor_fijo_es_por_plazo_y_cifra_en_pasos_de_0_05_y_se_suma_al_de_los_meses(monkeypatch):
+    assert set(G.EXTRA) == set(G.HORIZONTES) and all(len(x) == 4 and min(x) >= 1 and all(abs(20 * y - round(20 * y)) < 1e-9 for y in x) for x in G.EXTRA.values())
+    monkeypatch.setitem(G.EXTRA, 8, (1.2, 1.3, 1.4, 1.0))
+    assert G.ensanches(16, 8) == pytest.approx([G.factor(16) * x for x in (1.2, 1.3, 1.4, 1.0)])
+
+
+def _anos(altas, por_mes=60, meses=30):
+    """Ventanas de 4 h, todas a 1 sigma del 1 %: cada mes, `altas(mes)` de ellas tocan arriba en el minuto 1 y las demas no tocan nada."""
+    inicio, sube = [], []
+    for k in range(meses):
+        primero = G.minuto(f"{2022 + k // 12}-{k % 12 + 1:02d}-01")
+        for q in range(por_mes):
+            inicio.append(primero + 240 * q)
+            sube.append([1 if q < altas(k) else 240] * len(G.PASOS))
+    n = len(inicio)
+    return {"inicio": np.array(inicio), "sigma": np.full(n, .01), "cierre": np.ones(n), "motivo": np.full(n, "", "<U10"), "sube": np.array(sube), "baja": np.full((n, len(G.PASOS)), 240),
+            "defecto": np.zeros(n, bool), "fase": np.zeros(n, int), "fin": 240}
+
+
+def test_un_ano_contra_todos_cuenta_los_anos_enteros_cuyo_margen_contiene_la_media():
+    igual = _anos(lambda k: 25 + 10 * (k % 2))                            # cada ano se parece a los demas
+    vale = np.ones(len(igual["inicio"]), bool)
+    objetivo, stop, ninguno, diferencia = G.un_ano(igual, vale)
+    # en 30 meses hay dos anos enteros; 16 celdas a un lado con objetivo y al otro con stop: 32 y 32
+    assert objetivo.tolist() == [32, 32] and stop.tolist() == [32, 32] and ninguno.tolist() == [64, 64]
+    assert diferencia.tolist() == [0, 0]                                  # nunca hay a la vez objetivos y stops con que darla
+    cambia = _anos(lambda k: 15 + 5 * (k % 2) if k < 12 else 40 + 5 * (k % 2))        # el primer ano es otro mundo
+    assert (G.un_ano(cambia, vale)[2] == [0, 64]).all()
+    corto = _anos(lambda k: 20, meses=23)                                 # sin dos anos no hay contra que mirar
+    assert not G.un_ano(corto, np.ones(len(corto["inicio"]), bool)).any()
 
 
 def test_el_saldo_es_la_media_de_lo_que_dio_cada_ventana(cinta):
