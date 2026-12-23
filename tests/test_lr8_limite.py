@@ -64,6 +64,38 @@ def test_5_lo_demas_se_reintenta_como_antes(venue, monkeypatch, codigo, en_la_li
     assert R.Red().json(f"http://{venue.host}/x", {}) == {"a": 1} and len(venue.pedidos) == 3
 
 
+def test_3_un_403_para_a_cualquiera(venue, monkeypatch):
+    """LR8-B-R: ni se insiste ni se le pide nada mas en la corrida, este o no en la lista."""
+    monkeypatch.setattr(R, "SIN_INSISTIR", ())
+    venue.guion = [(200, b'{"a": 1}', 0), (403, b"", 0), (200, b'{"a": 2}', 0)]
+    red = R.Red()
+    assert red.json(f"http://{venue.host}/x", {}) == {"a": 1}
+    with pytest.raises(R.Pendiente, match="HTTP 403"):
+        red.json(f"http://{venue.host}/x", {})
+    for otra in (red.lineas, red.primera, lambda u: red.baja(u, None), lambda u: red.baja_md5(u, None)):
+        with pytest.raises(R.Pendiente, match="no se le pide mas"):
+            otra(f"http://{venue.host}/y")
+    assert len(venue.pedidos) == 2 == red.peticiones
+
+
+@pytest.mark.parametrize(("frena", "misma", "de_otra"), [
+    ("https://fapi.binance.com/x", R.URL_USDM, R.URL_COINBASE), (R.URL_BYBIT["bybit_spot"], R.URL_VELA["bybit_linear"], R.URL_BITGET),
+    (R.URL_OKX_DIA, "https://www.okx.com/x", R.URL_DERIBIT_HIST), (R.URL_COINBASE, R.URL_VELA["coinbase_spot"], R.URL_BINANCE["binance_spot"]),
+    (R.URL_BITGET, R.URL_VELA["bitget_usdt"], R.URL_OKX_DIA), (R.URL_DERIBIT_HIST, R.URL_DERIBIT, R.URL_VELA["binance_usdm"])])
+def test_3_el_403_es_de_la_bolsa_entera_y_de_ninguna_mas(monkeypatch, frena, misma, de_otra):
+    pedidas = []
+
+    def abre(req, timeout):
+        pedidas.append(req.full_url)
+        raise R.urllib.error.HTTPError(req.full_url, 403, "no", {}, None)
+    monkeypatch.setattr(R.urllib.request, "urlopen", abre)
+    red = R.Red()
+    for url, motivo in ((frena, "HTTP 403"), (misma, "no se le pide mas"), (de_otra, "HTTP 403")):
+        with pytest.raises(R.Pendiente, match=motivo):
+            red.json(url, {})
+    assert [u.split("/")[2] for u in pedidas] == [frena.split("/")[2], de_otra.split("/")[2]]
+
+
 def test_5_uno_frenado_no_frena_a_los_demas(venue, monkeypatch):
     monkeypatch.setattr(R, "SIN_INSISTIR", ("otro.example",))
     red = R.Red()

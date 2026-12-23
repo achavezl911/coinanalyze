@@ -397,10 +397,12 @@ async def test_2_lo_que_ahora_no_se_puede_bajar_queda_pendiente(base, red, cual,
     red.que[nombre] = ("cortada", bueno) if que == "cortada" else que
     antes = await todo(base)
     for escribe in (False, True):
+        red.frenados.clear()                       # cada corrida tiene su Red: el 403 de la anterior no la para (LR8-B-R)
         inf, log = await corre(base, red, escribe=escribe)
         assert R.codigo(inf) == 2 and inf["invalidos"] == [] and await todo(base) == antes
         assert f"PENDIENTE, sin contraste, fichero diario del 2026-10-10: {motivo}" in log and red.api == 0
     red.que[nombre] = bueno
+    red.frenados.clear()
     inf, _ = await corre(base, red)
     assert R.codigo(inf) == 0 and len(inf["minutos"]) == 3
 
