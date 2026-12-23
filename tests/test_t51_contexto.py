@@ -98,7 +98,7 @@ async def test_nada_de_despues_de_abrir_lo_cambia(c):  # noqa: F811
     ("PRECIO_SQL", ("<= $2::timestamptz - interval '1 minute'", "<= $2::timestamptz")),
     ("CONTADO_SQL", ("<= $2::timestamptz - interval '1 minute'", "<= $2::timestamptz")),
     ("DERIVADOS_SQL", ("AND x.ts <= $3\n                        AND x.recibido <= $3", "AND x.ts <= $3::timestamptz + interval '1 hour'")),
-    ("EMPUJE_SQL", ("AND m.ts < $2 AND", "AND"), ("<= $2::timestamptz - interval '1 hour' AND h.hecha <= $2", "<= $2::timestamptz")),
+    ("EMPUJE_SQL", ("AND m.ts < $4 AND", "AND m.ts < $4::timestamptz + interval '1 hour' AND"), ("h.ts < $4 AND h.hecha <= $2", "h.ts <= $4 AND $2 = $2")),
     ("SIGMA_SQL", ("<= $2::timestamptz - interval '5 minutes'", "<= $2::timestamptz")),
     ("AVISOS_SQL", ("AND ts <= $2", "AND ts <= $2::timestamptz + interval '1 hour'")),
 ])
@@ -268,7 +268,7 @@ async def test_se_escribe_una_vez_a_los_90_s_y_solo_se_anade(c, reloj):  # noqa:
         await bot2.registro.tic()
         assert bot2.dicho == []
     assert await c.fetchval("SELECT count(*) FROM operacion_contexto") == 1 and await ctx(c, ident()) == antes
-    assert await c.execute(escritor.CONTEXTO_SQL, ident(), "BTCUSDT", 1, T, T, "otra", "{}") == "INSERT 0 0"
+    assert await c.execute(escritor.CONTEXTO_SQL, ident(), "BTCUSDT", 1, T, T, "otra", "{}", True, "lecturas") == "INSERT 0 0"
     for sql in ("UPDATE operacion_contexto SET version = 'x'", "DELETE FROM operacion_contexto", "TRUNCATE operacion_contexto CASCADE",
                 "UPDATE operacion_cierre SET version = 'x'", "TRUNCATE operacion_cierre"):
         if sql == "UPDATE operacion_cierre SET version = 'x'":
@@ -276,10 +276,14 @@ async def test_se_escribe_una_vez_a_los_90_s_y_solo_se_anade(c, reloj):  # noqa:
         with pytest.raises(asyncpg.ObjectNotInPrerequisiteStateError):
             async with c.transaction():
                 await c.execute(sql)
+    for vista, de in ((True, "bolsa"), (False, "lecturas"), (False, "otra")):  # de donde sale la apertura, sin contradecirse
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with c.transaction():
+                await c.execute(escritor.CONTEXTO_SQL, ident(T + SEG), "BTCUSDT", 1, T, T, "x", "{}", vista, de)
     for mala in ("btcusdt:Buy:1", "BTCUSDT:Long:1", "BTCUSDT:Buy:", "BTCUSDT:Sell:1"):  # y una fila que no cuadra no entra
         with pytest.raises(asyncpg.CheckViolationError):
             async with c.transaction():
-                await c.execute(escritor.CONTEXTO_SQL, mala, "BTCUSDT", 1, T, T, "x", "{}")
+                await c.execute(escritor.CONTEXTO_SQL, mala, "BTCUSDT", 1, T, T, "x", "{}", True, "lecturas")
 
 
 async def test_si_mueve_el_stop_antes_de_apuntarse_vale_el_primero(c, reloj):  # noqa: F811

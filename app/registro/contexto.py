@@ -7,7 +7,8 @@
           sin_calcular  su fuente aun no esta en la base (SIN_FUENTE), con su motivo
 Nunca un null solo y nunca un 0 en lugar de lo que falta: faltas() lo comprueba antes de escribir.
 
-EL CORTE es `abierta` (el reloj de la bolsa) y vale igual al abrir que dias despues: velas ya CERRADAS a esa hora; filas
+EL CORTE es `abierta` (el reloj de la bolsa; de donde sale y cuando no se sabe, en app/registro/apertura.py: entonces todo lo que
+depende del instante es sin_dato, NO_VISTA) y vale igual al abrir que dias despues: velas ya CERRADAS a esa hora; filas
 con hora de recibo o de escritura (derivados_vivo.recibido, orderflow_cobertura.escrito, orderflow_minuto_hecha.hecha,
 bot_evento.ts), si su hora no es posterior; y el minuto DEFINITIVO del order-flow, que se escribe 70 s despues de cerrar.
 Un minuto repuesto o rehecho despues de abrir no se sabia al abrir: sin_dato.
@@ -65,6 +66,9 @@ SIN_FUENTE = {
 CAMPOS = ("precio", "contado", "futuros", "oi_binance", "oi_bybit", "funding_binance", "funding_bybit", "funding_okx",
           "flujo", "libro", "empuja", "sigma_d", "tercil_volatilidad", "plan", "stop_sigmas", "objetivo_sigmas", "sesion",
           "avisos_24h", "tendencia_4h", "tendencia_1d", "rango_vivo", "zonas")
+NO_VISTA = ("la apertura no se vio: el bot no tenía una lectura buena sin esta posición en los 90 s anteriores a la primera, y la"
+            " hora que da la bolsa cambia al mover el stop o con el funding")
+NO_LO_TRAE = "este contexto no trae ese campo"
 DEL_BOT = ("plan", "stop_sigmas", "objetivo_sigmas")  # llevan la hora de la primera lectura de la posicion: hasta LECTURA_S
 
 PRECIO_SQL = """
@@ -385,11 +389,16 @@ def plan(lado: int, primera: dict | None, sigma: dict, abierta: datetime) -> dic
 
 
 # ------------------------------------------------------------------------------------------------------ el conjunto
-async def contexto(conn: Any, posicion: str, primera: dict | None, ahora: datetime) -> tuple[dict, list[str]]:
+async def contexto(conn: Any, posicion: str, primera: dict | None, ahora: datetime, abierta: datetime | None = None,
+                   conocida: bool = True) -> tuple[dict, list[str]]:
     """({campo: {valor, hora, fuente, estado}}, fuentes que fallaron) de una vida, al corte de su apertura. Cada fuente va en
-    su punto de guardado: una que falla no se lleva a las demas, sale sin_dato y quien llama decide si reintenta."""
+    su punto de guardado: una que falla no se lleva a las demas, sale sin_dato y quien llama decide si reintenta. Sin la
+    apertura `conocida` no se pregunta nada: un contexto de otra hora no es el de la entrada."""
     par, lado, ms = partes(posicion)
-    abierta, datos, fallos = utc(ms), {k: sin_calcular(m) for k, m in SIN_FUENTE.items()}, []
+    abierta, datos, fallos = abierta or utc(ms), {k: sin_calcular(m) for k, m in SIN_FUENTE.items()}, []
+    if not conocida:
+        datos = {k: datos.get(k) or sin_dato(NO_VISTA, "la apertura") for k in CAMPOS}
+        return {k: v | {"registrada_en": iso(ahora)} for k, v in datos.items()}, []
     m = moneda(par)
     for fuente, campos in FUENTES:
         if m is None:
@@ -414,6 +423,12 @@ async def contexto(conn: Any, posicion: str, primera: dict | None, ahora: dateti
     if (ahora - abierta).total_seconds() > TARDE_S:
         datos = {k: v | {"registrada_en": iso(ahora)} for k, v in datos.items()}
     return {k: datos[k] for k in CAMPOS}, fallos
+
+
+def lee(datos: dict, nombre: str) -> dict:
+    """Un campo de un contexto ya guardado, de cualquier version: el que no viene es sin_dato, nunca un KeyError."""
+    c = datos.get(nombre)
+    return c if isinstance(c, dict) and c.get("estado") in ESTADOS else sin_dato(NO_LO_TRAE, "el contexto guardado")
 
 
 def horas(datos: dict) -> list[tuple[str, str]]:

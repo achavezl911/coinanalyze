@@ -36,10 +36,14 @@ def lectura(t: datetime = T, tras: float = 15, **kw) -> dict:
 
 
 @pytest.fixture
-async def c():
+async def c(monkeypatch):
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not dsn:
         pytest.skip("TEST_DATABASE_URL is not configured")
+    # con la maquina cargada una consulta sana pasa de 2 s: el registro la corta y la repite en la pasada siguiente, y la prueba, que
+    # da las justas, lo veria rojo. Lo que hacen los limites se prueba donde se fijan aposta.
+    for limite, holgado in (("CONSULTA_MS", 60_000), ("VIDA_S", 200), ("TOPE_S", 300)):
+        monkeypatch.setattr(escritor, limite, holgado)
     conn = await asyncpg.connect(dsn, server_settings={"timezone": "UTC"})
     tr = conn.transaction()
     await tr.start()
@@ -54,12 +58,30 @@ async def c():
         await conn.close()
 
 
-class Bot:
-    """Lo que el escritor usa del bot, y lo que dice de el."""
+class _Claves(dict):
+    """Las claves del libro de vidas: cada vida que el bot tiene o tuvo delante, con una lectura buena sin ella 60 s antes."""
 
-    def __init__(self, db, pos=None, pasadas=()):
-        self.db, self.pos, self.dicho, self.bueno = db, pos or {}, [], 0
-        self.libro = SimpleNamespace(claves={"BTCUSDT:Buy": {"pasadas": [list(p) for p in pasadas]}})
+    def __init__(self, bot):
+        super().__init__({"BTCUSDT:Buy": {"pasadas": []}})
+        self.bot = bot
+
+    def get(self, clave, nada=None):
+        suyas = [] if self.bot.ciego else sorted({i for i in (*self.bot.pos, *EVALUADAS) if i.rpartition(":")[0] == clave})
+        runs = [[u + 15_000, u + 15_000, 1.0, 1.0, u, u, i, [u - 45_000, 1, None, u - 45_000], None]
+                for i in suyas for u in [int(i.rpartition(":")[2])]]
+        return {"runs": runs, "pasadas": []} if runs else nada
+
+
+EVALUADAS: set[str] = set()  # las que planta cerrada()
+
+
+class Bot:
+    """Lo que el escritor usa del bot, y lo que dice de el. `ciego`: no vio abrirse ninguna; `bybit`, a quien pregunta entonces."""
+
+    def __init__(self, db, pos=None, pasadas=(), ciego=False, bybit=None):
+        self.db, self.pos, self.dicho, self.bueno, self.ciego, self.bybit = db, pos or {}, [], 0, ciego, bybit
+        self.libro = SimpleNamespace(claves=_Claves(self), previas=[])
+        self.libro.claves["BTCUSDT:Buy"]["pasadas"] = [list(p) for p in pasadas]
         self.registro = escritor.Registro(self)
 
     def anota(self, nombre, texto, op=None, **_):
@@ -155,6 +177,7 @@ async def cerrada(c, i: str, ordenes: list[tuple], pnl: float | None, *, primera
     """Lo que el bot deja de una vida evaluada y cerrada: su veredicto, sus filas de closed-pnl y su cierre.
     ordenes: [(orden, cantidad, entrada, salida, pnl, cerrada)]."""
     par = i.split(":")[0]
+    EVALUADAS.add(i)
     await c.execute("INSERT INTO bot_evaluacion(tipo, posicion, veredicto, detalle) VALUES ('veredicto', $1, 'NO EVALUABLE', $2::jsonb)",
                     i, json.dumps({"motivo": "posicion nueva", "posicion": primera}))
     for o, q, e, x, p, t in ordenes:
@@ -215,7 +238,7 @@ async def una_apuntada(c, abierta: datetime) -> None:
         "sesion": {"valor": "resto", "hora": h, "fuente": "inventada", "estado": "ok"}}
     detalle = {"ordenes": 1, "sin": {}, "fuente": "inventada", "nominal_usd": 500.0, "entrada_media": 50000.0, "parciales": 0,
                "ampliada": False, "perdida_stop_usd": 10.0, "minutos_enteros": 59, "mae_pb": 100.0, "mfe_pb": 200.0, "al_menos": False,
-               "sigma_d_pct": 2.0, "control": {"fuente": "inventada", "hora": h, "n": 12, "minutos": 60, "neto_pb": -11.0}}
-    await c.execute(escritor.CONTEXTO_SQL, i, "BTCUSDT", 1, abierta, abierta, contexto.VERSION, json.dumps(datos))
+               "sigma_d_pct": 2.0, "sigma_clase": contexto.SIGMA_CLASE, "control": {"fuente": "inventada", "hora": h, "n": 12, "minutos": 60, "neto_pb": -11.0}}
+    await c.execute(escritor.CONTEXTO_SQL, i, "BTCUSDT", 1, abierta, abierta, contexto.VERSION, json.dumps(datos), True, "lecturas")
     await c.execute(escritor.CIERRE_SQL, i, abierta + 60 * MIN, 90.0, 0.4, 0.5, 1.0, 60.0, "otro", 0, abierta + 90 * MIN,
                     cierre.VERSION, json.dumps(detalle))

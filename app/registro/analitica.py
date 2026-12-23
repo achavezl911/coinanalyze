@@ -29,7 +29,7 @@ DIFERENCIA_PB = 25
 POTENCIA = 2 * (1.96 + 0.84) ** 2  # 80 % de verla con un 5 % a dos lados (T51_potencia.tsv)
 
 REGISTRO_SQL = """
-SELECT c.posicion, c.symbol, c.lado, c.abierta, c.registrada_en, c.version, c.contexto, r.posicion IS NOT NULL AS con_cierre,
+SELECT c.posicion, c.symbol, c.lado, c.abierta, c.apertura_vista, c.apertura_de, c.registrada_en, c.version, c.contexto, r.posicion IS NOT NULL AS con_cierre,
        r.cerrada, r.neto_pb, r.r, r.mae_sigmas, r.mfe_sigmas, r.duracion_min, r.motivo, r.minutos_sin_dato,
        r.registrada_en AS cierre_en, r.version AS cierre_version, r.detalle, k.posicion IS NOT NULL AS corregida, k.pnl_usd
   FROM operacion_contexto c
@@ -40,6 +40,9 @@ SELECT c.posicion, c.symbol, c.lado, c.abierta, c.registrada_en, c.version, c.co
  WHERE ($1::text IS NULL OR c.symbol = $1)
  ORDER BY c.abierta DESC, c.posicion LIMIT $2"""
 CUENTA_SQL = "SELECT count(*) FROM operacion_contexto WHERE ($1::text IS NULL OR symbol = $1)"
+APERTURA = {"lecturas": "el bot vio la apertura",
+            "ejecuciones": "el bot no vio la apertura; la hora sale de sus ejecuciones en la bolsa",
+            "bolsa": "la bolsa da esta hora; la apertura no se vio"}
 
 
 def _frente(sentido: Any, lado: int, neutro: str) -> str:
@@ -96,8 +99,9 @@ def _excursion(f: Any, detalle: dict) -> str:
 
 def _operacion(f: Any) -> dict:
     out = {"posicion": f["posicion"], "symbol": f["symbol"], "lado": "largo" if f["lado"] > 0 else "corto",
-           "abierta": iso(f["abierta"]), "registrada_en": iso(f["registrada_en"]), "version": f["version"],
-           "contexto": _json(f["contexto"]), "cierre": None}
+           "abierta": iso(f["abierta"]), "apertura_vista": f["apertura_vista"], "apertura_de": f["apertura_de"],
+           "apertura_texto": APERTURA[f["apertura_de"]], "registrada_en": iso(f["registrada_en"]), "version": f["version"],
+           "contexto": _json(f["contexto"]), "cierre": None, "cierre_motivo": None, "espera": None}
     if not f["con_cierre"]:
         return out | {"cierre_motivo": "sin apuntar: sigue abierta, acaba de cerrar (se apunta al menos una hora después) o"
                                        " espera hasta 24 h a que se repongan velas que faltan"}
@@ -203,7 +207,7 @@ async def analitica(conn: Any, corte: str, ahora: datetime) -> dict:
             sin_cierre += 1
             continue
         neto, r, _ = _cifra(f)
-        if neto is None:
+        if neto is None or f["duracion_min"] is None:
             sin_cifra += 1
             continue
         tarde += "registrada_en" in datos["sesion"]

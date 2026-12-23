@@ -9,6 +9,8 @@
   control   la misma operacion -moneda, lado y duracion- desde cada una de las 12 marcas de 5 min de la MISMA hora en que se
             abrio, con la apertura de su vela y la comision de los dos lados: la rejilla a las mismas horas, no la media del
             mercado. Se guarda aqui porque las velas se borran; hay que esperar a que acabe su ultima marca.
+
+Con la apertura sin saber (app/registro/apertura.py) quedan el resultado y el motivo; duracion, mae, mfe y control, sin dato.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.bot.calc import TAKER, perdida_al_stop
-from app.registro.contexto import MINUTO, finito, iso, moneda, partes, utc
+from app.registro.contexto import MINUTO, NO_VISTA, finito, iso, lee, moneda, partes, utc
 
 VERSION = "cierre-1"
 MOTIVOS = ("stop", "objetivo", "liquidacion", "otro", "sin_dato")
@@ -40,6 +42,20 @@ SELECT detalle->>'stopLoss' FROM bot_crudo
  ORDER BY ts DESC LIMIT 1"""
 CONTROL_SQL = """
 SELECT ts, open FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts = ANY($2::timestamptz[])"""
+
+
+def dura(abierta: datetime, cerrada: datetime) -> tuple[float, int]:
+    """(segundos, minutos de la operacion simulada del control). Los dos relojes de la bolsa difieren hasta 8 s (vidas.py, S1)."""
+    s = max((cerrada - abierta).total_seconds(), 0.0)
+    return s, max(round(s / 60), 1)
+
+
+def lista_en(abierta: datetime, cerrada: datetime, conocida: bool) -> datetime:
+    """Desde cuando se puede apuntar un cierre: acabada la ultima marca de su control, si la apertura se sabe."""
+    if not conocida:
+        return cerrada + LISTAS
+    acaba = abierta.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=5 * (MARCAS - 1) + dura(abierta, cerrada)[1] + 1)
+    return max(cerrada, acaba) + LISTAS
 
 
 def enteros(abierta: datetime, cerrada: datetime) -> tuple[datetime, datetime, int]:
@@ -82,11 +98,12 @@ async def _control(conn: Any, simbolo: str, lado: int, abierta: datetime, minuto
 
 
 async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | None, nota: str | None, datos: dict,
-                  ahora: datetime) -> dict | None:
+                  ahora: datetime, abierta: datetime | None = None, conocida: bool = True) -> dict | None:
     """La fila de operacion_cierre de una vida, o None si todavia no toca (la rejilla no ha acabado, o faltan velas y aun
-    pueden reponerse). `datos`: su contexto ya guardado."""
+    pueden reponerse). `datos`: su contexto ya guardado; `abierta` y `conocida`, las de app/registro/apertura.py."""
     par, lado, ms = partes(posicion)
-    abierta, mercado, sin = utc(ms), moneda(par), {}
+    abierta, mercado, sin = abierta or utc(ms), moneda(par), {}
+    del_plan, sigma = lee(datos, "plan"), lee(datos, "sigma_d")
     filas = await conn.fetch(ORDENES_SQL, ordenes)
     fila = {"cerrada": None, "neto_pb": None, "r": None, "mae_sigmas": None, "mfe_sigmas": None, "duracion_min": None,
             "motivo": "sin_dato", "minutos_sin_dato": None}
@@ -98,12 +115,9 @@ async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | Non
         sin["cierre"] = "faltan sus filas de closed-pnl: no se sabe cuándo ni a cuánto cerró"
         return fila | {"detalle": detalle}
     cerrada = max(f["cerrada"] for f in filas)
-    duracion = max((cerrada - abierta).total_seconds(), 0.0)  # los dos relojes de la bolsa difieren hasta 8 s (vidas.py, S1)
-    minutos = max(round(duracion / 60), 1)
-    acaba = abierta.replace(minute=0, second=0, microsecond=0) + timedelta(minutes=5 * (MARCAS - 1) + minutos + 1)
-    if ahora < max(cerrada, acaba) + LISTAS:
+    if ahora < lista_en(abierta, cerrada, conocida):
         return None
-    pnl, plan = finito(pnl), (datos["plan"]["valor"] if datos["plan"]["estado"] == "ok" else None)
+    pnl, plan = finito(pnl), (del_plan["valor"] if del_plan["estado"] == "ok" else None)
     cantidades, entradas = [finito(f["cantidad"]) for f in filas], [finito(f["entrada"]) for f in filas]
     nominal = None if None in cantidades + entradas else math.fsum(q * e for q, e in zip(cantidades, entradas, strict=True))
     media = nominal / math.fsum(cantidades) if nominal and nominal > 0 else None
@@ -119,7 +133,7 @@ async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | Non
         fila["neto_pb"] = round(pnl / nominal * 1e4, 4)
     riesgo = None
     if plan is None:
-        sin["r"] = datos["plan"]["motivo"]
+        sin["r"] = del_plan["motivo"]
     elif plan["stop"] is None:
         sin["r"] = "sin stop puesto al abrir"
     elif (riesgo := perdida_al_stop(plan["cantidad"], plan["entrada"], plan["stop"], lado)) <= 0:
@@ -130,9 +144,13 @@ async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | Non
         fila["r"] = round(pnl / riesgo, 4)
     detalle["perdida_stop_usd"] = riesgo
     desde, hasta, esperados = enteros(abierta, cerrada)
-    fila |= {"cerrada": cerrada, "duracion_min": round(duracion / 60, 4)}
-    detalle["minutos_enteros"] = esperados
-    if mercado is None:
+    duracion, minutos = dura(abierta, cerrada)
+    fila |= {"cerrada": cerrada, "duracion_min": round(duracion / 60, 4) if conocida else None}
+    detalle["minutos_enteros"] = esperados if conocida else None
+    if not conocida:
+        sin["duracion"] = sin["mae"] = NO_VISTA
+        detalle["control"] = {"n": 0, "neto_pb": None, "motivo": NO_VISTA}
+    elif mercado is None:
         sin["mae"] = "la base no sigue esta moneda"
         detalle["control"] = {"n": 0, "neto_pb": None, "motivo": sin["mae"]}
     else:
@@ -140,7 +158,7 @@ async def calcula(conn: Any, posicion: str, ordenes: list[str], pnl: float | Non
         faltan = max(esperados - v["n"], 0)
         if faltan and ahora < cerrada + ESPERA_VELAS:
             return None
-        fila["minutos_sin_dato"], sigma = faltan, datos["sigma_d"]
+        fila["minutos_sin_dato"] = faltan
         if not esperados:
             sin["mae"] = "no cabe ningún minuto entero entre abrir y cerrar"
         elif not v["n"]:

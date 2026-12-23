@@ -4261,6 +4261,8 @@ COMMIT;
 -- NUEVAS, una fila por vida de posicion (el identificador «<symbol>:<Buy|Sell>:<ms>» de app/bot/vidas.py), SOLO ANADIR y
 -- sin poda: el contexto de una entrada no se puede rehacer cuando sus velas (14 dias) se borran.
 --   operacion_contexto  lo que se sabia al abrir: por campo {valor, hora, fuente, estado}, ninguno posterior a `abierta`.
+--                       `abierta` es la apertura si se sabe: apertura_de dice por que (las lecturas del bot, las ejecuciones de la
+--                       bolsa, o solo la hora que da la bolsa y entonces no se sabe: app/registro/apertura.py).
 --   operacion_cierre    como acabo. NULL es «no se sabe», con su motivo en detalle->'sin'; nunca un 0. Si closed-pnl corrige
 --                       despues la cifra, la correccion esta en bot_evaluacion y app/registro/analitica.py la aplica al leer.
 -- Permisos: el bot ("coinalyze-ai") anade y lee; el rol de lectura del arnes no lee NADA de ellas (bloque ROL LECTURA); no
@@ -4275,7 +4277,10 @@ CREATE TABLE IF NOT EXISTS operacion_contexto (
     abierta timestamptz NOT NULL,
     registrada_en timestamptz NOT NULL,
     version text NOT NULL,
-    contexto jsonb NOT NULL CHECK (jsonb_typeof(contexto) = 'object')
+    contexto jsonb NOT NULL CHECK (jsonb_typeof(contexto) = 'object'),
+    apertura_vista boolean NOT NULL,
+    apertura_de text NOT NULL CHECK (apertura_de IN ('lecturas', 'ejecuciones', 'bolsa')),
+    CHECK (apertura_vista = (apertura_de = 'lecturas'))
 );
 SELECT esquema_ddl($ddl$CREATE INDEX IF NOT EXISTS operacion_contexto_abierta_idx ON operacion_contexto (abierta DESC)$ddl$);
 
@@ -4292,7 +4297,7 @@ CREATE TABLE IF NOT EXISTS operacion_cierre (
     registrada_en timestamptz NOT NULL,
     version text NOT NULL,
     detalle jsonb NOT NULL CHECK (jsonb_typeof(detalle) = 'object'),
-    CHECK ((cerrada IS NULL) = (duracion_min IS NULL))
+    CHECK (cerrada IS NOT NULL OR duracion_min IS NULL)
 );
 
 SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER operacion_contexto_solo_anadir BEFORE UPDATE OR DELETE ON operacion_contexto

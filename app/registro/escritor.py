@@ -20,12 +20,12 @@ from typing import Any
 
 import asyncpg
 
-from app.registro import cierre, contexto
+from app.registro import apertura, cierre, contexto
 
 OP = "registro operaciones"
 PASO_S = 60
 ESPERA_S = 90  # el contexto se escribe 90 s despues de abrir: lo que cerro antes de abrir ya esta en la base
-REINTENTA_S = 900  # si una fuente falla, lo que se reintenta antes de escribirla sin_dato
+REINTENTA_S = 900  # si una fuente falla o la bolsa no contesta, lo que se reintenta antes de escribirlo sin_dato
 TOPE_S = 30  # una pasada entera
 VIDA_S = 20  # una vida: con todas sus consultas agotadas aun se escribe
 CONSULTA_MS = 2000  # una consulta, si la base no apunta parametros; si los apunta, UMBRAL_PARTE de su umbral
@@ -48,11 +48,11 @@ SELECT DISTINCT ON (e.posicion) e.posicion, e.pnl_usd, e.detalle->'ordenes' AS o
  WHERE e.tipo = 'cierre' AND NOT EXISTS (SELECT 1 FROM operacion_cierre c WHERE c.posicion = e.posicion)
  ORDER BY e.posicion, e.ts DESC"""
 HECHOS_SQL = """
-SELECT c.posicion, CASE WHEN r.posicion IS NULL THEN c.contexto END AS contexto, r.posicion IS NOT NULL AS cerrada
+SELECT c.posicion, CASE WHEN r.posicion IS NULL THEN c.contexto END AS contexto, c.abierta, c.apertura_de, r.posicion IS NOT NULL AS cerrada
   FROM operacion_contexto c LEFT JOIN operacion_cierre r USING (posicion) WHERE c.posicion = ANY($1::text[])"""
 CONTEXTO_SQL = """
-INSERT INTO operacion_contexto (posicion, symbol, lado, abierta, registrada_en, version, contexto)
-VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) ON CONFLICT (posicion) DO NOTHING"""
+INSERT INTO operacion_contexto (posicion, symbol, lado, abierta, registrada_en, version, contexto, apertura_vista, apertura_de)
+VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9) ON CONFLICT (posicion) DO NOTHING"""
 CIERRE_SQL = """
 INSERT INTO operacion_cierre (posicion, cerrada, neto_pb, r, mae_sigmas, mfe_sigmas, duracion_min, motivo, minutos_sin_dato,
                               registrada_en, version, detalle)
@@ -107,6 +107,7 @@ class Registro:
     def __init__(self, bot: Any):
         self.bot = bot
         self.primeras: dict[str, dict] = {}  # id -> su primera lectura, hasta que su contexto esta escrito
+        self.vistas: dict[str, int] = {}  # las que el bot vio abrirse y cuando, hasta que su contexto esta escrito (apertura.vista)
         self.intentos: dict[str, tuple[int, float]] = {}  # id -> (fallos seguidos, cuando se puede volver a intentar)
         self.desde: dict[str, float] = {}  # id -> su primer intento: REINTENTA_S corre desde ahi
         self.tope = CONSULTA_MS
@@ -126,9 +127,13 @@ class Registro:
     async def pasa(self, t: float) -> list[str]:
         """Apunta lo que toque y devuelve las clases de los fallos, una por vida."""
         for i, p in self.bot.pos.items():  # antes de cualquier await: la lectura siguiente cambia pos
-            self.primeras.setdefault(i, dict(p))
+            if i not in self.primeras:
+                self.primeras[i] = dict(p)
+                if (vio := apertura.vista(self.bot.libro, i)) is not None:
+                    self.vistas[i] = vio
         cerradas = cerradas_del_libro(self.bot.libro)
         db, fallos = self.bot.db, []
+        ahora = contexto.utc(t * 1000)
         async with (db.acquire(timeout=5) if isinstance(db, asyncpg.Pool) else nullcontext(db)) as conn:
             async with conn.transaction():
                 self.tope = tope_ms({f["name"]: f["setting"] for f in await conn.fetch(AJUSTES_SQL)})
@@ -142,13 +147,33 @@ class Registro:
                 hechos = {f["posicion"]: f for f in await conn.fetch(HECHOS_SQL, list(vidas))}
             for i in hechos:
                 self.primeras.pop(i, None)
+                self.vistas.pop(i, None)
+                self.desde.pop(i, None)
             nuevas = [i for i, v in vidas.items() if v and i not in hechos and t * 1000 >= v[2] + ESPERA_S * 1000]
             for i in self._toca(nuevas, vidas, t):
-                await self._una(conn, i, fallos, t, self._contexto(conn, i, primeras.get(i), t))
+                try:  # fuera de toda transaccion: la bolsa puede tardar
+                    abre = await self._apertura(i, primeras.get(i), t)
+                except apertura.SinRespuesta as e:
+                    self._falla(i, e, fallos, t)
+                    continue
+                if (ahora - abre.abierta).total_seconds() < ESPERA_S:  # reabierta: su identificador es de antes
+                    continue
+                await self._una(conn, i, fallos, t, self._contexto(conn, i, primeras.get(i), abre, t))
             por_cerrar = [i for i in cerradas if i in hechos and not hechos[i]["cerrada"]]
             for i in self._toca(por_cerrar, vidas, t, tope=None):
-                await self._una(conn, i, fallos, t, self._cierre(conn, i, cerradas[i], _json(hechos[i]["contexto"]), t))
+                await self._una(conn, i, fallos, t, self._cierre(conn, i, cerradas[i], hechos[i], t))
         return fallos
+
+    async def _apertura(self, i: str, primera: dict | None, t: float) -> apertura.Apertura:
+        """Cuando se abrio y como se sabe. Si la bolsa lleva REINTENTA_S sin contestar, no se vio."""
+        primer = self.desde.setdefault(i, t)
+        vio = self.vistas[i] if i in self.vistas else apertura.vista(self.bot.libro, i)
+        try:
+            return await apertura.de(i, vio, getattr(self.bot, "bybit", None), primera)
+        except apertura.SinRespuesta:
+            if t - primer < REINTENTA_S:
+                raise
+            return apertura.de_la_bolsa(i, primera)
 
     def _toca(self, ids: list[str], vidas: dict, t: float, tope: int | None = POR_PASADA) -> list[str]:
         """Las que pueden ir en esta pasada: primero las que no han fallado, y de ellas la mas antigua. Una que falla espera 1,
@@ -180,21 +205,22 @@ class Registro:
         finally:
             trabajo.close()  # si ni siquiera empezo, que no avise de que nadie la espero
 
-    async def _contexto(self, conn: Any, i: str, primera: dict | None, t: float) -> None:
-        par, lado, ms = contexto.partes(i)
-        ahora, abierta = contexto.utc(t * 1000), contexto.utc(ms)
-        datos, fallos = await contexto.contexto(conn, i, primera, ahora)
-        if fallos and (ahora - abierta).total_seconds() < REINTENTA_S:
+    async def _contexto(self, conn: Any, i: str, primera: dict | None, abre: apertura.Apertura, t: float) -> None:
+        par, lado, _ = contexto.partes(i)
+        ahora, abierta = contexto.utc(t * 1000), abre.abierta
+        datos, fallos = await contexto.contexto(conn, i, primera, ahora, abierta, abre.conocida)
+        if fallos and t - self.desde[i] < REINTENTA_S:
             raise FuenteCaida
         if contexto.faltas(datos, abierta):  # antes del INSERT: el rechazo de la base escribiria la fila en SU registro
             raise Contrato
         await conn.execute(CONTEXTO_SQL, i, par, lado, abierta, ahora, contexto.VERSION,
-                           json.dumps(datos, ensure_ascii=False, allow_nan=False))
+                           json.dumps(datos, ensure_ascii=False, allow_nan=False), abre.vista, abre.de)
 
-    async def _cierre(self, conn: Any, i: str, cerrada: tuple, datos: dict, t: float) -> None:
+    async def _cierre(self, conn: Any, i: str, cerrada: tuple, hecho: Any, t: float) -> None:
         ordenes, pnl, nota = cerrada
         ahora: datetime = contexto.utc(t * 1000)
-        f = await cierre.calcula(conn, i, [str(o) for o in ordenes], pnl, nota, datos, ahora)
+        f = await cierre.calcula(conn, i, [str(o) for o in ordenes], pnl, nota, _json(hecho["contexto"]), ahora,
+                                 hecho["abierta"], hecho["apertura_de"] != "bolsa")
         if f is not None:
             await conn.execute(CIERRE_SQL, i, f["cerrada"], f["neto_pb"], f["r"], f["mae_sigmas"], f["mfe_sigmas"],
                                f["duracion_min"], f["motivo"], f["minutos_sin_dato"], ahora, cierre.VERSION,
