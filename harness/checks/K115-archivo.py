@@ -81,6 +81,11 @@ CORTE_NOVIEMBRE = ("el corte de noviembre: el archivador no corrio y la base la 
 # L13-H: los tramos que imprime `tools/archivo/recupera_honda.py --escribe`, tal cual y todos. VACIA mientras el lote no
 # este puesto en el nodo: hasta entonces el suelo de libro_honda es su primera linea del manifiesto.
 HUECOS_HONDA: tuple[tuple[str, str], ...] = (
+    ("2026-11-04T00:00:00Z", "2026-11-04T14:00:00Z"),
+    ("2026-11-08T05:00:00Z", "2026-11-24T18:00:00Z"),
+    ("2026-11-27T19:00:00Z", "2026-12-02T18:00:00Z"),
+    ("2026-12-07T05:00:00Z", "2026-12-07T16:00:00Z"),
+    ("2026-12-17T10:00:00Z", "2026-12-18T11:00:00Z"),
 )
 # tabla: (tramos -primera hora, ultima hora, las dos dentro-, por que)
 PERDIDAS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
