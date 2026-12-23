@@ -6,10 +6,17 @@ Busca tambien los minutos huecos: 60 s y ni una operacion en ninguno de los acti
 USO (en 140, como scripts/orderflow_repone.py, del que toma las fuentes; sin --dsn, la base del servicio):
   .venv/bin/python scripts/orderflow_bordes.py [--dsn DSN] --desde 2026-12-04 --hasta 2026-12-06 [--venue binance_usdm ...] [--escribe]
   .venv/bin/python scripts/orderflow_bordes.py --dia 2026-11-23 [--venue binance_usdm ...] [--escribe]
+  .venv/bin/python scripts/orderflow_bordes.py --lista FICHERO [--escribe]
+  .venv/bin/python scripts/orderflow_bordes.py --todo --desde 2026-12-04 --hasta 2026-12-06 [--venue binance_usdm ...] [--escribe]
 
   --desde, --hasta  los cortes que empiezan en [desde, hasta), y los minutos huecos de ahi, en UTC
   --dia             ese dia entero y ninguno mas. Es la unica forma de escribir en un dia de SOLO_LISTA (2026-11-23): dentro
                     de un --desde/--hasta se lista y no se toca. Dice ademas, de cada minuto hueco que se queda como esta, por que
+  --lista           esos minutos y ninguno mas (CIN-1): «venue<tab>AAAA-MM-DDTHH:MM», como la de orderflow_repone.py --lista, y de cada
+                    uno los tres activos, haya o no un corte cerca. Se juzga como siempre, con su testigo hacia atras: un vecino corto que
+                    no este en la lista se dice y no se toca. Escribirlo en la lista vale por pedir su dia por su nombre
+  --todo            todos los minutos de 60 s de [desde, hasta) contra el fichero de su dia, como se hace con OKX: los venues que
+                    publican uno (orderflow_repone.CON_FICHERO)
   sin --escribe     lista lo que encuentra y no toca nada
   --escribe         de cada minuto corto, y solo de esos, baja `segundos` y declara su hueco (app.orderflow.rebaja_minuto). No
                     repone nada: eso es scripts/orderflow_repone.py, que ya vera el hueco.
@@ -23,6 +30,13 @@ repuesto desde el historico no puede hacer de testigo, y lo hace el propio minut
 baja; con volumen 0 no opero nadie, y se queda como esta. Un minuto sin celdas (podadas) se compara solo por su numero de operaciones: se lista y no
 se escribe. Un minuto repuesto desde el historico no se mira. Uno que la fuente no prueba que haya dado entero (LR8-D: le falta un numero de
 operacion, o no suma lo que publica su vela) queda sin comparar, con su motivo: no es corto, ni hueco, ni testigo.
+
+UN MINUTO SIN FILA (--lista y --todo). Hasta el 2026-11-21 18:00Z el servicio solo escribia la fila de los cortos, y quien lee toma por
+entero el que no tiene fila ni hueco. Si es corto se le pone la fila y el hueco de un corte (app.orderflow.declara_sin_fila), y la
+reposicion ya lo ve. Si es entero se queda como esta. Antes de la primera celda guardada de su venue, y despues de la ultima,
+no se juzga ninguno.
+
+LA COPIA. Con --lista y --todo, lo que se baja se guarda antes de TODOS los venues, y se deshace como lo de OKX.
 
 OKX SE COMPARA POR EL VOLUMEN (orderflow_repone.SIN_CUENTA): su fichero diario no cuenta las operaciones como el vivo. Se miran TODOS
 los minutos de 60 s oidos en vivo de [desde, hasta), no solo los de un borde: el que tiene celdas con menos volumen que el fichero es
@@ -86,6 +100,18 @@ ENTEROS_SQL = f"""
 SELECT c.ts, c.operaciones FROM orderflow_cobertura c
  WHERE c.symbol = $1 AND c.venue = $2 AND c.ts >= $3 AND c.ts < $4 AND c.segundos = 60 AND c.definitivo AND NOT {REPUESTO} ORDER BY 1"""
 
+# CIN-1: los que se toman por enteros, con fila de 60 s o sin fila ni hueco. Entre la primera y la ultima celda del venue: antes no se sabe, y lo
+# de despues lo declara el servicio al volver.
+# $1 activo, $2 venue, [$3, $4).
+TODOS_SQL = f"""
+WITH suyas AS MATERIALIZED (SELECT min(ts) AS primera, max(ts) AS ultima FROM orderflow_celda WHERE symbol = $1 AND venue = $2)
+{ENTEROS_SQL.strip().removesuffix("ORDER BY 1").replace("c.operaciones FROM", "c.operaciones, true AS fila FROM")}
+UNION ALL
+SELECT m.ts, (SELECT coalesce(sum(d.compras + d.ventas), 0) FROM orderflow_celda d WHERE d.symbol = $1 AND d.ts = m.ts AND d.venue = $2), false
+  FROM suyas s, generate_series(greatest($3::timestamptz, s.primera), least($4::timestamptz - interval '1 minute', s.ultima),
+                                interval '1 minute') AS m(ts)
+ WHERE s.primera IS NOT NULL AND {R.SIN_FILA.format(activo="$1::text", venue="$2::text", ts="m.ts")} ORDER BY 1"""
+
 
 @dataclass
 class Juicio:
@@ -96,6 +122,8 @@ class Juicio:
     texto: str = ""
     sin_celdas: bool = False
     hueco: bool = False
+    fila: bool = True            # False: no tenia fila de cobertura, y sus celdas suman `guardadas` operaciones
+    guardadas: int = 0
 
 
 def _caben(ops: Iterable[OF.Op], filas: list, paso: Decimal, minuto: datetime, cuenta: bool = True) -> tuple[int, int]:
@@ -112,9 +140,10 @@ def _caben(ops: Iterable[OF.Op], filas: list, paso: Decimal, minuto: datetime, c
 
 
 def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: list[datetime], paso: Decimal,
-                  ahora: datetime) -> Iterator[tuple[datetime, R.Acum, list[OF.Op]]]:
-    """Los minutos pedidos, con sus operaciones en orden. De un fichero diario se lee cada dia una vez; de una API, minuto a minuto."""
-    api = venue not in R.URL_BYBIT and venue not in R.SIN_CUENTA and (venue != "binance_usdm" or minutos[0] >= ahora - R.API_USDM)
+                  ahora: datetime, fichero: bool = False) -> Iterator[tuple[datetime, R.Acum, list[OF.Op]]]:
+    """Los minutos pedidos, con sus operaciones en orden. De un fichero diario se lee cada dia una vez; de una API, minuto a minuto.
+    `fichero`: del fichero diario, aunque la API de su venue tambien los tenga."""
+    api = not fichero and venue not in R.URL_BYBIT and venue not in R.SIN_CUENTA and (venue != "binance_usdm" or minutos[0] >= ahora - R.API_USDM)
     quiere = set(minutos)
     for grupo in [[m] for m in minutos] if api else R._por_dias(minutos, venue):
         suyas: dict[int, list[OF.Op]] = {int(m.timestamp()): [] for m in grupo}
@@ -126,7 +155,7 @@ def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: 
                 yield op
 
         a, b = grupo[0], grupo[-1] + R.MINUTO
-        lee = R.fuente_de(venue, a if api else minutos[0], ahora, dias)       # la que tiene ese minuto
+        lee = R.del_fichero(venue, dias) if fichero else R.fuente_de(venue, a if api else minutos[0], ahora, dias)       # la que tiene ese minuto
         ops = anota(lee(red, venue, activo, R._ms(a), R._ms(b)))
         for s, acc in R.por_minuto(ops, int(a.timestamp()), int(b.timestamp()), paso, Decimal("Infinity"), venue):
             m = datetime.fromtimestamp(s, UTC)
@@ -171,21 +200,25 @@ def juzga_volumen(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, pa
     return Juicio("corto", seg, f"{cortas} de los {len(acc.celdas)} niveles de su fichero con menos volumen, {falta:.0f} USD en total")
 
 
-async def _okx(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: datetime, hasta: datetime, ahora: datetime, *,
-               escribe: bool, dia: date | None, copias: Path | None, cuenta: Counter, log: Callable[[str], None]) -> None:
-    """Un venue de SIN_CUENTA: todos sus minutos de 60 s oidos en vivo, un dia de fichero cada vez, por el volumen de cada celda."""
+async def _entero(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: datetime, hasta: datetime, ahora: datetime, *,
+                  escribe: bool, dia: date | None, copias: Path | None, cuenta: Counter, log: Callable[[str], None], todo: bool = False) -> None:
+    """Todos los minutos de 60 s de un venue oidos en vivo, un dia de fichero cada vez: los de SIN_CUENTA, por el volumen de cada celda.
+    `todo`: los de cualquiera de CON_FICHERO, y ademas los que no tienen fila."""
     bajar: dict[str, dict[datetime, Juicio]] = {}
-    with contextlib.closing(R.DiasOkx(ahora)) as dias:
+    if todo:                                                 # uno que aun esta abierto no se mira
+        hasta = min(hasta, _cerrados(ahora))
+    with contextlib.closing(R.dias_de(venue, ahora)) as dias:
         for activo in sorted(OF.ACTIVOS):
-            guardado = {f["ts"]: f["operaciones"] for f in await db.fetch(ENTEROS_SQL, activo, venue, desde, hasta)}
+            filas = await db.fetch(TODOS_SQL if todo else ENTEROS_SQL, activo, venue, desde, hasta)
+            guardado, sin_fila = {f["ts"]: f["operaciones"] for f in filas}, {f["ts"] for f in filas if todo and not f["fila"]}
             for grupo in R._por_dias(list(guardado), venue):
                 hechos: dict[datetime, Juicio] = {}
                 resto = Juicio("pendiente", texto="la fuente no llega a ese minuto")
                 try:
-                    for m, acc, ops in _de_la_fuente(red, dias, venue, activo, grupo, pasos[activo], ahora):
+                    for m, acc, ops in _de_la_fuente(red, dias, venue, activo, grupo, pasos[activo], ahora, fichero=True):
                         filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
-                        hechos[m] = Juicio("pendiente", texto=f"sin probar que la fuente lo de entero: {acc.sin_probar}") \
-                            if acc.sin_probar else juzga_volumen(acc, ops, filas, guardado[m], pasos[activo], m, venue)
+                        hechos[m] = _juicio(acc, ops, filas, guardado[m], pasos[activo], m, venue)
+                        hechos[m].fila, hechos[m].guardadas = m not in sin_fila, guardado[m]
                 except R.Pendiente as p:
                     resto = Juicio("pendiente", texto=str(p))
                 except (R.Invalido, RuntimeError) as e:
@@ -193,8 +226,34 @@ async def _okx(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: 
                 cortos = _dice_okx(venue, activo, R._dia_de(grupo[0], venue), {m: hechos.get(m, resto) for m in grupo}, escribe, dia,
                                    cuenta, log)
                 bajar.setdefault(activo, {}).update(cortos)
+    if escribe:
+        await _baja(db, venue, bajar, copias, cuenta, log)
+
+
+def _juicio(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, paso: Decimal, m: datetime, venue: str) -> Juicio:
+    if acc.sin_probar:
+        return Juicio("pendiente", texto=f"sin probar que la fuente lo de entero: {acc.sin_probar}")
+    return juzga_volumen(acc, ops, filas, guardadas, paso, m, venue) if venue in R.SIN_CUENTA else juzga(acc, ops, filas, guardadas, paso, m)
+
+
+def _cerrados(ahora: datetime) -> datetime:
+    """Donde acaban los minutos que el servicio ya dio por definitivos."""
+    return (ahora - timedelta(seconds=OF.REESCRIBE_S)).replace(second=0, microsecond=0)
+
+
+async def _escribe(db: Any, venue: str, activo: str, m: datetime, j: Juicio) -> bool:
+    """El minuto corto, a sus segundos y con su hueco. Si no tenia fila, con la suya. False si cambio entre tanto."""
+    motivo = f"orderflow: minuto con {j.segundos} s de 60 cubiertos por la conexion de {venue}, y no 60: tiene {j.texto}"
+    if j.fila:
+        return await OF.rebaja_minuto(db, venue, activo, int(m.timestamp()), 60, j.segundos, "disconnect", motivo)
+    return await OF.declara_sin_fila(db, venue, activo, int(m.timestamp()), j.guardadas, j.segundos, "disconnect", motivo)
+
+
+async def _baja(db: Any, venue: str, bajar: dict[str, dict[datetime, Juicio]], copias: Path | None, cuenta: Counter,
+                log: Callable[[str], None]) -> None:
+    """Los cortos de un venue, con su copia hecha antes de tocar el primero. Sin copia no se baja ninguno."""
     elegidos = {a: sorted(x) for a, x in bajar.items() if x}
-    if not (escribe and elegidos):
+    if not elegidos:
         return
     try:
         if copias is None:
@@ -208,10 +267,7 @@ async def _okx(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: 
         for m in ms:
             j = bajar[activo][m]
             async with db.transaction():
-                hecho = await OF.rebaja_minuto(
-                    db, venue, activo, int(m.timestamp()), 60, j.segundos, "disconnect",
-                    f"orderflow: minuto con {j.segundos} s de 60 cubiertos por la conexion de {venue}, y no 60: tiene {j.texto}")
-                if hecho:
+                if hecho := await _escribe(db, venue, activo, m, j):
                     guardada[m.date()].apunta(activo, m, (await R._huellas(db, venue, [(activo, m)]))[activo, m], [])
             cuenta["bajados"] += hecho
             log(f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: "
@@ -223,19 +279,22 @@ async def _okx(db: Any, red: Any, venue: str, pasos: dict[str, Decimal], desde: 
 def _dice_okx(venue: str, activo: str, fichero: date, hechos: dict[datetime, Juicio], escribe: bool, dia: date | None, cuenta: Counter,
               log: Callable[[str], None]) -> dict[datetime, Juicio]:
     """Cuenta y dice los de un fichero: los iguales, en una linea; los que no se pudieron comparar, por motivo. Devuelve los que se bajan."""
-    testigo = any(j.que == "igual" for j in hechos.values())
+    testigo = any(j.que == "igual" and not j.sin_celdas for j in hechos.values())
     cuantos = Counter(j.que for j in hechos.values())
     exactos = cuantos["igual"] + cuantos["vacio"]
-    cuenta.update(okx=len(hechos), enteros=exactos, cortos=cuantos["corto"], pendientes=cuantos["pendiente"],
+    cuenta.update({"okx" if venue in R.SIN_CUENTA else "del_fichero": len(hechos)}, enteros=exactos, cortos=cuantos["corto"], pendientes=cuantos["pendiente"],
                   fallidos=cuantos["distinto"] + (0 if testigo else cuantos["corto"]))
+    sin_fila = sum(not j.fila for j in hechos.values())
     log(f"{venue} {activo}, fichero del {fichero}: {len(hechos)} minutos de 60 s, {exactos} con el volumen exacto celda a celda, "
-        f"{cuantos['corto']} cortos")
+        f"{cuantos['corto']} cortos" + (f"; {sin_fila} no tienen fila de cobertura" if sin_fila else ""))
     bajan, motivos = {}, dict[tuple[str, str], list[datetime]]()
     for m, j in hechos.items():
         if j.que == "corto":
             texto = f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: CORTO, {j.segundos} s y no 60; {j.texto}"
             if not testigo:
                 texto += ". Sin testigo (ningun minuto de ese fichero sale igual): no se escribe"
+            elif j.sin_celdas:
+                texto += ". Sin celdas no se escribe"
             elif m.date() in SOLO_LISTA and m.date() != dia:
                 texto += f". Ese dia solo se lista: para escribir, --dia {m:%Y-%m-%d}"
             else:
@@ -266,21 +325,7 @@ async def busca(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta
     try:
         for (venue, activo), bordes in sorted(suyos.items()):
             hechos: dict[datetime, Juicio] = {}
-            cadenas = {b: [b] for b in sorted(bordes)}               # borde -> los minutos mirados, hacia atras
-            faltan = list(bordes)
-            for vuelta in range(ATRAS):
-                await _mira(db, red, dias, venue, activo, sorted({m for m in faltan if m not in hechos}), pasos[activo], ahora, hechos)
-                faltan = []
-                for cadena in cadenas.values():
-                    if hechos[cadena[-1]].que in ("corto", "vacio") and vuelta < ATRAS - 1 and len(cadena) == vuelta + 1:
-                        cadena.append(cadena[-1] - R.MINUTO)
-                        faltan.append(cadena[-1])
-                if not faltan:
-                    break
-            # Un hueco que ya salio en la cadena de uno posterior no se mira otra vez por su cuenta.
-            vistos: set[datetime] = set()
-            propias = [b for b in reversed(cadenas) if b not in vistos and not vistos.update(cadenas[b])]
-            for borde, cadena in ((b, cadenas[b]) for b in reversed(propias)):
+            for borde, cadena in await _cadenas(db, red, dias, venue, activo, bordes, pasos[activo], ahora, hechos):
                 await _dice(db, venue, activo, borde, [(m, hechos[m]) for m in cadena], escribe, dia, cuenta, log)
                 for m in reversed(cadena):                        # los cortos ya llevan su motivo en su linea
                     if (venue, activo, m) in por_decir and hechos[m].que != "corto":
@@ -288,17 +333,80 @@ async def busca(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta
     finally:
         dias.close()
     for venue in de_okx:
-        await _okx(db, red, venue, pasos, desde, hasta, ahora, escribe=escribe, dia=dia, copias=copias, cuenta=cuenta, log=log)
+        await _entero(db, red, venue, pasos, desde, hasta, ahora, escribe=escribe, dia=dia, copias=copias, cuenta=cuenta, log=log)
     return cuenta
 
 
+async def busca_todo(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, escribe: bool, ahora: datetime | None = None,
+                     copias: Path | None = None, log: Callable[[str], None] = print) -> Counter:
+    """CIN-1: todos los minutos que se toman por enteros en [desde, hasta), contra el fichero de su dia."""
+    ahora, cuenta = ahora or datetime.now(UTC), Counter(bordes=0, enteros=0, cortos=0, bajados=0, pendientes=0, fallidos=0)
+    pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(R.PASOS_SQL)}
+    for venue in venues:
+        await _entero(db, red, venue, pasos, desde, hasta, ahora, escribe=escribe, dia=None, copias=copias, cuenta=cuenta, log=log, todo=True)
+    return cuenta
+
+
+async def busca_lista(db: Any, red: Any, lista: dict[str, list[datetime]], *, escribe: bool, ahora: datetime | None = None,
+                      copias: Path | None = None, log: Callable[[str], None] = print) -> Counter:
+    """CIN-1: esos minutos y ninguno mas, cada uno con su cadena hacia atras hasta el testigo, como los de un borde."""
+    ahora, cuenta = ahora or datetime.now(UTC), Counter(bordes=0, enteros=0, cortos=0, bajados=0, pendientes=0, fallidos=0)
+    pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(R.PASOS_SQL)}
+    hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
+    for venue, pedidos in lista.items():
+        bajar: dict[str, dict[datetime, Juicio]] = {}
+        with contextlib.closing(R.dias_de(venue, ahora) if venue in R.CON_FICHERO else R.DiasUsdm()) as dias:
+            for activo in sorted(OF.ACTIVOS):
+                hechos: dict[datetime, Juicio] = {}
+                fichero = set()
+                if venue in R.CON_FICHERO:                   # de una vez lo que cada dia puede necesitar; el de hoy aun no ha salido
+                    listados = [m for m in pedidos if venue in R.SIN_CUENTA or m < hoy]
+                    fichero = {m - i * R.MINUTO for m in listados for i in range(ATRAS)
+                               if R._dia_de(m - i * R.MINUTO, venue) == R._dia_de(m, venue)}
+                    for grupo in R._por_dias(sorted(fichero), venue):
+                        await _mira(db, red, dias, venue, activo, grupo, pasos[activo], ahora, hechos, todo=True, fichero=True)
+                for borde, cadena in await _cadenas(db, red, dias, venue, activo, pedidos, pasos[activo], ahora, hechos, todo=True):
+                    bajar.setdefault(activo, {}).update(_dice_lista(venue, activo, borde, [(m, hechos[m]) for m in cadena], set(pedidos), cuenta, log))
+        if escribe:
+            await _baja(db, venue, bajar, copias, cuenta, log)
+    return cuenta
+
+
+async def _cadenas(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, bordes: Iterable[datetime], paso: Decimal, ahora: datetime,
+                   hechos: dict[datetime, Juicio], todo: bool = False) -> list[tuple[datetime, list[datetime]]]:
+    """De cada borde, los minutos mirados hacia atras hasta el primero que no es corto ni vacio; en orden. Lo que sale va a `hechos`."""
+    cadenas = {b: [b] for b in sorted(bordes)}               # borde -> los minutos mirados, hacia atras
+    faltan = list(cadenas)
+    for vuelta in range(ATRAS):
+        mirar = sorted({m for m in faltan if m not in hechos})
+        await _mira(db, red, dias, venue, activo, mirar, paso, ahora, hechos, todo=todo)
+        faltan = []
+        for cadena in cadenas.values():
+            if hechos[cadena[-1]].que in ("corto", "vacio") and vuelta < ATRAS - 1 and len(cadena) == vuelta + 1:
+                cadena.append(cadena[-1] - R.MINUTO)
+                faltan.append(cadena[-1])
+        if not faltan:
+            break
+    # Un hueco que ya salio en la cadena de uno posterior no se mira otra vez por su cuenta.
+    vistos: set[datetime] = set()
+    propias = [b for b in reversed(cadenas) if b not in vistos and not vistos.update(cadenas[b])]
+    return [(b, cadenas[b]) for b in reversed(propias)]
+
+
 async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: list[datetime], paso: Decimal,
-                ahora: datetime, hechos: dict[datetime, Juicio]) -> None:
-    guardado = {}
+                ahora: datetime, hechos: dict[datetime, Juicio], todo: bool = False, fichero: bool = False) -> None:
+    """`todo`: tambien los que se toman por enteros sin tener fila (TODOS_SQL)."""
+    guardado: dict[datetime, int] = {}
+    sin_fila: set[datetime] = set()
     for m in minutos:
         f = await db.fetchrow(MINUTO_SQL, activo, m, venue)
         if f is not None and f["repuesto"]:
             hechos[m] = Juicio("repuesto", texto="desde el historico")
+        elif todo and m >= _cerrados(ahora):
+            hechos[m] = Juicio("pendiente", texto="aun esta abierto: el servicio lo puede reescribir")
+        elif todo and f is None and (g := await db.fetch(TODOS_SQL, activo, venue, m, m + R.MINUTO)):
+            guardado[m] = g[0]["operaciones"]
+            sin_fila.add(m)
         elif f is None or f["segundos"] < 60:
             hechos[m] = Juicio("ya", texto="no tiene 60 s oidos en vivo")
         else:
@@ -308,10 +416,11 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
             hechos[m] = Juicio("pendiente", texto=motivo_ya)
     try:
         if guardado:
-            for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora):
+            fichero = fichero or venue in R.SIN_CUENTA
+            for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora, fichero=fichero):
                 filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
-                hechos[m] = Juicio("pendiente", texto=f"sin probar que la fuente lo de entero: {acc.sin_probar}") if acc.sin_probar \
-                    else juzga(acc, ops, filas, guardado[m], paso, m)
+                hechos[m] = _juicio(acc, ops, filas, guardado[m], paso, m, venue)
+                hechos[m].fila, hechos[m].guardadas = m not in sin_fila, guardado[m]
     except R.Pendiente as p:
         motivo = Juicio("pendiente", texto=str(p))
     except (R.Invalido, RuntimeError) as e:
@@ -320,6 +429,39 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
         motivo = Juicio("pendiente", texto="la fuente no llega a ese minuto")
     for m in guardado:
         hechos.setdefault(m, motivo)
+
+
+def _dice_lista(venue: str, activo: str, borde: datetime, cadena: list[tuple[datetime, Juicio]], pedidos: set[datetime], cuenta: Counter,
+                log: Callable[[str], None]) -> dict[datetime, Juicio]:
+    """Cuenta y dice una cadena de --lista, con las reglas de _dice. Devuelve los que se bajan."""
+    ultimo, bajan = cadena[-1][1], {}
+    cortos = [(m, j) for m, j in cadena if j.que == "corto" and m in pedidos]
+    cuenta["bordes"] += 1
+    cuenta["cortos"] += len(cortos)
+    solos = ultimo.que == "repuesto" and all(j.hueco for _, j in cortos)
+    if ultimo.que == "pendiente":
+        cuenta["pendientes"] += 1
+    elif ultimo.que == "distinto" or (cortos and ultimo.que != "igual" and not solos):
+        cuenta["fallidos"] += 1
+    elif not cortos:
+        cuenta["enteros"] += ultimo.que in ("igual", "vacio")
+    if not cortos:
+        log(f"{venue} {activo} {borde:%Y-%m-%dT%H:%MZ}: {ultimo.que}" + (f", {ultimo.texto}" if ultimo.texto else ""))
+    for m, j in reversed(cadena):
+        if j.que != "corto":
+            continue
+        texto = (f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: CORTO, {j.segundos} s y no 60; {j.texto}"
+                 + ("" if j.fila else ". No tiene fila de cobertura ni hueco"))
+        if m not in pedidos:
+            texto += ". No esta en la lista: no se toca"
+        elif ultimo.que != "igual" and not (j.hueco and ultimo.que == "repuesto"):
+            texto += f". Sin testigo ({cadena[-1][0]:%H:%MZ}: {ultimo.que}, {ultimo.texto}): no se escribe"
+        elif j.sin_celdas or (ultimo.sin_celdas and not j.hueco):
+            texto += ". Sin celdas no se escribe"
+        else:
+            bajan[m] = j
+        log(texto)
+    return bajan
 
 
 async def _dice(db: Any, venue: str, activo: str, borde: datetime, cadena: list[tuple[datetime, Juicio]], escribe: bool,
@@ -349,9 +491,7 @@ async def _dice(db: Any, venue: str, activo: str, borde: datetime, cadena: list[
             log(texto)
         else:
             async with db.transaction():
-                hecho = await OF.rebaja_minuto(
-                    db, venue, activo, int(m.timestamp()), 60, j.segundos, "disconnect",
-                    f"orderflow: minuto con {j.segundos} s de 60 cubiertos por la conexion de {venue}, y no 60: tiene {j.texto}")
+                hecho = await _escribe(db, venue, activo, m, j)
             cuenta["bajados"] += hecho
             log(f"{texto}. {'Bajado y declarado' if hecho else 'No se toca: cambio entre tanto'}")
 
@@ -368,15 +508,27 @@ def codigo(cuenta: Counter) -> int:
 
 
 async def _main(args: argparse.Namespace) -> int:
-    dia = date.fromisoformat(d) if (d := getattr(args, "dia", None)) else None
-    desde, hasta = R._momento(d or args.desde), None if dia else R._momento(args.hasta)
-    async with R._conexion(args.dsn) as db:
-        cuenta = await busca(db, R.Red(), args.venue or OF.VENUES_CELDA, desde, hasta or desde + timedelta(days=1),
-                             escribe=args.escribe, dia=dia,
-                             copias=Path(os.environ.get("STATE_DIRECTORY") or R.CARPETA_COPIAS) if args.escribe else None)
+    comun = {"escribe": args.escribe, "copias": Path(os.environ.get("STATE_DIRECTORY") or R.CARPETA_COPIAS) if args.escribe else None}
+    if getattr(args, "lista", None):
+        try:
+            lista = R.abre_lista(args)
+        except R.MalaLista as e:
+            print(f"la lista no vale, no se hace nada: {e}")
+            return 1
+        async with R._conexion(args.dsn) as db:
+            cuenta = await busca_lista(db, R.Red(), lista, **comun)
+    else:
+        dia = date.fromisoformat(d) if (d := getattr(args, "dia", None)) else None
+        desde, hasta = R._momento(d or args.desde), None if dia else R._momento(args.hasta)
+        async with R._conexion(args.dsn) as db:
+            if getattr(args, "todo", False):
+                cuenta = await busca_todo(db, R.Red(), args.venue or R.CON_FICHERO, desde, hasta, **comun)
+            else:
+                cuenta = await busca(db, R.Red(), args.venue or OF.VENUES_CELDA, desde, hasta or desde + timedelta(days=1), dia=dia, **comun)
     print(f"bordes {cuenta['bordes']}, enteros {cuenta['enteros']}, minutos cortos {cuenta['cortos']}, bajados {cuenta['bajados']}, "
           f"sin comparar {cuenta['pendientes']}, fallidos {cuenta['fallidos']}"
-          + (f", de OKX {cuenta['okx']} minutos por su volumen" if cuenta["okx"] else "") + ("" if args.escribe else " (sin --escribe: nada tocado)"))
+          + (f", de OKX {cuenta['okx']} minutos por su volumen" if cuenta["okx"] else "")
+          + (f", contra el fichero de su dia {cuenta['del_fichero']} minutos" if cuenta["del_fichero"] else "") + ("" if args.escribe else " (sin --escribe: nada tocado)"))
     return codigo(cuenta)
 
 
@@ -386,9 +538,18 @@ def main() -> int:
     ap.add_argument("--desde", help="AAAA-MM-DD, o AAAA-MM-DDTHH:MM (UTC); entra")
     ap.add_argument("--hasta", help="igual; no entra")
     ap.add_argument("--dia", help="AAAA-MM-DD (UTC): ese dia entero, pedido por su nombre")
+    ap.add_argument("--lista", type=Path, metavar="FICHERO", help="solo esos minutos: venue<tab>AAAA-MM-DDTHH:MM, uno por linea")
+    ap.add_argument("--sha256", help="con --lista: la huella que tiene que tener ese fichero")
+    ap.add_argument("--todo", action="store_true", help="todos los minutos de 60 s de --desde/--hasta, contra el fichero de su dia")
     ap.add_argument("--venue", action="append", choices=sorted(OF.VENUES_CELDA), help="uno o varios; por defecto los nueve")
     ap.add_argument("--escribe", action="store_true")
     args = ap.parse_args()
+    if args.lista:
+        if args.dia or args.desde or args.hasta or args.venue or args.todo:
+            ap.error("--lista va sola: los venues y los minutos los dice ella")
+        return asyncio.run(_main(args))
+    if args.todo and (args.dia or set(args.venue or ()) - set(R.CON_FICHERO)):
+        ap.error("--todo va con --desde y --hasta, y con los venues que publican un fichero de cada dia: " + ", ".join(R.CON_FICHERO))
     if bool(args.dia) == bool(args.desde or args.hasta) or bool(args.desde) != bool(args.hasta):
         ap.error("hace falta --desde y --hasta, o --dia")
     return asyncio.run(_main(args))
