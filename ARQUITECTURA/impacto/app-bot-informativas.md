@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/bot/informativas.py:96` · clave completa `app.bot.informativas.hora_cdmx`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -57,7 +57,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/informativas.py:45` · clave completa `app.bot.informativas.lee_fuentes`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -98,7 +98,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/informativas.py:102` · clave completa `app.bot.informativas.nombra_series`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 

@@ -24,7 +24,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/breakout.py:67` · clave completa `app.breakout._atr`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -47,7 +47,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:61` · clave completa `app.breakout._by_time`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -70,7 +70,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:350` · clave completa `app.breakout._confirmation_checks`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -93,7 +93,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:86` · clave completa `app.breakout._delta_usd`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -116,7 +116,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:203` · clave completa `app.breakout._rate`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -139,7 +139,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:164` · clave completa `app.breakout.attempt_features`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -162,7 +162,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:231` · clave completa `app.breakout.breakout_read`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -185,7 +185,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:188` · clave completa `app.breakout.build_corpus`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -208,7 +208,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:134` · clave completa `app.breakout.classify_outcome`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -231,7 +231,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:99` · clave completa `app.breakout.find_attempts`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -254,7 +254,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/breakout.py:49` · clave completa `app.breakout.wilson_ci`
 
-**Radio exacto: 1 rutas** de 105 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

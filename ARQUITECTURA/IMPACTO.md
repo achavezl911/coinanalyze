@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 1007 funciones con radio, 449 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1038 funciones con radio, 449 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **127** de las 1007 escriben alguna tabla
+Solo **127** de las 1038 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -64,11 +64,11 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 | [`liquidations`](TABLAS.md#liquidations) | 2 | **5** | 0 |
 | [`liquidations_realtime`](TABLAS.md#liquidations-realtime) | 2 | **16** | 0 |
 | [`long_short_ratio`](TABLAS.md#long-short-ratio) | 2 | **3** | 0 |
-| [`macro_event`](TABLAS.md#macro-event) | 2 | **3** | 0 |
+| [`macro_event`](TABLAS.md#macro-event) | 2 | **4** | 0 |
 | [`market_feed_health`](TABLAS.md#market-feed-health) | 4 | **12** | 0 |
 | [`metric_baseline`](TABLAS.md#metric-baseline) | 1 | **15** | 0 |
 | [`metrics_snapshot`](TABLAS.md#metrics-snapshot) | 2 | **9** | 0 |
-| [`ohlcv`](TABLAS.md#ohlcv) | 4 | **43** | 0 |
+| [`ohlcv`](TABLAS.md#ohlcv) | 4 | **44** | 0 |
 | [`oi_bybit`](TABLAS.md#oi-bybit) | 4 | **3** | 0 |
 | [`open_interest`](TABLAS.md#open-interest) | 4 | **20** | 0 |
 | [`orderbook_depth`](TABLAS.md#orderbook-depth) | 1 | **2** | 0 |
@@ -87,36 +87,36 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-1007 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1038 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`app.rutas.comun.validate_symbol`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:26` | 68 | **0** | 0 | **68** |
-| [`app.daily_agg.apply_retention`](impacto/app-daily_agg.md) | `app/daily_agg.py:1025` | 0 | **57** | 58 ↑ | **57** |
-| [`app.datos.ohlcv.retencion`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:198` | 0 | **43** | 57 ↑ | **43** |
-| [`app.datos.ohlcv.rollup_5m`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:176` | 0 | **43** | 51 ↑ | **43** |
-| [`app.datos.ohlcv.upsert`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:172` | 0 | **43** | 51 ↑ | **43** |
-| [`app.ingest.rollup_ohlcv_5m`](impacto/app-ingest.md) | `app/ingest.py:211` | 0 | **43** | 51 ↑ | **43** |
-| [`app.ingest.upsert_ohlcv`](impacto/app-ingest.md) | `app/ingest.py:143` | 0 | **43** | 51 ↑ | **43** |
+| [`app.rutas.comun.validate_symbol`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:26` | 69 | **0** | 0 | **69** |
+| [`app.daily_agg.apply_retention`](impacto/app-daily_agg.md) | `app/daily_agg.py:1025` | 0 | **58** | 59 ↑ | **58** |
+| [`app.datos.ohlcv.retencion`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:198` | 0 | **44** | 58 ↑ | **44** |
+| [`app.datos.ohlcv.rollup_5m`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:176` | 0 | **44** | 52 ↑ | **44** |
+| [`app.datos.ohlcv.upsert`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:172` | 0 | **44** | 52 ↑ | **44** |
+| [`app.ingest.rollup_ohlcv_5m`](impacto/app-ingest.md) | `app/ingest.py:211` | 0 | **44** | 52 ↑ | **44** |
+| [`app.ingest.upsert_ohlcv`](impacto/app-ingest.md) | `app/ingest.py:143` | 0 | **44** | 52 ↑ | **44** |
 | [`app.scalp_logic.as_float`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:928` | 38 | **0** | 11 ↑ | **38** |
-| [`app.rutas.comun.rechaza_parametros_desconocidos`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:150` | 34 | **0** | 0 | **34** |
+| [`app.rutas.comun.rechaza_parametros_desconocidos`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:150` | 35 | **0** | 0 | **35** |
 | [`app.rutas.comun._utc_iso`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:143` | 32 | **0** | 0 | **32** |
-| [`app.daily_agg.compute_session`](impacto/app-daily_agg.md) | `app/daily_agg.py:202` | 0 | **28** | 54 ↑ | **28** |
+| [`app.daily_agg.compute_session`](impacto/app-daily_agg.md) | `app/daily_agg.py:202` | 0 | **28** | 55 ↑ | **28** |
 | [`app.daily_agg.pon_spot_de_sesion`](impacto/app-daily_agg.md) | `app/daily_agg.py:445` | 0 | **28** | 28 | **28** |
 | [`app.scalp_logic._explicit_as_of`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2591` | 26 | **0** | 0 | **26** |
 | [`app.scalp_logic.resolve_matrix_as_of`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2597` | 25 | **0** | 12 ↑ | **25** |
-| [`app.ingest.upsert_ohlc_metric`](impacto/app-ingest.md) | `app/ingest.py:230` | 0 | **24** | 33 ↑ | **24** |
+| [`app.ingest.upsert_ohlc_metric`](impacto/app-ingest.md) | `app/ingest.py:230` | 0 | **24** | 34 ↑ | **24** |
 | [`app.config.activo_pedido`](impacto/app-config.md) | `app/config.py:154` | 24 | **0** | 0 | **24** |
 | [`app.datos.ohlcv.finales`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:143` | 22 | **0** | 15 ↑ | **22** |
 | [`app.rutas.comun.records`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:35` | 22 | **0** | 14 ↑ | **22** |
 | [`app.rutas.comun._orderflow`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:167` | 22 | **0** | 0 | **22** |
-| [`app.datos.open_interest.retencion`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:59` | 0 | **20** | 57 ↑ | **20** |
-| [`app.datos.open_interest.upsert`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:46` | 0 | **20** | 33 ↑ | **20** |
+| [`app.datos.open_interest.retencion`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:59` | 0 | **20** | 58 ↑ | **20** |
+| [`app.datos.open_interest.upsert`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:46` | 0 | **20** | 34 ↑ | **20** |
 | [`app.datos.open_interest.quita`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:55` | 0 | **20** | 20 | **20** |
 | [`app.datos.open_interest.repone`](impacto/app-datos-open_interest.md) | `app/datos/open_interest.py:50` | 0 | **20** | 20 | **20** |
 | [`app.derivados.escribe`](impacto/app-derivados.md) | `app/derivados.py:652` | 0 | **20** | 20 | **20** |
-| [`app.data_gaps.reconcile_cadence_coverage`](impacto/app-data_gaps.md) | `app/data_gaps.py:490` | 0 | **19** | 54 ↑ | **19** |
+| [`app.data_gaps.reconcile_cadence_coverage`](impacto/app-data_gaps.md) | `app/data_gaps.py:490` | 0 | **19** | 55 ↑ | **19** |
 | [`app.scalp_collector.declare_liquidation_silence`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:540` | 0 | **19** | 35 ↑ | **19** |
 | [`app.data_gaps._aware_utc`](impacto/app-data_gaps.md) | `app/data_gaps.py:65` | 19 | **0** | 19 ↑ | **19** |
 | [`app.datos.data_gap.alarga_silencio_liquidaciones`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:417` | 0 | **19** | 26 ↑ | **19** |
@@ -161,21 +161,21 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.liquidations_realtime.inserta`](impacto/app-datos-liquidations_realtime.md) | `app/datos/liquidations_realtime.py:35` | 0 | **16** | 21 ↑ | **16** |
 | [`app.scalp_collector.flush_liquidations`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1167` | 0 | **16** | 21 ↑ | **16** |
 | [`app.datos.liquidations_realtime.restaura`](impacto/app-datos-liquidations_realtime.md) | `app/datos/liquidations_realtime.py:39` | 0 | **16** | 16 | **16** |
-| [`app.daily_agg._store_baseline`](impacto/app-daily_agg.md) | `app/daily_agg.py:1128` | 0 | **15** | 54 ↑ | **15** |
+| [`app.daily_agg._store_baseline`](impacto/app-daily_agg.md) | `app/daily_agg.py:1128` | 0 | **15** | 55 ↑ | **15** |
 | [`app.data_gaps._validated_window`](impacto/app-data_gaps.md) | `app/data_gaps.py:71` | 15 | **0** | 19 ↑ | **15** |
 | [`app.scalp_logic.load_baselines`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:174` | 15 | **0** | 11 ↑ | **15** |
 | [`app.scalp_collector._write_combined_books`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1097` | 0 | **15** | 21 ↑ | **15** |
 | [`app.scalp_collector.flush_books`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1022` | 0 | **15** | 21 ↑ | **15** |
 | [`app.data_gaps.align_down`](impacto/app-data_gaps.md) | `app/data_gaps.py:240` | 15 | **0** | 0 | **15** |
 | [`app.scalp_logic._resample_highs_lows`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1251` | 15 | **0** | 0 | **15** |
-| [`app.db.heartbeat`](impacto/app-db.md) | `app/db.py:527` | 1 | **14** | 56 ↑ | **14** |
-| [`app.db.heartbeat_component`](impacto/app-db.md) | `app/db.py:563` | 0 | **14** | 53 ↑ | **14** |
+| [`app.db.heartbeat`](impacto/app-db.md) | `app/db.py:527` | 1 | **14** | 57 ↑ | **14** |
+| [`app.db.heartbeat_component`](impacto/app-db.md) | `app/db.py:563` | 0 | **14** | 54 ↑ | **14** |
 | [`app.db.heartbeat_shard`](impacto/app-db.md) | `app/db.py:645` | 0 | **14** | 29 ↑ | **14** |
 | [`app.scalp_logic.baseline_band`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:150` | 14 | **0** | 11 ↑ | **14** |
 | [`app.interpretation.number`](impacto/app-interpretation.md) | `app/interpretation.py:12` | 14 | **0** | 3 ↑ | **14** |
 | [`app.data_gaps.coverage_entry`](impacto/app-data_gaps.md) | `app/data_gaps.py:261` | 14 | **0** | 0 | **14** |
 | [`app.scalp_logic._evento_hasta`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4464` | 14 | **0** | 0 | **14** |
-| [`app.datos.spot_trades_agg.retencion`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:134` | 0 | **13** | 57 ↑ | **13** |
+| [`app.datos.spot_trades_agg.retencion`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:134` | 0 | **13** | 58 ↑ | **13** |
 | [`app.ws_collector._write_minute`](impacto/app-ws_collector.md) | `app/ws_collector.py:301` | 0 | **13** | 20 ↑ | **13** |
 | [`app.datos.spot_trades_agg.devuelve`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:128` | 0 | **13** | 13 | **13** |
 | [`app.datos.spot_trades_agg.escribe_minuto`](impacto/app-datos-spot_trades_agg.md) | `app/datos/spot_trades_agg.py:110` | 0 | **13** | 13 | **13** |
@@ -225,7 +225,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic._utc_now`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:84` | 10 | **0** | 0 | **10** |
 | [`app.scalp_logic.flow_confirmation`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4811` | 10 | **0** | 0 | **10** |
 | [`app.setups._sign`](impacto/app-setups.md) | `app/setups.py:95` | 10 | **0** | 0 | **10** |
-| [`app.datos.metrics_snapshot.retencion`](impacto/app-datos-metrics_snapshot.md) | `app/datos/metrics_snapshot.py:42` | 0 | **9** | 57 ↑ | **9** |
+| [`app.datos.metrics_snapshot.retencion`](impacto/app-datos-metrics_snapshot.md) | `app/datos/metrics_snapshot.py:42` | 0 | **9** | 58 ↑ | **9** |
 | [`app.datos.metrics_snapshot.inserta`](impacto/app-datos-metrics_snapshot.md) | `app/datos/metrics_snapshot.py:37` | 0 | **9** | 9 | **9** |
 | [`app.metrics.insert_snapshot`](impacto/app-metrics.md) | `app/metrics.py:788` | 0 | **9** | 9 | **9** |
 | [`app.scalp_logic._acuerdo`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:997` | 9 | **0** | 0 | **9** |
@@ -240,8 +240,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic.bars_incomplete_inside`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1322` | 8 | **0** | 0 | **8** |
 | [`app.scalp_logic.futures_flow_windows`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2940` | 8 | **0** | 0 | **8** |
 | [`app.scalp_logic.spot_con_guarda`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:2881` | 8 | **0** | 0 | **8** |
-| [`app.datos.funding_rate.retencion`](impacto/app-datos-funding_rate.md) | `app/datos/funding_rate.py:33` | 0 | **7** | 57 ↑ | **7** |
-| [`app.datos.funding_rate.upsert`](impacto/app-datos-funding_rate.md) | `app/datos/funding_rate.py:29` | 0 | **7** | 33 ↑ | **7** |
+| [`app.datos.funding_rate.retencion`](impacto/app-datos-funding_rate.md) | `app/datos/funding_rate.py:33` | 0 | **7** | 58 ↑ | **7** |
+| [`app.datos.funding_rate.upsert`](impacto/app-datos-funding_rate.md) | `app/datos/funding_rate.py:29` | 0 | **7** | 34 ↑ | **7** |
 | [`app.signal_ledger.persist_signal_observations`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:227` | 0 | **7** | 26 ↑ | **7** |
 | [`app.scalp_collector._write_combined_minute`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:994` | 0 | **7** | 23 ↑ | **7** |
 | [`app.scalp_collector.cleanup_expired_rows`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1811` | 0 | **7** | 21 ↑ | **7** |
@@ -265,15 +265,16 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.series.une_tramos`](impacto/app-rutas-series.md) | `app/rutas/series.py:263` | 6 | **0** | 0 | **6** |
 | [`app.scalp_logic._profile`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3895` | 6 | **0** | 0 | **6** |
 | [`app.scalp_logic.volume_profile`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3932` | 6 | **0** | 0 | **6** |
-| [`app.datos.liquidations.retencion`](impacto/app-datos-liquidations.md) | `app/datos/liquidations.py:30` | 0 | **5** | 57 ↑ | **5** |
-| [`app.datos.liquidations.upsert`](impacto/app-datos-liquidations.md) | `app/datos/liquidations.py:26` | 0 | **5** | 33 ↑ | **5** |
-| [`app.ingest.upsert_liquidations`](impacto/app-ingest.md) | `app/ingest.py:282` | 0 | **5** | 33 ↑ | **5** |
+| [`app.datos.liquidations.retencion`](impacto/app-datos-liquidations.md) | `app/datos/liquidations.py:30` | 0 | **5** | 58 ↑ | **5** |
+| [`app.datos.liquidations.upsert`](impacto/app-datos-liquidations.md) | `app/datos/liquidations.py:26` | 0 | **5** | 34 ↑ | **5** |
+| [`app.ingest.upsert_liquidations`](impacto/app-ingest.md) | `app/ingest.py:282` | 0 | **5** | 34 ↑ | **5** |
 | [`app.scalp_collector.persist_scalp_signals`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1579` | 0 | **5** | 26 ↑ | **5** |
 | [`app.db._ingest_required_max_ages`](impacto/app-db.md) | `app/db.py:49` | 5 | **0** | 14 ↑ | **5** |
 | [`app.db.required_heartbeat_failures`](impacto/app-db.md) | `app/db.py:172` | 5 | **0** | 14 ↑ | **5** |
 | [`app.scalp_logic.cross_asset`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3675` | 5 | **0** | 3 ↑ | **5** |
 | [`app.scalp_logic.macro_context`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1952` | 5 | **0** | 3 ↑ | **5** |
 | [`app.scalp_logic.passive_flow`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6208` | 5 | **0** | 3 ↑ | **5** |
+| [`app.rutas.comun.ventana_pedida`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:360` | 5 | **0** | 0 | **5** |
 | [`app.scalp_logic._beta`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3640` | 5 | **0** | 0 | **5** |
 | [`app.scalp_logic._binned`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3654` | 5 | **0** | 0 | **5** |
 | [`app.scalp_logic._classify_passive`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6175` | 5 | **0** | 0 | **5** |
@@ -282,7 +283,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.scalp_logic._pearson`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3627` | 5 | **0** | 0 | **5** |
 | [`app.scalp_logic._regime`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1883` | 5 | **0** | 0 | **5** |
 | [`app.scalp_logic._returns`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:3619` | 5 | **0** | 0 | **5** |
-| [`app.interpretation.evaluate_setups`](impacto/app-interpretation.md) | `app/interpretation.py:160` | 4 | **0** | 51 ↑ | **4** |
+| [`app.interpretation.evaluate_setups`](impacto/app-interpretation.md) | `app/interpretation.py:160` | 4 | **0** | 52 ↑ | **4** |
+| [`app.external_macro.refresh_external_macro`](impacto/app-external_macro.md) | `app/external_macro.py:868` | 0 | **4** | 34 ↑ | **4** |
 | [`app.interpretation._flujo_sin_medir`](impacto/app-interpretation.md) | `app/interpretation.py:148` | 4 | **0** | 3 ↑ | **4** |
 | [`app.scalp_logic.compute_swing_score`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6500` | 4 | **0** | 3 ↑ | **4** |
 | [`app.ai_context.data_confidence_row`](impacto/app-ai_context.md) | `app/ai_context.py:570` | 4 | **0** | 0 | **4** |
@@ -295,7 +297,6 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.interpretation.cvd_lo_que_falta`](impacto/app-interpretation.md) | `app/interpretation.py:836` | 4 | **0** | 0 | **4** |
 | [`app.interpretation.market_memory_read`](impacto/app-interpretation.md) | `app/interpretation.py:475` | 4 | **0** | 0 | **4** |
 | [`app.rutas.comun.mask_gapped_series_rows`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:39` | 4 | **0** | 0 | **4** |
-| [`app.rutas.comun.ventana_pedida`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:360` | 4 | **0** | 0 | **4** |
 | [`app.scalp_logic._liquidation_feed_quality_status`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4208` | 4 | **0** | 0 | **4** |
 | [`app.scalp_logic.data_quality`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4366` | 4 | **0** | 0 | **4** |
 | [`app.scalp_logic.market_impact`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:5892` | 4 | **0** | 0 | **4** |
@@ -306,20 +307,19 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.zones._ols_slope`](impacto/app-zones.md) | `app/zones.py:498` | 4 | **0** | 0 | **4** |
 | [`app.zones._rotations`](impacto/app-zones.md) | `app/zones.py:510` | 4 | **0** | 0 | **4** |
 | [`app.zones.range_validate_read`](impacto/app-zones.md) | `app/zones.py:562` | 4 | **0** | 0 | **4** |
-| [`app.datos.long_short_ratio.retencion`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:30` | 0 | **3** | 57 ↑ | **3** |
-| [`app.datos.oi_bybit.retencion`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:59` | 0 | **3** | 57 ↑ | **3** |
-| [`app.datos.predicted_funding_rate.retencion`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:33` | 0 | **3** | 57 ↑ | **3** |
-| [`app.config.get_settings`](impacto/app-config.md) | `app/config.py:454` | 3 | **0** | 54 ↑ | **3** |
-| [`app.metrics.session_bounds`](impacto/app-metrics.md) | `app/metrics.py:74` | 3 | **0** | 54 ↑ | **3** |
-| [`app.daily_agg.materialize_daily_verdict_outcomes`](impacto/app-daily_agg.md) | `app/daily_agg.py:771` | 0 | **3** | 51 ↑ | **3** |
-| [`app.daily_agg.persist_verdicts`](impacto/app-daily_agg.md) | `app/daily_agg.py:567` | 0 | **3** | 51 ↑ | **3** |
-| [`app.datos.long_short_ratio.upsert`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:26` | 0 | **3** | 33 ↑ | **3** |
-| [`app.datos.oi_bybit.upsert`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:46` | 0 | **3** | 33 ↑ | **3** |
-| [`app.datos.predicted_funding_rate.upsert`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:29` | 0 | **3** | 33 ↑ | **3** |
-| [`app.external_macro._acaban_antes`](impacto/app-external_macro.md) | `app/external_macro.py:444` | 3 | **0** | 33 ↑ | **3** |
-| [`app.external_macro._calendario_hasta`](impacto/app-external_macro.md) | `app/external_macro.py:433` | 3 | **0** | 33 ↑ | **3** |
-| [`app.external_macro.refresh_external_macro`](impacto/app-external_macro.md) | `app/external_macro.py:868` | 0 | **3** | 33 ↑ | **3** |
-| [`app.ingest.upsert_long_short`](impacto/app-ingest.md) | `app/ingest.py:307` | 0 | **3** | 33 ↑ | **3** |
+| [`app.datos.long_short_ratio.retencion`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:30` | 0 | **3** | 58 ↑ | **3** |
+| [`app.datos.oi_bybit.retencion`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:59` | 0 | **3** | 58 ↑ | **3** |
+| [`app.datos.predicted_funding_rate.retencion`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:33` | 0 | **3** | 58 ↑ | **3** |
+| [`app.config.get_settings`](impacto/app-config.md) | `app/config.py:454` | 3 | **0** | 55 ↑ | **3** |
+| [`app.metrics.session_bounds`](impacto/app-metrics.md) | `app/metrics.py:74` | 3 | **0** | 55 ↑ | **3** |
+| [`app.daily_agg.materialize_daily_verdict_outcomes`](impacto/app-daily_agg.md) | `app/daily_agg.py:771` | 0 | **3** | 52 ↑ | **3** |
+| [`app.daily_agg.persist_verdicts`](impacto/app-daily_agg.md) | `app/daily_agg.py:567` | 0 | **3** | 52 ↑ | **3** |
+| [`app.datos.long_short_ratio.upsert`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:26` | 0 | **3** | 34 ↑ | **3** |
+| [`app.datos.oi_bybit.upsert`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:46` | 0 | **3** | 34 ↑ | **3** |
+| [`app.datos.predicted_funding_rate.upsert`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:29` | 0 | **3** | 34 ↑ | **3** |
+| [`app.external_macro._acaban_antes`](impacto/app-external_macro.md) | `app/external_macro.py:444` | 3 | **0** | 34 ↑ | **3** |
+| [`app.external_macro._calendario_hasta`](impacto/app-external_macro.md) | `app/external_macro.py:433` | 3 | **0** | 34 ↑ | **3** |
+| [`app.ingest.upsert_long_short`](impacto/app-ingest.md) | `app/ingest.py:307` | 0 | **3** | 34 ↑ | **3** |
 | [`app.signal_outcomes._defer_missing_path`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:386` | 0 | **3** | 11 ↑ | **3** |
 | [`app.signal_outcomes._finalize_evaluated`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:410` | 0 | **3** | 11 ↑ | **3** |
 | [`app.signal_outcomes._finalize_not_evaluable`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:358` | 0 | **3** | 11 ↑ | **3** |
@@ -433,7 +433,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.wyckoff._signed_balance`](impacto/app-wyckoff.md) | `app/wyckoff.py:183` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff.detect_latest_range`](impacto/app-wyckoff.md) | `app/wyckoff.py:104` | 3 | **0** | 0 | **3** |
 | [`app.wyckoff.wyckoff_auto_read`](impacto/app-wyckoff.md) | `app/wyckoff.py:456` | 3 | **0** | 0 | **3** |
-| [`app.scalp_logic.swing_score`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6660` | 2 | **0** | 51 ↑ | **2** |
+| [`app.scalp_logic.swing_score`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:6660` | 2 | **0** | 52 ↑ | **2** |
 | [`app.scalp_collector._write_ladders`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1065` | 0 | **2** | 21 ↑ | **2** |
 | [`app.entradas.reglamento.cargar_valido`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:387` | 2 | **0** | 16 ↑ | **2** |
 | [`app.entradas.reglamento.valores`](impacto/app-entradas-reglamento.md) | `app/entradas/reglamento.py:119` | 2 | **0** | 16 ↑ | **2** |
@@ -452,7 +452,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.rough_token_estimate`](impacto/app-ai_context.md) | `app/ai_context.py:292` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.sin_perder_los_nulos`](impacto/app-ai_context.md) | `app/ai_context.py:273` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.verdict_history`](impacto/app-ai_context.md) | `app/ai_context.py:516` | 2 | **0** | 0 | **2** |
-| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:641` | 0 | **2** | 2 | **2** |
+| [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:644` | 0 | **2** | 2 | **2** |
 | [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1000` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
@@ -624,6 +624,36 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.vista.pasada_en_curso`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:560` | 1 | **0** | 0 | **1** |
 | [`app.entradas.vista.precio_ahora`](impacto/app-entradas-vista.md) | `app/entradas/vista.py:165` | 1 | **0** | 0 | **1** |
 | [`app.estructura_cerrada.leer`](impacto/app-estructura_cerrada.md) | `app/estructura_cerrada.py:20` | 1 | **0** | 0 | **1** |
+| [`app.eventos._cuarto`](impacto/app-eventos.md) | `app/eventos.py:163` | 1 | **0** | 0 | **1** |
+| [`app.eventos._por_medio`](impacto/app-eventos.md) | `app/eventos.py:195` | 1 | **0** | 0 | **1** |
+| [`app.eventos._primer_cierre_fuera`](impacto/app-eventos.md) | `app/eventos.py:228` | 1 | **0** | 0 | **1** |
+| [`app.eventos._rango`](impacto/app-eventos.md) | `app/eventos.py:220` | 1 | **0** | 0 | **1** |
+| [`app.eventos._reaccion`](impacto/app-eventos.md) | `app/eventos.py:199` | 1 | **0** | 0 | **1** |
+| [`app.eventos._referencia_de`](impacto/app-eventos.md) | `app/eventos.py:323` | 1 | **0** | 0 | **1** |
+| [`app.eventos._referencia_servida`](impacto/app-eventos.md) | `app/eventos.py:309` | 1 | **0** | 0 | **1** |
+| [`app.eventos._ruptura`](impacto/app-eventos.md) | `app/eventos.py:259` | 1 | **0** | 0 | **1** |
+| [`app.eventos._todavia`](impacto/app-eventos.md) | `app/eventos.py:191` | 1 | **0** | 0 | **1** |
+| [`app.eventos._veces`](impacto/app-eventos.md) | `app/eventos.py:175` | 1 | **0** | 0 | **1** |
+| [`app.eventos._vuelta`](impacto/app-eventos.md) | `app/eventos.py:246` | 1 | **0** | 0 | **1** |
+| [`app.eventos.arma_velas`](impacto/app-eventos.md) | `app/eventos.py:340` | 1 | **0** | 0 | **1** |
+| [`app.eventos.del_calendario`](impacto/app-eventos.md) | `app/eventos.py:91` | 1 | **0** | 0 | **1** |
+| [`app.eventos.dudas`](impacto/app-eventos.md) | `app/eventos.py:102` | 1 | **0** | 0 | **1** |
+| [`app.eventos.hm`](impacto/app-eventos.md) | `app/eventos.py:69` | 1 | **0** | 0 | **1** |
+| [`app.eventos.hora`](impacto/app-eventos.md) | `app/eventos.py:125` | 1 | **0** | 0 | **1** |
+| [`app.eventos.iso`](impacto/app-eventos.md) | `app/eventos.py:65` | 1 | **0** | 0 | **1** |
+| [`app.eventos.lectura_evento`](impacto/app-eventos.md) | `app/eventos.py:286` | 1 | **0** | 0 | **1** |
+| [`app.eventos.lee`](impacto/app-eventos.md) | `app/eventos.py:373` | 1 | **0** | 0 | **1** |
+| [`app.eventos.minuto`](impacto/app-eventos.md) | `app/eventos.py:121` | 1 | **0** | 0 | **1** |
+| [`app.eventos.normales_de`](impacto/app-eventos.md) | `app/eventos.py:182` | 1 | **0** | 0 | **1** |
+| [`app.eventos.referencia`](impacto/app-eventos.md) | `app/eventos.py:297` | 1 | **0** | 0 | **1** |
+| [`app.eventos.respuesta`](impacto/app-eventos.md) | `app/eventos.py:349` | 1 | **0** | 0 | **1** |
+| [`app.eventos.tipo_de`](impacto/app-eventos.md) | `app/eventos.py:87` | 1 | **0** | 0 | **1** |
+| [`app.eventos.ventanas`](impacto/app-eventos.md) | `app/eventos.py:329` | 1 | **0** | 0 | **1** |
+| [`app.eventos_controles.candidatas`](impacto/app-eventos_controles.md) | `app/eventos_controles.py:34` | 1 | **0** | 0 | **1** |
+| [`app.eventos_controles.controles`](impacto/app-eventos_controles.md) | `app/eventos_controles.py:48` | 1 | **0** | 0 | **1** |
+| [`app.eventos_controles.dia_ny`](impacto/app-eventos_controles.md) | `app/eventos_controles.py:30` | 1 | **0** | 0 | **1** |
+| [`app.eventos_controles.estorba`](impacto/app-eventos_controles.md) | `app/eventos_controles.py:53` | 1 | **0** | 0 | **1** |
+| [`app.eventos_controles.vale`](impacto/app-eventos_controles.md) | `app/eventos_controles.py:42` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura._escalera`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:541` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.mensaje`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:558` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.parametros`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:569` | 1 | **0** | 0 | **1** |
@@ -694,6 +724,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.rutas.estructura.volume_profile_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:219` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.wyckoff_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:360` | 1 | **0** | 0 | **1** |
 | [`app.rutas.estructura.zone_analysis_endpoint`](impacto/app-rutas-estructura.md) | `app/rutas/estructura.py:280` | 1 | **0** | 0 | **1** |
+| [`app.rutas.eventos.eventos_del_calendario`](impacto/app-rutas-eventos.md) | `app/rutas/eventos.py:19` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.cada_para`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:35` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.libro_cobertura`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:113` | 1 | **0** | 0 | **1** |
 | [`app.rutas.libro.libro_fotos`](impacto/app-rutas-libro.md) | `app/rutas/libro.py:54` | 1 | **0** | 0 | **1** |
@@ -780,38 +811,38 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.zones._percentile`](impacto/app-zones.md) | `app/zones.py:121` | 1 | **0** | 0 | **1** |
 | [`app.zones._rejection`](impacto/app-zones.md) | `app/zones.py:194` | 1 | **0** | 0 | **1** |
 | [`app.zones.zone_character_read`](impacto/app-zones.md) | `app/zones.py:220` | 1 | **0** | 0 | **1** |
-| [`app.db.assert_service_ownership`](impacto/app-db.md) | `app/db.py:419` | 0 | **0** | 68 ↑ | **0** |
-| [`app.db.fenced_transaction`](impacto/app-db.md) | `app/db.py:451` | 0 | **0** | 68 ↑ | **0** |
-| [`app.partitioning.apply_temporal_retention`](impacto/app-partitioning.md) | `app/partitioning.py:96` | 0 | **0** | 59 ↑ | **0** |
-| [`app.daily_agg.retencion_o_aplazar`](impacto/app-daily_agg.md) | `app/daily_agg.py:1055` | 0 | **0** | 58 ↑ | **0** |
-| [`app.db.heartbeat_owned`](impacto/app-db.md) | `app/db.py:551` | 0 | **0** | 56 ↑ | **0** |
-| [`app.cutoffs.ClosedCutoff.at`](impacto/app-cutoffs.md) | `app/cutoffs.py:27` | 0 | **0** | 55 ↑ | **0** |
-| [`app.metrics.compute_and_store_all`](impacto/app-metrics.md) | `app/metrics.py:807` | 0 | **0** | 55 ↑ | **0** |
-| [`app.daily_agg._cierre_por_corregir`](impacto/app-daily_agg.md) | `app/daily_agg.py:483` | 0 | **0** | 54 ↑ | **0** |
-| [`app.daily_agg.backfill`](impacto/app-daily_agg.md) | `app/daily_agg.py:505` | 0 | **0** | 54 ↑ | **0** |
-| [`app.daily_agg.latest_closed_session_date`](impacto/app-daily_agg.md) | `app/daily_agg.py:63` | 0 | **0** | 54 ↑ | **0** |
-| [`app.daily_agg.refresh_baselines`](impacto/app-daily_agg.md) | `app/daily_agg.py:1114` | 0 | **0** | 54 ↑ | **0** |
-| [`app.daily_agg.vela_de_cierre`](impacto/app-daily_agg.md) | `app/daily_agg.py:123` | 0 | **0** | 54 ↑ | **0** |
-| [`app.ingest._reconcile_response_cadence`](impacto/app-ingest.md) | `app/ingest.py:593` | 0 | **0** | 54 ↑ | **0** |
-| [`app.ingest.finite`](impacto/app-ingest.md) | `app/ingest.py:66` | 0 | **0** | 54 ↑ | **0** |
-| [`app.ingest.rows_for`](impacto/app-ingest.md) | `app/ingest.py:131` | 0 | **0** | 54 ↑ | **0** |
-| [`app.ingest.valid_ts`](impacto/app-ingest.md) | `app/ingest.py:79` | 0 | **0** | 54 ↑ | **0** |
-| [`app.ingest._coverage_heartbeat_detail`](impacto/app-ingest.md) | `app/ingest.py:895` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest._junta_el_detalle`](impacto/app-ingest.md) | `app/ingest.py:839` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest._lo_que_hay`](impacto/app-ingest.md) | `app/ingest.py:865` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest._no_llega`](impacto/app-ingest.md) | `app/ingest.py:781` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest._reconcile_persisted_cadence`](impacto/app-ingest.md) | `app/ingest.py:429` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest._respuestas_cortas`](impacto/app-ingest.md) | `app/ingest.py:832` | 0 | **0** | 53 ↑ | **0** |
-| [`app.ingest.publish_snapshot`](impacto/app-ingest.md) | `app/ingest.py:340` | 0 | **0** | 53 ↑ | **0** |
-| [`app.metrics.certified_metrics_cutoff`](impacto/app-metrics.md) | `app/metrics.py:388` | 0 | **0** | 53 ↑ | **0** |
-| [`app.daily_agg.cycle`](impacto/app-daily_agg.md) | `app/daily_agg.py:1203` | 0 | **0** | 51 ↑ | **0** |
-| [`app.daily_agg.fotos_distintas_del_cierre`](impacto/app-daily_agg.md) | `app/daily_agg.py:735` | 0 | **0** | 51 ↑ | **0** |
-| [`app.daily_agg.retencion_senales`](impacto/app-daily_agg.md) | `app/daily_agg.py:975` | 0 | **0** | 51 ↑ | **0** |
-| [`app.daily_agg.rollup_open_interest_daily`](impacto/app-daily_agg.md) | `app/daily_agg.py:850` | 0 | **0** | 51 ↑ | **0** |
-| [`app.daily_agg.ventana_barrido_5m`](impacto/app-daily_agg.md) | `app/daily_agg.py:933` | 0 | **0** | 51 ↑ | **0** |
-| [`app.ingest.barrido_cadencia_persistido`](impacto/app-ingest.md) | `app/ingest.py:542` | 0 | **0** | 51 ↑ | **0** |
-| [`app.ingest.ventana_barrido_cadencia`](impacto/app-ingest.md) | `app/ingest.py:514` | 0 | **0** | 51 ↑ | **0** |
-| [`app.ingest.ingest_ohlcv_cycle`](impacto/app-ingest.md) | `app/ingest.py:962` | 0 | **0** | 50 ↑ | **0** |
+| [`app.db.assert_service_ownership`](impacto/app-db.md) | `app/db.py:419` | 0 | **0** | 69 ↑ | **0** |
+| [`app.db.fenced_transaction`](impacto/app-db.md) | `app/db.py:451` | 0 | **0** | 69 ↑ | **0** |
+| [`app.partitioning.apply_temporal_retention`](impacto/app-partitioning.md) | `app/partitioning.py:96` | 0 | **0** | 60 ↑ | **0** |
+| [`app.daily_agg.retencion_o_aplazar`](impacto/app-daily_agg.md) | `app/daily_agg.py:1055` | 0 | **0** | 59 ↑ | **0** |
+| [`app.db.heartbeat_owned`](impacto/app-db.md) | `app/db.py:551` | 0 | **0** | 57 ↑ | **0** |
+| [`app.cutoffs.ClosedCutoff.at`](impacto/app-cutoffs.md) | `app/cutoffs.py:27` | 0 | **0** | 56 ↑ | **0** |
+| [`app.metrics.compute_and_store_all`](impacto/app-metrics.md) | `app/metrics.py:807` | 0 | **0** | 56 ↑ | **0** |
+| [`app.daily_agg._cierre_por_corregir`](impacto/app-daily_agg.md) | `app/daily_agg.py:483` | 0 | **0** | 55 ↑ | **0** |
+| [`app.daily_agg.backfill`](impacto/app-daily_agg.md) | `app/daily_agg.py:505` | 0 | **0** | 55 ↑ | **0** |
+| [`app.daily_agg.latest_closed_session_date`](impacto/app-daily_agg.md) | `app/daily_agg.py:63` | 0 | **0** | 55 ↑ | **0** |
+| [`app.daily_agg.refresh_baselines`](impacto/app-daily_agg.md) | `app/daily_agg.py:1114` | 0 | **0** | 55 ↑ | **0** |
+| [`app.daily_agg.vela_de_cierre`](impacto/app-daily_agg.md) | `app/daily_agg.py:123` | 0 | **0** | 55 ↑ | **0** |
+| [`app.ingest._reconcile_response_cadence`](impacto/app-ingest.md) | `app/ingest.py:593` | 0 | **0** | 55 ↑ | **0** |
+| [`app.ingest.finite`](impacto/app-ingest.md) | `app/ingest.py:66` | 0 | **0** | 55 ↑ | **0** |
+| [`app.ingest.rows_for`](impacto/app-ingest.md) | `app/ingest.py:131` | 0 | **0** | 55 ↑ | **0** |
+| [`app.ingest.valid_ts`](impacto/app-ingest.md) | `app/ingest.py:79` | 0 | **0** | 55 ↑ | **0** |
+| [`app.ingest._coverage_heartbeat_detail`](impacto/app-ingest.md) | `app/ingest.py:895` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest._junta_el_detalle`](impacto/app-ingest.md) | `app/ingest.py:839` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest._lo_que_hay`](impacto/app-ingest.md) | `app/ingest.py:865` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest._no_llega`](impacto/app-ingest.md) | `app/ingest.py:781` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest._reconcile_persisted_cadence`](impacto/app-ingest.md) | `app/ingest.py:429` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest._respuestas_cortas`](impacto/app-ingest.md) | `app/ingest.py:832` | 0 | **0** | 54 ↑ | **0** |
+| [`app.ingest.publish_snapshot`](impacto/app-ingest.md) | `app/ingest.py:340` | 0 | **0** | 54 ↑ | **0** |
+| [`app.metrics.certified_metrics_cutoff`](impacto/app-metrics.md) | `app/metrics.py:388` | 0 | **0** | 54 ↑ | **0** |
+| [`app.daily_agg.cycle`](impacto/app-daily_agg.md) | `app/daily_agg.py:1203` | 0 | **0** | 52 ↑ | **0** |
+| [`app.daily_agg.fotos_distintas_del_cierre`](impacto/app-daily_agg.md) | `app/daily_agg.py:735` | 0 | **0** | 52 ↑ | **0** |
+| [`app.daily_agg.retencion_senales`](impacto/app-daily_agg.md) | `app/daily_agg.py:975` | 0 | **0** | 52 ↑ | **0** |
+| [`app.daily_agg.rollup_open_interest_daily`](impacto/app-daily_agg.md) | `app/daily_agg.py:850` | 0 | **0** | 52 ↑ | **0** |
+| [`app.daily_agg.ventana_barrido_5m`](impacto/app-daily_agg.md) | `app/daily_agg.py:933` | 0 | **0** | 52 ↑ | **0** |
+| [`app.ingest.barrido_cadencia_persistido`](impacto/app-ingest.md) | `app/ingest.py:542` | 0 | **0** | 52 ↑ | **0** |
+| [`app.ingest.ventana_barrido_cadencia`](impacto/app-ingest.md) | `app/ingest.py:514` | 0 | **0** | 52 ↑ | **0** |
+| [`app.ingest.ingest_ohlcv_cycle`](impacto/app-ingest.md) | `app/ingest.py:962` | 0 | **0** | 51 ↑ | **0** |
 | [`app.conexiones.abre`](impacto/app-conexiones.md) | `app/conexiones.py:121` | 0 | **0** | 40 ↑ | **0** |
 | [`app.conexiones.empieza_la_parada`](impacto/app-conexiones.md) | `app/conexiones.py:137` | 0 | **0** | 40 ↑ | **0** |
 | [`app.db._duenos_de_otro_reparto`](impacto/app-db.md) | `app/db.py:342` | 0 | **0** | 40 ↑ | **0** |
@@ -824,27 +855,27 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.guardian.base_contesta`](impacto/app-guardian.md) | `app/guardian.py:134` | 0 | **0** | 38 ↑ | **0** |
 | [`app.db.mark_feed_shard_degraded`](impacto/app-db.md) | `app/db.py:787` | 0 | **0** | 35 ↑ | **0** |
 | [`app.scalp_collector.reset_liquidation_feed_health`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:738` | 0 | **0** | 35 ↑ | **0** |
-| [`app.data_gaps.sin_pisar_captura`](impacto/app-data_gaps.md) | `app/data_gaps.py:1677` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro._anio_ny`](impacto/app-external_macro.md) | `app/external_macro.py:281` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro._get`](impacto/app-external_macro.md) | `app/external_macro.py:862` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro._pagina_bls`](impacto/app-external_macro.md) | `app/external_macro.py:227` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.anios_enteros_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:401` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.con_fin_del_calendario`](impacto/app-external_macro.md) | `app/external_macro.py:450` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.falta_en_el_ics`](impacto/app-external_macro.md) | `app/external_macro.py:198` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_bls_calendar`](impacto/app-external_macro.md) | `app/external_macro.py:168` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_bls_pagina`](impacto/app-external_macro.md) | `app/external_macro.py:234` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_coinglass_etf`](impacto/app-external_macro.md) | `app/external_macro.py:119` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_fomc_calendar`](impacto/app-external_macro.md) | `app/external_macro.py:359` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_fred_csv`](impacto/app-external_macro.md) | `app/external_macro.py:89` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.parse_stablecoin_history`](impacto/app-external_macro.md) | `app/external_macro.py:105` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.retira_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:422` | 0 | **0** | 33 ↑ | **0** |
-| [`app.external_macro.une_bls`](impacto/app-external_macro.md) | `app/external_macro.py:311` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest._cobertura_de`](impacto/app-ingest.md) | `app/ingest.py:683` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest._guardados_en_ventana`](impacto/app-ingest.md) | `app/ingest.py:716` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest._liquidation_history_observation`](impacto/app-ingest.md) | `app/ingest.py:623` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest._series_de_liquidaciones`](impacto/app-ingest.md) | `app/ingest.py:741` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest.ingest_metrics_cycle`](impacto/app-ingest.md) | `app/ingest.py:1042` | 0 | **0** | 33 ↑ | **0** |
-| [`app.ingest.source_response_buckets`](impacto/app-ingest.md) | `app/ingest.py:93` | 0 | **0** | 33 ↑ | **0** |
+| [`app.data_gaps.sin_pisar_captura`](impacto/app-data_gaps.md) | `app/data_gaps.py:1677` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro._anio_ny`](impacto/app-external_macro.md) | `app/external_macro.py:281` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro._get`](impacto/app-external_macro.md) | `app/external_macro.py:862` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro._pagina_bls`](impacto/app-external_macro.md) | `app/external_macro.py:227` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.anios_enteros_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:401` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.con_fin_del_calendario`](impacto/app-external_macro.md) | `app/external_macro.py:450` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.falta_en_el_ics`](impacto/app-external_macro.md) | `app/external_macro.py:198` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_bls_calendar`](impacto/app-external_macro.md) | `app/external_macro.py:168` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_bls_pagina`](impacto/app-external_macro.md) | `app/external_macro.py:234` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_coinglass_etf`](impacto/app-external_macro.md) | `app/external_macro.py:119` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_fomc_calendar`](impacto/app-external_macro.md) | `app/external_macro.py:359` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_fred_csv`](impacto/app-external_macro.md) | `app/external_macro.py:89` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.parse_stablecoin_history`](impacto/app-external_macro.md) | `app/external_macro.py:105` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.retira_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:422` | 0 | **0** | 34 ↑ | **0** |
+| [`app.external_macro.une_bls`](impacto/app-external_macro.md) | `app/external_macro.py:311` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest._cobertura_de`](impacto/app-ingest.md) | `app/ingest.py:683` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest._guardados_en_ventana`](impacto/app-ingest.md) | `app/ingest.py:716` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest._liquidation_history_observation`](impacto/app-ingest.md) | `app/ingest.py:623` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest._series_de_liquidaciones`](impacto/app-ingest.md) | `app/ingest.py:741` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest.ingest_metrics_cycle`](impacto/app-ingest.md) | `app/ingest.py:1042` | 0 | **0** | 34 ↑ | **0** |
+| [`app.ingest.source_response_buckets`](impacto/app-ingest.md) | `app/ingest.py:93` | 0 | **0** | 34 ↑ | **0** |
 | [`app.scalp_collector.owns_global_cleanup`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1807` | 0 | **0** | 33 ↑ | **0** |
 | [`app.db.wait_for_stop_or_lock_loss`](impacto/app-db.md) | `app/db.py:492` | 0 | **0** | 32 ↑ | **0** |
 | [`app.data_gaps._candado_captura`](impacto/app-data_gaps.md) | `app/data_gaps.py:1485` | 0 | **0** | 29 ↑ | **0** |
@@ -927,10 +958,10 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.entradas.servicio._latido_suelto`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:92` | 0 | **0** | 16 ↑ | **0** |
 | [`app.entradas.servicio._pasada_async`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:235` | 0 | **0** | 16 ↑ | **0** |
 | [`app.entradas.servicio.plan_de_marcha`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:76` | 0 | **0** | 16 ↑ | **0** |
-| [`app.api._anota_la_senal`](impacto/app-api.md) | `app/api.py:66` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api._asienta_resultados`](impacto/app-api.md) | `app/api.py:45` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api._para`](impacto/app-api.md) | `app/api.py:92` | 0 | **0** | 14 ↑ | **0** |
-| [`app.api.lifespan`](impacto/app-api.md) | `app/api.py:108` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._anota_la_senal`](impacto/app-api.md) | `app/api.py:67` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._asienta_resultados`](impacto/app-api.md) | `app/api.py:46` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api._para`](impacto/app-api.md) | `app/api.py:93` | 0 | **0** | 14 ↑ | **0** |
+| [`app.api.lifespan`](impacto/app-api.md) | `app/api.py:109` | 0 | **0** | 14 ↑ | **0** |
 | [`app.coinalyze.validate_rate_budget`](impacto/app-coinalyze.md) | `app/coinalyze.py:123` | 0 | **0** | 14 ↑ | **0** |
 | [`app.entradas.resultados.asentar_pendientes`](impacto/app-entradas-resultados.md) | `app/entradas/resultados.py:215` | 0 | **0** | 14 ↑ | **0** |
 | [`app.entradas.servicio.pasada`](impacto/app-entradas-servicio.md) | `app/entradas/servicio.py:104` | 0 | **0** | 14 ↑ | **0** |
@@ -983,13 +1014,13 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.signal_execution.execution_snapshot_record`](impacto/app-signal_execution.md) | `app/signal_execution.py:275` | 0 | **0** | 7 ↑ | **0** |
 | [`app.signal_outcomes.outcome_window`](impacto/app-signal_outcomes.md) | `app/signal_outcomes.py:210` | 0 | **0** | 7 ↑ | **0** |
 | [`app.signal_replay.canonical_json_object`](impacto/app-signal_replay.md) | `app/signal_replay.py:51` | 0 | **0** | 7 ↑ | **0** |
-| [`app.external_macro._anios_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:363` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._avisa_retiradas`](impacto/app-external_macro.md) | `app/external_macro.py:301` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._instante_ics`](impacto/app-external_macro.md) | `app/external_macro.py:148` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._misma_publicacion`](impacto/app-external_macro.md) | `app/external_macro.py:285` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._nombre_bls`](impacto/app-external_macro.md) | `app/external_macro.py:164` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._plain_html`](impacto/app-external_macro.md) | `app/external_macro.py:355` | 0 | **0** | 3 ↑ | **0** |
-| [`app.external_macro._unfold_ics`](impacto/app-external_macro.md) | `app/external_macro.py:134` | 0 | **0** | 3 ↑ | **0** |
+| [`app.external_macro._anios_fomc`](impacto/app-external_macro.md) | `app/external_macro.py:363` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._avisa_retiradas`](impacto/app-external_macro.md) | `app/external_macro.py:301` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._instante_ics`](impacto/app-external_macro.md) | `app/external_macro.py:148` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._misma_publicacion`](impacto/app-external_macro.md) | `app/external_macro.py:285` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._nombre_bls`](impacto/app-external_macro.md) | `app/external_macro.py:164` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._plain_html`](impacto/app-external_macro.md) | `app/external_macro.py:355` | 0 | **0** | 4 ↑ | **0** |
+| [`app.external_macro._unfold_ics`](impacto/app-external_macro.md) | `app/external_macro.py:134` | 0 | **0** | 4 ↑ | **0** |
 | [`app.bot.bybit.aperturas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:200` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.bybit.posiciones_publicas`](impacto/app-bot-bybit.md) | `app/bot/bybit.py:211` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.errores.limpia`](impacto/app-bot-errores.md) | `app/bot/errores.py:27` | 0 | **0** | 2 ↑ | **0** |
@@ -998,11 +1029,11 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.bot.informativas.hora_cdmx`](impacto/app-bot-informativas.md) | `app/bot/informativas.py:96` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.informativas.lee_fuentes`](impacto/app-bot-informativas.md) | `app/bot/informativas.py:45` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.informativas.nombra_series`](impacto/app-bot-informativas.md) | `app/bot/informativas.py:102` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:155` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:315` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:296` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:165` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:281` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio._sin_nul`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:156` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.cierres_abiertos`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:316` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:297` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:166` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:282` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:231` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:426` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.vigia._dura`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:921` | 0 | **0** | 2 ↑ | **0** |

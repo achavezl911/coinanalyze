@@ -34,11 +34,11 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`liquidations`](#liquidations) | 2 | 5 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
-| [`macro_event`](#macro-event) | 2 | 3 | 0 |
+| [`macro_event`](#macro-event) | 2 | 4 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 44 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -567,10 +567,11 @@ La escriben:
 - `app.external_macro.refresh_external_macro` — **DELETE** en `app/external_macro.py:1000`
 - `app.external_macro.refresh_external_macro` — **INSERT** en `app/external_macro.py:987`
 
-**Si cambia el contenido o el esquema de `macro_event`, estas 3 rutas lo notan:**
+**Si cambia el contenido o el esquema de `macro_event`, estas 4 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/eventos`](rutas/api-eventos.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 
 ### market_feed_health
@@ -657,7 +658,7 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 44 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -671,6 +672,7 @@ La escriben:
 - [`/api/divergences`](rutas/api-divergences.md)
 - [`/api/entradas`](rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](rutas/api-eventos.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](rutas/api-flow-spot-vs-perp.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)
@@ -999,11 +1001,11 @@ necesariamente un fallo -puede ser estado interno-, pero es exactamente la forma
 del patron que en esta casa se ha repetido nueve veces: algo que existe, parece
 completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 
-- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1098`, `app/bot/servicio.py:1106`
-- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1294`, `app/bot/servicio.py:1352`, `app/bot/servicio.py:1405`
+- `bot_crudo` — la escriben 2: `app/bot/servicio.py:1101`, `app/bot/servicio.py:1109`
+- `bot_evaluacion` — la escriben 3: `app/bot/servicio.py:1297`, `app/bot/servicio.py:1355`, `app/bot/servicio.py:1408`
 - `bot_evento` — la escriben 2: `app/datos/bot.py:17`, `app/datos/bot.py:32`
-- `bot_llamada` — la escriben 1: `app/bot/servicio.py:725`
-- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1198`
+- `bot_llamada` — la escriben 1: `app/bot/servicio.py:728`
+- `bot_operacion` — la escriben 1: `app/bot/servicio.py:1201`
 - `bot_sombra` — la escriben 3: `app/bot/sombra.py:318`, `app/bot/sombra.py:324`, `app/bot/sombra.py:324`
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1049`, `app/daily_agg.py:691`

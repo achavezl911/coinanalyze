@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-105 rutas descubiertas en el arbol. Para trabajar sobre una,
+106 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -29,6 +29,7 @@
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 53 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
+| `/api/eventos` | GET | 9 | 2 | 33 | [ficha](rutas/api-eventos.md) |
 | `/api/external-macro` | GET | 1 | 6 | 62 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
@@ -115,7 +116,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 105. Cada una con su motivo en la ficha.
+10 de 106. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -149,11 +150,11 @@
 | `liquidations` | 5 | 0 |
 | `liquidations_realtime` | 16 | 0 |
 | `long_short_ratio` | 3 | 0 |
-| `macro_event` | 3 | 0 |
+| `macro_event` | 4 | 0 |
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 43 | 0 |
+| `ohlcv` | 44 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |

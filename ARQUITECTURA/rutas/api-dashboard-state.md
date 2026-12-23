@@ -364,7 +364,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:157`, `harness/checks/K43-foto-unica.sh:228`, `harness/checks/K43-foto-unica.sh:229`, `harness/checks/K43-foto-unica.sh:230` _(+20)_ | `harness/checks/K43-foto-unica.sh:236`, `harness/checks/K44-control.bash:254`, `harness/checks/K44-control.bash:628`, `harness/checks/K44-control.bash:720` _(+7)_ |
 | **panel** | `static/js/07-decision-y-ciclos.js:342` | `static/js/07-decision-y-ciclos.js:113`, `static/js/07-decision-y-ciclos.js:120`, `static/js/07-decision-y-ciclos.js:334` |
-| **tests** | `tests/test_deploy_wrapper.py:312`, `tests/test_l8_estado_dashboard.py:131`, `tests/test_metrics_endpoint.py:260`, `tests/test_rutas_mercado.py:304` _(+2)_ | `tests/js/tasa_base_lectura.test.js:19`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1`, `tests/test_lr5_diario.py:1` |
+| **tests** | `tests/test_deploy_wrapper.py:312`, `tests/test_l8_estado_dashboard.py:131`, `tests/test_metrics_endpoint.py:260`, `tests/test_rutas_mercado.py:307` _(+2)_ | `tests/js/tasa_base_lectura.test.js:19`, `tests/test_l35_diario_mascara.py:307`, `tests/test_l8_estado_dashboard.py:1`, `tests/test_lr5_diario.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -406,8 +406,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.interpretation.evaluate_setups` | 4 | **0** | 52 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |

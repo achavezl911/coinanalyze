@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 134 | 0 | **13** | 57 ↑ | **13** |
+| [`retencion`](#retencion) | 134 | 0 | **13** | 58 ↑ | **13** |
 | [`devuelve`](#devuelve) | 128 | 0 | **13** | 13 | **13** |
 | [`escribe_minuto`](#escribe-minuto) | 110 | 0 | **13** | 13 | **13** |
 | [`repone`](#repone) | 122 | 0 | **13** | 13 | **13** |
@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/datos/spot_trades_agg.py:134` · clave completa `app.datos.spot_trades_agg.retencion`
 
-**Radio exacto: 13 rutas** de 105 · **cota superior: 57** (mas ancha)
+**Radio exacto: 13 rutas** de 106 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -45,9 +45,9 @@ Y esas tablas las leen:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
-### Por tabla · k<=2 — 57 rutas · **cota superior**
+### Por tabla · k<=2 — 58 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (57 contra 13). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (58 contra 13). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -82,6 +82,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -125,7 +126,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**57 rutas se enteran SOLO por el dato**, sin
+**58 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -143,6 +144,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -192,7 +194,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/spot_trades_agg.py:128` · clave completa `app.datos.spot_trades_agg.devuelve`
 
-**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
+**Radio exacto: 13 rutas** de 106 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -265,7 +267,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/spot_trades_agg.py:110` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
 
-**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
+**Radio exacto: 13 rutas** de 106 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -338,7 +340,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/spot_trades_agg.py:122` · clave completa `app.datos.spot_trades_agg.repone`
 
-**Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
+**Radio exacto: 13 rutas** de 106 · **cota superior: 13** (igual al exacto)
 
 ### Por llamada — 0 rutas
 

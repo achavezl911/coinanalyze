@@ -16,7 +16,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/bot/errores.py:27` · clave completa `app.bot.errores.limpia`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -61,7 +61,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/errores.py:47` · clave completa `app.bot.errores.nombra`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -104,7 +104,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/bot/errores.py:35` · clave completa `app.bot.errores.texto_error`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 2** (mas ancha)
 
 ### Por llamada — 0 rutas
 

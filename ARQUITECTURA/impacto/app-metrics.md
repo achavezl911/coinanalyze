@@ -8,9 +8,9 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`compute_and_store_all`](#compute-and-store-all) | 807 | 0 | **0** | 55 ↑ | **0** |
-| [`session_bounds`](#session-bounds) | 74 | 3 | **0** | 54 ↑ | **3** |
-| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 388 | 0 | **0** | 53 ↑ | **0** |
+| [`compute_and_store_all`](#compute-and-store-all) | 807 | 0 | **0** | 56 ↑ | **0** |
+| [`session_bounds`](#session-bounds) | 74 | 3 | **0** | 55 ↑ | **3** |
+| [`certified_metrics_cutoff`](#certified-metrics-cutoff) | 388 | 0 | **0** | 54 ↑ | **0** |
 | [`current_nyse_start`](#current-nyse-start) | 63 | 18 | **0** | 15 ↑ | **18** |
 | [`liquidation_history_observation`](#liquidation-history-observation) | 295 | 0 | **0** | 28 ↑ | **0** |
 | [`cobertura_suficiente`](#cobertura-suficiente) | 55 | 12 | **0** | 9 ↑ | **12** |
@@ -40,7 +40,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/metrics.py:807` · clave completa `app.metrics.compute_and_store_all`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -53,9 +53,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -89,6 +89,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -131,7 +132,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -148,6 +149,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -196,7 +198,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:74` · clave completa `app.metrics.session_bounds`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 54** (mas ancha)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 3 rutas
 
@@ -211,9 +213,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -244,6 +246,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -284,7 +287,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
@@ -299,6 +302,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -345,7 +349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:388` · clave completa `app.metrics.certified_metrics_cutoff`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 53** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 54** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -358,9 +362,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 53 rutas · **cota superior**
+### Por tabla · k<=2 — 54 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (53 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -393,6 +397,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -433,7 +438,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**53 rutas se enteran SOLO por el dato**, sin
+**54 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -450,6 +455,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/eventos`](../rutas/api-eventos.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -496,7 +502,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:63` · clave completa `app.metrics.current_nyse_start`
 
-**Radio exacto: 18 rutas** de 105 · **cota superior: 29** (mas ancha)
+**Radio exacto: 18 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 18 rutas
 
@@ -577,7 +583,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:295` · clave completa `app.metrics.liquidation_history_observation`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 28** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 28** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -669,7 +675,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:55` · clave completa `app.metrics.cobertura_suficiente`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -732,7 +738,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:93` · clave completa `app.metrics.optional_finite`
 
-**Radio exacto: 12 rutas** de 105 · **cota superior: 19** (mas ancha)
+**Radio exacto: 12 rutas** de 106 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 12 rutas
 
@@ -795,7 +801,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:358` · clave completa `app.metrics._liquidation_history_observed`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -849,7 +855,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:209` · clave completa `app.metrics.compute_regime`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -903,7 +909,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:539` · clave completa `app.metrics.compute_snapshot`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -957,7 +963,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:788` · clave completa `app.metrics.insert_snapshot`
 
-**Radio exacto: 9 rutas** de 105 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 106 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -1018,7 +1024,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:189` · clave completa `app.metrics.normalized_cvd_imbalance`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1072,7 +1078,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:109` · clave completa `app.metrics.whale_classification`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 9** (mas ancha)
+**Radio exacto: 0 rutas** de 106 · **cota superior: 9** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1126,7 +1132,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/metrics.py:1061` · clave completa `app.metrics._cuanto_falta`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1151,7 +1157,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:958` · clave completa `app.metrics._de_un_feed`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1176,7 +1182,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:971` · clave completa `app.metrics._minutos_tocados`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1201,7 +1207,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:989` · clave completa `app.metrics._recordado`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1226,7 +1232,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:983` · clave completa `app.metrics._recuerda`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1251,7 +1257,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:994` · clave completa `app.metrics.cobertura_para_leer`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1276,7 +1282,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:966` · clave completa `app.metrics.minutos_que_pueden_faltar`
 
-**Radio exacto: 3 rutas** de 105 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -1301,7 +1307,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:1120` · clave completa `app.metrics._margen`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1325,7 +1331,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:1132` · clave completa `app.metrics._pone_margenes`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1349,7 +1355,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:1069` · clave completa `app.metrics._volumenes`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1373,7 +1379,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:411` · clave completa `app.metrics.corte_de_las_liquidaciones`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1397,7 +1403,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:838` · clave completa `app.metrics.enmascara_para_leer`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1421,7 +1427,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:1109` · clave completa `app.metrics.lo_que_mueven`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -1445,7 +1451,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/metrics.py:827` · clave completa `app.metrics.sesiones_con_hueco`
 
-**Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 

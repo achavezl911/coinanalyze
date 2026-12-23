@@ -1674,6 +1674,156 @@
       "linea": 20,
       "sitio": "`app/estructura_cerrada.py:20`"
     },
+    "app.eventos._cuarto": {
+      "fichero": "app/eventos.py",
+      "linea": 163,
+      "sitio": "`app/eventos.py:163`"
+    },
+    "app.eventos._por_medio": {
+      "fichero": "app/eventos.py",
+      "linea": 195,
+      "sitio": "`app/eventos.py:195`"
+    },
+    "app.eventos._primer_cierre_fuera": {
+      "fichero": "app/eventos.py",
+      "linea": 228,
+      "sitio": "`app/eventos.py:228`"
+    },
+    "app.eventos._rango": {
+      "fichero": "app/eventos.py",
+      "linea": 220,
+      "sitio": "`app/eventos.py:220`"
+    },
+    "app.eventos._reaccion": {
+      "fichero": "app/eventos.py",
+      "linea": 199,
+      "sitio": "`app/eventos.py:199`"
+    },
+    "app.eventos._referencia_de": {
+      "fichero": "app/eventos.py",
+      "linea": 323,
+      "sitio": "`app/eventos.py:323`"
+    },
+    "app.eventos._referencia_servida": {
+      "fichero": "app/eventos.py",
+      "linea": 309,
+      "sitio": "`app/eventos.py:309`"
+    },
+    "app.eventos._ruptura": {
+      "fichero": "app/eventos.py",
+      "linea": 259,
+      "sitio": "`app/eventos.py:259`"
+    },
+    "app.eventos._todavia": {
+      "fichero": "app/eventos.py",
+      "linea": 191,
+      "sitio": "`app/eventos.py:191`"
+    },
+    "app.eventos._veces": {
+      "fichero": "app/eventos.py",
+      "linea": 175,
+      "sitio": "`app/eventos.py:175`"
+    },
+    "app.eventos._vuelta": {
+      "fichero": "app/eventos.py",
+      "linea": 246,
+      "sitio": "`app/eventos.py:246`"
+    },
+    "app.eventos.arma_velas": {
+      "fichero": "app/eventos.py",
+      "linea": 340,
+      "sitio": "`app/eventos.py:340`"
+    },
+    "app.eventos.del_calendario": {
+      "fichero": "app/eventos.py",
+      "linea": 91,
+      "sitio": "`app/eventos.py:91`"
+    },
+    "app.eventos.dudas": {
+      "fichero": "app/eventos.py",
+      "linea": 102,
+      "sitio": "`app/eventos.py:102`"
+    },
+    "app.eventos.hm": {
+      "fichero": "app/eventos.py",
+      "linea": 69,
+      "sitio": "`app/eventos.py:69`"
+    },
+    "app.eventos.hora": {
+      "fichero": "app/eventos.py",
+      "linea": 125,
+      "sitio": "`app/eventos.py:125`"
+    },
+    "app.eventos.iso": {
+      "fichero": "app/eventos.py",
+      "linea": 65,
+      "sitio": "`app/eventos.py:65`"
+    },
+    "app.eventos.lectura_evento": {
+      "fichero": "app/eventos.py",
+      "linea": 286,
+      "sitio": "`app/eventos.py:286`"
+    },
+    "app.eventos.lee": {
+      "fichero": "app/eventos.py",
+      "linea": 373,
+      "sitio": "`app/eventos.py:373`"
+    },
+    "app.eventos.minuto": {
+      "fichero": "app/eventos.py",
+      "linea": 121,
+      "sitio": "`app/eventos.py:121`"
+    },
+    "app.eventos.normales_de": {
+      "fichero": "app/eventos.py",
+      "linea": 182,
+      "sitio": "`app/eventos.py:182`"
+    },
+    "app.eventos.referencia": {
+      "fichero": "app/eventos.py",
+      "linea": 297,
+      "sitio": "`app/eventos.py:297`"
+    },
+    "app.eventos.respuesta": {
+      "fichero": "app/eventos.py",
+      "linea": 349,
+      "sitio": "`app/eventos.py:349`"
+    },
+    "app.eventos.tipo_de": {
+      "fichero": "app/eventos.py",
+      "linea": 87,
+      "sitio": "`app/eventos.py:87`"
+    },
+    "app.eventos.ventanas": {
+      "fichero": "app/eventos.py",
+      "linea": 329,
+      "sitio": "`app/eventos.py:329`"
+    },
+    "app.eventos_controles.candidatas": {
+      "fichero": "app/eventos_controles.py",
+      "linea": 34,
+      "sitio": "`app/eventos_controles.py:34`"
+    },
+    "app.eventos_controles.controles": {
+      "fichero": "app/eventos_controles.py",
+      "linea": 48,
+      "sitio": "`app/eventos_controles.py:48`"
+    },
+    "app.eventos_controles.dia_ny": {
+      "fichero": "app/eventos_controles.py",
+      "linea": 30,
+      "sitio": "`app/eventos_controles.py:30`"
+    },
+    "app.eventos_controles.estorba": {
+      "fichero": "app/eventos_controles.py",
+      "linea": 53,
+      "sitio": "`app/eventos_controles.py:53`"
+    },
+    "app.eventos_controles.vale": {
+      "fichero": "app/eventos_controles.py",
+      "linea": 42,
+      "sitio": "`app/eventos_controles.py:42`"
+    },
     "app.external_macro._acaban_antes": {
       "fichero": "app/external_macro.py",
       "linea": 444,
@@ -2418,6 +2568,11 @@
       "fichero": "app/rutas/estructura.py",
       "linea": 280,
       "sitio": "`app/rutas/estructura.py:280`"
+    },
+    "app.rutas.eventos.eventos_del_calendario": {
+      "fichero": "app/rutas/eventos.py",
+      "linea": 19,
+      "sitio": "`app/rutas/eventos.py:19`"
     },
     "app.rutas.libro.cada_para": {
       "fichero": "app/rutas/libro.py",
@@ -3722,6 +3877,9 @@
   },
   "impacto": {
     "escribe": {
+      "app.bot.eventos.apunta": [
+        "bot_evento"
+      ],
       "app.bot.servicio.Bot._registra_cierres": [
         "bot_operacion"
       ],
@@ -4899,7 +5057,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:66",
+        "sitio": "app/api.py:67",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4948,7 +5106,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:45",
+        "sitio": "app/api.py:46",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4997,7 +5155,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:92",
+        "sitio": "app/api.py:93",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -5044,7 +5202,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:108",
+        "sitio": "app/api.py:109",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -5422,7 +5580,7 @@
           "/api/healthz",
           "/api/posicion"
         ],
-        "sitio": "app/bot/servicio.py:641",
+        "sitio": "app/bot/servicio.py:644",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5460,7 +5618,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:155",
+        "sitio": "app/bot/servicio.py:156",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5509,7 +5667,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:315",
+        "sitio": "app/bot/servicio.py:316",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5536,7 +5694,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:296",
+        "sitio": "app/bot/servicio.py:297",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5572,7 +5730,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:165",
+        "sitio": "app/bot/servicio.py:166",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -5624,7 +5782,7 @@
           "/api/posicion"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/bot/servicio.py:281",
+        "sitio": "app/bot/servicio.py:282",
         "solo_por_tabla": [
           "/api/healthz",
           "/api/posicion"
@@ -7963,6 +8121,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8018,6 +8177,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8124,7 +8284,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 3
       },
       "app.config.realtime_leg_fresh": {
@@ -8218,6 +8378,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -8277,6 +8438,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -8360,7 +8522,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.cutoffs.tramo_certificado": {
@@ -8419,6 +8581,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8477,6 +8640,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8542,7 +8706,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -8734,6 +8898,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8808,6 +8973,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -8875,7 +9041,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -8901,6 +9067,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -8961,6 +9128,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -9021,6 +9189,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -9137,8 +9306,8 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 58,
-        "total_exacto": 57
+        "total": 59,
+        "total_exacto": 58
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -9163,6 +9332,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9221,6 +9391,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9289,7 +9460,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -9316,6 +9487,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9403,6 +9575,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9471,7 +9644,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 28
       },
       "app.daily_agg.cycle": {
@@ -9496,6 +9669,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9551,6 +9725,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9614,7 +9789,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.fotos_distintas_del_cierre": {
@@ -9639,6 +9814,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9694,6 +9870,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9757,7 +9934,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -9785,6 +9962,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9843,6 +10021,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9908,7 +10087,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -9933,6 +10112,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -9992,6 +10172,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10057,7 +10238,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -10082,6 +10263,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10141,6 +10323,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10207,7 +10390,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 3
       },
       "app.daily_agg.pon_spot_de_sesion": {
@@ -10342,6 +10525,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10400,6 +10584,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10468,7 +10653,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.rehace_spot_de_sesion": {
@@ -10570,6 +10755,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -10632,6 +10818,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -10730,7 +10917,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 58,
+        "total": 59,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_senales": {
@@ -10755,6 +10942,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10810,6 +10998,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10873,7 +11062,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -10899,6 +11088,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -10954,6 +11144,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -11020,7 +11211,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.sesiones_por_version": {
@@ -11069,6 +11260,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -11127,6 +11319,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -11192,7 +11385,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -11217,6 +11410,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -11272,6 +11466,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -11335,7 +11530,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.daily_agg.versiones_de_veredicto": {
@@ -13649,6 +13844,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -13727,6 +13923,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -13812,7 +14009,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 19
       },
       "app.data_gaps.record_data_gap": {
@@ -14222,6 +14419,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -14259,6 +14457,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -14320,7 +14519,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.data_gaps.validate_recovery": {
@@ -16417,6 +16616,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -16486,6 +16686,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -16576,7 +16777,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 7
       },
       "app.datos.funding_rate.upsert": {
@@ -16595,6 +16796,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -16640,6 +16842,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -16703,7 +16906,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 7
       },
       "app.datos.liquidations.retencion": {
@@ -16729,6 +16932,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -16796,6 +17000,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -16886,7 +17091,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 5
       },
       "app.datos.liquidations.upsert": {
@@ -16905,6 +17110,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -16948,6 +17154,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -17008,7 +17215,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 5
       },
       "app.datos.liquidations_realtime.inserta": {
@@ -17197,6 +17404,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -17262,6 +17470,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -17352,7 +17561,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.long_short_ratio.upsert": {
@@ -17371,6 +17580,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -17412,6 +17622,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -17472,7 +17683,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.datos.market_feed_health.agregado": {
@@ -17979,6 +18190,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -18050,6 +18262,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -18140,7 +18353,7 @@
         "tablas_k0": [
           "metrics_snapshot"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 9
       },
       "app.datos.ohlcv.finales": {
@@ -18251,6 +18464,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -18307,6 +18521,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
@@ -18356,6 +18571,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -18446,8 +18662,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 57,
-        "total_exacto": 43
+        "total": 58,
+        "total_exacto": 44
       },
       "app.datos.ohlcv.rollup_5m": {
         "cota_mas_ancha_que_k0": true,
@@ -18472,6 +18688,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -18523,6 +18740,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
@@ -18571,6 +18789,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -18635,8 +18854,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
-        "total_exacto": 43
+        "total": 52,
+        "total_exacto": 44
       },
       "app.datos.ohlcv.tabla_finales": {
         "cota_mas_ancha_que_k0": false,
@@ -18710,6 +18929,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -18761,6 +18981,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
@@ -18809,6 +19030,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -18873,8 +19095,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
-        "total_exacto": 43
+        "total": 52,
+        "total_exacto": 44
       },
       "app.datos.oi_bybit.quita": {
         "cota_mas_ancha_que_k0": false,
@@ -18961,6 +19183,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19026,6 +19249,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19116,7 +19340,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.oi_bybit.upsert": {
@@ -19135,6 +19359,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -19176,6 +19401,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -19239,7 +19465,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.datos.open_interest.quita": {
@@ -19429,6 +19655,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19511,6 +19738,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19601,7 +19829,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 20
       },
       "app.datos.open_interest.upsert": {
@@ -19620,6 +19848,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -19678,6 +19907,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -19741,7 +19971,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 20
       },
       "app.datos.predicted_funding_rate.retencion": {
@@ -19767,6 +19997,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19832,6 +20063,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19922,7 +20154,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.predicted_funding_rate.upsert": {
@@ -19941,6 +20173,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -19982,6 +20215,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -20045,7 +20279,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.datos.spot_trades_agg.devuelve": {
@@ -20259,6 +20493,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -20334,6 +20569,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -20424,7 +20660,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 13
       },
       "app.db._duenos_de_otro_reparto": {
@@ -21033,6 +21269,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -21105,6 +21342,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -21341,7 +21579,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 68,
+        "total": 69,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -21655,6 +21893,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -21727,6 +21966,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -21963,7 +22203,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 68,
+        "total": 69,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -22057,6 +22297,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -22132,6 +22373,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -22230,7 +22472,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 56,
+        "total": 57,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -22259,6 +22501,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -22331,6 +22574,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -22411,7 +22655,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
@@ -22500,6 +22744,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -22560,6 +22805,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -22647,7 +22893,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 56,
+        "total": 57,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -28678,6 +28924,573 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.eventos._cuarto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:163",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._por_medio": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos._ruptura",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:195",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._primer_cierre_fuera": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._ruptura",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:228",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._rango": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._ruptura",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:220",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._reaccion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lectura_evento",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:199",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._referencia_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:323",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._referencia_servida": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:309",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._ruptura": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lectura_evento",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:259",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._todavia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos._ruptura",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:191",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._veces": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:175",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos._vuelta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._ruptura",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:246",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.arma_velas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:340",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.del_calendario": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:91",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.dudas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lectura_evento",
+          "app.eventos.lee",
+          "app.eventos.respuesta",
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:102",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.hm": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._por_medio",
+          "app.eventos._reaccion",
+          "app.eventos._ruptura",
+          "app.eventos._todavia",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:69",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.hora": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._ruptura",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:125",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.iso": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos._referencia_servida",
+          "app.eventos._ruptura",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento",
+          "app.eventos.lee",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:65",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.lectura_evento": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:286",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.lee": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:373",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.minuto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.Velas.__post_init__",
+          "app.eventos._cuarto",
+          "app.eventos._reaccion",
+          "app.eventos._ruptura",
+          "app.eventos.arma_velas",
+          "app.eventos.lectura_evento",
+          "app.eventos.lee"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:121",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.normales_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lectura_evento",
+          "app.eventos.lee",
+          "app.eventos.respuesta",
+          "app.eventos.ventanas"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:182",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.referencia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._referencia_servida",
+          "app.eventos.respuesta"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:297",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.respuesta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:349",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.tipo_de": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.del_calendario",
+          "app.eventos.lee"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:87",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos.ventanas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.rutas.eventos.eventos_del_calendario"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos.py:329",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos_controles.candidatas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.normales_de",
+          "app.eventos_controles.controles"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos_controles.py:34",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos_controles.controles": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lectura_evento",
+          "app.eventos.normales_de",
+          "app.eventos.ventanas"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos_controles.py:48",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos_controles.dia_ny": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.lee",
+          "app.eventos.respuesta",
+          "app.eventos_controles.controles",
+          "app.eventos_controles.vale"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos_controles.py:30",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos_controles.estorba": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos._reaccion",
+          "app.eventos._ruptura",
+          "app.eventos._vuelta",
+          "app.eventos.lectura_evento"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos_controles.py:53",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.eventos_controles.vale": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.eventos.normales_de",
+          "app.eventos_controles.controles"
+        ],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/eventos_controles.py:42",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.external_macro._acaban_antes": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -28700,6 +29513,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -28735,6 +29549,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
@@ -28791,7 +29606,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.external_macro._anio_ny": {
@@ -28812,6 +29627,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -28849,6 +29665,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -28906,7 +29723,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro._anios_fomc": {
@@ -28920,6 +29737,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -28927,6 +29745,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -28938,7 +29757,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._avisa_retiradas": {
@@ -28952,6 +29771,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -28959,6 +29779,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -28970,7 +29791,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._btc_return_5d": {
@@ -29015,6 +29836,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29050,6 +29872,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/funding-context",
           "/api/healthz",
           "/api/hypothesis",
@@ -29106,7 +29929,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.external_macro._direction": {
@@ -29146,6 +29969,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29183,6 +30007,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29240,7 +30065,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro._instante_ics": {
@@ -29253,6 +30078,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -29260,6 +30086,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -29271,7 +30098,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._metric": {
@@ -29305,6 +30132,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -29312,6 +30140,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -29323,7 +30152,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._nombre_bls": {
@@ -29337,6 +30166,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -29344,6 +30174,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -29355,7 +30186,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._pagina_bls": {
@@ -29374,6 +30205,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29411,6 +30243,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29468,7 +30301,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro._pct_change": {
@@ -29524,6 +30357,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -29531,6 +30365,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -29542,7 +30377,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro._state": {
@@ -29578,6 +30413,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "por_tabla_k0": [],
@@ -29585,6 +30421,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "tablas_escritas": {
@@ -29596,7 +30433,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 3,
+        "total": 4,
         "total_exacto": 0
       },
       "app.external_macro.align_with_internal": {
@@ -29636,6 +30473,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29673,6 +30511,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29730,7 +30569,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.build_external_macro_context": {
@@ -29771,6 +30610,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29808,6 +30648,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29868,7 +30709,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.external_macro_context": {
@@ -29908,6 +30749,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -29945,6 +30787,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30002,7 +30845,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_bls_calendar": {
@@ -30021,6 +30864,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30058,6 +30902,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30115,7 +30960,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_bls_pagina": {
@@ -30134,6 +30979,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30171,6 +31017,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30228,7 +31075,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_coinglass_etf": {
@@ -30247,6 +31094,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30284,6 +31132,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30341,7 +31190,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_fomc_calendar": {
@@ -30360,6 +31209,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30397,6 +31247,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30454,7 +31305,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_fred_csv": {
@@ -30473,6 +31324,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30510,6 +31362,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30567,7 +31420,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.parse_stablecoin_history": {
@@ -30586,6 +31439,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30623,6 +31477,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30680,7 +31535,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.refresh_external_macro": {
@@ -30700,6 +31555,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30729,6 +31585,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/eventos",
           "/api/external-macro"
         ],
         "sitio": "app/external_macro.py:868",
@@ -30741,6 +31598,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30804,8 +31662,8 @@
           "external_macro_observation",
           "macro_event"
         ],
-        "total": 33,
-        "total_exacto": 3
+        "total": 34,
+        "total_exacto": 4
       },
       "app.external_macro.retira_fomc": {
         "cota_mas_ancha_que_k0": true,
@@ -30823,6 +31681,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30860,6 +31719,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30917,7 +31777,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.external_macro.une_bls": {
@@ -30936,6 +31796,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -30973,6 +31834,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31030,7 +31892,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.field_disambiguation.build": {
@@ -31207,6 +32069,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31244,6 +32107,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31304,7 +32168,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest._corre": {
@@ -31383,6 +32247,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -31440,6 +32305,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -31518,7 +32384,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._guardados_en_ventana": {
@@ -31538,6 +32404,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31575,6 +32442,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31635,7 +32503,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest._junta_el_detalle": {
@@ -31661,6 +32529,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -31718,6 +32587,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -31793,7 +32663,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -31813,6 +32683,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31850,6 +32721,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -31910,7 +32782,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest._lo_que_hay": {
@@ -31938,6 +32810,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -31995,6 +32868,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32073,7 +32947,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._no_llega": {
@@ -32099,6 +32973,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32156,6 +33031,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32231,7 +33107,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._reconcile_persisted_cadence": {
@@ -32260,6 +33136,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -32317,6 +33194,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -32385,7 +33263,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -32413,6 +33291,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32471,6 +33350,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32552,7 +33432,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.ingest._respuestas_cortas": {
@@ -32578,6 +33458,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32635,6 +33516,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -32710,7 +33592,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._series_de_liquidaciones": {
@@ -32730,6 +33612,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -32767,6 +33650,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -32827,7 +33711,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest.barrido_cadencia_persistido": {
@@ -32852,6 +33736,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -32907,6 +33792,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -32970,7 +33856,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -33000,6 +33886,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33058,6 +33945,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33153,7 +34041,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -33173,6 +34061,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -33210,6 +34099,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -33270,7 +34160,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest.ingest_ohlcv_cycle": {
@@ -33296,6 +34186,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -33350,6 +34241,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -33400,7 +34292,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -33480,6 +34372,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33537,6 +34430,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33615,7 +34509,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -33643,6 +34537,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -33694,6 +34589,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
@@ -33742,6 +34638,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -33809,8 +34706,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
-        "total_exacto": 43
+        "total": 52,
+        "total_exacto": 44
       },
       "app.ingest.rows_for": {
         "cota_mas_ancha_que_k0": true,
@@ -33840,6 +34737,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33898,6 +34796,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -33993,7 +34892,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -34121,6 +35020,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34158,6 +35058,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34218,7 +35119,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 33,
+        "total": 34,
         "total_exacto": 0
       },
       "app.ingest.upsert_liquidations": {
@@ -34238,6 +35139,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34281,6 +35183,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34344,7 +35247,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 5
       },
       "app.ingest.upsert_long_short": {
@@ -34364,6 +35267,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34405,6 +35309,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34468,7 +35373,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 3
       },
       "app.ingest.upsert_ohlc_metric": {
@@ -34488,6 +35393,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34550,6 +35456,7 @@
           "/api/data-confidence",
           "/api/desk/state",
           "/api/entradas",
+          "/api/eventos",
           "/api/external-macro",
           "/api/funding-context",
           "/api/healthz",
@@ -34619,7 +35526,7 @@
           "open_interest",
           "predicted_funding_rate"
         ],
-        "total": 33,
+        "total": 34,
         "total_exacto": 24
       },
       "app.ingest.upsert_ohlcv": {
@@ -34647,6 +35554,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -34698,6 +35606,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/hypothesis",
@@ -34746,6 +35655,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -34813,8 +35723,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
-        "total_exacto": 43
+        "total": 52,
+        "total_exacto": 44
       },
       "app.ingest.valid_ts": {
         "cota_mas_ancha_que_k0": true,
@@ -34844,6 +35754,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -34902,6 +35813,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -34997,7 +35909,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -35022,6 +35934,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -35077,6 +35990,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -35137,7 +36051,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -35651,6 +36565,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -35703,6 +36618,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -35763,7 +36679,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -37164,6 +38080,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -37221,6 +38138,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -37296,7 +38214,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.metrics.cobertura_para_leer": {
@@ -37396,6 +38314,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -37455,6 +38374,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -37535,7 +38455,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -38081,6 +39001,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -38136,6 +39057,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -38202,7 +39124,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 3
       },
       "app.metrics.whale_classification": {
@@ -38984,6 +39906,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -39047,6 +39970,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -39184,7 +40108,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -40294,6 +41218,7 @@
           "app.rutas.contexto.flujo_neto_ruta",
           "app.rutas.estructura.estructura_cerrada_endpoint",
           "app.rutas.estructura.rango_estructura",
+          "app.rutas.eventos.eventos_del_calendario",
           "app.rutas.libro.libro_cobertura",
           "app.rutas.libro.libro_fotos",
           "app.rutas.libro.libro_honda",
@@ -40329,6 +41254,7 @@
           "/api/carry/matriz",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
@@ -40367,8 +41293,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 34,
-        "total_exacto": 34
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -40519,6 +41445,7 @@
           "app.rutas.estructura.volume_profile_endpoint",
           "app.rutas.estructura.wyckoff_endpoint",
           "app.rutas.estructura.zone_analysis_endpoint",
+          "app.rutas.eventos.eventos_del_calendario",
           "app.rutas.operacion.ai_context",
           "app.rutas.operacion.ai_context_bundle",
           "app.rutas.operacion.ai_context_liq_burst",
@@ -40568,6 +41495,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -40625,8 +41553,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 68,
-        "total_exacto": 68
+        "total": 69,
+        "total_exacto": 69
       },
       "app.rutas.comun.ventana_pedida": {
         "cota_mas_ancha_que_k0": false,
@@ -40634,10 +41562,12 @@
           "app.rutas.contexto.flow_spot_vs_perp",
           "app.rutas.estructura.delta_profile_endpoint",
           "app.rutas.estructura.rango_estructura",
-          "app.rutas.estructura.zone_analysis_endpoint"
+          "app.rutas.estructura.zone_analysis_endpoint",
+          "app.rutas.eventos.eventos_del_calendario"
         ],
         "por_llamada": [
           "/api/delta-profile",
+          "/api/eventos",
           "/api/flow/spot-vs-perp",
           "/api/rango/estructura",
           "/api/zone/analysis"
@@ -40648,8 +41578,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 4,
-        "total_exacto": 4
+        "total": 5,
+        "total_exacto": 5
       },
       "app.rutas.comun.ventana_por_defecto": {
         "cota_mas_ancha_que_k0": false,
@@ -41410,6 +42340,21 @@
         "por_tabla": [],
         "por_tabla_k0": [],
         "sitio": "app/rutas/estructura.py:280",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.eventos.eventos_del_calendario": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/eventos"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/eventos.py:19",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49841,6 +50786,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
@@ -49896,6 +50842,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/eventos",
           "/api/flow/spot-vs-perp",
           "/api/healthz",
           "/api/hypothesis",
@@ -49954,7 +50901,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -54114,15 +55061,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 575,
-    "rutas": 105,
-    "rutas_con_campos": 95,
+    "funciones_alcanzables": 606,
+    "rutas": 106,
+    "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
     "sin_clave_temporal": 33,
     "sin_consumidor": 5,
-    "sin_declarar": 37,
-    "sin_llamada": 13,
-    "solo_mencion": 8,
+    "sin_declarar": 38,
+    "sin_llamada": 14,
+    "solo_mencion": 9,
     "tablas_alcanzadas": 37,
     "tablas_catalogo": 77
   },
@@ -57695,7 +58642,7 @@
             "tests/test_deploy_wrapper.py:312",
             "tests/test_l8_estado_dashboard.py:131",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -58534,7 +59481,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:304",
+            "tests/test_rutas_mercado.py:307",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -59288,6 +60235,237 @@
       "tablas_dudosas": [],
       "tablas_escribe": [],
       "tablas_lee": [
+        "ohlcv"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/eventos",
+      "campos": {
+        "as_of": "literal en app/eventos.py:369",
+        "calendario": "literal en app/eventos.py:369",
+        "desde": "literal en app/eventos.py:369",
+        "eventos": "literal en app/eventos.py:370",
+        "fuente_velas": "literal en app/eventos.py:369",
+        "hasta": "literal en app/eventos.py:369",
+        "notas": "literal en app/eventos.py:370",
+        "referencia": "literal en app/eventos.py:369",
+        "symbol": "literal en app/eventos.py:369"
+      },
+      "campos_pendientes": [],
+      "cierre": [
+        "app.eventos._cuarto",
+        "app.eventos._por_medio",
+        "app.eventos._primer_cierre_fuera",
+        "app.eventos._rango",
+        "app.eventos._reaccion",
+        "app.eventos._referencia_de",
+        "app.eventos._referencia_servida",
+        "app.eventos._ruptura",
+        "app.eventos._todavia",
+        "app.eventos._veces",
+        "app.eventos._vuelta",
+        "app.eventos.arma_velas",
+        "app.eventos.del_calendario",
+        "app.eventos.dudas",
+        "app.eventos.hm",
+        "app.eventos.hora",
+        "app.eventos.iso",
+        "app.eventos.lectura_evento",
+        "app.eventos.lee",
+        "app.eventos.minuto",
+        "app.eventos.normales_de",
+        "app.eventos.referencia",
+        "app.eventos.respuesta",
+        "app.eventos.tipo_de",
+        "app.eventos.ventanas",
+        "app.eventos_controles.candidatas",
+        "app.eventos_controles.controles",
+        "app.eventos_controles.dia_ny",
+        "app.eventos_controles.estorba",
+        "app.eventos_controles.vale",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.comun.ventana_pedida"
+      ],
+      "cierre_indirecto": [
+        "app.eventos._cuarto",
+        "app.eventos._por_medio",
+        "app.eventos._primer_cierre_fuera",
+        "app.eventos._rango",
+        "app.eventos._reaccion",
+        "app.eventos._referencia_de",
+        "app.eventos._referencia_servida",
+        "app.eventos._ruptura",
+        "app.eventos._todavia",
+        "app.eventos._veces",
+        "app.eventos._vuelta",
+        "app.eventos.arma_velas",
+        "app.eventos.del_calendario",
+        "app.eventos.dudas",
+        "app.eventos.hm",
+        "app.eventos.hora",
+        "app.eventos.iso",
+        "app.eventos.lectura_evento",
+        "app.eventos.minuto",
+        "app.eventos.normales_de",
+        "app.eventos.referencia",
+        "app.eventos.respuesta",
+        "app.eventos.tipo_de",
+        "app.eventos.ventanas",
+        "app.eventos_controles.candidatas",
+        "app.eventos_controles.controles",
+        "app.eventos_controles.dia_ny",
+        "app.eventos_controles.estorba",
+        "app.eventos_controles.vale"
+      ],
+      "claves_temporales": [
+        "as_of"
+      ],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "hace falta «desde»",
+          "donde": "app/rutas/comun.py:377",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "«hasta» sin «desde» no acota nada",
+          "donde": "app/rutas/comun.py:380",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:385",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "desde/hasta necesitan zona horaria explicita",
+          "donde": "app/rutas/comun.py:387",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "hasta tiene que ser posterior a desde",
+          "donde": "app/rutas/comun.py:389",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": "«desde» cae después del último día que se enseña: hace falta «hasta»",
+          "donde": "app/rutas/eventos.py:27",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/eventos.py:29",
+          "propio": true
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_eventos_ruta.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-eventos.md",
+        "secciones": []
+      },
+      "decorador_linea": 18,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['desde', 'hasta', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/eventos.py",
+      "fin": 31,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.eventos.eventos_del_calendario",
+      "impacto_del_handler": 1,
+      "linea": 19,
+      "llama_directo": [
+        "app.eventos.lee",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.comun.ventana_pedida"
+      ],
+      "llama_fuera": [
+        "HTTPException",
+        "datetime.now",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "desde",
+          "obligatorio": false,
+          "tipo": "str | None"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "hasta",
+          "obligatorio": false,
+          "tipo": "str | None"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "macro_event",
         "ohlcv"
       ],
       "tipo_retorno": "dict[str, Any]"
@@ -61475,8 +62653,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:29",
-            "tests/test_rutas_mercado.py:131",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:134",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -63307,8 +64485,8 @@
             "tests/test_compara_rutas.py:64",
             "tests/test_l35p_parada.py:228",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:256",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:259",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:370",
@@ -64151,8 +65329,8 @@
             "tests/test_compara_rutas.py:392",
             "tests/test_espacio_cabeceras.py:66",
             "tests/test_l76a_nginx_k123.py:90",
-            "tests/test_rutas_mercado.py:125",
-            "tests/test_rutas_mercado.py:304"
+            "tests/test_rutas_mercado.py:128",
+            "tests/test_rutas_mercado.py:307"
           ],
           "menciones": []
         }
@@ -65533,7 +66711,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:59",
-            "tests/test_rutas_mercado.py:129"
+            "tests/test_rutas_mercado.py:132"
           ],
           "menciones": []
         }
@@ -73531,12 +74709,12 @@
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:554"
+          "sitio": "app/bot/servicio.py:557"
         },
         {
           "funcion": "app.bot.servicio.Bot.latido",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:649"
+          "sitio": "app/bot/servicio.py:652"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -74898,6 +76076,11 @@
           "sitio": "app/entradas/insumos.py:95"
         },
         {
+          "funcion": "app.eventos.lee",
+          "origen": "constante CALENDARIO_SQL",
+          "sitio": "app/eventos.py:53"
+        },
+        {
           "funcion": "app.external_macro.refresh_external_macro",
           "origen": "literal",
           "sitio": "app/external_macro.py:1000"
@@ -74921,6 +76104,7 @@
       "leida_por": [
         "/api/ai/context",
         "/api/ai/context/bundle",
+        "/api/eventos",
         "/api/external-macro"
       ]
     },
@@ -75259,6 +76443,11 @@
           "sitio": "app/estructura_cerrada.py:59"
         },
         {
+          "funcion": "app.eventos.lee",
+          "origen": "constante VELAS_SQL",
+          "sitio": "app/eventos.py:56"
+        },
+        {
           "funcion": "app.metrics._volumenes",
           "origen": "constante VOLUMEN_EN_FUTUROS_SQL",
           "sitio": "app/metrics.py:884"
@@ -75532,6 +76721,7 @@
         "/api/divergences",
         "/api/entradas",
         "/api/estructura/cerrada",
+        "/api/eventos",
         "/api/external-macro",
         "/api/flow/spot-vs-perp",
         "/api/hypothesis",
@@ -76875,13 +78065,13 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1098",
+          "sitio": "app/bot/servicio.py:1101",
           "verbo": "DELETE"
         },
         {
           "funcion": "app.bot.servicio.Bot.en_crudo",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1106",
+          "sitio": "app/bot/servicio.py:1109",
           "verbo": "INSERT"
         }
       ],
@@ -76894,7 +78084,7 @@
         {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1098"
+          "sitio": "app/bot/servicio.py:1101"
         }
       ]
     },
@@ -76903,19 +78093,19 @@
         {
           "funcion": "app.bot.servicio.Bot.evalua",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1294",
+          "sitio": "app/bot/servicio.py:1297",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1352",
+          "sitio": "app/bot/servicio.py:1355",
           "verbo": "INSERT"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1405",
+          "sitio": "app/bot/servicio.py:1408",
           "verbo": "INSERT"
         }
       ],
@@ -76933,22 +78123,17 @@
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1349"
+          "sitio": "app/bot/servicio.py:1352"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1371"
+          "sitio": "app/bot/servicio.py:1374"
         },
         {
           "funcion": "app.bot.servicio.Bot.apertura_de",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1377"
-        },
-        {
-          "funcion": "app.bot.servicio.Bot.correccion",
-          "origen": "literal",
-          "sitio": "app/bot/servicio.py:1395"
+          "sitio": "app/bot/servicio.py:1380"
         },
         {
           "funcion": "app.bot.servicio.Bot.correccion",
@@ -76956,19 +78141,24 @@
           "sitio": "app/bot/servicio.py:1398"
         },
         {
+          "funcion": "app.bot.servicio.Bot.correccion",
+          "origen": "literal",
+          "sitio": "app/bot/servicio.py:1401"
+        },
+        {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1549"
+          "sitio": "app/bot/servicio.py:1552"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:541"
+          "sitio": "app/bot/servicio.py:544"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:570"
+          "sitio": "app/bot/servicio.py:573"
         }
       ]
     },
@@ -76989,59 +78179,64 @@
       ],
       "lectores": [
         {
+          "funcion": "app.bot.eventos.reserva",
+          "origen": "constante PREVIOS_SQL",
+          "sitio": "app/bot/eventos.py:38"
+        },
+        {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1471"
+          "sitio": "app/bot/servicio.py:1474"
         },
         {
           "funcion": "app.bot.servicio.Bot.alertas_24h",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1479"
+          "sitio": "app/bot/servicio.py:1482"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1541"
+          "sitio": "app/bot/servicio.py:1544"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1560"
+          "sitio": "app/bot/servicio.py:1563"
         },
         {
           "funcion": "app.bot.servicio.Bot._reserva_rafagas",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1758"
+          "sitio": "app/bot/servicio.py:1761"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:536"
+          "sitio": "app/bot/servicio.py:539"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:551"
+          "sitio": "app/bot/servicio.py:554"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:606"
+          "sitio": "app/bot/servicio.py:609"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:608"
+          "sitio": "app/bot/servicio.py:611"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:610"
+          "sitio": "app/bot/servicio.py:613"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:621"
+          "sitio": "app/bot/servicio.py:624"
         },
         {
           "funcion": "app.bot.vigia.pasada",
@@ -77070,7 +78265,7 @@
         {
           "funcion": "app.bot.servicio.Bot.opus",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:725",
+          "sitio": "app/bot/servicio.py:728",
           "verbo": "INSERT"
         }
       ],
@@ -77078,22 +78273,22 @@
         {
           "funcion": "app.bot.servicio.Bot.salud",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1469"
+          "sitio": "app/bot/servicio.py:1472"
         },
         {
           "funcion": "app.bot.servicio.Bot.gasto",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1531"
+          "sitio": "app/bot/servicio.py:1534"
         },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1558"
+          "sitio": "app/bot/servicio.py:1561"
         },
         {
           "funcion": "app.bot.servicio.Bot.gastado_hoy",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:531"
+          "sitio": "app/bot/servicio.py:534"
         }
       ]
     },
@@ -77102,7 +78297,7 @@
         {
           "funcion": "app.bot.servicio.Bot._registra_cierres",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1198",
+          "sitio": "app/bot/servicio.py:1201",
           "verbo": "INSERT"
         }
       ],
@@ -77115,12 +78310,12 @@
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:1556"
+          "sitio": "app/bot/servicio.py:1559"
         },
         {
           "funcion": "app.bot.servicio.Bot.carga",
           "origen": "literal",
-          "sitio": "app/bot/servicio.py:563"
+          "sitio": "app/bot/servicio.py:566"
         }
       ]
     },
