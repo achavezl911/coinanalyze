@@ -36,7 +36,7 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 964 funciones con radio, 435 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 964 funciones con radio, 436 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
 Solo **121** de las 964 escriben alguna tabla
@@ -148,7 +148,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.data_gap.repone`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:410` | 0 | **19** | 19 | **19** |
 | [`app.datos.data_gap.repone_suelto`](impacto/app-datos-data_gap.md) | `app/datos/data_gap.py:414` | 0 | **19** | 19 | **19** |
 | [`app.libro.declara_hueco`](impacto/app-libro.md) | `app/libro.py:1219` | 0 | **19** | 19 | **19** |
-| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:808` | 0 | **19** | 19 | **19** |
+| [`app.orderflow.declara_hueco`](impacto/app-orderflow.md) | `app/orderflow.py:804` | 0 | **19** | 19 | **19** |
 | [`app.metrics.current_nyse_start`](impacto/app-metrics.md) | `app/metrics.py:53` | 18 | **0** | 15 ↑ | **18** |
 | [`app.data_gaps._aware_utc`](impacto/app-data_gaps.md) | `app/data_gaps.py:65` | 18 | **0** | 19 ↑ | **18** |
 | [`app.datos.ohlcv.tabla_finales`](impacto/app-datos-ohlcv.md) | `app/datos/ohlcv.py:166` | 18 | **0** | 0 | **18** |
@@ -600,7 +600,6 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro_lectura.paso_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:82` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.reagrega`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:94` | 1 | **0** | 0 | **1** |
 | [`app.libro_lectura.ultimo`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:706` | 1 | **0** | 0 | **1** |
-| [`app.orderflow.nivel_de`](impacto/app-orderflow.md) | `app/orderflow.py:617` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.pasos`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:100` | 1 | **0** | 0 | **1** |
 | [`app.orderflow_lectura.texto`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:53` | 1 | **0** | 0 | **1** |
 | [`app.posicion._fecha`](impacto/app-posicion.md) | `app/posicion.py:47` | 1 | **0** | 0 | **1** |
@@ -884,11 +883,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.libro.escribe_minuto`](impacto/app-libro.md) | `app/libro.py:1236` | 0 | **0** | 19 ↑ | **0** |
 | [`app.libro.recoge_reposicion`](impacto/app-libro.md) | `app/libro.py:1266` | 0 | **0** | 19 ↑ | **0** |
 | [`app.libro.vuelca`](impacto/app-libro.md) | `app/libro.py:1300` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:912` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow._ts`](impacto/app-orderflow.md) | `app/orderflow.py:804` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1109` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:816` | 0 | **0** | 19 ↑ | **0** |
-| [`app.orderflow.rebaja_minuto`](impacto/app-orderflow.md) | `app/orderflow.py:901` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow._trozos`](impacto/app-orderflow.md) | `app/orderflow.py:920` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.declara_dudosas`](impacto/app-orderflow.md) | `app/orderflow.py:908` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.declara_parada_anterior`](impacto/app-orderflow.md) | `app/orderflow.py:1115` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.escribe_minutos`](impacto/app-orderflow.md) | `app/orderflow.py:812` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow.rebaja_minuto`](impacto/app-orderflow.md) | `app/orderflow.py:897` | 0 | **0** | 19 ↑ | **0** |
+| [`app.orderflow_cobertura._ts`](impacto/app-orderflow_cobertura.md) | `app/orderflow_cobertura.py:81` | 0 | **0** | 19 ↑ | **0** |
 | [`app.ws_collector._base_contesta`](impacto/app-ws_collector.md) | `app/ws_collector.py:336` | 0 | **0** | 19 ↑ | **0** |
 | [`app.ws_collector.drain_closed_minutes`](impacto/app-ws_collector.md) | `app/ws_collector.py:369` | 0 | **0** | 19 ↑ | **0** |
 | [`app.ws_collector.flush_minute`](impacto/app-ws_collector.md) | `app/ws_collector.py:346` | 0 | **0** | 19 ↑ | **0** |
