@@ -72,6 +72,29 @@ class Conexion:
 
 
 # ------------------------------------------------------------------------------------------------- averia 1: no deshace un despliegue
+async def test_el_silencio_dice_cuanto_duro(base):  # noqa: F811
+    """De la ultima marca buena a la que volvio, y los minutos cuentan desde la primera sin dato, no desde la ultima."""
+    await planta_oi(base, llano(dias=38, salto=1))
+    await base.execute("DELETE FROM derivados_vivo WHERE ts > $1 AND ts < $2", FIN - 3 * HORA, FIN - MIN)
+    await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 6 * MIN)  # la gracia de la ultima sin dato
+    (f,) = await filas(base, "salto_oi")
+    assert P.json.loads(f["caso"])["silencio"] == {"desde": k.iso(int((FIN - 3 * HORA).timestamp())), "hasta": k.iso(int(FIN.timestamp())), "minutos": 175}
+
+
+async def test_sin_un_dato_distinto_no_hay_version_2(base):  # noqa: F811
+    """Una fila que las cuentas de hoy no sacan se queda como esta mientras lo leido sea lo mismo; en cuanto cambia un dato, se retira."""
+    await planta_oi(base, llano(dias=38))
+    await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 40 * S)
+    e = int((FIN - 5 * HORA).timestamp())
+    caso = P.json.dumps({"z": -5.0, "cambio_pct": -3.0, "motivo": "a_su_hora", "logica": k.LOGICA})
+    await base.fetchval(P.INSERTA_SQL, e, BTC, "salto_oi", "normal", "baja", 0, "prueba", 9, caso, 1)
+    await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 2 * MIN)
+    assert [f["version"] for f in await filas(base, "salto_oi")] == [1]
+    await base.execute("UPDATE derivados_vivo SET oi_base = oi_base * 1.0001 WHERE ts BETWEEN $1 AND $2", FIN - 8 * HORA - MIN, FIN - 8 * HORA)
+    await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 3 * MIN)
+    assert [(f["version"], f["de"], f["a"]) for f in await filas(base, "salto_oi")] == [(1, "normal", "baja"), (2, "normal", "normal")]
+
+
 async def test_una_pasada_que_falla_no_toca_healthz(base, cliente):  # noqa: F811
     antes = (await cliente.get("/api/" + "healthz")).json()
     p = P.Pasada()
