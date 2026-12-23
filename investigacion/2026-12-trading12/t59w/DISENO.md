@@ -78,7 +78,7 @@ A fact about the chart, with the figures of this study beside it.
 - `historia` always travels with the state, so nobody can show «spring» without the figure that says it was noise.
 - The rules are those of `scripts/lib.py`, ported to plain Python: production does not declare numpy or pandas.
 
-**Cost of computing it live** (`tablas/coste_vivo.tsv`, one thread, the study's code). With the last 500 candles, the live range is the same as with the whole history in 5,400 of 5,400 checks: 300 random moments × 3 coins × 3 frames × 2 definitions. With 200 candles it fails in up to 10 %. Each calculation takes 17 to 66 ms. Once per closed candle that is 186 calculations a day for three coins, some 10 seconds of processor. For 1h it reads 6,000 five-minute rows per coin.
+**Cost of computing it live** (`tablas/coste_vivo.tsv`, one thread, the study's code). With the last 500 candles, the live range is the same as with the whole history in 5,400 of 5,400 checks: 300 random moments × 3 coins × 3 frames × 2 definitions. With 200 candles it fails in up to 18 % of the moments, depending on the series. Each calculation takes 16 to 66 ms. Once per closed candle that is 186 calculations a day for three coins, some 10 seconds of processor. For 1h it reads 6,000 five-minute rows per coin.
 
 ## Text of each notice, with its word of doubt
 

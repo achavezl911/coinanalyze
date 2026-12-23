@@ -36,9 +36,9 @@ paso llano llano.py                     # las cifras de RESPUESTAS.md
 paso coste_vivo coste_vivo.py           # las cifras de coste de DISENO.md; los milisegundos cambian en cada maquina, lo demas no
 paso ensayo confirma.py --ensayo        # el protocolo cerrado, sobre seleccion: da lo publicado
 #   registra.py anoto aqui CONGELADO.md y el codigo congelado, y confirma.py --huella escribio tablas/confirma_huella.tsv. No se repite.
-# --- el tramo ya usado, que se abrio una vez el 2026-12-23T01:21Z; rehacerlo aqui comprueba la cifra, no da otra oportunidad
+# --- el tramo ya usado, que se abrio una vez el 2026-12-23T01:21Z; aqui solo se comprueba que sale lo publicado
 paso construye_usado construye.py --usado
-paso usado usado.py
+paso usado usado.py --comprueba
 # --- documentos
 paso hipotesis hipotesis.py             # HIPOTESIS.tsv
 paso informe informe.py                 # tablas de INFORME.md

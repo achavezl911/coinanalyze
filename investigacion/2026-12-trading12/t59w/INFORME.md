@@ -1,6 +1,6 @@
 # T59-W · Wyckoff measured
 
-1. **Negative result.** Of 95 pre-registered tests, none is a CANDIDATE and none is a DESCRIPTOR: 45 are NOISE and 50 are UNCALIBRATED. No Wyckoff alert paid its costs in both samples, and no other threshold was searched for.
+1. **Negative result.** Of 95 pre-registered tests, none is a CANDIDATE and none is a DESCRIPTOR: 45 are NOISE and 50 are UNCALIBRATED. In no cell and no sample is the net result above zero with an interval that leaves zero out. No other threshold was searched for.
 2. **A line drawn at random does nearly the same.** After a spring the price goes up within 12 candles 54 % of the time; after a false break of a random range, also 54 % (n 1,184). Improvement −0.06σ [−0.33, +0.22] in fit, −0.20σ [−0.58, +0.17] in selection.
 3. **Upthrusts looked better and did not hold.** +0.47σ [+0.18, +0.76] in fit (n 754, Holm 0.011), +0.25σ [−0.21, +0.71] in selection (n 394), −0.10σ in the tail already used. Net −8.5 and −13.3 bp per alert.
 4. **Costs decide.** Net per alert with stop and target: springs −13.9 and −13.0 bp; upthrusts −8.5 and −13.3 bp. At 1h the cost alone (12.5 bp) is 0.19σ.
@@ -82,6 +82,7 @@ Borders are fixed when the range is recognised. A spring is a wick more than 0.2
 <!-- fin:F1 -->
 
 - The nearest miss is the D1 upthrust at 1h: it passes Holm in fit and not in selection (p 0.032 alone, 0.130 after Holm), and is net negative in both. Picking the best of twelve cells inflates it. In the used tail it was −0.37σ (Task 6).
+- Two cells have a positive net mean in both samples: D1 springs at 4h (+8.6 and +25.0 bp, n 58 and 20) and at 1d (n 6 and 6). Both are uncalibrated, their intervals reach far to both sides of zero, and their effect over the random range is not positive in both samples.
 - D2 springs at 4h change sign between samples (+0.42, then −1.30). That is what noise looks like.
 - Five more draws of the random ranges change no class (`tablas/robustez.tsv`).
 
@@ -485,6 +486,7 @@ The sides swap. Upthrusts, which looked good, vanish; springs, which gave nothin
 - C4 and C5 were chosen after seeing the data. That is why they are frozen and not reported as findings.
 - The test method errs a little: over 40 simulated batches without effect, it says «something» at 5 % between 2.5 % and 10 % of the time depending on the outcome (`tablas/calibra.tsv`).
 - One rule had been left open: when a candle is both a pivot low and a pivot high, which goes first. The study takes the low first. With the opposite order, 8 of the 12 D1 cells change by one or two alerts; both versions are published (`tablas/replica.tsv`, `tablas/replica_otro_orden.tsv`).
+- Not every series starts in January 2020. SOL starts in September 2020; open interest in September 2020 for BTC and December 2021 for ETH and SOL, so Q8 rests on fewer years. Volatility thirds need 90 days of history before the first case.
 - Funding files end on 2026-11-30, so the net of the used tail leaves out the last three weeks.
 - 40 of the 127 exploratory tests have p < 0.05 in some sample. They are cuts of the same alerts and carry no correction, so they are not 41 facts.
 
@@ -493,4 +495,4 @@ The sides swap. Upthrusts, which looked good, vanish; springs, which gave nothin
 - **Nothing looks ahead.** For each family, 20 random cuts, half of them exactly at an alert, with the future deleted and with the future replaced by noise: the same alerts and the same figures (`tests/test_r1.py`). A mutant that uses the next candle's σ is caught.
 - **The yardstick sees what is there.** An effect of 1.5σ planted in synthetic series is found at about its size; without an effect, and on real prices shuffled in blocks, nothing is found (`tests/test_vara.py`).
 - **Edges.** A candle exactly on the border, both sides broken in the same candle, target and stop in the same minute (`tests/test_aritmetica.py`).
-- **Reproduction.** `scripts/COMANDOS.sh` rebuilds every table; `HASHES.tsv` lists inputs, code and outputs; the tables in this file are filled from `tablas/` by `scripts/informe.py`.
+- **Reproduction.** On 2026-12-23 the whole chain was run again from the raw files: every table came out identical, except the milliseconds in `tablas/coste_vivo.tsv`. `scripts/COMANDOS.sh` rebuilds every table; `HASHES.tsv` lists inputs, code and outputs; the tables in this file are filled from `tablas/` by `scripts/informe.py`.
