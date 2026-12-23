@@ -141,6 +141,8 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
         sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima
         assert inestables <= sellos
         assert {k: v for k, v in cy.items() if k not in sellos} == {k: v for k, v in c1.items() if k not in sellos}, camino
+        # de un sello cambia la cifra, no que lo haya: sin ninguna fila, la edad es null y no 0
+        assert {k: type(cy[k]) for k in sellos} == {k: type(c1[k]) for k in sellos}, camino
         if not sellos:
             assert y[1] == x1[1], camino
         cab_main, cab_rama = dict(x1[2]), dict(y[2])
