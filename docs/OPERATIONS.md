@@ -198,6 +198,31 @@ cierre es la foto pública; apertura, máximo y mínimo van marcados «aproximad
 publica nadie, y el máximo y el mínimo son el mayor y el menor de apertura y cierre.
 El rc 4 y el aviso de «otra transacción» significan lo mismo que en `repara-diario`.
 
+### El interés abierto de antes de que empezara la tabla
+
+`repone_oi.py extrae-historia` y `coin-op repone-oi-historia` hacen lo mismo por días UTC enteros, del más nuevo al más viejo.
+
+1. **Los cierres guardados** con que se juzga a Binance, trimestre a trimestre: `sesiones.csv` (`daily_session_agg`: `session_date`,
+   `symbol`, `oi_close`).
+2. **Montar los ficheros**, fuera de producción. `--hasta` es el primer día que la tabla ya tiene a medias, y entra. Sin `--desde`,
+   empieza 14 días después de lo que la poda borraría hoy:
+
+   ```bash
+   python tools/archivo/repone_oi.py extrae-historia --hasta 2026-08-18 --publico CARPETA --baja \
+     --propias muestra-reparacion --sesiones sesiones.csv --salida CARPETA_NUEVA
+   ```
+
+   `--propias` es la carpeta del espejo y del archivo horario, con sus `SHA256SUMS`: donde medimos nosotros van nuestras barras, y lo
+   público solo donde no las hay. Tiene que acabar con rc 0. Salen `historia-01.tsv`, `historia-02.tsv`… **en el orden en que se ponen**.
+3. Por cada fichero: `coin-op repone-oi-historia --recibe --sha256 $H`; después `--sha256 $H`, que solo mira; después
+   `--sha256 $H --lotes 1 --escribe` y, visto el primer lote, `--sha256 $H --escribe`. Si al mirar dice «NO SE ESCRIBE», parar.
+4. Se puede cortar cuando sea: la misma orden sigue por donde iba. Cada lote es una transacción de menos de 2,5 s con su número;
+   `--deshace <lote> --escribe` lo quita. Para quitar varios, del número más alto al más bajo.
+
+**El instante de cada lectura de Binance lo dice su precio**, no su etiqueta: del 2026-07-21 al 11-15 los ficheros salieron con la etiqueta
+5 minutos atrasada, y en diciembre volvieron a salir con la buena. `extrae` y `extrae-historia` bajan por eso las velas de 1 minuto y lo
+deciden día a día. Un día sin respuesta clara no se escribe.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;
