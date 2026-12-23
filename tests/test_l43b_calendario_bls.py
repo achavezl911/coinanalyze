@@ -389,6 +389,7 @@ async def test_un_ics_con_una_sola_fecha_no_prueba_que_se_moviera(banco):
 
 async def test_la_fecha_del_ics_sustituye_a_la_mas_cercana_de_la_pagina(banco):
     """La pagina da el 13 y el 30 de enero; el .ics, el 18. Es la del 13 movida (5 dias), no la del 30 (12)."""
+    banco.reloj(utc(2027, 2, 1))  # ya pasadas: de las que estan por venir valen las dos (MAC-2)
     dos = PAGINA.replace("</tbody></table>\n", FILA.format("Saturday, January 30, 2027", "08:30 AM", "Consumer Price Index")
                          + "</tbody></table>\n", 1)
     await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 18, 13, 30))), _2027=dos)
@@ -406,12 +407,12 @@ async def test_dos_fechas_que_ya_estaban_guardadas_no_son_una_movida(banco, dias
     assert await banco.filas() == [(una, "BLS schedule"), (otra, "BLS calendar")]
 
 
-async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
+async def test_si_difieren_valen_las_dos_y_se_dice(banco, caplog):
     await banco.refresca()
     r = await banco.refresca(ics=ICS_2026 + ics(("Consumer Price Index", utc(2027, 1, 14, 13, 30))))
     filas = await banco.filas()
-    assert filas[0] == (utc(2027, 1, 14, 13, 30), "BLS calendar") and len(filas) == 12 and r["bls"] == []
-    assert ("bls_fechas_distintas evento='CPI EE.UU.' ics=2027-01-14T13:30:00+00:00 pagina=2027-01-13T13:30:00+00:00 vale=ics"
+    assert filas[:2] == [ENERO, (utc(2027, 1, 14, 13, 30), "BLS calendar")] and len(filas) == 13 and r["bls"] == []
+    assert ("bls_fechas_distintas evento='CPI EE.UU.' ics=2027-01-14T13:30:00+00:00 pagina=2027-01-13T13:30:00+00:00 vale=las_dos"
             in caplog.text)
     # con el .ics caido, su fecha guardada sigue valiendo contra la de la pagina, y la fila no se toca
     leida = utc(2026, 12, 1)
@@ -419,7 +420,7 @@ async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
     await banco.refresca(ics=500)
     assert await banco.filas() == filas
     # con el nombre: el PPI de ese enero sale el mismo dia a la misma hora
-    assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1 AND title = $2", filas[0][0], CPI) == leida
+    assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1 AND title = $2", filas[1][0], CPI) == leida
     assert "_se_queda" not in caplog.text  # y sin leer el .ics no se dice que ya no la da (MAC-2)
 
 

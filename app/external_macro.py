@@ -416,7 +416,7 @@ def une_bls(
     """(lo que se escribe, lo guardado que sobra). `ics` vacio: esta vez no se leyo. `paginas`: solo las que se leyeron
     ENTERAS, por su año.
 
-    Si el .ics y la pagina dan dos fechas para la misma publicacion, vale la del .ics; si no se leyo entero, valen ademas
+    Si el .ics y la pagina dan dos fechas para la misma publicacion, valen las dos (si ya paso, la del .ics); si no se leyo entero, valen ademas
     las que tenia guardadas. Una fecha guardada y aun futura que un fichero leido entero tendria que dar y no da SOBRA solo si
     otra nueva ocupa su sitio (MAC-2, _en_su_sitio). Sin esa prueba se queda: puede ser un nombre retocado, y que falte
     una publicacion de verdad es peor que que sobre una (bls_futuras_sin_prueba las dice).
@@ -440,18 +440,24 @@ def une_bls(
         [e for e in de_pagina.values() if e[0] not in del_ics and _ics_alcanza(e, suyas_ics)],
     ):
         LOGGER.warning(
-            "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=ics", uno[2], uno[1].isoformat(), otro[1].isoformat()
+            "bls_fechas_distintas evento=%r ics=%s pagina=%s vale=%s",
+            uno[2], uno[1].isoformat(), otro[1].isoformat(), "las_dos" if otro[1] >= ahora else "ics",
         )
-        del de_pagina[otro[0]]
+        if otro[1] < ahora:
+            del de_pagina[otro[0]]
     leidos = {k: del_ics.get(k, e) for k, e in de_pagina.items()} | {e[0]: e for e in ics}
     enteras = leidos if ics_entero else {k: leidos[k] for k in de_pagina}  # lo que da un fichero leido entero
 
-    faltan = [
+    # Si solo uno de los dos ha dejado de dar una, no sale, pero cuenta: la nueva puede ser la suya y no la de al lado.
+    da_ics, da_pagina = ({e[0] for e in fichero} for fichero in ficheros)
+    sin_una = [
         g for g in guardados
-        if g[0] not in leidos and g[0] not in del_ics and (_anio_ny(g[1]) in paginas or (ics_entero and _ics_alcanza(g, ics)))
+        if (_anio_ny(g[1]) in paginas and g[0] not in da_pagina) or (ics_entero and g[0] not in da_ics and _ics_alcanza(g, ics))
     ]
-    movidos = {g[0]: enteras[por_probar[g[0]]] for g in faltan if por_probar.get(g[0]) in enteras}
-    movidos |= _en_su_sitio(guardados, faltan, [e for k, e in enteras.items() if k not in claves])
+    faltan = [g for g in sin_una if g[0] not in leidos and g[0] not in del_ics]
+    nuevas, serie = [e for k, e in enteras.items() if k in por_probar.values()], [g for g in guardados if g[0] not in por_probar.values()]
+    movidos = {k: e for k, e in _en_su_sitio(serie, [g for g in sin_una if g in serie], nuevas).items() if por_probar.get(k) == e[0]}
+    movidos |= _en_su_sitio(guardados, sin_una, [e for k, e in enteras.items() if k not in claves])
     sobran = [g for g in faltan if g[1] >= ahora and g[0] in movidos]
     _avisa_retiradas("bls", sobran, movidos)
 

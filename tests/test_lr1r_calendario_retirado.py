@@ -270,7 +270,7 @@ async def test_lo_que_el_ics_deja_y_la_pagina_da_no_se_pierde(banco):  # noqa: F
     await banco.refresca(ics=ics_cpi(antes, *CPIS))
     assert (await banco.filas())[0] == (enero[1], "BLS calendar")
     await banco.refresca(ics=ics_cpi(antes, *CPIS[1:]))
-    assert (await banco.filas())[0] == (enero[1], "BLS schedule") and len(await banco.filas()) == 12
+    assert (await banco.filas())[0] == (enero[1], "BLS schedule") and len(await banco.filas()) == 13  # MAC-2: con el 10 y el 11 de febrero
 
 
 async def test_un_ics_cortado_que_mueve_una_fecha_guarda_todas_y_el_entero_retira_la_vieja(banco, caplog):  # noqa: F811

@@ -284,6 +284,21 @@ def quita(serie, ahora=utc(2025, 1, 1), *, fuera=(), entran=()) -> set[datetime]
     return {g[1] for g in em.une_bls([*resto, *leido], True, {}, [*resto, *serie], ahora)[1]}
 
 
+@pytest.mark.parametrize("dias", [1, 7, 15])
+@pytest.mark.parametrize("ics", ["da las viejas", "cortado, sin la pagina", "sin leer"])
+def test_la_que_mueve_un_fichero_entra_y_la_vieja_sale_cuando_nadie_la_da(ics, dias):
+    """El CPI de enero se retrasa y el de diciembre, el ultimo, se adelanta. El de noviembre, renombrado antes, no paga por el de al lado."""
+    cpi = [(*e[:4], "BLS calendar") for e in DE_PAGINA if e[2] == CPI]
+    nuevas = [ev(CPI, *movida(g, n).timetuple()[:5]) for g, n in ((cpi[0], dias), (cpi[11], -dias))]
+    movidas, guardadas, memoria = [*cpi[1:10], *nuevas], [*DEL_ICS, *cpi], {}
+    lee = {"da las viejas": ([*cpi[:10], cpi[11]], True, {2027: movidas}), "sin leer": ([], False, {2027: movidas})}.get(ics, (movidas, False, {}))
+    despues = [((x, True, {2027: x}), sale) for x, sale in ((movidas, [cpi[0]]), (movidas[1:], []))]  # y febrero, renombrado, se queda
+    for lectura, sale in [(lee, []), (lee, []), *despues]:
+        escribe, sobran = em.une_bls(*lectura, guardadas, RELOJES[0], memoria)
+        assert sobran == sale and set(nuevas) <= set(escribe)
+        guardadas = list({e[0]: e for e in (*guardadas, *escribe) if e not in sale}.values())
+
+
 JOLTS_26 = [e for e in DEL_ICS if e[2] == JOLTS and e[1].year == 2026]
 
 

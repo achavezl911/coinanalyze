@@ -284,7 +284,7 @@ fecha entre la publicación anterior y la siguiente. Si no hay esa otra fecha, p
 diario lo dice una vez por fila y por arranque del servicio. Las de la Fed siguen su propia regla.
 
 ```bash
-journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep -E "macro_event_futura_|bls_fecha_retirada"
+journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep -E "macro_event_futura_|bls_fecha"
 ```
 
 - `macro_event_futura_se_queda motivo=… fila={…}`: su fuente ya no la da y sigue en la tabla. Mirarla en la página de BLS:
@@ -292,6 +292,8 @@ journalctl -u coinalyze-ingest --since "-35 days" --no-pager -o cat | grep -E "m
     código (`EVENTOS_BLS`).
   - **Se anuló, o pasó más allá de la publicación siguiente:** sobra, y se quita con la orden de abajo.
 - `bls_fecha_retirada evento=… fecha=… ahora=…`: se movió. `ahora=` es la fecha nueva, que entra en la misma lectura.
+- `bls_fechas_distintas … vale=las_dos`: el `.ics` y la página dan dos fechas a 15 días o menos. Están las dos hasta que ningún
+  fichero leído entero dé la vieja. Si el servicio arranca en medio, la vieja se queda hasta su hora, y se dice.
 
 Mientras una que sobra siga ahí, el calendario tiene **un evento de más, nunca uno de menos**: el filtro de eventos manda a sombra
 las entradas con esa hora en su ventana, y el contexto macro da riesgo de evento `elevado` a 72 horas y `alto` a 24. Si es la
