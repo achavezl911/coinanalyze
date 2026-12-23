@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 978 funciones con radio, 430 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 982 funciones con radio, 430 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **120** de las 978 escriben alguna tabla
+Solo **120** de las 982 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-978 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+982 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -239,9 +239,9 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.signal_ledger.persist_signal_observations`](impacto/app-signal_ledger.md) | `app/signal_ledger.py:227` | 0 | **7** | 26 ↑ | **7** |
 | [`app.scalp_collector._write_combined_minute`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:994` | 0 | **7** | 23 ↑ | **7** |
 | [`app.scalp_collector.cleanup_expired_rows`](impacto/app-scalp_collector.md) | `app/scalp_collector.py:1811` | 0 | **7** | 21 ↑ | **7** |
-| [`app.interpretation._barrier_candidates`](impacto/app-interpretation.md) | `app/interpretation.py:1013` | 7 | **0** | 0 | **7** |
-| [`app.interpretation._barrier_zones`](impacto/app-interpretation.md) | `app/interpretation.py:1108` | 7 | **0** | 0 | **7** |
-| [`app.interpretation.price_barrier_read`](impacto/app-interpretation.md) | `app/interpretation.py:1206` | 7 | **0** | 0 | **7** |
+| [`app.interpretation._barrier_candidates`](impacto/app-interpretation.md) | `app/interpretation.py:1022` | 7 | **0** | 0 | **7** |
+| [`app.interpretation._barrier_zones`](impacto/app-interpretation.md) | `app/interpretation.py:1117` | 7 | **0** | 0 | **7** |
+| [`app.interpretation.price_barrier_read`](impacto/app-interpretation.md) | `app/interpretation.py:1215` | 7 | **0** | 0 | **7** |
 | [`app.rutas.series.historical_interval_value`](impacto/app-rutas-series.md) | `app/rutas/series.py:53` | 7 | **0** | 0 | **7** |
 | [`app.scalp_logic._pct_rank`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:1874` | 7 | **0** | 0 | **7** |
 | [`app.scalp_logic.delta_matrix`](impacto/app-scalp_logic.md) | `app/scalp_logic.py:4675` | 7 | **0** | 0 | **7** |
@@ -285,8 +285,8 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.db.ai_context_required_max_ages`](impacto/app-db.md) | `app/db.py:64` | 4 | **0** | 0 | **4** |
 | [`app.interpretation._memory_features`](impacto/app-interpretation.md) | `app/interpretation.py:447` | 4 | **0** | 0 | **4** |
 | [`app.interpretation._minutos`](impacto/app-interpretation.md) | `app/interpretation.py:772` | 4 | **0** | 0 | **4** |
-| [`app.interpretation._since`](impacto/app-interpretation.md) | `app/interpretation.py:881` | 4 | **0** | 0 | **4** |
-| [`app.interpretation.cvd_lo_que_falta`](impacto/app-interpretation.md) | `app/interpretation.py:827` | 4 | **0** | 0 | **4** |
+| [`app.interpretation._since`](impacto/app-interpretation.md) | `app/interpretation.py:890` | 4 | **0** | 0 | **4** |
+| [`app.interpretation.cvd_lo_que_falta`](impacto/app-interpretation.md) | `app/interpretation.py:836` | 4 | **0** | 0 | **4** |
 | [`app.interpretation.market_memory_read`](impacto/app-interpretation.md) | `app/interpretation.py:475` | 4 | **0** | 0 | **4** |
 | [`app.rutas.comun.mask_gapped_series_rows`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:39` | 4 | **0** | 0 | **4** |
 | [`app.rutas.comun.ventana_pedida`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:360` | 4 | **0** | 0 | **4** |
@@ -304,6 +304,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.datos.oi_bybit.retencion`](impacto/app-datos-oi_bybit.md) | `app/datos/oi_bybit.py:59` | 0 | **3** | 57 ↑ | **3** |
 | [`app.datos.predicted_funding_rate.retencion`](impacto/app-datos-predicted_funding_rate.md) | `app/datos/predicted_funding_rate.py:33` | 0 | **3** | 57 ↑ | **3** |
 | [`app.config.get_settings`](impacto/app-config.md) | `app/config.py:454` | 3 | **0** | 54 ↑ | **3** |
+| [`app.metrics.session_bounds`](impacto/app-metrics.md) | `app/metrics.py:74` | 3 | **0** | 54 ↑ | **3** |
 | [`app.daily_agg.materialize_daily_verdict_outcomes`](impacto/app-daily_agg.md) | `app/daily_agg.py:728` | 0 | **3** | 51 ↑ | **3** |
 | [`app.daily_agg.persist_verdicts`](impacto/app-daily_agg.md) | `app/daily_agg.py:524` | 0 | **3** | 51 ↑ | **3** |
 | [`app.datos.long_short_ratio.upsert`](impacto/app-datos-long_short_ratio.md) | `app/datos/long_short_ratio.py:26` | 0 | **3** | 33 ↑ | **3** |
@@ -344,15 +345,15 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.interpretation._cvd_calendar`](impacto/app-interpretation.md) | `app/interpretation.py:633` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_counts`](impacto/app-interpretation.md) | `app/interpretation.py:648` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_coverage`](impacto/app-interpretation.md) | `app/interpretation.py:776` | 3 | **0** | 0 | **3** |
-| [`app.interpretation._cvd_missing`](impacto/app-interpretation.md) | `app/interpretation.py:874` | 3 | **0** | 0 | **3** |
+| [`app.interpretation._cvd_missing`](impacto/app-interpretation.md) | `app/interpretation.py:883` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_observation`](impacto/app-interpretation.md) | `app/interpretation.py:661` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_range`](impacto/app-interpretation.md) | `app/interpretation.py:729` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_rows`](impacto/app-interpretation.md) | `app/interpretation.py:622` | 3 | **0** | 0 | **3** |
-| [`app.interpretation._cvd_side`](impacto/app-interpretation.md) | `app/interpretation.py:819` | 3 | **0** | 0 | **3** |
+| [`app.interpretation._cvd_side`](impacto/app-interpretation.md) | `app/interpretation.py:828` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._cvd_window_ok`](impacto/app-interpretation.md) | `app/interpretation.py:654` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._percentile`](impacto/app-interpretation.md) | `app/interpretation.py:443` | 3 | **0** | 0 | **3** |
 | [`app.interpretation._session_days`](impacto/app-interpretation.md) | `app/interpretation.py:596` | 3 | **0** | 0 | **3** |
-| [`app.interpretation.cvd_swing_read`](impacto/app-interpretation.md) | `app/interpretation.py:889` | 3 | **0** | 0 | **3** |
+| [`app.interpretation.cvd_swing_read`](impacto/app-interpretation.md) | `app/interpretation.py:898` | 3 | **0** | 0 | **3** |
 | [`app.interpretation.daily_flow_read`](impacto/app-interpretation.md) | `app/interpretation.py:279` | 3 | **0** | 0 | **3** |
 | [`app.interpretation.motivo_sin_racha`](impacto/app-interpretation.md) | `app/interpretation.py:141` | 3 | **0** | 0 | **3** |
 | [`app.liq_escucha._lectura`](impacto/app-liq_escucha.md) | `app/liq_escucha.py:85` | 3 | **0** | 0 | **3** |
@@ -360,12 +361,13 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.liq_escucha._une`](impacto/app-liq_escucha.md) | `app/liq_escucha.py:73` | 3 | **0** | 0 | **3** |
 | [`app.liq_escucha.rafaga`](impacto/app-liq_escucha.md) | `app/liq_escucha.py:111` | 3 | **0** | 0 | **3** |
 | [`app.liq_escucha.sin_oir`](impacto/app-liq_escucha.md) | `app/liq_escucha.py:103` | 3 | **0** | 0 | **3** |
-| [`app.metrics._cuanto_falta`](impacto/app-metrics.md) | `app/metrics.py:1021` | 3 | **0** | 0 | **3** |
-| [`app.metrics._minutos_tocados`](impacto/app-metrics.md) | `app/metrics.py:961` | 3 | **0** | 0 | **3** |
-| [`app.metrics._por_sesion`](impacto/app-metrics.md) | `app/metrics.py:943` | 3 | **0** | 0 | **3** |
-| [`app.metrics._simbolos`](impacto/app-metrics.md) | `app/metrics.py:1029` | 3 | **0** | 0 | **3** |
-| [`app.metrics.cobertura_para_leer`](impacto/app-metrics.md) | `app/metrics.py:967` | 3 | **0** | 0 | **3** |
-| [`app.metrics.minutos_que_pueden_faltar`](impacto/app-metrics.md) | `app/metrics.py:956` | 3 | **0** | 0 | **3** |
+| [`app.metrics._cuanto_falta`](impacto/app-metrics.md) | `app/metrics.py:1059` | 3 | **0** | 0 | **3** |
+| [`app.metrics._de_un_feed`](impacto/app-metrics.md) | `app/metrics.py:958` | 3 | **0** | 0 | **3** |
+| [`app.metrics._minutos_tocados`](impacto/app-metrics.md) | `app/metrics.py:971` | 3 | **0** | 0 | **3** |
+| [`app.metrics._recordado`](impacto/app-metrics.md) | `app/metrics.py:989` | 3 | **0** | 0 | **3** |
+| [`app.metrics._recuerda`](impacto/app-metrics.md) | `app/metrics.py:983` | 3 | **0** | 0 | **3** |
+| [`app.metrics.cobertura_para_leer`](impacto/app-metrics.md) | `app/metrics.py:994` | 3 | **0** | 0 | **3** |
+| [`app.metrics.minutos_que_pueden_faltar`](impacto/app-metrics.md) | `app/metrics.py:966` | 3 | **0** | 0 | **3** |
 | [`app.rutas.comun.daily_data`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:221` | 3 | **0** | 0 | **3** |
 | [`app.rutas.comun.declara_ventana`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:403` | 3 | **0** | 0 | **3** |
 | [`app.rutas.comun.fin_servido`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:393` | 3 | **0** | 0 | **3** |
@@ -502,9 +504,12 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.field_disambiguation.build`](impacto/app-field_disambiguation.md) | `app/field_disambiguation.py:72` | 2 | **0** | 0 | **2** |
 | [`app.interpretation.notas_de_lo_callado`](impacto/app-interpretation.md) | `app/interpretation.py:231` | 2 | **0** | 0 | **2** |
 | [`app.libro_lectura.venues_de`](impacto/app-libro_lectura.md) | `app/libro_lectura.py:71` | 2 | **0** | 0 | **2** |
-| [`app.metrics._pone_margenes`](impacto/app-metrics.md) | `app/metrics.py:1033` | 2 | **0** | 0 | **2** |
+| [`app.metrics._margen`](impacto/app-metrics.md) | `app/metrics.py:1118` | 2 | **0** | 0 | **2** |
+| [`app.metrics._pone_margenes`](impacto/app-metrics.md) | `app/metrics.py:1130` | 2 | **0** | 0 | **2** |
+| [`app.metrics._volumenes`](impacto/app-metrics.md) | `app/metrics.py:1067` | 2 | **0** | 0 | **2** |
 | [`app.metrics.corte_de_las_liquidaciones`](impacto/app-metrics.md) | `app/metrics.py:411` | 2 | **0** | 0 | **2** |
 | [`app.metrics.enmascara_para_leer`](impacto/app-metrics.md) | `app/metrics.py:838` | 2 | **0** | 0 | **2** |
+| [`app.metrics.lo_que_mueven`](impacto/app-metrics.md) | `app/metrics.py:1107` | 2 | **0** | 0 | **2** |
 | [`app.metrics.sesiones_con_hueco`](impacto/app-metrics.md) | `app/metrics.py:827` | 2 | **0** | 0 | **2** |
 | [`app.orderflow_lectura.activo_de`](impacto/app-orderflow_lectura.md) | `app/orderflow_lectura.py:76` | 2 | **0** | 0 | **2** |
 | [`app.rutas.comun.scalp_persistence`](impacto/app-rutas-comun.md) | `app/rutas/comun.py:477` | 2 | **0** | 0 | **2** |
@@ -538,7 +543,6 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.setups.evaluate_setup`](impacto/app-setups.md) | `app/setups.py:1338` | 2 | **0** | 0 | **2** |
 | [`app.setups.setup_observables`](impacto/app-setups.md) | `app/setups.py:1156` | 2 | **0** | 0 | **2** |
 | [`app.setups.split_hypothesis`](impacto/app-setups.md) | `app/setups.py:88` | 2 | **0** | 0 | **2** |
-| [`app.metrics.session_bounds`](impacto/app-metrics.md) | `app/metrics.py:74` | 1 | **0** | 54 ↑ | **1** |
 | [`app.daily_agg._coverage_complete`](impacto/app-daily_agg.md) | `app/daily_agg.py:118` | 1 | **0** | 28 ↑ | **1** |
 | [`app.daily_agg._expected_session_samples`](impacto/app-daily_agg.md) | `app/daily_agg.py:109` | 1 | **0** | 28 ↑ | **1** |
 | [`app.db.db_identity`](impacto/app-db.md) | `app/db.py:121` | 1 | **0** | 14 ↑ | **1** |
@@ -1086,4 +1090,4 @@ generador en cada corrida, asi que K88 los compara sin que nadie se acuerde de n
 | `spot_trades_agg` | 2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py | **si** |
 | `liquidations_realtime` | 2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el colector) y de RESTAURA_SQL (restaura_liq); y 16 rutas lectoras | **si** |
 
-Los tres cuadran: **False**.
+Los tres cuadran: **True**.

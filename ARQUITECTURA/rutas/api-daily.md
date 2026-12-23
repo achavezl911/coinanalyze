@@ -58,19 +58,19 @@ LEE:
 
 ## Funciones que la componen
 
-23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+24 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1829`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:827`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:967`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:994`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.rutas.estructura._hueco_declarado` — `app/rutas/estructura.py:82`
 
-<details><summary>Alcanzables de forma indirecta (17)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1787`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
@@ -78,15 +78,16 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:240`
 - `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1808`
 - `app.interpretation._minutos` — `app/interpretation.py:772`
-- `app.interpretation._since` — `app/interpretation.py:881`
+- `app.interpretation._since` — `app/interpretation.py:890`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1021`
-- `app.metrics._minutos_tocados` — `app/metrics.py:961`
-- `app.metrics._por_sesion` — `app/metrics.py:943`
-- `app.metrics._simbolos` — `app/metrics.py:1029`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:956`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1059`
+- `app.metrics._de_un_feed` — `app/metrics.py:958`
+- `app.metrics._minutos_tocados` — `app/metrics.py:971`
+- `app.metrics._recordado` — `app/metrics.py:989`
+- `app.metrics._recuerda` — `app/metrics.py:983`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:966`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:928`
 
@@ -128,7 +129,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
-| **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:164` _(+2)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1` _(+11)_ |
+| **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124`, `tests/test_compara_rutas.py:164` _(+2)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2.py:258`, `tests/test_duenos_tabla_2_r1.py:52` _(+15)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -180,9 +181,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.interpretation.daily_flow_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.interpretation.motivo_sin_racha` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-interpretation.md) |
 | `app.metrics._cuanto_falta` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics._de_un_feed` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics._minutos_tocados` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics._por_sesion` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics._simbolos` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics._recordado` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics._recuerda` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.cobertura_para_leer` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.metrics.minutos_que_pueden_faltar` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.rutas.comun.daily_data` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |

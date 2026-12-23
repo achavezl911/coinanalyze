@@ -239,10 +239,10 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1013`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1108`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1206`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:93`

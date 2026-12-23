@@ -206,7 +206,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-221 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+226 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -215,7 +215,7 @@ Llamadas directas del handler:
 - `app.ai_context.normalize_profile` — `app/ai_context.py:228`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (218)</summary>
+<details><summary>Alcanzables de forma indirecta (223)</summary>
 
 - `app.ai_context._armar_sobre` — `app/ai_context.py:964`
 - `app.ai_context._corte_unico` — `app/ai_context.py:910`
@@ -269,49 +269,54 @@ Llamadas directas del handler:
 - `app.external_macro.build_external_macro_context` — `app/external_macro.py:565`
 - `app.external_macro.external_macro_context` — `app/external_macro.py:827`
 - `app.field_disambiguation.build` — `app/field_disambiguation.py:72`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1013`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1108`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
 - `app.interpretation._consecutive_run` — `app/interpretation.py:608`
 - `app.interpretation._cvd_calendar` — `app/interpretation.py:633`
 - `app.interpretation._cvd_counts` — `app/interpretation.py:648`
 - `app.interpretation._cvd_coverage` — `app/interpretation.py:776`
-- `app.interpretation._cvd_missing` — `app/interpretation.py:874`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:883`
 - `app.interpretation._cvd_observation` — `app/interpretation.py:661`
 - `app.interpretation._cvd_range` — `app/interpretation.py:729`
 - `app.interpretation._cvd_rows` — `app/interpretation.py:622`
-- `app.interpretation._cvd_side` — `app/interpretation.py:819`
+- `app.interpretation._cvd_side` — `app/interpretation.py:828`
 - `app.interpretation._cvd_window_ok` — `app/interpretation.py:654`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
 - `app.interpretation._memory_features` — `app/interpretation.py:447`
 - `app.interpretation._minutos` — `app/interpretation.py:772`
 - `app.interpretation._percentile` — `app/interpretation.py:443`
 - `app.interpretation._session_days` — `app/interpretation.py:596`
-- `app.interpretation._since` — `app/interpretation.py:881`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:827`
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:889`
+- `app.interpretation._since` — `app/interpretation.py:890`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:898`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:160`
 - `app.interpretation.market_memory_read` — `app/interpretation.py:475`
 - `app.interpretation.notas_de_lo_callado` — `app/interpretation.py:231`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1206`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
 - `app.liq_escucha._lectura` — `app/liq_escucha.py:85`
 - `app.liq_escucha._silencios` — `app/liq_escucha.py:24`
 - `app.liq_escucha._une` — `app/liq_escucha.py:73`
 - `app.liq_escucha.rafaga` — `app/liq_escucha.py:111`
 - `app.liq_escucha.sin_oir` — `app/liq_escucha.py:103`
-- `app.metrics._cuanto_falta` — `app/metrics.py:1021`
-- `app.metrics._minutos_tocados` — `app/metrics.py:961`
-- `app.metrics._pone_margenes` — `app/metrics.py:1033`
-- `app.metrics._por_sesion` — `app/metrics.py:943`
-- `app.metrics._simbolos` — `app/metrics.py:1029`
-- `app.metrics.cobertura_para_leer` — `app/metrics.py:967`
+- `app.metrics._cuanto_falta` — `app/metrics.py:1059`
+- `app.metrics._de_un_feed` — `app/metrics.py:958`
+- `app.metrics._margen` — `app/metrics.py:1118`
+- `app.metrics._minutos_tocados` — `app/metrics.py:971`
+- `app.metrics._pone_margenes` — `app/metrics.py:1130`
+- `app.metrics._recordado` — `app/metrics.py:989`
+- `app.metrics._recuerda` — `app/metrics.py:983`
+- `app.metrics._volumenes` — `app/metrics.py:1067`
+- `app.metrics.cobertura_para_leer` — `app/metrics.py:994`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.corte_de_las_liquidaciones` — `app/metrics.py:411`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.enmascara_para_leer` — `app/metrics.py:838`
-- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:956`
+- `app.metrics.lo_que_mueven` — `app/metrics.py:1107`
+- `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:966`
 - `app.metrics.optional_finite` — `app/metrics.py:93`
 - `app.metrics.sesiones_con_hueco` — `app/metrics.py:827`
+- `app.metrics.session_bounds` — `app/metrics.py:74`
 - `app.scalp_logic._acuerdo` — `app/scalp_logic.py:997`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:544`
 - `app.scalp_logic._atr` — `app/scalp_logic.py:3256`
@@ -505,6 +510,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.metrics.session_bounds` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
@@ -527,8 +533,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.basis_quality` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.classify_absorption` | 11 | **0** | 11 ↑ | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.config.realtime_leg_fresh` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-config.md) |
-| `app.scalp_logic._closed_5m_oi_bounds` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 197 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 202 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

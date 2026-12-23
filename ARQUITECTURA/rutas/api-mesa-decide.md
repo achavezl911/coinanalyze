@@ -126,10 +126,10 @@ Llamadas directas del handler:
 - `app.db._ingest_required_max_ages` — `app/db.py:48`
 - `app.db.ai_context_required_max_ages` — `app/db.py:64`
 - `app.db.required_heartbeat_failures` — `app/db.py:167`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1013`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1108`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1206`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:544`
 - `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:110`

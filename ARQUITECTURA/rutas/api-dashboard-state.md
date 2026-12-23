@@ -20,37 +20,37 @@ Handler `dashboard_state` · `app/rutas/contexto.py:733` (cuerpo hasta la 770) �
 | campo | de donde sale |
 |---|---|
 | `barriers` | literal en app/rutas/contexto.py:768 |
-| `barriers.active_zone` | literal en app/interpretation.py:1330 |
-| `barriers.available` | literal en app/interpretation.py:1327 |
-| `barriers.current_price` | literal en app/interpretation.py:1328 |
-| `barriers.decision` | literal en app/interpretation.py:1329 |
+| `barriers.active_zone` | literal en app/interpretation.py:1339 |
+| `barriers.available` | literal en app/interpretation.py:1336 |
+| `barriers.current_price` | literal en app/interpretation.py:1337 |
+| `barriers.decision` | literal en app/interpretation.py:1338 |
 | `barriers.intraday_source_interval` | literal en app/scalp_logic.py:1447 |
-| `barriers.live_pressure` | literal en app/interpretation.py:1333 |
-| `barriers.long_case` | literal en app/interpretation.py:1350 |
-| `barriers.method` | literal en app/interpretation.py:1364 |
-| `barriers.nearest_resistance` | literal en app/interpretation.py:1332 |
-| `barriers.nearest_support` | literal en app/interpretation.py:1331 |
-| `barriers.reason` | literal en app/interpretation.py:1215 |
-| `barriers.short_case` | literal en app/interpretation.py:1357 |
+| `barriers.live_pressure` | literal en app/interpretation.py:1342 |
+| `barriers.long_case` | literal en app/interpretation.py:1359 |
+| `barriers.method` | literal en app/interpretation.py:1373 |
+| `barriers.nearest_resistance` | literal en app/interpretation.py:1341 |
+| `barriers.nearest_support` | literal en app/interpretation.py:1340 |
+| `barriers.reason` | literal en app/interpretation.py:1224 |
+| `barriers.short_case` | literal en app/interpretation.py:1366 |
 | `barriers.symbol` | literal en app/scalp_logic.py:1446 |
-| `barriers.warning` | literal en app/interpretation.py:1386 |
-| `barriers.warnings` | literal en app/interpretation.py:1377 |
+| `barriers.warning` | literal en app/interpretation.py:1395 |
+| `barriers.warnings` | literal en app/interpretation.py:1386 |
 | `cvd_swing` | literal en app/rutas/contexto.py:767 |
-| `cvd_swing.as_of` | literal en app/interpretation.py:971 |
-| `cvd_swing.available` | literal en app/interpretation.py:970 |
-| `cvd_swing.backtest` | literal en app/interpretation.py:989 |
-| `cvd_swing.evidence` | literal en app/interpretation.py:978 |
-| `cvd_swing.horizon` | literal en app/interpretation.py:975 |
-| `cvd_swing.invalidation` | literal en app/interpretation.py:977 |
-| `cvd_swing.method` | literal en app/interpretation.py:1001 |
-| `cvd_swing.reason` | literal en app/interpretation.py:909 |
-| `cvd_swing.reference_levels` | literal en app/interpretation.py:988 |
-| `cvd_swing.score` | literal en app/interpretation.py:973 |
-| `cvd_swing.sessions` | literal en app/interpretation.py:911 |
-| `cvd_swing.signal` | literal en app/interpretation.py:972 |
-| `cvd_swing.strength` | literal en app/interpretation.py:974 |
-| `cvd_swing.thesis` | literal en app/interpretation.py:976 |
-| `cvd_swing.warning` | literal en app/interpretation.py:1008 |
+| `cvd_swing.as_of` | literal en app/interpretation.py:980 |
+| `cvd_swing.available` | literal en app/interpretation.py:979 |
+| `cvd_swing.backtest` | literal en app/interpretation.py:998 |
+| `cvd_swing.evidence` | literal en app/interpretation.py:987 |
+| `cvd_swing.horizon` | literal en app/interpretation.py:984 |
+| `cvd_swing.invalidation` | literal en app/interpretation.py:986 |
+| `cvd_swing.method` | literal en app/interpretation.py:1010 |
+| `cvd_swing.reason` | literal en app/interpretation.py:918 |
+| `cvd_swing.reference_levels` | literal en app/interpretation.py:997 |
+| `cvd_swing.score` | literal en app/interpretation.py:982 |
+| `cvd_swing.sessions` | literal en app/interpretation.py:920 |
+| `cvd_swing.signal` | literal en app/interpretation.py:981 |
+| `cvd_swing.strength` | literal en app/interpretation.py:983 |
+| `cvd_swing.thesis` | literal en app/interpretation.py:985 |
+| `cvd_swing.warning` | literal en app/interpretation.py:1017 |
 | `market_memory` | literal en app/rutas/contexto.py:769 |
 | `market_memory.analog_summary` | literal en app/interpretation.py:583 |
 | `market_memory.analogs` | literal en app/interpretation.py:582 |
@@ -261,7 +261,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.interpretation.cvd_swing_read` — `app/interpretation.py:889`
+- `app.interpretation.cvd_swing_read` — `app/interpretation.py:898`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:160`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
 - `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
@@ -278,30 +278,30 @@ Llamadas directas del handler:
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:143`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:166`
-- `app.interpretation._barrier_candidates` — `app/interpretation.py:1013`
-- `app.interpretation._barrier_zones` — `app/interpretation.py:1108`
+- `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
+- `app.interpretation._barrier_zones` — `app/interpretation.py:1117`
 - `app.interpretation._consecutive_run` — `app/interpretation.py:608`
 - `app.interpretation._cvd_calendar` — `app/interpretation.py:633`
 - `app.interpretation._cvd_counts` — `app/interpretation.py:648`
 - `app.interpretation._cvd_coverage` — `app/interpretation.py:776`
-- `app.interpretation._cvd_missing` — `app/interpretation.py:874`
+- `app.interpretation._cvd_missing` — `app/interpretation.py:883`
 - `app.interpretation._cvd_observation` — `app/interpretation.py:661`
 - `app.interpretation._cvd_range` — `app/interpretation.py:729`
 - `app.interpretation._cvd_rows` — `app/interpretation.py:622`
-- `app.interpretation._cvd_side` — `app/interpretation.py:819`
+- `app.interpretation._cvd_side` — `app/interpretation.py:828`
 - `app.interpretation._cvd_window_ok` — `app/interpretation.py:654`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
 - `app.interpretation._memory_features` — `app/interpretation.py:447`
 - `app.interpretation._minutos` — `app/interpretation.py:772`
 - `app.interpretation._percentile` — `app/interpretation.py:443`
 - `app.interpretation._session_days` — `app/interpretation.py:596`
-- `app.interpretation._since` — `app/interpretation.py:881`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:827`
+- `app.interpretation._since` — `app/interpretation.py:890`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.market_memory_read` — `app/interpretation.py:475`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.interpretation.price_barrier_read` — `app/interpretation.py:1206`
+- `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.contexto._version_de_la_tasa_base` — `app/rutas/contexto.py:590`

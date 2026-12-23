@@ -801,10 +801,10 @@
       "esperado": "2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py",
       "pregunta": "quien escribe spot_trades_agg"
     },
-    "todos_cuadran": false,
+    "todos_cuadran": true,
     "write_minute_k0": {
-      "cuadra": false,
-      "esperado": "por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot dentro; y la cota k<=2 es MAYOR, no igual",
+      "cuadra": true,
+      "esperado": "por_tabla_k0 == las 13 lectoras de spot_trades_agg, /api/cvd/spot dentro; y la cota k<=2 es MAYOR, no igual",
       "por_tabla_k0": [
         "/api/ai/context",
         "/api/ai/context/bundle",
@@ -1727,13 +1727,13 @@
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
-      "linea": 1013,
-      "sitio": "`app/interpretation.py:1013`"
+      "linea": 1022,
+      "sitio": "`app/interpretation.py:1022`"
     },
     "app.interpretation._barrier_zones": {
       "fichero": "app/interpretation.py",
-      "linea": 1108,
-      "sitio": "`app/interpretation.py:1108`"
+      "linea": 1117,
+      "sitio": "`app/interpretation.py:1117`"
     },
     "app.interpretation._consecutive_run": {
       "fichero": "app/interpretation.py",
@@ -1757,8 +1757,8 @@
     },
     "app.interpretation._cvd_missing": {
       "fichero": "app/interpretation.py",
-      "linea": 874,
-      "sitio": "`app/interpretation.py:874`"
+      "linea": 883,
+      "sitio": "`app/interpretation.py:883`"
     },
     "app.interpretation._cvd_observation": {
       "fichero": "app/interpretation.py",
@@ -1777,8 +1777,8 @@
     },
     "app.interpretation._cvd_side": {
       "fichero": "app/interpretation.py",
-      "linea": 819,
-      "sitio": "`app/interpretation.py:819`"
+      "linea": 828,
+      "sitio": "`app/interpretation.py:828`"
     },
     "app.interpretation._cvd_window_ok": {
       "fichero": "app/interpretation.py",
@@ -1812,18 +1812,18 @@
     },
     "app.interpretation._since": {
       "fichero": "app/interpretation.py",
-      "linea": 881,
-      "sitio": "`app/interpretation.py:881`"
+      "linea": 890,
+      "sitio": "`app/interpretation.py:890`"
     },
     "app.interpretation.cvd_lo_que_falta": {
       "fichero": "app/interpretation.py",
-      "linea": 827,
-      "sitio": "`app/interpretation.py:827`"
+      "linea": 836,
+      "sitio": "`app/interpretation.py:836`"
     },
     "app.interpretation.cvd_swing_read": {
       "fichero": "app/interpretation.py",
-      "linea": 889,
-      "sitio": "`app/interpretation.py:889`"
+      "linea": 898,
+      "sitio": "`app/interpretation.py:898`"
     },
     "app.interpretation.daily_flow_read": {
       "fichero": "app/interpretation.py",
@@ -1857,8 +1857,8 @@
     },
     "app.interpretation.price_barrier_read": {
       "fichero": "app/interpretation.py",
-      "linea": 1206,
-      "sitio": "`app/interpretation.py:1206`"
+      "linea": 1215,
+      "sitio": "`app/interpretation.py:1215`"
     },
     "app.libro_lectura._escalera": {
       "fichero": "app/libro_lectura.py",
@@ -1922,33 +1922,48 @@
     },
     "app.metrics._cuanto_falta": {
       "fichero": "app/metrics.py",
-      "linea": 1021,
-      "sitio": "`app/metrics.py:1021`"
+      "linea": 1059,
+      "sitio": "`app/metrics.py:1059`"
+    },
+    "app.metrics._de_un_feed": {
+      "fichero": "app/metrics.py",
+      "linea": 958,
+      "sitio": "`app/metrics.py:958`"
+    },
+    "app.metrics._margen": {
+      "fichero": "app/metrics.py",
+      "linea": 1118,
+      "sitio": "`app/metrics.py:1118`"
     },
     "app.metrics._minutos_tocados": {
       "fichero": "app/metrics.py",
-      "linea": 961,
-      "sitio": "`app/metrics.py:961`"
+      "linea": 971,
+      "sitio": "`app/metrics.py:971`"
     },
     "app.metrics._pone_margenes": {
       "fichero": "app/metrics.py",
-      "linea": 1033,
-      "sitio": "`app/metrics.py:1033`"
+      "linea": 1130,
+      "sitio": "`app/metrics.py:1130`"
     },
-    "app.metrics._por_sesion": {
+    "app.metrics._recordado": {
       "fichero": "app/metrics.py",
-      "linea": 943,
-      "sitio": "`app/metrics.py:943`"
+      "linea": 989,
+      "sitio": "`app/metrics.py:989`"
     },
-    "app.metrics._simbolos": {
+    "app.metrics._recuerda": {
       "fichero": "app/metrics.py",
-      "linea": 1029,
-      "sitio": "`app/metrics.py:1029`"
+      "linea": 983,
+      "sitio": "`app/metrics.py:983`"
+    },
+    "app.metrics._volumenes": {
+      "fichero": "app/metrics.py",
+      "linea": 1067,
+      "sitio": "`app/metrics.py:1067`"
     },
     "app.metrics.cobertura_para_leer": {
       "fichero": "app/metrics.py",
-      "linea": 967,
-      "sitio": "`app/metrics.py:967`"
+      "linea": 994,
+      "sitio": "`app/metrics.py:994`"
     },
     "app.metrics.cobertura_suficiente": {
       "fichero": "app/metrics.py",
@@ -1970,10 +1985,15 @@
       "linea": 838,
       "sitio": "`app/metrics.py:838`"
     },
+    "app.metrics.lo_que_mueven": {
+      "fichero": "app/metrics.py",
+      "linea": 1107,
+      "sitio": "`app/metrics.py:1107`"
+    },
     "app.metrics.minutos_que_pueden_faltar": {
       "fichero": "app/metrics.py",
-      "linea": 956,
-      "sitio": "`app/metrics.py:956`"
+      "linea": 966,
+      "sitio": "`app/metrics.py:966`"
     },
     "app.metrics.optional_finite": {
       "fichero": "app/metrics.py",
@@ -9990,7 +10010,7 @@
           "app.liq_escucha.rafaga",
           "app.metrics._liquidation_history_observed",
           "app.metrics._minutos_tocados",
-          "app.metrics.cobertura_para_leer",
+          "app.metrics._volumenes",
           "app.rutas.series.anula_sin_barrido",
           "app.rutas.series.declared_series_response",
           "app.rutas.series.lo_pedido",
@@ -11107,13 +11127,13 @@
           "app.liq_escucha.rafaga",
           "app.metrics._liquidation_history_observed",
           "app.metrics._minutos_tocados",
+          "app.metrics._pone_margenes",
+          "app.metrics._volumenes",
           "app.metrics.cobertura_para_leer",
           "app.metrics.compute_snapshot",
-          "app.metrics.enmascara_para_leer",
           "app.rutas.contexto.cross_asset_endpoint",
           "app.rutas.contexto.funding_context_endpoint",
           "app.rutas.contexto.oi_context_endpoint",
-          "app.rutas.estructura.daily",
           "app.rutas.series.anula_sin_barrido",
           "app.rutas.series.cvd",
           "app.rutas.series.cvd_spot",
@@ -33214,7 +33234,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1013",
+        "sitio": "app/interpretation.py:1022",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33240,7 +33260,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1108",
+        "sitio": "app/interpretation.py:1117",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33348,7 +33368,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:874",
+        "sitio": "app/interpretation.py:883",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33433,7 +33453,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:819",
+        "sitio": "app/interpretation.py:828",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33602,7 +33622,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:881",
+        "sitio": "app/interpretation.py:890",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33625,7 +33645,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:827",
+        "sitio": "app/interpretation.py:836",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33646,7 +33666,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:889",
+        "sitio": "app/interpretation.py:898",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -33999,7 +34019,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/interpretation.py:1206",
+        "sitio": "app/interpretation.py:1215",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35005,7 +35025,29 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1021",
+        "sitio": "app/metrics.py:1059",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 3,
+        "total_exacto": 3
+      },
+      "app.metrics._de_un_feed": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.metrics._pone_margenes",
+          "app.metrics.cobertura_para_leer",
+          "app.metrics.enmascara_para_leer",
+          "app.rutas.estructura.daily"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
+          "/api/daily"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/metrics.py:958",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35052,6 +35094,25 @@
         "total": 9,
         "total_exacto": 0
       },
+      "app.metrics._margen": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.metrics._pone_margenes",
+          "app.metrics.enmascara_para_leer"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/metrics.py:1118",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.metrics._minutos_tocados": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -35066,7 +35127,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:961",
+        "sitio": "app/metrics.py:971",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35085,14 +35146,14 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1033",
+        "sitio": "app/metrics.py:1130",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 2,
         "total_exacto": 2
       },
-      "app.metrics._por_sesion": {
+      "app.metrics._recordado": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.metrics._pone_margenes",
@@ -35107,14 +35168,14 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:943",
+        "sitio": "app/metrics.py:989",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 3,
         "total_exacto": 3
       },
-      "app.metrics._simbolos": {
+      "app.metrics._recuerda": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.metrics._pone_margenes",
@@ -35129,12 +35190,31 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:1029",
+        "sitio": "app/metrics.py:983",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
         "total": 3,
         "total_exacto": 3
+      },
+      "app.metrics._volumenes": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.metrics._pone_margenes",
+          "app.metrics.enmascara_para_leer"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/metrics.py:1067",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
       },
       "app.metrics.certified_metrics_cutoff": {
         "cota_mas_ancha_que_k0": true,
@@ -35308,7 +35388,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:967",
+        "sitio": "app/metrics.py:994",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35881,6 +35961,25 @@
         "total": 28,
         "total_exacto": 0
       },
+      "app.metrics.lo_que_mueven": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.metrics._margen",
+          "app.metrics._pone_margenes"
+        ],
+        "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/metrics.py:1107",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.metrics.minutos_que_pueden_faltar": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -35896,7 +35995,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/metrics.py:956",
+        "sitio": "app/metrics.py:966",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36029,9 +36128,13 @@
           "app.daily_agg.materialize_daily_verdict_outcomes",
           "app.daily_agg.persist_verdicts",
           "app.daily_agg.vela_de_cierre",
+          "app.metrics._pone_margenes",
+          "app.metrics._volumenes",
           "app.rutas.contexto.carry_matriz"
         ],
         "por_llamada": [
+          "/api/ai/context",
+          "/api/ai/context/bundle",
           "/api/carry/matriz"
         ],
         "por_tabla": [
@@ -36093,8 +36196,6 @@
         "por_tabla_k0": [],
         "sitio": "app/metrics.py:74",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -36173,7 +36274,7 @@
         },
         "tablas_k0": [],
         "total": 54,
-        "total_exacto": 1
+        "total_exacto": 3
       },
       "app.metrics.whale_classification": {
         "cota_mas_ancha_que_k0": true,
@@ -52003,7 +52104,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 570,
+    "funciones_alcanzables": 574,
     "rutas": 105,
     "rutas_con_campos": 95,
     "rutas_sin_campos": 10,
@@ -52216,18 +52317,23 @@
         "app.liq_escucha.rafaga",
         "app.liq_escucha.sin_oir",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
+        "app.metrics._margen",
         "app.metrics._minutos_tocados",
         "app.metrics._pone_margenes",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
+        "app.metrics._volumenes",
         "app.metrics.cobertura_para_leer",
         "app.metrics.cobertura_suficiente",
         "app.metrics.corte_de_las_liquidaciones",
         "app.metrics.current_nyse_start",
         "app.metrics.enmascara_para_leer",
+        "app.metrics.lo_que_mueven",
         "app.metrics.minutos_que_pueden_faltar",
         "app.metrics.optional_finite",
         "app.metrics.sesiones_con_hueco",
+        "app.metrics.session_bounds",
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._acuerdo",
         "app.scalp_logic._as_utc_datetime",
@@ -52437,18 +52543,23 @@
         "app.liq_escucha.rafaga",
         "app.liq_escucha.sin_oir",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
+        "app.metrics._margen",
         "app.metrics._minutos_tocados",
         "app.metrics._pone_margenes",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
+        "app.metrics._volumenes",
         "app.metrics.cobertura_para_leer",
         "app.metrics.cobertura_suficiente",
         "app.metrics.corte_de_las_liquidaciones",
         "app.metrics.current_nyse_start",
         "app.metrics.enmascara_para_leer",
+        "app.metrics.lo_que_mueven",
         "app.metrics.minutos_que_pueden_faltar",
         "app.metrics.optional_finite",
         "app.metrics.sesiones_con_hueco",
+        "app.metrics.session_bounds",
         "app.scalp_logic._acuerdo",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._atr",
@@ -52928,18 +53039,23 @@
         "app.liq_escucha.rafaga",
         "app.liq_escucha.sin_oir",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
+        "app.metrics._margen",
         "app.metrics._minutos_tocados",
         "app.metrics._pone_margenes",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
+        "app.metrics._volumenes",
         "app.metrics.cobertura_para_leer",
         "app.metrics.cobertura_suficiente",
         "app.metrics.corte_de_las_liquidaciones",
         "app.metrics.current_nyse_start",
         "app.metrics.enmascara_para_leer",
+        "app.metrics.lo_que_mueven",
         "app.metrics.minutos_que_pueden_faltar",
         "app.metrics.optional_finite",
         "app.metrics.sesiones_con_hueco",
+        "app.metrics.session_bounds",
         "app.rutas.comun.validate_symbol",
         "app.scalp_logic._acuerdo",
         "app.scalp_logic._as_utc_datetime",
@@ -53150,18 +53266,23 @@
         "app.liq_escucha.rafaga",
         "app.liq_escucha.sin_oir",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
+        "app.metrics._margen",
         "app.metrics._minutos_tocados",
         "app.metrics._pone_margenes",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
+        "app.metrics._volumenes",
         "app.metrics.cobertura_para_leer",
         "app.metrics.cobertura_suficiente",
         "app.metrics.corte_de_las_liquidaciones",
         "app.metrics.current_nyse_start",
         "app.metrics.enmascara_para_leer",
+        "app.metrics.lo_que_mueven",
         "app.metrics.minutos_que_pueden_faltar",
         "app.metrics.optional_finite",
         "app.metrics.sesiones_con_hueco",
+        "app.metrics.session_bounds",
         "app.scalp_logic._acuerdo",
         "app.scalp_logic._as_utc_datetime",
         "app.scalp_logic._atr",
@@ -53514,7 +53635,7 @@
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
-            "tests/test_duenos_tabla_2.py:268",
+            "tests/test_duenos_tabla_2.py:270",
             "tests/test_duenos_tabla_2_r1.py:43",
             "tests/test_duenos_tabla_2_r2.py:51",
             "tests/test_rutas_mercado.py:56"
@@ -54982,9 +55103,10 @@
         "app.interpretation.motivo_sin_racha",
         "app.interpretation.number",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
         "app.metrics._minutos_tocados",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
         "app.metrics.cobertura_para_leer",
         "app.metrics.minutos_que_pueden_faltar",
         "app.rutas.comun.daily_data",
@@ -55005,9 +55127,10 @@
         "app.interpretation.motivo_sin_racha",
         "app.interpretation.number",
         "app.metrics._cuanto_falta",
+        "app.metrics._de_un_feed",
         "app.metrics._minutos_tocados",
-        "app.metrics._por_sesion",
-        "app.metrics._simbolos",
+        "app.metrics._recordado",
+        "app.metrics._recuerda",
         "app.metrics.minutos_que_pueden_faltar",
         "app.rutas.comun.records",
         "app.scalp_logic.as_float"
@@ -55075,6 +55198,7 @@
           "menciones": [
             "tests/js/racha_sin_dato.test.js:2",
             "tests/test_data_gaps.py:129",
+            "tests/test_duenos_tabla_2.py:258",
             "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
@@ -55085,7 +55209,10 @@
             "tests/test_lr5_diario.py:118",
             "tests/test_lr7_historico.py:1",
             "tests/test_lr7_historico.py:19",
-            "tests/test_lr7_lectura_90.py:391",
+            "tests/test_lr7_lectura_90.py:502",
+            "tests/test_lr7_memoria.py:1",
+            "tests/test_lr7_memoria.py:73",
+            "tests/test_lr7_memoria.py:210",
             "tests/test_rutas_estructura.py:202",
             "tests/test_rutas_estructura.py:203"
           ]
@@ -55094,7 +55221,7 @@
       "consumo": {
         "llamada_desde_el_panel": true,
         "n_llamadas": 16,
-        "n_menciones": 20,
+        "n_menciones": 24,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -55197,37 +55324,37 @@
       "camino": "/api/dashboard/state",
       "campos": {
         "barriers": "literal en app/rutas/contexto.py:768",
-        "barriers.active_zone": "literal en app/interpretation.py:1330",
-        "barriers.available": "literal en app/interpretation.py:1327",
-        "barriers.current_price": "literal en app/interpretation.py:1328",
-        "barriers.decision": "literal en app/interpretation.py:1329",
+        "barriers.active_zone": "literal en app/interpretation.py:1339",
+        "barriers.available": "literal en app/interpretation.py:1336",
+        "barriers.current_price": "literal en app/interpretation.py:1337",
+        "barriers.decision": "literal en app/interpretation.py:1338",
         "barriers.intraday_source_interval": "literal en app/scalp_logic.py:1447",
-        "barriers.live_pressure": "literal en app/interpretation.py:1333",
-        "barriers.long_case": "literal en app/interpretation.py:1350",
-        "barriers.method": "literal en app/interpretation.py:1364",
-        "barriers.nearest_resistance": "literal en app/interpretation.py:1332",
-        "barriers.nearest_support": "literal en app/interpretation.py:1331",
-        "barriers.reason": "literal en app/interpretation.py:1215",
-        "barriers.short_case": "literal en app/interpretation.py:1357",
+        "barriers.live_pressure": "literal en app/interpretation.py:1342",
+        "barriers.long_case": "literal en app/interpretation.py:1359",
+        "barriers.method": "literal en app/interpretation.py:1373",
+        "barriers.nearest_resistance": "literal en app/interpretation.py:1341",
+        "barriers.nearest_support": "literal en app/interpretation.py:1340",
+        "barriers.reason": "literal en app/interpretation.py:1224",
+        "barriers.short_case": "literal en app/interpretation.py:1366",
         "barriers.symbol": "literal en app/scalp_logic.py:1446",
-        "barriers.warning": "literal en app/interpretation.py:1386",
-        "barriers.warnings": "literal en app/interpretation.py:1377",
+        "barriers.warning": "literal en app/interpretation.py:1395",
+        "barriers.warnings": "literal en app/interpretation.py:1386",
         "cvd_swing": "literal en app/rutas/contexto.py:767",
-        "cvd_swing.as_of": "literal en app/interpretation.py:971",
-        "cvd_swing.available": "literal en app/interpretation.py:970",
-        "cvd_swing.backtest": "literal en app/interpretation.py:989",
-        "cvd_swing.evidence": "literal en app/interpretation.py:978",
-        "cvd_swing.horizon": "literal en app/interpretation.py:975",
-        "cvd_swing.invalidation": "literal en app/interpretation.py:977",
-        "cvd_swing.method": "literal en app/interpretation.py:1001",
-        "cvd_swing.reason": "literal en app/interpretation.py:909",
-        "cvd_swing.reference_levels": "literal en app/interpretation.py:988",
-        "cvd_swing.score": "literal en app/interpretation.py:973",
-        "cvd_swing.sessions": "literal en app/interpretation.py:911",
-        "cvd_swing.signal": "literal en app/interpretation.py:972",
-        "cvd_swing.strength": "literal en app/interpretation.py:974",
-        "cvd_swing.thesis": "literal en app/interpretation.py:976",
-        "cvd_swing.warning": "literal en app/interpretation.py:1008",
+        "cvd_swing.as_of": "literal en app/interpretation.py:980",
+        "cvd_swing.available": "literal en app/interpretation.py:979",
+        "cvd_swing.backtest": "literal en app/interpretation.py:998",
+        "cvd_swing.evidence": "literal en app/interpretation.py:987",
+        "cvd_swing.horizon": "literal en app/interpretation.py:984",
+        "cvd_swing.invalidation": "literal en app/interpretation.py:986",
+        "cvd_swing.method": "literal en app/interpretation.py:1010",
+        "cvd_swing.reason": "literal en app/interpretation.py:918",
+        "cvd_swing.reference_levels": "literal en app/interpretation.py:997",
+        "cvd_swing.score": "literal en app/interpretation.py:982",
+        "cvd_swing.sessions": "literal en app/interpretation.py:920",
+        "cvd_swing.signal": "literal en app/interpretation.py:981",
+        "cvd_swing.strength": "literal en app/interpretation.py:983",
+        "cvd_swing.thesis": "literal en app/interpretation.py:985",
+        "cvd_swing.warning": "literal en app/interpretation.py:1017",
         "market_memory": "literal en app/rutas/contexto.py:769",
         "market_memory.analog_summary": "literal en app/interpretation.py:583",
         "market_memory.analogs": "literal en app/interpretation.py:582",
@@ -64355,21 +64482,21 @@
     {
       "camino": "/api/price-barriers",
       "campos": {
-        "active_zone": "literal en app/interpretation.py:1330",
-        "available": "literal en app/interpretation.py:1327",
-        "current_price": "literal en app/interpretation.py:1328",
-        "decision": "literal en app/interpretation.py:1329",
+        "active_zone": "literal en app/interpretation.py:1339",
+        "available": "literal en app/interpretation.py:1336",
+        "current_price": "literal en app/interpretation.py:1337",
+        "decision": "literal en app/interpretation.py:1338",
         "intraday_source_interval": "literal en app/scalp_logic.py:1447",
-        "live_pressure": "literal en app/interpretation.py:1333",
-        "long_case": "literal en app/interpretation.py:1350",
-        "method": "literal en app/interpretation.py:1364",
-        "nearest_resistance": "literal en app/interpretation.py:1332",
-        "nearest_support": "literal en app/interpretation.py:1331",
-        "reason": "literal en app/interpretation.py:1215",
-        "short_case": "literal en app/interpretation.py:1357",
+        "live_pressure": "literal en app/interpretation.py:1342",
+        "long_case": "literal en app/interpretation.py:1359",
+        "method": "literal en app/interpretation.py:1373",
+        "nearest_resistance": "literal en app/interpretation.py:1341",
+        "nearest_support": "literal en app/interpretation.py:1340",
+        "reason": "literal en app/interpretation.py:1224",
+        "short_case": "literal en app/interpretation.py:1366",
         "symbol": "literal en app/scalp_logic.py:1446",
-        "warning": "literal en app/interpretation.py:1386",
-        "warnings": "literal en app/interpretation.py:1377"
+        "warning": "literal en app/interpretation.py:1395",
+        "warnings": "literal en app/interpretation.py:1386"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -73040,9 +73167,24 @@
           "sitio": "app/estructura_cerrada.py:59"
         },
         {
+          "funcion": "app.metrics._volumenes",
+          "origen": "constante VOLUMEN_EN_FUTUROS_SQL",
+          "sitio": "app/metrics.py:884"
+        },
+        {
+          "funcion": "app.metrics._volumenes",
+          "origen": "constante MAXIMO_DE_LAS_HORAS_SQL",
+          "sitio": "app/metrics.py:905"
+        },
+        {
           "funcion": "app.metrics.cobertura_para_leer",
-          "origen": "constante MINUTOS_FUERTES_SQL",
-          "sitio": "app/metrics.py:881"
+          "origen": "constante MINUTOS_SIN_VELA_SQL",
+          "sitio": "app/metrics.py:931"
+        },
+        {
+          "funcion": "app.metrics._pone_margenes",
+          "origen": "constante VELAS_DE_SESION_SQL",
+          "sitio": "app/metrics.py:951"
         },
         {
           "funcion": "app.orderflow._falta_para_juzgar",
@@ -74475,9 +74617,24 @@
           "sitio": "app/datos/spot_trades_agg.py:74"
         },
         {
+          "funcion": "app.metrics._volumenes",
+          "origen": "constante VOLUMEN_EN_CONTADO_SQL",
+          "sitio": "app/metrics.py:893"
+        },
+        {
+          "funcion": "app.metrics._volumenes",
+          "origen": "constante MAXIMO_DE_LAS_HORAS_SQL",
+          "sitio": "app/metrics.py:905"
+        },
+        {
           "funcion": "app.metrics.cobertura_para_leer",
-          "origen": "constante MINUTOS_FUERTES_SQL",
-          "sitio": "app/metrics.py:881"
+          "origen": "constante MINUTOS_SIN_CONTADO_SQL",
+          "sitio": "app/metrics.py:920"
+        },
+        {
+          "funcion": "app.metrics._pone_margenes",
+          "origen": "constante CONTADO_DE_SESION_SQL",
+          "sitio": "app/metrics.py:943"
         },
         {
           "funcion": "app.rango._ventana",
