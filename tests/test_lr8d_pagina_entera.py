@@ -4,8 +4,11 @@ Una pagina corta con codigo 200, o un fichero sin alguna fila, se escribia como 
 aqui sirven lo operado entero menos lo que la averia se calla, y las velas de 1 minuto de TODO lo operado, como hace la bolsa."""
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import random
+import zipfile
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 
@@ -229,9 +232,114 @@ def test_2_bitget_cada_minuto_contra_su_vela():
 
 
 # ------------------------------------------------------------------------------------------------- los ficheros
+class Visor(R.Red):
+    """Los zip de binance_usdm, de memoria: {dia: filas}; el resto, la Red de verdad. Las velas, de `operadas`."""
+
+    def __init__(self, dias, operadas):
+        super().__init__(intentos=1)
+        self.que, self.operadas, self.velas, self.pedidos = {}, operadas, 0, []
+        for d, ops in dias.items():
+            nombre, b = f"BTCUSDT-aggTrades-{d}.zip", io.BytesIO()
+            with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr(nombre[:-3] + "csv", "".join(x + "\n" for x in (R.CAB_USDM, *(
+                    f"{i},{PRECIO},{q},{i},{i},{t},false" for i, t, q in ops))))
+            self.que[nombre] = b.getvalue()
+            self.que[nombre + ".CHECKSUM"] = f"{hashlib.sha256(b.getvalue()).hexdigest()}  {nombre}\n".encode()
+
+    def _publicado(self, url):
+        self.pedidos.append(url.rsplit("/", 1)[-1])
+        x = self.que.get(self.pedidos[-1])
+        if x is None:
+            return None
+        r = io.BytesIO(x)
+        r_ = type("R", (io.BytesIO,), {"length": 0})(r.getvalue())
+        return r_
+
+    def json(self, url, params, pausa=0.0):
+        assert es_vela(url), url
+        self.velas += 1
+        return velas_de(url, params, self.operadas)
+
+
 DIAS = [(DIA + i * timedelta(days=1)).date() for i in (-1, 0, 1)]
 F0, F1 = ms(DIA), ms(DIA + timedelta(days=1))
 VISPERA = [(698, F0 - 86_400_000 + 5, D(1)), (699, F0 - 5, D(1))]
+
+
+def quita(azar, x: list) -> list:
+    """Sin unas cuantas filas: sueltas, un bloque, las primeras o las ultimas."""
+    k, donde = azar.randrange(1, 6), azar.randrange(5)
+    a = {0: 0, 1: len(x) - k}.get(donde, azar.randrange(len(x) - k))
+    if donde == 2:
+        fuera = set(azar.sample(range(len(x)), k))
+        return [y for i, y in enumerate(x) if i not in fuera]
+    return x[:a] + x[a + k:]
+
+
+@pytest.mark.parametrize("v", ["bybit_spot", "bybit_linear"])
+def test_1_mil_ficheros_sin_alguna_fila_ni_un_minuto_corto(v):
+    azar = random.Random(f"LR8-D fichero {v}")
+    bien = sin_probar = parados = tocados = 0
+    for caso in range(1000):
+        minutos = azar.randrange(1, 13)
+        ini = azar.choice((F0, F0 + 60_000, F1 - minutos * 60_000, ms(M) + azar.randrange(300) * 60_000))
+        fin = ini + minutos * 60_000
+        horas = [azar.randrange(F0, F1) for _ in range(60)] + [azar.randrange(ini, fin) for _ in range(azar.randrange(80))]
+        horas = sorted([*horas, *(F0 + azar.randrange(100_000) for _ in range(6)), *(F1 - 1 - azar.randrange(100_000) for _ in range(6))])
+        ops = [(t, D(azar.randrange(1, 9000)) / 1000) for t in horas]
+        ids = [f"x{caso}-{i}" for i in range(len(ops))] if v == "bybit_linear" else [str(i + 1) for i in range(len(ops))]
+        if v == "binance_usdm":
+            suyas = [(700 + i, *o) for i, o in enumerate(ops)]
+            ids = [str(x[0]) for x in suyas]
+            fuera = quita(azar, suyas) if caso % 10 else suyas
+            dias = {DIAS[0]: VISPERA, DIAS[1]: fuera, DIAS[2]: [(700 + len(ops), F1 + 5, D(1)), (701 + len(ops), F1 + 9, D(1))]}
+            if azar.random() < .3:
+                del dias[azar.choice((DIAS[0], DIAS[2]))]
+            red = Visor(dias, ops)
+            dado, paro = lee(red, v, ini, fin, R.DiasUsdm().ops)
+        else:
+            lineas = [fila(v, i, t, PRECIO, q) for i, (t, q) in zip(ids, ops, strict=True)]
+            fuera = quita(azar, lineas) if caso % 10 else lineas
+            if v == "bybit_spot":
+                ids = [f"fichero:{DIAS[1]}:{i}" for i in ids]
+            dado, paro = lee(_Todas({str(DIAS[1]): [CAB[v], *fuera]}, ops), v, ini, fin)
+        n, falsos = juzga(ops, ids, dado)
+        assert falsos == 0, (caso, paro)
+        bien, parados, sin_probar = bien + n, parados + bool(paro), sin_probar + sum(bool(x[2]) for x in dado.values())
+        tocados += any(ini <= o[0] < fin for o in ops) and len(fuera) < len(ops)
+        if len(fuera) == len(ops):
+            assert (n, paro) == (minutos, None)
+    assert bien > 3500 and sin_probar > 100 and tocados > 500, (bien, sin_probar, parados)
+
+
+class _Todas(Ficheros):
+    """Ficheros con filas de menos, y las velas de todo lo operado."""
+
+    def __init__(self, dias, ops):
+        super().__init__(dias)
+        self.ops, self.velas = ops, 0
+
+    def json(self, url, params, pausa=0.0):
+        self.velas += 1
+        return velas_de(url, params, self.ops)
+
+
+def test_2_bybit_spot_el_numero_de_fila():
+    """Del 1 en adelante, de uno en uno. Un dia entero solo pregunta a la vela por su final; sin la 1, o sin una de en medio, el motivo."""
+    v, ops = "bybit_spot", [(F0 + 5 + i * 60_000, D(1)) for i in range(1440)]
+    lineas = [CAB[v], *(fila(v, i + 1, t, PRECIO, q) for i, (t, q) in enumerate(ops))]
+    red = _Todas({str(DIAS[1]): lineas}, ops)
+    dado, paro = lee(red, v, ms(M), ms(M + 5 * MIN))
+    assert paro is None and red.velas == 0 and not any(x[2] or x[3] for x in dado.values())
+    dado, _ = lee(red, v, F1 - 120_000, F1)
+    assert red.velas == 1 and [bool(x[3]) for x in dado.values()] == [False, True] and "acaba en la 1440" in dado[F1 - 60_000][3]
+    dado, _ = lee(_Todas({str(DIAS[1]): lineas[:1] + lineas[2:]}, ops), v, F0, F0 + 180_000)
+    assert [bool(x[2]) for x in dado.values()] == [True, False, False] and "la fila 1 lleva el numero 2 y no el 1" in dado[F0][2]
+    i = 9 * 60 + 2
+    dado, _ = lee(_Todas({str(DIAS[1]): lineas[:i + 1] + lineas[i + 2:]}, ops), v, ms(M), ms(M + 5 * MIN))
+    assert [bool(x[2]) for x in dado.values()] == [False, False, True, False, False]
+    # el 09:01 y el 09:03 tocan el salto, y su vela los prueba
+    assert [bool(x[3]) for x in dado.values()] == [False, True, False, True, False] and "suma 0 y su vela publica 1" in dado[ms(M + 2 * MIN)][2]
 
 
 # ------------------------------------------------------------------------------------------------- la corrida entera

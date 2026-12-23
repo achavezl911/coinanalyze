@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextlib
 import gzip
 import io
 import json
@@ -35,6 +36,7 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 sys.path.insert(0, str(RAIZ))
 import orderflow_repone as R  # noqa: E402
 from conftest import _borra, _con_base  # noqa: E402
+from test_orderflow_repone import es_vela, filas_de_bybit, velas_de  # noqa: E402
 
 DIA = datetime(2026, 10, 10, tzinfo=UTC)
 M = DIA.replace(hour=9)
@@ -103,6 +105,17 @@ class Ficheros:
 
     def __init__(self, dias: dict[str, list[str] | bytes]):
         self.dias, self.pedidos = dias, []
+
+    def json(self, url, params, pausa=0.0):
+        """Las velas de lo que hay en los ficheros, cada uno con lo de su dia."""
+        assert es_vela(url), url
+        venue, ops = f"bybit_{params['category']}", []
+        for d, x in self.dias.items():
+            with contextlib.suppress(OSError, EOFError, UnicodeError):
+                filas = gzip.decompress(x).decode("ascii").splitlines() if isinstance(x, bytes) else x
+                ops += [(t, y["v"]) for t, y in filas_de_bybit(venue, f"/{params['symbol']}/", filas or [""])
+                        if f"{datetime.fromtimestamp(t / 1000, UTC):%Y-%m-%d}" == d]
+        return velas_de(url, params, ops)
 
     def lineas(self, url: str):
         d = url.removesuffix(".csv.gz")[-10:]

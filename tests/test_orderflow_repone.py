@@ -452,7 +452,8 @@ def test_c_bybit_spot_el_fichero_no_trae_el_id_del_vivo_y_lleva_uno_propio():
     vivo = OF.interpreta("bybit_spot", json.dumps({"topic": "publicTrade.SOLUSDT", "data": [
         {"T": M0 + 7974, "s": "SOLUSDT", "S": "Sell", "v": "2570.4195", "p": "60.98", "L": "MinusTick",
          "i": "2210000001676276202", "BT": False}]}))[0]
-    (op,) = R.FUENTES["bybit_spot"](red, "bybit_spot", "SOL", M0, M1)
+    nota, op = R.FUENTES["bybit_spot"](red, "bybit_spot", "SOL", M0, M1)
+    assert nota.por_vela and not nota.sin_probar            # la muestra empieza en la fila 392929: la prueba su vela (LR8-D)
     assert replace(op, id=vivo.id) == vivo and op.id == "fichero:2026-12-04:392929"
 
 

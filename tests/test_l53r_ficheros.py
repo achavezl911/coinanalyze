@@ -23,6 +23,7 @@ from test_orderflow_repone import (  # noqa: F401 -- okx_encendido es una fixtur
     _okx,
     _planta,
     _repone,
+    es_vela,
     okx_encendido,
 )
 from test_orderflow_repone_pg import (  # noqa: F401 -- dsn y bd son fixtures
@@ -148,6 +149,15 @@ class _Fuente(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class _ConVelas(R.Red):
+    """La Red de verdad; las velas, las de los ficheros BUENOS de esos dias (nunca sale a la red)."""
+
+    def json(self, url, params, pausa=0.0):
+        if es_vela(url):
+            return Ficheros({d.date().isoformat(): bueno(f"bybit_{params['category']}", d) for d in (DIA, *DIAS)}).json(url, params)
+        return super().json(url, params, pausa)
+
+
 @pytest.fixture
 def fuente(monkeypatch):
     """Los ficheros de Bybit servidos por HTTP: devuelve (la Red de verdad, sin reintentos; el dict de lo que sirve)."""
@@ -156,7 +166,7 @@ def fuente(monkeypatch):
     threading.Thread(target=s.serve_forever, daemon=True).start()
     for v, u in R.URL_BYBIT.items():
         monkeypatch.setitem(R.URL_BYBIT, v, f"http://127.0.0.1:{s.server_port}/" + u.rsplit("/", 1)[-1])
-    yield R.Red(intentos=1), que
+    yield _ConVelas(intentos=1), que
     s.shutdown()
     s.server_close()
 

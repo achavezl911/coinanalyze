@@ -51,7 +51,9 @@ Binance (API) y Coinbase numeran cada operacion de una en una: los numeros tiene
 primera de despues. Si uno falta, se vuelve a pedir una vez; si sigue sin venir, el minuto solo vale si lo leido suma el volumen de la vela
 de 1 minuto que publica la bolsa, y la salida lo dice («probado por la vela»). Lo que no se prueba no se escribe: ese minuto queda
 PENDIENTE con su motivo, y los demas de la corrida se escriben. Los numeros de Bitget no son seguidos: ahi CADA minuto tiene que sumar el
-volumen de su vela (medido del 19 al 21 de diciembre de 2026, tres monedas: 12.960 minutos y todos iguales, sin redondeo).
+volumen de su vela (medido del 19 al 21 de diciembre de 2026, tres monedas: 12.960 minutos y todos iguales, sin redondeo). Lo mismo el
+fichero de bybit_linear, que no trae numero (otros 12.960, tambien iguales). El de bybit_spot numera sus filas desde la 1: donde salte,
+y en el final del dia (ningun numero dice cual es la ultima), decide la vela.
 Un minuto del contraste sin probar no cuenta ni a favor ni en contra.
 
 OKX NO SE ESCRIBE (LR8). Su historico trae cada ejecucion suelta y el canal en vivo una por orden agresora y precio, sin que nada diga
@@ -199,7 +201,8 @@ CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "
 MARGEN_MS = 60_000
 URL_VELA = {"binance_spot": "https://api.binance.com/api/v3/klines", "binance_usdm": "https://fapi.binance.com/fapi/v1/klines",
             "coinbase_spot": "https://api.exchange.coinbase.com/products/{}/candles",
-            "bitget_usdt": "https://api.bitget.com/api/v2/mix/market/history-candles"}
+            "bitget_usdt": "https://api.bitget.com/api/v2/mix/market/history-candles",
+            **dict.fromkeys(URL_BYBIT, "https://api.bybit.com/v5/market/kline")}
 VELAS = 200              # minutos por peticion de velas
 PAGINAS_ATRAS = 3        # cuantas paginas se retrocede, desde donde la fuente dice que empieza el hueco, buscando la operacion de antes
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
@@ -476,11 +479,14 @@ def _velas(red: Any, venue: str, activo: str, a: int, b: int) -> dict[int, Decim
         dentro, escala = {"granularity": 60, "start": f"{_hora_ms(a)}Z", "end": f"{_hora_ms(b - 60_000)}Z"}, 1000
     elif venue == "bitget_usdt":
         dentro |= {"productType": "USDT-FUTURES", "granularity": "1m", "startTime": a, "endTime": b, "limit": VELAS}
+    elif venue in URL_BYBIT:
+        dentro |= {"category": venue.removeprefix("bybit_"), "interval": 1, "start": a, "end": b - 1, "limit": VELAS}
     else:
         dentro |= {"interval": "1m", "startTime": a, "endTime": b - 1, "limit": VELAS}
     r = red.json(url, dentro, PAUSA_S[venue])
     try:
-        return {int(x[0]) * escala: Decimal(x[5]) for x in (r["data"] if venue == "bitget_usdt" else r)}
+        lista = r["data"] if venue == "bitget_usdt" else r["result"]["list"] if venue in URL_BYBIT else r
+        return {int(x[0]) * escala: Decimal(x[5]) for x in lista}
     except (LookupError, TypeError, ValueError, ArithmeticError):
         raise Pendiente(f"velas de {venue} {inst}: contesta {str(r)[:200]}") from None
 
@@ -783,15 +789,18 @@ def _fila_bybit(venue: str, inst: str, d: str, cab: list[str], linea: str) -> tu
     return ts, x
 
 
-def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, sitio: Any) -> tuple[list[str], int]:
+def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int, sitio: Any,
+                  faltas: list[Falta]) -> tuple[list[str], int]:
     """Lee el fichero de `dia` ENTERO, deja en `sitio` sus filas de [ini, fin) y devuelve la cabecera y la hora (ms) de su
     ultima operacion. Pendiente si no esta publicado; Invalido si algo no cuadra, sin que haya salido una sola
-    operacion."""
+    operacion. En el de contado, cada fila que no lleva el numero que sigue al de la anterior (la primera, el 1) deja en `faltas` lo que
+    hay entre las dos; y lo de despues de la ultima, siempre: que lo sea no lo dice ningun numero."""
     d, ini_dia = dia.isoformat(), _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
     it = red.lineas(URL_BYBIT[venue].format(i=inst, d=d))
     if it is None:
         raise Pendiente("sin publicar")
     n = ultimo = ultima_ms = 0
+    numero, antes = 1, ini_dia               # bybit_spot: el que le toca a la fila siguiente, y la hora de la de antes
     try:
         cab = next(it, "").strip().split(",")
         if cab == [""]:
@@ -807,6 +816,12 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
             if n == 1 and ini <= ini_dia and ts - ini_dia > FIN_FICHERO_MS:  # los minutos de antes saldrian con un cero falso
                 raise ValueError(f"le falta el principio: la primera operacion es {(ts - ini_dia) // 1000} s despues de las 00:00")
             ultima_ms = max(ultima_ms, ts)
+            if venue == "bybit_spot":
+                suyo = linea.split(",", 1)[0]
+                if suyo != str(numero) and min(antes, ts) < fin and max(antes, ts) >= ini:
+                    faltas.append((min(antes, ts), max(antes, ts),
+                                   f"fichero del {d}: la fila {n} lleva el numero {suyo[:40]} y no el {numero}"))
+                numero, antes = max(numero, int(suyo) + 1 if suyo.isdecimal() else 0), ts
             if ini <= ts < fin:
                 if ts // 60_000 < ultimo:
                     raise ValueError(f"vuelve a un minuto anterior ({ts})")
@@ -814,6 +829,9 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
                 sitio.write(linea.strip() + "\n")
         if not n:
             raise ValueError("no trae ninguna operacion")
+        if venue == "bybit_spot":
+            faltas.append((ultima_ms, ini_dia + 86_400_000 - 1,
+                           f"fichero del {d}: acaba en la {numero - 1}, y no dice que sea la ultima del dia"))
     except (UnicodeError, OSError, EOFError, zlib.error, http.client.HTTPException) as e:
         raise Invalido(d, f"no se puede leer entero ({type(e).__name__} tras la fila {n})") from e
     except ValueError as e:
@@ -821,7 +839,7 @@ def _valida_bybit(red: Any, venue: str, inst: str, dia: date, ini: int, fin: int
     return cab, ultima_ms
 
 
-def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+def _bybit(red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
     """Ficheros diarios de public.bybit.com (un dia se publica al siguiente; si no esta: Pendiente), cada uno validado
     entero antes de dar su primera operacion (si no vale: Invalido). Si acaba a mas de FIN_FICHERO_MS de medianoche y se
     pidio el minuto de su ultima operacion o alguno posterior, da lo que trae y al final: Corto.
@@ -832,7 +850,7 @@ def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.
     while dia <= datetime.fromtimestamp((fin - 1) / 1000, UTC).date():
         with tempfile.SpooledTemporaryFile(max_size=EN_MEMORIA, mode="w+", encoding="utf-8") as sitio:
             try:
-                cab, ultima = _valida_bybit(red, venue, inst, dia, ini, fin, sitio)
+                cab, ultima = _valida_bybit(red, venue, inst, dia, ini, fin, sitio, faltas)
             except Pendiente as p:
                 raise Pendiente(f"{dia.isoformat()}: {p}") from p
             sitio.seek(0)
@@ -841,6 +859,10 @@ def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.
                 yield from _vivo(venue, {"topic": f"publicTrade.{inst}", "data": [{"T": ts, **x}]})
         _mira_el_final(dia, ultima, fin)
         dia += timedelta(days=1)
+
+
+def bybit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
+    return con_prueba(_bybit, red, venue, activo, ini, fin, siempre=venue == "bybit_linear")
 
 
 def _mira_el_final(dia: date, ultima: int, fin: int) -> None:
