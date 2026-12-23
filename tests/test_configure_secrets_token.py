@@ -72,6 +72,12 @@ def test_con_el_hueco_sin_rellenar(b):
     assert b.vivo.read_text() == b.adapta(REPO).replace(HUECO, b.token) and b.vivo.stat().st_mode & 0o7777 == 0o640
 
 
+def test_el_guion_entero_acaba_diciendo_que_se_reinicie_la_api(b):
+    dicho = b.guion()
+    hecho, sigue = dicho.index(f"Hecho: nginx tiene cargado el token de {b.env}.\n"), dicho.index("Reinicia y valida:\n  sudo systemctl restart coinalyze-api ")
+    assert hecho < dicho.index("la API sigue con el de antes") < sigue
+
+
 def _foto(b, args):
     """Todo lo de la maquina menos el cerrojo; con el guion entero, que escribe lo demas a proposito, solo el sitio de nginx."""
     return {f: x for f, x in b.foto().items() if not f.endswith(CERROJO) and (args or f.startswith("etc/nginx/sites-"))}
@@ -116,7 +122,7 @@ def test_si_no_se_sabe_poner_el_token_se_dice_y_el_sitio_no_se_toca(b, cual, arg
     foto = _foto(b, args)
     dicho = b.guion(*args, rc=2)
     assert dice in dicho and "NO está en nginx" in dicho
-    assert "Hecho" not in dicho and "un-token" not in dicho
+    assert "Hecho" not in dicho and "un-token" not in dicho and "la API sigue con el de antes" not in dicho
     assert _foto(b, args) == foto and b.vivo.stat().st_mode & 0o7777 == 0o644
     assert b.recargas == (0 if args else 1)  # entero, la lista de acceso nueva si entra
     assert args or ("No reinicies la API" in dicho and f'API_INTERNAL_TOKEN="{b.token}"\n' in b.env.read_text())
@@ -155,7 +161,10 @@ def test_hecho_solo_se_dice_mirando_el_fichero_despues_de_cargarlo(b, args):
 def test_solo_nginx_no_toca_nada_mas(b):
     env, lista = b.env.read_bytes(), b.raiz / "etc/nginx/snippets/coinalyze-allowlist.conf"
     acceso = lista.read_bytes()
-    assert f"Hecho: nginx tiene cargado el token de {b.env}.\n" in b.guion("--solo-nginx")
+    assert b.guion("--solo-nginx").endswith(
+        f"Hecho: nginx tiene cargado el token de {b.env}.\n"
+        "Si el token ha cambiado, la API sigue con el de antes y la página no contesta hasta que se reinicie:\n"
+        "  sudo systemctl restart coinalyze-api\n")
     assert b.env.read_bytes() == env and lista.read_bytes() == acceso and b.recargas == 1
 
 

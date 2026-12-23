@@ -300,6 +300,8 @@ if [[ -n $solo_nginx ]]; then
   [[ -z $nginx_fallo ]] || { echo "ERROR: $nginx_fallo. El token de $ENV_FILE está escrito en $NGINX_SITE, pero NO está en vigor." >&2; exit 1; }
   nginx_lleva_el_token || { echo "ERROR: el token de $ENV_FILE NO está en nginx." >&2; exit 2; }
   echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
+  echo "Si el token ha cambiado, la API sigue con el de antes y la página no contesta hasta que se reinicie:"
+  echo "  sudo systemctl restart coinalyze-api"
   exit 0
 fi
 
@@ -390,6 +392,7 @@ echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf %s\\n \"\$API_IN
 echo
 if [[ -f "$NGINX_SITE" && -z $nginx_fallo$sin_token ]]; then
   echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
+  echo "Si el token ha cambiado, la API sigue con el de antes y la página no contesta hasta que se reinicie, con lo que sigue."
 fi
 echo "$([[ -z $nginx_fallo$sin_token ]] && echo 'Reinicia y valida' || echo 'Reinicia y valida cuando esté corregido el ERROR de abajo'):"
 echo "  sudo systemctl restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily$([[ -n "$nginx_fallo" ]] || echo ' nginx')"

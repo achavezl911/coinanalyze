@@ -121,8 +121,11 @@ de mirar que el fichero que nginx tiene activado lleva ese token en todas sus ca
 una línea o en varias. Si no hay ninguna, o alguna no se sabe cambiar, lo dice, sale con 2 y el sitio sigue como estaba. Con
 `--solo-nginx` hace solo eso, sin preguntas y sin tocar nada más:
 `bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
-página contesta con el token nuevo cuando se reinicia la API. Un corte de golpe (`kill -9`) puede dejar un
-`.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía leer el suyo; lo quita la siguiente corrida.
+página contesta con el token nuevo cuando se reinicia la API: `sudo systemctl restart coinalyze-api`, que el guion dice al
+acabar. El bot y su vigía lo leen de sus propios ficheros de `/etc/coinalyze-bot/`, que este guion no toca.
+
+Un corte de golpe (`kill -9`) puede dejar un `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía
+leer el suyo; lo quita la siguiente corrida.
 Corre de una en una, con preguntas o con `--solo-nginx`: la segunda espera diez segundos y, si la otra no ha acabado, sale con 1
 sin haber tocado nada. El cerrojo es `/etc/coinalyze/.configure_secrets.lock`, vacío y `0600` de root: ningún otro usuario
 puede tomarlo. No hace falta borrarlo: lo que cuenta es quién lo tiene abierto, no que exista.
