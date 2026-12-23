@@ -32,9 +32,12 @@ def mercado(desde: datetime, minutos: int, seq: int = 500) -> list[dict]:
 
 
 class Deribit:
-    """Los dos servidores. `tope`: cuantas da como mucho por pagina. `rompe(host, params, respuesta)`: lo que sale mal."""
+    """Los dos servidores. `tope`: cuantas da como mucho por pagina. `rompe(host, params, respuesta)`: lo que sale mal.
+    El orden es el de verdad (LR8-R, 40 paginas del 2026-12-19): por hora y, dentro de un ms, uno cualquiera, siempre el mismo y el mismo
+    pidiendo del reves; la pagina se corta ahi, en medio del ms si cae. `revuelve=False`: dentro del ms, el orden de `ops`."""
 
-    def __init__(self, ops: list[dict], ahora: datetime, tope: int = 1000, rompe=None):
+    def __init__(self, ops: list[dict], ahora: datetime, tope: int = 1000, rompe=None, revuelve: bool = True):
+        self.puesto = {x["trade_id"]: x["trade_seq"] * 856 % 1009 if revuelve else i for i, x in enumerate(ops)}
         self.ops, self.ahora, self.tope, self.rompe, self.pedidos = ops, ahora, tope, rompe, []
 
     def json(self, url: str, params: dict, pausa: float = 0.0) -> dict:
@@ -43,7 +46,8 @@ class Deribit:
         self.pedidos.append((host, dict(params)))
         desde = params["start_timestamp"] if host == HIST else max(params["start_timestamp"], ms(self.ahora - 24 * H))
         sel = [x for x in self.ops if desde <= x["timestamp"] <= params["end_timestamp"]]
-        sel.sort(key=lambda x: (x["timestamp"], x["trade_seq"]), reverse=params["sorting"] == "desc")
+        signo = -1 if params["sorting"] == "desc" else 1
+        sel.sort(key=lambda x: (signo * x["timestamp"], self.puesto[x["trade_id"]]))
         n = min(params["count"], self.tope)
         r = {"jsonrpc": "2.0", "result": {"trades": sel[:n], "has_more": len(sel) > n}}
         return self.rompe(host, params, r) if self.rompe else r
@@ -162,8 +166,8 @@ async def test_1_el_normal_vacio_no_certifica_ceros_ni_cambia_de_servidor(base):
 
 # ------------------------------------------------------------------------------------------------ lo que se prueba
 def _solo_hueco(f):
-    """La averia solo toca lo que se pide del hueco: el contraste sale bien."""
-    return lambda host, p, r: f(p, r) if p["end_timestamp"] >= ms(M) and p["start_timestamp"] >= ms(M - 5 * MIN) else r
+    """La averia solo toca lo que se pide de ahi en adelante. La cuenta empieza en la operacion de antes: un minuto mas atras."""
+    return lambda host, p, r: f(p, r) if p["end_timestamp"] >= ms(M) and p["start_timestamp"] >= ms(M - 6 * MIN) else r
 
 
 def _sin(*seqs: int):
@@ -223,7 +227,7 @@ async def test_2_el_contraste_con_el_historico_caido_no_escribe_nada(base):  # n
 
 @pytest.mark.parametrize(("antes_ms", "vale"), [(6 * 3_600_000, True), (6 * 3_600_000 + 1, False)])
 def test_2_hasta_donde_se_busca_la_operacion_de_antes(antes_ms, vale):
-    ops = [op(1, M, -antes_ms), op(2, M, 5), op(3, M, 60_000)]
+    ops = [op(1, M, -antes_ms), op(2, M, 5), op(3, M, 60_000), op(4, M, 61_000)]
     lee = R.deribit_historico(Deribit(ops, M + 72 * H), V, "BTC", ms(M), ms(M, 60_000))
     if vale:
         assert [x.ts_ms for x in lee] == [ms(M, 5)]
@@ -265,7 +269,7 @@ async def test_3_el_corte_de_pagina_no_quita_ni_repite(base, tope):  # noqa: F81
 
 @pytest.mark.parametrize(("n", "tope", "vale"), [(4, 5, True), (5, 5, False), (6, 5, False)])
 def test_3_un_milisegundo_que_no_cabe_en_una_pagina_no_da_vueltas(n, tope, vale):
-    ops = [op(1, M, -1), *(op(2 + i, M, 7) for i in range(n)), op(2 + n, M, 60_000)]
+    ops = [op(1, M, -1), *(op(2 + i, M, 7) for i in range(n)), op(2 + n, M, 60_000), op(3 + n, M, 61_000)]
     lee = R.deribit_historico(Deribit(ops, M + 72 * H, tope), V, "BTC", ms(M), ms(M, 60_000))
     if vale:
         assert len(list(lee)) == n
