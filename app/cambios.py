@@ -1068,14 +1068,20 @@ def que_paso_despues(nuevas: Sequence[str], inicio: int, huecos: Mapping[str, tu
     tiene su linea."""
     huecos = {b: None if h is not None and h[0] >= max(ahora - 600, inicio + 60) else h for b, h in huecos.items()}
     repuestas = [b for b in nuevas if huecos[b] is None]
-    parte = [b for b in nuevas if (h := huecos[b]) is not None and h[0] > inicio + SEGUIDOS * 60]
+    parte = {b: h for b in nuevas if (h := huecos[b]) is not None and h[0] > inicio + SEGUIDOS * 60}
     faltan = {b: h[1] for b in nuevas if (h := huecos[b]) is not None and b not in parte}
-    callan = [b for b in faltan if faltan[b] >= min(ahora - 60 * (SEGUIDOS - 1), inicio + DIA)]  # se mira un dia detras de cada corte
+    sigue = min(ahora - 60 * (SEGUIDOS - 1), inicio + DIA)  # se mira un dia detras de cada corte
+    callan = [b for b in faltan if faltan[b] >= sigue]
     trozos = []
     if repuestas:
         trozos.append("Se repuso después." if len(repuestas) == len(nuevas) else f"Se repuso después lo de {bolsas(repuestas)}.")
-    if parte:
-        trozos.append(f"Se repuso después solo en parte lo de {bolsas(parte)}.")
+    if len(parte) == len(nuevas):  # todas: se dice que les falta, porque «lo de ninguna bolsa» seria lo contrario
+        a, z = min(h[0] for h in parte.values()), max(h[1] for h in parte.values())
+        uno = "" if len(set(parte.values())) == 1 else " un tramo"
+        hasta = f"desde las {hhmm(iso(a))}" if z >= sigue else f"{'entre' if uno else 'de'} las {hhmm(iso(a))} {'y' if uno else 'a'} las {hhmm(iso(z))}"
+        trozos.append(f"Se repuso después solo en parte: falta al menos{uno} {hasta}.")
+    elif parte:
+        trozos.append(f"Se repuso después solo en parte lo de {bolsas(list(parte))}.")
     vuelven = [b for b in faltan if b not in callan]
     if vuelven and not callan:
         ultima = max(faltan[b] for b in vuelven)
@@ -1084,7 +1090,7 @@ def que_paso_despues(nuevas: Sequence[str], inicio: int, huecos: Mapping[str, tu
     elif callan:
         cuando = "Todavía no hay" if ahora - inicio < DIA else "Un día después seguía sin haber"
         trozos.append(f"{cuando} datos de {bolsas(callan)}.")
-    return " ".join(trozos), {"mirada": iso(ahora), "repuestas": repuestas, "repuestas_en_parte": parte,
+    return " ".join(trozos), {"mirada": iso(ahora), "repuestas": repuestas, "repuestas_en_parte": list(parte),
                               "faltan_hasta": {b: None if b in callan else iso(z) for b, z in faltan.items()}}
 
 

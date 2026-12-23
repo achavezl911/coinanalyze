@@ -360,6 +360,43 @@ async def test_un_corte_es_una_linea_y_dice_si_se_repuso(base, cliente):  # noqa
     assert await filas(base, "hueco") == [fila]
 
 
+async def test_un_corte_de_todas_repuesto_en_parte_dice_lo_que_falta(base, cliente):  # noqa: F811
+    """Las nueve callan 90 minutos y se repone lo que dice cada caso (bolsa -> los primeros minutos). «Solo en parte lo de ninguna bolsa» seria
+    lo contrario de lo que paso."""
+    a, b = FIN - 100 * MIN, FIN - 10 * MIN
+    minutos = [(FIN - m * MIN, v) for m in range(-((datetime.now(UTC) - FIN) // MIN), 300) for v in k.VENUES]  # hasta ahora mismo
+    alta = "INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo) VALUES ($1, $2, 'BTC', 60, 1, true)"
+    await base.executemany(alta, [x for x in minutos if not a <= x[0] < b])
+    assert await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 3 * MIN) == 1
+    (fila,), otras = await filas(base, "hueco"), [v for v in k.VENUES if v != "okx_spot"]
+
+    def h(t):
+        return f"{t:%H:%M} UTC"
+
+    volvio = f"volvieron los datos a las {h(b)}, tras 1 h 30 min."
+    hora, media = a + 60 * MIN, a + 30 * MIN
+    casos = [
+        ({}, "V" + volvio[1:], 0, 0),
+        (dict.fromkeys(k.VENUES, 60), f"Se repuso después solo en parte: falta al menos de las {h(hora)} a las {h(b)}.", 0, 9),
+        (dict.fromkeys(otras, 60) | {"okx_spot": 30}, f"Se repuso después solo en parte: falta al menos un tramo entre las {h(media)} y las {h(b)}.", 0, 9),
+        (dict.fromkeys(otras, 60), f"Se repuso después solo en parte lo de {k.bolsas(otras)}. Lo de OKX (spot) sigue faltando; {volvio}", 0, 8),
+        ({"okx_spot": 60}, f"Se repuso después solo en parte lo de OKX (spot). Lo de {k.bolsas(otras)} sigue faltando; {volvio}", 0, 1),
+        (dict.fromkeys(otras, 60) | {"okx_spot": 90}, f"Se repuso después lo de OKX (spot). Se repuso después solo en parte lo de {k.bolsas(otras)}.", 1, 8),
+        (dict.fromkeys(k.VENUES, 90), "Se repuso después.", 9, 0),
+    ]
+    for repone, texto, enteras, parte in casos:
+        await base.execute("DELETE FROM orderflow_cobertura WHERE symbol = 'BTC' AND ts >= $1 AND ts < $2", a, b)
+        await base.executemany(alta, [x for x in minutos if a <= x[0] < a + repone.get(x[1], 0) * MIN])
+        (c,) = (await cliente.get(RUTA, params={"symbol": "BTC", "desde": (FIN - 3 * HORA).isoformat()})).json()["cambios"]
+        assert c["texto"].split("no como cero. ")[1] == texto
+        assert (len(c["cobertura_ahora"]["repuestas"]), len(c["cobertura_ahora"]["repuestas_en_parte"])) == (enteras, parte)
+    # el corte sigue: lo repuesto son sus primeros 60 minutos y desde entonces no ha vuelto nada
+    await base.execute("DELETE FROM orderflow_cobertura WHERE symbol = 'BTC' AND ts >= $1", hora)
+    (c,) = (await cliente.get(RUTA, params={"symbol": "BTC", "desde": (FIN - 3 * HORA).isoformat()})).json()["cambios"]
+    assert c["texto"].split("no como cero. ")[1] == f"Se repuso después solo en parte: falta al menos desde las {h(hora)}."
+    assert await filas(base, "hueco") == [fila]
+
+
 # ------------------------------------------------------------------------------------ dias con semilla, contra un programa sencillo
 def a_mano(valores, desde, hasta):
     """El programa sencillo: sin memoria ni sumas acumuladas. `valores`: marca -> contratos. Devuelve {marca: (de, a)}."""
