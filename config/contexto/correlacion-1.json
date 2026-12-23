@@ -1,0 +1,161 @@
+{
+ "version": "correlacion-1",
+ "programa": {
+  "ruta": "scripts/contexto_congela.py",
+  "sha256": "0651066e5e9def13eacd1209007bd09b351c3460eca8cb679753209acf948820"
+ },
+ "cinta": {
+  "que": "cinta pública v2 reparada, velas de 1 min del perpetuo de Binance",
+  "ficheros": 241,
+  "sha256": "206c9b1a8c2a82b25e8eb24d310e3f5c91294241e46d9dfec31584a5c6beccc8",
+  "desde": "2020-01-01",
+  "hasta": "2026-11-12"
+ },
+ "externas": {
+  "que": "external_macro_observation, leída el 2026-12-22",
+  "sha256": "08bb438b2a5b6725fd9673829ad232b845d0fe744d310dbead856e9bc702002c"
+ },
+ "pares": {
+  "BTC-ETH": {
+   "distancia_semana": 0.0285423,
+   "semanas": 345,
+   "desde": "2020-03-31",
+   "hasta": "2026-11-09",
+   "extremos_con_60_retornos": 0.364989,
+   "extremos_con_288_retornos": 0.249292
+  },
+  "BTC-SOL": {
+   "distancia_semana": 0.052552,
+   "semanas": 316,
+   "desde": "2020-10-13",
+   "hasta": "2026-11-09",
+   "extremos_con_60_retornos": 0.315789,
+   "extremos_con_288_retornos": 0.236674
+  },
+  "ETH-SOL": {
+   "distancia_semana": 0.0515819,
+   "semanas": 316,
+   "desde": "2020-10-13",
+   "hasta": "2026-11-09",
+   "extremos_con_60_retornos": 0.307255,
+   "extremos_con_288_retornos": 0.230988
+  }
+ },
+ "series": {
+  "nasdaq": {
+   "habitual": {
+    "p10": 0.359826,
+    "p90": 0.593904,
+    "ventanas": 463,
+    "sin_solape": 8,
+    "desde": "2024-10-15",
+    "hasta": "2026-11-12"
+   },
+   "factor": 1.0209,
+   "mismo_dia": {
+    "corr": 0.476685,
+    "lo": 0.413559,
+    "hi": 0.532895,
+    "n": 522
+   },
+   "dia_siguiente": {
+    "corr": -0.0856526,
+    "lo": -0.205691,
+    "hi": 0.024949,
+    "n": 521
+   }
+  },
+  "sp500": {
+   "habitual": {
+    "p10": 0.339252,
+    "p90": 0.57319,
+    "ventanas": 463,
+    "sin_solape": 8,
+    "desde": "2024-10-15",
+    "hasta": "2026-11-12"
+   },
+   "factor": 1.06351,
+   "mismo_dia": {
+    "corr": 0.444371,
+    "lo": 0.389132,
+    "hi": 0.501332,
+    "n": 522
+   },
+   "dia_siguiente": {
+    "corr": -0.0949063,
+    "lo": -0.209823,
+    "hi": 0.015867,
+    "n": 521
+   }
+  },
+  "vix": {
+   "habitual": {
+    "p10": -0.539073,
+    "p90": -0.269752,
+    "ventanas": 478,
+    "sin_solape": 8,
+    "desde": "2024-10-15",
+    "hasta": "2026-11-12"
+   },
+   "factor": 1.06516,
+   "mismo_dia": {
+    "corr": -0.412071,
+    "lo": -0.472302,
+    "hi": -0.347823,
+    "n": 537
+   },
+   "dia_siguiente": {
+    "corr": 0.0533735,
+    "lo": -0.080945,
+    "hi": 0.177159,
+    "n": 536
+   }
+  },
+  "usd_broad": {
+   "habitual": {
+    "p10": -0.458457,
+    "p90": -0.0299912,
+    "ventanas": 460,
+    "sin_solape": 8,
+    "desde": "2024-10-16",
+    "hasta": "2026-11-12"
+   },
+   "factor": 1.02549,
+   "mismo_dia": {
+    "corr": -0.203069,
+    "lo": -0.338939,
+    "hi": -0.0425315,
+    "n": 519
+   },
+   "dia_siguiente": {
+    "corr": 0.00799366,
+    "lo": -0.111652,
+    "hi": 0.116238,
+    "n": 518
+   }
+  },
+  "ethbtc": {
+   "habitual": {
+    "p10": -0.205693,
+    "p90": 0.522919,
+    "ventanas": 2448,
+    "sin_solape": 41,
+    "desde": "2020-01-02",
+    "hasta": "2026-11-12"
+   },
+   "factor": 1.24734,
+   "mismo_dia": {
+    "corr": 0.16134,
+    "lo": 0.0641489,
+    "hi": 0.254008,
+    "n": 2507
+   },
+   "dia_siguiente": {
+    "corr": -0.0608588,
+    "lo": -0.115919,
+    "hi": -0.00850944,
+    "n": 2506
+   }
+  }
+ }
+}
