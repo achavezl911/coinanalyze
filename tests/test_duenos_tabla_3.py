@@ -275,6 +275,8 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
         ganan[modulo] |= {"app/libro_reposicion.py"}
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
+    for modulo in ("app.bot", "app.bot.vigia"):  # T56-B: los trae app.daily_agg, que el bot ya arrastraba; no los usa
+        ganan[modulo] |= {"app/correlacion_pasada.py", "app/datos/correlacion_dia.py"}
     for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
         ganan[modulo] |= {"app/conexiones.py"}
     for modulo in ("app.bot", "app.bot.vigia"):  # VIG-1: la ultima lectura buena de cada fuente informativa; solo lee

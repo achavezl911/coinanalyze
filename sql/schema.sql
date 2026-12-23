@@ -4287,6 +4287,26 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
 );
 -- <<< T20
 
+-- T56B >>>
+-- T56-B · la correlacion de cada dia UTC entre los perpetuos de BTC, ETH y SOL: de los retornos de 5 min que tienen las dos
+-- (n, de 288), con la pendiente de b contra a (beta). corr y beta NULL: una de las dos no se movio. Sale entera de ohlcv y se
+-- puede rehacer; esta porque sacar 365 dias de las velas en cada peticion cuesta 0,7 s. La escribe app/correlacion_pasada.py
+-- (coinalyze-daily): los dias cerrados que faltan o estan cortos; solo crece n. 3 filas por dia, retencion de 400 dias
+-- (RETENCION_DIAS de app/datos/correlacion_dia.py).
+CREATE TABLE IF NOT EXISTS correlacion_dia (
+    dia date NOT NULL,
+    a text NOT NULL,
+    b text NOT NULL,
+    corr double precision CHECK (corr BETWEEN -1 AND 1),
+    beta double precision CHECK (finite_float8(beta)),
+    n smallint NOT NULL CHECK (n BETWEEN 1 AND 288),
+    escrita_en timestamptz NOT NULL,
+    PRIMARY KEY (dia, a, b),
+    CONSTRAINT correlacion_dia_par_check CHECK ((a, b) IN (('BTC', 'ETH'), ('BTC', 'SOL'), ('ETH', 'SOL'))),
+    CONSTRAINT correlacion_dia_cerrado_check CHECK (escrita_en >= (dia + 1)::timestamp AT TIME ZONE 'UTC')
+);
+-- <<< T56B
+
 -- LREP >>>
 -- LREP (L1-M1, L1-M2, L74) · cada cifra de los resumenes diarios que se cambio A MANO con tools/archivo/repara_diario.py:
 -- el valor que habia, el que se puso y de donde salio, escritos en la MISMA transaccion que el cambio y antes que el.

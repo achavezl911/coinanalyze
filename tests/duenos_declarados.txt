@@ -15,3 +15,6 @@
 # Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
+funcion app.correlacion_pasada.pasada escribe correlacion_dia  # T56-B: la tarea de coinalyze-daily
+funcion app.datos.correlacion_dia.guarda escribe correlacion_dia
+funcion app.datos.correlacion_dia.poda escribe correlacion_dia

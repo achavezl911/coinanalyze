@@ -15,6 +15,7 @@ import asyncpg
 from app import conexiones
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
+from app.correlacion_pasada import lanza as lanza_correlacion
 from app.datos import (
     funding_rate,
     liquidations,
@@ -1378,6 +1379,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         ownership=service_lock,
     )
     stop = asyncio.Event()
+    correlacion: asyncio.Task[None] | None = None  # T56-B: la tabla correlacion_dia, al lado del ciclo y no dentro
     loop = asyncio.get_running_loop()
 
     def para() -> None:
@@ -1421,6 +1423,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                 cycle_task = asyncio.create_task(
                     cycle(pool, client, service_lock, aplicar_retencion=not primer_ciclo)
                 )
+                correlacion = lanza_correlacion(correlacion, pool, service_lock)
                 done, _ = await asyncio.wait(
                     (cycle_task, lock_monitor),
                     return_when=asyncio.FIRST_COMPLETED,
@@ -1456,6 +1459,9 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                         LOGGER.exception("daily_heartbeat_failed")
     finally:
         conexiones.empieza_la_parada(pool)
+        if correlacion is not None:
+            correlacion.cancel()
+            await asyncio.gather(correlacion, return_exceptions=True)
         lock_monitor.cancel()
         await asyncio.gather(lock_monitor, return_exceptions=True)
         await pool.close()

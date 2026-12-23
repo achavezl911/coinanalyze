@@ -218,6 +218,7 @@ def _arbol(commit: str, destino: Path) -> Path:
     return destino
 
 
+T56B = {"app/correlacion_pasada.py", "app/datos/correlacion_dia.py"}  # los importa solo app.daily_agg; la segunda escribe correlacion_dia
 POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
 
 
@@ -230,6 +231,8 @@ def test_d_cierre_de_imports(tmp_path):
         base, rama, main = _cierre(base_arbol, modulo), _cierre(RAIZ, modulo), _cierre(main_arbol, modulo)
         assert f"{modulo.replace('.', '/')}.py" in base and not (base | main) & nuevos, modulo
         ganados = rama - base - main
+        assert (ganados & T56B) == (T56B if modulo == "app.daily_agg" else set()), modulo
+        ganados -= T56B
         if modulo == "app.ws_collector":  # L61 (Z2-11): declara el relevo entre repartos, o sea que escribe en data_gap
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
@@ -237,7 +240,7 @@ def test_d_cierre_de_imports(tmp_path):
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | T56B
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
