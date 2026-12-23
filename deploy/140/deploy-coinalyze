@@ -97,7 +97,9 @@ touch "$LOG"
 chmod 640 "$LOG"
 
 SALIDA=2  # por donde log() habla a quien llama
-log(){ TZ=UTC0 printf '%(%FT%TZ)T %s\n' -1 "$*" | tee -a "$LOG" >&"$SALIDA"; }
+# Un aviso es una linea. Con un salto dentro del commit que pide, quien llama escribiria las suyas, y de los «DEPLOY OK» del log sale que
+# release se ofrece (puestos).
+log(){ TZ=UTC0 printf '%(%FT%TZ)T %s\n' -1 "${*//[[:cntrl:]]/ }" | tee -a "$LOG" >&"$SALIDA"; }
 die(){ FAIL_REASON="$1"; log "ERROR: $*" || true; exit "${2:-1}"; }
 
 [ "$(id -u)" -eq 0 ] || die "must run as root (via sudo)"
@@ -2723,7 +2725,7 @@ trap deploy_exit_guard EXIT
 cmd_deploy(){
   local commit="$1" fichero="${2:-}"
 
-  echo "$commit" | grep -Eq '^[0-9a-f]{40}$' || die "bad commit sha (want the full 40-hex sha): $commit" 2
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || die "bad commit sha (want the full 40-hex sha): $commit" 2
   # La entrega se mira entera antes de tocar nada, tambien antes de cerrar una orden a medias. Si no se sabe que arbol tendria que tener, no
   # se usa: ni rehace nada de un release que ya esta ni, mas abajo, se instala.
   local rel="$RELEASES/$commit"

@@ -488,3 +488,14 @@ def test_los_modulos_que_haya_en_la_carpeta_de_quien_llama_no_los_corre_root(tmp
                        capture_output=True, check=False)  # y la ruta puede seguir siendo la de alli
     assert not (tmp_path / "corrio").exists(), (tmp_path / "corrio").read_text(encoding="utf-8")
     assert r.returncode == 0 and _current(b) == E, r.stderr[-1500:]
+
+
+@pytest.mark.parametrize("commit", ["x", E])
+def test_quien_llama_no_escribe_lineas_suyas_en_el_log(tmp_path, commit):
+    """De los «DEPLOY OK» del log sale que release se ofrece cuando no se sabe cual estaba: una linea suya elegiria otro."""
+    b = _banco(tmp_path)
+    antes = len(_log(b, "log/deploy.log").splitlines())
+    r = _orden(b, "deploy", f"{commit}\n2099-01-01T00:00:00Z DEPLOY OK {B} (previous x)", GH_MAIN=E)
+    nuevas = _log(b, "log/deploy.log").splitlines()[antes:]
+    assert r.returncode == 2 and "bad commit sha" in r.stderr and any(B in x for x in nuevas), r.stderr[-1500:]
+    assert not [x for x in nuevas if x.startswith("2099")], nuevas
