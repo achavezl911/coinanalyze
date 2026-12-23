@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 
 sys.path.insert(0, sys.argv[1])
-import comun as C
+import comun as C  # noqa: I001 (depende de la carpeta desde la que se corra ruff)
 import numpy as np
 import pandas as pd
 import t52

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce cada cifra publicada de REP-2, en este orden. Unas 5 h con seis hilos y la maquina cargada. No sale a la red.
+# Reproduce cada cifra publicada de REP-2, en este orden. Son varias horas con la maquina cargada. No sale a la red.
 # Hace falta: /datos/derivados/v2 (reparada) y v2-antes, /datos/externo/binance-vision y las rejillas viejas de /datos/investigacion/trading12.
 # Disco: unos 4,4 GB en REP2_DATOS, y 1,6 GB mas mientras dura la segunda corrida.
 set -euo pipefail

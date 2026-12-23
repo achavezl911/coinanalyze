@@ -142,7 +142,7 @@ def t52() -> list[tuple]:
 
 
 def tctx() -> list[tuple]:
-    import avisos
+    import avisos  # noqa: I001 (depende de la carpeta desde la que se corra ruff)
 
     from lib import N, carga
 

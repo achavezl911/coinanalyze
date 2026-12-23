@@ -1,6 +1,6 @@
 # REP-2 · size thresholds, passive whale, liquidity map, alerts and open interest, repeated on the repaired tape
 
-1. **No class changes.** 134 hypotheses of the four studies counted again (431 rows, one per contrast and sample): 0 change class and there is still no CANDIDATA. What was noise is noise; what described size or volatility still does.
+1. **No class changes.** 134 hypotheses of the four studies counted again (431 rows, one per contrast and sample, exploratory ones included): 0 change class and there is still no CANDIDATA. What was noise is noise; what described size or volatility still does.
 2. **The daily size rule still beats the weekly ladder that production uses.** Error of the captured share, daily minus weekly: perp −0.112 in fit (was −0.106) and −0.076 in selection (same); spot −0.050 and −0.053 (same). With the daily rule the share stays between 9.3 and 10.4 % in all 54 cells; the weekly one takes 11.5 to 12.7 %.
 3. **The green dot still says nothing about direction.** Following it for 4 h loses 15 bp net in calm hours and 21 bp in moved ones (fit; it was 15 and 11), and 21 bp lost against 4 bp won in selection. The gap moved minus calm fell from +0.081 to +0.034 sigmas in fit; it was noise and still is.
 4. **The most loaded zone of the map holds as often as a random level**: +1.4 points in fit (n 2,821) and +0.6 in selection (n 1,110). Two hours of missing tape change 8 to 9 of every 100 top zones, as before.
@@ -12,7 +12,7 @@
 10. The repair and the removal of months push the same way: perp, fit, −0.106 → −0.109 (repair) → −0.112 (months out).
 11. Closest to the line, none crosses it: map cold zone in fit (Holm 0.226 → 0.077, but 0.59 in selection), T49-Q5 in fit (0.148 → 0.096; 0.55 in selection).
 12. **Gate passed first:** on the old tape the untouched programs return 52 of the 53 published tables byte by byte; the other differs only in a column of machine time.
-13. Tests: 100 random cuts with garbage after T, none moves the past; a second program recounts 28 new figures and gets the 28; PENDIENTE_CORRIDAS.
+13. Tests: 100 random cuts with garbage after T, none moves the past; a second program recounts 28 new figures and gets the 28; two runs from empty folders give the same bytes in the 83 tables.
 14. T39 and TDIV not repeated, with the count of what moved under them (section 7).
 15. Not read: `/datos/derivados/CAMBIO-CINTA.txt` (access denied to this session). The tape was recognised by its `_control` files and by the count of what changed.
 
@@ -245,8 +245,8 @@ If the owner ever adopts V3, the screens it touches are those that read `orderfl
 ## 9. Tests
 - **Gate.** `PUERTA.tsv`. D1 was rebuilt from the old tape: the order counts are equal and the USD agree to 2 parts in 10^15 with the stored `d1_hist.npz` (the order of the sum). The old arms of TDIS and TCTX used their stored bases, read only.
 - **Garbage after T.** `scripts/basura.py`, 20 random T for each of D1, T49, T48, T52 and TCTX: everything known at T is identical, and the garbage does change what comes after.
-- **Changed lines.** `tests/`: five tests with cases worked by hand (month mask, whale «no data» is not 0, open interest by the row that closes).
-- **Two runs from empty folders.** `DOS_CORRIDAS.tsv`: PENDIENTE_CORRIDAS2
+- **Changed lines.** `tests/`: 6 passed; five with cases worked by hand (month mask, whale «no data» is not 0, open interest by the row that closes) and the garbage of D1. The other four garbage families were run with the same command the test calls, not through pytest.
+- **Two runs from empty folders.** `DOS_CORRIDAS.tsv`: 83 of 83 tables identical in `nuevo` and `con` (in `FRECUENCIA.tsv` the column of machine time is left out).
 - **Recount** by a program that imports nothing from the studies (`scripts/cuenta2.py`), figures chosen in the plan before seeing them. Its first version differed in 3 of the rows and both causes were its own: it did not ask the map touches for a random partner, as the T48 plan does (without that step both programs give 1,100 touches and 0.6173), and it closed the 24 h of the whale alert one minute early. Corrected, all agree:
 
 <!-- tabla CUENTA2 -->
