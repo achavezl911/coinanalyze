@@ -41,7 +41,7 @@
 | `/api/libro/honda` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-honda.md) |
 | `/api/libro/mapa` | GET | 1 | 0 | 5 | [ficha](rutas/api-libro-mapa.md) |
 | `/api/libro/referencia` | GET | 1 | 0 | 4 | [ficha](rutas/api-libro-referencia.md) |
-| `/api/libro/ultimo` | GET | 1 | 1 | 14 | [ficha](rutas/api-libro-ultimo.md) |
+| `/api/libro/ultimo` | GET | 1 | 1 | 13 | [ficha](rutas/api-libro-ultimo.md) |
 | `/api/liquidation-map` | GET | 19 | 3 | 10 | [ficha](rutas/api-liquidation-map.md) |
 | `/api/liquidations` | GET | 19 | 3 | 20 | [ficha](rutas/api-liquidations.md) |
 | `/api/macro-context` | GET | 7 | 1 | 10 | [ficha](rutas/api-macro-context.md) |

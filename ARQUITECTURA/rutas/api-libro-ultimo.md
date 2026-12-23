@@ -43,7 +43,7 @@ LEE:
 
 ## Funciones que la componen
 
-14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+13 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -53,7 +53,7 @@ Llamadas directas del handler:
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 
-<details><summary>Alcanzables de forma indirecta (10)</summary>
+<details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.libro_lectura._escalera` — `app/libro_lectura.py:541`
 - `app.libro_lectura.mensaje` — `app/libro_lectura.py:558`
@@ -61,7 +61,6 @@ Llamadas directas del handler:
 - `app.libro_lectura.paso_de` — `app/libro_lectura.py:82`
 - `app.libro_lectura.reagrega` — `app/libro_lectura.py:94`
 - `app.libro_lectura.venues_de` — `app/libro_lectura.py:72`
-- `app.orderflow.nivel_de` — `app/orderflow.py:622`
 - `app.orderflow_lectura.activo_de` — `app/orderflow_lectura.py:84`
 - `app.orderflow_lectura.pasos` — `app/orderflow_lectura.py:109`
 - `app.orderflow_lectura.texto` — `app/orderflow_lectura.py:62`
@@ -144,7 +143,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.libro_lectura.paso_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.reagrega` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.libro_lectura.ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-libro_lectura.md) |
-| `app.orderflow.nivel_de` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow.md) |
 | `app.orderflow_lectura.pasos` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.orderflow_lectura.texto` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-orderflow_lectura.md) |
 | `app.rutas.libro.libro_ultimo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-libro.md) |
