@@ -1779,6 +1779,7 @@ async def _tamano_dia(conn: asyncpg.Connection, own: ServiceOwnership | None, ac
     for h in range(24):
         async with conn.transaction():
             await conn.execute(ORDEN_TIMEOUT)
+            await conn.execute("SET LOCAL jit = off")  # NV-1: en 140 compilarla costaba mas que leerla (ETH +28 %, SOL +109 %)
             for r in await conn.fetch(TAMANO_HORA_SQL, activo, inicio + h * timedelta(hours=1),
                                       timeout=LLAMADA_TIMEOUT_S):
                 celda = suma[r["venue"], r["compra"], r["k"]]

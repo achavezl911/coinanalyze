@@ -347,3 +347,26 @@ async def test_b_la_hora_de_tamanos_ya_no_escribe_temporales(c):
     await c.execute("SET LOCAL work_mem = '512kB'; SET LOCAL hash_mem_multiplier = 1")
     assert await _temporales(c, TAMANO_BASE, "BTC", HORA) > 0
     assert await _temporales(c, of.TAMANO_HORA_SQL, "BTC", HORA) == 0
+
+
+async def test_b_las_24_horas_del_dia_se_leen_sin_compilar_la_consulta(c):
+    """En 140 el JIT le sumaba 0,7-0,9 s a cada hora (auditoria de NV-1). Se mira en la sesion que la lee, no en el texto."""
+    class Bastan(Exception):
+        pass
+
+    class Mira:
+        jit: list[str] = []
+        transaction, execute = c.transaction, c.execute
+
+        async def fetch(self, sql, *args, timeout):
+            assert sql is of.TAMANO_HORA_SQL
+            self.jit.append(await c.fetchval("SHOW jit"))
+            if len(self.jit) == 24:
+                raise Bastan
+            await c.execute("SET LOCAL jit = on")  # cada hora la quita ella, no la herencia de la anterior
+            return []
+
+    await c.execute("SET LOCAL jit = on")
+    with pytest.raises(Bastan):
+        await of._tamano_dia(Mira(), None, "BTC", HORA, HORA.date(), 0, Decimal(1), None)
+    assert Mira.jit == ["off"] * 24
