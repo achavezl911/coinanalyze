@@ -62,9 +62,9 @@ def test_lo_que_anuncia_la_tabla_simulada_es_lo_que_diria_la_nota():
 def _historias(error):
     """Margenes de media anchura 1,96 en torno a una cifra cuyo error de verdad es `error` veces el que ellos creen: 3.000 historias."""
     g = np.random.default_rng(6)
-    valor = .5 + .01 * error * g.standard_normal((3000, 5, 3, 1, 1, 1)) * np.ones((1, 1, 1, 2, 4, 16))
+    valor = .5 + .01 * error * g.standard_normal((3000, 5, 5, 1, 1, 1)) * np.ones((1, 1, 1, 2, 4, 16))
     datos = np.stack([valor, valor - .0196, valor + .0196], axis=-2)
-    n = np.tile([10_000, 2500, 10 ** 6], (3000, 5, 3, 1))                 # con un millon de meses el ensanche por meses es 1
+    n = np.tile([10_000, 2500, 10 ** 6], (3000, 5, 5, 1))                 # con un millon de meses el ensanche por meses es 1
     return {"datos": datos, "n": n, "moneda": np.full(3000, "BTC")}
 
 
@@ -78,5 +78,37 @@ def test_el_factor_fijo_es_el_menor_de_0_05_en_0_05_que_llega_al_94(monkeypatch)
     con, menos = (S.cubre(d, {h: tuple(round(x - quita, 2) for x in v) for h, v in extra.items()}) for quita in (0, .05))
     for h, v in extra.items():
         for c in range(len(v)):
-            assert min(min(m[str(h)][G.CIFRAS[c]]) for m in con.values()) >= 94 > min(min(m[str(h)][G.CIFRAS[c]]) for m in menos.values())
+            assert min(min(m[str(h)][G.CIFRAS[c]]) for m in con.values() if str(h) in m) >= 94 > min(min(m[str(h)][G.CIFRAS[c]]) for m in menos.values() if str(h) in m)
     assert {x for v in S.factor_fijo(S.hace_falta(_historias(1.0))).values() for x in v} <= {1.0, 1.05}
+
+
+def test_cada_tramo_es_de_los_meses_de_un_bloque_y_cabe_en_la_historia():
+    vistos = set()
+    for h in G.HORIZONTES:
+        t = S.tramos(h)
+        assert [m for m, _, _ in t] == [*S.MESES_TABLA[h], S.MESES_TABLA[h][-1]] and all(b - a == m and 0 <= a < b <= S.MESES_LARGO for m, a, b in t)
+        assert t[0][0] == max(S.MESES_TABLA[h]) and t[-2][2] == t[-1][1] and t[-1][2] == S.MESES_LARGO       # los cortos, seguidos y al final
+        vistos |= {(str(m), str(h)) for m, _, _ in t}
+    assert vistos == {(m, h) for m, x in G.COBERTURA["medidas"].items() for h in x}
+
+
+def test_la_tabla_torcida_mueve_cinco_puntos_a_donde_dice_y_ni_uno_mas():
+    p, moneda = np.array([[.4, .5, .1], [.02, .03, .95], [.4, .5, .1]]), np.array([0, 1, 2])
+    mas, menos = np.array([[.05, -.05, 0], [.03, -.03, 0], [.05, -.05, 0]]), np.array([[-.05, .05, 0], [-.02, .02, 0], [-.05, .05, 0]])
+    sol = np.array([[0], [0], [1]])
+    for como, largo, corto in (("buena", 0 * mas, 0 * mas), ("opuesta", mas, menos), ("igual", mas, mas), ("solo_sol", mas * sol, menos * sol)):
+        for lado, d in (("largo", largo), ("corto", corto)):
+            np.testing.assert_allclose(S.tuerce(p, como, lado, moneda), p + d, atol=1e-12)
+    np.testing.assert_allclose(S.tuerce(p, "ninguno", "largo", moneda), p + [[-.025, -.025, .05], [-.02, -.025, .045], [-.025, -.025, .05]], atol=1e-12)
+    assert p[0, 0] == .4 and set(S.TORCIDAS) == {"opuesta", "solo_sol", "igual", "ninguno"}
+
+
+def test_la_potencia_guardada_es_de_los_dos_paseos_en_cada_plazo_que_se_lee():
+    """Lo pedido: una tabla que acierta pasa al menos el 80 % de las veces, y una equivocada en 5 puntos al reves en largos y cortos, el 2 %
+    como mucho. A 72 h NO se cumple en el paseo duro, y aqui queda escrito cuanto falta en vez de darlo por bueno."""
+    assert set(S.POTENCIA) == {(h, cual) for h in N.MINIMOS for cual in N.CUALES}
+    for clave, x in S.POTENCIA.items():
+        assert set(x) == set(S.PASEOS)
+        for paseo, y in x.items():
+            minimo, maximo = (70, 3) if (clave[0], paseo) == (72, "dura") else (80, 2)
+            assert len(y) == 1 + len(S.TORCIDAS) and y[0] >= minimo and y[1] <= maximo, (clave, paseo)

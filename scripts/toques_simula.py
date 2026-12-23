@@ -19,14 +19,16 @@ la tabla. Se diferencian en como cambia la varianza, de un dia a otro y dentro d
             1 / 10 / 30 / 60 / 90 dias, media de las tres monedas: cinta 0,77 / 0,47 / 0,38 / 0,30 / 0,26; paseo 0,76 / 0,49 /
             0,40 / 0,35 / 0,29. Varianza de las medias de cada ano: cinta 0,26 a 0,29; paseo 0,27 a 0,28.
 
-LA COBERTURA: 45 meses por historia, y dentro dos tramos de 16. La verdad de cada celda es la media de todas las historias de su
-moneda. Se guarda, por celda, la cuenta y el margen sin ensanchar, y se resume segun CASOS_MINIMOS de app/toques.py. De aqui sale
-el factor fijo (EXTRA de toques_tabla.py) y lo que cubre con el (COBERTURA): la menor de los dos paseos.
+LA COBERTURA: 51 meses por historia, y dentro un tramo por cada numero de meses que tiene algun bloque de la tabla a ese plazo
+(MESES_TABLA): lo que cubre un margen se dice con sus meses, no con otros parecidos. Si la tabla sale con otros, cae
+tests/test_toques.py y hay que medir de nuevo. La verdad de cada celda es la media de todas las historias de su moneda. Se guarda, por
+celda, la cuenta y el margen sin ensanchar, y se resume segun CASOS_MINIMOS de app/toques.py: es COBERTURA, la menor de los dos paseos.
+El factor fijo (EXTRA de toques_tabla.py) se fijo antes, con historias de 45 y de 16 meses, y no se ha movido.
 
-LA POTENCIA: tres anos de las tres monedas a la vez, con los choques correlados como en la cinta, puntuados con
-scripts/toques_nota.py en su primera fecha posible: una tabla buena (las frecuencias del propio paseo) y la misma con 8 puntos
-movidos del stop al objetivo en los largos y al reves en los cortos. La sigma, con los pesos congelados de los anos de antes, como
-la que se sirve. Lo que dio va en POTENCIA.
+LA POTENCIA: cinco anos de las tres monedas a la vez, con los choques correlados como en la cinta, puntuados con
+scripts/toques_nota.py en su primera fecha posible: una tabla buena (las frecuencias del propio paseo) y la misma equivocada en 5 puntos
+de cuatro maneras (TORCIDAS). La sigma, con los pesos congelados de los anos de antes, como la que se sirve. Lo que dio en cada paseo va
+en POTENCIA.
 
 No decide nada ni lee precios posteriores al 2026-11-12.
 """
@@ -48,11 +50,16 @@ import toques_tabla as G  # noqa: E402
 
 T = G.T
 SEMILLA = 20261224
-ERROR_PLANTADO = 0.08                            # lo que se tuerce la tabla mala: 8 puntos del stop al objetivo, o al reves
+ERROR_PLANTADO = 0.05                            # lo que se tuerce una tabla mala: 5 puntos
+# De cuantas maneras: del stop al objetivo en los largos y al reves en los cortos, en las tres monedas o solo en SOL; del stop al objetivo en
+# los dos lados; y de los otros dos, por mitades, a «ninguno»
+TORCIDAS = ("opuesta", "solo_sol", "igual", "ninguno")
 PASO_EXTRA, CUBRE_MINIMO = .05, 94               # el factor fijo: de cuanto en cuanto, y a que cobertura tiene que llegar, en %
-MESES_NOTA = 36                                  # del 2027-01-01 al limite de la nota
+MESES_NOTA = 60                                  # del 2027-01-01 al limite de la nota
 ENTRADA = 31                                     # el primer dia con ventanas: 1 de febrero, con 30 dias detras
-MESES_LARGO, MESES_CORTO = 45, 16
+# Los meses de los bloques de la tabla, por plazo: BTC, ETH y SOL en 2020-2025, y los tres en 2025-2026
+MESES_TABLA = {4: (51, 49, 40, 17), 8: (51, 49, 40, 17), 24: (50, 48, 39, 17), 72: (50, 48, 39, 17), 216: (49, 47, 38, 16)}
+MESES_LARGO = max(x[0] for x in MESES_TABLA.values())
 REMUESTREOS = 2000                               # en vez de 10.000: el extremo baila 0,06 desviaciones, nada que se note
 CELDAS_I = (*range(0, len(G.PASOS), 2), len(G.PASOS) - 1)       # una de cada dos celdas de la rejilla
 CELDAS_J = tuple(range(0, len(G.PASOS_STOP), 2))
@@ -170,6 +177,13 @@ def dia_del_mes(meses: int) -> int:
 
 
 # ---------------------------------------------------------------- la cobertura
+def tramos(h: int) -> list[tuple[int, int, int]]:
+    """(meses, desde, hasta) de cada tramo de una historia a ese plazo. Los largos, desde el principio y el mayor el primero; el corto, dos
+    veces, al final: en la cinta lleva anos detras."""
+    *largos, corto = MESES_TABLA[h]
+    return [(m, 0, m) for m in largos] + [(corto, MESES_LARGO - k * corto, MESES_LARGO - (k - 1) * corto) for k in (2, 1)]
+
+
 def una_historia(arg: tuple) -> str:
     carpeta, k, x, moneda, paseo = arg
     sale = Path(carpeta) / f"{PASEOS[paseo][0]}{k:04d}.npz"
@@ -185,14 +199,11 @@ def una_historia(arg: tuple) -> str:
         previstas = {f: prevista(cinta["c"], f, x["w"]) for f in G.FASES}
     ii, jj = (a.ravel() for a in np.meshgrid(CELDAS_I, CELDAS_J, indexing="ij"))
     todas_i, todas_j = (a.ravel() for a in np.meshgrid(np.arange(len(G.PASOS)), np.arange(len(G.PASOS_STOP)), indexing="ij"))
-    uno = MESES_LARGO - 2 * MESES_CORTO if dura else 0                   # los cortos, los dos ultimos: en la cinta llevan anos detras
-    tramos = ((0, MESES_LARGO), (uno, uno + MESES_CORTO), (uno + MESES_CORTO, uno + 2 * MESES_CORTO))
-    datos, cuentas, fijas, ns, mensual = [], [], [], [], []
-    corrientes = np.isin(np.array(G.PASOS)[ii], G.USUALES) & np.isin(np.array(G.PASOS)[jj], G.USUALES)
+    datos, cuentas, fijas, ns = [], [], [], []
     for h in G.HORIZONTES:
         v = G.junta([G.ventanas(cinta, moneda, h, f, *previstas[f], np.array(G.PASOS), G.fijas(h)) for f in G.FASES])
         v["fin"] = h * 60
-        for q, (a, b) in enumerate(tramos):
+        for q, (_, a, b) in enumerate(tramos(h)):
             vale = (v["motivo"] == "") & (v["inicio"] >= dia_del_mes(a) * G.DIA) & (v["inicio"] + h * 60 <= dia_del_mes(b) * G.DIA)
             m = G.meses(v["inicio"][vale])
             n = G.por_mes(np.ones((len(m), 1)), m)
@@ -204,18 +215,15 @@ def una_historia(arg: tuple) -> str:
                 for y in (tp, sl, ~tp & ~sl, r):
                     y = G.por_mes(y, m)
                     datos.append(np.stack([y.sum(0) / n.sum(), *G.margenes(y, n, w)]))
-                    if not q:
-                        mensual.append(np.column_stack([y[:, corrientes], n]))
                 if not q:
                     tp, sl, _ = G.resultado(v, vale, lado, todas_i, todas_j)
                     cuentas.append(np.stack([tp.sum(0), sl.sum(0)]))
                     p = len(G.PASOS)
                     tp, sl, _ = G.resultado(v, vale, lado, p + np.array([0, 1, 2, 3]), p + np.array([0, 0, 2, 2]))
                     fijas.append(np.stack([tp.sum(0), sl.sum(0)]))
-    forma = (len(G.HORIZONTES), 3, 2, 4, 3, len(ii))
-    np.savez_compressed(sale, datos=np.array(datos, np.float32).reshape(forma), n=np.array(ns).reshape(len(G.HORIZONTES), 3, 3),
-                        cuentas=np.array(cuentas, np.int32), fijas=np.array(fijas, np.int32), moneda=moneda,
-                        mensual=np.array(mensual, np.float32).reshape(len(G.HORIZONTES), 2, 4, -1, corrientes.sum() + 1))
+    forma = (len(G.HORIZONTES), 5, 2, 4, 3, len(ii))
+    np.savez_compressed(sale, datos=np.array(datos, np.float32).reshape(forma), n=np.array(ns).reshape(len(G.HORIZONTES), 5, 3),
+                        cuentas=np.array(cuentas, np.int32), fijas=np.array(fijas, np.int32), moneda=moneda)
     return sale.name
 
 
@@ -256,27 +264,29 @@ def cubre(visto: tuple[np.ndarray, np.ndarray], extra: dict) -> dict:
     celda entre las que lo dan al menos la mitad de las veces. `visto`: hace_falta(); `extra`: por plazo, el factor de cada cifra."""
     veces, casos = visto
     dado, usuales, sale = casos >= T.CASOS_MINIMOS, corrientes(), {}
-    for meses, tramos in ((MESES_CORTO, [1, 2]), (MESES_LARGO, [0])):
-        for q, h in enumerate(G.HORIZONTES):
-            b = dado[:, q][:, tramos]
-            a = b & (veces[:, q][:, tramos] <= np.array(extra[h])[:, None])
+    for q, h in enumerate(G.HORIZONTES):
+        suyos = [m for m, _, _ in tramos(h)]
+        for meses in sorted(set(suyos)):
+            cuales = [k for k, m in enumerate(suyos) if m == meses]
+            b = dado[:, q][:, cuales]
+            a = b & (veces[:, q][:, cuales] <= np.array(extra[h])[:, None])
             cuantas, medio = b.sum((0, 1, 2)), b[..., 0, 0].size / 2     # (cifra, celda)
             sale.setdefault(str(meses), {})[str(h)] = {
                 **{k: [100 * float(a[..., c, s].sum() / b[..., c, s].sum()) for s in (slice(None), usuales)] for c, k in enumerate(G.CIFRAS)},
                 "peor_celda": 100 * float((a.sum((0, 1, 2))[cuantas >= medio] / cuantas[cuantas >= medio]).min())}
-    return sale
+    return dict(sorted(sale.items(), key=lambda x: int(x[0])))
 
 
 def factor_fijo(visto: tuple[np.ndarray, np.ndarray]) -> dict:
-    """El de cada plazo y cifra: el menor, de PASO_EXTRA en PASO_EXTRA, que llega a CUBRE_MINIMO con 16 y con 45 meses, en todas las celdas
-    y en las corrientes."""
+    """El de cada plazo y cifra: el menor, de PASO_EXTRA en PASO_EXTRA, que llega a CUBRE_MINIMO con todos los meses medidos a ese plazo, en
+    todas las celdas y en las corrientes."""
     sale = {h: [None] * 4 for h in G.HORIZONTES}
     for k in range(41):
         x = round(1 + k * PASO_EXTRA, 2)
         medido = cubre(visto, dict.fromkeys(G.HORIZONTES, (x,) * 4))
         for h in G.HORIZONTES:
             for c, cifra in enumerate(G.CIFRAS):
-                if sale[h][c] is None and min(y for m in medido.values() for y in m[str(h)][cifra]) >= CUBRE_MINIMO:
+                if sale[h][c] is None and min(y for m in medido.values() if str(h) in m for y in m[str(h)][cifra]) >= CUBRE_MINIMO:
                     sale[h][c] = x
     return {h: tuple(x) for h, x in sale.items()}
 
@@ -301,7 +311,7 @@ def cobertura(carpeta: Path) -> dict:
 
 # ---------------------------------------------------------------- la potencia de la nota
 def un_porvenir(arg: tuple) -> str:
-    """Tres anos de las tres monedas a la vez: por plazo, inicio, sigma y que toco cada barrera fija, en las ventanas de la nota."""
+    """Cinco anos de las tres monedas a la vez: por plazo, inicio, sigma y que toco cada barrera fija, en las ventanas de la nota."""
     carpeta, k, leyes, raiz, raiz_logs, paseo = arg
     sale = Path(carpeta) / f"{PASEOS[paseo][1]}{k:04d}.npz"
     if not sale.exists():
@@ -347,12 +357,28 @@ def anuncia(buena: np.ndarray, d_obj: np.ndarray, d_stop: np.ndarray) -> np.ndar
     return np.column_stack([p, 1 - p.sum(1)])
 
 
+def tuerce(p: np.ndarray, como: str, lado: str, moneda: np.ndarray) -> np.ndarray:
+    """Lo que anunciaria la tabla equivocada en ERROR_PLANTADO de esa manera; lo que no hay no se puede quitar."""
+    y = p.copy()
+    if como == "ninguno":
+        for de in (0, 1):
+            mueve = np.minimum(ERROR_PLANTADO / 2, p[:, de])
+            y[:, de] -= mueve
+            y[:, 2] += mueve
+    elif como != "buena":
+        de = 0 if lado == "corto" and como != "igual" else 1
+        mueve = np.where((moneda == G.MONEDAS.index("SOL")) | (como != "solo_sol"), np.minimum(ERROR_PLANTADO, p[:, de]), 0)
+        y[:, de] -= mueve
+        y[:, 1 - de] += mueve
+    return y
+
+
 def nota_simulada(arg: tuple) -> dict:
-    """(plazo, stop, tabla) -> (meses hasta que se lee, reparos por clase) de un porvenir, o None si no junta el minimo en tres anos.
-    Clases: Brier, salida y moneda."""
+    """(plazo, stop, tabla) -> (meses hasta que se lee, reparos por clase) de un porvenir, o None si no junta el minimo en cinco anos.
+    Clases: las cuatro juntas, salida y moneda."""
     fichero, buena, ref = arg
     datos, sale = np.load(fichero), {}
-    for h in G.HORIZONTES:
+    for h in N.MINIMOS:
         for c, (cual, fija) in enumerate(G.stops(h).items()):
             partes = {}
             for lado in T.LADOS:
@@ -371,41 +397,33 @@ def nota_simulada(arg: tuple) -> dict:
                     partes[lado, ratio] = [z[np.isfinite(junto[2][:, 0])] for z in junto]
             def llega(corte: int, partes: dict = partes, h: int = h) -> bool:
                 return all(((x[1] == q) & (x[5] <= dia_del_mes(corte))).sum() >= N.MINIMOS[h] for x in partes.values() for q in range(3))
-            corte = next((k for k in range(N.MESES_MINIMOS, MESES_NOTA + 1) if llega(k)), None)
-            for tabla in ("buena", "torcida"):
+            corte = next((k for k in range(N.MESES_MINIMOS[h], MESES_NOTA + 1) if llega(k)), None)
+            for tabla in ("buena", *TORCIDAS):
                 if corte is None:
                     sale[h, cual, tabla] = None
                     continue
-                pegas = []
-                for (lado, _), (mes, moneda, p, base, salio, fin) in partes.items():
-                    vale, y = fin <= dia_del_mes(corte), p
-                    if tabla == "torcida":
-                        de = 0 if lado == "corto" else 1                 # de donde salen los 8 puntos de la tabla torcida
-                        mueve = np.minimum(ERROR_PLANTADO, p[:, de])
-                        y = p.copy()
-                        y[:, de] -= mueve
-                        y[:, 1 - de] += mueve
-                    pegas += N.reparos(N.medidas(mes[vale], moneda[vale], y[vale], base[vale], salio[vale]))
-                sale[h, cual, tabla] = (corte, *(any(z in x for x in pegas) for z in ("no se equivoca", "no cabe", "contradice")))
+                hasta = {}
+                for (lado, r), (mes, moneda, p, base, salio, fin) in partes.items():
+                    vale = fin <= dia_del_mes(corte)
+                    hasta[lado, r] = (mes[vale], moneda[vale], tuerce(p, tabla, lado, moneda)[vale], base[vale], salio[vale])
+                pegas = [x for y in hasta.values() for x in N.reparos(N.medidas(*y, G.EXTRA[h][:3]))]
+                sale[h, cual, tabla] = (corte, bool(N.reparos_juntas(N.medidas_juntas(hasta))), *(any(z in x for x in pegas) for z in ("no cabe", "contradice")))
     return sale
 
 
-# LO QUE DIO (23-dic-2026, 300 porvenires de tres anos y tres monedas en el paseo duro): % de las veces que cada
-# puntuacion da por buena una tabla buena, y una equivocada en 8 puntos. Lo que hace falta leer de aqui: ninguna
-# puntuacion deja pasar la equivocada (1 % como mucho), pero una tabla BUENA solo pasa la mitad de las veces, casi
-# siempre por la prueba moneda a moneda. Y A 216 H CON EL STOP DE 2,5 % NO PASA NUNCA antes de la fecha limite: esa
-# lectura saldra «no cumple» o «sin leer» aunque la tabla acierte, y su etiqueta seguira SIN CALIBRAR.
-POTENCIA = {  # (plazo en horas, stop): (pasa la buena, pasa la equivocada)
-    (4, "escalado"): (51.3, 0.0),
-    (4, "fijo"): (51.0, 0.0),
-    (8, "escalado"): (58.7, 0.0),
-    (8, "fijo"): (55.0, 0.0),
-    (24, "escalado"): (52.7, 0.0),
-    (24, "fijo"): (57.0, 0.0),
-    (72, "escalado"): (44.0, 0.0),
-    (72, "fijo"): (28.7, 0.0),
-    (216, "escalado"): (16.0, 1.0),
-    (216, "fijo"): (0.0, 0.0),
+# LO QUE DIO (23-dic-2026, 300 porvenires de cinco anos y tres monedas en cada paseo): % de las veces que pasa la nota la tabla que
+# acierta y, detras, la equivocada en 5 puntos de cada una de las TORCIDAS, en su orden.
+# A 72 H NO SE LLEGA AL 80 % CON LA QUE ACIERTA en el paseo duro: con 600 porvenires, el 74 % con el stop escalado y el 81 % con el fijo.
+# Unir porvenires sueltos hasta los cinco anos daba 80 y 88, pero anos sueltos no se acuerdan unos de otros, y los de verdad si.
+POTENCIA = {  # (plazo en horas, stop): por paseo, (buena, opuesta, solo_sol, igual, ninguno)
+    (4, "escalado"): {"dura": (89.7, 0.0, 13.0, 0.0, 8.0), "exacto": (99.3, 0.0, 18.7, 0.0, 0.3)},
+    (4, "fijo"): {"dura": (96.7, 0.3, 29.7, 0.3, 1.7), "exacto": (99.7, 0.0, 34.3, 0.0, 0.0)},
+    (8, "escalado"): {"dura": (94.0, 0.0, 14.7, 0.0, 2.7), "exacto": (99.3, 0.0, 13.3, 0.0, 0.0)},
+    (8, "fijo"): {"dura": (93.0, 0.0, 16.0, 0.0, 3.3), "exacto": (100.0, 0.0, 17.7, 0.0, 0.0)},
+    (24, "escalado"): {"dura": (83.0, 0.0, 26.7, 0.0, 6.7), "exacto": (94.7, 0.3, 24.3, 0.0, 0.3)},
+    (24, "fijo"): {"dura": (85.0, 0.0, 20.7, 0.0, 8.7), "exacto": (95.3, 0.0, 19.3, 0.0, 0.7)},
+    (72, "escalado"): {"dura": (73.3, 1.0, 19.0, 0.0, 4.3), "exacto": (90.0, 1.3, 23.0, 0.0, 0.3)},
+    (72, "fijo"): {"dura": (77.7, 2.7, 26.7, 0.0, 1.7), "exacto": (91.7, 1.3, 26.3, 0.0, 0.0)},
 }
 
 
@@ -414,7 +432,7 @@ def potencia(carpeta: Path, procesos: int, paseo: str = "dura") -> list[list]:
     buena, ref = tablas(junta_historias(carpeta, paseo))
     with ProcessPoolExecutor(procesos) as ex:
         todos = list(ex.map(nota_simulada, [(f, buena, ref) for f in sorted(carpeta.glob(f"{PASEOS[paseo][1]}*.npz"))]))
-    sale = [["plazo_h", "stop", "stop_%", "tabla", "porvenires", "llega_%", "meses_mediana", "pasa_%", "falla_brier_%", "falla_salida_%", "falla_moneda_%"]]
+    sale = [["plazo_h", "stop", "stop_%", "tabla", "porvenires", "llega_%", "meses_mediana", "pasa_%", "fallan_juntas_%", "falla_salida_%", "falla_moneda_%"]]
     for h, cual, tabla in todos[0]:
         x = [p[h, cual, tabla] for p in todos if p[h, cual, tabla]]
         fallos = np.array([y[1:] for y in x], bool).reshape(-1, 3)

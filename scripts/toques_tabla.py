@@ -46,7 +46,8 @@ juntas y en las corrientes (USUALES), en un paseo sin deriva cuya volatilidad re
 (scripts/toques_simula.py, el paseo «dura»). Se fijo con el paseo, nunca con las cuentas de la cinta.
 La cinta solo puede quitar: UN ANO CONTRA TODOS. Cada 12 meses de cada moneda dan su margen, y se mira cuantas veces
 contiene la media de todos los anos. La cifra que no llegue al 90 % a un plazo se queda sin margen a ese plazo, con su motivo.
-Lo que cubre va en la tabla (COBERTURA): la menor de las que dan los dos paseos. `contraste_m2` conserva el metodo del
+Lo que cubre va en la tabla (COBERTURA): la menor de las que dan los dos paseos, medida a cada plazo con los
+meses que tienen sus bloques (scripts/toques_simula.py MESES_TABLA). `contraste_m2` conserva el metodo del
 estudio, sin ensanchar, porque su trabajo es compararse con M2.tsv; con otra cinta la diferencia se dice y no decide.
 """
 
@@ -75,52 +76,130 @@ COBERTURA: dict = {
     "historias": {"dura": 600, "exacto": 600},
     "medidas": {
         "16": {
-            "4": {"objetivo": 95.2, "stop": 95.2, "ninguno": 95.2, "diferencia": 94.8, "peor_celda": 93.2},
-            "8": {"objetivo": 94.7, "stop": 94.7, "ninguno": 95.2, "diferencia": 94.7, "peor_celda": 93.3},
-            "24": {"objetivo": 94.4, "stop": 94.4, "ninguno": 94.9, "diferencia": 94.8, "peor_celda": 93.1},
-            "72": {"objetivo": 94.9, "stop": 94.9, "ninguno": 95.1, "diferencia": 94.4, "peor_celda": 93.2},
-            "216": {"objetivo": 95.5, "stop": 95.5, "ninguno": 95.4, "diferencia": 94.9, "peor_celda": 93.4},
+            "216": {"objetivo": 96.2, "stop": 96.2, "ninguno": 95.6, "diferencia": 95.3, "peor_celda": 93.7},
         },
-        "45": {
-            "4": {"objetivo": 94.5, "stop": 94.5, "ninguno": 94.7, "diferencia": 95.5, "peor_celda": 92.0},
-            "8": {"objetivo": 94.2, "stop": 94.2, "ninguno": 94.5, "diferencia": 95.7, "peor_celda": 92.7},
-            "24": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.0, "diferencia": 95.7, "peor_celda": 91.8},
-            "72": {"objetivo": 95.1, "stop": 95.1, "ninguno": 94.1, "diferencia": 94.8, "peor_celda": 92.7},
-            "216": {"objetivo": 95.2, "stop": 95.2, "ninguno": 94.5, "diferencia": 95.0, "peor_celda": 93.0},
+        "17": {
+            "4": {"objetivo": 95.6, "stop": 95.6, "ninguno": 94.8, "diferencia": 96.2, "peor_celda": 91.5},
+            "8": {"objetivo": 95.6, "stop": 95.6, "ninguno": 95.4, "diferencia": 96.2, "peor_celda": 93.2},
+            "24": {"objetivo": 95.1, "stop": 95.1, "ninguno": 95.5, "diferencia": 96.2, "peor_celda": 94.1},
+            "72": {"objetivo": 95.1, "stop": 95.1, "ninguno": 95.3, "diferencia": 95.1, "peor_celda": 94.0},
+        },
+        "38": {
+            "216": {"objetivo": 94.8, "stop": 94.8, "ninguno": 94.2, "diferencia": 95.2, "peor_celda": 92.6},
+        },
+        "39": {
+            "24": {"objetivo": 94.6, "stop": 94.6, "ninguno": 94.8, "diferencia": 95.2, "peor_celda": 92.8},
+            "72": {"objetivo": 94.4, "stop": 94.4, "ninguno": 94.4, "diferencia": 94.1, "peor_celda": 92.4},
+        },
+        "40": {
+            "4": {"objetivo": 94.5, "stop": 94.5, "ninguno": 93.6, "diferencia": 95.5, "peor_celda": 91.0},
+            "8": {"objetivo": 94.3, "stop": 94.3, "ninguno": 94.2, "diferencia": 95.6, "peor_celda": 92.5},
+        },
+        "47": {
+            "216": {"objetivo": 95.3, "stop": 95.3, "ninguno": 94.6, "diferencia": 95.5, "peor_celda": 92.3},
+        },
+        "48": {
+            "24": {"objetivo": 94.5, "stop": 94.5, "ninguno": 94.6, "diferencia": 95.6, "peor_celda": 91.8},
+            "72": {"objetivo": 94.4, "stop": 94.4, "ninguno": 94.4, "diferencia": 94.7, "peor_celda": 92.8},
+        },
+        "49": {
+            "4": {"objetivo": 94.7, "stop": 94.7, "ninguno": 94.0, "diferencia": 96.1, "peor_celda": 90.3},
+            "8": {"objetivo": 94.8, "stop": 94.8, "ninguno": 94.5, "diferencia": 95.9, "peor_celda": 92.5},
+            "216": {"objetivo": 95.5, "stop": 95.5, "ninguno": 94.7, "diferencia": 95.6, "peor_celda": 92.2},
+        },
+        "50": {
+            "24": {"objetivo": 94.8, "stop": 94.8, "ninguno": 95.2, "diferencia": 96.0, "peor_celda": 92.8},
+            "72": {"objetivo": 94.6, "stop": 94.6, "ninguno": 94.7, "diferencia": 95.1, "peor_celda": 92.8},
+        },
+        "51": {
+            "4": {"objetivo": 94.9, "stop": 94.9, "ninguno": 94.3, "diferencia": 96.3, "peor_celda": 91.0},
+            "8": {"objetivo": 94.9, "stop": 94.9, "ninguno": 94.9, "diferencia": 96.2, "peor_celda": 92.5},
         },
     },
     # la de cada paseo: [en todas las celdas, en las corrientes]
     "por_paseo": {
         "dura": {
             "16": {
-                "4": {"objetivo": [97.2, 95.2], "stop": [96.8, 95.2], "ninguno": [96.8, 95.2], "diferencia": [95.4, 94.8], "peor_celda": 93.2},
-                "8": {"objetivo": [96.6, 94.7], "stop": [96.2, 94.7], "ninguno": [97.0, 95.2], "diferencia": [95.3, 94.7], "peor_celda": 93.3},
-                "24": {"objetivo": [95.5, 94.4], "stop": [95.3, 94.4], "ninguno": [96.8, 94.9], "diferencia": [95.3, 94.8], "peor_celda": 93.1},
-                "72": {"objetivo": [95.3, 94.9], "stop": [95.2, 94.9], "ninguno": [96.6, 95.1], "diferencia": [94.6, 94.4], "peor_celda": 93.2},
-                "216": {"objetivo": [95.8, 95.5], "stop": [95.8, 95.5], "ninguno": [96.9, 95.4], "diferencia": [94.9, 95.1], "peor_celda": 93.4},
+                "216": {"objetivo": [96.2, 96.2], "stop": [96.2, 96.2], "ninguno": [97.1, 95.6], "diferencia": [95.5, 96.3], "peor_celda": 93.7},
             },
-            "45": {
-                "4": {"objetivo": [97.1, 94.5], "stop": [96.6, 94.5], "ninguno": [96.6, 94.7], "diferencia": [96.2, 96.5], "peor_celda": 92.0},
-                "8": {"objetivo": [96.6, 94.2], "stop": [96.1, 94.2], "ninguno": [96.7, 94.5], "diferencia": [96.3, 96.3], "peor_celda": 92.7},
-                "24": {"objetivo": [96.0, 94.7], "stop": [95.8, 94.7], "ninguno": [96.9, 94.0], "diferencia": [96.3, 96.8], "peor_celda": 91.8},
-                "72": {"objetivo": [95.5, 95.1], "stop": [95.4, 95.1], "ninguno": [96.5, 94.1], "diferencia": [95.3, 95.6], "peor_celda": 92.7},
-                "216": {"objetivo": [95.5, 95.2], "stop": [95.4, 95.2], "ninguno": [96.3, 94.5], "diferencia": [95.0, 95.4], "peor_celda": 93.0},
+            "17": {
+                "4": {"objetivo": [97.3, 95.6], "stop": [96.9, 95.6], "ninguno": [96.5, 94.8], "diferencia": [96.2, 96.5], "peor_celda": 91.5},
+                "8": {"objetivo": [96.9, 95.6], "stop": [96.6, 95.6], "ninguno": [97.1, 95.4], "diferencia": [96.3, 96.5], "peor_celda": 93.2},
+                "24": {"objetivo": [96.2, 95.1], "stop": [96.1, 95.1], "ninguno": [97.3, 95.5], "diferencia": [96.2, 96.5], "peor_celda": 94.1},
+                "72": {"objetivo": [95.8, 95.1], "stop": [95.8, 95.1], "ninguno": [96.9, 95.3], "diferencia": [95.4, 95.4], "peor_celda": 94.2},
+            },
+            "38": {
+                "216": {"objetivo": [95.9, 94.8], "stop": [95.8, 94.8], "ninguno": [96.4, 94.2], "diferencia": [95.4, 95.2], "peor_celda": 92.6},
+            },
+            "39": {
+                "24": {"objetivo": [95.8, 94.6], "stop": [95.6, 94.6], "ninguno": [97.0, 94.8], "diferencia": [95.6, 95.2], "peor_celda": 92.8},
+                "72": {"objetivo": [95.2, 94.4], "stop": [95.0, 94.4], "ninguno": [96.5, 94.4], "diferencia": [94.5, 94.1], "peor_celda": 92.4},
+            },
+            "40": {
+                "4": {"objetivo": [97.1, 94.5], "stop": [96.7, 94.5], "ninguno": [96.4, 93.6], "diferencia": [95.7, 95.5], "peor_celda": 91.0},
+                "8": {"objetivo": [96.6, 94.3], "stop": [96.2, 94.3], "ninguno": [96.8, 94.2], "diferencia": [95.6, 95.6], "peor_celda": 92.5},
+            },
+            "47": {
+                "216": {"objetivo": [96.3, 95.3], "stop": [96.2, 95.3], "ninguno": [96.5, 94.6], "diferencia": [95.8, 95.5], "peor_celda": 92.3},
+            },
+            "48": {
+                "24": {"objetivo": [96.0, 94.5], "stop": [95.7, 94.5], "ninguno": [96.9, 94.6], "diferencia": [96.1, 95.6], "peor_celda": 91.8},
+                "72": {"objetivo": [95.5, 94.4], "stop": [95.4, 94.4], "ninguno": [96.7, 94.4], "diferencia": [95.0, 94.7], "peor_celda": 92.8},
+            },
+            "49": {
+                "4": {"objetivo": [97.2, 94.7], "stop": [96.8, 94.7], "ninguno": [96.4, 94.0], "diferencia": [96.2, 96.1], "peor_celda": 90.3},
+                "8": {"objetivo": [96.9, 94.8], "stop": [96.5, 94.8], "ninguno": [96.9, 94.5], "diferencia": [96.2, 95.9], "peor_celda": 92.5},
+                "216": {"objetivo": [96.2, 95.5], "stop": [96.1, 95.5], "ninguno": [96.6, 94.7], "diferencia": [95.7, 95.7], "peor_celda": 92.2},
+            },
+            "50": {
+                "24": {"objetivo": [95.9, 94.8], "stop": [95.7, 94.8], "ninguno": [97.2, 95.2], "diferencia": [96.1, 96.0], "peor_celda": 92.8},
+                "72": {"objetivo": [95.5, 94.6], "stop": [95.4, 94.6], "ninguno": [96.7, 94.7], "diferencia": [95.1, 95.2], "peor_celda": 92.8},
+            },
+            "51": {
+                "4": {"objetivo": [97.3, 94.9], "stop": [96.9, 94.9], "ninguno": [96.5, 94.3], "diferencia": [96.3, 96.4], "peor_celda": 91.0},
+                "8": {"objetivo": [97.0, 94.9], "stop": [96.5, 94.9], "ninguno": [97.0, 94.9], "diferencia": [96.2, 96.2], "peor_celda": 92.5},
             },
         },
         "exacto": {
             "16": {
-                "4": {"objetivo": [99.1, 99.1], "stop": [99.0, 99.1], "ninguno": [99.7, 99.8], "diferencia": [95.7, 95.3], "peor_celda": 94.8},
-                "8": {"objetivo": [98.1, 97.9], "stop": [98.0, 97.9], "ninguno": [99.4, 99.5], "diferencia": [95.7, 95.0], "peor_celda": 94.6},
-                "24": {"objetivo": [96.3, 96.1], "stop": [96.3, 96.1], "ninguno": [98.3, 98.2], "diferencia": [95.5, 95.4], "peor_celda": 94.7},
-                "72": {"objetivo": [95.6, 95.3], "stop": [95.6, 95.3], "ninguno": [97.5, 97.5], "diferencia": [94.6, 94.4], "peor_celda": 93.6},
-                "216": {"objetivo": [96.2, 96.1], "stop": [96.3, 96.1], "ninguno": [97.8, 97.4], "diferencia": [95.2, 95.5], "peor_celda": 93.4},
+                "216": {"objetivo": [96.3, 96.6], "stop": [96.4, 96.6], "ninguno": [98.0, 97.6], "diferencia": [95.3, 96.0], "peor_celda": 93.8},
             },
-            "45": {
-                "4": {"objetivo": [99.2, 99.0], "stop": [99.1, 99.0], "ninguno": [99.7, 99.7], "diferencia": [95.7, 95.5], "peor_celda": 94.2},
-                "8": {"objetivo": [98.2, 98.0], "stop": [98.1, 98.0], "ninguno": [99.5, 99.4], "diferencia": [95.8, 95.7], "peor_celda": 93.8},
-                "24": {"objetivo": [96.5, 96.3], "stop": [96.5, 96.3], "ninguno": [98.5, 98.4], "diferencia": [95.9, 95.7], "peor_celda": 94.0},
-                "72": {"objetivo": [95.7, 95.4], "stop": [95.7, 95.4], "ninguno": [97.8, 97.6], "diferencia": [94.8, 94.9], "peor_celda": 93.3},
-                "216": {"objetivo": [96.2, 95.8], "stop": [96.2, 95.8], "ninguno": [97.5, 97.1], "diferencia": [95.4, 95.2], "peor_celda": 94.3},
+            "17": {
+                "4": {"objetivo": [99.1, 99.3], "stop": [99.1, 99.3], "ninguno": [99.7, 99.7], "diferencia": [96.2, 96.4], "peor_celda": 95.5},
+                "8": {"objetivo": [98.3, 98.6], "stop": [98.3, 98.6], "ninguno": [99.5, 99.6], "diferencia": [96.2, 96.2], "peor_celda": 95.1},
+                "24": {"objetivo": [96.9, 96.8], "stop": [96.9, 96.8], "ninguno": [98.6, 98.6], "diferencia": [96.2, 96.3], "peor_celda": 95.3},
+                "72": {"objetivo": [96.0, 96.0], "stop": [96.1, 96.0], "ninguno": [97.8, 97.7], "diferencia": [95.1, 95.4], "peor_celda": 94.0},
+            },
+            "38": {
+                "216": {"objetivo": [96.5, 96.4], "stop": [96.5, 96.4], "ninguno": [97.7, 97.6], "diferencia": [95.8, 96.0], "peor_celda": 93.9},
+            },
+            "39": {
+                "24": {"objetivo": [96.9, 96.9], "stop": [96.9, 96.9], "ninguno": [98.6, 98.6], "diferencia": [96.4, 96.5], "peor_celda": 95.2},
+                "72": {"objetivo": [96.3, 96.4], "stop": [96.3, 96.4], "ninguno": [98.1, 98.1], "diferencia": [95.5, 95.9], "peor_celda": 93.9},
+            },
+            "40": {
+                "4": {"objetivo": [99.3, 99.4], "stop": [99.3, 99.4], "ninguno": [99.8, 99.8], "diferencia": [96.2, 96.6], "peor_celda": 94.5},
+                "8": {"objetivo": [98.4, 98.7], "stop": [98.4, 98.7], "ninguno": [99.6, 99.5], "diferencia": [96.4, 96.7], "peor_celda": 94.7},
+            },
+            "47": {
+                "216": {"objetivo": [96.4, 96.1], "stop": [96.3, 96.1], "ninguno": [97.7, 97.7], "diferencia": [95.7, 95.7], "peor_celda": 94.6},
+            },
+            "48": {
+                "24": {"objetivo": [96.9, 96.9], "stop": [96.9, 96.9], "ninguno": [98.8, 98.9], "diferencia": [96.5, 96.8], "peor_celda": 95.3},
+                "72": {"objetivo": [96.3, 96.2], "stop": [96.3, 96.2], "ninguno": [98.2, 98.2], "diferencia": [95.5, 95.7], "peor_celda": 93.5},
+            },
+            "49": {
+                "4": {"objetivo": [99.3, 99.5], "stop": [99.3, 99.5], "ninguno": [99.8, 99.8], "diferencia": [96.4, 96.3], "peor_celda": 94.8},
+                "8": {"objetivo": [98.5, 98.8], "stop": [98.5, 98.8], "ninguno": [99.6, 99.7], "diferencia": [96.4, 96.7], "peor_celda": 94.7},
+                "216": {"objetivo": [96.4, 96.1], "stop": [96.4, 96.1], "ninguno": [97.6, 97.7], "diferencia": [95.7, 95.6], "peor_celda": 94.5},
+            },
+            "50": {
+                "24": {"objetivo": [97.0, 97.1], "stop": [97.0, 97.1], "ninguno": [98.9, 99.0], "diferencia": [96.7, 97.2], "peor_celda": 95.5},
+                "72": {"objetivo": [96.4, 96.6], "stop": [96.4, 96.6], "ninguno": [98.2, 98.3], "diferencia": [95.5, 96.2], "peor_celda": 93.7},
+            },
+            "51": {
+                "4": {"objetivo": [99.3, 99.5], "stop": [99.3, 99.4], "ninguno": [99.8, 99.8], "diferencia": [96.4, 96.3], "peor_celda": 94.2},
+                "8": {"objetivo": [98.6, 98.9], "stop": [98.6, 98.9], "ninguno": [99.7, 99.7], "diferencia": [96.5, 96.8], "peor_celda": 94.0},
             },
         },
     },
