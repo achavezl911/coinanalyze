@@ -28,15 +28,18 @@ esac
 
 enc=$(printf '%s' "$cmd" | base64 | tr -d '\n')
 
-# UNA sola orden lleva entrada estandar (LREP-R): la recepcion del fichero de cambios de repara-diario,
-#   prod coin-op repara-diario --recibe --sha256 <64 hex> < filas.tsv
+# TRES ordenes, y de una sola forma, llevan entrada estandar (LREP-R): la recepcion del fichero de repara-diario, de
+# repone-oi y de repone-oi-historia,
+#   prod coin-op VERBO --recibe --sha256 <64 hex> < filas.tsv
 # Se reconoce entera y letra a letra (sin grep: un salto de linea no la parte); a 140 no va $cmd sino la orden rehecha
 # aqui con la huella ya comprobada, y sin base64 ni sh: alli no hay nada que interpretar. Cualquier otra orden, incluida
-# la misma con otra forma, sigue con ssh -n: no lee nada de aqui.
-huella_recibe=
+# una de las tres con otra forma, sigue con ssh -n: no lee nada de aqui.
+huella_recibe= verbo_recibe=
 case $cmd in
-  "coin-op repara-diario --recibe --sha256 "*)
-    huella_recibe=${cmd#"coin-op repara-diario --recibe --sha256 "}
+  "coin-op repara-diario --recibe --sha256 "*|"coin-op repone-oi --recibe --sha256 "*|\
+  "coin-op repone-oi-historia --recibe --sha256 "*)
+    verbo_recibe=${cmd#"coin-op "} verbo_recibe=${verbo_recibe%%" "*}
+    huella_recibe=${cmd#"coin-op $verbo_recibe --recibe --sha256 "}
     case $huella_recibe in
       *[!0-9a-f]*) huella_recibe= ;;
     esac
@@ -77,7 +80,7 @@ rc=0
   if [ -n "$huella_recibe" ]; then
     ssh -o BatchMode=yes -o ConnectTimeout=8 \
       -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
-      "$PROD_SSH_USER@$PROD_HOST" "{ coin-op repara-diario --recibe --sha256 $huella_recibe; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
+      "$PROD_SSH_USER@$PROD_HOST" "{ coin-op $verbo_recibe --recibe --sha256 $huella_recibe; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
       || echo "$?" > "$fin/ssh"
   else
   ssh -n -o BatchMode=yes -o ConnectTimeout=8 \

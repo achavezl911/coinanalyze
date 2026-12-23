@@ -268,13 +268,12 @@ muestras de las esperadas. Cualquier otra para el fichero entero con su línea, 
 2. `python tools/archivo/prepara_reparacion.py ENTRADAS SALIDA --publico CARPETA` escribe el fichero, y dice qué columnas y
    filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
 
-**Llevarlo a 140.** `harness/bin/prod` no sirve: corre `ssh -n`, sin entrada estándar. Desde 143, con sus mismas variables:
+**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi` y
+`repone-oi-historia`:
 
 ```bash
-. /srv/coinanalyze/harness/env
 H=$(sha256sum < filas.tsv | cut -d' ' -f1)
-ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
-  "$PROD_SSH_USER@$PROD_HOST" "sudo -n /usr/local/sbin/coin-op repara-diario --recibe --sha256 $H" < filas.tsv
+harness/bin/prod coin-op repara-diario --recibe --sha256 $H < filas.tsv
 ```
 
 `--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
