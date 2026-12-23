@@ -117,6 +117,7 @@ if not cierre:
 
 VALORES = {
     "symbol": "BTCUSDT_PERP.A",
+    "lado": "largo", "horas": "8",  # /api/excursion (T53-B)
     "level": "%.2f" % cierre,
     "low": "%.2f" % (cierre * 0.98),
     "high": "%.2f" % (cierre * 1.02),

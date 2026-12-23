@@ -36,6 +36,7 @@ FALTA = {
     "level/breakout": (["level"], "el nivel de precio que se prueba: lo pone quien pregunta, no hay uno por defecto"),
     "range/validate": (["low", "high"], "los bordes del rango de precio: los pone quien pregunta"),
     "zone/analysis": (["low", "high"], "los bordes de la zona de precio: los pone quien pregunta"),
+    "excursion": (["lado", "horas"], "el lado y la edad de la entrada: los pone quien pregunta"),
     "rango/estructura": (["desde"], "el inicio del rango: una fecha concreta que elige quien pregunta"),
 }
 SOBRA = {

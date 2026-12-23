@@ -48,7 +48,8 @@ CAMBIAN = {
 SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"]}
+                       "signal_execution_snapshot": ["/api/dashboard/state"],
+                       "ohlcv": ["/api/" + "colas"]}  # T53-B: el perfil horario, de las velas de 5 min
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
@@ -64,7 +65,7 @@ MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
 # T24-A: dos tablas nuevas y su lectora. Solo llegan a ellas, a k<=2, las dos de app.db por las que pasa toda escritura con
 # dueno; en cualquier otra funcion de main tienen que caer.
 T24A = {"volatilidad_dia", "volatilidad_pronostico"}
-RUTA_T24A = "/api/" + "volatilidad"
+RUTAS_T24A = {"/api/" + x for x in ("volatilidad", "excursion")}  # T53-B: excursion solo lee el pronostico
 
 
 def _generador():
@@ -138,7 +139,7 @@ def test_a_cota_igual_que_en_main(rama):
                  i.get("por_tabla", []))
         if clave in ("app.db.assert_service_ownership", "app.db.fenced_transaction"):
             assert set(ahora[1]) >= T24A and not T24A & set(ahora[0])
-            ahora = (ahora[0], [t for t in ahora[1] if t not in T24A], ahora[2], [r for r in ahora[3] if r != RUTA_T24A])
+            ahora = (ahora[0], [t for t in ahora[1] if t not in T24A], ahora[2], [r for r in ahora[3] if r not in RUTAS_T24A])
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben

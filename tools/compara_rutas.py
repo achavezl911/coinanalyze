@@ -110,7 +110,8 @@ VENTANA_TABLA = {
 # Las del lote 2 que piden el ACTIVO sin ser de orderflow ni libro (PR 25): con el simbolo del perpetuo dan 422.
 # libro/fotos lleva symbol aunque desde T19 tenga BTC por defecto: la base de antes lo exige.
 MUESTRA_RUTA = {"/api/libro/fotos": {"cada": "60", "symbol": ACTIVO}, "/api/carry/matriz": {"dias": "90"},
-                "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO}}
+                "/api/derivados/vivo": {"symbol": ACTIVO}, "/api/flujo/neto": {"symbol": ACTIVO},
+                "/api/excursion": {"lado": "largo", "horas": "24"}}
 # Las UNICAS que pueden responder lo mismo con la base vacia: no leen ninguna tabla de dato. Cualquier otra que compare
 # vacio contra vacio es SIN JUICIO (rc 3).
 SIN_DATO = {
@@ -148,7 +149,7 @@ def urls_del_contrato(contrato: dict, ventanas: dict[str, tuple[str, str]] | Non
             continue
         nombres = {p["nombre"] for p in ruta["parametros"]}
         obligatorios = [p["nombre"] for p in ruta["parametros"] if p["obligatorio"]]
-        sin = [n for n in obligatorios if n not in muestra_base]
+        sin = [n for n in obligatorios if n not in muestra_base and n not in MUESTRA_RUTA.get(camino, {})]
         if sin:
             raise SystemExit(f"{clave}: parametro obligatorio sin muestra en MUESTRA: {sin}")
         muestra = muestra_base
@@ -160,7 +161,7 @@ def urls_del_contrato(contrato: dict, ventanas: dict[str, tuple[str, str]] | Non
                 desde, hasta = (ventanas or {}).get(camino, (_iso(hora - timedelta(hours=1)), _iso(hora)))
                 muestra = {**muestra, "desde": desde, "hasta": hasta}
                 obligatorios += ["desde", "hasta"]
-        q = urllib.parse.urlencode({**{n: muestra[n] for n in obligatorios}, **MUESTRA_RUTA.get(camino, {})})
+        q = urllib.parse.urlencode({**{n: muestra[n] for n in obligatorios if n in muestra}, **MUESTRA_RUTA.get(camino, {})})
         urls.append(camino + (f"?{q}" if q else ""))
     return urls, excluidas
 

@@ -82,7 +82,7 @@ def _modulo_esperado(clave: str) -> str:
         return "app.derivados_lectura"
     if clave == "GET /api/" + "volatilidad":  # T24-A
         return "app.rutas.volatilidad"
-    if clave in {"GET /api/" + x for x in ("colas",)}:  # T53-B
+    if clave in {"GET /api/" + x for x in ("colas", "excursion")}:  # T53-B
         return "app.rutas.colas"
     return "app.api"
 

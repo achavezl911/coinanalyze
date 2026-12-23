@@ -3961,6 +3961,32 @@
    "tf": {"15m,4h": {"cerrada_hasta,edad_s": "null", "regla": {"estado,texto": "texto"}, "velas": "[]"}}
   }
  },
+ "excursion": {
+  "con_dato": {
+   "activo,as_of,aviso,dia,estado,fuente,hora,lado,medicion,nota,sigma_escrita,sigma_version,symbol,tercil,tercil_desde,version": "texto",
+   "contra_pct,horas,sigma_d_pct": "num",
+   "edades": {
+    "[]": {
+     "cuantiles": {"[]": {"etiqueta": "texto", "motivo": "null|texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}},
+     "horas,n,n_efectivo,p50_pct,p80_pct,p95_pct,p99_pct": "num",
+     "parte": {"contra_pct,parte": "num", "etiqueta,motivo,texto": "texto"},
+     "texto": "texto"
+    }
+   },
+   "edades_medidas_h": {"[]": "num"},
+   "motivo": "null",
+   "sigma_tarde,tercil_desde_antes": "bool",
+   "tercil_limites": {"desde,hasta": "texto", "n": "num", "pct": {"[]": "num"}}
+  },
+  "vacia": {
+   "activo,as_of,dia,estado,fuente,hora,lado,medicion,motivo,nota,sigma_version,symbol,version": "texto",
+   "aviso,sigma_d_pct,sigma_escrita,sigma_tarde,tercil,tercil_desde,tercil_desde_antes,tercil_limites": "null",
+   "contra_pct": 2.0,
+   "edades": "[]",
+   "edades_medidas_h": {"[]": "num"},
+   "horas": 30.0
+  }
+ },
  "external-macro": {
   "con_dato": {
    "alignment": {"internal_bias,reading,state": "texto"},

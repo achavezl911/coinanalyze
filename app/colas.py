@@ -248,3 +248,41 @@ def maximo(a: Mapping[str, Any], activo: str, sigma_d: float | None, p: Perfil |
             fila["texto"] = texto_cuantiles(f"Con la volatilidad de hoy, lo más que se aleja {activo} del precio de partida {_plazo(m)}", q, FRECUENCIA)
         filas.append(fila)
     return filas
+
+
+def edades(horas: float) -> tuple[tuple[int, ...], str | None]:
+    """(las edades medidas que se enseñan, por qué no hay ninguna). Una de en medio da sus dos vecinas; no se interpola."""
+    if horas > EDADES_H[-1]:
+        return (), f"sin dato: solo se ha medido hasta {EDADES_H[-1]} horas"
+    if horas < EDADES_H[0]:
+        return (), f"sin dato: la edad más corta medida es {EDADES_H[0]} hora"
+    if horas in EDADES_H:
+        return (int(horas),), None
+    return (max(h for h in EDADES_H if h < horas), min(h for h in EDADES_H if h > horas)), None
+
+
+def _etiqueta_parte(d: Mapping[str, Any], p: float) -> tuple[str, str | None]:
+    """Una parte es MEDIDO si lo son los cuantiles medidos entre los que cae."""
+    arriba = [q for q in (20, *CUANTILES_EDAD) if 100 - q >= 100 * p]
+    abajo = [q for q in (20, *CUANTILES_EDAD) if 100 - q <= 100 * p]
+    malos = [d["q"][str(q)][0] for q in sorted({*arriba[-1:], *abajo[:1]}) if d["q"][str(q)][0] != MEDIDO]
+    return (SIN_CALIBRAR, MOTIVOS[malos[0]]) if malos else (MEDIDO, None)
+
+
+def a_su_edad(a: Mapping[str, Any], activo: str, lado: str, h: int, sigma_d: float, contra_pct: float | None) -> dict[str, Any]:
+    """Lo que habían ido en contra las entradas simuladas al cumplir h horas, en el tercil de hoy."""
+    t = tercil(sigma_d, a["terciles"]["limites"])
+    d = a["contra"][lado][t][str(h)]
+    q = _cuantiles(d, NIVELES_EDAD, CUANTILES_EDAD, sigma_d)
+    a_las = f"{h} hora{'s' if h > 1 else ''}"
+    fila: dict[str, Any] = {
+        "horas": h, "n": d["n"], "n_efectivo": d["n_efectivo"], **{f"p{f['p']}_pct": f["pct"] for f in q}, "cuantiles": q, "parte": None,
+        "texto": texto_cuantiles(f"Día {t}. De las entradas simuladas en {lado} de {activo}, a las {a_las} habían ido en contra en algún momento", q, SIMULADAS)}
+    if contra_pct is not None:
+        p = parte(d["v"], d["n"], NIVELES_EDAD, contra_pct / 100 / sigma_d)
+        etiqueta, motivo = _etiqueta_parte(d, p)
+        que = f"habían ido un {_x(contra_pct)} % o más en contra a las {a_las}, en un día {t}"
+        fila["parte"] = {"contra_pct": contra_pct, "parte": p, "etiqueta": etiqueta, "motivo": motivo, "texto": (
+            f"De cada 100 entradas simuladas en {lado} de {activo}, {_de_cada_100(p)} {que}." if etiqueta == MEDIDO
+            else f"SIN CALIBRAR: {motivo}. Sin calibrar, el {_es(100 * p)} % de las entradas simuladas en {lado} de {activo} {que}.") + f" {SIMULADAS}"}
+    return fila

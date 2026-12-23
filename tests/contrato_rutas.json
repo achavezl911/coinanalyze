@@ -909,6 +909,67 @@
   ],
   "retorno": "dict[str, Any]"
  },
+ "GET /api/excursion": {
+  "atiende": "GET /api/excursion",
+  "cabeceras": {
+   "cache-control": "no-store",
+   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY"
+  },
+  "clase_respuesta": "JSONResponse",
+  "codigo": null,
+  "funcion": "excursion",
+  "modelo": "dict[str, Any]",
+  "parametros": [
+   {
+    "alias": "symbol",
+    "defecto": null,
+    "en": "query",
+    "nombre": "symbol",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "lado",
+    "defecto": null,
+    "en": "query",
+    "nombre": "lado",
+    "obligatorio": true,
+    "restricciones": [],
+    "tipo": "str"
+   },
+   {
+    "alias": "horas",
+    "defecto": null,
+    "en": "query",
+    "nombre": "horas",
+    "obligatorio": true,
+    "restricciones": [
+     "Gt(gt=0)",
+     "_PydanticGeneralMetadata(allow_inf_nan=False)"
+    ],
+    "tipo": "float"
+   },
+   {
+    "alias": "contra_pct",
+    "defecto": null,
+    "en": "query",
+    "nombre": "contra_pct",
+    "obligatorio": false,
+    "restricciones": [
+     "Gt(gt=0)",
+     "Le(le=100)",
+     "_PydanticGeneralMetadata(allow_inf_nan=False)"
+    ],
+    "tipo": "float | None"
+   }
+  ],
+  "retorno": "dict[str, Any]"
+ },
  "GET /api/external-macro": {
   "atiende": "GET /api/external-macro",
   "cabeceras": {
