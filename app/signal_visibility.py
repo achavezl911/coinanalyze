@@ -181,7 +181,7 @@ class CertificationCycleResult:
 _CURSOR_MARGEN_SEGUNDOS = 3600
 
 # CERT1 · EL ARRANQUE. La primera pasada de cada proceso recorria toda la historia (5,9 a 19,6 s en 140 contra un
-# statement_timeout de 20 s: cuatro cancelaciones tras el despliegue del 2026-12-22) y crece cada dia. El cursor de
+# statement_timeout de 20 s: tres cancelaciones tras el despliegue del 2026-12-22) y crece cada dia. El cursor de
 # salida se LEE de los certificados, sin guardar nada nuevo:
 #
 #   Una pasada certifica las candidatas de id MAS BAJO, en orden. Asi que si dejo un certificado de la fila M a la hora
@@ -204,10 +204,10 @@ _ARRANQUE_CERTIFICADOS = 2_000
 _ARRANQUE_FINALES = 50_000
 
 # CERT1 · LOS TRAMOS. Cada pasada va del cursor al final en trozos de ids, cada uno en su transaccion, y el cursor se
-# mueve cuando confirma: una consulta que se corta no deshace los anteriores ni deja el cursor por delante de lo leido. El
-# trozo se encoge si se corta o si pasa de la mitad de un tercio del statement_timeout, y vuelve a crecer. Por debajo de la primera abierta lo recorrido queda en el
-# cursor, y ahi la vuelta se corta a los _VUELTA_SEGUNDOS para no parar el bucle de las señales; por encima no se corta,
-# porque la siguiente tendria que empezar otra vez.
+# mueve cuando confirma: una consulta que se corta no deshace los anteriores ni lo deja por delante de lo leido. El trozo
+# se encoge si se corta o si pasa de medio tercio del statement_timeout, y vuelve a crecer. Por debajo de la primera
+# abierta lo recorrido queda en el cursor, y ahi la vuelta se corta a los _VUELTA_SEGUNDOS para no parar el bucle de las
+# señales; por encima no se corta, porque la siguiente tendria que empezar otra vez.
 _TERCIO_DEL_TOPE_SEGUNDOS = 20 / 3  # statement_timeout de app/db.py (create_pool)
 _VUELTA_SEGUNDOS = 2.0
 _TRAMO_MINIMO = 1_000
