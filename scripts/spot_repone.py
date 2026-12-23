@@ -1,7 +1,8 @@
 """LR10 · repone en spot_trades_agg los minutos que perdieron los cortes, desde los ficheros publicos diarios.
 
 USO (en 140, por la puerta: coin-op repone-spot ...; el programa corre como el servicio y toma su base):
-  coin-op repone-spot --desde AAAA-MM-DD --hasta AAAA-MM-DD [--escribe]     dias enteros UTC; el de --hasta no entra
+  coin-op repone-spot --desde AAAA-MM-DD --hasta AAAA-MM-DD [--enteros] [--escribe]
+                                                                    dias enteros UTC; el de --hasta no entra
   coin-op repone-spot --deshace LOTE [--escribe]
 Sin --escribe hace lo mismo, bajadas y contraste incluidos, menos escribir.
 
@@ -17,7 +18,16 @@ fila, como en el vivo.
 
 QUE MINUTOS. Los que no tienen fila, y los que el vivo dejo a medias (covered_seconds distinto de 60) si el fichero prueba que son
 cortos: mas operaciones, y en cada importe tanto o mas. Si el vivo tiene algo que el fichero no trae, no se toca y se dice. Un minuto que
-el vivo escucho entero no se toca nunca. Tampoco uno mas viejo que lo que guarda la tabla (HARD_DATA_RETENTION_DAYS).
+dice 60 no se toca sin --enteros. Tampoco uno mas viejo que lo que guarda la tabla (HARD_DATA_RETENTION_DAYS).
+
+CON --enteros, ademas de lo anterior y en el mismo lote, dos clases de minutos que el vivo escribio (LR10-R):
+  - el que dice 60 y es corto. La prueba es la de arriba, mas el contraste: menos operaciones que el fichero, ningun importe por
+    encima, y cinco iguales a cada lado. Se escribe entero. El dueno de la tabla lo recibe aparte y solo lo cambia si la fila sigue
+    siendo, cifra a cifra, la que se comparo.
+  - el que no dice cuantos segundos cubre (NULL: todo lo de antes del 2026-08-26 23:12Z) y sale igual que el fichero: pasa a decir
+    60 y sus cifras no cambian. Si el fichero lo prueba corto se escribe entero, como siempre.
+Al que tiene algo que el fichero no trae no se le toca, y se dice a que hora esta. Se miran asi los 1440 minutos: hacen falta los
+ficheros de los dos mercados y las tres monedas de cada dia.
 
 EL CONTRASTE, hueco a hueco. A cada lado, los CERCA minutos enteros del vivo mas cercanos (en otro dia si hace falta, hasta
 VENTANA) tienen que salir iguales del fichero: la misma cuenta y los mismos importes, salvo el ultimo digito de la suma
@@ -28,6 +38,7 @@ el fichero confirma.
 
 LA MARCA. Cada tramo repuesto deja una fila en data_gap (feed spot_trades, del mercado y la moneda), ya cerrada, con el lote, el
 fichero y su sha256 en recovery_metadata.repone. Un hueco que ya estuviera declarado se cierra cuando todos sus minutos estan.
+La de un tramo que pasa de NULL a 60 lleva solo_segundos: esos minutos son del vivo y siguen sirviendo de contraste.
 
 LAS CIFRAS GUARDADAS que salen de esos minutos: cvd_spot_usd, inst_delta_usd y spot_2v_minutes de daily_session_agg (y con ellas las
 generadas cvd_diff_usd y cvd_diff_2v_usd). Las rehace compute_session, en la misma transaccion. Las fotos de lo que se publico en su
@@ -57,7 +68,6 @@ import urllib.error
 import urllib.request
 import zipfile
 import zlib
-from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -102,7 +112,8 @@ SELECT symbol, exchange, extract(epoch FROM ts)::bigint AS t, row_to_json(s)::te
  WHERE interval='1min' AND ts >= $1 AND ts < $2"""
 MARCAS_SQL = """
 SELECT symbol, exchange, start_ts, end_ts FROM data_gap
- WHERE feed='spot_trades' AND detection_source=$1 AND start_ts < $3 AND end_ts > $2"""
+ WHERE feed='spot_trades' AND detection_source=$1 AND start_ts < $3 AND end_ts > $2
+   AND recovery_metadata->'repone'->'solo_segundos' IS NULL"""
 HUECOS_SQL = f"""
 SELECT id, symbol, exchange, start_ts, end_ts, recovery_metadata, row_to_json(g)::text AS fila FROM data_gap g
  WHERE feed='spot_trades' AND market='spot' AND symbol=$1 AND exchange=$2 AND start_ts < $4 AND end_ts > $3 AND {BLOQUEA_SQL}
@@ -255,14 +266,21 @@ class Plan:
     dia: date
     faltan: int = 0                                                      # minutos de un mercado sin fila que el fichero si tiene
     cortos: int = 0
+    cortos_de_60: int = 0
     pone: dict[PIERNA, dict[int, Bucket]] = field(default_factory=dict)
-    ficheros: dict[PIERNA, Dia] = field(default_factory=dict)
+    de_60: dict[PIERNA, dict[int, Bucket]] = field(default_factory=dict)  # los que dicen 60 y son cortos, como los trae el fichero
+    sin_segundos: dict[PIERNA, set[int]] = field(default_factory=dict)   # NULL e iguales que el fichero
+    ficheros: dict[PIERNA, Dia] = field(default_factory=dict)            # de los mercados con algo que escribir
     combina: set[tuple[str, int]] = field(default_factory=set)           # (moneda, minuto) cuya combinada se rehace
-    sin: Counter[tuple[str, str, str]] = field(default_factory=Counter)  # (moneda, mercado, motivo) -> minutos
+    sin: dict[tuple[str, str, str], list[int]] = field(default_factory=dict)         # (moneda, mercado, motivo) -> minutos
+    sesiones: list[tuple[dict, dict]] = field(default_factory=list)      # las que cambio el lote: (antes, despues)
 
     @property
     def minutos(self) -> int:
         return len(self.combina)
+
+    def deja(self, activo: str, venue: str, motivo: str, minutos: Iterable[int]) -> None:
+        self.sin.setdefault((activo, venue, motivo), []).extend(minutos)
 
 
 def _seg(t: datetime) -> int:
@@ -314,29 +332,33 @@ def _de_un_dia(dia: date) -> tuple[int, int]:
 
 
 def planea(dia: date, filas: dict[tuple[str, str], dict[int, Fila]], repuestos: dict[PIERNA, set[int]], ficheros: Ficheros,
-           limite: datetime) -> Plan:
+           limite: datetime, enteros: bool = False) -> Plan:
     plan, (ini, fin) = Plan(dia), _de_un_dia(dia)
     minutos = [t for t in range(ini, fin, 60) if t >= _seg(limite)]
     margen = int(VENTANA.total_seconds())
     for activo in SIMBOLO:
         for venue in ps.VENUES:
             suyas, pierna = filas.get((activo, venue), {}), (activo, venue)
-            dudosos = [t for t in minutos if t not in suyas or suyas[t].cubiertos != 60]
+            dudosos = [t for t in minutos if enteros or t not in suyas or suyas[t].cubiertos != 60]
             if not dudosos:
                 continue
             d = ficheros.dia(venue, activo, dia)
             if isinstance(d, str):
-                plan.sin[activo, venue, d] += len(dudosos)
+                plan.deja(activo, venue, d, dudosos)
                 continue
             pone: dict[int, Bucket] = {}
+            sin_segundos: set[int] = set()
             for t in dudosos:
                 publico = d.minutos.get(t)
                 if t in suyas:
                     dice = juzga(suyas[t].cubo, publico)
                     if dice == "corto":
-                        plan.cortos += 1
+                        plan.cortos_de_60 += suyas[t].cubiertos == 60
+                        plan.cortos += suyas[t].cubiertos != 60
                     elif dice != "igual":
-                        plan.sin[activo, venue, dice] += 1
+                        plan.deja(activo, venue, dice, [t])
+                    elif enteros and suyas[t].cubiertos is None:
+                        sin_segundos.add(t)
                     if dice != "corto":
                         continue
                 elif publico is None:                    # sin operaciones: el vivo tampoco deja fila
@@ -351,13 +373,15 @@ def planea(dia: date, filas: dict[tuple[str, str], dict[int, Fila]], repuestos: 
                     mal = mal or _contraste(suyas, repuestos.get(pierna, set()),
                                             lambda x, v=venue, s=activo: ficheros.dia(v, s, x), *lado)
                 if mal:
-                    plan.sin[activo, venue, mal] += (hasta - desde) // 60
+                    plan.deja(activo, venue, mal, range(desde, hasta, 60))
                     for t in range(desde, hasta, 60):
                         del pone[t]
-            if pone:
-                plan.pone[pierna], plan.ficheros[pierna] = pone, d
+            de_60 = {t: pone.pop(t) for t in list(pone) if t in suyas and suyas[t].cubiertos == 60}
+            for donde, que in ((plan.pone, pone), (plan.de_60, de_60), (plan.sin_segundos, sin_segundos)):
+                if que:
+                    donde[pierna], plan.ficheros[pierna] = que, d
         hay = [set(filas.get((activo, v), {})) | set(plan.pone.get((activo, v), {})) for v in ps.VENUES]
-        nuevos = {t for v in ps.VENUES for t in plan.pone.get((activo, v), {})}
+        nuevos = {t for v in ps.VENUES for que in (plan.pone, plan.de_60, plan.sin_segundos) for t in que.get((activo, v), ())}
         combinadas = set(filas.get((activo, "combined"), {}))
         # Con los dos mercados y sin combinada tampoco lo ve ningun lector: es el mismo minuto que falta.
         plan.combina |= {(activo, t) for t in minutos if t in hay[0] & hay[1] and (t in nuevos or t not in combinadas)}
@@ -413,24 +437,36 @@ async def escribe_dia(conn: Any, plan: Plan, antes: dict[tuple[str, str, int], s
             raise Cambio("la tabla cambio mientras se miraba")
         records = [(_hora(t), activo, venue, *(getattr(p, c) for c in ps.IMPORTES), p.trade_count)
                    for (activo, venue), pone in sorted(plan.pone.items()) for t, p in sorted(pone.items())]
+        de_60 = [(activo, venue, _hora(t), antes[activo, venue, t], *(getattr(p, c) for c in ps.IMPORTES), p.trade_count)
+                 for (activo, venue), pone in sorted(plan.de_60.items()) for t, p in sorted(pone.items())]
+        sin_segundos = [(activo, venue, _hora(t), antes[activo, venue, t])
+                        for (activo, venue), cuales in sorted(plan.sin_segundos.items()) for t in sorted(cuales)]
+        if (de_60 and await spot_trades_agg.repone_cortos_de_60(conn, de_60) != len(de_60)
+                or sin_segundos and await spot_trades_agg.da_por_enteros(conn, sin_segundos) != len(sin_segundos)):
+            raise Cambio("un minuto ya no es el que se comparo")
         await spot_trades_agg.repone(conn, records, [(activo, _hora(t)) for activo, t in sorted(plan.combina)])
         ahora = await _filas_del_dia(conn, plan.dia)
         marcas, huecos = [], []
-        for (activo, venue), pone in sorted(plan.pone.items()):
-            f = plan.ficheros[activo, venue]
+        for (activo, venue), f in sorted(plan.ficheros.items()):
+            repuestos = sorted({**plan.pone.get((activo, venue), {}), **plan.de_60.get((activo, venue), {})})
             meta = {"lote": lote, "fuente": ps.URL[venue].split("{")[0], "fichero": f.nombre, "sha256": f.sha256}
             huecos += await _cierra_huecos(conn, plan, (activo, venue), meta, ahora)
-            for a, b in R._tramos([_hora(t) for t in sorted(pone)]):
+            for a, b in R._tramos([_hora(t) for t in repuestos]):
                 marcas.append(await data_gap.marca_spot(conn, venue, activo, a, b, FUENTE,
                                                         json.dumps({**meta, "minutos": int((b - a) / R.MINUTO)})))
+            for a, b in R._tramos([_hora(t) for t in sorted(plan.sin_segundos.get((activo, venue), ()))]):
+                marcas.append(await data_gap.marca_spot(
+                    conn, venue, activo, a, b, FUENTE, json.dumps({**meta, "minutos": int((b - a) / R.MINUTO), "solo_segundos": True}),
+                    data_gap.MOTIVO_SPOT_SIN_SEGUNDOS))
         for symbol, dia in sorted(sesiones):
             await daily_agg.rehace_spot_de_sesion(conn, symbol, dia)
         hechas = await _lee_sesiones(conn, sesiones)
+        plan.sesiones = [(sesiones[k], hechas[k]) for k in sorted(sesiones) if sesiones[k] != hechas[k]]
         cambiadas = sorted(k for k in ahora if ahora[k] != antes.get(k))
         _guarda(carpeta / f"{lote}.json.gz", {
             "v": 1, "lote": lote, "dia": str(plan.dia), "marcas": marcas, "huecos": huecos,
             "minutos": [[*k, antes.get(k), ahora[k]] for k in cambiadas],
-            "sesiones": [[sesiones[k], hechas[k]] for k in sorted(sesiones) if sesiones[k] != hechas[k]]})
+            "sesiones": plan.sesiones})
     return len(cambiadas)
 
 
@@ -510,8 +546,25 @@ async def _mira(conn: Any, dia: date) -> tuple[dict, dict, dict]:
     return filas, repuestos, antes
 
 
+def _horas(minutos: Iterable[int]) -> str:
+    """12:05 14:56-15:10, el ultimo incluido."""
+    return " ".join(f"{a:%H:%M}" + (f"-{b - R.MINUTO:%H:%M}" if b - a > R.MINUTO else "")
+                    for a, b in R._tramos([_hora(t) for t in sorted(minutos)]))
+
+
+def _di_sesiones(plan: Plan, log: Callable[[str], None]) -> None:
+    """Las sesiones que cambio el lote, cifra a cifra; primero las que cambian de signo."""
+    lineas = []
+    for a, d in plan.sesiones:
+        gira = any(a[c] is not None and d[c] is not None and a[c] * d[c] < 0 for c in daily_agg.SPOT_DE_SESION)
+        cifras = " ".join(f"{c}={a[c]}->{d[c]}" for c in daily_agg.SPOT_DE_SESION if a[c] != d[c])
+        lineas.append((not gira, f"{plan.dia} sesion {a['symbol']} {a['session_date']} {'CAMBIA DE SIGNO ' * gira}{cifras}"))
+    for _, linea in sorted(lineas):
+        log(linea)
+
+
 async def repone(conn: Any, red: Any, desde: date, hasta: date, *, escribe: bool, retencion: int, copias: Path | None = None,
-                 log: Callable[[str], None] = print) -> int:
+                 log: Callable[[str], None] = print, enteros: bool = False) -> int:
     ficheros, sale = Ficheros(red), 0
     corrida = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
     if escribe:
@@ -522,8 +575,8 @@ async def repone(conn: Any, red: Any, desde: date, hasta: date, *, escribe: bool
         for vuelta in range(VUELTAS):
             limite = await conn.fetchval("SELECT now() - make_interval(days => $1)", retencion)
             propias, repuestos, antes = await _mira(conn, dia)
-            plan = planea(dia, propias, repuestos, ficheros, limite)
-            if not (escribe and (plan.combina or plan.pone)):
+            plan = planea(dia, propias, repuestos, ficheros, limite, enteros)
+            if not (escribe and (plan.combina or plan.ficheros)):
                 break
             try:
                 filas = await escribe_dia(conn, plan, antes, copias, lote)
@@ -533,11 +586,15 @@ async def repone(conn: Any, red: Any, desde: date, hasta: date, *, escribe: bool
                     log(f"{dia} sin escribir: la tabla esta ocupada")
                     plan, sale = Plan(dia), 2
                 await asyncio.sleep(vuelta + 1)
-        log(f"{dia} faltaban={plan.faltan} cortos={plan.cortos} minutos={plan.minutos} "
+        log(f"{dia} faltaban={plan.faltan} cortos={plan.cortos} "
+            + (f"cortos_de_60={plan.cortos_de_60} sin_segundos={sum(map(len, plan.sin_segundos.values()))} " if enteros else "")
+            + f"minutos={plan.minutos} "
             + (f"filas={filas}" + (f" lote={lote}" if filas else "") if escribe else "ensayo"))
-        for (activo, venue, motivo), n in sorted(plan.sin.items()):
-            log(f"{dia} sin reponer {activo} {venue} {n}: {motivo}")
+        for (activo, venue, motivo), cuales in sorted(plan.sin.items()):
+            log(f"{dia} sin reponer {activo} {venue} {len(cuales)}: {motivo}" + (f" ({_horas(cuales)})" if enteros else ""))
             sale = 2
+        if enteros:
+            _di_sesiones(plan, log)
     return sale
 
 
@@ -555,7 +612,8 @@ async def _corre(args: argparse.Namespace) -> int:
     async with R._conexion(args.dsn) as conn:
         try:
             if not args.deshace:
-                return await repone(conn, Despacio(), args.desde, args.hasta, escribe=args.escribe, retencion=retencion, copias=carpeta)
+                return await repone(conn, Despacio(), args.desde, args.hasta, escribe=args.escribe, retencion=retencion, copias=carpeta,
+                                    enteros=args.enteros)
             dia, minutos, filas = await deshace(conn, carpeta / f"{args.deshace}.json.gz", escribe=args.escribe, retencion=retencion)
             print(f"{dia} minutos={minutos} filas={filas} {'deshecho' if args.escribe else 'ensayo'}")
             return 0
@@ -571,11 +629,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dsn", help="por defecto, el del servicio")
     ap.add_argument("--desde", type=_fecha, help="AAAA-MM-DD, UTC; entra")
     ap.add_argument("--hasta", type=_fecha, help="igual; no entra")
+    ap.add_argument("--enteros", action="store_true", help="mira tambien los minutos que dicen 60 segundos y los que no dicen cuantos")
     ap.add_argument("--deshace", metavar="LOTE")
     ap.add_argument("--escribe", action="store_true")
     args = ap.parse_args(argv)
     if args.deshace:
-        if args.desde or args.hasta or not LOTE.fullmatch(args.deshace):
+        if args.desde or args.hasta or args.enteros or not LOTE.fullmatch(args.deshace):
             ap.error("--deshace va solo, con el nombre de un lote")
     elif not (args.desde and args.hasta and args.desde < args.hasta):
         ap.error("faltan --desde y --hasta (posterior)")
