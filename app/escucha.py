@@ -28,6 +28,7 @@ PODA_SEGUNDOS = 3600.0
 # L73-R · callada 5 s (el plazo de recv en escucha) se le pregunta, y si en esto no contesta esta muerta: 20 s desde lo ultimo que
 # llego. Con el ping_timeout=20 de antes, entre 20 y 40.
 MUERTA_S = 14.5
+PARON_S = 10.0  # L73-S: dos miradas de sondea
 
 
 class Escucha:
@@ -73,17 +74,23 @@ def segundos_sin_oir(desde: float, hasta: float, cortes) -> float:
     return total
 
 
-async def sondea(ws: Any, sonda: tuple[Awaitable[float], float] | None) -> tuple[Awaitable[float], float]:
-    """L73-R · ¿sigue viva una conexion de la que no queda nada por leer? `sonda`: el ping sin contestar y cuando se mando (None si
-    desde entonces llego algo). websockets no puede juzgarlo: su pong espera en el socket detras de lo que aun no se ha leido, y
-    con mas de 20 s de retraso en plena rafaga colgaba el mismo (1011) y tiraba lo que quedaba dentro. Aqui la cola esta vacia: si
-    el pong no llega es que nadie contesta. La conexion se corta sin despedida y el siguiente recv() lo dice."""
+async def sondea(ws: Any, sonda: tuple[Awaitable[float], float, float] | None) -> tuple[Awaitable[float], float, float]:
+    """L73-R · ¿sigue viva una conexion de la que no queda nada por leer? `sonda`: el ping sin contestar, desde cuando se espera su
+    pong y cuando se miro por ultima vez (None si desde entonces llego algo). websockets no puede juzgarlo: su pong espera en el
+    socket detras de lo que aun no se ha leido, y con mas de 20 s de retraso en plena rafaga colgaba el mismo (1011) y tiraba lo
+    que quedaba dentro. Aqui la cola esta vacia: si el pong no llega es que nadie contesta. La conexion se corta sin despedida y
+    el siguiente recv() lo dice.
+    L73-S · se mira cada 5 s como mucho. Si han pasado mas de PARON_S, el parado era este proceso: lo que llego entretanto sigue
+    en el socket, tal vez con el pong detras, y la espera empieza de nuevo."""
     ahora = asyncio.get_running_loop().time()
     if sonda is None or sonda[0].done():  # type: ignore[attr-defined]
-        return await ws.ping(), ahora
-    if ahora - sonda[1] >= MUERTA_S:
+        return await ws.ping(), ahora, ahora
+    pong, desde, visto = sonda
+    if ahora - visto > PARON_S:
+        desde = ahora
+    if ahora - desde >= MUERTA_S:
         ws.transport.abort()
-    return sonda
+    return pong, desde, ahora
 
 
 async def mensajes(ws: Any) -> AsyncIterator[str | bytes]:
