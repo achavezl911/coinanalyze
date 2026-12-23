@@ -146,6 +146,11 @@ def test_el_brier_se_mira_en_las_cuatro_juntas_y_no_en_cada_una():
     assert r["partes"][0]["diferencia"]["valor"] == 0 and r["partes"][0]["pasa"] and r["cumple"] is True
 
 
+def test_si_solo_fallan_las_cuatro_juntas_no_pasa():
+    r = _nota([c | {"referencia": c["tabla"]} for c in _casos()])         # cada una acierta, pero no se gana nada a la referencia
+    assert all(x["pasa"] for x in r["partes"]) and not r["juntas"]["pasa"] and r["cumple"] is False
+
+
 def _m():
     """Todo lejos de 0 y dentro de su margen: cada prueba mueve un extremo o el valor."""
     return {"valor": np.full((4, 5), .2), "li": np.full((4, 5), -.01), "ls": np.full((4, 5), .5)}
