@@ -558,9 +558,33 @@ def test_repone_oi_pide_su_fichero_y_no_un_enlace(m):
     ("canal-mudo", "--desde", "2026-1-01", "--hasta", "2026-12-13"),
     ("canal-mudo", "--desde", "2026-01-01", "--hasta", "2026-12-13T00:00"),
     ("canal-mudo", "--desde", "2026-01-01", "--hasta", "2026-12-13", "--otro"),
+    ("repara-cierres", "--deshace"), ("repara-cierres", "--deshace", "--escribe"), ("repara-cierres", "--escribe", "--escribe"),
+    ("repara-cierres", "--deshace", "l9m-20261223T060000000001Z", "--otro"), ("repara-cierres", "BTCUSDT"),
+    ("repara-cierres", "--deshace", "l9m-20261223T060000000001Z\nx"), ("repara-cierres", "--deshace", "l9m-20261223"),
+    ("repara-cierres", "--escribe", "--deshace", "l9m-20261223T060000000001Z"),
+    ("repara-cierres", "--deshace", "l9m-20261223T060000000001Z", "--escribe", "--escribe"),
 ])
 def test_rechazos_sin_efectos(m, args):
     m.rechaza(*args)
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    ("", 0), ("--escribe", 3), ("--deshace l9m-20261223T060000000001Z", 2), ("--deshace l9m-20261223T060000000001Z --escribe", 0),
+])
+def test_repara_cierres_corre_como_el_bot_y_con_lo_que_su_unidad_le_deja(m, opciones, rc):
+    texto = m.llama("repara-cierres", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repara-cierres-[0-9TZ]+) ", orden)[1]
+    assert orden.startswith(f"systemd-run --wait -q --unit={unidad} -p User=coinalyze-ai -p Group=coinalyze-ai ")
+    # las claves las lee systemd del fichero de la unidad del bot: aqui solo va su nombre
+    propias = {f"EnvironmentFile={m.raiz}/etc/coinalyze-bot/secretos.env", f"WorkingDirectory={m.actual}"}
+    servicio = (DEPLOY / "coinalyze-bot.service").read_text().partition("[Service]\n")[2].partition("[Install]")[0]
+    fuera = ("#", "Type=", "ExecStart=", "Restart", "TimeoutStopSec=", "StateDirectory=", "WorkingDirectory=", "EnvironmentFile=")
+    suyas = {x for x in servicio.splitlines() if x and not x.startswith(fuera)}
+    programa = f" {m.actual}/.venv/bin/python -m app.bot.repara_cierres {opciones}".rstrip()
+    assert orden.endswith(programa)
+    assert set(orden.removesuffix(programa).split(" -p ")[1:]) == suyas | propias
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and "salida del diario" in texto
 
 
 def test_el_registro_no_admite_una_segunda_linea(m):

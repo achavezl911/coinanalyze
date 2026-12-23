@@ -253,6 +253,29 @@ en el manifiesto de una vez y al final: nunca hay una línea sin su fichero.
 Una hora «sin ninguna fila» es una que la copia cubre entera y en la que la base no tenía nada: se archiva vacía, como hace
 `archiva.sh`.
 
+## Corregir los cierres del bot apuntados con 0 sin serlo
+
+Hasta L9 (en producción desde el 2026-12-21) un cierre que Bybit mandaba con el importe vacío se apuntaba con resultado 0 y se
+puntuaba. `coin-op repara-cierres` los busca desde el 2026-10-25 y, con `--escribe`, los corrige. Corre con el usuario y el
+entorno del bot, con el bot en marcha, y a Bybit solo le pide `closed-pnl`. No manda ningún mensaje de Telegram.
+
+1. `coin-op repara-cierres` solo mira y solo dice cuentas: cierres leídos, ceros de verdad, ceros falsos por mes, corregibles, sin
+   importe en ningún sitio, en conflicto y cuántas notas cambian. Una cuenta de 0, 1 o 2 sale siempre como «menos de 3»; si
+   queda algo por corregir lo dice la última línea.
+2. `coin-op repara-cierres --escribe` añade una fila de corrección por cierre, la misma que escribe el bot, y dice el nombre del
+   lote. Repetirlo no escribe nada más. `bot_evaluacion` es solo añadir: nada de lo anterior cambia.
+3. `coin-op repara-cierres --deshace <lote>` solo mira; con `--escribe` añade la fila que devuelve cada cierre a lo que decía. Los
+   que el bot cambió después no se tocan. Los lotes escritos salen al mirar.
+
+**De dónde sale el importe:** de Bybit y de su respuesta guardada en `bot_operacion.detalle`. Si no coinciden, el cierre no se
+toca («en conflicto»); si no está en ninguno de los dos, pasa a «sin importe», que no puntúa.
+
+**Salidas:** 0, acabó; 2, el lote no existe o no vale; 3, se paró (Bybit pidió ir más despacio o no contestó, o la base tardó) o
+el bot cambió algún cierre mientras tanto: lo escrito vale y la misma orden sigue por lo que queda; 1, no pudo empezar.
+
+**Lo que ve el dueño:** los aciertos de `/informe` y del informe semanal cambian solo en la semana en que se cerró cada vida; la
+medición acumulada, entera.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;

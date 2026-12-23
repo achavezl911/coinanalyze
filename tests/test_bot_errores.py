@@ -251,6 +251,8 @@ PROPIOS = {
     ("auditor.py", "audita", "Exception"),
     ("vidas.py", "calcula", "Exception"),
     ("vidas.py", "aplica", "Exception"),
+    ("repara_cierres.py", "repara", "Alto"),  # Alto es suyo: su texto lo pone el modulo, sin datos
+    ("repara_cierres.py", "deshaz", "Alto"),
 }
 
 
