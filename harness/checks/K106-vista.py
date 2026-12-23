@@ -72,10 +72,25 @@ _spec.loader.exec_module(K)
 
 RUTA = "/api" + "/mesa/entradas"
 CONTRATO = AQUI / "K44-contrato-mesa.tsv"
-# Lo que una peticion de la vista puede pesar. Medido el 2026-10-13 con datos de produccion: la
-# respuesta mas gorda es la de SOL, 29 600 B (43 sombras y 1 disparado en 24 h). La ruta ENTERA del
-# registro pesa 253 278 B, y de 49 037 a 130 232 B para un solo activo.
-PRESUPUESTO_B = 48_000
+# LO QUE UNA PETICION DE LA VISTA PUEDE PESAR: una parte fija y un tanto por cada fila que trae (HAL-3).
+# Hasta el 2026-12-23 era una cifra sola, 48 000 B, puesta el 2026-10-13 sobre la respuesta mas gorda de entonces (SOL,
+# 29 600 B). Desde ese dia la respuesta lleva ademas, por la campana 139, el resultado de cada DISPARADO, la cuenta de
+# papel y las convenciones del resolutor -12 457 B que son siempre los mismos-, y con 44 planes de BTC peso 49 344 B sin
+# que sobrara nada: cada hoja se pinta (lo mira este mismo brazo) y el texto que se repite entre planes son unos cientos
+# de bytes por DISPARADO. Un activo con mas planes pesa mas y no es un defecto; lo que E8 tiene que ver es que llegue
+# algo que no son planes, o planes que pesan lo que no pesan.
+#   FIJO_B  medido el 2026-12-23 sobre la copia del registro de produccion (K107-copia.json): 27 795 B sin ninguna fila.
+#           Lo demas, para las frases que ese dia no salian (pasada a medias, recorte, motivos de DECIDE) y las cabeceras.
+#   FILA_B  por cada fila, lo mas que se midio y, detras, lo que cabe: una SOMBRA con cinco motivos, un DISPARADO con T2,
+#           T3 y caso a favor. Medido: DISPARADO 2 199 · VIGILANDO 229 · SOMBRA 229 · anterior 510 · operacion 313 · 248 las
+#           listas de la cuenta de papel.
+# Una fila compra su peso UNA vez y solo si es de la pantalla: con su registro_id sin repetir en su seccion, dentro de la
+# ventana servida y sin pasar de los topes que la ruta declara (TOPE_FILAS).
+FIJO_B = 31_000
+FILA_B = {"disparados": 2_800, "vigilando": 300, "sombras": 700, "anteriores": 800, "operaciones": 400,
+          "saltados": 350, "pendientes": 350, "sin_posicion": 350, "sin_resultado": 350}
+TOPE_FILAS = {"anteriores": 10, "operaciones": 20, "saltados": 20, "pendientes": 20, "sin_posicion": 20, "sin_resultado": 20}
+TOPE_PLANES = 200
 BORDE_S = 2.5
 
 ESTADOS = ("VIGILANDO", "DISPARADO", "SOMBRA", "CERRADO_SIN_DISPARO")  # las columnas de la tabla de recuentos
@@ -276,6 +291,34 @@ def roles() -> dict[str, set[str]]:
         if len(c) >= 2 and c[0].startswith("/api/"):
             salida[c[0]] = {x.strip() for x in c[1].split(",") if x.strip()}
     return salida
+
+
+def presupuesto(cuerpo: dict | None) -> tuple[int, dict[str, int]]:
+    """Los bytes que le tocan a esta respuesta por las filas que trae, y cuantas filas cuenta de cada clase."""
+    filas: dict[str, int] = dict.fromkeys(FILA_B, 0)
+    cuerpo = cuerpo or {}
+    reciente = cuerpo.get("reciente") or {}
+    desde = (reciente.get("ventana") or {}).get("desde") or ""
+
+    def suma(seccion: list, clases: tuple[str, ...], de_la_ventana: bool = False) -> None:
+        vistos: dict[str, set] = {k: set() for k in clases}
+        for bloque in seccion:
+            for k in clases:
+                suyas = {p.get("registro_id") for p in bloque.get(k) or []
+                         if not de_la_ventana or k == "anteriores" or (p.get("vela_cierre") or "") >= desde}
+                filas[k] += len(sorted(suyas - vistos[k], key=str)[:TOPE_FILAS.get(k)])
+                vistos[k] |= suyas
+
+    suma([v for c in (cuerpo.get("vivo") or {}).get("celdas") or [] for v in c["por_version"]], ("disparados", "vigilando"))
+    suma(reciente.get("por_version") or [], ("disparados", "sombras", "anteriores"), True)
+    suma((cuerpo.get("papel") or {}).get("por_version") or [],
+         ("operaciones", "saltados", "pendientes", "sin_posicion", "sin_resultado"))
+    toca, queda = FIJO_B, TOPE_PLANES
+    for k, b in FILA_B.items():  # TOPE_PLANES se gasta en este orden
+        n = filas[k] if k in TOPE_FILAS else min(filas[k], queda)
+        queda -= 0 if k in TOPE_FILAS else n
+        toca += n * b
+    return toca, filas
 
 
 def juzga(c: dict, cuerpo: dict | None, ultimo: dict | None, pasado: float, pets: list[dict],
@@ -574,8 +617,10 @@ def juzga(c: dict, cuerpo: dict | None, ultimo: dict | None, pasado: float, pets
         if "ENTRADAS" not in papeles.get(p["camino"], set()):
             h.append(f"E8 la vista de entradas pide {p['camino']}, que no es de su papel "
                      f"({', '.join(sorted(papeles.get(p['camino'], {'FUERA DEL CONTRATO'})))})")
-        if p["bytes"] is not None and p["bytes"] > PRESUPUESTO_B:
-            h.append(f"E8 {p['camino']} pesa {p['bytes']} B: pasa del presupuesto de {PRESUPUESTO_B} B por peticion")
+        toca, filas = presupuesto(cuerpo)
+        if p["bytes"] is not None and p["bytes"] > toca:
+            h.append(f"E8 {p['camino']} pesa {p['bytes']} B: pasa del presupuesto de {toca} B que le tocan por sus filas "
+                     f"({', '.join(f'{n} {k}' for k, n in filas.items() if n) or 'ninguna'})")
     if cuerpo and ok:
         ks = {n["k"] for n in c["nodos"]}
         sin = [r for r, _ in hojas(cuerpo) if r not in ks and re.sub(r"\[\d+\]$", "", r) not in ks
@@ -797,7 +842,7 @@ def main() -> int:
     dom = primera["dom"]
     con_memoria = [p for p, x in ((ult["cuerpo"] or {}).get("decide") or {}).get("perfiles", {}).items() if (x or {}).get("recalculo")]
     print(f"entradas [{a.activo}] {a.ancho}x{a.alto}: {len(dom['planes'])} planes pintados, {len([n for n in dom['nodos'] if n['vis']])} "
-          f"nodos servidos, {len(ruta)} peticion(es) a la ruta" + (f", {max(pesos)} B la mayor" if pesos else "")
+          f"nodos servidos, {len(ruta)} peticion(es) a la ruta" + (f", {max(pesos)} B la mayor de {presupuesto(ult['cuerpo'])[0]} B que le tocan" if pesos else "")
           + (f", cada {ritmo} s" if ritmo else "") + f", {len({p['camino'] for p in ult['peticiones']})} ruta(s) distinta(s)"
           + (f" · E9 recalcula la palabra grande de {', '.join(con_memoria)}" if con_memoria
              else " · E9 SIN JUZGAR: la respuesta no trae memoria (lo desplegado antes de la 138)")
