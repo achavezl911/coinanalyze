@@ -388,6 +388,19 @@ function panelWyckoff(sobre) {
     else td.textContent = v;
     r.appendChild(td);
     t.appendChild(r);
+    // WYC-1 · el aviso va pegado a la lectura, no al pie. Fila propia desde el borde izquierdo y con
+    // tope de ancho: las celdas de la rejilla no parten linea, y a 360 px la frase se saldria.
+    if (k === 'lectura' && v !== null && bias.aviso) {
+      const fila = el('tr');
+      const celda = el('td');
+      celda.setAttribute('colspan', '2');
+      const aviso = el('div', null, bias.aviso);
+      aviso.style.whiteSpace = 'normal';
+      aviso.style.maxWidth = '270px';
+      celda.appendChild(aviso);
+      fila.appendChild(celda);
+      t.appendChild(fila);
+    }
   });
   p.appendChild(t);
   pie(p, 'fase y sesgo son objetos servidos (`wyckoff.phase.{code,state}`, `wyckoff.bias.{bias,reading}`)');
