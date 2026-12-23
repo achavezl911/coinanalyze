@@ -9,3 +9,12 @@ utc	fichero	sha256	nota
 2026-12-23T01:06:55Z	scripts/ficha.py	426345d524ec10c6cd9f970238049e3ab14087c15fb09ca1f1fd532915d27b58	antes de calcular ningun desenlace
 2026-12-23T01:06:55Z	scripts/sorteo.py	a5a76912f71d7c7be5f8fce2b33fde7bc063efde72ea0d322ea92fec6d14d13a	antes de calcular ningun desenlace
 2026-12-23T01:06:55Z	scripts/sintetico.py	9aac6077689c328a0bb3a622c4e8a2e63cba9872961b71e3206b82aa32fe8c82	antes de calcular ningun desenlace
+2026-12-23T01:21:15Z	CONGELADO.md	7c8599f4c6416ca92a4277fdb0e76b49d1fe658ab961c6eb39f3d6ca1490eb38	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/confirma.py	492fbc3322a3ff5fc96f74fe63b6cdf23a7a66d61532af7a4e7bf20b22237c58	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/usado.py	1b75b9653a3645cf7609f2b3a82f5bcce70c53847361da7504775110c85129b0	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/climax.py	97d409891b63ae6d0667959cfeb68034eb7a38025157e46817a16f2c2ffa1fcf	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/fases.py	8bf62a9c24b651083b58656a6a14e4e2fbcb8c2779141a82be545a0cd5bb0f80	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/lib.py	a857ab4e96ad0309380f5521870e27aa7406a0240488f0e16c1182a5c6b23854	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/construye.py	9566ad96f0015bdccf83cbdd90cd9a5f98d2ffe865dbeb7de39d3006fa3b3055	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	scripts/contrastes.py	1af9f401d5050d04a025c2cf5306b3d5a3a2bed4dfd7ed7f5463d9baa80bdabd	congelado: antes de abrir el tramo ya usado
+2026-12-23T01:21:15Z	tablas/confirma_huella.tsv	07943aba64ca4a0e6d4e010ec5353f43e6872f9583d4fbe17c73213aeb2f28e2	congelado: antes de abrir el tramo ya usado

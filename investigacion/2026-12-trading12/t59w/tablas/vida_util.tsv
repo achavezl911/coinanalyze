@@ -1,0 +1,13 @@
+definicion	marco	tramo	rangos	velas_antes	velas_despues	altura_sigmas
+D1	1d	ajuste	23	15	6	1.74954
+D1	1d	seleccion	9	14	10	1.68515
+D1	1h	ajuste	696	15	9	1.70481
+D1	1h	seleccion	301	16	12	1.74466
+D1	4h	ajuste	172	15	7	1.69875
+D1	4h	seleccion	71	16	7	1.82605
+D2	1d	ajuste	49	40	20	4.49118
+D2	1d	seleccion	18	40	19	4.79034
+D2	1h	ajuste	1069	40	24	3.9135
+D2	1h	seleccion	434	40	22	4.28445
+D2	4h	ajuste	274	40	21	3.92573
+D2	4h	seleccion	129	40	18	4.62504

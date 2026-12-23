@@ -35,6 +35,7 @@ def lecturas(s: str, dias: list[int] | None = None) -> pd.DataFrame:
         f = {"moneda": s, "dia": d, "hay": bool(x.get("available"))}
         if f["hay"]:
             f |= {"fase": x["phase"]["code"], "lectura": x["bias"]["reading"], "suelo": x["range"]["low"], "techo": x["range"]["high"], "desde": x["range"]["from"]}
+            f |= {"v_" + q["key"]: q["value"] for q in x["bias"]["components"]}
         filas.append(f)
     return pd.DataFrame(filas)
 
@@ -67,6 +68,10 @@ def main() -> None:
     escribe(r, "ficha_app")
     print(r[r["moneda"] == "todas"].round(3).to_string())
     y = t[t["hay"]].sort_values(["moneda", "dia"])
+    # ¿por que casi nunca dice acumulacion? El signo medio de cada uno de los cinco votos
+    v = pd.DataFrame([{"voto": q[2:], "medio": y[q].mean(), "vota_comprador": (y[q] > 0.1).mean(), "vota_vendedor": (y[q] < -0.1).mean()} for q in y if q.startswith("v_")])
+    escribe(v, "ficha_app_votos")
+    print(v.round(3).to_string())
     salto = y.groupby("moneda")[["suelo", "techo"]].pct_change().abs().max(axis=1) > 0.01
     print("dias con ficha", len(y), "de", len(t), "; parte de dias en que el suelo o el techo se mueven mas del 1 % de un dia a otro", round(float(salto.mean()), 3))
     escribe(pd.DataFrame([{"dias": len(t), "con_ficha": len(y), "borde_cambia_mas_1pct": float(salto.mean()), "fases": str(dict(Counter(y["fase"])))}]), "ficha_app_resumen")

@@ -1,0 +1,10 @@
+moneda	minutos_perdidos_al_dia	alertas	se_pierden	aparecen
+BTC	1	723	0	0
+BTC	5	723	5	4
+BTC	30	723	670	9
+ETH	1	665	0	0
+ETH	5	665	1	0
+ETH	30	665	617	17
+SOL	1	560	0	2
+SOL	5	560	5	4
+SOL	30	560	525	2
