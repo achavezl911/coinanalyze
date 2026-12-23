@@ -1,11 +1,13 @@
-"""LR7 (LR5-N4) · la lectura de CVD de 90 sesiones cuenta una sesion a la que le falta hasta un 0,5 % de sus minutos, si
+"""LR7 (LR5-N4) · la lectura de CVD de 90 sesiones cuenta una sesion a la que le falta hasta un 1 % de sus minutos, si
 ninguno es de los 5 de mas volumen de su hora; admite 3 que no cuentan, y dice que falta y cuanto moveria el score."""
 
 from __future__ import annotations
 
+import inspect
 import json
 import random
 import re
+import statistics
 from datetime import date, timedelta
 
 import pytest
@@ -13,11 +15,11 @@ import test_l34_series as l34
 import test_l35_diario_mascara as l35
 from test_lr5_diario import leidas  # noqa: F401 -- fixture: una foto cualquiera
 
-from app import ai_context, metrics
+from app import ai_context, interpretation, metrics
 from app.config import WS_SYMBOL_MAP
-from app.interpretation import cvd_swing_read
+from app.interpretation import cvd_sesiones_de_la_cota, cvd_swing_read
 from app.metrics import session_bounds
-from app.rutas import contexto
+from app.rutas import contexto, estructura
 
 DIA, MIN = timedelta(days=1), timedelta(minutes=1)
 HOY = date(2026, 12, 11)
@@ -85,15 +87,19 @@ def aviso(r: dict) -> str:
     return r["warning"]
 
 
+def miles(n: int) -> str:
+    return f"{n // 1000}.{n % 1000:03d}"
+
+
 def cota(r: dict) -> tuple[float, float]:
     bajo, alto = re.search(r"entre (-?[\d.]+) y (-?[\d.]+)", aviso(r)).groups()
     return float(bajo), float(alto)
 
 
 @pytest.mark.parametrize("feed", ["spot_trades", "ohlcv_1min"])
-@pytest.mark.parametrize("cuantos,cuenta", [(1, True), (7, True), (8, False)])
+@pytest.mark.parametrize("cuantos,cuenta", [(1, True), (13, True), (14, True), (15, False)])
 @pytest.mark.parametrize("atras", [90, 45, 0], ids=["primera", "en-medio", "ultima"])
-async def test_siete_minutos_cuentan_y_ocho_no(leidas, atras, cuantos, cuenta, feed) -> None:  # noqa: F811
+async def test_catorce_minutos_cuentan_y_quince_no(leidas, atras, cuantos, cuenta, feed) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
         await minutos(c, sesion(atras))
@@ -104,26 +110,26 @@ async def test_siete_minutos_cuentan_y_ocho_no(leidas, atras, cuantos, cuenta, f
         assert set(r) == (set(entera) if cuenta or atras else {"available", "reason"})  # ninguna clave nueva
         if cuenta:
             assert {k: v for k, v in r.items() if k != "warning"} == {k: v for k, v in entera.items() if k != "warning"}
-            assert f"a 1 de las 91 sesiones les falta algo; la peor es la {sesion(atras)}: faltan {cuantos} de 1440 minutos" in aviso(r)
+            assert f"a 1 de las 91 sesiones les falta algo; la peor es la {sesion(atras)}: faltan {cuantos} de 1.440 minutos" in aviso(r)
             bajo, alto = cota(r)
             assert bajo <= r["score"] <= alto
         elif atras:
-            assert f"No cuentan y van sin dato 1 ({sesion(atras)})" in aviso(r) and "faltan 8 de 1440" in aviso(r)
-            assert "estaría entre" not in aviso(r), "a las que cuentan no les falta nada"
+            assert f"No cuentan y van sin dato 1 ({sesion(atras)})" in aviso(r) and "faltan 15 de 1.440" in aviso(r)
+            assert "el score entre" not in aviso(r), "a las que cuentan no les falta nada"
         else:
             assert r["available"] is False and str(HOY) in r["reason"], "sin la de hoy no hay flujo de 3 sesiones"
 
 
-@pytest.mark.parametrize("dia,esperados,caben", [(date(2026, 3, 8), 1380, 6), (date(2026, 11, 1), 1500, 7), (date(2026, 12, 1), 1440, 7)])
+@pytest.mark.parametrize("dia,esperados,caben", [(date(2026, 3, 8), 1380, 13), (date(2026, 11, 1), 1500, 15), (date(2026, 12, 1), 1440, 14)])
 async def test_el_limite_va_contra_los_minutos_de_esa_sesion(leidas, dia, esperados, caben) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c, hoy=dia + 10 * DIA)
         await calla(c, dia, caben)
         r = await lee(c)
-        assert f"faltan {caben} de {esperados} minutos" in aviso(r) and "No cuentan" not in aviso(r)
+        assert f"faltan {caben} de {miles(esperados)} minutos" in aviso(r) and "No cuentan" not in aviso(r)
         await calla(c, dia, 1, desde=200)  # dos huecos en la misma sesion: se suman
         r = await lee(c)
-        assert f"faltan {caben + 1} de {esperados} minutos" in aviso(r) and f"van sin dato 1 ({dia})" in aviso(r)
+        assert f"faltan {caben + 1} de {miles(esperados)} minutos" in aviso(r) and f"van sin dato 1 ({dia})" in aviso(r)
 
 
 @pytest.mark.parametrize("minuto_de_la_hora,cuenta", [(4, False), (5, True), (59, True), (0, False)])
@@ -137,7 +143,7 @@ async def test_un_solo_minuto_de_los_5_de_mas_volumen_deja_fuera_la_sesion(leida
         assert "No cuentan" not in aviso(await lee(c)), "sin los minutos no se sabe cual era: decide la cuenta"
         await minutos(c, sesion(30), sin_velas={callado} if feed == "ohlcv_1min" else ())
         r = await lee(c)
-        assert ("No cuentan" not in aviso(r)) is cuenta and "faltan 1 de 1440" in aviso(r)
+        assert ("No cuentan" not in aviso(r)) is cuenta and "faltan 1 de 1.440" in aviso(r)
         # callados los dos a la vez, de ese minuto no se sabe el volumen
         await calla(c, sesion(30), 1, desde=desde, feed="ohlcv_1min" if feed == "spot_trades" else "spot_trades")
         assert "No cuentan" not in aviso(await lee(c))
@@ -160,7 +166,8 @@ async def test_tres_que_no_cuentan_si_y_cuatro_no(leidas, fuera, sale) -> None: 
             borrada = await lee(c)
             assert borrada["evidence"] == r["evidence"] and borrada["score"] == r["score"]
         else:
-            assert r["reason"].startswith("La ventana contiene datos incompletos: falta el CVD spot de")
+            assert r["reason"] == ("La ventana contiene datos incompletos: "
+                f"a {len(dentro)} sesiones les faltan minutos (la peor, 600 de 1.440, el {sesion(min(dentro))}).")
 
 
 def test_la_ventana_de_una_sesion_que_no_cuenta_sale_de_los_percentiles() -> None:
@@ -178,70 +185,233 @@ def test_la_ventana_de_una_sesion_que_no_cuenta_sale_de_los_percentiles() -> Non
 async def test_lo_que_dice_la_cuenta_guardada_aunque_nadie_lo_declare(leidas) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
-        for faltan, texto in ((7, "faltan 7 de 1440"), (8, "van sin dato 1")):
+        for faltan, texto in ((14, "faltan 14 de 1.440"), (15, "van sin dato 1")):
             await c.execute("UPDATE daily_session_agg SET spot_2v_minutes=1440-$2::int WHERE session_date=$1", sesion(20), faltan)
             assert texto in aviso(await lee(c))
         # la cuenta no dice cuales: 5 velas y 5 de contado pueden ser los mismos cinco minutos, y no suman diez
         await c.execute("UPDATE daily_session_agg SET spot_2v_minutes=1435, futures_ohlcv_minutes=1435 WHERE session_date=$1", sesion(20))
-        assert "faltan 5 de 1440" in aviso(await lee(c))
+        assert "faltan 5 de 1.440" in aviso(await lee(c))
         await c.execute("UPDATE daily_session_agg SET spot_2v_minutes=NULL, futures_ohlcv_minutes=NULL")  # legado: sin cuenta
         assert "Cobertura" not in aviso(await lee(c))
 
 
-async def test_la_cota_es_la_del_minuto_mas_extremo_de_su_dia(leidas) -> None:  # noqa: F811
+async def con_cobertura(c, simbolo=BTC) -> list[dict]:
+    filas = [dict(f) for f in await c.fetch("SELECT * FROM daily_session_agg WHERE symbol=$1 ORDER BY session_date", simbolo)]
+    await metrics.enmascara_para_leer(c, simbolo, filas, lectura_90=cvd_sesiones_de_la_cota)
+    return filas
+
+
+async def test_el_margen_es_dos_desviaciones_por_la_raiz_de_los_que_faltan(leidas) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
         await calla(c, sesion(1), 5)
-        assert "ya no se guardan" in aviso(await lee(c)), "purgados los minutos, la cota es sin dato y no 0"
+        assert "ya no se guardan" in aviso(await lee(c)), "purgados los minutos, el margen es sin dato y no 0"
         await minutos(c, sesion(1))
-        filas = [dict(f) for f in await c.fetch("SELECT * FROM daily_session_agg ORDER BY session_date")]
-        await metrics.enmascara_para_leer(c, BTC, filas, lectura_90=True)
-        suya = filas[-2]["cobertura_90"]
-        spot = suya["valores"]["cvd_spot_usd"]
-        assert suya["cota"] == {"cvd_spot_usd": (spot - 5 * 300.0, spot + 5 * 200.0)}
+        neto = [{30: 200, 31: -300}.get(k % 60, 0) for k in range(1440)]
+        margen = {"cvd_spot_usd": pytest.approx(2 * statistics.stdev(neto) * 5**0.5)}
+        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen
         # las velas del final mueven el cierre; las de en medio, no
+        await c.execute("UPDATE ohlcv SET close=100.5 WHERE extract(minute FROM ts)=30")
+        await calla(c, sesion(1), 2, desde=600, feed="ohlcv_1min")
+        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen
         await calla(c, sesion(1), 2, desde=1438, feed="ohlcv_1min")
-        filas = [dict(f) for f in await c.fetch("SELECT * FROM daily_session_agg ORDER BY session_date")]
-        await metrics.enmascara_para_leer(c, BTC, filas, lectura_90=True)
-        suya = filas[-2]["cobertura_90"]
-        assert suya["cota"]["price_close"] == pytest.approx((suya["valores"]["price_close"] / 1.01**2, suya["valores"]["price_close"] * 1.01**2))
+        sd = statistics.stdev(1.005 if k % 60 == 30 else 1.0 for k in range(1440))
+        assert (await con_cobertura(c))[-2]["cobertura_90"]["margen"] == margen | {"price_close": pytest.approx(2 * sd * 2**0.5)}
 
 
-async def test_la_cota_llega_hasta_la_primera_de_las_91_y_no_mas_atras(leidas) -> None:  # noqa: F811
+async def test_el_margen_se_mide_solo_si_la_lectura_sale_y_solo_en_sus_91(leidas, monkeypatch) -> None:  # noqa: F811
     async with l35.base() as c:
         await siembra(c)
-        for atras in (90, 91):
+        for atras in (91, 90, 40):
             await minutos(c, sesion(atras))
             await calla(c, sesion(atras), 5)
-        filas = [dict(f) for f in await c.fetch("SELECT * FROM daily_session_agg ORDER BY session_date")]
-        await metrics.enmascara_para_leer(c, BTC, filas, lectura_90=True)
-        assert list(filas[-91]["cobertura_90"]["cota"]) == ["cvd_spot_usd"] and filas[-92]["cobertura_90"]["cota"] == {}
+        filas = await con_cobertura(c)
+        assert [list(filas[-1 - k]["cobertura_90"]["margen"]) for k in (91, 90, 40)] == [[], ["cvd_spot_usd"], ["cvd_spot_usd"]]
+        await calla(c, sesion(2), 15)  # una de las 4 de hoy no cuenta: no hay lectura
+        assert (await lee(c))["available"] is False
+        assert [f["cobertura_90"]["margen"] for f in await con_cobertura(c) if "cobertura_90" in f] == [{}] * 4
 
 
-def test_dentro_de_la_cota_cabe_cualquier_mezcla() -> None:
-    """La cota se prueba contra la lectura rehecha con cada sesion movida a un sitio cualquiera de su intervalo."""
-    azar, vistos = random.Random(90), set()
-    for _ in range(60):
-        filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
-        for k in azar.sample(range(20, N), azar.randrange(1, 12)):
-            s, p = filas[k]["cvd_spot_usd"], filas[k]["price_close"]
-            filas[k]["cobertura_90"] = {
-                "faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 7,
-                "valores": {"cvd_spot_usd": s, "price_close": p},
-                "cota": {"cvd_spot_usd": (s - azar.random() * 6e5, s + azar.random() * 6e5), "price_close": (p * 0.99, p * 1.012)}}
-        r = cvd_swing_read(filas)
+def test_la_fecha_sin_fila_se_nombra_tambien_si_es_la_primera_de_las_91() -> None:
+    filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+    quedan = [f for f in filas if f["session_date"] not in {sesion(k) for k in (90, 60, 40, 20)}]
+    r = cvd_swing_read(quedan)
+    assert r["reason"] == ("La ventana contiene datos incompletos: falta la fila de 4 sesiones, "
+                           f"desde la {sesion(90)} hasta la {sesion(20)}.")
+
+
+def test_en_el_borde_lo_dice() -> None:
+    """Sin mover ninguna cifra: solo crece el margen de la sesion de hoy, y con el lo que cabe."""
+    filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+    leidas_ = {}
+    for margen in (1e2, 3e6):
+        filas[-1]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+                                     "margen": {"cvd_spot_usd": margen}}
+        leidas_[margen] = r = cvd_swing_read(filas)
         bajo, alto = cota(r)
-        vistos.add(alto - bajo > 0)
-        for modo in ("abajo", "arriba", "azar", "azar", "azar"):
-            movidas = []
-            for f in filas:
-                f = dict(f)
-                if m := f.pop("cobertura_90", None):
-                    for clave, (a, b) in m["cota"].items():
-                        f[clave] = {"abajo": a, "arriba": b}.get(modo, azar.uniform(a, b))
-                movidas.append(f)
-            assert bajo - 0.05 <= cvd_swing_read(movidas)["score"] <= alto + 0.05
-    assert True in vistos
+        lados = [x for x, dentro in (("SHORT", bajo <= -30), ("ESPERAR", bajo < 30 and alto > -30), ("LONG", alto >= 30)) if dentro]
+        assert bajo <= r["score"] <= alto and r["signal"] in lados
+        assert aviso(r).endswith(f"{bajo:.1f} y {alto:.1f} (la misma señal)." if len(lados) == 1
+                                 else f"{bajo:.1f} y {alto:.1f}: la lectura está en el borde, caben {' y '.join(lados)}.")
+    assert "en el borde" not in aviso(leidas_[1e2]) and "en el borde" in aviso(leidas_[3e6])
+    assert leidas_[1e2]["score"] == leidas_[3e6]["score"]
+
+
+@pytest.mark.parametrize("atras", [2, 3, 40, 60], ids=["de-hoy", "la-anterior", "de-la-base", "otra-de-la-base"])
+def test_que_ventanas_mueve_el_margen_de_una_sesion(atras) -> None:
+    """Contra una cuenta aparte: mueve la distancia entre la ventana de hoy y las de la base que no comparten esa sesion."""
+    filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+    margen, sitio = 1.5e6, 90 - atras
+    filas[-1 - atras]["cobertura_90"] = {"faltan": 3, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+                                         "margen": {"cvd_spot_usd": margen}}
+    r, spot = cvd_swing_read(filas), [f["cvd_spot_usd"] for f in filas[-91:]]
+    hoy, precio = sum(spot[-3:]), r["evidence"]["price_percentile_90s"]
+    holgura = [margen if (sitio in range(i, i + 3)) != (sitio >= 88) else 0.0 for i in range(88)]
+    bajo, alto = (sum(sum(spot[i : i + 3]) + signo * holgura[i] <= hoy for i in range(88)) / 88 * 100 - precio for signo in (1, -1))
+    assert cota(r) == (pytest.approx(bajo, abs=0.11), pytest.approx(alto, abs=0.11))
+    assert alto - bajo > 1, "si no mueve ninguna, la prueba no mira nada"
+
+
+@pytest.mark.parametrize("clave", ["cvd_spot_usd", "price_close"])
+def test_el_margen_contiene_nueve_de_cada_diez_sorteos(clave) -> None:
+    """200 sorteos con semilla: los minutos que faltan, puestos con otros del mismo dia. Y el margen no es el doble de ancho."""
+    azar, dentro, total, anchos = random.Random(20261223), 0, 0, []
+    for vuelta in range(6):
+        filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
+        del filas[-1 - vuelta :]
+        faltan = {k: azar.randrange(8, 15) for k in azar.sample(range(len(filas) - 91, len(filas)), 48)}
+        minuto = {k: [azar.gauss(0, 1e6 / 1440**0.5 if clave == "cvd_spot_usd" else 5e-4) for _ in range(1440)] for k in faltan}
+        for k, n in faltan.items():
+            filas[k]["cobertura_90"] = {"faltan": n, "esperados": 1440, "cuenta": True, "calla": [], "caben": 14, "valores": {},
+                                        "margen": {clave: 2 * statistics.stdev(minuto[k]) * n**0.5}}
+        bajo, alto = cota(cvd_swing_read(filas))
+        sorteos = []
+        for _ in range(200):
+            otras = [{x: v for x, v in f.items() if x != "cobertura_90"} for f in filas]
+            for k, n in faltan.items():
+                mueve = sum(azar.choices(minuto[k], k=n))
+                otras[k][clave] = otras[k][clave] + mueve if clave == "cvd_spot_usd" else otras[k][clave] * (1 + mueve)
+            obs = interpretation._cvd_observation(otras, len(otras) - 1, list(range(1, len(otras) + 1)), [True] * len(otras))
+            sorteos.append(obs["score"])
+        dentro += sum(bajo - 0.05 <= s <= alto + 0.05 for s in sorteos)
+        total += 200
+        sorteos.sort()
+        anchos.append((alto - bajo, sorteos[194] - sorteos[5]))
+    assert dentro / total >= 0.9
+    assert 0 < sum(a for a, _ in anchos) <= 2 * sum(b for _, b in anchos)
+
+
+# De aqui abajo, LR7-R: las nueve sesiones que faltaban en produccion el 2026-12-22 (AUD-LR7), minutos de contado.
+NUEVE = {date(2026, 10, 5): 8, date(2026, 10, 15): 9, date(2026, 10, 22): 10, date(2026, 10, 27): 33, date(2026, 11, 17): 526,
+         date(2026, 11, 24): 9, date(2026, 11, 25): 12, date(2026, 12, 1): 12, date(2026, 12, 22): 130}
+ULTIMA_REAL = date(2026, 12, 22)
+
+
+async def como_en_produccion(c, simbolo=BTC, hoy=ULTIMA_REAL) -> None:
+    """Las nueve, con sus minutos: solo dos con hueco declarado, y la del 12-22 sin CVD spot en la tabla."""
+    await siembra(c, simbolo, hoy=hoy)
+    for dia, faltan in NUEVE.items():
+        await c.execute("UPDATE daily_session_agg SET spot_2v_minutes=spot_2v_minutes-$2::int WHERE session_date=$1 AND symbol=$3",
+                        dia, faltan, simbolo)
+    await c.execute("UPDATE daily_session_agg SET cvd_spot_usd=NULL WHERE session_date=$1 AND symbol=$2", ULTIMA_REAL, simbolo)
+    for dia in (date(2026, 10, 27), date(2026, 11, 17)):
+        await calla(c, dia, NUEVE[dia], simbolo=simbolo)
+
+
+FALTA_HOY = ("falta el CVD spot de la sesión 2026-12-22; a 2 sesiones les faltan minutos (la peor, 526 de 1.440, el 2026-11-17)")
+
+
+@pytest.mark.parametrize("simbolo", SIMBOLOS)
+async def test_las_nueve_de_produccion_dicen_el_motivo_de_verdad(leidas, simbolo) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await como_en_produccion(c, simbolo)
+        assert await lee(c, simbolo) == {"available": False, "reason": f"La ventana contiene datos incompletos: {FALTA_HOY}."}
+        fuera = [f["session_date"] for f in (await con_cobertura(c, simbolo))[-91:]
+                 if not f.get("cobertura_90", {"cuenta": True})["cuenta"] or f["cvd_spot_usd"] is None]
+        assert fuera == [date(2026, 10, 27), date(2026, 11, 17), date(2026, 12, 22)]
+
+
+async def test_en_que_fecha_vuelve_a_hablar_sin_huecos_nuevos(leidas) -> None:  # noqa: F811
+    async with l35.base() as c:
+        habla = []
+        for dia in (ULTIMA_REAL + k * DIA for k in range(6)):
+            await c.execute("DELETE FROM daily_session_agg")
+            await c.execute("DELETE FROM data_gap")
+            await como_en_produccion(c, hoy=dia)
+            habla.append((str(dia), (await lee(c))["available"]))
+        assert habla == [("2026-12-22", False), ("2026-12-23", False), ("2026-12-24", False), ("2026-12-25", False),
+                         ("2026-12-26", True), ("2026-12-27", True)]
+        assert ("a 9 de las 91 sesiones les falta algo; la peor es la 2026-11-17: faltan 526 de 1.440 minutos (caben 14)."
+                " No cuentan y van sin dato 3 (2026-10-27, 2026-11-17, 2026-12-22): " + FALTA_HOY + ".") in aviso(await lee(c))
+
+
+async def quita_minuto(c, dia: date, k: int, tabla="spot_trades_agg") -> None:
+    """Borra el minuto `k` de la sesion, y la cuenta guardada lo refleja: es lo que hace un corte que nadie declara."""
+    cuenta = "spot_2v_minutes" if tabla == "spot_trades_agg" else "futures_ohlcv_minutes"
+    assert await c.execute(f"DELETE FROM {tabla} WHERE ts=$1", session_bounds(dia)[0] + k * MIN) == "DELETE 1"
+    await c.execute(f"UPDATE daily_session_agg SET {cuenta}={cuenta}-1 WHERE session_date=$1", dia)
+
+
+@pytest.mark.parametrize("tabla", ["spot_trades_agg", "ohlcv"])
+@pytest.mark.parametrize("minuto_de_la_hora,cuenta", [(4, False), (5, True), (0, False), (59, True)])
+async def test_el_minuto_fuerte_que_nadie_declaro_tambien_deja_fuera(leidas, tabla, minuto_de_la_hora, cuenta) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await siembra(c)
+        await minutos(c, sesion(30))
+        await quita_minuto(c, sesion(30), 30 + minuto_de_la_hora, tabla)
+        r = await lee(c)
+        assert ("No cuentan" not in aviso(r)) is cuenta and "faltan 1 de 1.440" in aviso(r)
+        if not cuenta:
+            assert f"a 1 sesión le faltan minutos (1 de 1.440, el {sesion(30)})" in aviso(r)
+            assert "se mira en futuros" in aviso(r)
+        # sin la otra pata de ese minuto no se sabe su volumen: decide la cuenta
+        await quita_minuto(c, sesion(30), 30 + minuto_de_la_hora, "ohlcv" if tabla == "spot_trades_agg" else "spot_trades_agg")
+        assert "No cuentan" not in aviso(await lee(c)) and "faltan 1 de 1.440" in aviso(await lee(c))
+
+
+async def test_las_dos_puntas_de_la_sesion_y_lo_que_se_suma(leidas) -> None:  # noqa: F811
+    async with l35.base() as c:
+        await siembra(c)
+        for atras in (29, 30, 31):  # las horas del borde son de dos sesiones: enteras se sabe cual es fuerte
+            await minutos(c, sesion(atras))
+        for k in (0, 1439):  # el primero y el ultimo: a y 30 y a y 29, ninguno fuerte
+            await quita_minuto(c, sesion(30), k)
+        await quita_minuto(c, sesion(30), 700, "ohlcv")  # a y 10
+        assert "faltan 3 de 1.440" in aviso(await lee(c)), "la tabla sabe que son tres minutos distintos"
+        assert "No cuentan" not in aviso(await lee(c))
+        await calla(c, sesion(30), 1, desde=0)  # el mismo, ahora declarado: no es otro
+        assert "faltan 3 de 1.440" in aviso(await lee(c))
+        # purgada a medias, la tabla no sabe cuales faltaban: no puede dejarla fuera por un minuto fuerte
+        await c.execute("DELETE FROM spot_trades_agg WHERE ts < $1", session_bounds(sesion(30))[0] + 600 * MIN)
+        assert "No cuentan" not in aviso(await lee(c)) and "faltan 2 de 1.440" in aviso(await lee(c))
+
+
+@pytest.mark.parametrize("simbolo", SIMBOLOS)
+async def test_la_tarjeta_el_sobre_y_daily_dicen_lo_mismo_en_60_sesiones(leidas, simbolo) -> None:  # noqa: F811
+    """Sesion a sesion y palabra por palabra: /api/daily pedida hasta cada una de las 60, contra la lectura de esas filas."""
+    async with l35.base() as c:
+        await como_en_produccion(c, simbolo)
+        await minutos(c, sesion(5, ULTIMA_REAL), simbolo)
+        await quita_minuto(c, sesion(5, ULTIMA_REAL), 31, "spot_trades_agg")  # a y 01: fuerte y sin declarar
+        daily = await estructura.daily(l34.peticion(c), WS_SYMBOL_MAP[simbolo], days=91)
+        dicho = daily["coverage_note"].split("no cuentan todas: ")[1]
+        motivo = (await lee(c, simbolo))["reason"]
+        assert motivo == f"La ventana contiene datos incompletos: {dicho}"
+        assert dicho.startswith("falta el CVD spot de la sesión 2026-12-22; a 3 sesiones les faltan minutos (la peor, 526")
+        servidas = {f["session_date"]: f for f in daily["rows"]}
+        filas = (await con_cobertura(c, simbolo))[-60:]
+        for k, fila in enumerate(filas):
+            dia, suya = fila["session_date"], fila.get("cobertura_90")
+            de_dos = await estructura.daily(l34.peticion(c), WS_SYMBOL_MAP[simbolo], days=2, through_session_date=dia)
+            esperado = interpretation.cvd_lo_que_falta(filas[k - 1 : k + 1] if k else (await con_cobertura(c, simbolo))[-61:-59])
+            assert ("no cuentan todas" in de_dos["coverage_note"]) is bool(esperado)
+            assert not esperado or de_dos["coverage_note"].endswith(f"no cuentan todas: {'; '.join(esperado)}.")
+            assert "cobertura_90" not in servidas[dia]  # ninguna clave nueva
+            if suya and suya["valores"]["cvd_spot_usd"] is None:
+                assert servidas[dia]["cvd_spot_usd"] is None and str(dia) in motivo.split(";")[0]
+            elif suya and dia not in (date(2026, 10, 27), date(2026, 11, 17)):
+                assert servidas[dia]["cvd_spot_usd"] == suya["valores"]["cvd_spot_usd"]  # la sirve: no «falta el CVD spot»
+                assert suya["faltan"] == servidas[dia]["session_expected_minutes"] - servidas[dia]["spot_2v_minutes"]
 
 
 @pytest.mark.parametrize("simbolo", SIMBOLOS)
@@ -254,7 +424,7 @@ async def test_cada_moneda_lee_lo_suyo(leidas, simbolo) -> None:  # noqa: F811
                 await calla(c, sesion(5), 3, simbolo=otro)
         assert json.dumps(await lee(c, simbolo)) == antes
         await calla(c, sesion(5), 3, simbolo=simbolo)
-        assert "faltan 3 de 1440" in aviso(await lee(c, simbolo))
+        assert "faltan 3 de 1.440" in aviso(await lee(c, simbolo))
 
 
 async def test_en_desorden_repetido_a_medias_y_cerrado(leidas) -> None:  # noqa: F811
@@ -266,14 +436,14 @@ async def test_en_desorden_repetido_a_medias_y_cerrado(leidas) -> None:  # noqa:
         await l35.hueco(c, ini + 10 * MIN, ini + 11 * MIN, **spot)
         await l35.hueco(c, ini + MIN / 2, ini + MIN, exchange="bybit", **spot)  # medio minuto es un minuto que falta
         await l35.hueco(c, ini, ini + MIN, exchange="binance", **spot)  # el mismo minuto en la otra bolsa no son dos
-        assert "faltan 2 de 1440" in aviso(await lee(c))
-        # siete minutos y medio tocan ocho: la sesion no cuenta
-        await l35.hueco(c, session_bounds(sesion(8))[0] + 100 * MIN, session_bounds(sesion(8))[0] + 107.5 * MIN, **spot)
-        assert "faltan 8 de 1440" in aviso(await lee(c))
-        await c.execute("DELETE FROM data_gap WHERE end_ts - start_ts > interval '7 minutes'")
+        assert "faltan 2 de 1.440" in aviso(await lee(c))
+        # catorce minutos y medio tocan quince: la sesion no cuenta
+        await l35.hueco(c, session_bounds(sesion(8))[0] + 100 * MIN, session_bounds(sesion(8))[0] + 114.5 * MIN, **spot)
+        assert "faltan 15 de 1.440" in aviso(await lee(c)) and "van sin dato 1" in aviso(await lee(c))
+        await c.execute("DELETE FROM data_gap WHERE end_ts - start_ts > interval '14 minutes'")
         await l35.hueco(c, ini + 20 * MIN, ini + 60 * MIN, feed="futures_trades")  # la lectura no lo usa
         await l35.hueco(c, ini + 20 * MIN, ini + 60 * MIN, feed="liquidations")
-        assert "faltan 2 de 1440" in aviso(await lee(c))
+        assert "faltan 2 de 1.440" in aviso(await lee(c))
         await c.execute("UPDATE data_gap SET status='recovered', resolved_at=now(), recovered_at=now()")
         assert json.dumps(await lee(c)) == antes, "relleno el minuto, byte a byte la de antes"
 
@@ -289,4 +459,5 @@ async def test_el_hueco_a_caballo_se_reparte_entre_sus_dos_sesiones(leidas) -> N
 
 
 def test_el_limite_esta_escrito_una_vez() -> None:
-    assert [metrics.minutos_que_pueden_faltar(n) for n in (1380, 1399, 1400, 1440, 1500, 1599, 1600)] == [6, 6, 7, 7, 7, 7, 8]
+    assert f"más del {metrics.FALTA_MAXIMA_DE_SESION * 100:.0f} % de sus minutos" in inspect.getsource(interpretation)
+    assert [metrics.minutos_que_pueden_faltar(n) for n in (1380, 1399, 1400, 1440, 1499, 1500, 1600)] == [13, 13, 14, 14, 14, 15, 16]
