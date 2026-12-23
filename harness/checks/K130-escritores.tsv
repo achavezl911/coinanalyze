@@ -8,7 +8,7 @@ bot_llamada	app/bot/servicio.py	1
 bot_operacion	app/bot/servicio.py	1
 bot_sombra	app/bot/sombra.py	2
 bot_sombra_candidata	app/bot/sombra.py	2
-daily_session_agg	app/daily_agg.py	3
+daily_session_agg	app/daily_agg.py	4
 daily_session_agg	tools/dato_sintetico.py	1
 daily_verdict	app/daily_agg.py	2
 daily_verdict_outcome	app/daily_agg.py	1

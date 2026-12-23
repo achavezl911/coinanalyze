@@ -480,6 +480,31 @@ async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_d
     return True
 
 
+async def pon_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, fila: str) -> str:
+    """La fila entera de una sesion YA guardada, desde su row_to_json (scripts/sesiones_repone.py: lo rehecho, y la copia al
+    deshacer). Las GENERATED van solas y created_at no cambia. No calcula ni decide nada: eso es de quien llama."""
+    return await conn.execute(
+        """
+        UPDATE daily_session_agg AS d SET
+          cvd_spot_usd=n.cvd_spot_usd, cvd_fut_usd=n.cvd_fut_usd, inst_delta_usd=n.inst_delta_usd,
+          price_open=n.price_open, price_close=n.price_close, price_high=n.price_high, price_low=n.price_low,
+          volume_usd=n.volume_usd, tx_count=n.tx_count,
+          oi_open=n.oi_open, oi_close=n.oi_close, oi_high=n.oi_high, oi_low=n.oi_low, fr_avg=n.fr_avg,
+          cvd_fut_2v_usd=n.cvd_fut_2v_usd, cvd_fut_2v_minutes=n.cvd_fut_2v_minutes,
+          long_liq_usd=n.long_liq_usd, short_liq_usd=n.short_liq_usd,
+          session_coverage_version=n.session_coverage_version, session_expected_minutes=n.session_expected_minutes,
+          futures_ohlcv_minutes=n.futures_ohlcv_minutes, spot_2v_minutes=n.spot_2v_minutes,
+          session_expected_5m_samples=n.session_expected_5m_samples, oi_5m_samples=n.oi_5m_samples,
+          funding_5m_samples=n.funding_5m_samples, liquidation_coverage_version=n.liquidation_coverage_version,
+          liquidation_observed_at=n.liquidation_observed_at, liquidation_source_start_at=n.liquidation_source_start_at,
+          liquidation_source_cutoff_at=n.liquidation_source_cutoff_at, updated_at=n.updated_at
+        FROM jsonb_populate_record(NULL::daily_session_agg, $3::jsonb) AS n
+        WHERE d.symbol=$1 AND d.session_date=$2
+        """,
+        symbol, session_date_value, fila,
+    )
+
+
 async def _cierre_por_corregir(
     conn: asyncpg.Connection, symbol: str, session_date_value: date
 ) -> bool:
