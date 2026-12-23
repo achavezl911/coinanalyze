@@ -25,6 +25,10 @@ def test_el_libro_dice_las_tres_causas_y_no_una():
     _node("vivo1_libro.test.js", 4)
 
 
+def test_el_libro_suelta_el_websocket_que_se_queda_callado():
+    _node("vivo1_libro_mudo.test.js", 9)
+
+
 def test_en_un_telefono_el_punto_rojo_lleva_su_texto_y_su_frase():
     """Por debajo de 700 px el texto de la conexion no se ve y el title no existe: con el punto rojo, los dos se leen, y sin
     sitio propio en la rejilla (absolute), asi que nada se mueve. Medido en Firefox a 320, 360, 390, 430 y 700 px."""

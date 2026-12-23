@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../static/libro/libro-app.js'), 'utf8');
 const funcion = nombre => new RegExp('^(?:async )?function ' + nombre + '\\([\\s\\S]*?^}', 'm').exec(APP)[0];
-const TROZO = ['abreVivo', 'sondea', 'arrancaSondeo', 'paraSondeo', 'textoCanal'].map(funcion).join('\n');
+const TROZO = ['abreVivo', 'pierdeVivo', 'sondea', 'arrancaSondeo', 'paraSondeo', 'textoCanal'].map(funcion).join('\n');
 const constante = n => Number(new RegExp('^const ' + n + ' = (\\d+);', 'm').exec(APP)[1]);
 const CAUSAS = 'puede ser el límite de cuatro páginas a la vez, la contraseña o la red';
 

@@ -23,6 +23,9 @@ const RUTA_ULTIMO = '/api/libro/ultimo';
 const RUTA_VIVO = '/api/libro/vivo';
 const SONDEO_S = 1;
 const REINTENTO_WS_S = 30;
+// El websocket no calla mas de 15 s: sin novedades manda un latido (LATIDO_S de app/libro_lectura.py). Dos sin llegar, 30 s:
+// esta cortado y el navegador no lo sabe. Un venue parado es otra cosa: los latidos siguen, y lo dice su fila.
+const WS_MUDO_S = 30;
 const RUTA_CINTA = '/api/orderflow/cinta';
 const RUTA_PERFIL = '/api/orderflow/perfil';
 const RUTA_HONDA = '/api/libro/honda';
@@ -44,7 +47,7 @@ let MODELO = null;
 let FALLO = null;
 let CARGA = 0;
 let DESFASE = 0; // la hora del servidor menos la de esta pagina (de as_of)
-const VIVO = { canal: 'ninguno', ws: null, motivoWs: null, sondeo: null, pidiendo: false, reintento: null,
+const VIVO = { canal: 'ninguno', ws: null, oidoWs: 0, inicioMs: 0, motivoWs: null, sondeo: null, pidiendo: false, reintento: null,
                columna: null, huella: null, honda: null, pidiendoHonda: false, tic: null, libros: {}, fallo: null, relevo: null, pendiente: false };
 // EL VOLUMEN RECIENTE (L-07): lo que la cinta ya conto (sumaReciente), si contesta, y el perfil de la sesion UTC
 const CINTA = { rec: recienteVacio(), estado: 'pendiente', fallo: null, pidiendo: false, latido: null,
@@ -164,6 +167,8 @@ function parametrosVivo() {
 }
 
 function abreVivo() {
+  if (VIVO.reintento !== null) clearTimeout(VIVO.reintento);
+  VIVO.reintento = null;
   const url = new URL(RUTA_VIVO, window.location.href);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   Object.entries(parametrosVivo()).forEach(([k, v]) => url.searchParams.set(k, v));
@@ -177,6 +182,7 @@ function abreVivo() {
   VIVO.ws = ws;
   ws.onopen = () => {
     if (VIVO.ws !== ws) return;
+    VIVO.oidoWs = Date.now();
     VIVO.canal = 'websocket';
     VIVO.motivoWs = null;
     VIVO.fallo = null; // era del sondeo, que se para aqui y ya no lo borraria
@@ -185,6 +191,7 @@ function abreVivo() {
   };
   ws.onmessage = (ev) => {
     if (VIVO.ws !== ws) return;
+    VIVO.oidoWs = Date.now();
     let m;
     try {
       m = JSON.parse(ev.data);
@@ -193,20 +200,38 @@ function abreVivo() {
     }
     if (window.LIBRO_HITOS.congelado) return;
     window.LIBRO_HITOS.recibidos.websocket += 1;
+    if (m.tipo === 'inicio') VIVO.inicioMs = Date.parse(m.as_of);
     if (m.tipo === 'inicio' || m.tipo === 'latido') VIVO.relevo = m.relevo;
-    else recibe(m, 0);
+    // al abrir llega lo ultimo que la API oyo de cada venue, que puede ser viejo: su edad, con las dos horas del servidor
+    else recibe(m, Math.max(0, VIVO.inicioMs - m.api_ms) || 0);
   };
   ws.onclose = (ev) => {
     if (VIVO.ws !== ws) return;
-    VIVO.ws = null;
     // el navegador da el mismo codigo (1006) por las tres causas: se dicen las tres, no una
-    VIVO.motivoWs = VIVO.canal === 'websocket' ? 'se cerró (código ' + ev.code + ')'
-      : 'no abre (código ' + ev.code + '): puede ser el límite de cuatro páginas a la vez, la contraseña o la red';
-    VIVO.canal = 'sondeo'; // desde ya, aunque el primer sondeo falle: el websocket no es el canal
-    arrancaSondeo();
-    VIVO.reintento = setTimeout(() => { if (VIVO.tic !== null) abreVivo(); }, REINTENTO_WS_S * 1000);
-    pintaEstado();
+    pierdeVivo(VIVO.canal === 'websocket' ? 'se cerró (código ' + ev.code + ')'
+      : 'no abre (código ' + ev.code + '): puede ser el límite de cuatro páginas a la vez, la contraseña o la red');
   };
+}
+
+/* Sin websocket: a sondear ya, y otro intento en REINTENTO_WS_S. Oculta no lo intenta: lo hara al volver a verse. */
+function pierdeVivo(motivo) {
+  VIVO.ws = null;
+  VIVO.motivoWs = motivo;
+  VIVO.canal = 'sondeo'; // desde ya, aunque el primer sondeo falle: el websocket no es el canal
+  arrancaSondeo();
+  VIVO.reintento = setTimeout(() => {
+    VIVO.reintento = null;
+    if (VIVO.tic !== null && !document.hidden) abreVivo();
+  }, REINTENTO_WS_S * 1000);
+  pintaEstado();
+}
+
+/* Abierto y mudo: se suelta (lo que diga despues ya no cuenta) y se sigue como si se hubiera cerrado. */
+function vigilaVivo() {
+  const ws = VIVO.ws;
+  if (!ws || VIVO.canal !== 'websocket' || Date.now() - VIVO.oidoWs <= WS_MUDO_S * 1000) return;
+  pierdeVivo('se quedó callado más de ' + WS_MUDO_S + ' s y se soltó');
+  ws.close();
 }
 
 function recibe(m, edadMs) {
@@ -423,6 +448,7 @@ function arrancaVivo() {
   abreVivo();
   arrancaSondeo(); // hasta que el websocket abra: la escalera no espera al apreton
   VIVO.tic = setInterval(() => {
+    vigilaVivo();
     pideEscalera();
     pintaEstado();
   }, 1000);
@@ -845,7 +871,12 @@ function arranca() {
   document.getElementById('sel-liq').addEventListener('change', (ev) => cambia({ liq: ev.target.checked }));
   window.addEventListener('hashchange', aplicaHash);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && VIVO.sondeo !== null) sondea();
+    if (document.hidden) return;
+    if (VIVO.tic !== null) {
+      vigilaVivo();
+      if (!VIVO.ws) abreVivo();
+    }
+    if (VIVO.sondeo !== null) sondea();
   });
   aplicaHash();
 }
