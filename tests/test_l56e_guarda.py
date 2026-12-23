@@ -127,7 +127,7 @@ async def test_con_las_velas_perdidas_el_codigo_anterior_solo_termina_la_que_tie
 
 
 async def _escenario(c, monkeypatch, n: int, semilla: int) -> None:
-    azar, t0 = random.Random(semilla), datetime(2026, 12, 21, tzinfo=UTC)
+    azar, t0 = random.Random(semilla), _hace_dos_horas() - timedelta(days=2)  # vencidas y sin llegar a los 7 dias que las cierran
     await v2._velas_planas(c, t0, 100.0, 3 * n + 10)
     for i in range(n):
         t = t0 + timedelta(minutes=3 * i, microseconds=azar.randrange(1_000_000))
