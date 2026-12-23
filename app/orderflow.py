@@ -77,6 +77,7 @@ from app.orderflow_cobertura import (
     estado,
     hora_de_vida,
     sobran,
+    sondea,
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
@@ -1208,23 +1209,23 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
         conectado = time.time()
         ultimo = leido = conectado  # lo ultimo que trajo una operacion o un aviso, y de ello, lo ultimo que adelanto la lectura
         try:
-            async with connect(m.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=20,
-                               max_size=4_000_000, max_queue=1024) as ws:
+            async with connect(m.url, open_timeout=30, close_timeout=5, ping_interval=20, ping_timeout=None,
+                               max_size=4_000_000, max_queue=1024) as ws:  # sin plazo: sondea (L73-R)
                 for peticion in (m.suscribir, m.vida):
                     if peticion:
                         await ws.send(peticion)
                 precios: dict[str, Decimal] = {}  # activo -> el de su ultima operacion en esta conexion
                 suscrito, pings = time.time(), deque()  # y los pings que aun no se han contestado
                 pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada, pings)) if m.ping else None
-                nueva = True
+                nueva, sonda = True, None
                 LOGGER.info("orderflow_connected venue=%s", venue)
                 seguidos = 0
                 try:
                     while True:
                         try:
-                            raw = await asyncio.wait_for(ws.recv(), timeout=5)
+                            raw, sonda = await asyncio.wait_for(ws.recv(), timeout=5), None
                         except TimeoutError:
-                            raw = None
+                            raw, sonda = None, await sondea(ws, sonda)
                         ahora = time.time()
                         if ahora < ultimo:  # el reloj retrocedio: lo que lleva callada se cuenta en el nuevo
                             ultimo = ahora
