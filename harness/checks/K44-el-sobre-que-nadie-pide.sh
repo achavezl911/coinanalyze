@@ -45,8 +45,8 @@
 # Referer «-». Encenderlo (`same-origin`) seria un cambio de la app que esta campana no hace.
 #
 # ASI QUE SE ATRIBUYE POR LA CARGA DEL DOCUMENTO, cliente por cliente (IP + agente):
-#   · una CARGA es un GET con 200 o 304 de `/`, `/mesa` o `/panel` (y de `/flujo` y `/libro`, las pantallas del
-#     order-flow, cuyas rutas son solo suyas). Un 401 no es una carga.
+#   · una CARGA es un GET con 200 o 304 de `/`, `/mesa` o `/panel`, o de otra pantalla de static/ que pide algo al API
+#     (el footprint, el libro, la terminal). Un 401 no es una carga.
 #   · `/mesa` es la mesa; `/panel`, el panel viejo; y `/` es LO QUE SERVIA EL RELEASE ACTIVO EN ESE
 #     SEGUNDO. El instante del cambio NO SALE DEL LOG QUE SE MIDE (A68): sale del registro del
 #     desplegador, /var/log/coinalyze/deploy.log («current -> .../releases/<sha>» y las vueltas
@@ -66,6 +66,14 @@
 # tiene carga visible y sus peticiones salen nombradas. Y el silencio no prueba que una pestana
 # murio: el temporizador de 15 s del panel viejo no mira si la pestana esta oculta (static/js/08-arranque.js:166)
 # -cuanto pide oculto lo decide el navegador, y no se midio-, y un portatil dormido calla a todas y al despertar siguen.
+#
+# LAS RUTAS QUE SOLO PIDEN OTRAS PANTALLAS (HAL-3). Ni el footprint, ni el libro, ni la terminal se juzgan aqui, pero lo
+# suyo no se carga a la mesa ni al panel: una ruta que piden ellas y NO piden ni la mesa ni el panel es de la que su
+# cliente tenia cargada. Que pide cada pantalla, y en que direccion se abre, sale de static/ en cada corrida
+# (K44-pantallas.py), no de una lista: con la lista a mano, el 2026-12-23 a la mesa se le cargaron 1 691 peticiones de la
+# cinta que hacia otra pantalla, y la terminal ni contaba como carga. Si la mesa empieza a pedir una de esas rutas, deja
+# de ser solo de las otras y vuelve a juzgarse contra su contrato. Y como lo suyo no lo pide nadie mas, su carga vale
+# aunque sea de hace mas de CARGAS_H -lo que el log conserve-: no hay otra pantalla con la que confundirla.
 #
 # EL DIA DEL DESPLIEGUE, que es el caso que obliga a todo esto: una pestana del panel cargada en `/`
 # ANTES del cambio sigue pidiendo DESPUES, y por la ruta sola se cargaria a la mesa. Aqui va al
@@ -91,8 +99,8 @@
 # LO QUE SE MIRA ESTA PODADO y por eso la ventana se declara en la salida: `logrotate` guarda
 # `rotate 14` diarios, asi que el log no puede probar una ausencia mas alla de eso. Con seis
 # horas eso no aprieta -entran en los dos ficheros vivos-, pero la frase no puede decir mas de
-# lo que la ventana alcanza. Las CARGAS se buscan tambien en access.log.2.gz, que con los dos
-# vivos cubre de sobra las 48 h.
+# lo que la ventana alcanza. Las CARGAS se buscan en todo lo que se conserva: a la mesa y al panel les
+# bastan las 48 h; una pestana de las otras pantallas vive dias.
 #
 # ---------------------------------------------------------------------------------
 # LOS SEIS ESTADOS DEL PANEL VIEJO, y cada uno tiene su linea. El encargo nombraba cuatro; son
@@ -238,6 +246,15 @@ if [ "$N_FOTO" -lt 1 ]; then
   exit 2
 fi
 
+# --- 1b · QUE PIDE CADA PANTALLA Y DONDE SE ABRE, sacado de static/ --------------------------
+PANTALLAS=$(python3 -I "$REPO/harness/checks/K44-pantallas.py" "$REPO" 2>/dev/null); _rc=$?
+if [ "$_rc" -ne 0 ] || [ -z "$PANTALLAS" ]; then
+  echo "NO MEDIDO: no se pudo sacar de $REPO/static que rutas pide cada pantalla (K44-pantallas.py rc=$_rc)." \
+       "Sin eso no se sabe de quien es una peticion, y se le cargaria a la mesa lo que pide otra."
+  exit 2
+fi
+PAGINAS="/ /mesa /panel $(printf '%s\n' "$PANTALLAS" | cut -f2 | tr ' ' '\n' | grep -xE '[A-Za-z0-9/._-]+' | grep -vxE '/|/mesa|/panel' | tr '\n' ' ' | sed 's/ $//')"
+
 # --- 2 · EL LOG, CRUDO, A UN FICHERO Y CON SU rc (recetas A8 y A89) ---------------------------
 # Las tuberias van DENTRO del mandato que ejecuta 140, asi que este rc es el de bin/prod y no el
 # de un filtro que lo suplanta. `grep -a` es obligatorio -A4: sobre un flujo con bytes no texto,
@@ -245,7 +262,7 @@ fi
 #
 # LO QUE EL MANDATO DEVUELVE, linea a linea y con su etiqueta:
 #   AHORA <epoch>   la hora la pone 140, que es la del log
-#   C <linea>       una carga de documento (/, /mesa, /panel, /flujo, /libro) de access.log.2.gz, .1 o el vivo
+#   C <linea>       una carga de documento (una direccion de PAGINAS) de cualquier access.log que se conserve
 #   A <linea>       una peticion /api de las ultimas VENTANA_H+1 horas del log vivo y del .1. El
 #                   log va en hora LOCAL, asi que 140 da sus etiquetas de hora y aqui se corta por
 #                   epoch exacto: la aritmetica de husos no se hace en 143.
@@ -260,11 +277,11 @@ fi
 read -r -d '' LOG_CMD <<'REMOTO'
 echo "AHORA $(date +%s)"
 horas=$(for i in $(seq 0 __VH__); do LC_ALL=C date -d "-$i hours" +%d/%b/%Y:%H; done | tr '\n' '|' | sed 's/|$//')
-{ zcat /var/log/nginx/access.log.2.gz 2>/dev/null; echo "@@VIVOS@@"; cat /var/log/nginx/access.log.1 /var/log/nginx/access.log 2>/dev/null; } | grep -a -e Mozilla -e '^@@VIVOS@@$' | grep -av '^__ARNES__ ' | awk -v H="$horas" '
+{ zcat /var/log/nginx/access.log.*.gz 2>/dev/null; echo "@@VIVOS@@"; cat /var/log/nginx/access.log.1 /var/log/nginx/access.log 2>/dev/null; } | grep -a -e Mozilla -e '^@@VIVOS@@$' | grep -av '^__ARNES__ ' | awk -v H="$horas" '
   BEGIN { n = split(H, a, "|") }
   $0 == "@@VIVOS@@" { vivos = 1; next }
   { split($0, q, "\""); split(q[2], r, " "); p = r[2]; sub(/\?.*/, "", p)
-    if (r[1] == "GET" && (p == "/" || p == "/mesa" || p == "/panel" || p == "/flujo" || p == "/libro")) { print "C " $0; next }
+    if (r[1] == "GET" && p != "" && index(" __PAGINAS__ ", " " p " ")) { print "C " $0; next }
     if (vivos && p ~ /^\/api\//) for (i = 1; i <= n; i++) if (index($4, a[i]) == 2) { print "A " $0; break } }'
 grep -a -E 'current -|rolling back to|restoring previous release' /var/log/coinalyze/deploy.log 2>/dev/null | sed 's/^/D /'
 for d in /opt/coinalyze/releases/*/; do
@@ -275,6 +292,7 @@ echo K44-FIN
 REMOTO
 LOG_CMD=${LOG_CMD//__VH__/$VENTANA_H}
 LOG_CMD=${LOG_CMD//__ARNES__/$ARNES_IP}
+LOG_CMD=${LOG_CMD//__PAGINAS__/$PAGINAS}
 
 # DOS GANCHOS PARA INYECTAR, y el segundo no es un capricho: una ventana REAL no cabe en una variable
 # de entorno. Medido en la 133: el 29/Sep, 12-18 h, un solo cliente hizo 8 664 peticiones /api en 6 h
@@ -317,7 +335,7 @@ GANCHO=K44_LOG; [ -n "${K44_LOG_FICHERO:-}" ] && GANCHO=K44_LOG_FICHERO
 RUTAS_EX=$(printf '%s\n' "$EXCEPCIONES" | awk -F'|' 'NF>1 {gsub(/ /,"",$1); if ($1!="") printf "|%s", $1} END {printf "|"}')
 CRUDO="$TMPX/crudo" VENTANA_H="$VENTANA_H" CARGAS_H="$CARGAS_H" MARGEN_S="$MARGEN_S" \
 ARNES_IP="$ARNES_IP" REPO="$REPO" FOTO="$(printf '%s ' $FOTO)" RUTAS_EX="$RUTAS_EX" \
-CONTRATO="$CONTRATO" python3 - > "$TMPX/atrib" 2> "$TMPX/atrib.err" <<'PY'
+CONTRATO="$CONTRATO" PANTALLAS="$PANTALLAS" python3 - > "$TMPX/atrib" 2> "$TMPX/atrib.err" <<'PY'
 import os, re, subprocess, sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -327,22 +345,29 @@ MARGEN = float(os.environ["MARGEN_S"]); ARNES = os.environ["ARNES_IP"]; REPO = o
 FOTO = set(os.environ.get("FOTO", "").split())
 EXC = set(os.environ.get("RUTAS_EX", "").split("|")) - {""}
 PANTALLA_DE = {"index.html": "panel", "mesa.html": "mesa"}
-NOMBRE = {"panel": "el panel viejo", "mesa": "la mesa", "flujo": "el footprint", "libro": "el libro"}
-# EL FOOTPRINT (campana 142, /flujo) pide UNA ruta y ninguna otra pantalla la pide (static/flujo/flujo-app.js: RUTA).
-# Con su carga delante esa peticion es suya, y ninguna otra lo es: asi su pestana, abierta al lado de la mesa o del
-# panel, no los vuelve ambiguos. No se juzga aqui contra nada: lo que pinta lo juzga K109.
-RUTA_FLUJO = "/api" + "/orderflow/footprint"
-# OF-3 (campana 143): /flujo pide ademas las rutas de sus capas y de su TPO (static/flujo/flujo-app.js: RUTA_SESIONES,
-# RUTA_VWAP, RUTA_PERFIL, RUTA_TPO), y tampoco las pide ninguna otra pantalla: con su carga delante, son suyas.
-# OF-5a (campana 146): y los indicadores, la cinta de ordenes agregadas y las grandes (static/flujo/flujo-indicadores.js:
-# RUTA_IND, RUTA_GRANDES; flujo-cinta.js: RUTA_ORDENES), que tampoco pide ninguna otra pantalla: con su carga delante, suyas.
-RUTAS_FLUJO = (RUTA_FLUJO, "/api" + "/orderflow/sesiones", "/api" + "/orderflow/vwap", "/api" + "/orderflow/perfil",
-               "/api" + "/orderflow/tpo", "/api" + "/orderflow/indicadores", "/api" + "/orderflow/ordenes",
-               "/api" + "/orderflow/grandes")
-# OF-4b (campana 145): EL LIBRO (/libro) pide la historia del mapa, el libro vivo por GET y su websocket
-# (static/libro/libro-app.js: RUTA_FOTOS, RUTA_ULTIMO, RUTA_VIVO; el websocket, por el nginx de 140 sin Upgrade, llega
-# como un GET mas), y ninguna otra pantalla las pide: con su carga delante, son suyas. Lo que pinta lo juzga K111.
-RUTAS_LIBRO = ("/api" + "/libro/fotos", "/api" + "/libro/ultimo", "/api" + "/libro/vivo")
+NOMBRE = {"panel": "el panel viejo", "mesa": "la mesa", "flujo": "el footprint", "libro": "el libro",
+          "terminal": "la terminal"}
+# LAS OTRAS PANTALLAS (HAL-3): lo que pide cada una y donde se abre lo dice static/ (PANTALLAS, de K44-pantallas.py:
+# fichero, direcciones y rutas; un «*» final es un prefijo). No se juzgan aqui contra nada. Lo que pinta el footprint lo
+# juzga K109; lo que pinta el libro, K111.
+PIDE_DE, PANTALLA_EN = {}, {}
+for ln in os.environ["PANTALLAS"].splitlines():
+    html, urls, rutas = ln.split("\t")
+    clave = PANTALLA_DE.get(html, html.removesuffix(".html"))
+    PIDE_DE[clave] = rutas.split()
+    PANTALLA_EN.update(dict.fromkeys((u for u in urls.split() if u != "/"), clave))
+PANTALLA_EN.update({"/mesa": "mesa", "/panel": "panel"})
+OTRAS = [p for p in PIDE_DE if p not in ("mesa", "panel")]
+LO_SUYO = {"flujo": ("footprint", " (la del footprint, las de sus capas y la de su TPO)", " (lo que pinta lo juzga K109)"),
+           "libro": ("libro", " (la historia del mapa, el vivo por GET y su websocket)", " (lo que pinta lo juzga K111)")}
+
+def la_pide(p, ruta):
+    return any(ruta.startswith(r[:-1]) if r.endswith("*") else ruta == r for r in PIDE_DE.get(p, ()))
+
+def solo_de_otras(ruta):
+    """Las pantallas que piden esa ruta, si no la piden ni la mesa ni el panel."""
+    return set() if la_pide("mesa", ruta) or la_pide("panel", ruta) else {p for p in OTRAS if la_pide(p, ruta)}
+
 LINEA = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) \S+ "[^"]*" "([^"]*)"')
 
 def sale(*c):
@@ -382,7 +407,7 @@ with open(os.environ["CRUDO"], encoding="utf-8", errors="replace") as fh:
             completa = p[1]
             ruta = completa.split("?", 1)[0].split("#", 1)[0]
             if tag == "C":
-                if p[0] == "GET" and ruta in ("/", "/mesa", "/panel", "/flujo", "/libro") and st in (200, 304):
+                if p[0] == "GET" and (ruta == "/" or ruta in PANTALLA_EN) and st in (200, 304):
                     cargas.append((t, (ip, ua), ruta))
             elif ruta.startswith("/api/"):
                 pets.append((t, (ip, ua), ruta, completa))
@@ -473,16 +498,9 @@ def pantalla_raiz(t):
 ini, ini_c = ahora - VH * 3600, ahora - CH * 3600
 por_cliente = defaultdict(list)
 for (t, k, ruta) in cargas:
-    if ini_c <= t <= ahora:
-        if ruta == "/mesa":
-            p, mot = "mesa", None
-        elif ruta == "/flujo":
-            p, mot = "flujo", None
-        elif ruta == "/libro":
-            p, mot = "libro", None
-        elif ruta == "/panel":
-            p, mot = "panel", None
-        else:
+    p, mot = PANTALLA_EN.get(ruta), None
+    if t <= ahora and (t >= ini_c or p in OTRAS):  # la carga de las otras pantallas vale aunque sea mas vieja
+        if ruta == "/":
             p, mot = pantalla_raiz(t)
         por_cliente[k].append((t, ruta, p, mot))
 for k in por_cliente:
@@ -493,7 +511,7 @@ tiempos = defaultdict(list)   # por cliente: (t, ruta) de lo que pidio la mesa, 
 query = Counter()
 rutas_doc = {"panel": set(), "mesa": set()}
 sin = defaultdict(Counter)
-n_api, clientes, n_flujo, n_libro = 0, set(), 0, 0
+n_api, clientes, n_otras = 0, set(), Counter()
 for (t, k, ruta, completa) in pets:
     if not (ini <= t <= ahora):
         continue
@@ -503,21 +521,15 @@ for (t, k, ruta, completa) in pets:
     if not previas:
         sin[f"sin carga visible de ninguna pantalla en las {CH:g} h de cargas que se miran"][ruta] += 1
         continue
-    if ruta in RUTAS_FLUJO and any(c[2] == "flujo" for c in previas):
-        n_flujo += 1
-        continue
-    if ruta in RUTAS_LIBRO and any(c[2] == "libro" for c in previas):
-        n_libro += 1
-        continue
     solo = {c[2] for c in previas}
-    previas = [c for c in previas if c[2] not in ("flujo", "libro")]
-    if not previas and solo == {"flujo"}:
-        sin[f"su cliente solo cargo el footprint, que no pide esta ruta (pide {', '.join(RUTAS_FLUJO)} y nada "
-            "mas)"][ruta] += 1
+    if duenas := solo_de_otras(ruta) & solo:
+        n_otras[tuple(p for p in OTRAS if p in duenas)] += 1
         continue
+    previas = [c for c in previas if c[2] not in OTRAS]
     if not previas:
-        sin[f"su cliente solo cargo {' y '.join(NOMBRE[x] for x in sorted(solo))}, que no piden esta ruta (piden "
-            f"{', '.join(RUTAS_FLUJO + RUTAS_LIBRO)} y nada mas)"][ruta] += 1
+        n = "" if len(solo) == 1 else "n"
+        sin[f"su cliente solo cargo {' y '.join(NOMBRE.get(x, x) for x in sorted(solo))}, que no pide{n} esta ruta "
+            f"(pide{n} {', '.join(sorted({r for p in solo for r in PIDE_DE[p]}))} y nada mas)"][ruta] += 1
         continue
     ambiguas = [c for c in previas if c[2] is None]
     if ambiguas:
@@ -539,8 +551,10 @@ n_cargas = sum(1 for (t, _k, _r) in cargas if ini <= t <= ahora)
 sale("META", "n_api", n_api)
 sale("META", "n_clientes", len(clientes))
 sale("META", "n_cargas", n_cargas)
-sale("META", "n_flujo", n_flujo)
-sale("META", "n_libro", n_libro)
+for ps, n in sorted(n_otras.items()):
+    corto_p, que, juez = LO_SUYO.get(ps[0], (ps[0], "", "")) if len(ps) == 1 else (
+        " o ".join(LO_SUYO.get(p, (p,))[0] for p in ps), "", "")
+    sale("OTRA", f"{corto_p} · {n} peticion(es) a sus rutas{que}, suyas por ellas: no se cargan a la mesa ni al panel{juez}")
 for p in ("panel", "mesa"):
     docs = " y ".join(f"`{r}`" for r in sorted(rutas_doc[p]))
     sale("PANT", p, sum(pide[p].values()), docs)
@@ -1174,10 +1188,7 @@ fi
 echo "$primera"
 [ -n "${P_DET:-}" ] && echo "  panel viejo · $P_DET"
 [ -n "${M_DET:-}" ] && echo "  mesa · $M_DET"
-N_FLUJO=$(meta n_flujo)
-[ "${N_FLUJO:-0}" -gt 0 ] && echo "  footprint · $N_FLUJO peticion(es) a sus rutas (la del footprint, las de sus capas y la de su TPO), suyas por ellas: no se cargan a la mesa ni al panel (lo que pinta lo juzga K109)"
-N_LIBRO=$(meta n_libro)
-[ "${N_LIBRO:-0}" -gt 0 ] && echo "  libro · $N_LIBRO peticion(es) a sus rutas (la historia del mapa, el vivo por GET y su websocket), suyas por ellas: no se cargan a la mesa ni al panel (lo que pinta lo juzga K111)"
+awk -F'\t' '$1=="OTRA" {print "  " $2}' "$TMPX/atrib"
 [ "${N_SIN:-0}" -gt 0 ] && echo "  SIN ATRIBUIR$SIN_DET"
 echo "  puerta · ${PUERTA:-sin linea de tiempo}"
 
