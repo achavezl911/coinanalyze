@@ -33,11 +33,13 @@ def cambia(a: str, z: str, valor):
 
 
 def segundos_a_medias(z: dict) -> dict:
-    """De 10:00 a 14:00 del dia DS no hay cinta: sin precio y, como los escribe la rejilla, compra menos venta y volumen a 0."""
+    """De 10:00 a 12:00 del dia DS no hay cinta: sin precio y, como los escribe la rejilla, compra menos venta y volumen a 0.
+
+    Dos horas y no mas: con mas del 10 % del dia sin precio, e2.py ya tira el dia el solo (C18), aunque r.py (C19) lo siga leyendo."""
     i = (int(DS[-2:]) - 1) * 86400
-    z["p"][i + 36000: i + 50400] = np.nan
+    z["p"][i + 36000: i + 43200] = np.nan
     for k in "dv":
-        z[k][i + 36000: i + 50400] = 0
+        z[k][i + 36000: i + 43200] = 0
     return z
 
 
@@ -48,7 +50,7 @@ def quieto(x):  # vela repetida: el precio que habia al empezar el dia
 # como llega el dato malo, la lista que lo dice y los huecos para la cuenta a mano
 CINTA = {"base/BTC_d_bin_perp.npy": lambda x: cambia(D2, sig(D2), 0)(cambia(D1, sig(D1), 0)(x))}
 PRECIO = {f"base/BTC_{k}.npy": cambia(DP, sig(DP), quieto) for k in "ohlc"}
-SEGUNDOS = {"base/BTC_d_bin_perp.npy": cambia(DS + " 10:00", DS + " 14:00", np.nan), "s1/s1_futuros_BTC_2027-06.npz": segundos_a_medias}
+SEGUNDOS = {"base/BTC_d_bin_perp.npy": cambia(DS + " 10:00", DS + " 12:00", np.nan), "s1/s1_futuros_BTC_2027-06.npz": segundos_a_medias}
 L_CINTA = [("cinta", "BTC", "bin_perp", d, sig(d)) for d in (D1, D2)]
 L_PRECIO = [("precio", "BTC", "bin_perp", DP, sig(DP))]
 H_CINTA = {"cinta": [(d, sig(d)) for d in (D1, D2)]}
@@ -141,8 +143,7 @@ def uno(esc: str, filas: list) -> None:
     iguales(filas, esc, "todos los dias (envoltorio) = confirma.py solo", todos, solo)
     if esc == "limpio":
         iguales(filas, esc, "envoltorio = confirma.py solo", env, solo)
-    perdidos = {k: f"{100 * (1 - env.loc[k, 'n'] / solo.loc[k, 'n']):.1f} %" for k in ("C2", "C6", "C18", "C21", "C24", "C25", "C28", "C32")}
-    print(esc, "casos que cuesta:", perdidos, flush=True)
+    print(esc, "casos con los huecos puestos:", {k: int(x) for k, x in env["n"].items()}, flush=True)
 
 
 def iguales(filas, esc, que, a, b) -> None:
