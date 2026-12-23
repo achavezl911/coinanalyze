@@ -16,6 +16,7 @@ import websockets
 from websockets.exceptions import ConnectionClosed
 
 from app import conexiones, relevo
+from app import escucha as oido
 from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
 from app.data_gaps import record_event_stream_loss
 from app.datos import data_gap as DG
@@ -33,8 +34,7 @@ from app.db import (
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import EscuchaPorReloj as Escucha
-from app.escucha import segundos_sin_oir
+from app.escucha import Escucha
 from app.guardian import Guardian, base_contesta
 from app.logging_setup import configure_logging
 from app.partitioning import apply_temporal_retention
@@ -111,7 +111,7 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
     if price > 10_000_000 or qty > 100_000_000 or price * qty > MAX_NOTIONAL_USD:
         return None
     current = now_ms()
-    if ts_ms < current - 120_000 or ts_ms > current:
+    if not oido.a_tiempo(ts_ms, current):
         return None
     return price, qty, ts_ms
 
@@ -837,7 +837,7 @@ async def flush_trades(
 # los mismos arranques. Se marca con los segundos realmente escuchados.
 PROCESO_INICIADO = time.time()
 # A2 · los cortes de cada venue a mitad de minuto (app/escucha.py)
-ESCUCHA: dict[str, Escucha] = {"binance": Escucha(), "bybit": Escucha()}
+ESCUCHA: dict[str, Escucha] = {"binance": Escucha("binance"), "bybit": Escucha("bybit")}
 
 
 def segundos_cubiertos(
@@ -853,14 +853,11 @@ def segundos_cubiertos(
 
     Con `fin=None` el resultado es identico al de antes: es una extension, no un cambio.
 
-    `cortes` son los intervalos [corte, vuelta) en que el venue no se oia por una reconexion
-    (app/escucha.py, DATOS A A2): caer del segundo 20 al 56 deja 24 s, no 60.
+    `cortes` son los tramos en que el venue no se oia (app/escucha.py, que es quien cuenta): caer del
+    segundo 20 al 56 deja 24 s, no 60. En la hora de la bolsa, y siempre por debajo (LR10-S).
     """
 
-    arranque = PROCESO_INICIADO if inicio is None else inicio
-    desde = ts if ts >= arranque else arranque
-    hasta = ts + 60 if fin is None else min(ts + 60, fin)
-    return max(0, min(60, int(round(hasta - desde - segundos_sin_oir(desde, hasta, cortes)))))
+    return oido.segundos_cubiertos(ts, PROCESO_INICIADO if inicio is None else inicio, fin, cortes)
 
 
 async def drenar_minutos(
@@ -939,7 +936,7 @@ async def _write_trade_rows(
             (
                 datetime.fromtimestamp(ts, UTC), symbol, exchange, 1, "1min",
                 b.buy_vol_usd, b.sell_vol_usd, b.large_buy_usd, b.large_sell_usd, b.trade_count,
-                segundos_cubiertos(ts, fin=fin, cortes=ESCUCHA[exchange].cortes() if exchange in ESCUCHA else ()),
+                segundos_cubiertos(ts, fin=fin, cortes=ESCUCHA[exchange].cortes(symbol) if exchange in ESCUCHA else ()),
             )
             for (symbol, exchange, ts), b in snapshots
         ]
@@ -1207,6 +1204,7 @@ async def binance_loop() -> None:
         streams.extend([f"{pair}@trade", f"{pair}@depth10@100ms", f"{pair}@forceOrder"])
     url = BINANCE_STREAM_BASE + "/".join(streams)
     backoff = WS_RECONNECT_INITIAL_SECONDS
+    ESCUCHA["binance"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
         started = time.monotonic()
         try:
@@ -1220,31 +1218,28 @@ async def binance_loop() -> None:
                 url, open_timeout=30, ping_interval=20, ping_timeout=20, max_size=2_000_000
             ) as ws:
                 LOGGER.info("binance_futures_connected streams=%d", len(streams))
-                ESCUCHA["binance"].vuelta()
                 async for raw in ws:
-                    ESCUCHA["binance"].oido()
+                    ESCUCHA["binance"].mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
                         BINANCE_BOOK_RECONNECT_TOTAL += 1
                         await BOOK_STORE.drop_exchange("binance")
                         raise BookResyncRequired("scheduled Binance book reconnect/resync")
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     await handle_binance(json.loads(raw))
+                LOGGER.warning("binance_futures_disconnected error=- code=%s retry=%.1fs", ESCUCHA["binance"].cierre(ws=ws), backoff)
         except asyncio.CancelledError:
+            ESCUCHA["binance"].corte()
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("binance_futures_resync reason=%s retry=%.1fs", exc, backoff)
+            LOGGER.warning("binance_futures_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["binance"].cierre(exc), backoff)
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
             # Sin el codigo no se puede saber si nos cerro Binance -1008 policy, 1013 try
             # again- o si se cayo la red -1006 sin trama de cierre-, y una prediccion sobre
-            # cinco ConnectionClosedError quedo INMEDIBLE por eso. ConnectionClosed.code
-            # existe en websockets 16.0 y devuelve 1006 cuando no hubo trama; TimeoutError y
-            # OSError no lo tienen y traen errno.
-            code = getattr(exc, "code", None)
-            if code is None:
-                code = getattr(exc, "errno", None)
+            # cinco ConnectionClosedError quedo INMEDIBLE por eso. Lo dice Escucha.cierre, con
+            # quien cerro y lo que llevaba callado (LR10-S).
             LOGGER.warning(
                 "binance_futures_disconnected error=%s code=%s retry=%.1fs",
-                type(exc).__name__, code, backoff,
+                type(exc).__name__, ESCUCHA["binance"].cierre(exc), backoff,
             )
         except Exception:
             LOGGER.exception("binance_futures_ws_error retry=%.1fs", backoff)
@@ -1266,11 +1261,13 @@ async def handle_binance(message: dict[str, Any]) -> None:
     if event_type in {"aggTrade", "trade"}:
         parsed = valid_trade(data.get("p"), data.get("q"), data.get("T") or data.get("E"))
         if parsed is None:
+            ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
             return
         price, qty, event_ms = parsed
         # Binance m=True means buyer is maker, so taker aggressor is sell.
         is_buy = not bool(data.get("m"))
         await TRADE_STORE.add(symbol, "binance", event_ms, price, qty, is_buy)
+        ESCUCHA["binance"].oye(symbol, event_ms)
         LAST_TRADE_EVENT[(symbol, "binance")] = time.monotonic()
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
@@ -1379,15 +1376,15 @@ async def bybit_loop(
     for pair in pairs:
         args.extend([f"publicTrade.{pair}", f"orderbook.50.{pair}", f"allLiquidation.{pair}"])
     backoff = WS_RECONNECT_INITIAL_SECONDS
+    ESCUCHA["bybit"].corte()  # hasta la primera operacion no se ha oido nada
     while True:
         try:
             async with websockets.connect(BYBIT_LINEAR_WS, ping_interval=20, ping_timeout=20, max_size=2_000_000) as ws:
                 LIQ_WS["bybit"] = ws
                 await ws.send(json.dumps({"op": "subscribe", "args": args}))
                 LOGGER.info("bybit_linear_connected topics=%d", len(args))
-                ESCUCHA["bybit"].vuelta()
                 async for raw in ws:
-                    ESCUCHA["bybit"].oido()
+                    ESCUCHA["bybit"].mensaje()
                     backoff = WS_RECONNECT_INITIAL_SECONDS
                     message = json.loads(raw)
                     if message.get("op") == "subscribe":
@@ -1411,7 +1408,9 @@ async def bybit_loop(
                             )
                         continue
                     await handle_bybit(message)
+                LOGGER.warning("bybit_linear_disconnected error=- code=%s retry=%.1fs", ESCUCHA["bybit"].cierre(ws=ws), backoff)
         except asyncio.CancelledError:
+            ESCUCHA["bybit"].corte()
             LIQ_FEED_CONNECTED["bybit"] = False
             await persist_liquidation_feed_state(
                 pool,
@@ -1424,9 +1423,11 @@ async def bybit_loop(
         except ServiceOwnershipLost:
             raise
         except BookResyncRequired as exc:
-            LOGGER.warning("bybit_linear_resync reason=%s retry=%.1fs", exc, backoff)
+            LOGGER.warning("bybit_linear_resync reason=%s code=%s retry=%.1fs", exc, ESCUCHA["bybit"].cierre(exc), backoff)
         except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            LOGGER.warning("bybit_linear_disconnected error=%s retry=%.1fs", type(exc).__name__, backoff)
+            LOGGER.warning(
+                "bybit_linear_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, ESCUCHA["bybit"].cierre(exc), backoff
+            )
         except Exception:
             LOGGER.exception("bybit_linear_ws_error retry=%.1fs", backoff)
         LIQ_WS.pop("bybit", None)
@@ -1476,10 +1477,12 @@ async def handle_bybit(message: dict[str, Any]) -> None:
         for trade in trades:
             parsed = valid_trade(trade.get("p"), trade.get("v"), trade.get("T") or message.get("ts"))
             if parsed is None:
+                ESCUCHA["bybit"].tira(symbol, trade.get("p"), trade.get("v"), trade.get("T") or message.get("ts"))
                 continue
             price, qty, event_ms = parsed
             is_buy = str(trade.get("S", "")).lower() == "buy"
             await TRADE_STORE.add(symbol, "bybit", event_ms, price, qty, is_buy)
+            ESCUCHA["bybit"].oye(symbol, event_ms)
             LAST_TRADE_EVENT[(symbol, "bybit")] = time.monotonic()
     elif topic.startswith("orderbook"):
         if not isinstance(data, dict):
