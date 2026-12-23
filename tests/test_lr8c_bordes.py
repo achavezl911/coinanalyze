@@ -108,6 +108,7 @@ async def test_6_okx_se_compara_por_el_volumen_y_se_deshace(bd, tmp_path, que, c
     await minuto_okx(bd, M, "le falta" if que == "sin testigo" else que)
     if vecino:
         await hueco(bd, X, *((M - 3 * MIN, M) if vecino == "antes" else (M + MIN, M + 2 * MIN)))
+        await bd.execute("UPDATE data_gap SET market = 'perp'")          # el de okx_swap: con otro, el vivo no alarga este, abre uno
     if que == "sin celdas":
         await bd.execute("DELETE FROM orderflow_celda WHERE ts = $1", M)
     red = RedOkx([] if que == "caida" else RED)
@@ -129,6 +130,7 @@ async def test_6_okx_se_compara_por_el_volumen_y_se_deshace(bd, tmp_path, que, c
         return
     assert await segundos(bd, X) == (20 if que == "le falta" else 0)
     assert await bd.fetchval("SELECT count(*) FROM data_gap WHERE start_ts <= $1 AND end_ts > $1", M) == 1
+    assert await bd.fetchval("SELECT count(*) FROM data_gap") == (2 if vecino == "despues" else 1)
     bajado = await todo(bd)
     assert (await sale(True))[0]["bajados"] == 0 and await todo(bd) == bajado          # la segunda no escribe nada
     copia, = tmp_path.glob("*.jsonl.gz")
