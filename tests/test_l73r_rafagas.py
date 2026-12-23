@@ -352,3 +352,101 @@ async def test_la_parada_a_mitad_del_commit_tambien_lo_declara(esquema, monkeypa
     assert [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY id")] == ["a", "b", "c"]
     assert [(x[0], x[1], x[4], x[5]) for x in await _huecos(c) if x[3] == "queue_full"] == [
         (0, 1, "orderflow_tope", DUDA.format(1)), (1, 2, "orderflow_sin_cobertura", DUDA.format(2))]
+
+
+# ------------------------------------------------------------------------------------------- (4) la que llega con su minuto cerrado
+async def _cierra_el_minuto(c, alm: of.Almacen, ops: int = 1) -> None:
+    _oye(alm, T0, T0 + 200)
+    alm.anade(V, [_op(T0 + 5 + i, f"a{i}") for i in range(ops)], T0 + 60)
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 130, T0)
+
+
+async def _minuto(c, activo: str = "BTC") -> tuple:
+    return tuple(await c.fetchrow("SELECT segundos, operaciones, fuera, definitivo FROM orderflow_cobertura WHERE venue=$1 AND symbol=$2 AND ts=$3",
+                                  V, activo, of._ts(T0)))
+
+
+@pytest.mark.parametrize("ops", [1, 0])
+async def test_la_que_llega_con_su_minuto_cerrado_lo_declara_una_vez(esquema, k04, ops):  # noqa: F811
+    """El minuto salio con 60 s y le falta una operacion: en la base solo sube `fuera` y nadie lo dice. Llegan luego otras dos."""
+    _, c = esquema
+    alm = _alm()
+    await _cierra_el_minuto(c, alm, ops)
+    assert await _minuto(c) == (60, ops, 0, True) and await _huecos(c) == []
+    for i, t in enumerate((131, 132, 400)):
+        _oye(alm, T0 + 200, T0 + t)
+        alm.anade(V, [_op(T0 + 6, f"tarde{i}")], T0 + t)
+        assert await of.vuelca(_Pool(c), None, alm, T0 + t, T0)
+        assert await _minuto(c) == (59, ops, i + 1, True)
+        assert await _huecos(c) == [(0, 1, "BTC", "disconnect", "orderflow_sin_cobertura",
+                                     "orderflow: 1 operaciones llegaron con su minuto ya cerrado y no estan en el")]
+    assert not alm.fuera and await _minuto(c, "ETH") == (60, 0, 0, True)
+    assert await c.fetchval("SELECT count(*) FROM orderflow_cinta") == ops
+    rc, texto = k04()
+    assert rc == 0, texto
+
+
+@pytest.mark.parametrize(("cuando", "queda", "huecos"), [(129.9, (60, 2, 0, True), 0), (130.0, (59, 1, 1, True), 1)])
+async def test_el_borde_del_plazo(esquema, cuando, queda, huecos):  # noqa: F811
+    """A los 130 s de empezar el minuto ya no entra, aunque aun no se haya cerrado; su cierre no le devuelve los 60."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 200)
+    alm.anade(V, [_op(T0 + 5, "a")], T0 + 60)
+    alm.anade(V, [_op(T0 + 90, "lectura mas alla")], T0 + 125)
+    alm.anade(V, [_op(T0 + 6, "b")], T0 + cuando)
+    if huecos:  # y con el minuto por cerrar, la cuenta espera
+        assert await of.vuelca(_Pool(c), None, alm, T0 + 100, T0) and alm.fuera == {(V, "BTC", T0): 1}
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 130, T0)
+    assert await _minuto(c) == queda and len(await _huecos(c)) == huecos and not alm.fuera
+
+
+async def test_repetida_no_es_que_falte(esquema):  # noqa: F811
+    """La misma operacion otra vez, pasado el plazo y con su minuto aun en memoria."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 200)
+    alm.anade(V, [_op(T0 + 5, "a")], T0 + 60)
+    alm.anade(V, [_op(T0 + 5, "a")], T0 + 130)
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 130, T0)
+    assert await _minuto(c) == (60, 1, 0, True) and await _huecos(c) == [] and alm.duplicadas == 1
+
+
+@pytest.mark.parametrize("como", ["repuesto", "tope", "ya corto"])
+async def test_el_minuto_que_ya_tiene_su_hueco_no_se_toca(esquema, k04, como, monkeypatch):  # noqa: F811
+    """Repuesto desde el historico (la tiene), con orderflow_tope (afirma sus 60 s) o con menos de 60 (ya declarado)."""
+    _, c = esquema
+    alm = _alm()
+    if como == "tope":
+        monkeypatch.setattr(of, "CINTA_TOPE", 1)
+    if como == "ya corto":
+        _oye(alm, T0, T0 + 30)
+        alm.cierra(V, T0 + 30)
+        alm.anade(V, [_op(T0 + 5, "a")], T0 + 60)
+        assert await of.vuelca(_Pool(c), None, alm, T0 + 130, T0)
+    else:
+        await _cierra_el_minuto(c, alm, 2)
+    if como == "repuesto":
+        ts = of._ts(T0)
+        await of.declara_hueco(c, V, "BTC", T0, T0 + 60, "disconnect", "orderflow: minuto con 20 s de 60")
+        await c.execute("UPDATE data_gap SET status='recovered', recovered_at=now(), recovered_by='x' WHERE symbol='BTC' AND start_ts=$1", ts)
+    antes, huecos = await _minuto(c), await c.fetch("SELECT * FROM data_gap ORDER BY id")
+    alm.anade(V, [_op(T0 + 6, "tarde")], T0 + 140)
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 140, T0)
+    assert await _minuto(c) == (antes[0], antes[1], 1, True)
+    assert await c.fetch("SELECT * FROM data_gap ORDER BY id") == huecos
+    if como != "repuesto":
+        rc, texto = k04()
+        assert rc == 0, texto
+
+
+async def test_si_despues_se_sabe_que_se_oyo_aun_menos_tambien_baja(esquema):  # noqa: F811
+    """La rebaja de LR6 parte de los segundos escritos: si no supiera del 59, ya no podria bajarlo."""
+    _, c = esquema
+    alm = _alm()
+    await _cierra_el_minuto(c, alm)
+    alm.anade(V, [_op(T0 + 6, "tarde")], T0 + 131)
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 131, T0)
+    alm.mudos[V, "BTC"].append((T0 + 20.0, T0 + 60.0))
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 132, T0)
+    assert await _minuto(c) == (20, 1, 1, True) and len(await _huecos(c)) == 1
