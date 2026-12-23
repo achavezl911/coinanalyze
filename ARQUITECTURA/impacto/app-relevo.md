@@ -17,7 +17,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/relevo.py:76` · clave completa `app.relevo._declara`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -101,7 +101,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/relevo.py:106` · clave completa `app.relevo.cierra`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -185,7 +185,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/relevo.py:83` · clave completa `app.relevo.declara`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -269,7 +269,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/relevo.py:57` · clave completa `app.relevo.relevados`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 22** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 22** (mas ancha)
 
 ### Por llamada — 0 rutas
 

@@ -144,22 +144,22 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun._utc_iso` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.volatilidad.del_dia` | 1 | **0** | 1 ↑ | **1** | [impacto](../impacto/app-datos-volatilidad.md) |
-| `app.datos.volatilidad.entrada` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-datos-volatilidad.md) |
-| `app.datos.volatilidad.puntuables` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-datos-volatilidad.md) |
-| `app.rutas.volatilidad._activo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-volatilidad.md) |
-| `app.rutas.volatilidad._en_vivo` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-volatilidad.md) |
-| `app.rutas.volatilidad._entrada` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-volatilidad.md) |
-| `app.rutas.volatilidad._por_que_no` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-volatilidad.md) |
+| `app.rutas.comun.validate_symbol` | 71 | **0** | 0 | **71** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.datos.volatilidad.del_dia` | 3 | **0** | 3 ↑ | **3** | [impacto](../impacto/app-datos-volatilidad.md) |
+| `app.datos.volatilidad.entrada` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-datos-volatilidad.md) |
+| `app.datos.volatilidad.puntuables` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-datos-volatilidad.md) |
+| `app.rutas.volatilidad._activo` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-volatilidad.md) |
+| `app.rutas.volatilidad._en_vivo` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-volatilidad.md) |
+| `app.rutas.volatilidad._entrada` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-volatilidad.md) |
+| `app.rutas.volatilidad._por_que_no` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-volatilidad.md) |
+| `app.volatilidad.calibracion` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-volatilidad.md) |
+| `app.volatilidad.coeficientes` | 3 | **0** | 3 ↑ | **3** | [impacto](../impacto/app-volatilidad.md) |
+| `app.volatilidad.medianoche` | 3 | **0** | 3 ↑ | **3** | [impacto](../impacto/app-volatilidad.md) |
+| `app.volatilidad.qlike` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-volatilidad.md) |
+| `app.volatilidad.sigma` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-volatilidad.md) |
 | `app.rutas.volatilidad.volatilidad` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-volatilidad.md) |
-| `app.volatilidad.calibracion` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-volatilidad.md) |
-| `app.volatilidad.coeficientes` | 1 | **0** | 1 ↑ | **1** | [impacto](../impacto/app-volatilidad.md) |
-| `app.volatilidad.medianoche` | 1 | **0** | 1 ↑ | **1** | [impacto](../impacto/app-volatilidad.md) |
-| `app.volatilidad.qlike` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-volatilidad.md) |
-| `app.volatilidad.sigma` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-volatilidad.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -1091,6 +1091,126 @@
       "linea": 89,
       "sitio": "`app/carry.py:89`"
     },
+    "app.colas._celda": {
+      "fichero": "app/colas.py",
+      "linea": 199,
+      "sitio": "`app/colas.py:199`"
+    },
+    "app.colas._cuantiles": {
+      "fichero": "app/colas.py",
+      "linea": 207,
+      "sitio": "`app/colas.py:207`"
+    },
+    "app.colas._de_cada_100": {
+      "fichero": "app/colas.py",
+      "linea": 166,
+      "sitio": "`app/colas.py:166`"
+    },
+    "app.colas._es": {
+      "fichero": "app/colas.py",
+      "linea": 158,
+      "sitio": "`app/colas.py:158`"
+    },
+    "app.colas._etiqueta": {
+      "fichero": "app/colas.py",
+      "linea": 195,
+      "sitio": "`app/colas.py:195`"
+    },
+    "app.colas._etiqueta_parte": {
+      "fichero": "app/colas.py",
+      "linea": 264,
+      "sitio": "`app/colas.py:264`"
+    },
+    "app.colas._plazo": {
+      "fichero": "app/colas.py",
+      "linea": 172,
+      "sitio": "`app/colas.py:172`"
+    },
+    "app.colas._x": {
+      "fichero": "app/colas.py",
+      "linea": 162,
+      "sitio": "`app/colas.py:162`"
+    },
+    "app.colas.a_su_edad": {
+      "fichero": "app/colas.py",
+      "linea": 272,
+      "sitio": "`app/colas.py:272`"
+    },
+    "app.colas.edades": {
+      "fichero": "app/colas.py",
+      "linea": 253,
+      "sitio": "`app/colas.py:253`"
+    },
+    "app.colas.factor": {
+      "fichero": "app/colas.py",
+      "linea": 146,
+      "sitio": "`app/colas.py:146`"
+    },
+    "app.colas.grupo": {
+      "fichero": "app/colas.py",
+      "linea": 120,
+      "sitio": "`app/colas.py:120`"
+    },
+    "app.colas.horizontes": {
+      "fichero": "app/colas.py",
+      "linea": 215,
+      "sitio": "`app/colas.py:215`"
+    },
+    "app.colas.maximo": {
+      "fichero": "app/colas.py",
+      "linea": 235,
+      "sitio": "`app/colas.py:235`"
+    },
+    "app.colas.nodos": {
+      "fichero": "app/colas.py",
+      "linea": 88,
+      "sitio": "`app/colas.py:88`"
+    },
+    "app.colas.parte": {
+      "fichero": "app/colas.py",
+      "linea": 100,
+      "sitio": "`app/colas.py:100`"
+    },
+    "app.colas.perfil": {
+      "fichero": "app/colas.py",
+      "linea": 134,
+      "sitio": "`app/colas.py:134`"
+    },
+    "app.colas.puesto": {
+      "fichero": "app/colas.py",
+      "linea": 95,
+      "sitio": "`app/colas.py:95`"
+    },
+    "app.colas.sigma_plazo": {
+      "fichero": "app/colas.py",
+      "linea": 153,
+      "sitio": "`app/colas.py:153`"
+    },
+    "app.colas.tabla": {
+      "fichero": "app/colas.py",
+      "linea": 64,
+      "sitio": "`app/colas.py:64`"
+    },
+    "app.colas.tercil": {
+      "fichero": "app/colas.py",
+      "linea": 125,
+      "sitio": "`app/colas.py:125`"
+    },
+    "app.colas.texto_cuantiles": {
+      "fichero": "app/colas.py",
+      "linea": 186,
+      "sitio": "`app/colas.py:186`"
+    },
+    "app.colas.texto_probabilidad": {
+      "fichero": "app/colas.py",
+      "linea": 176,
+      "sitio": "`app/colas.py:176`"
+    },
+    "app.colas.valor": {
+      "fichero": "app/colas.py",
+      "linea": 115,
+      "sitio": "`app/colas.py:115`"
+    },
     "app.config.activo_pedido": {
       "fichero": "app/config.py",
       "linea": 154,
@@ -1180,6 +1300,16 @@
       "fichero": "app/data_gaps.py",
       "linea": 1808,
       "sitio": "`app/data_gaps.py:1808`"
+    },
+    "app.datos.colas.horas": {
+      "fichero": "app/datos/colas.py",
+      "linea": 32,
+      "sitio": "`app/datos/colas.py:32`"
+    },
+    "app.datos.colas.sigmas": {
+      "fichero": "app/datos/colas.py",
+      "linea": 37,
+      "sitio": "`app/datos/colas.py:37`"
     },
     "app.datos.ohlcv.finales": {
       "fichero": "app/datos/ohlcv.py",
@@ -2005,6 +2135,31 @@
       "fichero": "app/rango.py",
       "linea": 331,
       "sitio": "`app/rango.py:331`"
+    },
+    "app.rutas.colas._desde": {
+      "fichero": "app/rutas/colas.py",
+      "linea": 39,
+      "sitio": "`app/rutas/colas.py:39`"
+    },
+    "app.rutas.colas._hoy": {
+      "fichero": "app/rutas/colas.py",
+      "linea": 53,
+      "sitio": "`app/rutas/colas.py:53`"
+    },
+    "app.rutas.colas._tabla": {
+      "fichero": "app/rutas/colas.py",
+      "linea": 28,
+      "sitio": "`app/rutas/colas.py:28`"
+    },
+    "app.rutas.colas.colas": {
+      "fichero": "app/rutas/colas.py",
+      "linea": 78,
+      "sitio": "`app/rutas/colas.py:78`"
+    },
+    "app.rutas.colas.excursion": {
+      "fichero": "app/rutas/colas.py",
+      "linea": 105,
+      "sitio": "`app/rutas/colas.py:105`"
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
@@ -4358,7 +4513,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:67",
+        "sitio": "app/api.py:68",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4407,7 +4562,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:46",
+        "sitio": "app/api.py:47",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4456,7 +4611,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:93",
+        "sitio": "app/api.py:94",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -4503,7 +4658,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/api.py:109",
+        "sitio": "app/api.py:110",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
@@ -6453,6 +6608,475 @@
         "total": 14,
         "total_exacto": 0
       },
+      "app.colas._celda": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.horizontes",
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:199",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas._cuantiles": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.maximo",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:207",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas._de_cada_100": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.colas.texto_probabilidad",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:166",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas._es": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.colas.maximo",
+          "app.colas.texto_cuantiles",
+          "app.colas.texto_probabilidad",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:158",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas._etiqueta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas._celda",
+          "app.colas._cuantiles",
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.colas.maximo"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:195",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas._etiqueta_parte": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:264",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas._plazo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.horizontes",
+          "app.colas.maximo",
+          "app.colas.texto_probabilidad",
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:172",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas._x": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.colas.texto_probabilidad",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:162",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.a_su_edad": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:272",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.edades": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:253",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.factor": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.horizontes",
+          "app.colas.maximo",
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:146",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.grupo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas._celda",
+          "app.colas.horizontes"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:120",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.horizontes": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:215",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.maximo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:235",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.nodos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas._cuantiles",
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.colas.parte",
+          "app.colas.tabla",
+          "app.colas.valor",
+          "app.rutas.colas._tabla"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:88",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.parte": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.horizontes",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:100",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.perfil": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:134",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.puesto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas._cuantiles",
+          "app.colas.valor"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:95",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.sigma_plazo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.horizontes",
+          "app.colas.maximo",
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:153",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.tabla": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas._tabla"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:64",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.tercil": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.rutas.colas._desde",
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:125",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.texto_cuantiles": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.a_su_edad",
+          "app.colas.maximo",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:186",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.colas.texto_probabilidad": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas.horizontes",
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:176",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.colas.valor": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.colas._cuantiles",
+          "app.colas.a_su_edad",
+          "app.colas.maximo"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/colas.py:115",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
       "app.config.activo_pedido": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -6558,6 +7182,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -6613,6 +7238,7 @@
         "por_tabla_k0": [],
         "sitio": "app/config.py:452",
         "solo_por_tabla": [
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -6728,7 +7354,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 3
       },
       "app.config.realtime_leg_fresh": {
@@ -6810,6 +7436,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -6868,6 +7495,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -6962,7 +7590,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._cierre_por_corregir": {
@@ -6976,6 +7604,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7034,6 +7663,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7111,7 +7741,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -7287,6 +7917,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7360,6 +7991,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7438,7 +8070,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -7452,6 +8084,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7512,6 +8145,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7572,6 +8206,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7700,8 +8335,8 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 58,
-        "total_exacto": 57
+        "total": 59,
+        "total_exacto": 58
       },
       "app.daily_agg.backfill": {
         "cota_mas_ancha_que_k0": true,
@@ -7714,6 +8349,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7772,6 +8408,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7852,7 +8489,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -7866,6 +8503,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7953,6 +8591,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8032,7 +8671,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 54,
+        "total": 55,
         "total_exacto": 28
       },
       "app.daily_agg.cycle": {
@@ -8045,6 +8684,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8099,6 +8739,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8173,7 +8814,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.fotos_distintas_del_cierre": {
@@ -8186,6 +8827,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8240,6 +8882,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8314,7 +8957,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -8330,6 +8973,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8388,6 +9032,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8465,7 +9110,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -8478,6 +9123,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8536,6 +9182,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8612,7 +9259,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -8625,6 +9272,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8683,6 +9331,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8760,7 +9409,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 3
       },
       "app.daily_agg.refresh_baselines": {
@@ -8774,6 +9423,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8831,6 +9481,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8910,7 +9561,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_o_aplazar": {
@@ -8924,6 +9575,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8986,6 +9638,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9096,7 +9749,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 58,
+        "total": 59,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_senales": {
@@ -9109,6 +9762,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9163,6 +9817,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9237,7 +9892,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -9250,6 +9905,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9304,6 +9960,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9380,7 +10037,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.sesiones_por_version": {
@@ -9417,6 +10074,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9475,6 +10133,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9552,7 +10211,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -9565,6 +10224,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9619,6 +10279,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9693,7 +10354,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.daily_agg.versiones_de_veredicto": {
@@ -11987,6 +12648,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -12064,6 +12726,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -12161,7 +12824,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 53,
+        "total": 54,
         "total_exacto": 19
       },
       "app.data_gaps.record_data_gap": {
@@ -12858,6 +13521,43 @@
         "tablas_k0": [
           "bot_estado"
         ],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.datos.colas.horas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.colas"
+        ],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/colas.py:32",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.datos.colas.sigmas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/datos/colas.py:37",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
         "total": 2,
         "total_exacto": 2
       },
@@ -14437,6 +15137,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -14506,6 +15207,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -14608,7 +15310,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 7
       },
       "app.datos.funding_rate.upsert": {
@@ -14749,6 +15451,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -14816,6 +15519,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -14918,7 +15622,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 5
       },
       "app.datos.liquidations.upsert": {
@@ -15217,6 +15921,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -15282,6 +15987,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -15384,7 +16090,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.long_short_ratio.upsert": {
@@ -15999,6 +16705,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16070,6 +16777,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16172,7 +16880,7 @@
         "tablas_k0": [
           "metrics_snapshot"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 9
       },
       "app.datos.ohlcv.finales": {
@@ -16271,6 +16979,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16329,6 +17038,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16375,6 +17085,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16477,8 +17188,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 57,
-        "total_exacto": 42
+        "total": 58,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.rollup_5m": {
         "cota_mas_ancha_que_k0": true,
@@ -16491,6 +17202,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16543,6 +17255,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16588,6 +17301,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16663,8 +17377,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.ohlcv.tabla_finales": {
         "cota_mas_ancha_que_k0": false,
@@ -16726,6 +17440,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16778,6 +17493,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16823,6 +17539,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16898,8 +17615,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.datos.oi_bybit.retencion": {
         "cota_mas_ancha_que_k0": true,
@@ -16912,6 +17629,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -16977,6 +17695,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17079,7 +17798,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.oi_bybit.upsert": {
@@ -17216,6 +17935,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17298,6 +18018,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17400,7 +18121,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 20
       },
       "app.datos.open_interest.upsert": {
@@ -17554,6 +18275,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17619,6 +18341,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17721,7 +18444,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 3
       },
       "app.datos.predicted_funding_rate.upsert": {
@@ -17921,6 +18644,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17995,6 +18719,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -18097,7 +18822,7 @@
         "tablas_k0": [
           "spot_trades_agg"
         ],
-        "total": 57,
+        "total": 58,
         "total_exacto": 12
       },
       "app.datos.volatilidad.cierres": {
@@ -18108,11 +18833,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/datos/volatilidad.py:72",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18125,21 +18854,26 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.datos.volatilidad.del_dia": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad",
           "app.volatilidad_pasada._pronostica",
           "app.volatilidad_pasada.pasada"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
@@ -18155,16 +18889,19 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.datos.volatilidad.entrada": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -18173,8 +18910,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.datos.volatilidad.guarda_dias": {
         "cota_mas_ancha_que_k0": false,
@@ -18184,13 +18921,19 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "sitio": "app/datos/volatilidad.py:76",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18205,8 +18948,8 @@
         "tablas_k0": [
           "volatilidad_dia"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.datos.volatilidad.guarda_pronostico": {
         "cota_mas_ancha_que_k0": false,
@@ -18216,13 +18959,19 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "sitio": "app/datos/volatilidad.py:91",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18237,8 +18986,8 @@
         "tablas_k0": [
           "volatilidad_pronostico"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.datos.volatilidad.hay_vela": {
         "cota_mas_ancha_que_k0": true,
@@ -18248,11 +18997,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/datos/volatilidad.py:64",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18264,7 +19017,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.datos.volatilidad.historia": {
@@ -18275,11 +19028,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/datos/volatilidad.py:82",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18292,7 +19049,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.datos.volatilidad.pendientes": {
@@ -18303,11 +19060,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/datos/volatilidad.py:68",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -18320,16 +19081,19 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.datos.volatilidad.puntuables": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -18338,8 +19102,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.db._duenos_de_otro_reparto": {
         "cota_mas_ancha_que_k0": true,
@@ -18926,6 +19690,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -18939,6 +19704,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -18998,6 +19764,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19011,6 +19778,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19250,7 +20018,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 68,
+        "total": 70,
         "total_exacto": 0
       },
       "app.db.create_pool": {
@@ -19546,6 +20314,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19559,6 +20328,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19618,6 +20388,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -19631,6 +20402,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -19870,7 +20642,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 68,
+        "total": 70,
         "total_exacto": 0
       },
       "app.db.healthz_required_max_ages": {
@@ -19952,6 +20724,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20026,6 +20799,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20135,7 +20909,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 55,
+        "total": 56,
         "total_exacto": 14
       },
       "app.db.heartbeat_component": {
@@ -20152,6 +20926,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20223,6 +20998,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20314,7 +21090,7 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 52,
+        "total": 53,
         "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
@@ -20389,6 +21165,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20448,6 +21225,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -20545,7 +21323,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 56,
         "total_exacto": 0
       },
       "app.db.heartbeat_shard": {
@@ -29246,6 +30024,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29302,6 +30081,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29391,7 +30171,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._guardados_en_ventana": {
@@ -29522,6 +30302,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29578,6 +30359,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29664,7 +30446,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -29797,6 +30579,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29853,6 +30636,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29942,7 +30726,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._no_llega": {
@@ -29956,6 +30740,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30012,6 +30797,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30098,7 +30884,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_persisted_cadence": {
@@ -30114,6 +30900,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30170,6 +30957,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30250,7 +31038,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -30265,6 +31053,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30322,6 +31111,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30415,7 +31205,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest._respuestas_cortas": {
@@ -30429,6 +31219,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30485,6 +31276,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30571,7 +31363,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._series_de_liquidaciones": {
@@ -30701,6 +31493,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30755,6 +31548,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30829,7 +31623,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -30847,6 +31641,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30904,6 +31699,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31010,7 +31806,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -31141,6 +31937,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31194,6 +31991,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31255,7 +32053,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 49,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -31323,6 +32121,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31379,6 +32178,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31468,7 +32268,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -31484,6 +32284,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31536,6 +32337,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31581,6 +32383,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31659,8 +32462,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.rows_for": {
         "cota_mas_ancha_que_k0": true,
@@ -31678,6 +32481,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31735,6 +32539,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31841,7 +32646,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -32483,6 +33288,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32535,6 +33341,7 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32580,6 +33387,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32658,8 +33466,8 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 50,
-        "total_exacto": 42
+        "total": 51,
+        "total_exacto": 43
       },
       "app.ingest.valid_ts": {
         "cota_mas_ancha_que_k0": true,
@@ -32677,6 +33485,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32734,6 +33543,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32840,7 +33650,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 54,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -32853,6 +33663,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32907,6 +33718,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32978,7 +33790,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -33261,6 +34073,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33313,6 +34126,7 @@
         "por_tabla_k0": [],
         "sitio": "app/interpretation.py:141",
         "solo_por_tabla": [
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33383,7 +34197,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 52,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -34462,6 +35276,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34518,6 +35333,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34604,7 +35420,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 53,
         "total_exacto": 0
       },
       "app.metrics.cobertura_suficiente": {
@@ -34671,6 +35487,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34729,6 +35546,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34820,7 +35638,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -35249,6 +36067,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35306,6 +36125,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35383,7 +36203,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 55,
         "total_exacto": 1
       },
       "app.metrics.whale_classification": {
@@ -36070,6 +36890,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -36133,6 +36954,7 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/carry/matriz",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -36281,7 +37103,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -37132,6 +37954,95 @@
         "total": 22,
         "total_exacto": 0
       },
+      "app.rutas.colas._desde": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/colas.py:39",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.rutas.colas._hoy": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/colas.py:53",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.rutas.colas._tabla": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion"
+        ],
+        "por_llamada": [
+          "/api/colas",
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/colas.py:28",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 2,
+        "total_exacto": 2
+      },
+      "app.rutas.colas.colas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/colas"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/colas.py:78",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.colas.excursion": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [
+          "/api/excursion"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/colas.py:105",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
       "app.rutas.comun._orderflow": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
@@ -37194,6 +38105,9 @@
       "app.rutas.comun._utc_iso": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion",
           "app.rutas.comun._orderflow",
           "app.rutas.comun.ventana_por_defecto",
           "app.rutas.contexto.flujo_neto_ruta",
@@ -37233,6 +38147,8 @@
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/flujo/neto",
           "/api/level/breakout",
           "/api/libro/cobertura",
@@ -37273,8 +38189,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 33,
-        "total_exacto": 33
+        "total": 35,
+        "total_exacto": 35
       },
       "app.rutas.comun.daily_data": {
         "cota_mas_ancha_que_k0": false,
@@ -37386,6 +38302,8 @@
       "app.rutas.comun.rechaza_parametros_desconocidos": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion",
           "app.rutas.comun._orderflow",
           "app.rutas.contexto.carry_matriz",
           "app.rutas.contexto.flujo_neto_ruta",
@@ -37425,8 +38343,10 @@
         ],
         "por_llamada": [
           "/api/carry/matriz",
+          "/api/colas",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/flujo/neto",
           "/api/libro/cobertura",
           "/api/libro/fotos",
@@ -37466,8 +38386,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 35,
-        "total_exacto": 35
+        "total": 37,
+        "total_exacto": 37
       },
       "app.rutas.comun.records": {
         "cota_mas_ancha_que_k0": true,
@@ -37579,6 +38499,8 @@
       "app.rutas.comun.validate_symbol": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion",
           "app.rutas.contexto.context_metadata_endpoint",
           "app.rutas.contexto.cross_asset_endpoint",
           "app.rutas.contexto.cvd_matrix_endpoint",
@@ -37654,6 +38576,7 @@
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
           "/api/baselines",
+          "/api/colas",
           "/api/context-metadata",
           "/api/cross-asset",
           "/api/cvd",
@@ -37668,6 +38591,7 @@
           "/api/divergences",
           "/api/entradas",
           "/api/estructura/cerrada",
+          "/api/excursion",
           "/api/external-macro",
           "/api/flow/spot-vs-perp",
           "/api/funding-context",
@@ -37726,8 +38650,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 69,
-        "total_exacto": 69
+        "total": 71,
+        "total_exacto": 71
       },
       "app.rutas.comun.ventana_pedida": {
         "cota_mas_ancha_que_k0": false,
@@ -40171,9 +41095,14 @@
       "app.rutas.volatilidad._activo": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
+          "app.rutas.colas.colas",
+          "app.rutas.colas.excursion",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -40182,16 +41111,19 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.volatilidad._en_vivo": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -40200,16 +41132,19 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.volatilidad._entrada": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -40218,16 +41153,19 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.volatilidad._por_que_no": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -40236,8 +41174,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.rutas.volatilidad.volatilidad": {
         "cota_mas_ancha_que_k0": false,
@@ -47045,6 +47983,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -47099,6 +48038,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/colas",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -47168,7 +48108,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 51,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -49948,11 +50888,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad.py:86",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -49962,7 +50906,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.volatilidad.calibracion": {
@@ -49973,6 +50917,8 @@
           "app.volatilidad.distancia"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -49981,8 +50927,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad.camino": {
         "cota_mas_ancha_que_k0": true,
@@ -49992,11 +50938,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad.py:91",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50009,21 +50959,26 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.volatilidad.coeficientes": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad",
           "app.volatilidad_pasada._pronostica",
           "app.volatilidad_pasada.pasada"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
@@ -50039,8 +50994,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad.ewma_log": {
         "cota_mas_ancha_que_k0": true,
@@ -50050,11 +51005,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad.py:106",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50067,7 +51026,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.volatilidad.log_usable": {
@@ -50078,11 +51037,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad.py:77",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50095,7 +51058,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.volatilidad.medianoche": {
@@ -50109,9 +51072,13 @@
           "app.volatilidad_pasada.vigila"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
@@ -50127,8 +51094,8 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad.qlike": {
         "cota_mas_ancha_que_k0": false,
@@ -50137,6 +51104,8 @@
           "app.rutas.volatilidad._en_vivo"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -50145,17 +51114,20 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad.sigma": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.rutas.colas._hoy",
           "app.rutas.volatilidad._activo",
           "app.rutas.volatilidad.volatilidad",
           "app.volatilidad.distancia"
         ],
         "por_llamada": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla": [],
@@ -50164,8 +51136,8 @@
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad.varianza_dia": {
         "cota_mas_ancha_que_k0": true,
@@ -50175,11 +51147,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad.py:56",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50192,7 +51168,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.volatilidad_pasada._pronostica": {
@@ -50203,13 +51179,19 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "sitio": "app/volatilidad_pasada.py:40",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50224,8 +51206,8 @@
         "tablas_k0": [
           "volatilidad_pronostico"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad_pasada._recupera_dias": {
         "cota_mas_ancha_que_k0": false,
@@ -50235,13 +51217,19 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "sitio": "app/volatilidad_pasada.py:31",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50256,8 +51244,8 @@
         "tablas_k0": [
           "volatilidad_dia"
         ],
-        "total": 1,
-        "total_exacto": 1
+        "total": 3,
+        "total_exacto": 3
       },
       "app.volatilidad_pasada.pasada": {
         "cota_mas_ancha_que_k0": true,
@@ -50267,11 +51255,15 @@
         ],
         "por_llamada": [],
         "por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "por_tabla_k0": [],
         "sitio": "app/volatilidad_pasada.py:64",
         "solo_por_tabla": [
+          "/api/colas",
+          "/api/excursion",
           "/api/volatilidad"
         ],
         "tablas_escritas": {
@@ -50283,7 +51275,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 1,
+        "total": 3,
         "total_exacto": 0
       },
       "app.ws_collector._base_contesta": {
@@ -51661,15 +52653,15 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 563,
-    "rutas": 106,
-    "rutas_con_campos": 96,
+    "funciones_alcanzables": 594,
+    "rutas": 108,
+    "rutas_con_campos": 98,
     "rutas_sin_campos": 10,
-    "sin_clave_temporal": 33,
+    "sin_clave_temporal": 35,
     "sin_consumidor": 5,
-    "sin_declarar": 38,
-    "sin_llamada": 14,
-    "solo_mencion": 9,
+    "sin_declarar": 40,
+    "sin_llamada": 15,
+    "solo_mencion": 10,
     "tablas_alcanzadas": 39,
     "tablas_catalogo": 78
   },
@@ -52890,7 +53882,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:143",
+            "harness/checks/K20-cincoxx.sh:144",
             "harness/checks/K31-eslabon5.sh:65"
           ],
           "menciones": []
@@ -53209,7 +54201,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:118"
+            "tools/compara_rutas.py:119"
           ],
           "menciones": []
         },
@@ -53572,6 +54564,209 @@
       "tablas_escribe": [],
       "tablas_lee": [
         "daily_session_agg"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/colas",
+      "campos": {
+        "horizontes": "literal en app/rutas/colas.py:98",
+        "horizontes.desde": "literal en app/rutas/colas.py:98",
+        "horizontes.hasta": "literal en app/rutas/colas.py:98",
+        "maximo": "literal en app/rutas/colas.py:99",
+        "nota": "literal en app/rutas/colas.py:100",
+        "perfil": "literal en app/rutas/colas.py:95",
+        "perfil.desde": "literal en app/rutas/colas.py:96",
+        "perfil.dias": "literal en app/rutas/colas.py:96",
+        "perfil.fuente": "literal en app/rutas/colas.py:97",
+        "perfil.hasta": "literal en app/rutas/colas.py:96",
+        "perfil.horas": "literal en app/rutas/colas.py:97",
+        "perfil.horas_enteras": "literal en app/rutas/colas.py:97",
+        "perfil.motivo": "literal en app/rutas/colas.py:97"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **cabeza, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.colas._celda",
+        "app.colas._cuantiles",
+        "app.colas._de_cada_100",
+        "app.colas._es",
+        "app.colas._etiqueta",
+        "app.colas._plazo",
+        "app.colas._x",
+        "app.colas.factor",
+        "app.colas.grupo",
+        "app.colas.horizontes",
+        "app.colas.maximo",
+        "app.colas.nodos",
+        "app.colas.parte",
+        "app.colas.perfil",
+        "app.colas.puesto",
+        "app.colas.sigma_plazo",
+        "app.colas.tabla",
+        "app.colas.tercil",
+        "app.colas.texto_cuantiles",
+        "app.colas.texto_probabilidad",
+        "app.colas.valor",
+        "app.datos.colas.horas",
+        "app.datos.colas.sigmas",
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.colas._desde",
+        "app.rutas.colas._hoy",
+        "app.rutas.colas._tabla",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.volatilidad._activo",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "cierre_indirecto": [
+        "app.colas._celda",
+        "app.colas._cuantiles",
+        "app.colas._de_cada_100",
+        "app.colas._es",
+        "app.colas._etiqueta",
+        "app.colas._plazo",
+        "app.colas._x",
+        "app.colas.factor",
+        "app.colas.grupo",
+        "app.colas.nodos",
+        "app.colas.parte",
+        "app.colas.puesto",
+        "app.colas.sigma_plazo",
+        "app.colas.tabla",
+        "app.colas.tercil",
+        "app.colas.texto_cuantiles",
+        "app.colas.texto_probabilidad",
+        "app.colas.valor",
+        "app.datos.colas.sigmas",
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.colas._desde",
+        "app.rutas.colas._tabla",
+        "app.rutas.volatilidad._activo",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_colas_postgres.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 0,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": true
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-colas.md",
+        "secciones": []
+      },
+      "decorador_linea": 77,
+      "familia_ventana": {
+        "candidata": 1,
+        "por": "solo pide symbol (o nada): estado ambiente"
+      },
+      "fichero": "app/rutas/colas.py",
+      "fin": 101,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.colas.colas",
+      "impacto_del_handler": 1,
+      "linea": 78,
+      "llama_directo": [
+        "app.colas.horizontes",
+        "app.colas.maximo",
+        "app.colas.perfil",
+        "app.datos.colas.horas",
+        "app.rutas.colas._hoy",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol"
+      ],
+      "llama_fuera": [
+        "ahora.date",
+        "ahora.replace",
+        "datetime.now",
+        "horas.values",
+        "request.app.state.pool.acquire",
+        "str",
+        "sum",
+        "timedelta"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        }
+      ],
+      "tablas_dudosas": [
+        "h.hora"
+      ],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "ohlcv",
+        "volatilidad_dia",
+        "volatilidad_pronostico"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -54628,11 +55823,11 @@
             "tests/test_compara_rutas.py:123",
             "tests/test_compara_rutas.py:163",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_duenos_tabla_2_r1.py:55"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -55102,7 +56297,7 @@
             "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
-            "tests/test_rutas_mercado.py:306",
+            "tests/test_rutas_mercado.py:308",
             "tests/test_v121_hardening.py:35",
             "tests/test_v150_desk_snapshot.py:140"
           ],
@@ -55942,7 +57137,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_rutas_mercado.py:306",
+            "tests/test_rutas_mercado.py:308",
             "tests/test_v150_desk_snapshot.py:142"
           ],
           "menciones": [
@@ -56407,7 +57602,7 @@
             "tools/dato_sintetico.py:88"
           ],
           "menciones": [
-            "tools/compara_rutas.py:307",
+            "tools/compara_rutas.py:308",
             "tools/dato_sintetico.py:49",
             "tools/dato_sintetico.py:464"
           ]
@@ -56697,6 +57892,225 @@
       "tablas_escribe": [],
       "tablas_lee": [
         "ohlcv"
+      ],
+      "tipo_retorno": "dict[str, Any]"
+    },
+    {
+      "camino": "/api/excursion",
+      "campos": {
+        "aviso": "literal en app/rutas/colas.py:122",
+        "contra_pct": "literal en app/rutas/colas.py:122",
+        "edades": "literal en app/rutas/colas.py:123",
+        "edades.parte": "asignado en app/colas.py:285",
+        "edades_medidas_h": "literal en app/rutas/colas.py:122",
+        "horas": "literal en app/rutas/colas.py:122",
+        "lado": "literal en app/rutas/colas.py:122",
+        "nota": "literal en app/rutas/colas.py:124"
+      },
+      "campos_pendientes": [
+        "el objeto se expande con **cabeza, que no se resuelve en el arbol: sus campos no se pueden derivar"
+      ],
+      "cierre": [
+        "app.colas._cuantiles",
+        "app.colas._de_cada_100",
+        "app.colas._es",
+        "app.colas._etiqueta",
+        "app.colas._etiqueta_parte",
+        "app.colas._x",
+        "app.colas.a_su_edad",
+        "app.colas.edades",
+        "app.colas.nodos",
+        "app.colas.parte",
+        "app.colas.puesto",
+        "app.colas.tabla",
+        "app.colas.tercil",
+        "app.colas.texto_cuantiles",
+        "app.colas.valor",
+        "app.datos.colas.sigmas",
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.colas._desde",
+        "app.rutas.colas._hoy",
+        "app.rutas.colas._tabla",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol",
+        "app.rutas.volatilidad._activo",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "cierre_indirecto": [
+        "app.colas._cuantiles",
+        "app.colas._de_cada_100",
+        "app.colas._es",
+        "app.colas._etiqueta",
+        "app.colas._etiqueta_parte",
+        "app.colas._x",
+        "app.colas.nodos",
+        "app.colas.parte",
+        "app.colas.puesto",
+        "app.colas.tabla",
+        "app.colas.tercil",
+        "app.colas.texto_cuantiles",
+        "app.colas.valor",
+        "app.datos.colas.sigmas",
+        "app.datos.volatilidad.del_dia",
+        "app.datos.volatilidad.entrada",
+        "app.datos.volatilidad.puntuables",
+        "app.rutas.colas._desde",
+        "app.rutas.colas._tabla",
+        "app.rutas.comun._utc_iso",
+        "app.rutas.volatilidad._activo",
+        "app.rutas.volatilidad._en_vivo",
+        "app.rutas.volatilidad._entrada",
+        "app.rutas.volatilidad._por_que_no",
+        "app.volatilidad.calibracion",
+        "app.volatilidad.coeficientes",
+        "app.volatilidad.medianoche",
+        "app.volatilidad.qlike",
+        "app.volatilidad.sigma"
+      ],
+      "claves_temporales": [],
+      "codigos": [
+        {
+          "codigo": 404,
+          "detalle": "Unknown symbol",
+          "donde": "app/rutas/comun.py:31",
+          "propio": false
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/colas.py:112",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/comun.py:159",
+          "propio": false
+        }
+      ],
+      "consumidores": {
+        "checks": {
+          "llamadas": [
+            "harness/checks/K20-cincoxx.sh:120"
+          ],
+          "menciones": []
+        },
+        "herramientas": {
+          "llamadas": [
+            "tools/compara_rutas.py:114"
+          ],
+          "menciones": []
+        },
+        "tests": {
+          "llamadas": [],
+          "menciones": [
+            "tests/test_colas_postgres.py:1"
+          ]
+        }
+      },
+      "consumo": {
+        "llamada_desde_el_panel": false,
+        "n_llamadas": 2,
+        "n_menciones": 1,
+        "sin_ninguno": false,
+        "solo_mencion": false
+      },
+      "declarada": {
+        "completa": false,
+        "existe": false,
+        "faltan": [
+          "PREGUNTA",
+          "VENTANA",
+          "PROMESA",
+          "SUPERFICIE"
+        ],
+        "fichero": "declarada/api-excursion.md",
+        "secciones": []
+      },
+      "decorador_linea": 104,
+      "familia_ventana": {
+        "candidata": null,
+        "por": "parametros ['contra_pct', 'horas', 'lado', 'symbol']: no encaja en 1/2/3 sin leerla"
+      },
+      "fichero": "app/rutas/colas.py",
+      "fin": 124,
+      "forma": [
+        "objeto"
+      ],
+      "handler": "app.rutas.colas.excursion",
+      "impacto_del_handler": 1,
+      "linea": 105,
+      "llama_directo": [
+        "app.colas.a_su_edad",
+        "app.colas.edades",
+        "app.rutas.colas._hoy",
+        "app.rutas.comun.rechaza_parametros_desconocidos",
+        "app.rutas.comun.validate_symbol"
+      ],
+      "llama_fuera": [
+        "<llamada dinamica>",
+        "HTTPException",
+        "Query",
+        "datetime.now",
+        "len",
+        "list",
+        "request.app.state.pool.acquire"
+      ],
+      "metodos": [
+        "GET"
+      ],
+      "parametros": [
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": true,
+          "nombre": "request",
+          "obligatorio": false,
+          "tipo": "Request"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "symbol",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "lado",
+          "obligatorio": true,
+          "tipo": "str"
+        },
+        {
+          "defecto": null,
+          "lo_inyecta_el_framework": false,
+          "nombre": "horas",
+          "obligatorio": true,
+          "tipo": "Annotated[float, Query(gt=0, allow_inf_nan=False)]"
+        },
+        {
+          "defecto": "None",
+          "lo_inyecta_el_framework": false,
+          "nombre": "contra_pct",
+          "obligatorio": false,
+          "tipo": "Annotated[float | None, Query(gt=0, le=100, allow_inf_nan=False)]"
+        }
+      ],
+      "tablas_dudosas": [],
+      "tablas_escribe": [],
+      "tablas_lee": [
+        "volatilidad_dia",
+        "volatilidad_pronostico"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -58551,7 +59965,7 @@
             "harness/checks/K111-control.bash:13",
             "harness/checks/K111-el-libro-pintado-es-el-servido.sh:15",
             "harness/checks/K111-libro.py:31",
-            "harness/checks/K20-cincoxx.sh:129"
+            "harness/checks/K20-cincoxx.sh:130"
           ]
         },
         "herramientas": {
@@ -58863,8 +60277,8 @@
             "tests/test_k20_barrido.py:60",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
-            "tests/test_rutas_mercado.py:133",
-            "tests/test_rutas_mercado.py:306"
+            "tests/test_rutas_mercado.py:135",
+            "tests/test_rutas_mercado.py:308"
           ],
           "menciones": []
         }
@@ -59011,7 +60425,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:121"
+            "tools/compara_rutas.py:122"
           ],
           "menciones": []
         },
@@ -59142,7 +60556,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:122"
+            "tools/compara_rutas.py:123"
           ],
           "menciones": []
         },
@@ -59153,10 +60567,10 @@
             "tests/js/terminal_escalera.test.js:248",
             "tests/test_compara_rutas.py:745",
             "tests/test_libro.py:673",
-            "tests/test_t19_convenio_simbolo.py:88"
+            "tests/test_t19_convenio_simbolo.py:89"
           ],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:70"
+            "tests/test_t19_convenio_simbolo.py:71"
           ]
         }
       },
@@ -59520,12 +60934,12 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -60698,8 +62112,8 @@
             "tests/test_duenos_tabla_2_r1.py:48",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
-            "tests/test_rutas_mercado.py:258",
-            "tests/test_rutas_mercado.py:306"
+            "tests/test_rutas_mercado.py:260",
+            "tests/test_rutas_mercado.py:308"
           ],
           "menciones": [
             "tests/test_compara_rutas.py:337",
@@ -61539,8 +62953,8 @@
             "tests/test_compara_rutas.py:358",
             "tests/test_compara_rutas.py:359",
             "tests/test_espacio_cabeceras.py:66",
-            "tests/test_rutas_mercado.py:127",
-            "tests/test_rutas_mercado.py:306"
+            "tests/test_rutas_mercado.py:129",
+            "tests/test_rutas_mercado.py:308"
           ],
           "menciones": []
         }
@@ -62196,7 +63610,7 @@
         "checks": {
           "llamadas": [],
           "menciones": [
-            "harness/checks/K20-cincoxx.sh:128"
+            "harness/checks/K20-cincoxx.sh:129"
           ]
         },
         "herramientas": {
@@ -62800,7 +64214,7 @@
       "consumidores": {
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:120"
+            "tools/compara_rutas.py:121"
           ],
           "menciones": []
         },
@@ -62920,7 +64334,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:58",
-            "tests/test_rutas_mercado.py:131"
+            "tests/test_rutas_mercado.py:133"
           ],
           "menciones": []
         }
@@ -66815,7 +68229,7 @@
             "tests/test_k20_barrido.py:143",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_lr5_diario.py:1",
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -68000,7 +69414,7 @@
         "tests": {
           "llamadas": [],
           "menciones": [
-            "tests/test_t19_convenio_simbolo.py:128"
+            "tests/test_t19_convenio_simbolo.py:129"
           ]
         }
       },
@@ -68094,7 +69508,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:142",
+            "harness/checks/K20-cincoxx.sh:143",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],
@@ -68754,7 +70168,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:119"
+            "tools/compara_rutas.py:120"
           ],
           "menciones": []
         },
@@ -70240,7 +71654,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -70409,7 +71823,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -70558,7 +71972,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -70711,7 +72125,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -70805,7 +72219,7 @@
         "herramientas": {
           "llamadas": [],
           "menciones": [
-            "tools/compara_rutas.py:221"
+            "tools/compara_rutas.py:222"
           ]
         },
         "tests": {
@@ -70936,7 +72350,7 @@
         },
         "herramientas": {
           "llamadas": [
-            "tools/compara_rutas.py:117"
+            "tools/compara_rutas.py:118"
           ],
           "menciones": []
         },
@@ -72631,6 +74045,11 @@
           "sitio": "app/daily_agg.py:765"
         },
         {
+          "funcion": "app.datos.colas.horas",
+          "origen": "constante PERFIL_SQL",
+          "sitio": "app/datos/colas.py:15"
+        },
+        {
           "funcion": "app.datos.ohlcv.retencion",
           "origen": "constante RETENCION_SQL",
           "sitio": "app/datos/ohlcv.py:103"
@@ -72959,6 +74378,7 @@
       "leida_por": [
         "/api/ai/context",
         "/api/ai/context/bundle",
+        "/api/colas",
         "/api/cross-asset",
         "/api/cvd",
         "/api/cvd/divergence",
@@ -74243,6 +75663,8 @@
         }
       ],
       "leida_por": [
+        "/api/colas",
+        "/api/excursion",
         "/api/volatilidad"
       ]
     },
@@ -74258,6 +75680,11 @@
       ],
       "lectores_del_arbol": [
         {
+          "funcion": "app.datos.colas.sigmas",
+          "origen": "constante SIGMAS_SQL",
+          "sitio": "app/datos/colas.py:27"
+        },
+        {
           "funcion": "app.datos.volatilidad.del_dia",
           "origen": "constante DEL_DIA_SQL",
           "sitio": "app/datos/volatilidad.py:50"
@@ -74269,6 +75696,8 @@
         }
       ],
       "leida_por": [
+        "/api/colas",
+        "/api/excursion",
         "/api/volatilidad"
       ]
     }

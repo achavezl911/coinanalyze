@@ -104,7 +104,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
 | **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
-| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:52`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+7)_ |
+| **tests** | `tests/test_compara_rutas.py:54`, `tests/test_compara_rutas.py:123`, `tests/test_compara_rutas.py:163`, `tests/test_dashboard_presentation.py:87` _(+1)_ | `tests/test_data_gaps.py:129`, `tests/test_duenos_tabla_2_r1.py:53`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+7)_ |
 
 **La llama el panel: es superficie de producto.**
 
@@ -140,7 +140,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.validate_symbol` | 71 | **0** | 0 | **71** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |

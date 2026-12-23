@@ -94,8 +94,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K110-control.bash:178`, `harness/checks/K110-control.bash:182` | `harness/checks/K110-libro.py:561`, `harness/checks/K111-banco.py:32`, `harness/checks/K111-banco.py:222` |
-| **herramientas** | `tools/compara_rutas.py:122` | — |
-| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:745` _(+2)_ | `tests/test_t19_convenio_simbolo.py:70` |
+| **herramientas** | `tools/compara_rutas.py:123` | — |
+| **tests** | `tests/js/terminal_escalera.test.js:38`, `tests/js/terminal_escalera.test.js:132`, `tests/js/terminal_escalera.test.js:248`, `tests/test_compara_rutas.py:745` _(+2)_ | `tests/test_t19_convenio_simbolo.py:71` |
 
 **No la llama el panel**, pero si 9 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -133,8 +133,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.rechaza_parametros_desconocidos` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.rutas.comun._utc_iso` | 33 | **0** | 0 | **33** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun.rechaza_parametros_desconocidos` | 37 | **0** | 0 | **37** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.rutas.comun._utc_iso` | 35 | **0** | 0 | **35** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.config.activo_pedido` | 24 | **0** | 0 | **24** | [impacto](../impacto/app-config.md) |
 | `app.libro_lectura.venues_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-libro_lectura.md) |
 | `app.orderflow_lectura.activo_de` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-orderflow_lectura.md) |

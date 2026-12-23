@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/opciones_oi.py:202` · clave completa `app.opciones_oi.vuelta`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 14** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 14** (mas ancha)
 
 ### Por llamada — 0 rutas
 

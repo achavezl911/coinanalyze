@@ -14,7 +14,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/guardian.py:132` · clave completa `app.guardian.base_contesta`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 38** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 38** (mas ancha)
 
 ### Por llamada — 0 rutas
 

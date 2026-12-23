@@ -401,7 +401,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K20-cincoxx.sh:143`, `harness/checks/K31-eslabon5.sh:65` | — |
+| **checks** | `harness/checks/K20-cincoxx.sh:144`, `harness/checks/K31-eslabon5.sh:65` | — |
 | **tests** | `tests/test_bot_avliq.py:165`, `tests/test_bot_estructura.py:51`, `tests/test_k20_barrido.py:290`, `tests/test_rutas_mercado.py:53` | `tests/genera_dorado_estructura.py:7`, `tests/test_bot_estructura.py:4`, `tests/test_contrato_rutas.py:31`, `tests/test_contrato_rutas.py:32` _(+4)_ |
 
 **No la llama el panel**, pero si 6 linea(s) de codigo fuera de el.
@@ -439,9 +439,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.rutas.comun.validate_symbol` | 69 | **0** | 0 | **69** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.config.get_settings` | 3 | **0** | 53 ↑ | **3** | [impacto](../impacto/app-config.md) |
-| `app.interpretation.evaluate_setups` | 4 | **0** | 50 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
+| `app.rutas.comun.validate_symbol` | 71 | **0** | 0 | **71** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.config.get_settings` | 3 | **0** | 54 ↑ | **3** | [impacto](../impacto/app-config.md) |
+| `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.external_macro._acaban_antes` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |
 | `app.external_macro._calendario_hasta` | 3 | **0** | 33 ↑ | **3** | [impacto](../impacto/app-external_macro.md) |

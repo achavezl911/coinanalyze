@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-106 rutas descubiertas en el arbol. Para trabajar sobre una,
+108 rutas descubiertas en el arbol. Para trabajar sobre una,
 **abre solo su fichero**: no hace falta leer nada mas.
 
 | ruta | metodo | campos | tablas | funciones | ficha |
@@ -14,6 +14,7 @@
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
+| `/api/colas` | GET | 13 | 3 | 41 | [ficha](rutas/api-colas.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd.md) |
@@ -29,6 +30,7 @@
 | `/api/divergences` | GET | 15 | 3 | 7 | [ficha](rutas/api-divergences.md) |
 | `/api/entradas` | GET | 19 | 8 | 53 | [ficha](rutas/api-entradas.md) |
 | `/api/estructura/cerrada` | GET | 2 | 1 | 5 | [ficha](rutas/api-estructura-cerrada.md) |
+| `/api/excursion` | GET | 8 | 2 | 34 | [ficha](rutas/api-excursion.md) |
 | `/api/external-macro` | GET | 1 | 6 | 62 | [ficha](rutas/api-external-macro.md) |
 | `/api/flow/spot-vs-perp` | GET | 12 | 1 | 9 | [ficha](rutas/api-flow-spot-vs-perp.md) |
 | `/api/flujo/neto` | GET | 1 | 0 | 4 | [ficha](rutas/api-flujo-neto.md) |
@@ -116,7 +118,7 @@
 
 ## Rutas cuyos campos NO se han podido derivar
 
-10 de 106. Cada una con su motivo en la ficha.
+10 de 108. Cada una con su motivo en la ficha.
 
 - `/` — la respuesta pasa por FileResponse(), que no se puede seguir
 - `/api/scalp/absorption` — lista vacia en el literal: no se puede derivar el elemento
@@ -154,7 +156,7 @@
 | `market_feed_health` | 12 | 0 |
 | `metric_baseline` | 15 | 0 |
 | `metrics_snapshot` | 9 | 0 |
-| `ohlcv` | 42 | 0 |
+| `ohlcv` | 43 | 0 |
 | `oi_bybit` | 3 | 0 |
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |
@@ -170,5 +172,5 @@
 | `signal_replay_frame` | 1 | 0 |
 | `spot_trades_agg` | 12 | 0 |
 | `spot_trades_realtime` | 13 | 0 |
-| `volatilidad_dia` | 1 | 0 |
-| `volatilidad_pronostico` | 1 | 0 |
+| `volatilidad_dia` | 3 | 0 |
+| `volatilidad_pronostico` | 3 | 0 |

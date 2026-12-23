@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 42 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -54,8 +54,8 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`signal_replay_frame`](#signal-replay-frame) | 1 | 1 | 0 |
 | [`spot_trades_agg`](#spot-trades-agg) | 3 | 12 | 0 |
 | [`spot_trades_realtime`](#spot-trades-realtime) | 2 | 13 | 0 |
-| [`volatilidad_dia`](#volatilidad-dia) | 1 | 1 | 0 |
-| [`volatilidad_pronostico`](#volatilidad-pronostico) | 1 | 1 | 0 |
+| [`volatilidad_dia`](#volatilidad-dia) | 1 | 3 | 0 |
+| [`volatilidad_pronostico`](#volatilidad-pronostico) | 1 | 3 | 0 |
 
 ## LA COBERTURA · que tablas dicen CUANTO del periodo se observo
 
@@ -652,10 +652,11 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 42 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
+- [`/api/colas`](rutas/api-colas.md)
 - [`/api/cross-asset`](rutas/api-cross-asset.md)
 - [`/api/cvd`](rutas/api-cvd.md)
 - [`/api/cvd/divergence`](rutas/api-cvd-divergence.md)
@@ -985,8 +986,10 @@ La escriben:
 
 - `app.datos.volatilidad.guarda_dias` — **INSERT** en `app/datos/volatilidad.py:35`
 
-**Si cambia el contenido o el esquema de `volatilidad_dia`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `volatilidad_dia`, estas 3 rutas lo notan:**
 
+- [`/api/colas`](rutas/api-colas.md)
+- [`/api/excursion`](rutas/api-excursion.md)
 - [`/api/volatilidad`](rutas/api-volatilidad.md)
 
 ### volatilidad_pronostico
@@ -997,8 +1000,10 @@ La escriben:
 
 - `app.datos.volatilidad.guarda_pronostico` — **INSERT** en `app/datos/volatilidad.py:45`
 
-**Si cambia el contenido o el esquema de `volatilidad_pronostico`, estas 1 rutas lo notan:**
+**Si cambia el contenido o el esquema de `volatilidad_pronostico`, estas 3 rutas lo notan:**
 
+- [`/api/colas`](rutas/api-colas.md)
+- [`/api/excursion`](rutas/api-excursion.md)
 - [`/api/volatilidad`](rutas/api-volatilidad.md)
 
 ## Tablas que se escriben pero que ninguna ruta lee

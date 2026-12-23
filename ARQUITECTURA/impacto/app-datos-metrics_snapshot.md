@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 42 | 0 | **9** | 57 ↑ | **9** |
+| [`retencion`](#retencion) | 42 | 0 | **9** | 58 ↑ | **9** |
 | [`inserta`](#inserta) | 37 | 0 | **9** | 9 | **9** |
 
 ## retencion
 
 `app/datos/metrics_snapshot.py:42` · clave completa `app.datos.metrics_snapshot.retencion`
 
-**Radio exacto: 9 rutas** de 106 · **cota superior: 57** (mas ancha)
+**Radio exacto: 9 rutas** de 108 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -39,9 +39,9 @@ Y esas tablas las leen:
 - [`/api/snapshot`](../rutas/api-snapshot.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 57 rutas · **cota superior**
+### Por tabla · k<=2 — 58 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (57 contra 9). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (58 contra 9). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -64,6 +64,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
+- [`/api/colas`](../rutas/api-colas.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -119,12 +120,13 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**57 rutas se enteran SOLO por el dato**, sin
+**58 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
+- [`/api/colas`](../rutas/api-colas.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -186,7 +188,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/metrics_snapshot.py:37` · clave completa `app.datos.metrics_snapshot.inserta`
 
-**Radio exacto: 9 rutas** de 106 · **cota superior: 9** (igual al exacto)
+**Radio exacto: 9 rutas** de 108 · **cota superior: 9** (igual al exacto)
 
 ### Por llamada — 0 rutas
 

@@ -19,7 +19,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/paginas.py:38` · clave completa `app.rutas.paginas.espacio`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -42,7 +42,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/paginas.py:31` · clave completa `app.rutas.paginas.flujo`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -65,7 +65,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/paginas.py:54` · clave completa `app.rutas.paginas.index`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -88,7 +88,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/paginas.py:46` · clave completa `app.rutas.paginas.libro`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -111,7 +111,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/paginas.py:15` · clave completa `app.rutas.paginas.mesa`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -134,7 +134,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/paginas.py:25` · clave completa `app.rutas.paginas.panel`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

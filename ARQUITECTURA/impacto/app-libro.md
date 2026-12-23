@@ -21,7 +21,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/libro.py:942` · clave completa `app.libro._evidencia`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -97,7 +97,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:876` · clave completa `app.libro._hasta`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -174,7 +174,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:981` · clave completa `app.libro._olvida`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -251,7 +251,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:930` · clave completa `app.libro._ts`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -328,7 +328,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:934` · clave completa `app.libro.declara_hueco`
 
-**Radio exacto: 19 rutas** de 106 · **cota superior: 19** (igual al exacto)
+**Radio exacto: 19 rutas** de 108 · **cota superior: 19** (igual al exacto)
 
 ### Por llamada — 0 rutas
 
@@ -422,7 +422,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:1031` · clave completa `app.libro.declara_parada_anterior`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -498,7 +498,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:951` · clave completa `app.libro.escribe_minuto`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -578,7 +578,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/libro.py:993` · clave completa `app.libro.vuelca`
 
-**Radio exacto: 0 rutas** de 106 · **cota superior: 19** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 19** (mas ancha)
 
 ### Por llamada — 0 rutas
 

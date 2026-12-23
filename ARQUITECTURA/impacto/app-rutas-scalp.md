@@ -29,7 +29,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/rutas/scalp.py:184` · clave completa `app.rutas.scalp._foto_de`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -53,7 +53,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:205` · clave completa `app.rutas.scalp._slippage_para`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -77,7 +77,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:193` · clave completa `app.rutas.scalp._spread_para`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -101,7 +101,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:156` · clave completa `app.rutas.scalp.orden_con_sentido`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -125,7 +125,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:171` · clave completa `app.rutas.scalp.tamano_pedido`
 
-**Radio exacto: 2 rutas** de 106 · **cota superior: 2** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
 ### Por llamada — 2 rutas
 
@@ -149,7 +149,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:411` · clave completa `app.rutas.scalp.liquidation_levels`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -172,7 +172,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:237` · clave completa `app.rutas.scalp.scalp_absorption`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -195,7 +195,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:253` · clave completa `app.rutas.scalp.scalp_alerts`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -218,7 +218,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:404` · clave completa `app.rutas.scalp.scalp_basis`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -241,7 +241,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:58` · clave completa `app.rutas.scalp.scalp_delta_matrix`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -264,7 +264,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:87` · clave completa `app.rutas.scalp.scalp_execution_cost`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -287,7 +287,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:246` · clave completa `app.rutas.scalp.scalp_liquidations`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -310,7 +310,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:221` · clave completa `app.rutas.scalp.scalp_orderbook`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -333,7 +333,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:361` · clave completa `app.rutas.scalp.scalp_signals`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -356,7 +356,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:50` · clave completa `app.rutas.scalp.scalp_summary`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 
@@ -379,7 +379,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/scalp.py:319` · clave completa `app.rutas.scalp.statistical_alerts`
 
-**Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
 
 ### Por llamada — 1 rutas
 

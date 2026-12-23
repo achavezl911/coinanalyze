@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 33 | 0 | **3** | 57 ↑ | **3** |
+| [`retencion`](#retencion) | 33 | 0 | **3** | 58 ↑ | **3** |
 | [`upsert`](#upsert) | 29 | 0 | **3** | 33 ↑ | **3** |
 
 ## retencion
 
 `app/datos/oi_bybit.py:33` · clave completa `app.datos.oi_bybit.retencion`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 57** (mas ancha)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 58** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -33,9 +33,9 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 
-### Por tabla · k<=2 — 57 rutas · **cota superior**
+### Por tabla · k<=2 — 58 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (57 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (58 contra 3). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -58,6 +58,7 @@ Y esas tablas las leen:
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
+- [`/api/colas`](../rutas/api-colas.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -113,12 +114,13 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**57 rutas se enteran SOLO por el dato**, sin
+**58 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
+- [`/api/colas`](../rutas/api-colas.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -180,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/oi_bybit.py:29` · clave completa `app.datos.oi_bybit.upsert`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 33** (mas ancha)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 

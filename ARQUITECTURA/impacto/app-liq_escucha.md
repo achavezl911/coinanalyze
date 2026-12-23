@@ -18,7 +18,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/liq_escucha.py:85` · clave completa `app.liq_escucha._lectura`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -43,7 +43,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/liq_escucha.py:24` · clave completa `app.liq_escucha._silencios`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -68,7 +68,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/liq_escucha.py:73` · clave completa `app.liq_escucha._une`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -93,7 +93,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/liq_escucha.py:111` · clave completa `app.liq_escucha.rafaga`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
@@ -118,7 +118,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/liq_escucha.py:103` · clave completa `app.liq_escucha.sin_oir`
 
-**Radio exacto: 3 rutas** de 106 · **cota superior: 3** (igual al exacto)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 3** (igual al exacto)
 
 ### Por llamada — 3 rutas
 
