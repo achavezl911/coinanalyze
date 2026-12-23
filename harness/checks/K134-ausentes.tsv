@@ -107,13 +107,13 @@ app/orderflow.py	<modulo>	coalesce(sum(60 - coalesce(o.segundos, 0)) filter(wher
 app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(sum(usd) filter(where not compra), 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(sum(w.usd), 0)	1	0 es verdad	suma de lo que hay; un dia sin ninguna vela no se juzga (FALTA_TAMANO_SQL)
-app/orderflow.py	Almacen._desde	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
 app/orderflow.py	Almacen.reloj	self.retro.get(venue, 0)	1	0 es verdad	acumulador: el reloj no ha retrocedido
 app/orderflow.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
 app/orderflow.py	escribe_minutos	alm.rota.get((venue, activo, minuto), 0)	1	0 es verdad	cuenta
 app/orderflow.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cuenta
 app/orderflow.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow.py	juzga_dia	cinta.get(venue, ZERO)	1	0 es verdad	la cinta no guardo nada de ese venue: le falta todo lo que tengan las celdas
+app/orderflow_cobertura.py	Lectura._desde	self.retro.get(venue, 0)	1	0 es verdad	lo que ha retrocedido el reloj desde que se abrio la conexion de ahora: solo se apunta si retrocede, y al cerrarla se borra
 app/orderflow_lectura.py	<modulo>	coalesce(sum(o.usd) filter(where o.usd >= mg.usd), 0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
 app/orderflow_lectura.py	<modulo>	coalesce(sum(segundos), 0)	2	0 es verdad	suma de segundos de las filas que hay
 app/orderflow_lectura.py	grandes_ahora	por[m, t, c][cu] or Decimal(0)	1	0 es verdad	suma de operaciones sobre el umbral; sin ninguna es 0
