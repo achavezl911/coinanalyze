@@ -48,7 +48,10 @@ CAMBIAN = {
 SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"]}
+                       "signal_execution_snapshot": ["/api/dashboard/state"],
+                       # 2026-12-23 (T33-S): GET /api/impacto-flujo lee estas cuatro, y data_gap por GAP_ISLANDS_SQL (abajo).
+                       **dict.fromkeys(("ohlcv", "orderflow_cobertura", "orderflow_minuto", "orderflow_minuto_hecha"),
+                                       ["/api/impacto-flujo"])}
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
