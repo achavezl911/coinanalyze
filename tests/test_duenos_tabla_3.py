@@ -274,8 +274,9 @@ def test_d_cierre_de_imports(tmp_path):
              "app.orderflow": {mfh},
              "app.bot": {mfh, "app/datos/bot.py", "app/liq_escucha.py"},
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
-    for modulo in ("app.bot", "app.bot.vigia"):  # T51: el bucle «registro» del bot
-        ganan[modulo] |= {f"app/registro/{m}.py" for m in ("__init__", "contexto", "cierre", "escritor")}
+    # T51: el bucle «registro» del bot. T51-R: y apertura.py, con la que el escritor sabe si la apertura se vio; solo lee
+    for modulo in ("app.bot", "app.bot.vigia"):
+        ganan[modulo] |= {f"app/registro/{m}.py" for m in ("__init__", "apertura", "contexto", "cierre", "escritor")}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
