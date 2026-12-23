@@ -13,6 +13,10 @@ foto de T por el precio de la de T+5 (toda la barra lleva UN precio: app/data_ga
 y el minimo de dentro no los publica nadie, y las dos tablas no admiten NULL (sql/schema.sql): se ponen el mayor y el menor
 de apertura y cierre. Por eso apertura, maximo y minimo van marcados «aproximado».
 
+EL INSTANTE de una lectura de Binance no siempre es el de su etiqueta: del 2026-07-21 (BTC, 07-22) al 11-15 la que dice T es de
+T+5 min. No hay tabla de fechas: cada dia y moneda se decide con su precio implicito (dolares entre contratos) contra la vela
+de 1 min de la misma bolsa, en T y en T+5 (`desfase_de`). Sin un ganador claro el dia no sale, y se dice por que.
+
 EXTRAE no toca ninguna base. Las filas guardadas de 48 h antes y 48 h despues (--vecinos, un COPY) dicen que buckets faltan y
 juzgan la fuente: si el campo que mejor casa no es oi_close con la foto de T+5, o su p99 pasa del 0,5 % en una moneda, esa
 bolsa no sale. Binance va contra su CHECKSUM; Bybit no publica huella y se apunta la de lo que contesto.
@@ -101,9 +105,14 @@ MARGEN_PODA = 7  # dias entre lo mas viejo que se pone y lo que la poda borraria
 DIAS_VIVOS = 60  # mas reciente que esto lo escriben la ingesta, nuestra captura y el job diario (DAILY_LOOKBACK_DAYS, tope 60)
 PAUSA_BYBIT_S = 1.0  # entre llamadas: a tres cada dos segundos contesto con su limite tras 1.137 (2026-12-22)
 TOPE_FICHERO = 4 * 1024 * 1024 - 200  # TOPE_DIARIO de deploy/140/coin-op, menos la cabecera
+GANA = 0.5  # el desfase que gana deja como mucho la mitad del error del otro; en 1.596 dias de una moneda (2025-07 a 2026-12) el peor es 0,26
+CONTRARIA = 1.5  # y en ninguna hora gana el otro por esto: la peor de 25.848 horas da 1,27
+LECTURAS_MINIMAS = 144  # medio dia
 CLAVE_TS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d[05]:00Z")
+NADIE = "0" * 64  # el origen de un dia que no se escribe
 ORIGEN = re.compile(r"[0-9a-f]{64}(,[0-9a-f]{64})*")
 VISION = "https://data.binance.vision/data/futures/um/daily/metrics/{par}/{fichero}"
+VISION_VELAS = "https://data.binance.vision/data/futures/um/daily/klines/{par}/1m/{fichero}"
 BYBIT = "https://api.bybit.com/v5/market/"
 
 Serie = tuple[str, str]  # (tabla, symbol)
@@ -155,8 +164,8 @@ def _pide(url: str) -> bytes:
 def ficheros(tabla: str, par: str, dia: date) -> dict[str, str]:
     """nombre -> direccion de lo que hace falta para las fotos de un dia. En orden: la huella de Binance, antes."""
     if tabla == "open_interest":
-        zip_ = f"{par}-metrics-{dia}.zip"
-        return {n: VISION.format(par=par, fichero=n) for n in (zip_ + ".CHECKSUM", zip_)}
+        return {n: de.format(par=par, fichero=n) for de, zip_ in ((VISION, f"{par}-metrics-{dia}.zip"), (VISION_VELAS, f"{par}-1m-{dia}.zip"))
+                for n in (zip_ + ".CHECKSUM", zip_)}
     inicio = int(datetime(dia.year, dia.month, dia.day, tzinfo=UTC).timestamp()) * 1000
     medio = 43_200_000  # la respuesta trae 200 fotos como mucho: dos mitades de 144
     pedidos = {f"bybit-oi-{par}-{dia}-{i + 1}.json": ("open-interest", {
@@ -222,31 +231,71 @@ def _apunta(fotos: dict[datetime, Any], ts: datetime, valor: Any) -> None:
         raise ValueError(f"dos valores distintos para {ts:%Y-%m-%dT%H:%MZ}")
 
 
+def _del_zip(crudos: dict[str, bytes], nombre: str) -> str:
+    """El unico fichero de un zip de Binance, si es el de su CHECKSUM."""
+    if crudos[nombre + ".CHECKSUM"].decode("ascii").split() != [hashlib.sha256(crudos[nombre]).hexdigest(), nombre]:
+        raise ValueError("su sha256 no es el del CHECKSUM")
+    with zipfile.ZipFile(io.BytesIO(crudos[nombre])) as z:
+        dentro, = z.namelist()
+        return z.read(dentro).decode("ascii")
+
+
+def desfase_de(precios: dict[datetime, float], velas: dict[datetime, float]) -> timedelta | str:
+    """Cuanto va la etiqueta de un dia por detras de su instante: 0 o 5 min. O por que no se puede decir.
+
+    `precios`: etiqueta -> dolares entre contratos. `velas`: minuto -> apertura. Solo cuentan las etiquetas con las dos velas: las
+    dos cuentas salen de las mismas lecturas. Gana el de menor mediana, y ninguna hora puede decir lo contrario: seria un
+    cambio a mitad del dia."""
+    ceros = timedelta(0)
+    errores = {ts: tuple(abs(p / velas[ts + k] - 1) * 100 for k in (ceros, CINCO)) for ts, p in precios.items()
+               if ts in velas and ts + CINCO in velas}
+    if len(errores) < LECTURAS_MINIMAS:
+        return f"solo {len(errores)} lecturas con sus velas de 1 min; hacen falta {LECTURAS_MINIMAS} para saber su instante"
+    medianas = [statistics.median(e[i] for e in errores.values()) for i in (0, 1)]
+    gana = int(medianas[1] < medianas[0])
+    if medianas[gana] > GANA * medianas[1 - gana]:
+        return f"su precio no dice de que instante es: {medianas[0]:.4f} % con +0 min y {medianas[1]:.4f} % con +5"
+    horas: dict[datetime, list[tuple[float, float]]] = defaultdict(list)
+    for ts, e in errores.items():
+        horas[ts.replace(minute=0)].append(e)
+    for hora, es in sorted(horas.items()):
+        suya, otra = (statistics.median(e[i] for e in es) for i in (gana, 1 - gana))
+        if len(es) >= 6 and suya > CONTRARIA * otra:
+            return f"la etiqueta cambia de instante dentro del dia: +{gana * 5} min gana en el dia y +{5 - gana * 5} a las {hora:%H:%MZ}"
+    return CINCO * gana
+
+
 def fotos_de(carpeta: Path, tabla: str, symbol: str, dia: date) -> dict[datetime, Foto]:
-    return _dia_publico(carpeta, tabla, symbol, dia)[0]
+    return dia_publico(carpeta, tabla, symbol, dia).fotos
 
 
-def _dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> tuple[dict[datetime, Foto], list[datetime]]:
-    """Las fotos de un dia UTC (de 00:00 a 23:55), en cualquier orden, y las horas de las que no traen cantidad, que no salen.
-    La que cae fuera del dia o de la rejilla de 5 min para el fichero entero."""
+@dataclass(frozen=True)
+class DiaPublico:
+    """Las 288 lecturas de un fichero, cada una en SU instante: con la etiqueta 5 min atrasada van de las 00:05 a las 24:00."""
+
+    fotos: dict[datetime, Foto]
+    malas: list[datetime]  # las que no traen cantidad
+    desfase: timedelta | str  # o por que ese dia no vale
+
+
+def dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> DiaPublico:
+    """Lo publicado de un dia UTC (etiquetas de 00:00 a 23:55), en cualquier orden. Una etiqueta de fuera del dia o de la rejilla de
+    5 min para el fichero entero."""
     par = FUTURES_PAIR_MAP[symbol]
     nombres = list(ficheros(tabla, par, dia))
     nombre = nombres[0]
     contratos: dict[datetime, float] = {}
     usd: dict[datetime, float] = {}
     malas: list[datetime] = []
+    desfase: timedelta | str = timedelta(0)  # la de Bybit es la de su instante: su precio ES la vela que empieza en T
     try:
         crudos = {}
         for nombre in nombres:
             crudos[nombre] = (carpeta / nombre).read_bytes()
-        huellas = tuple(hashlib.sha256(c).hexdigest() for n, c in crudos.items() if not n.endswith(".CHECKSUM"))
         if tabla == "open_interest":
-            if crudos[nombres[0]].decode("ascii").split() != [huellas[0], nombres[1]]:
-                raise ValueError("su sha256 no es el del CHECKSUM")
-            with zipfile.ZipFile(io.BytesIO(crudos[nombres[1]])) as z:
-                dentro, = z.namelist()
-                texto = z.read(dentro).decode("ascii")
-            for f in csv.DictReader(io.StringIO(texto), strict=True):
+            nombre = nombres[1]
+            huellas: tuple[str, ...] = (hashlib.sha256(crudos[nombre]).hexdigest(),)
+            for f in csv.DictReader(io.StringIO(_del_zip(crudos, nombre)), strict=True):
                 if f["symbol"] != par:
                     raise ValueError(f"trae {f['symbol']!r}")
                 ts = datetime.fromisoformat(f["create_time"]).replace(tzinfo=UTC)
@@ -256,7 +305,13 @@ def _dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> tuple[dic
                     _apunta(usd, ts, valor)
                 else:
                     malas.append(ts)
+            nombre = nombres[3]
+            velas = {datetime.fromtimestamp(int(f[0]) / 1000, UTC): _numero(f[1])
+                     for f in csv.reader(io.StringIO(_del_zip(crudos, nombre)), strict=True) if f[0] != "open_time"}
+            desfase = desfase_de({ts: v / contratos[ts] for ts, v in usd.items()}, velas)
+            nombre = nombres[1]
         else:
+            huellas = tuple(hashlib.sha256(c).hexdigest() for c in crudos.values())
             for nombre in nombres[:2]:
                 for f in _lista_bybit(crudos[nombre], par):
                     ts = datetime.fromtimestamp(int(f["timestamp"]) / 1000, UTC)
@@ -274,7 +329,23 @@ def _dia_publico(carpeta: Path, tabla: str, symbol: str, dia: date) -> tuple[dic
             raise ValueError(f"trae una foto de {fuera[0]:%Y-%m-%dT%H:%M:%SZ}")
     except (OSError, EOFError, ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFile) as exc:
         raise Para(2, f"{nombre}: no vale ({type(exc).__name__}: {exc})") from None
-    return {ts: Foto(contratos[ts], usd[ts], huellas) for ts in sorted(contratos) if ts in usd}, malas
+    if isinstance(desfase, str):
+        return DiaPublico({}, [], desfase)
+    return DiaPublico({ts + desfase: Foto(contratos[ts], usd[ts], huellas) for ts in sorted(contratos) if ts in usd},
+                      [ts + desfase for ts in malas], desfase)
+
+
+def dice_desfases(serie: str, dias: dict[date, timedelta | str]) -> list[str]:
+    """Los tramos de dias con el mismo desfase, y los dias sin el."""
+    tramos: list[list[Any]] = []
+    for dia, k in sorted(dias.items()):
+        if isinstance(k, str):
+            tramos.append([f"{serie}: {dia} no vale: {k}", dia, None])
+        elif tramos and tramos[-1][2] == k:
+            tramos[-1][1] = dia
+        else:
+            tramos.append([dia, dia, k])
+    return [a if k is None else f"{serie}: del {a} al {z}, cada lectura es de {k // timedelta(minutes=1):+d} min de su etiqueta" for a, z, k in tramos]
 
 
 def barra(fotos: dict[datetime, Foto], ts: datetime) -> tuple[float, float, float, float] | None:
@@ -291,21 +362,25 @@ def barra(fotos: dict[datetime, Foto], ts: datetime) -> tuple[float, float, floa
 
 
 def contrasta(guardadas: dict[datetime, dict[str, float]], fotos: dict[datetime, Foto]) -> dict[tuple[str, int], tuple]:
-    """(campo, buckets de desfase) -> (mediana %, p99 %, cuantas) de la diferencia entre lo guardado y la foto."""
+    """(campo, buckets de desfase) -> (mediana %, p99 %, cuantas, BAILE %) de la diferencia entre lo guardado y la foto. El baile es la
+    mediana de lo que se aparta cada una de su mediana: un escalon fijo no cuenta."""
     salida = {}
     for campo in ("oi_open", "oi_close"):
         for paso in (-1, 0, 1, 2):
-            difs = sorted(abs(v[campo] / fotos[ts + paso * CINCO].usd - 1) * 100
-                          for ts, v in guardadas.items() if ts + paso * CINCO in fotos)
-            if difs:
-                salida[campo, paso] = (statistics.median(difs), difs[math.ceil(len(difs) * 0.99) - 1], len(difs))
+            razones = [(v[campo] / fotos[ts + paso * CINCO].usd - 1) * 100 for ts, v in guardadas.items() if ts + paso * CINCO in fotos]
+            if razones:
+                difs, centro = sorted(map(abs, razones)), statistics.median(razones)
+                salida[campo, paso] = (statistics.median(difs), difs[math.ceil(len(difs) * 0.99) - 1], len(difs),
+                                       statistics.median(abs(x - centro) for x in razones))
     return salida
 
 
 def _motivo_de_parar(contraste: dict[tuple[str, int], tuple], por_lado: tuple[int, int]) -> str | None:
     if min(por_lado) < VECINOS_MINIMOS:
         return f"solo hay {por_lado[0]} barras guardadas antes y {por_lado[1]} despues que comparar; hacen falta {VECINOS_MINIMOS}"
-    mejor = min(contraste, key=lambda k: contraste[k][0])
+    # por el baile y no por la mediana: lo de ETH va un 0,077 % por encima de lo publicado, siempre lo mismo, y con ese escalon la
+    # mediana de oi_open sale menor que la de oi_close (7.222 barras nuestras de julio y agosto: 0,0761 y 0,0768)
+    mejor = min(contraste, key=lambda k: contraste[k][3])
     if mejor != ("oi_close", 1):
         return f"lo que mejor casa es {mejor[0]} con la foto de {mejor[1] * 5:+d} min, y tenia que ser oi_close con la de +5"
     if contraste[mejor][1] > P99_MAXIMO:
@@ -337,17 +412,22 @@ def extrae(args: argparse.Namespace, *, pide=_pide) -> int:
     lineas: list[str] = []
     paradas: dict[str, list[str]] = defaultdict(list)
     huecos: Counter = Counter()
+    sin_instante = False
     for tabla, symbol in series:
         guardadas = {ts: v for ts, v in vecinos[tabla].get(symbol, {}).items() if desde - VECINDAD <= ts < hasta + VECINDAD}
         faltan = [ts for i in range((hasta - desde) // CINCO) if (ts := desde + i * CINCO) not in guardadas]
         dias = sorted({t.date() for ts in (*guardadas, *faltan) for t in (ts, ts + CINCO) if t.date() < hoy})
         if args.baja and (n := baja(args.publico, [(tabla, symbol)], dias, pide)):
             print(f"{tabla} {symbol}: {n} ficheros bajados a {args.publico}")
-        fotos = {ts: f for dia in dias for ts, f in fotos_de(args.publico, tabla, symbol, dia).items()}
+        publicos = {dia: dia_publico(args.publico, tabla, symbol, dia) for dia in dias}
+        fotos = {ts: f for p in publicos.values() for ts, f in p.fotos.items()}
+        for x in dice_desfases(f"{tabla} {symbol}", {dia: p.desfase for dia, p in publicos.items()}):
+            print(x)
+        sin_instante |= any(isinstance(p.desfase, str) for p in publicos.values())
         fuera = {ts: v for ts, v in guardadas.items() if not desde <= ts < hasta and ts + CINCO in fotos}
         contraste = contrasta(fuera, fotos)
-        for (campo, paso), (mediana, p99, n) in sorted(contraste.items(), key=lambda x: x[1][0])[:3]:
-            print(f"{tabla} {symbol}: {campo} con la foto de {paso * 5:+d} min: mediana={mediana:.4f} % p99={p99:.4f} % n={n}")
+        for (campo, paso), (mediana, p99, n, baile) in sorted(contraste.items(), key=lambda x: x[1][3])[:3]:
+            print(f"{tabla} {symbol}: {campo} con la foto de {paso * 5:+d} min: mediana={mediana:.4f} % p99={p99:.4f} % n={n} baile={baile:.4f} %")
         if motivo := _motivo_de_parar(contraste, (sum(ts < desde for ts in fuera), sum(ts >= hasta for ts in fuera))):
             paradas[tabla].append(f"{symbol}: {motivo}")
         hechas = {ts: b for ts in faltan if (b := barra(fotos, ts)) is not None}
@@ -364,13 +444,13 @@ def extrae(args: argparse.Namespace, *, pide=_pide) -> int:
         print(f"{n} barras se quedan sin dato: falta alguna de sus fotos")
     if not lineas:
         print("ninguna fila que reponer: no se escribe el fichero")
-        return 3 if paradas else 0
+        return 3 if paradas or sin_instante else 0
     contenido = "\n".join(["\t".join(CABECERA), *lineas]) + "\n"
     barras_de(contenido, args.salida.name)  # lo que no leeria repone no se escribe
     with args.salida.open("x", encoding="utf-8", newline="") as f:
         f.write(contenido)
     print(f"{args.salida}: {len(lineas)} filas; sha256={hashlib.sha256(contenido.encode()).hexdigest()}")
-    return 3 if paradas else 0
+    return 3 if paradas or sin_instante else 0
 
 
 # ----------------------------------------------------------------- el fichero
@@ -882,19 +962,20 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
     parada = False
     for tabla in args.tabla or TABLAS:
         motivos, suyas, sin_foto = [], {}, 0
+        fuera: list[str] = []
         for symbol in rd.SIMBOLOS:
             referencias = guardado.get((tabla, symbol), {})
-            piden = {*dias, args.hasta + timedelta(days=1)}
+            piden = {*dias, args.hasta + timedelta(days=1)} | ({args.desde - timedelta(days=1)} if tabla == "open_interest" else set())
             piden |= {(ts + paso * CINCO).date() for _, ts in referencias for paso in (-1, 0, 1)}
             piden = sorted(d for d in piden if d < datetime.now(UTC).date())
             if args.baja and (n := baja(args.publico, [(tabla, symbol)], piden, con_calma(pide))):
                 print(f"{tabla} {symbol}: {n} ficheros bajados a {args.publico}")
-            fotos, malas = {}, []
-            for dia in piden:
-                buenas, rotas = _dia_publico(args.publico, tabla, symbol, dia)
-                fotos |= buenas
-                malas += rotas
+            publicos = {dia: dia_publico(args.publico, tabla, symbol, dia) for dia in piden}
+            fotos = {ts: f for p in publicos.values() for ts, f in p.fotos.items()}
+            malas = [ts for p in publicos.values() for ts in p.malas]
             limpias = sin_averias(fotos, malas)
+            for x in dice_desfases(f"{tabla} {symbol}", {dia: p.desfase for dia, p in publicos.items()}):
+                print(x)
             dichas, motivo = juzga(referencias, limpias, {_trimestre(d) for d in dias}, exige=tabla == "open_interest")
             print(f"{tabla} {symbol}: {len(malas)} lecturas a cero o rotas; {len(fotos) - len(limpias)} fotos apartadas a su lado")
             for x in dichas:
@@ -903,6 +984,10 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
                 motivos.append(f"{symbol}: {motivo}")
             for dia in dias:
                 hechas = {ts: b for i in range(BUCKETS_DIA) if (b := barra(limpias, ts := _medianoche(dia) + i * CINCO)) is not None}
+                if isinstance(motivo_dia := publicos[dia].desfase, str):  # con las del dia de al lado saldria alguna de su borde
+                    fuera.append(f"{symbol} {dia}: {motivo_dia}")
+                    suyas[dia, tabla, symbol] = "\t".join((tabla, f"{symbol}/{dia}", escribe_barras(dia, {}), f"no se escribe: {motivo_dia}", NADIE))
+                    continue
                 sin_foto += BUCKETS_DIA - len(hechas)
                 origen = ",".join(dict.fromkeys(h for ts in (min(hechas), max(hechas) + CINCO) for h in limpias[ts].origen)) if hechas else ""
                 suyas[dia, tabla, symbol] = "\t".join((tabla, f"{symbol}/{dia}", escribe_barras(dia, hechas),
@@ -911,6 +996,9 @@ def extrae_historia(args: argparse.Namespace, *, pide=_pide) -> int:
         if vacios:
             motivos.append(f"{len(vacios)} dias sin ninguna barra; el primero, {min(vacios)[0]}")
         print(f"{tabla}: {len(suyas)} dias de {len(rd.SIMBOLOS)} series; {sin_foto} barras sin dato")
+        for x in fuera:
+            print(f"{tabla} no se escribe {x}")
+        parada |= bool(fuera)
         if motivos:  # las tres monedas o ninguna: el barrido de huecos empieza en la barra mas vieja de la TABLA (app/ingest.py)
             parada = True
             print(f"PARA {tabla}: no sale ninguna fila suya. {'; '.join(motivos)}")

@@ -51,9 +51,11 @@ def _dia(dia: date) -> list[datetime]:
     return [datetime(dia.year, dia.month, dia.day, tzinfo=UTC) + i * CINCO for i in range(288)]
 
 
-def zip_de(dia: date, par: str = "BTCUSDT", quita=(), cambia=None) -> bytes:
-    filas = [[f"{ts:%Y-%m-%d %H:%M:%S}", par, f"{contratos(ts, 'open_interest'):.16f}",
-              f"{contratos(ts, 'open_interest') * precio(ts):.16f}", "1.6", "1.5", "1.4", "1.1"] for ts in _dia(dia) if ts not in quita]
+def zip_de(dia: date, par: str = "BTCUSDT", quita=(), cambia=None, atraso=lambda ts: 0) -> bytes:
+    """`atraso`: etiqueta -> cuantos cubos va por detras de su instante."""
+    filas = [[f"{ts:%Y-%m-%d %H:%M:%S}", par, f"{contratos(ts + atraso(ts) * CINCO, 'open_interest'):.16f}",
+              f"{contratos(ts + atraso(ts) * CINCO, 'open_interest') * precio(ts + atraso(ts) * CINCO):.16f}", "1.6", "1.5", "1.4", "1.1"]
+             for ts in _dia(dia) if ts not in quita]
     for ts, columna, valor in cambia or ():
         next(f for f in filas if f[0] == f"{ts:%Y-%m-%d %H:%M:%S}")[columna] = valor
     random.Random(7).shuffle(filas)  # noqa: S311
@@ -61,10 +63,24 @@ def zip_de(dia: date, par: str = "BTCUSDT", quita=(), cambia=None) -> bytes:
     csv.writer(texto, lineterminator="\n").writerows([[
         "create_time", "symbol", "sum_open_interest", "sum_open_interest_value", "count_toptrader_long_short_ratio",
         "sum_toptrader_long_short_ratio", "count_long_short_ratio", "sum_taker_long_short_vol_ratio"], *filas])
+    return _zip(f"{par}-metrics-{dia}.csv", texto.getvalue())
+
+
+def _zip(nombre: str, texto: str) -> bytes:
     crudo = io.BytesIO()
     with zipfile.ZipFile(crudo, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr(zipfile.ZipInfo(f"{par}-metrics-{dia}.csv"), texto.getvalue())
+        z.writestr(zipfile.ZipInfo(nombre), texto)
     return crudo.getvalue()
+
+
+def velas_de(dia: date, par: str = "BTCUSDT", precio=precio) -> bytes:
+    """Las 1.440 de un minuto; entre dos cubos, a mitad de camino."""
+    filas = ["open_time,open,high,low,close,volume"]
+    for ts in _dia(dia):
+        for m in range(5):
+            abre = precio(ts) * (1 - m / 5) + precio(ts + CINCO) * m / 5
+            filas.append(f"{(int(ts.timestamp()) + 60 * m) * 1000},{abre!r},1,1,1,1")
+    return _zip(f"{par}-1m-{dia}.csv", "\n".join(filas) + "\n")
 
 
 def _bybit(par: str, lista: list) -> bytes:
@@ -76,8 +92,8 @@ def bolsa(url: str) -> bytes:
     u = urllib.parse.urlsplit(url)
     if u.netloc == "data.binance.vision":
         nombre = u.path.rsplit("/", 1)[1]
-        par, _, resto = nombre.partition("-metrics-")
-        crudo = zip_de(date.fromisoformat(resto[:10]), par)
+        par, que, resto = nombre.partition("-1m-" if "-1m-" in nombre else "-metrics-")
+        crudo = {"-1m-": velas_de, "-metrics-": zip_de}[que](date.fromisoformat(resto[:10]), par)
         return crudo if nombre.endswith(".zip") else f"{hashlib.sha256(crudo).hexdigest()}  {nombre[:-9]}\n".encode()
     q = dict(urllib.parse.parse_qsl(u.query))
     a, b = (int(q[k]) for k in (("start", "end") if u.path.endswith("kline") else ("startTime", "endTime")))
