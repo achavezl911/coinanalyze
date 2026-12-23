@@ -8,19 +8,19 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_cuenta`](#-cuenta) | 463 | 1 | **0** | 0 | **1** |
-| [`_definicion`](#-definicion) | 478 | 1 | **0** | 0 | **1** |
-| [`_iso`](#-iso) | 427 | 1 | **0** | 0 | **1** |
-| [`_recorrido`](#-recorrido) | 431 | 1 | **0** | 0 | **1** |
-| [`_ultimo_cambio`](#-ultimo-cambio) | 438 | 1 | **0** | 0 | **1** |
-| [`_vela`](#-vela) | 457 | 1 | **0** | 0 | **1** |
-| [`leer`](#leer) | 508 | 1 | **0** | 0 | **1** |
-| [`marcos_pedidos`](#marcos-pedidos) | 498 | 1 | **0** | 0 | **1** |
-| [`piezas_de`](#piezas-de) | 125 | 1 | **0** | 0 | **1** |
+| [`_cuenta`](#-cuenta) | 502 | 1 | **0** | 0 | **1** |
+| [`_definicion`](#-definicion) | 517 | 1 | **0** | 0 | **1** |
+| [`_iso`](#-iso) | 466 | 1 | **0** | 0 | **1** |
+| [`_recorrido`](#-recorrido) | 470 | 1 | **0** | 0 | **1** |
+| [`_ultimo_cambio`](#-ultimo-cambio) | 477 | 1 | **0** | 0 | **1** |
+| [`_vela`](#-vela) | 496 | 1 | **0** | 0 | **1** |
+| [`leer`](#leer) | 547 | 1 | **0** | 0 | **1** |
+| [`marcos_pedidos`](#marcos-pedidos) | 537 | 1 | **0** | 0 | **1** |
+| [`piezas_de`](#piezas-de) | 130 | 1 | **0** | 0 | **1** |
 
 ## _cuenta
 
-`app/tendencia.py:463` · clave completa `app.tendencia._cuenta`
+`app/tendencia.py:502` · clave completa `app.tendencia._cuenta`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -43,7 +43,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _definicion
 
-`app/tendencia.py:478` · clave completa `app.tendencia._definicion`
+`app/tendencia.py:517` · clave completa `app.tendencia._definicion`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -66,7 +66,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _iso
 
-`app/tendencia.py:427` · clave completa `app.tendencia._iso`
+`app/tendencia.py:466` · clave completa `app.tendencia._iso`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -89,7 +89,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _recorrido
 
-`app/tendencia.py:431` · clave completa `app.tendencia._recorrido`
+`app/tendencia.py:470` · clave completa `app.tendencia._recorrido`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -112,7 +112,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _ultimo_cambio
 
-`app/tendencia.py:438` · clave completa `app.tendencia._ultimo_cambio`
+`app/tendencia.py:477` · clave completa `app.tendencia._ultimo_cambio`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -135,7 +135,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _vela
 
-`app/tendencia.py:457` · clave completa `app.tendencia._vela`
+`app/tendencia.py:496` · clave completa `app.tendencia._vela`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -158,7 +158,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## leer
 
-`app/tendencia.py:508` · clave completa `app.tendencia.leer`
+`app/tendencia.py:547` · clave completa `app.tendencia.leer`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -181,7 +181,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## marcos_pedidos
 
-`app/tendencia.py:498` · clave completa `app.tendencia.marcos_pedidos`
+`app/tendencia.py:537` · clave completa `app.tendencia.marcos_pedidos`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 
@@ -204,7 +204,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## piezas_de
 
-`app/tendencia.py:125` · clave completa `app.tendencia.piezas_de`
+`app/tendencia.py:130` · clave completa `app.tendencia.piezas_de`
 
 **Radio exacto: 1 rutas** de 106 · **cota superior: 1** (igual al exacto)
 

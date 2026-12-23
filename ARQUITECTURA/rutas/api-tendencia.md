@@ -16,18 +16,19 @@ Handler `tendencia_endpoint` · `app/rutas/estructura.py:651` (cuerpo hasta la 6
 
 ## Campos que publica
 
-8 campos derivados. La procedencia dice de donde sale cada uno.
+9 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `aviso` | literal en app/tendencia.py:527 |
-| `definiciones` | literal en app/tendencia.py:528 |
-| `generado` | literal en app/tendencia.py:526 |
-| `marcos` | literal en app/tendencia.py:530 |
-| `medido_fuente` | literal en app/tendencia.py:529 |
-| `medido_fuente.monedas` | literal en app/tendencia.py:529 |
-| `medido_fuente.tablas` | literal en app/tendencia.py:529 |
-| `symbol` | literal en app/tendencia.py:525 |
+| `aviso` | literal en app/tendencia.py:567 |
+| `definiciones` | literal en app/tendencia.py:569 |
+| `generado` | literal en app/tendencia.py:566 |
+| `marcos` | literal en app/tendencia.py:571 |
+| `medido_fuente` | literal en app/tendencia.py:570 |
+| `medido_fuente.monedas` | literal en app/tendencia.py:570 |
+| `medido_fuente.tablas` | literal en app/tendencia.py:570 |
+| `metodo_lectura` | literal en app/tendencia.py:568 |
+| `symbol` | literal en app/tendencia.py:565 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -50,19 +51,19 @@ Llamadas directas del handler:
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2597`
-- `app.tendencia.leer` — `app/tendencia.py:508`
+- `app.tendencia.leer` — `app/tendencia.py:547`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2591`
-- `app.tendencia._cuenta` — `app/tendencia.py:463`
-- `app.tendencia._definicion` — `app/tendencia.py:478`
-- `app.tendencia._iso` — `app/tendencia.py:427`
-- `app.tendencia._recorrido` — `app/tendencia.py:431`
-- `app.tendencia._ultimo_cambio` — `app/tendencia.py:438`
-- `app.tendencia._vela` — `app/tendencia.py:457`
-- `app.tendencia.marcos_pedidos` — `app/tendencia.py:498`
-- `app.tendencia.piezas_de` — `app/tendencia.py:125`
+- `app.tendencia._cuenta` — `app/tendencia.py:502`
+- `app.tendencia._definicion` — `app/tendencia.py:517`
+- `app.tendencia._iso` — `app/tendencia.py:466`
+- `app.tendencia._recorrido` — `app/tendencia.py:470`
+- `app.tendencia._ultimo_cambio` — `app/tendencia.py:477`
+- `app.tendencia._vela` — `app/tendencia.py:496`
+- `app.tendencia.marcos_pedidos` — `app/tendencia.py:537`
+- `app.tendencia.piezas_de` — `app/tendencia.py:130`
 
 </details>
 
@@ -80,7 +81,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
-| 422 | — | `app/tendencia.py:501` | una funcion de su cierre |
+| 422 | — | `app/tendencia.py:540` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

@@ -3460,48 +3460,48 @@
     },
     "app.tendencia._cuenta": {
       "fichero": "app/tendencia.py",
-      "linea": 463,
-      "sitio": "`app/tendencia.py:463`"
+      "linea": 502,
+      "sitio": "`app/tendencia.py:502`"
     },
     "app.tendencia._definicion": {
       "fichero": "app/tendencia.py",
-      "linea": 478,
-      "sitio": "`app/tendencia.py:478`"
+      "linea": 517,
+      "sitio": "`app/tendencia.py:517`"
     },
     "app.tendencia._iso": {
       "fichero": "app/tendencia.py",
-      "linea": 427,
-      "sitio": "`app/tendencia.py:427`"
+      "linea": 466,
+      "sitio": "`app/tendencia.py:466`"
     },
     "app.tendencia._recorrido": {
       "fichero": "app/tendencia.py",
-      "linea": 431,
-      "sitio": "`app/tendencia.py:431`"
+      "linea": 470,
+      "sitio": "`app/tendencia.py:470`"
     },
     "app.tendencia._ultimo_cambio": {
       "fichero": "app/tendencia.py",
-      "linea": 438,
-      "sitio": "`app/tendencia.py:438`"
+      "linea": 477,
+      "sitio": "`app/tendencia.py:477`"
     },
     "app.tendencia._vela": {
       "fichero": "app/tendencia.py",
-      "linea": 457,
-      "sitio": "`app/tendencia.py:457`"
+      "linea": 496,
+      "sitio": "`app/tendencia.py:496`"
     },
     "app.tendencia.leer": {
       "fichero": "app/tendencia.py",
-      "linea": 508,
-      "sitio": "`app/tendencia.py:508`"
+      "linea": 547,
+      "sitio": "`app/tendencia.py:547`"
     },
     "app.tendencia.marcos_pedidos": {
       "fichero": "app/tendencia.py",
-      "linea": 498,
-      "sitio": "`app/tendencia.py:498`"
+      "linea": 537,
+      "sitio": "`app/tendencia.py:537`"
     },
     "app.tendencia.piezas_de": {
       "fichero": "app/tendencia.py",
-      "linea": 125,
-      "sitio": "`app/tendencia.py:125`"
+      "linea": 130,
+      "sitio": "`app/tendencia.py:130`"
     },
     "app.wyckoff._atr_abs": {
       "fichero": "app/wyckoff.py",
@@ -49613,7 +49613,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:463",
+        "sitio": "app/tendencia.py:502",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49631,7 +49631,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:478",
+        "sitio": "app/tendencia.py:517",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49653,7 +49653,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:427",
+        "sitio": "app/tendencia.py:466",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49671,7 +49671,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:431",
+        "sitio": "app/tendencia.py:470",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49689,7 +49689,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:438",
+        "sitio": "app/tendencia.py:477",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49708,7 +49708,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:457",
+        "sitio": "app/tendencia.py:496",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49725,7 +49725,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:508",
+        "sitio": "app/tendencia.py:547",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49743,7 +49743,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:498",
+        "sitio": "app/tendencia.py:537",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -49768,7 +49768,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/tendencia.py:125",
+        "sitio": "app/tendencia.py:130",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -68344,14 +68344,15 @@
     {
       "camino": "/api/tendencia",
       "campos": {
-        "aviso": "literal en app/tendencia.py:527",
-        "definiciones": "literal en app/tendencia.py:528",
-        "generado": "literal en app/tendencia.py:526",
-        "marcos": "literal en app/tendencia.py:530",
-        "medido_fuente": "literal en app/tendencia.py:529",
-        "medido_fuente.monedas": "literal en app/tendencia.py:529",
-        "medido_fuente.tablas": "literal en app/tendencia.py:529",
-        "symbol": "literal en app/tendencia.py:525"
+        "aviso": "literal en app/tendencia.py:567",
+        "definiciones": "literal en app/tendencia.py:569",
+        "generado": "literal en app/tendencia.py:566",
+        "marcos": "literal en app/tendencia.py:571",
+        "medido_fuente": "literal en app/tendencia.py:570",
+        "medido_fuente.monedas": "literal en app/tendencia.py:570",
+        "medido_fuente.tablas": "literal en app/tendencia.py:570",
+        "metodo_lectura": "literal en app/tendencia.py:568",
+        "symbol": "literal en app/tendencia.py:565"
       },
       "campos_pendientes": [],
       "cierre": [
@@ -68397,7 +68398,7 @@
         {
           "codigo": 422,
           "detalle": null,
-          "donde": "app/tendencia.py:501",
+          "donde": "app/tendencia.py:540",
           "propio": false
         }
       ],
@@ -72449,27 +72450,27 @@
         {
           "funcion": "app.tendencia.Lector._calcula",
           "origen": "constante _VELAS",
-          "sitio": "app/tendencia.py:281"
+          "sitio": "app/tendencia.py:286"
         },
         {
           "funcion": "app.tendencia.Lector._huellas",
           "origen": "constante _HUELLAS",
-          "sitio": "app/tendencia.py:292"
+          "sitio": "app/tendencia.py:297"
         },
         {
           "funcion": "app.tendencia.Lector._calcula",
           "origen": "constante _HAY_ANTES",
-          "sitio": "app/tendencia.py:299"
+          "sitio": "app/tendencia.py:304"
         },
         {
           "funcion": "app.tendencia._dias",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/tendencia.py:314"
+          "sitio": "app/tendencia.py:319"
         },
         {
           "funcion": "app.tendencia._dias",
           "origen": "literal",
-          "sitio": "app/tendencia.py:314"
+          "sitio": "app/tendencia.py:319"
         }
       ],
       "leida_por": [
@@ -73740,7 +73741,7 @@
         {
           "funcion": "app.tendencia._ultimo_cambio",
           "origen": "constante _ULTIMO_APUNTADO",
-          "sitio": "app/tendencia.py:301"
+          "sitio": "app/tendencia.py:306"
         },
         {
           "funcion": "app.tendencia_registro.Registro._compara",
