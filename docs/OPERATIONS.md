@@ -119,7 +119,7 @@ sus bolsas a la vez) lleva 30 min (cinta y libro; con los 3 que tarda en escribi
 **buena**, y otro cuando vuelve, con lo que duró. Una bolsa o un activo solos, o varias bolsas sin ser todas: a los 180 min. Lo que cae a la vez es un solo aviso. La lectura buena sale de las filas (`orderflow_cobertura`, `libro_cobertura`,
 `derivados_vivo`), no del latido; `/estado` y el parte dicen, desde los 10 min, «sin lectura buena desde las HH:MM (CDMX)».
 
-No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue o con la máquina apagada;
+No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue revertido o crítico, o con la máquina apagada;
 eso solo sale en `/estado` y en el parte. El rol del bot (`coinalyze-ai`) tiene que poder leer cuatro tablas:
 `pipeline_heartbeat`, `orderflow_cobertura`, `libro_cobertura` y `derivados_vivo`. El permiso lo da `sql/schema.sql`. Cada una se
 lee por su cuenta: si falta la de una fuente, se juzga entera por su latido (un latido vivo que dice que falla no dice si es una

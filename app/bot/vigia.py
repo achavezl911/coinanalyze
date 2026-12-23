@@ -768,7 +768,8 @@ async def lee_ojos(entorno: dict, http: httpx.AsyncClient) -> dict:
 # No es un aviso nuevo (ya hay otro que lo cuenta):
 #   - mientras esten en pie «base», «unidad:coinalyze-<servicio>» u «orderflow» (la cinta entera parada: 5 min). Si aquel se
 #     resuelve y la fuente sigue callada, su plazo cuenta desde ahi
-#   - la caida que empezo a menos de CONOCIDA de un despliegue (el ts de ultimo-despliegue.json, su final) o con la maquina
+#   - la caida que empezo a menos de CONOCIDA de un despliegue revertido o critico (el ts de ultimo-despliegue.json, su
+#     final; el que acaba «ok» no tiene otro aviso y no calla nada) o con la maquina
 #     apagada: desde la ultima pasada anterior al arranque hasta CONOCIDA despues de el. Sale en /estado y en el parte
 # La caida entera que cabe entre dos pasadas se ve en las filas y se dice al volver, en un solo mensaje.
 # La cobertura de un minuto se escribe hasta FUENTE_TARDE despues de que empiece: para lo que sigue callado, los 30 min se
@@ -987,7 +988,8 @@ async def mira_fuentes(db, ahora: datetime, previo: dict, tapados: set, desplieg
     except (TimeoutError, OSError, ValueError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
         print(f"CAUSA=VIGIA_FUENTES {type(e).__name__} {limpia(str(e))[:120]}", flush=True)
         m = _memoria(previa)
-    d = _hora((despliegue or {}).get("ts"))
+    # un despliegue que acabo «ok» no da otro aviso (_ojos solo cuenta revertido y critico): lo que calle con el, a su plazo
+    d = _hora(despliegue.get("ts")) if despliegue and despliegue.get("resultado") != "ok" else None
     m = sigue_fuentes(ahora, m, lectura, tapados, d if d and d.tzinfo else None,
                       (ts, arranque) if ts and arranque and ts < arranque else None)
     # sin base ya lo dice su aviso («base»): aqui solo lo que fallo con ella contestando

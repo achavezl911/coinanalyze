@@ -234,6 +234,38 @@ def test_la_caida_de_un_despliegue_es_el_aviso_conocido(antes, sale):
         assert len(v.corre(33, desde=T0 + timedelta(hours=12), despliegue=d)) == 2
 
 
+class Filas:
+    """lee_fuentes sin base: lo que se plante en series, y nada en bot_estado."""
+
+    async def fetchval(self, *_a):
+        return None
+
+
+@pytest.mark.parametrize(("resultado", "vuelve", "avisos"), [("ok", None, 1), ("ok", 5, 0), ("revertido", None, 0), ("critico", None, 0)])
+@pytest.mark.parametrize(("rota", "plazo"), [(LIBRO, 30), (LIBRO[3:6], 180)])
+async def test_solo_calla_el_despliegue_que_ya_tiene_su_aviso(monkeypatch, rota, plazo, resultado, vuelve, avisos):
+    """El que acaba «ok» no da otro aviso: la fuente que rompe se dice a su plazo; la que vuelve a los 5 min, no."""
+    fin = T0 + timedelta(hours=8)
+    mundo = Mundo(corte(rota, vuelve or 600, a=fin - 2 * MIN))
+    previo, enviados = {}, []
+
+    async def lee(_db, ahora, desde):
+        return mundo.lee(ahora, desde)
+
+    monkeypatch.setattr(vigia, "lee_fuentes", lee)
+    for n in range(0, 300, 5):
+        t = fin + timedelta(minutes=n - 30, seconds=30)
+        despliegue = {"ts": fin.isoformat(), "resultado": resultado} if t >= fin else None
+        m = await vigia.mira_fuentes(Filas(), t, previo, set(), despliegue, None)
+        for texto, si_llega in vigia.avisos_fuentes(t, m):
+            enviados.append((t, texto))
+            m = si_llega
+        previo = json.loads(json.dumps({"ts": t.isoformat(), "fuentes": vigia._guarda(m)}))
+    assert len(enviados) == avisos, enviados
+    if avisos:
+        assert timedelta(minutes=plazo) <= enviados[0][0] - (fin - 2 * MIN) <= timedelta(minutes=plazo + 8) and "libro bybit_linear" in enviados[0][1]
+
+
 def test_con_la_maquina_apagada_es_el_aviso_conocido():
     a, arranque = T0 + timedelta(hours=8), T0 + timedelta(hours=11)
     cortes = corte(TODAS, 180, a) | corte(LIBRO[:3], 600, a)  # un venue no vuelve tras el arranque
