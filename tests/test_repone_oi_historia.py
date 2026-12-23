@@ -123,6 +123,23 @@ def test_sin_juicio_o_con_mal_juicio_no_sale_la_tabla(corre, tmp_path, como, mot
     assert rc == 3 and motivo in dicho and {x.tabla for f in ficheros for x in f} == {"oi_bybit"}, dicho
 
 
+@pytest.mark.parametrize(("antes", "suyo", "despues", "vale"), [
+    (1, 0.69, 1, True), (1, 0.71, 1, False), (1, 1.4, 1, False),
+    (1, 0.71, 9, False), (9, 0.71, 1, False),  # manda la de al lado que baila menos, este antes o despues
+])
+def test_el_juez_a_un_lado_y_al_otro_de_lo_que_puede_bailar_en_su_instante(antes, suyo, despues, vale) -> None:
+    """Seis cierres, cada foto a mas y a menos un 0,02 % por lo suyo: en su instante, muy por debajo del tope, que aqui calla."""
+    guardado, fotos = {}, {}
+    for i in range(6):
+        ts = medianoche(date(2026, 7, 2 + i))  # la del dia 1 es el cierre del 06-30, de otro trimestre
+        guardado["day", ts] = 1e9
+        for paso, baila in ((-1, antes), (0, suyo), (1, despues)):
+            fotos[ts + paso * CINCO] = r.Foto(1.0, 1e9 / (1 + (-1) ** i * baila * 0.02 / 100), (SHA,))
+    (dicho,), motivo = r.juzga(guardado, fotos, ["2026-T3"], exige=True)
+    assert f"n=6; dispersion={suyo * 0.02:.4f} %, y con las fotos de al lado {antes * 0.02:.4f} y {despues * 0.02:.4f}" in dicho
+    assert motivo == (None if vale else "2026-T3: lo guardado no casa mejor con la foto de su instante que con las de al lado")
+
+
 def test_bybit_se_juzga_con_lo_suyo(corre, tmp_path) -> None:
     rc, dicho, (leidos,) = corre(dia=dias(tmp_path / "x.csv", por=1.0051))
     assert rc == 3 and {x.tabla for x in leidos} == {"open_interest"} and "PARA oi_bybit" in dicho
