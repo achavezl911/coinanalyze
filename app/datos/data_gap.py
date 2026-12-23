@@ -434,3 +434,11 @@ async def quita_sueltos(conn: asyncpg.Connection, venue: str, claves: list[tuple
          WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = m.symbol AND g.start_ts = m.ts
            AND g.detection_source = $4 AND g.id <> ALL($5::bigint[])""",
                        [c[0] for c in claves], [c[1] for c in claves], venue, fuente, habia)
+
+
+async def deshace_rebaja(conn: asyncpg.Connection, fuera: list[int], finales: list[tuple[int, datetime]]) -> None:
+    """LR8-B-R: lo que declaro app.orderflow.rebaja_minuto en una corrida que se deshace: `fuera`, las filas que abrio; `finales`, donde
+    acababan las que alargo."""
+    await conn.execute("DELETE FROM data_gap WHERE id = ANY($1::bigint[])", fuera)
+    await conn.execute("UPDATE data_gap g SET end_ts = v.fin FROM unnest($1::bigint[], $2::timestamptz[]) AS v(id, fin) WHERE g.id = v.id",
+                       [i for i, _ in finales], [fin for _, fin in finales])
