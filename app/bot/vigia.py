@@ -251,11 +251,14 @@ def _racha_proveedor(ahora: datetime, h, p: dict) -> dict:
     antes = {k: p.get(k) for k in ("proveedor_desde", "proveedor_visto", "proveedor_texto")}
     if not isinstance(h, dict):
         return antes
-    corta, visto = respuesta_corta(h), _hora(antes["proveedor_visto"])
-    if corta:
-        return {"proveedor_desde": _desde(ahora, antes["proveedor_desde"]), "proveedor_visto": ahora.isoformat(),
+    corta, desde, visto, espera = respuesta_corta(h), _hora(antes["proveedor_desde"]), _hora(antes["proveedor_visto"]), timedelta(minutes=HEALTHZ_MIN)
+    seguida = visto is not None and timedelta(0) <= ahora - visto <= espera
+    if corta:  # L5B3-N1: si la corta de antes es de hace mas (un apagon por medio), nadie vio la racha seguir: empieza otra. Salvo si
+        # ya estaba avisada: empezarla la daria por resuelta sin haber visto una respuesta entera
+        sigue = seguida or (desde is not None and visto is not None and visto - desde > espera)
+        return {"proveedor_desde": _desde(ahora, antes["proveedor_desde"] if sigue else None), "proveedor_visto": ahora.isoformat(),
                 "proveedor_texto": corta}
-    if corta is None and visto and timedelta(0) <= ahora - visto <= timedelta(minutes=HEALTHZ_MIN):
+    if corta is None and seguida:
         return antes
     return dict.fromkeys(antes)
 
