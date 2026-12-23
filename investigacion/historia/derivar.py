@@ -461,7 +461,7 @@ def tarea(bolsa, mercado, simbolo, mes, raiz: Path, salida: Path, rels, ok: set[
                    saltos, dudosos, vela, cubierto, con_ids=bool(tramos))
     nulos = sorted(m for m in nulos if _us(g0) <= m * US_MIN < _us(g1) and cubierto(m))
 
-    con = duckdb.connect(config={'threads': 2, 'memory_limit': '3GB'})
+    con = duckdb.connect(config={'threads': 1, 'memory_limit': '3GB'})  # con dos hilos, el ultimo digito de una suma baila
     con.sql("SET timezone = 'UTC'")
     vac = {'m': pa.int64(), 'ap': pa.float64(), 'k0': pa.int64(), 'ci': pa.float64(), 'k1': pa.int64(),
            'hi': pa.float64(), 'lo': pa.float64(), 'vb': pa.float64(), 'vu': pa.float64(),
