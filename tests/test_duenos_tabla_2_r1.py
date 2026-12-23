@@ -56,13 +56,23 @@ MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not
 # 2026-12-22 (L48): la copia de la regla de cobertura que tenia carry; ahora usa app.daily_agg._coverage_complete.
 # 2026-12-23 (LR6): la poda de los silencios va con la de las conexiones y los puentes, al confirmarse un cierre.
 RETIRADAS = {"app.carry.celda_completa": "app.daily_agg._coverage_complete",
-             "app.orderflow.Almacen.poda_mudos": "app.orderflow_cobertura.Lectura.cerrados_hasta"}
+             "app.orderflow.Almacen.poda_mudos": "app.orderflow_cobertura.Lectura.cerrados_hasta",
+             # 2026-12-22 (L67): los niveles entran de una vez, con lo que se anade y se quita contado
+             "app.libro.Lado.pon": "app.libro.LadoContado.aplica",
+             "app.libro.Libro.pon": "app.libro.LadoContado.aplica"}
 # Movidas de modulo sin cambiarles una linea: se miden donde viven ahora, y la de antes tiene que haber desaparecido.
 # 2026-12-22 (tren 6): app/bot/servicio.py pasaba de su tope de lineas (K132).
 MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
            "app.bot.servicio.posiciones_publicas": "app.bot.bybit.posiciones_publicas",
            # 2026-12-23 (LR6): lo que se sabe de cada conexion, junto (K132)
            "app.orderflow.Almacen._desde": "app.orderflow_cobertura.Lectura._desde"}
+
+L67 = [f"app.{x}" for x in (
+    "config.get_settings", "db.acquire_service_lock", "db.create_pool", "db.heartbeat_owned", "db.monitor_service_lock",
+    "db.read_db_identity", "db.sync_market_catalog", "db.wait_for_stop_or_lock_loss", "guardian.base_contesta", "libro._olvida",
+    "libro._ts", "libro.declara_hueco", "libro.declara_parada_anterior", "libro.escribe_minuto", "libro.vuelca",
+    "partitioning.apply_temporal_retention", "partitioning.ensure_temporal_partitions")]
+L67_CAMBIAN = {"app.db.assert_service_ownership", "app.db.fenced_transaction"}
 
 
 def _generador():
@@ -144,10 +154,15 @@ def test_a_cota_igual_que_en_main(rama):
     # SL-C-R2: entradas/resultados.py escribe sus instantes con resolutor.iso; a un salto se guarda el resultado
     k0, cota, *_ = distintas.pop("app.entradas.resolutor.iso")
     assert (k0, cota) == ([], ["entrada_resultado"])
+    # L67: el colector del libro guarda tambien libro_reposicion; a dos saltos de esa escritura quedan estas, y solo ganan esa tabla
+    for clave in L67:
+        k0, cota, *_ = distintas.pop(clave)
+        assert (k0, sorted(set(cota) ^ set(MAIN["funciones"][clave][1]))) == (MAIN["funciones"][clave][0], ["libro_reposicion"]), clave
     assert set(distintas) == CAMBIAN, sorted(set(distintas) ^ CAMBIAN)
     for clave, (k0, cota, rk0, rcota) in distintas.items():
         k0_main, cota_main = MAIN["funciones"][clave]
-        assert sorted(set(cota) - set(cota_main)) == METRICAS and set(cota_main) <= set(cota), clave
+        mas = ["libro_reposicion"] if clave in L67_CAMBIAN else []
+        assert sorted(set(cota) - set(cota_main)) == sorted(METRICAS + mas) and set(cota_main) <= set(cota), clave
         assert set(k0_main) <= set(k0) and set(k0) - set(k0_main) <= set(METRICAS), clave
         assert set(_rutas(cota_main)) <= set(rcota) and set(rcota) <= set(_rutas(cota_main + METRICAS)), clave
         assert set(_rutas(k0_main)) <= set(rk0) and set(rk0) <= set(_rutas(k0_main + METRICAS)), clave
