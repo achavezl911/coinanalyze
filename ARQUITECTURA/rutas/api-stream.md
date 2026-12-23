@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `stream` · `app/rutas/operacion.py:447` (cuerpo hasta la 452) · decorador en la linea 446.
+Handler `stream` · `app/rutas/operacion.py:449` (cuerpo hasta la 454) · decorador en la linea 448.
 
 ## Parametros de entrada
 
@@ -43,7 +43,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:398`
+- `app.rutas.operacion.stream_generator` — `app/rutas/operacion.py:400`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
@@ -74,7 +74,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K20-cincoxx.sh:142`, `harness/checks/K31-eslabon5.sh:65`, `harness/checks/K43-foto-unica.sh:170` | `harness/checks/K31-eslabon5.sh:57` |
 | **herramientas** | `tools/compara_rutas.py:78` | — |
 | **panel** | `static/js/08-arranque.js:8` | — |
-| **tests** | `tests/test_posicion.py:263`, `tests/test_rutas_mercado.py:52`, `tests/test_rutas_operacion.py:74`, `tests/test_rutas_operacion.py:75` | `tests/test_rutas_operacion.py:3`, `tests/test_rutas_operacion.py:70` |
+| **tests** | `tests/nginx_casos.py:349`, `tests/test_posicion.py:263`, `tests/test_rutas_mercado.py:52`, `tests/test_rutas_operacion.py:74` _(+1)_ | `tests/test_rutas_operacion.py:3`, `tests/test_rutas_operacion.py:70` |
 
 **La llama el panel: es superficie de producto.**
 

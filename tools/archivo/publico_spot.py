@@ -59,8 +59,9 @@ DIA_MS = 86_400_000
 BORDE_MS = 120_000
 IMPORTES = tuple(f.name for f in fields(Bucket) if f.name.endswith("_usd"))
 COLUMNAS = ("ts", "symbol", "exchange", "interval", *IMPORTES, "trade_count", "venue_count", "covered_seconds")
-# Con el mismo contenido sumado en otro orden cambia el ultimo digito: hasta aqui es la misma cifra.
-REDONDEO = 1e-9
+# Con el mismo contenido sumado en otro orden cambia el ultimo digito: hasta aqui es la misma cifra. Medido en 31 dias de las tres
+# monedas: el redondeo no pasa de 3,7e-15, y la operacion mas pequena es al menos 1,9e-9 del mayor importe de un minuto de su mercado.
+REDONDEO = 1e-12
 
 
 class Malo(Exception):

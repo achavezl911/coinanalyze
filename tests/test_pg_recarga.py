@@ -21,7 +21,10 @@ work_mem|32768|kB|f
 temp_file_limit|8388608|kB|f
 effective_cache_size|655360|8kB|f
 max_wal_size|4096|MB|f
-random_page_cost|1.1||f"""
+random_page_cost|1.1||f
+log_parameter_max_length|0|B|f
+log_parameter_max_length_on_error|0|B|f
+rol coinalyze-ai|log_error_verbosity=terse||f"""
 
 
 def _k127(tmp_path, filas=FILAS, canal='echo "$FILAS"', *, presencia="instalado"):
@@ -36,10 +39,10 @@ def _k127(tmp_path, filas=FILAS, canal='echo "$FILAS"', *, presencia="instalado"
     return r.returncode, r.stdout + r.stderr
 
 
-def test_verde_con_las_diez_en_unidades_de_pg_settings(tmp_path):
+def test_verde_con_las_doce_en_unidades_de_pg_settings(tmp_path):
     rc, out = _k127(tmp_path, FILAS + "\nshared_buffers|262144|8kB|f\nshared_preload_libraries|pg_stat_statements||f"
                     + AJUSTES)
-    assert rc == 0 and out.startswith("VERDE: 10 ajustes"), out
+    assert rc == 0 and out.startswith("VERDE: 12 ajustes"), out
 
 
 def test_rojo_por_un_solo_valor(tmp_path):
@@ -55,12 +58,12 @@ def test_rojo_con_cada_deriva_literal_incluso_el_espacio_final(tmp_path):
     assert f"'{PREFIJO}'" in out and f"'{PREFIJO.rstrip()}'" in out
 
 
-def test_rojo_por_reinicio_ajeno_a_las_diez(tmp_path):
+def test_rojo_por_reinicio_ajeno_a_las_doce(tmp_path):
     rc, out = _k127(tmp_path, FILAS + "\nmax_connections|100||t", presencia="ausente")
     assert rc == 1 and "pending_restart" in out.splitlines()[0] and "max_connections" in out, out
 
 
-@pytest.mark.parametrize("canal", ['echo "$FILAS"; exit 3', "exit 0", "echo ilegible", 'echo "$FILAS" | head -9'])
+@pytest.mark.parametrize("canal", ['echo "$FILAS"; exit 3', "exit 0", "echo ilegible", 'echo "$FILAS" | head -9', 'echo "$FILAS" | grep -v ^rol'])
 def test_sin_juzgar_si_falla_el_canal_o_no_hay_medida(tmp_path, canal):
     rc, out = _k127(tmp_path, canal=canal)
     assert rc == 2 and out.startswith("SIN JUZGAR"), out
@@ -79,7 +82,7 @@ def test_otras_unidades_y_booleanos():
 
 def test_consulta_real_y_contextos_recargables(tmp_path):
     dsn = os.environ["TEST_DATABASE_URL"]
-    nombres = {fila.split("|")[0] for fila in FILAS.splitlines()}
+    nombres = {fila.split("|")[0] for fila in FILAS.splitlines()} - {"rol coinalyze-ai"}
     lineas = CONF.read_text().splitlines()
     assert {ln.split("=")[0].strip() for ln in lineas if ln and not ln.startswith("#")} == nombres
     consulta = "SELECT name FROM pg_settings WHERE context <> 'postmaster'"

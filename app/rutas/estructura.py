@@ -20,8 +20,8 @@ from app.daily_agg import (
 )
 from app.data_gaps import coverage_entry, enmascara_diario, ventana_de_sesion
 from app.delta_profile import delta_profile
-from app.interpretation import evaluate_setups
-from app.metrics import session_bounds
+from app.interpretation import cvd_lo_que_falta, evaluate_setups
+from app.metrics import cobertura_para_leer, session_bounds
 from app.rango import estructura_de_rango
 from app.rutas.comun import (
     GAP_STATUS_CLEAN,
@@ -581,12 +581,22 @@ async def daily(
         # Una sola consulta para los cinco feeds, y vale para las dos cosas: lo que se anula aqui es lo que se declara abajo.
         ventanas: list[tuple[datetime, datetime] | None] = []
         huecos: list[asyncpg.Record] = []
+        enteras: list[dict[str, Any]] = []
 
         async def enmascara(filas: list[dict[str, Any]]) -> None:
-            nonlocal ventanas, huecos
+            nonlocal ventanas, huecos, enteras
+            enteras = [dict(fila) for fila in filas]
             ventanas, huecos = await enmascara_diario(conn, selected, WS_SYMBOL_MAP[selected], filas, session_bounds)
 
         result = await daily_data(conn, selected, days, through_session_date, enmascara)
+        # Lo mismo que dicen la tarjeta y el sobre de estas sesiones: a cual le falta la cifra y a cual minutos (LR7-R).
+        cobertura = await cobertura_para_leer(conn, selected, WS_SYMBOL_MAP[selected], enteras, ventanas, huecos)
+        if falta := cvd_lo_que_falta([
+            {**fila, "cobertura_90": cobertura[n]} if n in cobertura else fila for n, fila in enumerate(enteras)
+        ]):
+            result["coverage_note"] += (
+                f" De las {len(enteras)} sesiones servidas, en la lectura de 90 sesiones no cuentan todas: {'; '.join(falta)}."
+            )
         # El hueco declarado, sobre la union de las sesiones servidas. Aqui NO se anade
         # coverage por bucket: la fila de /api/daily ya trae futures_ohlcv_minutes contra
         # session_expected_minutes, que es su propia cuenta de cobertura y esta medida

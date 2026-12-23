@@ -13,7 +13,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from app import relevo
+from app import conexiones, relevo
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import spot_trades_agg
 from app.db import (
@@ -734,6 +734,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
         # -o dentro del drenaje- regalaria al minuto los segundos del desmontaje, que es
         # justo la cobertura que no hubo.
         parando = time.time()
+        conexiones.empieza_la_parada(pool)
         for task in (*tasks, *cierre):
             task.cancel()
         lock_monitor.cancel()

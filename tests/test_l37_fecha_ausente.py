@@ -68,7 +68,10 @@ async def test_ausente_y_nula_dicen_lo_mismo(conn, faltan):
     assert _acumulados(ausente) == _acumulados(nula)
     # y lo que dicen: total sin valor, la falta contada, y el acumulado reiniciado tras el hueco
     t = ausente["totals"]
-    assert [t[k] for k in ("cvd_spot_usd", "cvd_fut_usd", "cvd_diff_usd", "price_change_pct")] == [None] * 4
+    assert [t[k] for k in ("cvd_spot_usd", "cvd_fut_usd", "cvd_diff_usd")] == [None] * 3
+    # el cambio de precio solo necesita sus dos cierres de los extremos, y aqui estan los dos (LR7-R)
+    primero, ultimo = 100.0 + min(FLUJO), 100.0 + max(FLUJO)
+    assert t["price_change_pct"] == pytest.approx((ultimo / primero - 1) * 100, abs=0.01)
     for pata in ("price", "spot", "futures"):
         assert t[f"sessions_{pata}_unmeasured"] == len(faltan)
         assert t[f"sessions_{pata}_measured"] == len(FLUJO) - len(faltan) == ausente["sessions"]

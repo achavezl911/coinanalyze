@@ -70,6 +70,39 @@ COMBINADA_SQL = """
                           covered_seconds=EXCLUDED.covered_seconds
                         """
 
+# --------------------------------------------------------------------------------------- scripts/spot_repone.py
+# El vivo espera con sus minutos en memoria (app/ws_collector.py flush_minute los retiene y reintenta) y los lectores no se
+# enteran. Sin este cerrojo, dos transacciones que pusieran cada una un mercado del mismo minuto no verian la fila de la
+# otra y la combinada no naceria.
+CERROJO_SQL = "LOCK TABLE spot_trades_agg IN SHARE ROW EXCLUSIVE MODE"
+
+# Un minuto de un mercado, entero, desde el fichero publico. El que el vivo escucho entero no se toca, diga lo que diga quien llama.
+REPONE_SQL = """
+                        INSERT INTO spot_trades_agg(
+                          ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
+                          inst_buy_usd,inst_sell_usd,mid_buy_usd,mid_sell_usd,
+                          retail_buy_usd,retail_sell_usd,trade_count,covered_seconds
+                        ) VALUES($1,$2,$3,1,'1min',$4,$5,$6,$7,$8,$9,$10,$11,$12,60)
+                        ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
+                          venue_count=EXCLUDED.venue_count,
+                          buy_vol_usd=EXCLUDED.buy_vol_usd,
+                          sell_vol_usd=EXCLUDED.sell_vol_usd,
+                          inst_buy_usd=EXCLUDED.inst_buy_usd,
+                          inst_sell_usd=EXCLUDED.inst_sell_usd,
+                          mid_buy_usd=EXCLUDED.mid_buy_usd,
+                          mid_sell_usd=EXCLUDED.mid_sell_usd,
+                          retail_buy_usd=EXCLUDED.retail_buy_usd,
+                          retail_sell_usd=EXCLUDED.retail_sell_usd,
+                          trade_count=EXCLUDED.trade_count,
+                          covered_seconds=EXCLUDED.covered_seconds
+                        WHERE spot_trades_agg.covered_seconds IS DISTINCT FROM 60
+                        """
+
+QUITA_SQL = """
+DELETE FROM spot_trades_agg s USING unnest($1::text[], $2::text[], $3::timestamptz[]) AS k(symbol, exchange, ts)
+ WHERE s.symbol = k.symbol AND s.exchange = k.exchange AND s.interval = '1min' AND s.ts = k.ts"""
+DEVUELVE_SQL = "INSERT INTO spot_trades_agg SELECT f.* FROM json_populate_recordset(NULL::spot_trades_agg, $1::json) f"
+
 # --------------------------------------------------------------------------------------------- app/daily_agg.py
 RETENCION_SQL = "DELETE FROM spot_trades_agg WHERE ts < now() - make_interval(days => $1)"
 
@@ -79,6 +112,23 @@ async def escribe_minuto(conn: asyncpg.Connection, records: list[tuple[object, .
     """Las filas por venue y, despues, la combinada de cada (symbol, ts) tocado. En la transaccion del llamador."""
     await conn.executemany(MINUTO_SQL, records)
     return await conn.executemany(COMBINADA_SQL, minutos)
+
+
+async def cerrojo(conn: asyncpg.Connection) -> None:
+    """Nadie mas escribe la tabla hasta que acabe la transaccion del llamador, que pone su lock_timeout."""
+    await conn.execute(CERROJO_SQL)
+
+
+async def repone(conn: asyncpg.Connection, records: list[tuple[object, ...]], minutos: list[tuple[str, datetime]]) -> None:
+    """Los minutos repuestos de cada mercado y, con la misma sentencia que el vivo, la combinada de cada (symbol, ts)."""
+    await conn.executemany(REPONE_SQL, records)
+    await conn.executemany(COMBINADA_SQL, minutos)
+
+
+async def devuelve(conn: asyncpg.Connection, claves: list[tuple[str, str, datetime]], filas: str) -> None:
+    """Esas claves (symbol, exchange, ts), como estaban: fuera lo que haya y dentro `filas`, una lista JSON de filas enteras."""
+    await conn.execute(QUITA_SQL, *([c[i] for c in claves] for i in range(3)))
+    await conn.execute(DEVUELVE_SQL, filas)
 
 
 async def retencion(conn: asyncpg.Connection, hard_days: int) -> str:

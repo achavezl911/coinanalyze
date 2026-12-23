@@ -68,31 +68,148 @@ hueco. `--deshace COPIA --escribe` devuelve lo que había: sale 0 si vuelve todo
 nada) o si quedan minutos que esa corrida no apuntó, y 3 si vuelve lo apuntado por una corrida que se cortó.
 Sin argumentos lista las copias de `/var/lib/coinalyze/repone-cinta` y lo que ocupan. Nada las borra.
 
+Un minuto solo se escribe si está probado que la bolsa lo dio entero: los números de operación siguen de uno en uno, o
+lo leído suma exactamente el volumen de la vela de 1 minuto que publica. Si no, sale `PENDIENTE, sin probar que este
+entero` con el motivo, el minuto se queda como estaba, los demás se escriben y la salida es 2: se repite la orden más
+tarde. `probado por la vela publicada` quiere decir que falta un número de operación, pedido dos veces, y que el
+volumen es el publicado.
+
 `binance_usdm` tiene dos fuentes, y la salida dice de cuál sale cada hueco. Su API solo contesta a lo de las últimas
 48 h; un hueco más viejo (o cuyo contraste lo es) sale del fichero público de cada día, que Binance publica al día
 siguiente en `data.binance.vision`. Si la API falla, el hueco queda PENDIENTE: no se cambia de fuente. El fichero se
 baja a `/var/tmp` (158 MB el de BTC del 2026-12-05; como mucho uno por activo a la vez, si queda 1 GB libre) y se
-borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila que falta o de otro día) no se
-repone nada de ese día y la salida es 1. Para los dos cortes de diciembre, primero así y, si cada hueco dice
+borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila repetida o de otro día) no se
+repone nada de ese día y la salida es 1; si le falta una fila, solo esperan los minutos de alrededor. Para el primer
+minuto del día y el último lee también el fichero de al lado (el de la víspera, entero). Para los dos cortes de diciembre, primero así y, si cada hueco dice
 `contraste cuadra`, otra vez con `--escribe` al final:
 
 ```bash
-coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
-coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-04 --hasta 2026-12-06 --venue binance_usdm
+coin-op repone-cinta --desde 2026-12-19 --hasta 2026-12-20 --venue binance_usdm
 ```
 
+OKX (`okx_spot`, `okx_swap`) sale solo de su fichero diario de static.okx.com, nunca de su API. El fichero de un día va de las 16:00
+UTC de la víspera a las 16:00 UTC de ese día y suele salir entre las 23:15 y las 23:55 UTC. Si aún no ha salido no se escribe
+nada de ese día, sus minutos quedan pendientes y la salida es 2: se repite más tarde. Un 403, un 418 o un 429 paran la bolsa entera
+hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaciones, que en OKX es otra.
+
+Antes de reponer van los minutos que dicen 60 s y tienen menos que su fuente: `coin-op bordes-cinta`, con las mismas opciones que
+`repone-cinta`, los lista y, con `--escribe`, baja sus segundos y declara su hueco. En vez del tramo acepta `--dia AAAA-MM-DD`, la
+única forma de escribir en el 2026-11-23, que dentro de un tramo solo se lista. Sale 0 si pudo comparar todo, 1 si algo guardado no
+está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Solo en OKX guarda copia**: sale en la
+lista de `coin-op repone-cinta` y se deshace igual, `coin-op repone-cinta --deshace COPIA --escribe`, después de deshacer lo que se
+repuso encima. En las demás bolsas no hay vuelta, y la orden lo dice antes de empezar: el minuto solo sale del hueco reponiéndolo.
+
+Cada orden, primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`. Una orden por bolsa, y en este orden. Las
+del 2026-12-22, cuando haya salido el fichero del 23. Si una reposición dice que el contraste no cuadra, antes va su `bordes-cinta`:
+
+```bash
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-20 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-20 --venue okx_swap
+coin-op bordes-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_spot
+coin-op bordes-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06 --venue okx_swap
+coin-op bordes-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot
+coin-op bordes-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
+coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_spot
+coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
+```
+
+Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
+`Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
+
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
+
+**Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
+`deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
+Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una
+orden (los ve cualquier usuario de la máquina mientras corre). Los `__HUECOS__` del fichero del release (hoy, ese token) se
+rellenan con lo que tenga el vivo. Un valor solo sale por pantalla si esa misma directiva está, letra por letra, en el
+fichero de nginx de algún release de `/opt/coinalyze/releases`; de lo demás se ve el nombre y `«valor oculto»`, y un
+comentario que no es de ningún release se ve `# ***`. Si el vivo tiene una directiva
+que el release no trae (alguien lo cambió a mano), o falta el valor de un hueco, dice cuál y en qué línea y no escribe
+nada; no cuenta como cambio a mano lo que dejó o devolvió el propio verbo, ni que después cambiara el token: el vivo se
+reconoce si es, byte a byte, el fichero de un release de la máquina, o una copia ya devuelta, con los valores que él mismo
+lleva. Un release que abriría la página sin clave (sin
+`auth_basic` o sin su fichero en el servidor con TLS, con `auth_basic off` o con `satisfy any`) se rechaza antes de escribir
+(rc 2). El fichero vivo acaba `0640` de `root:root`, o más cerrado si ya lo estaba, aunque el contenido no cambie: nginx lo
+lee siendo root y sus obreros no lo necesitan. Al escribir: copia en `/var/lib/coin-op-nginx` (de root,
+cerrada, fuera de lo que nginx incluye; nada las borra, y llevan el token), `nginx -t`, recarga (nunca reinicio) y
+comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin-op nginx-instala --deshace` enseña la vuelta
+a la última copia y `--deshace --escribe` la hace, salvo que alguien haya cambiado el vivo a mano después. Si un
+comentario de la copia cita un token de antes, dice en qué línea, sin enseñarlo. Si lo que cambió
+es el token, la copia vuelve con el de hoy en la cabecera y lo demás como estaba; si no se sabe hacer (el release que puso el
+vivo ya no está en la máquina, o la copia lleva el token en otro sitio), rc 2 y la orden que lo arregla, para pegarla tal cual.
+Con cualquier rc 2 el fichero se queda como está: se dice su modo y, si alguien más puede leerlo, la orden que lo cierra.
+
+Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
+entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2.
+
+**El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
+`0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
+falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Solo dice «Hecho» después
+de mirar que el fichero que nginx tiene activado lleva ese token en todas sus cabeceras `X-Internal-Token`, estén escritas en
+una línea o en varias. Si no hay ninguna, o alguna no se sabe cambiar, lo dice, sale con 2 y el sitio sigue como estaba. Con
+`--solo-nginx` hace solo eso, sin preguntas y sin tocar nada más:
+`bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
+página contesta con el token nuevo cuando se reinicia la API: `sudo systemctl restart coinalyze-api`, que el guion dice al
+acabar. El bot y su vigía lo leen de sus propios ficheros de `/etc/coinalyze-bot/`, que este guion no toca.
+
+Un corte de golpe (`kill -9`) puede dejar un `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía
+leer el suyo; lo quita la siguiente corrida.
+Corre de una en una, con preguntas o con `--solo-nginx`: la segunda espera diez segundos y, si la otra no ha acabado, sale con 1
+sin haber tocado nada. El cerrojo es `/etc/coinalyze/.configure_secrets.lock`, vacío y `0600` de root: ningún otro usuario
+puede tomarlo. No hace falta borrarlo: lo que cuenta es quién lo tiene abierto, no que exista.
+
+La máquina no tiene la clave de Basic Auth, así que por nginx se comprueba el 401 con todas las cabeceras, y el 200 directo
+a la API con el token del fichero. El 200 por nginx se mira desde 143: `harness/bin/api /api/healthz`. La comprobación del
+límite deja unos cientos de líneas de `127.0.0.77` y `127.0.0.78` en los registros de nginx; no gasta el cupo de nadie ni
+llega a la API. Salidas: 0 hecho o nada que hacer, 1 no se pudo empezar, 2 no vale lo que hay (en las dos no se cambia
+nada), 3 se probó y se volvió a lo de antes, 4 quedó algo por mirar, y lo dice. Si se corta a medias, el fichero está
+entero, el viejo o el nuevo: la misma orden sin `--escribe` dice cuál y cómo acabar o volver.
+
+**El log de Postgres sin los datos del bot** (140, como root). `coin-op log-bot-calla` dice qué tiene puesto el rol
+`coinalyze-ai` y qué haría; con `--escribe` le pone `log_error_verbosity = terse`, y el log guarda el mensaje de un error
+y su sentencia, sin la fila rechazada. No toca otra cosa del rol y se puede repetir. Lo que había queda guardado en
+`/var/lib/coin-op`, y `--deshace --escribe` lo devuelve (si nadie lo cambió después). No reinicia el bot, que lo toma al
+conectar de nuevo: `systemctl restart coinalyze-bot`. Los valores de las sentencias lentas los calla
+`coin-op pg-conf-instala`. `K127` sale en rojo mientras falte uno de los dos y dice la orden.
+
+### Una fuente que calla (VIG-1)
+
+`/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
+despliegue. Quien lo dice es `coinalyze-bot-vigia` (cada 5 min), por Telegram: un aviso cuando una fuente entera (todas
+sus bolsas a la vez) lleva 30 min (cinta y libro; con los 3 que tarda en escribirse un minuto) o 60 (lo demás) sin una lectura
+**buena**, y otro cuando vuelve, con lo que duró. Una bolsa o un activo solos, o varias bolsas sin ser todas: a los 180 min. Lo que cae a la vez es un solo aviso. La lectura buena sale de las filas (`orderflow_cobertura`, `libro_cobertura`,
+`derivados_vivo`), no del latido; `/estado` y el parte dicen, desde los 10 min, «sin lectura buena desde las HH:MM (CDMX)».
+
+No avisa (ya hay otro aviso) de lo que cayó a menos de 10 min de un despliegue revertido o crítico, o con la máquina apagada;
+eso solo sale en `/estado` y en el parte. El rol del bot (`coinalyze-ai`) tiene que poder leer cuatro tablas:
+`pipeline_heartbeat`, `orderflow_cobertura`, `libro_cobertura` y `derivados_vivo`. El permiso lo da `sql/schema.sql`. Cada una se
+lee por su cuenta: si falta la de una fuente, se juzga entera por su latido (un latido vivo que dice que falla no dice si es una
+bolsa o todas: 180 min; uno parado, 30 o 60); si falta la de los latidos, valen las otras. Una fuente sin ninguna de las dos
+sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso». El diario dice cuál no se pudo leer:
+
+```bash
+journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
+```
 
 ### La puerta de las 72 horas
 
 `harness/bin/puerta72` (en 143, solo lee) dice si las últimas 72 h cumplen las nueve condiciones: sale con 0 si las
 nueve se cumplen, 1 si alguna no y 2 si alguna no se puede contestar (una fuente que no contesta, viene cortada o no
-llega 72 h atrás no es un sí). `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
+llega 72 h atrás no es un sí). La condición 4 saca de systemd si cada servicio corría al empezar y al acabar la ventana,
+también si se arrancó o se paró después; un arranque a más de 15 minutos de su parada no es un reinicio, aunque la parada
+fuera ordenada. Un minuto que se repuso con
+`coin-op repone-cinta` sigue contando como corte en las condiciones 1 y 2, porque en directo no se capturó; en la 3 su
+volumen ya está. La primera línea dice cuántos hay. `--detalle` da una línea por condición y los huecos nuestros de más de 60 s; `--json`, lo
 mismo para máquinas; `--hasta 2026-12-28T10:00` (hora de CDMX) mira otra ventana, hasta donde lleguen las fuentes: la
 serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están en `TOPES`, al principio del guion;
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
-lleva el operador y una línea caducada no explica nada. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ## Reparar filas viejas de los resúmenes diarios
@@ -136,6 +253,111 @@ ssh -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFil
 `--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
 `filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
 sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
+
+## Reponer barras de interés abierto que faltan
+
+`tools/archivo/repone_oi.py` llena huecos de `open_interest` (Binance) y `oi_bybit` con lo que publica cada bolsa. Vale para
+cualquier hueco de días UTC ya cerrados que siga en su histórico. El tramo se da en UTC y el final no entra.
+
+1. **Lo guardado alrededor**, de 48 h antes a 48 h después (con lo que haya dentro del tramo), de cada tabla:
+   `COPY (SELECT * FROM oi_bybit WHERE ts >= T AND ts < T ORDER BY ts, symbol) TO STDOUT CSV HEADER`.
+2. **Montar el fichero**, en un servidor que no es producción; no usa ninguna base:
+
+   ```bash
+   python tools/archivo/repone_oi.py extrae --desde 2026-11-16T15:30Z --hasta 2026-11-17T00:10Z --publico CARPETA --baja \
+     --vecinos open_interest=oi.csv --vecinos oi_bybit=oi-bybit.csv --salida filas.tsv
+   ```
+
+   Dice cuánto difiere lo guardado de lo público. Si una bolsa pasa del 0,5 % (p99) en una moneda, o casa otro campo, no sale
+   ninguna fila suya (rc 3) y dice por qué.
+3. **Llevarlo a 140** como el de `repara-diario`, con `coin-op repone-oi --recibe --sha256 $H`; queda en
+   `/var/tmp/repone-oi/filas.tsv`.
+4. `coin-op repone-oi --sha256 <huella>` solo mira; con `--escribe` inserta las que faltan en una transacción, rehace
+   `open_interest_daily` y el interés abierto de `daily_session_agg` de esos días y cierra sus huecos de `data_gap`. La
+   segunda vez repone 0. Si un día ya tiene un resumen con todas sus muestras, no escribe nada (rc 3).
+5. `coin-op repone-oi --deshace <lote>` (también solo mira sin `--escribe`) quita las que siguen como las puso el lote.
+
+Qué barras son repuestas lo dice `reparacion_diaria` (`tabla` = `open_interest` u `oi_bybit`, clave `símbolo/bucket`). El
+cierre es la foto pública; apertura, máximo y mínimo van marcados «aproximado»: el recorrido de dentro de la barra no lo
+publica nadie, y el máximo y el mínimo son el mayor y el menor de apertura y cierre.
+El rc 4 y el aviso de «otra transacción» significan lo mismo que en `repara-diario`.
+
+### El interés abierto de antes de que empezara la tabla
+
+`repone_oi.py extrae-historia` y `coin-op repone-oi-historia` hacen lo mismo por días UTC enteros, del más nuevo al más viejo.
+
+1. **Los cierres guardados** con que se juzga a Binance, trimestre a trimestre: `sesiones.csv` (`daily_session_agg`: `session_date`,
+   `symbol`, `oi_close`).
+2. **Montar los ficheros**, fuera de producción. `--hasta` es el primer día que la tabla ya tiene a medias, y entra. Sin `--desde`,
+   empieza 14 días después de lo que la poda borraría hoy:
+
+   ```bash
+   python tools/archivo/repone_oi.py extrae-historia --hasta 2026-08-18 --publico CARPETA --baja \
+     --propias muestra-reparacion --sesiones sesiones.csv --salida CARPETA_NUEVA
+   ```
+
+   `--propias` es la carpeta del espejo y del archivo horario, con sus `SHA256SUMS`: donde medimos nosotros van nuestras barras, y lo
+   público solo donde no las hay. Tiene que acabar con rc 0. Salen `historia-01.tsv`, `historia-02.tsv`… **en el orden en que se ponen**.
+3. Por cada fichero: `coin-op repone-oi-historia --recibe --sha256 $H`; después `--sha256 $H`, que solo mira; después
+   `--sha256 $H --lotes 1 --escribe` y, visto el primer lote, `--sha256 $H --escribe`. Si al mirar dice «NO SE ESCRIBE», parar.
+4. Se puede cortar cuando sea: la misma orden sigue por donde iba. Cada lote es una transacción de menos de 2,5 s con su número;
+   `--deshace <lote> --escribe` lo quita. Para quitar varios, del número más alto al más bajo.
+
+**El instante de cada lectura de Binance lo dice su precio**, no su etiqueta: del 2026-07-21 al 11-15 los ficheros salieron con la etiqueta
+5 minutos atrasada, y en diciembre volvieron a salir con la buena. `extrae` y `extrae-historia` bajan por eso las velas de 1 minuto y lo
+deciden día a día. Un día sin respuesta clara no se escribe.
+
+## Una hora del archivo con varias versiones
+
+Si a una hora ya archivada le llegan filas, o una reposición reescribe las que tenía, `archiva.sh` la guarda otra vez entera en
+`<hora>Z.v2.tsv.gz` (`.v3`…) y añade otra línea a `MANIFIESTO.tsv`; no toca el fichero de antes. **Vale la última**, y es la que carga
+`restaura.sh` se pida la que se pida. Mira una vez al día; borrar `/mnt/archivo/coinalyze/.REPASADO.tsv` le obliga a mirarlo todo.
+
+## Devolver al archivo el libro hondo de noviembre y diciembre
+
+`libro_honda` no se archivó del 2026-11-04 al 2026-12-18 13:00Z. En el nodo quedan nueve copias viejas con sus particiones, en
+`/mnt/archivo/coinalyze/libro-honda-recuperado`. `tools/archivo/recupera_honda.py` saca de ellas las horas enteras y las deja
+como las habría escrito `archiva.sh`: mismo contenido, mismo nombre y su línea en `MANIFIESTO.tsv`. Solo usa la biblioteca
+estándar de Python (3.11 o más): basta copiar el fichero junto a `archiva.sh`. Corre en el nodo, como root.
+
+1. `python3 recupera_honda.py` **solo mira**: dice, día a día, cuántas horas saldrían, cuántas están cortadas, contradichas o
+   faltan, y las filas; después, el motivo de cada hora cortada o contradicha y la lista de huecos.
+2. `python3 recupera_honda.py --escribe` las pone. Usa el candado de `archiva.sh`: si coincide con su pasada, el que llega
+   segundo dice que hay otro corriendo y no hace nada. A `archiva.sh` le basta con su pasada siguiente.
+3. **La lista de huecos** que imprime va, tal cual, en `HUECOS_HONDA` de `harness/checks/K115-archivo.py`. Hasta que esté en
+   main, la noche sale en rojo y nombra esas horas; con ella, solo sale en rojo si falta otra.
+4. `python3 recupera_honda.py --deshace <lote>` quita los ficheros y las líneas de ese lote, y nada más. Si un fichero ya no es
+   el que puso el lote, se queda y lo dice (rc 1). Después hay que vaciar `HUECOS_HONDA`.
+
+**Si se corta** (lo matan, o el nodo se apaga): repetir `--escribe` termina el lote, y `--deshace` lo quita. Las líneas entran
+en el manifiesto de una vez y al final: nunca hay una línea sin su fichero.
+
+**rc 2:** una copia, su `SHA256SUMS` o el manifiesto no están como deben; dice cuál y no ha escrito nada.
+Una hora «sin ninguna fila» es una que la copia cubre entera y en la que la base no tenía nada: se archiva vacía, como hace
+`archiva.sh`.
+
+## Corregir los cierres del bot apuntados con 0 sin serlo
+
+Hasta L9 (en producción desde el 2026-12-21) un cierre que Bybit mandaba con el importe vacío se apuntaba con resultado 0 y se
+puntuaba. `coin-op repara-cierres` los busca desde el 2026-10-25 y, con `--escribe`, los corrige. Corre con el usuario y el
+entorno del bot, con el bot en marcha, y a Bybit solo le pide `closed-pnl`. No manda ningún mensaje de Telegram.
+
+1. `coin-op repara-cierres` solo mira y solo dice cuentas: cierres leídos, ceros de verdad, ceros falsos por mes, corregibles, sin
+   importe en ningún sitio, en conflicto y cuántas notas cambian. Una cuenta de 0, 1 o 2 sale siempre como «menos de 3»; si
+   queda algo por corregir lo dice la última línea.
+2. `coin-op repara-cierres --escribe` añade una fila de corrección por cierre, la misma que escribe el bot, y dice el nombre del
+   lote. Repetirlo no escribe nada más. `bot_evaluacion` es solo añadir: nada de lo anterior cambia.
+3. `coin-op repara-cierres --deshace <lote>` solo mira; con `--escribe` añade la fila que devuelve cada cierre a lo que decía. Los
+   que el bot cambió después no se tocan. Los lotes escritos salen al mirar.
+
+**De dónde sale el importe:** de Bybit y de su respuesta guardada en `bot_operacion.detalle`. Si no coinciden, el cierre no se
+toca («en conflicto»); si no está en ninguno de los dos, pasa a «sin importe», que no puntúa.
+
+**Salidas:** 0, acabó; 2, el lote no existe o no vale; 3, se paró (Bybit pidió ir más despacio o no contestó, o la base tardó) o
+el bot cambió algún cierre mientras tanto: lo escrito vale y la misma orden sigue por lo que queda; 1, no pudo empezar.
+
+**Lo que ve el dueño:** los aciertos de `/informe` y del informe semanal cambian solo en la semana en que se cerró cada vida; la
+medición acumulada, entera.
 
 ## Mantenimiento del LXC DEV
 

@@ -43,6 +43,7 @@ sys.path.insert(0, str(RAIZ))
 
 import asyncpg  # noqa: E402
 
+from app import conexiones  # noqa: E402
 from app import orderflow as of  # noqa: E402
 
 TANDA = 500  # filas por vuelta del lector antes de ceder el bucle al escritor
@@ -129,7 +130,7 @@ class Cluster:
     async def conecta(self, base: str = BD) -> asyncpg.Connection:
         return await asyncpg.connect(host=str(self.raiz), port=self.puerto, user=BD, database=base)
 
-    async def prepara(self) -> asyncpg.Pool:
+    async def prepara(self) -> conexiones.Pool:
         adm = await self.conecta("postgres")
         try:
             await adm.execute(f"CREATE DATABASE {BD} TEMPLATE template0")
@@ -142,7 +143,8 @@ class Cluster:
         finally:
             await c.close()
         # Lo mismo que app.db.create_pool le da al colector (sin su identidad ni su catalogo, que escriben).
-        return await asyncpg.create_pool(
+        return await conexiones.abre(
+            espera_s=conexiones.ESPERA_COLECTOR_S,
             host=str(self.raiz), port=self.puerto, user=BD, database=BD, min_size=1, max_size=4,
             max_inactive_connection_lifetime=300, command_timeout=30,
             server_settings={"timezone": "UTC", "statement_timeout": "20s", "lock_timeout": "3s",
@@ -457,8 +459,17 @@ def tramas(a: argparse.Namespace) -> int:
     return 0
 
 
+def ultimas(carpeta: Path) -> list[Path]:
+    """Un fichero por hora de cinta: el de su version mas nueva (<hora>Z.vN.tsv.gz, tools/archivo/archiva.sh)."""
+    horas: dict[str, tuple[int, Path]] = {}
+    for f in carpeta.glob("orderflow_cinta-*.tsv.gz"):
+        hora, _, v = f.name.removesuffix(".tsv.gz").partition(".v")
+        horas[hora] = max(horas.get(hora, (0, f)), (int(v or 1), f))
+    return [f for _, (_, f) in sorted(horas.items())]
+
+
 def censo(a: argparse.Namespace) -> int:
-    for hora in sorted(Path(a.carpeta).glob("orderflow_cinta-*.tsv.gz")):
+    for hora in ultimas(Path(a.carpeta)):
         with gzip.open(hora, "rb") as f:
             print(f"{hora.name}\t{sum(1 for _ in f)}", flush=True)
     return 0

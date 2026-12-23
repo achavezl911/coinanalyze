@@ -22,6 +22,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # La historia entera: hay pruebas que comparan con un commit de antes, y con profundidad 1 se saltaban todas.
+          # Ningun `git fetch` de este fichero lleva --depth: en un clon completo lo vuelve superficial.
+          fetch-depth: 0
 
       # CI · ARBOL YA PROBADO. Tras el squash, main lleva el MISMO arbol que su PR ya paso entero
       # (refs/pull/N/merge); repetir pytest ahi costaba ~39 min de cola al despliegue. Si la corrida
@@ -101,7 +105,7 @@ jobs:
           set -u
           pruebas=si
           if [ "$EVENTO" = pull_request ] && [ -n "$BASE_SHA" ]; then
-            if git fetch --no-tags --depth=1 origin "$BASE_SHA" && cambios=$(git diff --name-only "$BASE_SHA" HEAD); then
+            if git fetch --no-tags origin "$BASE_SHA" && cambios=$(git diff --name-only "$BASE_SHA" HEAD); then
               printf '%s\n' "$cambios" | sed 's/^/  cambia: /'
               fuera=$(printf '%s\n' "$cambios" | grep -Ev '^(README\.md|docs/.+|entregas/.+|ARQUITECTURA/.+)$' || true)
               if [ -n "$cambios" ] && [ -z "$fuera" ]; then pruebas=no; fi
@@ -168,13 +172,12 @@ jobs:
       # llamada- pero NO es un retoque de CI, asi que aqui se paga y se declara.
       # Campana 135 · C1. El test de historia del reglamento de las entradas
       # (tests/test_entradas_reglamento.py) compara config/entradas/reglamento.json con el de
-      # main: ninguna version registrada cambia ni desaparece. El checkout es de profundidad 1
-      # y no trae main; sin esta referencia ese test FALLA en CI en vez de pasar sin mirar.
-      # --depth=1 SOLO AQUI: este checkout ya es superficial. En un clon completo ese mismo
-      # mandato lo vuelve superficial y K93 sale NO MEDIDO (medido el 2026-10-03 en 143).
+      # main: ninguna version registrada cambia ni desaparece. Sin la referencia a main ese
+      # test FALLA en CI en vez de pasar sin mirar; se pide aqui para que sea el main de ahora.
+      # Sin --depth: en un clon completo lo vuelve superficial y K93 sale NO MEDIDO (medido el 2026-10-03 en 143).
       - name: Fetch main for the reglamento history test
         if: steps.omision.outputs.omitir != 'si' && steps.alcance.outputs.pruebas != 'no'
-        run: git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
+        run: git fetch --no-tags origin +main:refs/remotes/origin/main
 
       # CI RAPIDA · C2. EN PARALELO, un proceso por nucleo (pytest-xdist, version fija en
       # pyproject.toml). Cada proceso gwK se copia la base de arriba con CREATE DATABASE ...
@@ -267,7 +270,7 @@ jobs:
               || { echo "::error::falta o no se puede leer $c: el gate no tiene instrumento"; exit 1; }
           done
 
-          git fetch --no-tags --depth=1 origin main \
+          git fetch --no-tags origin main \
             || { echo "::error::no se pudo traer origin/main: el gate no puede medir"; exit 1; }
           base=$(mktemp -d)
           git worktree add --detach --force "$base" FETCH_HEAD \

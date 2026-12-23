@@ -36,6 +36,7 @@ from typing import NamedTuple
 
 import asyncpg
 
+from app.conexiones import SinConexion
 from app.db import CADENCIAS_S, HEARTBEAT_MAX_AGES, heartbeat_max_age
 
 LOGGER = logging.getLogger(__name__)
@@ -55,6 +56,7 @@ ENTORNO_PROGRESO = "GUARDIAN_PROGRESO"
 # contesto y el colector que lo deja en su latido progresa (P15), igual que con un fallo de la fuente (remate R1-3).
 # ingest y daily lo usan en su rama de error.
 ERRORES_DE_BASE: tuple[type[BaseException], ...] = (
+    SinConexion,
     asyncpg.InterfaceError,
     asyncpg.PostgresConnectionError,
     asyncpg.AdminShutdownError,

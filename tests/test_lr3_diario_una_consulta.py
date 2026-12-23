@@ -92,7 +92,10 @@ async def test_las_mismas_filas_y_los_mismos_huecos_byte_a_byte(semilla) -> None
             huecos = r.pop("data_gaps")
             assert cuerpo(huecos["declared"]) == cuerpo(declarados)
             assert huecos["status"] == ("declared" if declarados else "clean")
-            assert cuerpo(r) == cuerpo(esperado)
+            # la nota lleva detras que sesiones no cuentan en la lectura de 90 (LR7-R); lo de antes no se mueve
+            nota, _, falta = r["coverage_note"].partition(" De las ")
+            assert not falta or "en la lectura de 90 sesiones no cuentan todas" in falta
+            assert cuerpo({**r, "coverage_note": nota}) == cuerpo(esperado)
 
 
 async def test_una_sola_consulta_a_data_gap_y_ninguna_sin_sesiones() -> None:

@@ -5,6 +5,13 @@ umask 077
 ENV_DIR="/etc/coinalyze"
 ENV_FILE="$ENV_DIR/coinalyze.env"
 NGINX_SITE="/etc/nginx/sites-available/coinalyze"
+NGINX_ACTIVO="/etc/nginx/sites-enabled/coinalyze"
+# --solo-nginx: sin preguntas; pone en el sitio de nginx el token que ya está en $ENV_FILE, lo prueba y recarga.
+case "$#:${1-}" in
+  0:) solo_nginx= ;;
+  1:--solo-nginx) solo_nginx=1 ;;
+  *) echo "Uso: $0 [--solo-nginx]" >&2; exit 2 ;;
+esac
 
 DEFAULT_NGINX_ALLOWED_CIDRS='["127.0.0.1/32","::1/128","10.10.100.0/28"]'
 
@@ -70,8 +77,155 @@ write_nginx_allowlist() {
 }
 
 
+# Los secretos no van en los argumentos de ninguna orden, que los ve cualquier usuario de la máquina mientras corre, ni en su
+# entorno: por la entrada, y a un temporal 0600 de la misma carpeta que ocupa el sitio del vigente cuando está entero en el disco.
+nuevo_de() { printf '%s/.%s.secretos' "${1%/*}" "${1##*/}"; }
+
+# $1 = el fichero; $2 = de quién queda (vacío: de quien era); lo demás, la orden que lo saca entero por su salida. Nunca más de
+# 0640. Sale con 2 si esa orden salió con 2.
+reescribe() {
+  local nuevo modo dueno rc=0
+  nuevo=$(nuevo_de "$1")
+  read -r modo dueno < <(stat -c '%a %u:%g' "$1")
+  printf -v modo '%04o' "$(( 0$modo & 0640 ))"
+  rm -f "$nuevo"
+  "${@:3}" > "$nuevo" || rc=$?
+  if (( rc == 0 )) && chown "${2:-$dueno}" "$nuevo" && chmod "$modo" "$nuevo" && sync "$nuevo" && mv -f "$nuevo" "$1"; then
+    return 0
+  fi
+  rm -f "$nuevo"
+  echo "No se ha podido escribir $1: sigue como estaba." >&2
+  return "$(( rc == 2 ? 2 : 1 ))"
+}
+
+en_el_entorno() { reescribe "$ENV_FILE" '' sed -f /dev/stdin "$ENV_FILE"; }  # por la entrada, lo que le hace sed
+
+# $1 = pon: saca por la salida el sitio de nginx con el token $2 en todas sus cabeceras X-Internal-Token; $1 = mira: solo dice si ya
+# lo llevan. Lo lee como nginx: el valor puede ir en otra línea, con otros espacios u otras comillas, y un comentario no cuenta. Si
+# no hay ninguna, o alguna no se sabe cambiar, sale con 2 y dice la línea, nunca el valor. El token le llega por el descriptor 4.
+cabeceras() {
+  python3 -I - "$1" "$NGINX_SITE" 4< <(printf '%s' "$2") <<'PY_CABECERAS'
+import re
+import sys
+
+HUECO = "__API_INTERNAL_TOKEN__"
+TROZO = re.compile(r"""[ \t\r\n]+|#[^\n]*|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[;{}]|(?!["'])(?:\\.|\$\{|[^ \t\r\n;{\\])+)""", re.S)
+
+
+def lee(cual):
+    with open(cual, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        return f.read()
+
+
+def alto(motivo):
+    print(f"{ruta}: {motivo}.", file=sys.stderr)
+    sys.exit(2)
+
+
+def limpio(m):
+    crudo = m[1][1:-1] if m[1][0] in "\"'" else m[1]
+    return re.sub(r"\\([\"'\\trn])", lambda e: {"t": "\t", "r": "\r", "n": "\n"}.get(e[1], e[1]), crudo)
+
+
+def linea(i):
+    return texto.count("\n", 0, i) + 1
+
+
+def valores():
+    """Lo que lleva cada cabecera, en su orden."""
+    i, orden, salen = 0, [], []
+    while i < len(texto):
+        m = TROZO.match(texto, i)
+        if m is None:
+            alto(f"no se entiende la línea {linea(i)}")
+        i = m.end()
+        if m[1] is None:
+            continue
+        if m[1] not in (";", "{", "}"):
+            orden.append(m)
+            continue
+        if len(orden) > 1 and limpio(orden[0]) == "proxy_set_header" and limpio(orden[1]).lower() == "x-internal-token":
+            if len(orden) != 3 or m[1] != ";":
+                alto(f"la cabecera X-Internal-Token de la línea {linea(orden[0].start())} está escrita de una forma que no se sabe cambiar")
+            salen.append(orden[2])
+        orden = []
+    return salen
+
+
+modo, ruta = sys.argv[1:]
+token, texto = lee(4), lee(ruta)
+if "$" in token:
+    alto("el token lleva un «$», y nginx lo tomaría por una variable")
+if modo == "pon":
+    citado = '"' + token.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    for m in reversed(valores()):
+        if limpio(m) != token:
+            solo = m[1] == HUECO and re.fullmatch(r"[\w-]+", token, re.A)
+            texto = texto[:m.start()] + (token if solo else citado) + texto[m.end():]
+    texto = texto.replace(HUECO, token)
+lleva = valores()
+if not lleva:
+    alto("no lleva la cabecera X-Internal-Token: no hay dónde poner el token")
+for m in lleva:
+    if limpio(m) != token:
+        alto(f"la cabecera X-Internal-Token de la línea {linea(m.start())} no lleva el token del entorno")
+if modo == "pon":
+    sys.stdout.buffer.write(texto.encode("utf-8", "surrogateescape"))
+PY_CABECERAS
+}
+
+activado() {
+  [[ "$NGINX_ACTIVO" -ef "$NGINX_SITE" ]] || { echo "$NGINX_SITE no es el sitio que nginx tiene activado en $NGINX_ACTIVO." >&2; return 2; }
+}
+
+para_sed() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+
+obreros() { ps --ppid "$1" -o pid=,args= | sed -nE '/shutting down/!s/^ *([0-9]+) .*/\1/p' | sort; }
+
+recarga_nginx() {  # sale con 0 si nginx trabaja ya con lo que hay en el disco: `reload` sale con 0 aunque nginx lo rechace después
+  local jefe antes ahora fin
+  jefe=$(systemctl show -p MainPID --value nginx) || jefe=
+  [[ $jefe =~ ^[1-9][0-9]*$ ]] && antes=$(obreros "$jefe") || antes=
+  systemctl reload nginx || { nginx_fallo="systemctl reload nginx ha fallado"; return 1; }
+  [[ -n $antes ]] || return 0
+  fin=$(( SECONDS + 20 ))
+  while (( SECONDS < fin )); do
+    ahora=$(obreros "$jefe") || ahora=
+    [[ -z $ahora || -n $(comm -12 <(echo "$antes") <(echo "$ahora")) ]] || return 0
+    sleep 0.2
+  done
+  nginx_fallo="nginx recibió la recarga y no cargó la configuración (su registro de errores dice por qué)"
+  return 1
+}
+
+prueba_nginx() {  # del motivo, solo el sitio: nginx cita trozos de los valores, y uno puede ser el token
+  local dice rc=0
+  dice=$(nginx -t 2>&1) || rc=$?
+  if (( rc == 0 )); then grep -E '( syntax is ok| test is successful)$' <<< "$dice" >&2 || :
+  else grep -oE 'in /[^ ]+:[0-9]+$' <<< "$dice" | sed 's/^in/nginx -t: error en/' >&2 || :
+  fi
+  return "$rc"
+}
+
+carga_nginx() {  # deja en nginx_fallo por qué no; vacío si está en vigor
+  nginx_fallo=
+  if ! command -v nginx > /dev/null; then nginx_fallo="no encuentro la orden nginx"
+  elif ! prueba_nginx; then nginx_fallo="nginx -t no da por buena la configuración"
+  else recarga_nginx || :
+  fi
+}
+
 [[ $EUID -eq 0 ]] || { echo "Ejecuta como root o con sudo." >&2; exit 1; }
-install -d -o root -g coinalyze -m 0750 "$ENV_DIR" 2>/dev/null || install -d -o root -g root -m 0750 "$ENV_DIR"
+unset API_KEY API_INTERNAL_TOKEN PG_PASSWORD  # si quien llama las tenía exportadas, irían en el entorno de cada orden
+[[ -d "$ENV_DIR" ]] || install -d -o root -g coinalyze -m 0750 "$ENV_DIR" 2>/dev/null || install -d -o root -g root -m 0750 "$ENV_DIR"
+# Una corrida a la vez, con preguntas o con --solo-nginx: el temporal tiene un nombre fijo, y dos se lo quitarían una a otra (se
+# perdían los secretos de $ENV_FILE). El cerrojo está vacío y es 0600 en una carpeta donde solo escribe root: nadie más puede
+# abrirlo, y por tanto tampoco tomarlo. Va antes del trap: la que se queda fuera no puede llevarse el temporal de la otra. Lo
+# heredan las órdenes que lanza: si la matan, no se suelta hasta que acaba la que estuviera a medias.
+exec 9>>"$ENV_DIR/.configure_secrets.lock"
+flock -w 10 9 || { echo "Hay otra corrida de configure_secrets.sh en marcha: esta no ha tocado nada." >&2; exit 1; }
+trap 'rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"' EXIT  # también con un Ctrl-C, un cuelgue o un kill
+rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"  # y lo que dejara un kill -9 lo quita la siguiente
 if [[ ! -f "$ENV_FILE" ]]; then
   install -m 0640 -o root -g coinalyze .env.example "$ENV_FILE" 2>/dev/null || install -m 0640 .env.example "$ENV_FILE"
 fi
@@ -79,10 +233,8 @@ fi
 set_kv() {
   local key="$1"
   local value="$2"
-  local escaped
-  escaped=$(printf '%s' "$value" | sed -e 's/[\\&|]/\\&/g')
   if grep -qE "^${key}=" "$ENV_FILE"; then
-    sed -i "s|^${key}=.*|${key}=\"${escaped}\"|" "$ENV_FILE"
+    printf 's|^%s=.*|%s="%s"|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
   else
     printf '%s="%s"\n' "$key" "$value" >> "$ENV_FILE"
   fi
@@ -91,10 +243,8 @@ set_kv() {
 set_raw_kv() {
   local key="$1"
   local value="$2"
-  local escaped
-  escaped=$(printf '%s' "$value" | sed -e 's/[\\&|]/\\&/g')
   if grep -qE "^${key}=" "$ENV_FILE"; then
-    sed -i "s|^${key}=.*|${key}=${escaped}|" "$ENV_FILE"
+    printf 's|^%s=.*|%s=%s|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
   else
     printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
   fi
@@ -102,7 +252,7 @@ set_raw_kv() {
 
 remove_key() {
   local key="$1"
-  sed -i "/^${key}=/d" "$ENV_FILE"
+  printf '/^%s=/d\n' "$key" | en_el_entorno
 }
 
 current_value() {
@@ -130,6 +280,30 @@ ask_value() {
   [[ -z "$value" ]] && value="$current"
   [[ -n "$value" ]] && set_kv "$key" "$value"
 }
+
+# El de $ENV_FILE, en el sitio de nginx, que queda 0640 de root:root o más cerrado, aunque no cambie nada. Si sale con otra cosa
+# que 0, el sitio está como estaba.
+pon_token_en_nginx() {
+  local token
+  token=$(current_value API_INTERNAL_TOKEN) || token=
+  [[ -n $token && $token != replace_* ]] || { echo "$ENV_FILE no tiene API_INTERNAL_TOKEN: el sitio de nginx sigue como estaba." >&2; return 1; }
+  reescribe "$NGINX_SITE" root:root cabeceras pon "$token"
+}
+
+# Después de cargarlo, mirado otra vez en el disco: sin esto no se dice «Hecho».
+nginx_lleva_el_token() { activado && cabeceras mira "$(current_value API_INTERNAL_TOKEN)"; }
+
+if [[ -n $solo_nginx ]]; then
+  [[ -f "$NGINX_SITE" ]] || { echo "nginx no tiene el sitio $NGINX_SITE." >&2; exit 1; }
+  pon_token_en_nginx || { rc=$?; echo "ERROR: el token de $ENV_FILE NO está en nginx." >&2; exit "$rc"; }
+  carga_nginx
+  [[ -z $nginx_fallo ]] || { echo "ERROR: $nginx_fallo. El token de $ENV_FILE está escrito en $NGINX_SITE, pero NO está en vigor." >&2; exit 1; }
+  nginx_lleva_el_token || { echo "ERROR: el token de $ENV_FILE NO está en nginx." >&2; exit 2; }
+  echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
+  echo "Si el token ha cambiado, la API sigue con el de antes y la página no contesta hasta que se reinicie:"
+  echo "  sudo systemctl restart coinalyze-api"
+  exit 0
+fi
 
 generate_if_empty() {
   local key="$1"
@@ -199,19 +373,12 @@ for kv in \
 done
 
 # Si Nginx ya existe, actualiza el header usado por el proxy externo.
-API_INTERNAL_TOKEN="$(current_value API_INTERNAL_TOKEN)"
-nginx_fallo=
+nginx_fallo= sin_token=
 if [[ -f "$NGINX_SITE" ]]; then
   write_nginx_allowlist
-  if grep -q "__API_INTERNAL_TOKEN__" "$NGINX_SITE"; then
-    sed -i "s|__API_INTERNAL_TOKEN__|$API_INTERNAL_TOKEN|g" "$NGINX_SITE"
-  elif grep -q "proxy_set_header X-Internal-Token" "$NGINX_SITE"; then
-    sed -i "s|proxy_set_header X-Internal-Token .*;|proxy_set_header X-Internal-Token \"$API_INTERNAL_TOKEN\";|" "$NGINX_SITE"
-  fi
-  if ! command -v nginx > /dev/null; then nginx_fallo="no encuentro la orden nginx"
-  elif ! nginx -t; then nginx_fallo="nginx -t no da por buena la configuración"
-  elif ! systemctl reload nginx; then nginx_fallo="systemctl reload nginx ha fallado"
-  fi
+  pon_token_en_nginx || sin_token=$?
+  carga_nginx
+  if [[ -z $nginx_fallo$sin_token ]]; then nginx_lleva_el_token || sin_token=2; fi
 fi
 
 chown root:coinalyze "$ENV_DIR" "$ENV_FILE" 2>/dev/null || chown root:root "$ENV_DIR" "$ENV_FILE"
@@ -223,9 +390,13 @@ echo "Configuración escrita en $ENV_FILE"
 echo "API_INTERNAL_TOKEN actual:"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf %s\\n \"\$API_INTERNAL_TOKEN\"'"
 echo
-echo "Reinicia y valida:"
+if [[ -f "$NGINX_SITE" && -z $nginx_fallo$sin_token ]]; then
+  echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
+  echo "Si el token ha cambiado, la API sigue con el de antes y la página no contesta hasta que se reinicie, con lo que sigue."
+fi
+echo "$([[ -z $nginx_fallo$sin_token ]] && echo 'Reinicia y valida' || echo 'Reinicia y valida cuando esté corregido el ERROR de abajo'):"
 echo "  sudo systemctl restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily$([[ -n "$nginx_fallo" ]] || echo ' nginx')"
-echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; curl -fsS -H \"X-Internal-Token: \$API_INTERNAL_TOKEN\" http://127.0.0.1:8000/api/healthz | python3 -m json.tool'"
+echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf \"X-Internal-Token: %s\" \"\$API_INTERNAL_TOKEN\" | curl -fsS -H @- http://127.0.0.1:8000/api/healthz | python3 -m json.tool'"
 if [[ -n "$nginx_fallo" ]]; then
   {
     echo
@@ -235,4 +406,12 @@ if [[ -n "$nginx_fallo" ]]; then
     echo "No reinicies nginx hasta que nginx -t pase: con la configuración rota no arranca."
   } >&2
   exit 1
+fi
+if [[ -n "$sin_token" ]]; then
+  {
+    echo
+    echo "ERROR: el token de $ENV_FILE NO está en nginx (el motivo, más arriba). Lo demás está escrito y cargado."
+    echo "No reinicies la API hasta que lo lleve: la página se quedaría sin ella."
+  } >&2
+  exit "$sin_token"
 fi

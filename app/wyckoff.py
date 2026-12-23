@@ -20,6 +20,11 @@ from app.zones import RANGE_PASSES_FOR_FORMING, range_validate_read
 RANGE_WINDOWS = (365, 270, 240, 180, 150, 120, 90, 75, 60, 45, 40)
 RANGE_END_OFFSETS = (0, 5, 10, 15, 20, 30)
 BIAS_THRESHOLD = 25.0
+# WYC-1 · lo que vale la lectura, dicho a su lado. 55 de los 100 puntos (CVD spot y delta de futuros) se miden contra
+# cero, y el balance del rango sale vendedor tres de cada cuatro dias: con historia suficiente no sale acumulacion.
+# El texto es de ESTA version de la ficha: si cambian los pesos, la referencia o el umbral, se vuelve a decidir.
+# No dice cuantas veces salio cada lectura: no se guardan en ninguna tabla, y no se cuenta lo que no esta.
+AVISO_LECTURA = "Lectura provisional: por cómo cuenta los flujos, esta ficha casi nunca dice acumulación."
 
 
 def _clamp(value: float, low: float = -1.0, high: float = 1.0) -> float:
@@ -377,6 +382,7 @@ def _bias_read(
         "score": round(score, 1),
         "bias": bias,
         "reading": reading,
+        "aviso": AVISO_LECTURA,
         "evidence_coverage_pct": round(coverage, 1),
         "agreement": {"bullish": bullish, "bearish": bearish, "measured": len(measured)},
         "components": [

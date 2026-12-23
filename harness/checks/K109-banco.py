@@ -45,7 +45,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 
 # orderflow_cinta (el footprint la lee desde 56a131d), orderflow_celda_hora y orderflow_hora_hecha (OF-1b) se crean
 # VACIAS: sin marca en orderflow_hora_hecha la 1h y mas se lee de los minutos (app/orderflow_lectura.py:185).
 TABLAS_OF = ("orderflow_paso", "orderflow_celda", "orderflow_cobertura", "orderflow_cinta", "orderflow_celda_hora",
-             "orderflow_hora_hecha")
+             "orderflow_hora_hecha", "data_gap")
 # las columnas de K109-celdas.tsv.gz, en su orden (las de schema.sql que no trae, como `escrito`, van con su DEFAULT)
 COLUMNAS = {"orderflow_paso": "symbol, paso",
             "orderflow_celda": "ts, venue, symbol, nivel, compra_base, venta_base, compra_usd, venta_usd, compras, ventas",

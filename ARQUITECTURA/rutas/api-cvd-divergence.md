@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:1047` (cuerpo hasta la 1177) · decorador en la linea 1046.
+Handler `cvd_divergence` · `app/rutas/series.py:1035` (cuerpo hasta la 1165) · decorador en la linea 1034.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `cvd_divergence` · `app/rutas/series.py:1047` (cuerpo hasta la 1177) ·
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1176 |
-| `coverage.served_window` | literal en app/rutas/series.py:1176 |
+| `coverage` | literal en app/rutas/series.py:1164 |
+| `coverage.served_window` | literal en app/rutas/series.py:1164 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:284 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:283 |
-| `coverage.status` | literal en app/rutas/series.py:1176 |
-| `interval` | literal en app/rutas/series.py:1173 |
-| `rows` | literal en app/rutas/series.py:1174 |
-| `symbol` | literal en app/rutas/series.py:1172 |
-| `tramos` | literal en app/rutas/series.py:1175 |
+| `coverage.status` | literal en app/rutas/series.py:1164 |
+| `interval` | literal en app/rutas/series.py:1161 |
+| `rows` | literal en app/rutas/series.py:1162 |
+| `symbol` | literal en app/rutas/series.py:1160 |
+| `tramos` | literal en app/rutas/series.py:1163 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,37 +44,45 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
-  - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:114`
-  - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:132`
-  - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:140`
-  - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:147`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:157`
-  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:180`
-  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:206`
-  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:225`
-  - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:233`
-  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:242`
-  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:251`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:297`
-  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:297`
-  - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:30`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:330`
-  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:330`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:417`
-  - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:42`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:427`
-  - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:49`
-  - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:67`
-  - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:87`
+  - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
+  - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
+  - la llena `app.datos.data_gap.apunta_fallo` (UPDATE) — `app/datos/data_gap.py:141`
+  - la llena `app.datos.data_gap.marca_recuperado` (UPDATE) — `app/datos/data_gap.py:148`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:158`
+  - la llena `app.datos.data_gap.declara_hueco` (UPDATE) — `app/datos/data_gap.py:181`
+  - la llena `app.datos.data_gap.declara_hueco_derivados` (UPDATE) — `app/datos/data_gap.py:208`
+  - la llena `app.datos.data_gap.alarga_silencio_liquidaciones` (UPDATE) — `app/datos/data_gap.py:230`
+  - la llena `app.datos.data_gap.archiva_sin_eventos` (UPDATE) — `app/datos/data_gap.py:238`
+  - la llena `app.datos.data_gap.repone` (UPDATE) — `app/datos/data_gap.py:247`
+  - la llena `app.datos.data_gap.repone_suelto` (INSERT) — `app/datos/data_gap.py:256`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
+  - la llena `app.datos.data_gap.archiva_horizonte` (UPDATE) — `app/datos/data_gap.py:302`
+  - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:407`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:414`
+  - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:436`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:446`
+  - la llena `app.datos.data_gap.deshace_rebaja` (DELETE) — `app/datos/data_gap.py:455`
+  - la llena `app.datos.data_gap.deshace_rebaja` (UPDATE) — `app/datos/data_gap.py:456`
+  - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
+  - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
+  - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
   - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:102`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:104`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:107`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:81`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -96,15 +104,15 @@ Llamadas directas del handler:
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
 - `app.rutas.comun.records` — `app/rutas/comun.py:35`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:994`
-- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:52`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:982`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:53`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:918`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:940`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:906`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:928`
 
 </details>
 
@@ -127,7 +135,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:55` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -177,8 +185,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps.blocking_requirement_keys` | 17 | **0** | 15 ↑ | **17** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 18 | **0** | 19 ↑ | **18** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |

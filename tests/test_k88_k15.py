@@ -24,7 +24,7 @@ CI = ROOT / ".github/workflows/ci.yml"
 REF = "origin/main"
 
 # Lo unico que se cambia del bloque de ci.yml: traer main y crear su worktree (red y git del runner) por un arbol dado.
-TRAE_MAIN = re.compile(r"^git fetch --no-tags --depth=1 origin main.*?^trap [^\n]*\n", re.S | re.M)
+TRAE_MAIN = re.compile(r"^git fetch --no-tags origin main.*?^trap [^\n]*\n", re.S | re.M)
 
 
 def bloque_k15() -> str:

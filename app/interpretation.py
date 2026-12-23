@@ -138,9 +138,30 @@ SETUPS: tuple[dict[str, Any], ...] = (
 )
 
 
+def motivo_sin_racha(daily_rows: list[dict[str, Any]]) -> str:
+    """Por que la racha de /api/daily es null y no 0."""
+    if not daily_rows:
+        return " · racha sin dato: no hay sesiones"
+    return f" · racha sin dato: la última sesión ({str(daily_rows[-1].get('session_date'))[:10]}) va sin CVD spot"
+
+
+def _flujo_sin_medir(daily_rows: list[dict[str, Any]], slope: float | None) -> str:
+    """Por que la racha o la pendiente van a null; vacio si se midieron. Un 0 se leeria como «plano» (LR5-N3)."""
+    if not daily_rows:
+        return " · racha y pendiente sin dato: no hay sesiones"
+    session = str(daily_rows[-1].get("session_date") or "")[:10]
+    if not math.isfinite(number(daily_rows[-1].get("cvd_spot_usd"))):
+        return f" · racha y pendiente sin dato: la última sesión{f' ({session})' if session else ''} no tiene CVD spot"
+    if slope is None:
+        return " · pendiente sin dato: hacen falta 2 sesiones seguidas con CVD spot y solo lo tiene la última"
+    return ""
+
+
 def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
-    streak = 0
-    for row in reversed(daily_rows):
+    # null y no 0 si la ultima sesion no tiene CVD spot: 0 es una sesion medida que quedo plana.
+    measured = bool(daily_rows) and math.isfinite(number(daily_rows[-1].get("cvd_spot_usd")))
+    streak: int | None = 0 if measured else None
+    for row in reversed(daily_rows if measured else []):
         spot = number(row.get("cvd_spot_usd"))
         sign = 1 if spot > 0 else -1 if spot < 0 else 0
         if sign == 0:
@@ -161,8 +182,8 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
             break
         cumulative.append(value)
     cumulative.reverse()
-    slope = 0.0
-    if len(cumulative) >= 2:
+    slope: float | None = None  # con una sola sesion no hay pendiente: tampoco es 0
+    if measured and len(cumulative) >= 2:
         sample = cumulative[-min(5, len(cumulative)) :]
         slope = (sample[-1] - sample[0]) / max(len(sample) - 1, 1)
 
@@ -200,11 +221,59 @@ def evaluate_setups(snapshot: dict[str, Any], daily_rows: list[dict[str, Any]]) 
     return {
         "daily_streak": streak,
         "daily_slope": slope,
-        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)",
+        "daily_flow_source": "cvd_spot_usd (Binance+Bybit)" + _flujo_sin_medir(daily_rows, slope),
         "primary": evaluations[0] if evaluations else None,
         "setups": evaluations,
         "warning": "Sesgo probabilístico. No constituye señal mecánica ni recomendación financiera.",
     }
+
+
+def notas_de_lo_callado(
+    history: list[dict[str, Any]], hidden: dict[str, list[date]], first: date
+) -> dict[str, str]:
+    """Que calla el historico diario del sobre por un hueco declarado, para sus tres textos; vacios si no calla nada.
+
+    `history` es toda la guardada (los percentiles van contra ella) y `first`, la primera sesion servida.
+    """
+    notes = {"cum": "", "pct": "", "note": ""}
+    if not any(hidden.values()):
+        return notes
+    spot, candles = set(hidden["spot_trades"]), set(hidden["ohlcv_1min"])
+    counts = [
+        f"{name} {sum(row[key] is not None and row['session_date'] not in out for row in history)}"
+        for name, key, out in (
+            ("pct_spot", "cvd_spot_usd", spot),
+            ("pct_diff", "cvd_diff_usd", spot | candles),
+            ("pct_ret", "price_chg_pct", candles),
+        )
+    ]
+    notes["pct"] = f", sin las sesiones calladas por un hueco declarado: n de {', '.join(counts)}"
+    served = {feed: sorted(day for day in days if day >= first) for feed, days in hidden.items()}
+    since = [
+        f"{name} desde la sesion {min(days)}"
+        for name, days in (
+            ("cum_spot", served["spot_trades"]),
+            ("cum_fut", served["ohlcv_1min"]),
+            ("cum_diff", served["spot_trades"] + served["ohlcv_1min"]),
+        )
+        if days
+    ]
+    if since:
+        notes["cum"] = f". Un hueco declarado no reinicia: desde el, el acumulado es null ({'; '.join(since)})"
+    said = [
+        f"{name} en {', '.join(map(str, days))}"
+        for name, days in (
+            ("precio, volumen y CVD de futuros", served["ohlcv_1min"]),
+            ("CVD de futuros de dos mercados", served["futures_trades"]),
+            ("CVD spot", served["spot_trades"]),
+            ("OI", served["open_interest_5min"]),
+            ("funding", served["funding_rate"]),
+        )
+        if days
+    ]
+    if said:
+        notes["note"] = f" Sin dato (null, no cero) por un hueco declarado dentro de la sesion: {'; '.join(said)}."
+    return notes
 
 
 def daily_flow_read(daily_rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -357,6 +426,9 @@ CVD_LOOKBACK_SESSIONS = 90
 CVD_SIGNAL_WINDOW = 3
 CVD_HORIZON_SESSIONS = 2
 CVD_SIGNAL_THRESHOLD = 30.0
+# Decision del dueno (LR7): de las 91 sesiones de la lectura, hasta 3 pueden no contar (les faltan mas minutos de los que
+# caben, FALTA_MAXIMA_DE_SESION en app/metrics.py, o no tienen cifra) y van como null, nunca como 0. Con mas, sin dato.
+CVD_MAX_NULL_SESSIONS = 3
 
 BARRIER_LOOKBACK_SESSIONS = 730
 BARRIER_PIVOT_WIDTH = 2
@@ -547,16 +619,56 @@ def _consecutive_run(days: list[date | None]) -> list[int]:
     return run
 
 
+def _cvd_rows(ordered: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Las filas con la regla de la cobertura puesta: la sesion a la que le falta poco cuenta con su cifra, y la que no
+    cuenta calla la de la fuente que le falta. `cobertura_90` lo pone cobertura_para_leer (app/metrics.py)."""
+    rows = []
+    for row in ordered:
+        if coverage := row.get("cobertura_90"):
+            row = {**row, **(coverage["valores"] if coverage["cuenta"] else dict.fromkeys(coverage["calla"]))}
+        rows.append(row)
+    return rows
+
+
+def _cvd_calendar(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Con una fila vacia en cada fecha sin fila entre dos que la tienen: es una sesion mas que no cuenta."""
+    present = set()
+    for row in rows:
+        try:
+            present.add(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+        except ValueError:
+            continue
+    if not present or len(present) == (max(present) - min(present)).days + 1:
+        return rows
+    calendar = (min(present) + timedelta(days=i) for i in range((max(present) - min(present)).days))
+    absent = [{"session_date": day} for day in calendar if day not in present]
+    return sorted(rows + absent, key=lambda row: str(row.get("session_date") or ""))
+
+
+def _cvd_counts(row: dict[str, Any]) -> bool:
+    """La sesion tiene las tres cifras de la lectura, y su cierre es un precio."""
+    legs = [number(row.get(key)) for key in ("cvd_spot_usd", "cvd_fut_usd", "price_close")]
+    return all(math.isfinite(leg) for leg in legs) and legs[2] > 0
+
+
+def _cvd_window_ok(index: int, counts: list[bool]) -> bool:
+    """Hasta CVD_MAX_NULL_SESSIONS de las 91 pueden no contar, y ninguna de las 4 de hoy: el flujo de 3 sesiones y el cierre
+    contra el que se mide son sumas y restas de esas, y sin una no son una cifra."""
+    window = counts[index - CVD_LOOKBACK_SESSIONS : index + 1]
+    return window.count(False) <= CVD_MAX_NULL_SESSIONS and all(window[-CVD_SIGNAL_WINDOW - 1 :])
+
+
 def _cvd_observation(
-    rows: list[dict[str, Any]], index: int, run: list[int]
+    rows: list[dict[str, Any]], index: int, run: list[int], counts: list[bool]
 ) -> dict[str, float] | None:
     history = rows[index - CVD_LOOKBACK_SESSIONS : index]
     if len(history) < CVD_LOOKBACK_SESSIONS or index < CVD_SIGNAL_WINDOW:
         return None
     # La base de 90, el flujo de 3 y el cierre previo caben en estas 91 filas: si a una le falta la
     # fecha anterior, «3 sesiones» serian 4 dias y la observacion no existe.
-    if run[index] <= CVD_LOOKBACK_SESSIONS:
+    if run[index] <= CVD_LOOKBACK_SESSIONS or not _cvd_window_ok(index, counts):
         return None
+    known = counts[index - CVD_LOOKBACK_SESSIONS : index]
     spot_history = [number(row.get("cvd_spot_usd")) for row in history]
     fut_history = [number(row.get("cvd_fut_usd")) for row in history]
     close_history = [number(row.get("price_close")) for row in history]
@@ -565,23 +677,22 @@ def _cvd_observation(
     current_fut = [number(row.get("cvd_fut_usd")) for row in current]
     current_close = number(rows[index].get("price_close"))
     prior_close = number(rows[index - CVD_SIGNAL_WINDOW].get("price_close"))
-    values = spot_history + fut_history + close_history + current_spot + current_fut
-    if not all(math.isfinite(value) for value in values + [current_close, prior_close]):
-        return None
-    if min(close_history + [current_close, prior_close]) <= 0:
-        return None
 
+    # Una ventana de la base con una sesion que no cuenta no se sabe cuanto sumo: sale de la muestra del percentil.
     spot_windows = [
         sum(spot_history[i : i + CVD_SIGNAL_WINDOW])
         for i in range(len(spot_history) - CVD_SIGNAL_WINDOW + 1)
+        if all(known[i : i + CVD_SIGNAL_WINDOW])
     ]
     fut_windows = [
         sum(fut_history[i : i + CVD_SIGNAL_WINDOW])
         for i in range(len(fut_history) - CVD_SIGNAL_WINDOW + 1)
+        if all(known[i : i + CVD_SIGNAL_WINDOW])
     ]
     price_windows = [
         (close_history[i] / close_history[i - CVD_SIGNAL_WINDOW] - 1) * 100
         for i in range(CVD_SIGNAL_WINDOW, len(close_history))
+        if known[i] and known[i - CVD_SIGNAL_WINDOW]
     ]
     spot_sum = sum(current_spot)
     fut_sum = sum(current_fut)
@@ -602,6 +713,118 @@ def _cvd_observation(
     }
 
 
+def cvd_sesiones_de_la_cota(rows: list[dict[str, Any]]) -> list[date]:
+    """De que sesiones necesita la lectura saber cuanto pueden mover los minutos que faltan; ninguna si la lectura no sale."""
+    ordered = _cvd_rows(sorted(rows, key=lambda row: str(row.get("session_date") or "")))
+    if len(ordered) < CVD_LOOKBACK_SESSIONS + CVD_SIGNAL_WINDOW:
+        return []
+    ordered = _cvd_calendar(ordered)
+    counts = [_cvd_counts(row) for row in ordered]
+    if _cvd_observation(ordered, len(ordered) - 1, _consecutive_run(_session_days(ordered)), counts) is None:
+        return []
+    window, known = ordered[-(CVD_LOOKBACK_SESSIONS + 1) :], counts[-(CVD_LOOKBACK_SESSIONS + 1) :]
+    return [row["session_date"] for row, counted in zip(window, known, strict=True) if counted and row.get("cobertura_90")]
+
+
+def _cvd_range(rows: list[dict[str, Any]], counts: list[bool]) -> tuple[float, float] | None:
+    """Entre que dos scores deja la lectura de hoy lo que pueden mover los minutos que faltan. None si de alguna sesion ya
+    no quedan los minutos.
+
+    Cada sesion trae su margen (_pone_margenes, app/metrics.py). Como son independientes se suman en cuadratura, y solo los
+    de las sesiones que no estan a la vez en la ventana de hoy y en la de la base: lo que mueve a las dos por igual no cambia
+    cual es mayor. Una ventana de la base cuenta en un extremo del percentil si su distancia a la de hoy cabe en ese margen.
+    """
+    window, known = rows[-(CVD_LOOKBACK_SESSIONS + 1) :], counts[-(CVD_LOOKBACK_SESSIONS + 1) :]
+    margins = {key: [0.0] * len(window) for key in ("cvd_spot_usd", "price_close")}  # a la que no le falta nada no se mueve
+    for k, (row, counted) in enumerate(zip(window, known, strict=True)):
+        if counted and row.get("cobertura_90"):
+            for key, margin in row["cobertura_90"]["margen"].items():
+                if margin is None:
+                    return None
+                margins[key][k] = margin
+    n, last = CVD_SIGNAL_WINDOW, CVD_LOOKBACK_SESSIONS
+    spot = [number(row.get("cvd_spot_usd")) for row in window]
+    close = [number(row.get("price_close")) for row in window]
+
+    def flow(end: int) -> tuple[float, dict[int, float]]:
+        days = range(end - n + 1, end + 1)
+        return sum(spot[i] for i in days), {i: margins["cvd_spot_usd"][i] for i in days}
+
+    def move(end: int) -> tuple[float, dict[int, float]]:
+        ratio = close[end] / close[end - n]
+        return (ratio - 1) * 100, {k: sign * ratio * 100 * margins["price_close"][k] for k, sign in ((end, 1), (end - n, -1))}
+
+    def percentile(leg: Callable[[int], tuple[float, dict[int, float]]], ends: list[int]) -> tuple[float, float]:
+        today, mine = leg(last)
+        below = above = 0
+        for value, its in map(leg, ends):
+            apart = mine | {k: mine[k] - margin if k in mine else -margin for k, margin in its.items()}
+            slack = math.hypot(*apart.values())
+            below += value + slack <= today
+            above += value - slack <= today
+        return below / len(ends) * 100, above / len(ends) * 100
+
+    flows = percentile(flow, [i for i in range(n - 1, last) if all(known[i - n + 1 : i + 1])])
+    moves = percentile(move, [i for i in range(n, last) if known[i] and known[i - n]])
+    return flows[0] - moves[1], flows[1] - moves[0]
+
+
+def _minutos(cuantos: int) -> str:
+    return f"{cuantos:,}".replace(",", ".")
+
+
+def _cvd_coverage(rows: list[dict[str, Any]], counts: list[bool]) -> str:
+    """Lo que le falta a las 91 sesiones de una lectura que si sale, y cuanto podria moverla; vacio si no falta nada."""
+    window = rows[-(CVD_LOOKBACK_SESSIONS + 1) :]
+    known = counts[-(CVD_LOOKBACK_SESSIONS + 1) :]
+    incomplete: list[tuple[float, str, str]] = []  # (cuanto falta, sesion, dicho)
+    for row, counted in zip(window, known, strict=True):
+        day, coverage = str(row.get("session_date"))[:10], row.get("cobertura_90")
+        if coverage:
+            incomplete.append((coverage["faltan"] / coverage["esperados"], day,
+                               f"faltan {_minutos(coverage['faltan'])} de {_minutos(coverage['esperados'])} minutos"
+                               f" (caben {coverage['caben']})"))
+        elif not counted:
+            incomplete.append((math.inf, day, "sin cifra ni cuenta de minutos" if len(row) > 1 else "sin fila"))
+    if not incomplete:
+        return ""
+    _, worst, said = max(incomplete)
+    text = (
+        f" Cobertura: a {len(incomplete)} de las {len(window)} sesiones les falta algo; la peor es la {worst}: {said}."
+    )
+    if hidden := [str(row.get("session_date"))[:10] for row, counted in zip(window, known, strict=True) if not counted]:
+        text += (
+            f" No cuentan y van sin dato {len(hidden)} ({', '.join(hidden)}): {'; '.join(cvd_lo_que_falta(window))}."
+            " Una sesión cuenta si no le falta más del 1 % de sus minutos."
+        )
+    if len(incomplete) == len(hidden):
+        return text
+    short = [coverage for row, counted in zip(window, known, strict=True) if counted and (coverage := row.get("cobertura_90"))]
+    if strong := sum(coverage["fuertes"] for coverage in short if coverage["fuertes"]):
+        gone = sum(coverage["faltan"] for coverage in short)
+        text += (
+            f" En las que cuentan {'falta 1 minuto' if gone == 1 else f'faltan {_minutos(gone)} minutos'}, de {len(short)}"
+            f" {'sesión' if len(short) == 1 else 'sesiones'}, y"
+            f" {'estuvo' if gone == 1 else 'uno de ellos estuvo' if strong == 1 else f'{_minutos(strong)} de ellos estuvieron'}"
+            " entre los 5 de más volumen de su hora."
+        )
+    bound = _cvd_range(rows, counts)
+    if bound is None:
+        return text + " Cuánto moverían el score los minutos que faltan: sin dato, de alguna sesión ya no se guardan."
+    low, high = bound
+    sides = [side for side, inside in (
+        ("SHORT", low <= -CVD_SIGNAL_THRESHOLD),
+        ("ESPERAR", low < CVD_SIGNAL_THRESHOLD and high > -CVD_SIGNAL_THRESHOLD),
+        ("LONG", high >= CVD_SIGNAL_THRESHOLD),
+    ) if inside]
+    return text + (
+        " Con el volumen de cada minuto que falta (donde no se sabe, el del más fuerte) y lo que mueve ese volumen en su día"
+        " (dos desviaciones típicas), las que cuentan dejan"
+        f" el score entre {low:.1f} y {high:.1f}"
+        + (" (la misma señal)." if len(sides) == 1 else f": la lectura está en el borde, caben {' y '.join(sides)}.")
+    )
+
+
 def _cvd_side(score: float) -> str:
     if score >= CVD_SIGNAL_THRESHOLD:
         return "LONG"
@@ -610,34 +833,58 @@ def _cvd_side(score: float) -> str:
     return "ESPERAR"
 
 
-def _cvd_missing(ordered: list[dict[str, Any]]) -> str:
-    """Que falta en las filas que usa la lectura de hoy (la base de 90 y la de hoy), y desde cuando."""
-    window = ordered[-(CVD_LOOKBACK_SESSIONS + 1) :]
+def cvd_lo_que_falta(rows: list[dict[str, Any]]) -> list[str]:
+    """Que falta en estas filas y desde cuando, dicho una vez para la tarjeta, el sobre y /api/daily.
+
+    Falta una cifra donde la TABLA no la tiene. La que esta callada por minutos que faltan si esta: de esa sesion se dicen
+    los minutos, y solo si por ellos no cuenta en la lectura de 90 sesiones.
+    """
+    stored = [{**row, **coverage["valores"]} if (coverage := row.get("cobertura_90")) else row for row in rows]
     missing: list[str] = []
+    without: set[int] = set()
     for key, name in (
         ("cvd_spot_usd", "el CVD spot"),
         ("cvd_fut_usd", "el CVD de futuros"),
         ("price_close", "el cierre"),
     ):
-        days = [
-            str(row.get("session_date") or "sin fecha")[:10]
-            for row in window
-            if not math.isfinite(value := number(row.get(key))) or (key == "price_close" and value <= 0)
+        where = [
+            k for k, row in enumerate(stored)
+            if len(row) > 1 and (not math.isfinite(value := number(row.get(key))) or (key == "price_close" and value <= 0))
         ]
-        missing += _since(name, days)
-    present = set()
-    for row in window:
+        without.update(where)
+        missing += _since(name, [str(stored[k].get("session_date") or "sin fecha")[:10] for k in where])
+    present: dict[date, bool] = {}
+    for row in rows:
         try:
-            present.add(date.fromisoformat(str(row.get("session_date") or "")[:10]))
+            day = date.fromisoformat(str(row.get("session_date") or "")[:10])
         except ValueError:
             continue
+        present[day] = len(row) > 1  # la que solo lleva fecha es la vacia que pone _cvd_calendar
     if present:
         first, last = min(present), max(present)
         calendar = (first + timedelta(days=i) for i in range((last - first).days))
-        missing += _since("la fila", [str(day) for day in calendar if day not in present])
-    if not missing:
+        missing += _since("la fila", [str(day) for day in calendar if not present.get(day)])
+    said = [f"falta {'; '.join(missing)}"] if missing else []
+    short = [
+        (coverage["faltan"] / coverage["esperados"], str(row.get("session_date"))[:10], coverage)
+        for k, row in enumerate(rows)
+        if k not in without and (coverage := row.get("cobertura_90")) and not coverage["cuenta"]
+    ]
+    if short:
+        _, day, worst = max(short, key=lambda item: item[:2])
+        minutes = f"{_minutos(worst['faltan'])} de {_minutos(worst['esperados'])}, el {day}"
+        said.append(
+            f"a 1 sesión le faltan minutos ({minutes})" if len(short) == 1
+            else f"a {len(short)} sesiones les faltan minutos (la peor, {minutes})"
+        )
+    return said
+
+
+def _cvd_missing(ordered: list[dict[str, Any]]) -> str:
+    """Que falta en las filas que usa la lectura de hoy (la base de 90 y la de hoy), y desde cuando."""
+    if not (missing := cvd_lo_que_falta(ordered[-(CVD_LOOKBACK_SESSIONS + 1) :])):
         return "La ventana contiene datos incompletos."
-    return f"La ventana contiene datos incompletos: falta {'; '.join(missing)}."
+    return f"La ventana contiene datos incompletos: {'; '.join(missing)}."
 
 
 def _since(name: str, days: list[str]) -> list[str]:
@@ -658,8 +905,12 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     La salida es la sesión con la fecha EXACTA del vencimiento. Sin ella (ausente o repetida) esa
     entrada no tiene resultado y no cuenta en la muestra: la siguiente fila disponible es otro plazo.
+
+    Una sesión a la que le faltan pocos minutos cuenta, y hasta CVD_MAX_NULL_SESSIONS de las 91 pueden no contar: `warning`
+    dice a cuántas les falta algo, cuál es la peor y entre qué valores estaría el score (LR7).
     """
-    ordered = sorted(rows, key=lambda row: str(row.get("session_date") or ""))
+    served = sorted(rows, key=lambda row: str(row.get("session_date") or ""))
+    ordered = _cvd_rows(served)
     minimum = CVD_LOOKBACK_SESSIONS + CVD_SIGNAL_WINDOW
     if len(ordered) < minimum:
         return {
@@ -668,11 +919,13 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
             + (f", desde la {str(ordered[0].get('session_date'))[:10]}." if ordered else "."),
             "sessions": len(ordered),
         }
+    ordered = _cvd_calendar(ordered)
     days = _session_days(ordered)
     run = _consecutive_run(days)
-    latest = _cvd_observation(ordered, len(ordered) - 1, run)
+    counts = [_cvd_counts(row) for row in ordered]
+    latest = _cvd_observation(ordered, len(ordered) - 1, run, counts)
     if latest is None:
-        return {"available": False, "reason": _cvd_missing(ordered)}
+        return {"available": False, "reason": _cvd_missing(_cvd_calendar(served))}
 
     signed_returns: list[float] = []
     longs = shorts = 0
@@ -682,7 +935,7 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
         exit_row = by_day.get(day + timedelta(days=CVD_HORIZON_SESSIONS)) if day else None
         if exit_row is None:
             continue
-        observation = _cvd_observation(ordered, index, run)
+        observation = _cvd_observation(ordered, index, run, counts)
         if observation is None:
             continue
         side = _cvd_side(observation["score"])
@@ -761,7 +1014,8 @@ def cvd_swing_read(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "spot_venues": "Binance+Bybit",
             "futures_venues": "Binance; solo contexto, no entra en la señal",
         },
-        "warning": "Backtest con señales solapadas, sin comisiones ni slippage; no es probabilidad ni recomendación financiera.",
+        "warning": "Backtest con señales solapadas, sin comisiones ni slippage; no es probabilidad ni recomendación financiera."
+        + _cvd_coverage(ordered, counts),
     }
 
 

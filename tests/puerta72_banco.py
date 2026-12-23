@@ -1,6 +1,10 @@
 """El banco de puerta72: 72 h sanas en 140 y 143, y lo que se le cambie. Los dobles de prodsql y prod son guiones de sh que
 dan lo que daria 140: una linea JSON por fila y la fila de fin (prodsql), el journal en short-unix (prod). Que la consulta
-de verdad da estas filas lo prueba tests/test_puerta72_postgres.py contra Postgres."""
+de verdad da estas filas lo prueba tests/test_puerta72_postgres.py contra Postgres.
+
+Los de prod OBEDECEN lo que decide: journalctl, --since, --until (los dos bordes entran) y -n (las mas nuevas), y pone su
+«-- Boot» solo entre dos lineas de arranques distintos de las que ensena; systemctl is-active contesta por las unidades que
+se le nombran, en ese orden. Lo que una prueba cambia con `cambia` sale tal cual: ahi la respuesta es la prueba."""
 
 import importlib.machinery
 import importlib.util
@@ -32,9 +36,12 @@ B = ep("2026-12-28T16:00:00+00:00")  # 10:00 de CDMX
 A = B - 72 * 3600
 AHORA = B + 900
 TODAS = [(v, a) for v in p72.VENUES for a in p72.ACTIVOS]
+TRIM = (("binance_usdm", "BTCUSDT_270326"), ("bybit_linear", "ETHUSDT-26MAR27"), ("bybit_inverse", "BTCUSDH27"))
+VENCIDO = ("binance_usdm", "BTCUSDT_261225")  # acabo a las 08:00Z del 25-12, ocho horas antes de la ventana
 MERCADO = {"binance_spot": "spot", "bybit_spot": "spot", "okx_spot": "spot", "coinbase_spot": "spot"}
 
 NADA = "-- No entries --\n"  # lo que escribe journalctl cuando nada casa
+NO_CORRIA = "orderflow: el servicio no corria; nadie escucho esos minutos"  # app/orderflow.py, declara_parada_anterior
 PRODSQL = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
@@ -49,14 +56,37 @@ exit "$(cat "$D/$n.rc")"
 PROD = """#!/bin/sh
 D={d}
 printf '%s\\n' "$#" "$*" >> "$D/argv"
+s= u= m= antes=
+for x in "$@"; do
+  case $x in --since=@*) s=${{x#--since=@}} ;; --until=@*) u=${{x#--until=@}} ;; esac
+  [ "$antes" = -n ] && m=$x
+  antes=$x
+done
 case "$*" in
   *coinalyze-backup*"-n 1") n=alcance_copia ;; *nginx*"-n 1") n=alcance_systemd ;; *"-n 1") n=alcance_colectores ;; *--grep=_disconnected*) n=caidas ;; *--grep=_silencio*) n=silencios ;;
-  *is-active*) n=activas ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
+  *is-active*) n=activas ;; *is-enabled*) n=interruptor ;; *--grep=libro_fotografo_tarde*) n=tarde ;; *coinalyze-backup*) n=copia ;; *_PID=1*) n=unidades ;; *) exit 9 ;;
 esac
 echo "$n" >> "$D/llamadas"
 case $n in alcance_*) ls "$D/$n".* > /dev/null 2>&1 || n=alcance ;; esac  # las tres dan lo mismo, si no se cambia una
 [ -f "$D/$n.lento" ] && exec sleep 30
-[ -f "$D/$n.out" ] && cat "$D/$n.out" || cat "$D/alcance.out"
+[ -f "$D/$n.out" ] || n=alcance
+if [ -f "$D/$n.crudo" ] || [ "$n" = interruptor ]; then cat "$D/$n.out"
+elif [ "$n" = activas ]; then
+  awk -v q="$*" '{{ e[$1] = $2 }} END {{ k = split(q, u, " "); for (i = 3; i <= k; i++) print (u[i] in e) ? e[u[i]] : "inactive" }}' "$D/$n.out"
+else awk -v s="$s" -v u="$u" -v m="$m" '
+  /^-- Boot / {{ boot++; marca[boot] = $0; next }}
+  /^-- No entries --/ {{ next }}
+  /^[0-9]+[.0-9]* / {{ n++; t[n] = $1 + 0; b[n] = boot + 0; x[n] = $0; next }}
+  {{ x[n] = x[n] "\\n" $0 }}
+  END {{
+    for (i = 1; i <= n; i++) if ((s == "" || t[i] >= s + 0) && (u == "" || t[i] <= u + 0)) y[++k] = i
+    for (j = (m != "" && k > m + 0) ? k - m + 1 : 1; j <= k; j++) {{
+      if (hay && b[y[j]] != ya) print marca[b[y[j]]]
+      print x[y[j]]; hay = 1; ya = b[y[j]]
+    }}
+    if (!hay) print "-- No entries --"
+  }}' "$D/$n.out"
+fi
 [ -f "$D/$n.rc" ] || exit 0
 echo 'prod: respuesta INCOMPLETA: la conexion acabo sin la marca de fin de la orden (ssh rc=255)' >&2
 exit "$(cat "$D/$n.rc")"
@@ -104,6 +134,7 @@ class Banco:
             f.chmod(0o755)
         self.tmp = tmp
         self.b = B
+        self.journal = A - 100  # lo mas viejo que guarda el journal de 140
         self.faltas: dict = {}
         self.huecos: list[dict] = []
         self.ops = {t: 20_000 for t in range(A, B, 60)}
@@ -111,6 +142,11 @@ class Banco:
         self.velas = {(a, t): 1000 for a in p72.ACTIVOS for t in range(A, B, 60)}
         self.medido: list[dict] = []
         self.ajenos: list[dict] = []
+        # derivados_vivo: serie -> [su ultima fila antes de la ventana, la primera de dentro y la ultima], y los ratos sin filas
+        self.vivo = {s: [A - 3, A + 2, B - 3] for s in (*p72.PERPETUOS, *TRIM)} | {VENCIDO: [ep("2026-12-25T07:59:31+00:00"), None, None]}
+        self.callan: list[tuple] = []  # (serie, ultima fila de antes, primera de despues)
+        self.sin_leer_derivados: list[dict] = []  # sus filas de data_gap
+        self.interruptor = "enabled"
         self.caidas: list[tuple[float, str]] = []
         self.silencios: list[tuple[float, str]] = []
         self.tarde: list[tuple[float, str]] = []
@@ -138,9 +174,43 @@ class Banco:
                        f"libro: minuto con {queda} s de 60 con libro valido de {venue} ({motivo})" if feed == "libro" else
                        f"orderflow: minuto con {queda} s de 60 cubiertos por la conexion de {venue}")
 
-    def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None) -> None:
-        self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta,
-                            "prueba": prueba, "motivo": motivo, "cola": cola})
+    def hueco(self, feed, venue, activo, desde, hasta, prueba, motivo, cola=None, recuperado=False, repone=False) -> None:
+        self.huecos.append({"feed": feed, "venue": venue, "symbol": activo, "desde": desde, "hasta": hasta, "prueba": prueba,
+                            "motivo": motivo, "recuperado": recuperado, "repone": repone, "cola": cola})
+
+    def deriva(self, series, desde: float, hasta: float, prueba: str | None = "source_failure", motivo: str = "sin motivo",
+               motivos: list | None = None, viejo: bool = False) -> None:
+        """Un rato sin leer de unas series de derivados: sus filas faltan, y con `prueba` el colector lo declara, con sus motivos
+        ([[segundos, motivo], ...]; por defecto, `motivo` todo el rato). viejo: como el colector de antes de LG2-U, sin ellos."""
+        if prueba == "source_failure" and not viejo:
+            motivos = motivos or [[hasta - desde, motivo]]
+        for s in series:
+            if prueba:
+                self.sin_leer_derivados.append({
+                    "venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": prueba, "n": 0, "motivos": motivos, "motivo":
+                    f"derivados: {s[0]} {s[1]} sin muestra nueva ({motivo})" if prueba == "source_failure" else f"derivados: {prueba}"})
+            antes, primera, ultima = self.vivo[s]
+            if desde <= A and hasta >= B:
+                self.vivo[s] = [desde, None, None]
+            elif desde <= A:
+                self.vivo[s] = [desde, hasta, ultima]
+            elif hasta >= B:
+                self.vivo[s] = [antes, primera, desde]
+            else:
+                self.callan.append((s, desde, hasta))
+
+    def _derivados(self) -> list[dict]:
+        """Lo que devuelve q_derivados."""
+        def fila(s, desde, hasta, n=1):
+            return {"venue": s[0], "symbol": s[1], "desde": desde, "hasta": hasta, "prueba": None, "motivo": None, "motivos": None, "n": n}
+        out = []
+        for s, (antes, primera, ultima) in self.vivo.items():
+            out += [fila(s, antes, primera), fila(s, ultima, None)] if primera else [fila(s, antes, None, 0)] if antes else []
+        return out + [fila(*c) for c in self.callan if c[2] - c[1] > p72.CALLA_S] + self.sin_leer_derivados
+
+    def repuesto(self, venue, activo, desde, minutos=1, *, motivo=NO_CORRIA, prueba="collector_outage", cerrado=True) -> None:
+        """Un hueco del order flow despues de scripts/orderflow_repone.py: sus minutos, con sus 60 s de cobertura."""
+        self.hueco("orderflow", venue, activo, desde, desde + 60 * minutos, prueba, motivo, None, cerrado, True)
 
     def cae(self, feed: str, venue: str, t: float, error: str = "ConnectionClosedError", code="1006") -> None:
         self.caidas.append((t, app(t, feed, f"{feed}_disconnected venue={venue} error={error} code={code}")))
@@ -186,17 +256,22 @@ class Banco:
             "libro_cobertura": sql(self._cobertura("libro")), "orderflow_cobertura": sql(self._cobertura("orderflow")),
             "operaciones": sql(self._operaciones(), None),
             "data_gap": sql(self.huecos), "ohlcv": sql(velas), "orderflow_minuto": sql(self.medido, None),
-            "data_gap_otros": sql(self.ajenos, None), "orderflow_tamano_hecha": sql(self.tamano, None),
+            "data_gap_otros": sql(self.ajenos, None), "derivados": sql(self._derivados()), "interruptor": self.interruptor + "\n",
+            "orderflow_tamano_hecha": sql(self.tamano, None),
             "orderflow_minuto_hecha": sql(self.minuto, None), "daily_session_agg": sql(self.diaria, None),
-            "alcance": app(A - 100, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
+            "alcance": app(self.journal, "orderflow", "orderflow_connected venue=okx_spot", "INFO"),
             "caidas": ordena(self.caidas), "silencios": ordena(self.silencios), "tarde": ordena(self.tarde),
-            "unidades": ordena(self.unidades), "activas": "".join(e + "\n" for e in self.activas.values()),
+            "unidades": ordena(self.unidades), "activas": "".join(f"{u}.service {e}\n" for u, e in self.activas.items()),
             "copia": "".join(linea(t - 3000, "systemd[1]", "Starting coinalyze-backup.service - Daily...")
                              + linea(t, "systemd[1]", "Finished coinalyze-backup.service - Encrypted full backup for Coinalyze.")
                              for t in self.copias) or NADA,
         }
         textos |= {n: textos["alcance"] for n in self.cambia if n.startswith("alcance_")}
+        for f in self.d.glob("*.crudo"):
+            f.unlink()
         for n, texto in textos.items():
+            if n in self.cambia:
+                (self.d / f"{n}.crudo").touch()
             (self.d / f"{n}.out").write_text(self.cambia.get(n, str)(texto), encoding="utf-8")
         (self.estado / "healthz-serie.jsonl").write_text("".join(
             f'{{"t":"{datetime.fromtimestamp(t, UTC):%Y-%m-%dT%H:%M:%SZ}","h":{h}}}\n' for t, h in self.serie), encoding="utf-8")

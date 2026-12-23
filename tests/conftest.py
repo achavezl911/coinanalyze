@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import sys
 import urllib.parse
 import uuid
 from pathlib import Path
@@ -78,6 +79,14 @@ def pytest_configure(config: pytest.Config) -> None:
     asyncio.run(_copia(dsn, origen, destino))
     _CLONADA["origen"], _CLONADA["destino"] = dsn, destino
     os.environ["TEST_DATABASE_URL"] = _con_base(dsn, destino)
+
+
+@pytest.fixture(autouse=True)
+def _nada_buscado():
+    """Lo que app.metrics recuerda de cada sesion cerrada (LR7-S) no pasa de una prueba a otra: cada una siembra las suyas en
+    las mismas fechas. Sin importar nada: test_l18_saltadas copia este fichero sin app/."""
+    if metrics := sys.modules.get("app.metrics"):
+        metrics._BUSCADO.clear()
 
 
 @pytest.fixture

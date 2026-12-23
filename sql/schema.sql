@@ -1717,6 +1717,7 @@ BEGIN
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -1782,6 +1783,7 @@ DECLARE
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3671,6 +3673,7 @@ BEGIN
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ] LOOP
         parent_oid := to_regclass(format('%I.%I', schema_name, managed_table));
@@ -3736,6 +3739,7 @@ DECLARE
         'derivados_vivo',
         'libro_foto',
         'libro_minuto',
+        'libro_reposicion',
         'libro_honda'
     ];
     schema_name text := current_schema();
@@ -3841,6 +3845,56 @@ CREATE TABLE IF NOT EXISTS libro_minuto (
     PRIMARY KEY (minuto, venue, symbol)
 ) PARTITION BY RANGE (minuto);
 -- <<< T35
+
+-- L67 >>>
+-- Lo que se anade y lo que se quita del libro a menos de 10 pb del precio, por minuto, venue y activo, en unidades del
+-- activo (app/libro.py lo cuenta con cada cambio que aplica; app/libro_reposicion.py lo escribe). `ts` es el minuto, por la
+-- hora de RECEPCION, como en libro_cobertura.
+--   La banda de cada mensaje: con m = (mejor compra + mejor venta) / 2 ANTES del mensaje, la compra en los precios
+--   >= m * 0.999 y la venta en los <= m * 1.001.
+--   inicio, fin        la profundidad de la banda al empezar y al acabar el minuto (o su parte con libro valido)
+--   anadido, retirado  lo que crecieron y lo que menguaron los niveles de la banda; retirado = ejecutado + cancelado
+--   entra, sale        lo que entro o salio de la banda SIN un cambio del mercado: el precio la movio, la ventana de los N
+--                      niveles del venue corrio, o el libro se perdio o se releyo entero (en neto). No es reposicion.
+--   cambios            niveles de la banda que cambiaron de cantidad
+--   En toda fila, exacto: fin - inicio = anadido - retirado + entra - sale.
+--   segundos           con el libro seguido cambio a cambio: 60 = el minuto entero. Una relectura del libro lo deja en 59
+--                      como mucho aunque libro_cobertura diga 60.
+--   banda_entera       false: en algun momento el libro no llego a los 10 pb; la profundidad es hasta donde llego.
+-- AL LEERLA:
+--   No filtrar por segundos = 60: en binance_usdm los minutos con mas movimiento suelen quedar en 59 sin que falte nada (7 de
+--   11 en BTC), y son justo los que interesan. Para «entero», segundos >= 59.
+--   No sumar ni comparar cantidades entre venues: el mismo libro da mas o menos anadido segun cada cuanto avise el canal
+--   (Bybit: 64.385 BTC a 20 ms, 31.203 a 100 ms, 23.051 a 200 ms, que es el guardado). Cada venue, contra si mismo.
+--   En okx_swap BTC banda_entera es siempre false (400 niveles no llegan a 10 pb): exigirla lo deja sin datos.
+-- SIN FILA: el minuto no tuvo un segundo de libro valido (esta en libro_cobertura y en data_gap) o la cuenta fallo (sin fila
+-- aqui y segundos > 0 en libro_cobertura). Nunca es un cero. Retencion LIBRO_REPOSICION_RETENTION_DAYS.
+CREATE TABLE IF NOT EXISTS libro_reposicion (
+    ts timestamptz NOT NULL CHECK (ts = date_trunc('minute', ts, 'UTC')),
+    compra_cambios integer NOT NULL CHECK (compra_cambios >= 0),
+    venta_cambios integer NOT NULL CHECK (venta_cambios >= 0),
+    segundos smallint NOT NULL CHECK (segundos BETWEEN 1 AND 60),
+    banda_entera boolean NOT NULL,
+    venue text NOT NULL CHECK (venue IN ('binance_spot', 'binance_usdm', 'bybit_spot', 'bybit_linear',
+                                         'okx_spot', 'okx_swap', 'coinbase_spot', 'bitget_usdt', 'deribit_perp')),
+    symbol text NOT NULL CHECK (symbol IN ('BTC', 'ETH', 'SOL')),
+    compra_inicio numeric NOT NULL CHECK (compra_inicio >= 0),
+    compra_fin numeric NOT NULL CHECK (compra_fin >= 0),
+    compra_anadido numeric NOT NULL CHECK (compra_anadido >= 0),
+    compra_retirado numeric NOT NULL CHECK (compra_retirado >= 0),
+    compra_entra numeric NOT NULL CHECK (compra_entra >= 0),
+    compra_sale numeric NOT NULL CHECK (compra_sale >= 0),
+    venta_inicio numeric NOT NULL CHECK (venta_inicio >= 0),
+    venta_fin numeric NOT NULL CHECK (venta_fin >= 0),
+    venta_anadido numeric NOT NULL CHECK (venta_anadido >= 0),
+    venta_retirado numeric NOT NULL CHECK (venta_retirado >= 0),
+    venta_entra numeric NOT NULL CHECK (venta_entra >= 0),
+    venta_sale numeric NOT NULL CHECK (venta_sale >= 0),
+    CHECK (compra_fin - compra_inicio = compra_anadido - compra_retirado + compra_entra - compra_sale),
+    CHECK (venta_fin - venta_inicio = venta_anadido - venta_retirado + venta_entra - venta_sale),
+    PRIMARY KEY (ts, venue, symbol) WITH (fillfactor = 100)  -- solo se anade por el final: hojas llenas
+) PARTITION BY RANGE (ts);
+-- <<< L67
 
 CREATE TABLE IF NOT EXISTS libro_cobertura (
     ts timestamptz NOT NULL,
@@ -4164,6 +4218,9 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN
         GRANT SELECT ON orderflow_cinta TO "coinalyze-ai";
         GRANT SELECT, INSERT, UPDATE ON bot_sombra, bot_sombra_candidata TO "coinalyze-ai";
+        -- VIG-1: lo que leen el vigia y /estado para decir que una fuente informativa calla (app/bot/informativas.py).
+        -- Sin esto no avisan de ninguna: las cuatro son de solo lectura para el bot, y K119 no las mira.
+        GRANT SELECT ON pipeline_heartbeat, orderflow_cobertura, libro_cobertura, derivados_vivo TO "coinalyze-ai";
     END IF;
 END
 $$;
@@ -4239,7 +4296,7 @@ CREATE TABLE IF NOT EXISTS rutas_marcadas_uso (
 -- filas en total: sin particiones y sin poda.
 CREATE TABLE IF NOT EXISTS reparacion_diaria (
     lote bigint NOT NULL CHECK (lote > 0),
-    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily')),
+    tabla text NOT NULL CHECK (tabla IN ('daily_session_agg','open_interest_daily','open_interest','oi_bybit')),
     clave text NOT NULL,
     columna text NOT NULL,
     valor_viejo text,
@@ -4250,6 +4307,11 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
     deshecha_en timestamptz CHECK (deshecha_en >= escrita_en),
     PRIMARY KEY (lote, tabla, clave, columna)
 );
+-- L63-OI: tambien las barras de 5 min que repone tools/archivo/repone_oi.py. Ahi la clave es symbol/bucket en UTC y
+-- valor_viejo es NULL (la fila no existia); fuente dice «aproximado» en apertura, maximo y minimo. La tabla nacio con dos
+-- nombres en su CHECK: se cambia por el de arriba, que admite todo lo que admitia.
+SELECT esquema_ddl($ddl$ALTER TABLE reparacion_diaria ADD CONSTRAINT reparacion_diaria_tabla_check
+    CHECK (tabla IN ('daily_session_agg','open_interest_daily','open_interest','oi_bybit'))$ddl$);
 -- <<< LREP
 
 COMMIT;

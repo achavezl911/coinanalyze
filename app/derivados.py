@@ -22,6 +22,11 @@ VENUE CAIDO: la edad de una serie es lo que va desde que se recibio su ultima mu
 hueco se alarga mientras dure; al volver, se cierra en la recepcion de la primera muestra nueva. Una interrupcion que
 empieza y acaba entre dos cortes se declara igual, al llegar esa muestra (L44). Nunca se repite un valor.
 
+LOS MOTIVOS DE UN HUECO (LG2-U): la fila guarda en recovery_metadata.motivos todos los que tuvo, en orden y con sus segundos:
+[[25.0, "Rota: ..."], [600.2, "HTTPStatusError: ..."]]. Cada lectura fallida explica el rato que va de la anterior a ella, y como
+mucho paso_s: lo que pase de ahi es que nadie pregunto (RV.SIN_PEDIR: el proceso parado). Una lectura buena los borra: el motivo
+de un fallo que ya paso no es el del hueco siguiente. detection_reason sigue llevando el primero, como siempre.
+
 TRIMESTRALES (L68): marca, indice y OI del contrato vigente y del siguiente de cada activo (Binance USD-M; Bybit lineal
 e inverso), una vez por minuto, en la misma tabla con el simbolo del venue (BTCUSDT_260327) y sin funding (NULL: no
 tienen). Van aparte de los perpetuos en todo: colector, cliente HTTP, tarea, plazos, transaccion y latido
@@ -39,7 +44,7 @@ import re
 import signal
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -47,6 +52,8 @@ from typing import Any
 import asyncpg
 import httpx
 
+from app import conexiones
+from app import respuestas_venue as RV
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -76,7 +83,7 @@ VIEJO_S = 15.0
 HUECO_S = 20.0  # Bybit: cuatro sondeos seguidos sin muestra; Binance: diez
 AVISO_S = 1.0  # como mucho un NOTIFY por serie y segundo
 TIMEOUT_S = 3.0
-FRENO_S = 60.0  # un 418/429 para el venue entero este tiempo (o el Retry-After si lo da)
+FRENO_S = 60.0  # un «pides de mas» o un veto (RV.TABLA) para el venue entero este tiempo (o el Retry-After si lo da)
 MINUTOS_TOPE = 30  # filas sin escribir que se guardan en memoria si la base no acepta; las demas se declaran
 PENDIENTES_TOPE = MINUTOS_TOPE * 60 // FILA_S * len(ACTIVOS) * len(VENUES)
 CENTIMO = Decimal("0.01")
@@ -316,12 +323,18 @@ class Serie:
     aviso_t: float = float("-inf")
     hueco_desde: float | None = None
     fallos: int = 0
-    motivo: str = ""
+    motivo: str = ""  # el del ultimo fallo desde la ultima lectura buena; vacio si no hubo ninguno
+    motivos: list[list[Any]] = field(default_factory=list)  # [[segundos, motivo], ...] desde esa lectura buena
+    contado: float | None = None  # hasta cuando explican los motivos; None: aun no fallo ninguna
+
+    @property
+    def ultima(self) -> float:
+        return self.muestra.recibido if self.muestra is not None else self.inicio
 
 
 class Frena(Exception):
-    def __init__(self, segundos: float) -> None:
-        super().__init__(f"frena {segundos:.0f} s")
+    def __init__(self, segundos: float, que: str = "") -> None:
+        super().__init__(f"frena {segundos:.0f} s" + (f": {que}" if que else ""))
         self.segundos = segundos
 
 
@@ -330,6 +343,7 @@ class Colector:
 
     viejo_s, hueco_s, fila_s, tope = VIEJO_S, HUECO_S, float(FILA_S), PENDIENTES_TOPE
     mercado, granularidad = "perp", "5s"  # los de sus filas de data_gap
+    paso_s = 15.0  # lo mas que tarda en fallar una lectura desde la anterior: el sondeo mas lento (5 s) y sus plazos (TIMEOUT_S)
 
     def __init__(self, cliente: httpx.AsyncClient, inicio: float, *, binance_url: str = BINANCE,
                  bybit_url: str = BYBIT) -> None:
@@ -340,17 +354,23 @@ class Colector:
         self.filas: list[tuple[Any, ...]] = []
         # (venue, activo, desde) -> (hasta, evidencia, motivo): los huecos por declarar o alargar
         self.huecos: dict[tuple[str, str, float], tuple[float, str, str]] = {}
+        self.motivos: dict[tuple[str, str, float], list[list[Any]]] = {}  # los de cada hueco de `huecos`
         self.frena: dict[str, float] = dict.fromkeys(VENUES, 0.0)
+        self.causa: dict[str, str] = {}  # venue -> lo que respondio cuando se freno
         self.escritas = 0
         self.descartadas = 0
 
     async def _json(self, url: str, params: dict[str, str], limite: float = TIMEOUT_S) -> Any:
         r = await self.cliente.get(url, params=params, timeout=limite)
-        if r.status_code in (418, 429):
+        casa = "binance" if url.startswith(self.binance_url) else "bybit"
+        if RV.frena(casa, http=r.status_code):
             espera = r.headers.get("Retry-After", "")
-            raise Frena(float(espera) if espera.isdigit() else FRENO_S)
+            raise Frena(float(espera) if espera.isdigit() else FRENO_S, f"HTTP {r.status_code}")
         r.raise_for_status()
-        return r.json()
+        cuerpo = r.json()
+        if isinstance(cuerpo, dict) and RV.frena(casa, retcode=cuerpo.get("retCode")):
+            raise Frena(FRENO_S, f"retCode {cuerpo['retCode']}")
+        return cuerpo
 
     async def _oi_y_prima(self, par: str) -> tuple[Any, Any]:
         oi, prima = await asyncio.gather(
@@ -373,29 +393,54 @@ class Colector:
             m = await self._pide(venue, activo, reloj)
         except Frena as exc:
             self.frena[venue] = reloj() + exc.segundos
-            s.fallos, s.motivo = s.fallos + 1, str(exc)
+            self.causa[venue] = str(exc)
+            s.fallos += 1
+            self._anota(s, reloj(), str(exc))
             return
         except (httpx.HTTPError, ValueError) as exc:  # Rota y el JSON roto son ValueError
-            s.fallos, s.motivo = s.fallos + 1, f"{type(exc).__name__}: {exc}"[:160]
+            s.fallos += 1
+            self._anota(s, reloj(), f"{type(exc).__name__}: {exc}"[:160])
             return
-        if s.muestra is None or m.ts_ms >= s.muestra.ts_ms:  # una respuesta mas vieja que la que ya hay no entra
+        if s.muestra is None or m.ts_ms >= s.muestra.ts_ms:
             self._recibe(s, m)
+        else:  # una respuesta mas vieja que la que ya hay no entra
+            self._anota(s, reloj(), "la respuesta trae una hora anterior a la que ya hay")
+
+    def _anota(self, s: Serie, t: float, motivo: str) -> None:
+        """Una lectura que no dio muestra en `t`: su motivo es el del rato desde la anterior, hasta paso_s."""
+        rato = t - (s.ultima if s.contado is None else s.contado)
+        RV.suma_motivo(s.venue, s.motivos, rato - self.paso_s, RV.SIN_PEDIR)
+        RV.suma_motivo(s.venue, s.motivos, min(rato, self.paso_s), motivo)
+        s.motivo, s.contado = motivo, t
+
+    def _declara(self, s: Serie, desde: float, hasta: float, como: str) -> None:
+        """El hueco de `desde` a `hasta` con todos sus motivos. Lo que va de la ultima lectura fallida a `hasta` es aun de su
+        motivo, hasta paso_s; lo demas, y todo si no fallo ninguna, es que nadie pregunto."""
+        motivos = [list(m) for m in s.motivos]
+        rato = hasta - (s.ultima if s.contado is None else s.contado)
+        suyo = 0.0 if s.contado is None else min(rato, self.paso_s)
+        RV.suma_motivo(s.venue, motivos, suyo, s.motivo)
+        RV.suma_motivo(s.venue, motivos, rato - suyo, RV.SIN_PEDIR)
+        k = (s.venue, s.symbol, desde)
+        self.huecos[k] = (hasta, "source_failure",
+                          f"derivados: {s.venue} {s.symbol} sin muestra nueva{como} ({s.motivo or 'sin motivo'})")
+        self.motivos[k] = [[round(segundos, 3), motivo] for segundos, motivo in motivos]
 
     def _recibe(self, s: Serie, m: Muestra) -> None:
         """Entra la muestra nueva y acaba el hueco que hubiera: el que abrio un corte o el que ninguno vio (L44: 22 s
         callado entre dos cortes). Se mide aqui porque al sustituir la muestra se pierde la recepcion anterior."""
-        ultima = s.muestra.recibido if s.muestra is not None else s.inicio
-        if s.hueco_desde is not None or m.recibido - ultima > self.hueco_s:
-            desde = ultima if s.hueco_desde is None else s.hueco_desde
-            self.huecos[(s.venue, s.symbol, desde)] = (
-                m.recibido, "source_failure",
-                f"derivados: {s.venue} {s.symbol} sin muestra nueva ({s.motivo or 'sin motivo'})")
+        if s.hueco_desde is not None or m.recibido - s.ultima > self.hueco_s:
+            self._declara(s, s.ultima if s.hueco_desde is None else s.hueco_desde, m.recibido, "")
             s.hueco_desde = None
         s.muestra = m
+        s.motivo, s.motivos, s.contado = "", [], None
 
     async def sondea(self, venue: str, reloj: Any = time.time) -> None:
         """Una vuelta de un venue: sus tres activos a la vez."""
-        if reloj() < self.frena[venue]:
+        ahora = reloj()
+        if ahora < self.frena[venue]:
+            for a in ACTIVOS:
+                self._anota(self.series[(venue, a)], ahora, f"venue frenado ({self.causa.get(venue, 'sin motivo')})")
             return
         await asyncio.gather(*(self._uno(venue, a, reloj) for a in ACTIVOS))
 
@@ -408,14 +453,10 @@ class Colector:
                 if m.valores() != s.escrita:
                     s.escrita = m.valores()
                     self.filas.append(m.fila())
-            ultima = m.recibido if m is not None else s.inicio
-            if ahora - ultima > self.hueco_s:
+            if ahora - s.ultima > self.hueco_s:
                 if s.hueco_desde is None:
-                    s.hueco_desde = ultima
-                self.huecos[(s.venue, s.symbol, s.hueco_desde)] = (
-                    ahora, "source_failure",
-                    f"derivados: {s.venue} {s.symbol} sin muestra nueva desde hace {ahora - ultima:.0f} s"
-                    f" ({s.motivo or 'sin motivo'})")
+                    s.hueco_desde = s.ultima
+                self._declara(s, s.hueco_desde, ahora, f" desde hace {ahora - s.ultima:.0f} s")
 
     def avisos(self, ahora: float) -> list[str]:
         cargas = []
@@ -452,6 +493,7 @@ class Colector:
         del self.filas[:sobra]
         self.descartadas += sobra
         for (v, a), (desde, hasta) in tramos.items():
+            self.motivos.pop((v, a, desde), None)
             self.huecos[(v, a, desde)] = (hasta + self.fila_s, "queue_full",
                                           "derivados: filas tiradas de la memoria porque la base no aceptaba")
 
@@ -462,6 +504,7 @@ class Trimestrales(Colector):
 
     viejo_s, hueco_s, fila_s, tope = HUECO_TRIM_S, HUECO_TRIM_S, SONDEO_TRIM_S, PENDIENTES_TOPE_TRIM
     mercado, granularidad = "trimestral", "1min"
+    paso_s = SONDEO_TRIM_S + PLAZO_TRIM_S + 1.0
     # Una fuente es una peticion de lista: Binance da todos sus contratos de una vez; Bybit, por categoria y activo.
     FUENTES = (("binance_usdm", ""), *((v, a) for v in ("bybit_linear", "bybit_inverse") for a in ACTIVOS))
 
@@ -499,7 +542,7 @@ class Trimestrales(Colector):
                         PLAZO_TRIM_S), venue)
         except Frena as exc:
             self.frena[venue] = reloj() + exc.segundos
-            self.lista_mal[fuente] = str(exc)
+            self.causa[venue] = self.lista_mal[fuente] = str(exc)
             return
         except Exception as exc:  # noqa: BLE001 - vale la lista anterior; se repite en la vuelta siguiente
             self.lista_mal[fuente] = f"{type(exc).__name__}: {exc}"[:120]
@@ -544,12 +587,8 @@ class Trimestrales(Colector):
         s, fin = self.series.pop(c.clave, None), c.vence_ms / 1000
         if s is None:
             return
-        ultima = s.muestra.recibido if s.muestra is not None else s.inicio
-        if s.hueco_desde is not None or fin - ultima > self.hueco_s:
-            desde = ultima if s.hueco_desde is None else s.hueco_desde
-            self.huecos[(s.venue, s.symbol, desde)] = (
-                fin, "source_failure",
-                f"derivados: {s.venue} {s.symbol} sin muestra nueva hasta su vencimiento ({s.motivo or 'sin motivo'})")
+        if s.hueco_desde is not None or fin - s.ultima > self.hueco_s:
+            self._declara(s, s.ultima if s.hueco_desde is None else s.hueco_desde, fin, " hasta su vencimiento")
 
     def vigentes(self) -> dict[tuple[str, str], Contrato]:
         """Los dos primeros por vencer de cada activo y moneda de liquidacion."""
@@ -569,14 +608,18 @@ class Trimestrales(Colector):
 
     async def _uno(self, venue: str, activo: str, reloj: Any) -> None:
         s = self.series[(venue, activo)]
-        if self.frenado(venue, reloj()):
-            s.motivo = "venue frenado (418/429)"
+        ahora = reloj()
+        if self.frenado(venue, ahora):
+            causas = [col.causa.get(v, "") for col in (self, self.perpetuos) for v, hasta in col.frena.items()
+                      if ahora < hasta and v.split("_")[0] == venue.split("_")[0]]
+            self._anota(s, ahora, f"venue frenado ({max(causas) or 'sin motivo'})")
             return
         try:
             async with asyncio.timeout(PLAZO_TRIM_S):
                 await super()._uno(venue, activo, reloj)
         except Exception as exc:  # noqa: BLE001 - un contrato que falla no quita la muestra a los demas
-            s.fallos, s.motivo = s.fallos + 1, f"{type(exc).__name__}: {exc}"[:160]
+            s.fallos += 1
+            self._anota(s, reloj(), f"{type(exc).__name__}: {exc}"[:160])
 
     async def _muestrea(self, claves: Iterable[tuple[str, str]], reloj: Any) -> None:
         await asyncio.gather(*(self._uno(*k, reloj) for k in claves))
@@ -609,18 +652,19 @@ def _ts(segundos: float) -> datetime:
 async def escribe(pool: asyncpg.Pool, own: ServiceOwnership | None, col: Colector) -> None:
     """Lo pendiente, en UNA transaccion; si no entra, sigue pendiente. Sin nada que escribir tambien confirma el ciclo
     (un exchange callado no es una base caida: P15)."""
-    filas, huecos = col.filas[:], dict(col.huecos)
+    filas, huecos, motivos = col.filas[:], dict(col.huecos), dict(col.motivos)
     async with pool.acquire() as conn:
         async with fenced_transaction(conn, own):
             if filas:
                 await conn.executemany(FILA_SQL, filas)
             for (v, a, desde), (hasta, evidencia, motivo) in huecos.items():
                 await DG.declara_hueco_derivados(conn, v, a, evidencia, _ts(desde), _ts(hasta), motivo[:500],
-                                                 col.mercado, col.granularidad)
+                                                 col.mercado, col.granularidad, motivos.get((v, a, desde)))
     del col.filas[:len(filas)]
     for k, valor in huecos.items():
         if col.huecos.get(k) == valor:
             del col.huecos[k]
+            col.motivos.pop(k, None)
     col.escritas += len(filas)
 
 
@@ -834,6 +878,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
+        conexiones.empieza_la_parada(pool)
         for tarea in (*tareas, aparte):
             tarea.cancel()
         lock_monitor.cancel()

@@ -16,7 +16,16 @@ from typing import Any
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
-from app.orderflow import ACTIVOS, CINTA_VENCE, MERCADOS, VENUES_SPOT, carga_config
+from app.cutoffs import tramo_certificado
+from app.orderflow import (
+    ACTIVOS,
+    AJENOS,
+    CINTA_VENCE,
+    MERCADOS,
+    VENUES_CUENTA_AJENA,
+    VENUES_SPOT,
+    carga_config,
+)
 
 MARCOS = {"1m": 1, "3m": 3, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}  # minutos por vela
 ORIGEN = datetime(2000, 1, 1, tzinfo=UTC)  # date_bin: las velas empiezan en minutos UTC multiplos del marco
@@ -264,6 +273,38 @@ def consulta_horas(que: str, vela: str, horaria: list[list[Any]], minutos: list[
     return CELDAS_HORAS_SQL.format(horas=horas, minutos=de_minutos, tope=tope)
 
 
+# LR8-B · la cuenta de operaciones sin los minutos repuestos cuya cuenta es de otra fuente (app.orderflow.AJENOS). Se resta lo que esos
+# minutos pusieron en cada nivel: el volumen se queda entero. Una hora sumada cuyos minutos ya podo la retencion no se puede partir: de
+# ella se quita la cuenta entera de ese venue.
+AJENOS_SQL = f"SELECT * FROM ({AJENOS.format(symbol='$1', desde='$3', hasta='$4')}) a WHERE venue = ANY($2::text[])"
+AJENAS_SQL = f"""
+WITH ajenos AS MATERIALIZED ({AJENOS_SQL}), x AS (
+SELECT c.ts, nivel, compras + ventas AS n FROM orderflow_celda c JOIN ajenos USING (venue, ts)
+ WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4 {{ademas}})
+SELECT {{vela}} AS vela, floor(nivel / {{paso}}) * {{paso}} AS n, sum(n)::bigint AS ajenas FROM x GROUP BY 1, 2"""
+AJENAS_HORA = """
+UNION ALL
+SELECT ts, nivel, compras + ventas FROM orderflow_celda_hora h
+ WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
+   AND ts < coalesce((SELECT min(ts) FROM orderflow_celda WHERE symbol = $1), 'infinity')
+   AND EXISTS (SELECT 1 FROM ajenos a WHERE a.venue = h.venue AND a.ts >= h.ts AND a.ts < h.ts + interval '1 hour')"""
+
+
+async def _ajenos(conn: Any, activo: str, vs: list[str], a: datetime, b: datetime) -> list[Any]:
+    suyos = [v for v in vs if v in VENUES_CUENTA_AJENA]
+    return list(await conn.fetch(AJENOS_SQL, activo, suyos, a, b)) if suyos else []
+
+
+def _sin_ajenos(ajenos: list[Any], que: str) -> str:
+    """Lo que dice una respuesta de lo que ha dejado fuera; vacio si no ha dejado nada."""
+    if not ajenos:
+        return ""
+    return (f"; {len(ajenos)} minutos de {', '.join(sorted({f['venue'] for f in ajenos}))} se repusieron desde su historico, que trae las "
+            f"ejecuciones sueltas y no como el canal en vivo: {que}")
+
+
+SIN_CONTAR = "su volumen esta y su numero de operaciones no se cuenta (un nivel que solo sea de ellos lleva 0)"
+
 COBERTURA_SQL = """
 SELECT {vela} AS vela, count(*) AS filas, count(*) FILTER (WHERE segundos = 60) AS completos,
        coalesce(sum(segundos), 0)::bigint AS segundos, coalesce(bool_and(definitivo), false) AS definitiva
@@ -398,6 +439,9 @@ async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
         filas = await conn.fetch(q, *args)
         if len(filas) > TOPE_CELDAS:
             raise Peticion(f"mas de {TOPE_CELDAS} celdas: pide un paso mayor o un rango menor")
+        ajenos = await _ajenos(conn, activo, vs, a, b)
+        menos = {(f["vela"], f["n"]): f["ajenas"] for f in await conn.fetch(
+            AJENAS_SQL.format(vela=vela, paso="$5", ademas=AJENAS_HORA if horas else ""), activo, vs, a, b, p)} if ajenos else {}
         cob = {f["vela"]: f for f in await conn.fetch(COBERTURA_SQL.format(vela=vela), activo, vs, a, b)}
         oc = {f["k"]: f for f in await conn.fetch(VELA_PRECIO_SQL, activo, ref, a, n_velas,
                                                   timedelta(minutes=minutos))}
@@ -411,6 +455,7 @@ async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
         niveles = por_vela.get(inicio, [])
         compra = sum((f[c] for f in niveles), Decimal(0))
         venta = sum((f[v] for f in niveles), Decimal(0))
+        ops = {f["n"]: int(f["nc"] + f["nv"]) - menos.get((inicio, f["n"]), 0) for f in niveles}
         totales = {f["n"]: f[c] + f[v] for f in niveles}
         poc = poc_de(totales)
         va = value_area(totales)
@@ -419,14 +464,14 @@ async def footprint(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
             "ts": iso(inicio),
             "apertura": texto(ap) if ap is not None else None, "cierre": texto(ci) if ci is not None else None,
             "compra": texto(compra), "venta": texto(venta), "delta": texto(compra - venta),
-            "total": texto(compra + venta), "operaciones": sum(int(f["nc"] + f["nv"]) for f in niveles),
+            "total": texto(compra + venta), "operaciones": sum(ops.values()),
             "poc": texto(poc) if poc is not None else None,
             "value_area": {"val": texto(va[0]), "vah": texto(va[1]), "volumen": texto(va[2])} if va else None,
             "cobertura": _cobertura_json(cob.get(inicio), minutos * len(vs)),
-            "niveles": [_nivel_json(f["n"], f[c], f[v], int(f["nc"] + f["nv"])) for f in niveles],
+            "niveles": [_nivel_json(f["n"], f[c], f[v], ops[f["n"]]) for f in niveles],
         })
-    return {**_cabecera("footprint: por vela y nivel, volumen del agresor comprador y vendedor", activo, p, base,
-                        vs, u, a, b),
+    return {**_cabecera("footprint: por vela y nivel, volumen del agresor comprador y vendedor" + _sin_ajenos(ajenos, SIN_CONTAR), activo,
+                        p, base, vs, u, a, b),
             "marco": marco, "velas_alineadas": "date_bin sobre UTC: cada vela empieza en un multiplo del marco",
             "poc": "por vela, el nivel de mayor total; a igualdad, el de precio mas bajo",
             "apertura_cierre": {"venue": ref, "regla": REGLA_APERTURA},
@@ -446,13 +491,16 @@ async def perfil(conn: Any, *, symbol: str, desde: str | None, hasta: str | None
         filas = await conn.fetch(CELDAS_SQL.format(vela="0", tope=TOPE_NIVELES + 1), activo, vs, a, b, p)
         if len(filas) > TOPE_NIVELES:
             raise Peticion(f"mas de {TOPE_NIVELES} niveles: pide un paso mayor o un rango menor")
+        ajenos = await _ajenos(conn, activo, vs, a, b)
+        menos = {f["n"]: f["ajenas"] for f in await conn.fetch(AJENAS_SQL.format(vela="0", paso="$5", ademas=""), activo, vs, a, b,
+                                                               p)} if ajenos else {}
         cob = await conn.fetchrow(COBERTURA_SQL.format(vela="0"), activo, vs, a, b)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     totales = {f["n"]: f[c] + f[v] for f in filas}
     va = value_area(totales)
     total = sum(totales.values(), Decimal(0))
     poc = poc_de(totales)
-    return {**_cabecera("perfil de volumen del rango: por nivel, volumen del agresor comprador y vendedor",
+    return {**_cabecera("perfil de volumen del rango: por nivel, volumen del agresor comprador y vendedor" + _sin_ajenos(ajenos, SIN_CONTAR),
                         activo, p, base, vs, u, a, b),
             "total": texto(total), "poc": texto(poc) if poc is not None else None,
             "value_area": {
@@ -462,7 +510,7 @@ async def perfil(conn: Any, *, symbol: str, desde: str | None, hasta: str | None
             },
             "cobertura": _cobertura_json(cob, int((b - a) // timedelta(minutes=1)) * len(vs)),
             "tope_niveles": TOPE_NIVELES,
-            "niveles": [_nivel_json(f["n"], f[c], f[v], int(f["nc"] + f["nv"])) for f in filas]}
+            "niveles": [_nivel_json(f["n"], f[c], f[v], int(f["nc"] + f["nv"]) - menos.get(f["n"], 0)) for f in filas]}
 
 
 def _operacion(f: Any) -> dict[str, Any]:
@@ -512,7 +560,9 @@ async def grandes(conn: Any, *, symbol: str, desde: str | None, hasta: str | Non
         """SELECT ts, venue, precio, base, usd, compra, id, umbral_usd FROM orderflow_grande
             WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
             ORDER BY ts DESC, venue, id LIMIT $5""", activo, vs, a, b, limit + 1)
-    return {"que": "las operaciones grandes: al menos el umbral en USD de su activo", "symbol": activo,
+    ajenos = await _ajenos(conn, activo, vs, a, b)
+    return {"que": "las operaciones grandes: al menos el umbral en USD de su activo" + _sin_ajenos(
+                ajenos, "de ellos solo estan las grandes que se oyeron en vivo"), "symbol": activo,
             "venues": vs, "desde": iso(a), "hasta": iso(b),
             "umbral_usd_vigente": texto(carga_config()["grandes_usd"][activo]), "limit": limit,
             "truncada": len(filas) > limit,
@@ -535,6 +585,11 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
                  FROM orderflow_cobertura
                 WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4
                 GROUP BY venue""", activo, vs, a, b)}
+        ajenos = await _ajenos(conn, activo, vs, a, b)
+        menos = {f["venue"]: f["ajenas"] for f in await conn.fetch(
+            f"""SELECT venue, sum(c.operaciones - a.operaciones)::bigint AS ajenas
+                  FROM orderflow_cobertura c JOIN ({AJENOS_SQL}) a USING (venue, ts) WHERE c.symbol = $1 GROUP BY venue""",
+            activo, vs, a, b)} if ajenos else {}
         huecos: dict[str, list[dict[str, Any]]] = {}
         for f in await conn.fetch(
             """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
@@ -549,12 +604,13 @@ async def cobertura(conn: Any, *, symbol: str, desde: str | None, hasta: str | N
         f = filas.get(venue)
         por_venue.append({
             "venue": venue, "minutos_esperados": esperados,
-            **{k: int(f[k]) if f else 0 for k in ("filas", "completos", "segundos", "operaciones", "tardias",
-                                                    "fuera", "reconexiones")},
+            **{k: int(f[k]) - (menos.get(venue, 0) if k == "operaciones" else 0) if f else 0 for k in (
+                "filas", "completos", "segundos", "operaciones", "tardias", "fuera", "reconexiones")},
             "huecos_declarados": huecos.get(venue, []),
         })
     return {"que": "la cobertura: por venue, minutos con fila, minutos completos (60 s entregando) y huecos "
-                   "declarados en data_gap; un minuto incompleto se declara y no se rellena",
+                   "declarados en data_gap; un minuto incompleto se declara y no se rellena"
+                   + _sin_ajenos(ajenos, "van completos, y de sus operaciones solo se cuentan las que se oyeron en vivo"),
             "symbol": activo, "desde": iso(a), "hasta": iso(b), "tope_huecos": TOPE_HUECOS,
             "venues": por_venue}
 
@@ -769,11 +825,15 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
         if len(filas) > TOPE_NIVELES:
             raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos "
                            "sesiones")
+        ajenos = [x for x in await _ajenos(conn, activo, vs, inst[0][0], b) if (x["ts"] - origen) % timedelta(days=1) < dur] if inst else []
+        menos = {(f["vela"], f["n"]): f["ajenas"] for f in await conn.fetch(
+            AJENAS_SQL.format(vela="date_bin(interval '1 day', ts, $5::timestamptz)", paso="$7", ademas=EN_SESION), activo, vs, inst[0][0],
+            b, origen, dur, p)} if ajenos else {}
         cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     por_sesion: dict[datetime, dict[Decimal, list]] = {}
     for f in filas:
-        por_sesion.setdefault(f["s"], {})[f["n"]] = [f[c], f[v], int(f["nc"] + f["nv"])]
+        por_sesion.setdefault(f["s"], {})[f["n"]] = [f[c], f[v], int(f["nc"] + f["nv"]) - menos.get((f["s"], f["n"]), 0)]
     salida, todos, esperados = [], {}, 0
     for s, e in inst:
         corte = max(s, min(e, b, cerrado))
@@ -790,7 +850,7 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
                      "en_curso": salida[-1]["en_curso"], **_perfil(todos),
                      "cobertura": _cobertura_json(_suma_coberturas([cob.get(s) for s, _ in inst]), esperados)}
     return {**_cabecera("perfiles de sesion: el de cada sesion que toca la ventana, entera desde su inicio y cortada "
-                        "en hasta, y el COMPUESTO de todas", activo, p, base, vs, u, a, b),
+                        "en hasta, y el COMPUESTO de todas" + _sin_ajenos(ajenos, SIN_CONTAR), activo, p, base, vs, u, a, b),
             "sesion": _sesion_publica(ses),
             "poc": "el nivel de mayor total; a igualdad, el de precio mas bajo",
             "value_area": {"porcentaje": 70, "algoritmo": ALGORITMO_VA},
@@ -977,8 +1037,8 @@ REGLA_CORTE = (
 REGLA_LIQ = (
     "Coinalyze no publica los cubos de 5 min SIN liquidaciones (medido en 140 el 2026-10-18: 120 de 288 cubos de BTC en "
     "24 h tienen fila, y ninguna con los dos ceros). Un cubo sin fila es un CERO solo si lo cubre el ultimo barrido de la "
-    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a source_cutoff_ts); fuera, no se "
-    "sabe: falta."
+    "ingesta (latido ingest:liquidations_history con estado ok, de source_start_ts a 5 min antes de source_cutoff_ts: los "
+    "ultimos 5 min pueden no haber llegado aun); fuera, no se sabe: pendiente si acaba de cerrar, y si no, falta."
 )
 FUENTE_SUELTAS = "liquidaciones sueltas · binance y bybit perpetuos (colector propio: cada liquidacion)"
 # DONDE SE EJECUTO cada liquidacion (campana 150, remate 1). `price` es la `p` de la orden forzada (limite en binance,
@@ -1069,6 +1129,7 @@ async def _barrido_liquidaciones(conn: Any) -> dict[str, Any]:
 def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como: str, barrido: dict,
           ahora: datetime, hasta: datetime) -> dict[str, Any]:
     """Un cubo con sus puntos de 5 min acabados en `hasta` o antes; los de despues son pendientes: ni valor ni cero."""
+    certificado = tramo_certificado(barrido) if como == "suma" else None
     puntos = [inicio + CADENCIA * k for k in range(cubo // CADENCIA)]
     presentes = [por_ts[p] for p in puntos if p in por_ts and p + CADENCIA <= hasta]
     ceros = faltan = pendientes = 0
@@ -1077,8 +1138,7 @@ def _cubo(inicio: datetime, cubo: timedelta, por_ts: dict, columnas: dict, como:
             pendientes += 1
         elif p in por_ts:
             continue
-        elif (como == "suma" and barrido["estado"] == "ok" and barrido["desde"] is not None
-                and barrido["desde"] <= p and p + CADENCIA <= barrido["hasta"]):
+        elif certificado and certificado[0] <= p and p + CADENCIA <= certificado[1]:
             ceros += 1
         elif p + CADENCIA > ahora - ESPERA_PUNTO:
             pendientes += 1

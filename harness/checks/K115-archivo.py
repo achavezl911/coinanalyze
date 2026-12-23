@@ -1,7 +1,8 @@
 """K115 · EL ARCHIVO · campana 147. Juzga el MANIFIESTO del archivo del nodo contra la base.
 
 El archivador del nodo (tools/archivo/archiva.sh) guarda cada hora cerrada de ocho tablas finas en /mnt/archivo y
-deja una linea por hora en su MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito), que copia a 140 al acabar cada
+deja una linea por hora en su MANIFIESTO (tabla, hora, filas, bytes, sha256, escrito; otra si la hora crecio despues, y
+vale la ultima), que copia a 140 al acabar cada
 pase. Desde 143 no se ve el nodo: se lee esa copia por bin/prod y la base por bin/prodsql.
 
   (a) ninguna hora que la base aun tiene, cerrada hace mas de 75 min, falta en el manifiesto;
@@ -18,6 +19,8 @@ del archivo sino de la base (K18/K104). Una hora sin linea antes de ese suelo es
 LO QUE SE PERDIO Y YA SE SABE (MED-6 item 11). PERDIDAS declara las horas que el corte de noviembre dejo sin archivar:
 el suelo de (d) es fijo, asi que sin declararlas el check se queja de ellas PARA SIEMPRE. Cada tramo exime exactamente
 sus horas; si una aparece en el manifiesto o la base la tiene, la declaracion esta CADUCADA y es ROJO.
+libro_honda (L13-H): del 2026-11-04 al 12-18 solo volvio lo que tenian nueve copias viejas. HUECOS_HONDA es la lista de
+lo que ninguna tiene, y mueve el suelo de la tabla a su primera hora: las horas recuperadas se exigen como cualquier otra.
 
 DESDE DONDE SE COMPARA orderflow_cobertura. Su poda borra a proposito los minutos completos y se queda los cortos, asi
 que una hora podada tiene filas y no las que se archivaron. L14 subio su retencion de 30 a 120 dias el 2026-12-21
@@ -74,11 +77,22 @@ NACE = {
     # manifiesto y, sin ninguna, el borde de su retencion: lo que la base aun tiene y no esta archivado es (a).
     "libro_honda": None,
 }
-# tabla: (primera hora, ultima hora -las dos dentro-, por que). Medido en MED-6 (2026-12-22) contra 140 y el nodo.
+# Medido en MED-6 (2026-12-22) contra 140 y el nodo.
 CORTE_NOVIEMBRE = ("el corte de noviembre: el archivador no corrio y la base la podo antes de que volviera")
-PERDIDAS = {
-    "futures_trades_realtime": ("2026-11-17T03:00:00Z", "2026-11-18T01:00:00Z", CORTE_NOVIEMBRE),
-    "orderbook_snapshot": ("2026-11-16T21:00:00Z", "2026-11-18T01:00:00Z", CORTE_NOVIEMBRE),
+# L13-H: los tramos que imprime `tools/archivo/recupera_honda.py --escribe`, tal cual y todos. VACIA mientras el lote no
+# este puesto en el nodo: hasta entonces el suelo de libro_honda es su primera linea del manifiesto.
+HUECOS_HONDA: tuple[tuple[str, str], ...] = (
+    ("2026-11-04T00:00:00Z", "2026-11-04T14:00:00Z"),
+    ("2026-11-08T05:00:00Z", "2026-11-24T18:00:00Z"),
+    ("2026-11-27T19:00:00Z", "2026-12-02T18:00:00Z"),
+    ("2026-12-07T05:00:00Z", "2026-12-07T16:00:00Z"),
+    ("2026-12-17T10:00:00Z", "2026-12-18T11:00:00Z"),
+)
+# tabla: (tramos -primera hora, ultima hora, las dos dentro-, por que)
+PERDIDAS: dict[str, tuple[tuple[tuple[str, str], ...], str]] = {
+    "futures_trades_realtime": ((("2026-11-17T03:00:00Z", "2026-11-18T01:00:00Z"),), CORTE_NOVIEMBRE),
+    "orderbook_snapshot": ((("2026-11-16T21:00:00Z", "2026-11-18T01:00:00Z"),), CORTE_NOVIEMBRE),
+    "libro_honda": (HUECOS_HONDA, "no se archivaba y ninguna copia vieja de la base tiene la hora entera"),
 }
 # tabla: la primera hora que su base tiene ENTERA aunque la retencion diga que llega mas atras, y los dias que guardaba
 # antes. Mientras el reloj no pase de esa hora + esos dias, el borde es el de siempre: la poda aun no habia llegado.
@@ -111,17 +125,24 @@ def techo(t: dt.datetime) -> dt.datetime:
 
 
 def suelo(t: str, m: dict, ret: dict[str, int], ahora: dt.datetime) -> dt.datetime:
-    """La primera hora que se exige de t: NACE si esta declarada; si no, su primera linea o el borde de su retencion."""
+    """La primera hora que se exige de t: NACE si esta declarada; si no, su primera linea o el borde de su retencion, o la
+    primera que declara PERDIDAS si es anterior: sin eso, perder la primera hora recuperada moveria el suelo sin verse."""
     if NACE[t]:
         return lee(NACE[t])
-    suyas = [lee(h) for (tt, h) in m if tt == t]
-    return min(suyas) if suyas else techo(ahora - dt.timedelta(hours=ret[t]))
+    suyas = [lee(h) for (tt, h) in m if tt == t] or [techo(ahora - dt.timedelta(hours=ret[t]))]
+    return min(suyas + [lee(desde) for desde, _ in PERDIDAS.get(t, ((), ""))[0]])
 
 
 def perdida(t: str, h: dt.datetime) -> str | None:
     """Por que se perdio esa hora de t, si esta declarada."""
-    desde, hasta, motivo = PERDIDAS.get(t, (None, None, None))
-    return motivo if desde and lee(desde) <= h <= lee(hasta) else None
+    tramos, motivo = PERDIDAS.get(t, ((), ""))
+    return motivo if any(lee(desde) <= h <= lee(hasta) for desde, hasta in tramos) else None
+
+
+def di_perdidas(t: str, horas: int) -> str:
+    tramos, motivo = PERDIDAS[t]
+    return (f"; {horas} horas PERDIDAS y declaradas{f' en {len(tramos)} tramos' if len(tramos) > 1 else ''}, "
+            f"{tramos[0][0]} a {tramos[-1][1]}: {motivo}")
 
 
 def primera_comparable(t: str, borde: dt.datetime | None, retenida: dt.datetime, ahora: dt.datetime) -> dt.datetime | None:
@@ -205,9 +226,13 @@ class Sujeto:
         return [x.split("|") for x in out.splitlines() if x.strip()]
 
 
+# Las que una reposicion reescribe con las mismas filas: `reescrita` en tools/archivo/archiva.sh
+REESCRITAS = {"orderflow_cobertura", "libro_cobertura", "orderflow_celda"}
+
+
 def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], list[str]]:
     lineas = texto.rstrip("\n").split("\n")
-    malas, vistas = [], Counter()
+    malas, vistas, repetidas = [], Counter(), set()
     m: dict[tuple[str, str], tuple[int, dt.datetime]] = {}
     if lineas[0].split("\t") != ["tabla", "hora", "filas", "bytes", "sha256", "escrito"]:
         malas.append(f"cabecera: {lineas[0][:80]!r}")
@@ -216,12 +241,16 @@ def parsea(texto: str) -> tuple[dict[tuple[str, str], tuple[int, dt.datetime]], 
         try:
             assert len(c) == 6 and re.fullmatch(r"[0-9a-f]{64}", c[4])
             lee(c[1])
-            m[(c[0], c[1])] = (int(c[2]), lee(c[5]))
-            vistas[(c[0], c[1])] += 1
+            k, nueva = (c[0], c[1]), (int(c[2]), lee(c[5]))
+            if k in m and nueva[0] <= m[k][0] and not (k[0] in REESCRITAS and nueva[0] == m[k][0] and nueva[1] > m[k][1]):
+                repetidas.add(k)
+            m[k] = nueva
+            vistas[k] += 1
         except (AssertionError, ValueError):
             malas.append(f"linea {i}: {li[:80]!r}")
-    # Un mes de signal_* puede tener varias versiones (archiva.sh senales); las horas, una sola linea.
-    malas += [f"{t} {h} esta {n} veces" for (t, h), n in sorted(vistas.items()) if n > 1 and not t.startswith("signal_")]
+    # Vale la ultima linea. Un mes de signal_* puede tener varias versiones cualesquiera (archiva.sh senales); una hora, solo si
+    # cada una trae MAS filas que la anterior o, en REESCRITAS, las mismas y despues: por nada mas la vuelve a archivar archiva.sh.
+    malas += [f"{t} {h} esta {vistas[t, h]} veces" for t, h in sorted(repetidas) if not t.startswith("signal_")]
     return m, malas
 
 
@@ -312,8 +341,7 @@ def juzga() -> int:
         info.append(f"{t}: {sum(1 for (tt, _) in m if tt == t)} lineas desde {iso(suelo(t, m, ret, ahora))}"
                     f"{'' if NACE[t] else ' (sin NACE)'}, {comparadas} horas contadas "
                     f"contra la base (retencion {ret[t]} h, borde {iso(borde) if borde else '-'})"
-                    + (f"; {eximidas} horas PERDIDAS y declaradas, {PERDIDAS[t][0]} a {PERDIDAS[t][1]}: {PERDIDAS[t][2]}"
-                       if eximidas else "")
+                    + (di_perdidas(t, eximidas) if eximidas else "")
                     + (f"; comparada desde {iso(comparable)}, declarado"
                        if comparable and (borde is None or comparable != borde + H1) else ""))
     if not m:

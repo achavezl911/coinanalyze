@@ -1,13 +1,68 @@
 """Los segundos en que una conexion estuvo entregando, por minuto. Lo usan app/orderflow.py y app/libro.py. Salio de
-app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos salio despues por lo mismo:
-apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla."""
+app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos, Op y Minuto salieron despues por lo
+mismo: _escritos apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla. AJENOS, tambien por lo mismo
+(LR8-B-R)."""
 
 from __future__ import annotations
 
+import json
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from math import inf
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from app.orderflow import Almacen
+
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+# LR6 · medido el 2026-12-22 en los nueve canales (10 min): las operaciones de dos activos de una misma conexion llegan
+# cruzadas hasta 0,40 s (Deribit; 0,15 en binance_usdm, menos de 0,07 en los demas). Haber leido una de BTC prueba lo de ETH solo
+# hasta esto antes; de cada activo, lo suyo propio lo prueba entero.
+CRUCE_S = 1.0
+# Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
+DESFASE_S = 1.0
+
+# LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
+# ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
+# lo que se oyo. {desde} y {hasta}, minutos en punto.
+# Un minuto es una fila aunque dos huecos lo lleven marcado, cada uno a su manera: la que dice que se oyo menos, para restarlo una vez.
+VENUES_CUENTA_AJENA = ("okx_spot", "okx_swap")
+AJENOS = """
+SELECT DISTINCT ON (g.exchange, m.ts) g.exchange AS venue, m.ts, coalesce((x->>2)::int, 0) AS segundos, coalesce((x->>3)::bigint, 0) AS operaciones,
+       coalesce((x->>4)::numeric, 0) AS usd
+  FROM data_gap g, jsonb_array_elements(g.recovery_metadata->'repone'->'cuenta_ajena') AS x,
+       generate_series((x->>0)::timestamptz, (x->>1)::timestamptz - interval '1 minute', interval '1 minute') AS m(ts)
+ WHERE g.feed = 'orderflow' AND g.exchange IN ('okx_spot', 'okx_swap') AND g.symbol = {symbol}
+   AND g.start_ts < {hasta} AND g.end_ts > {desde} AND m.ts >= {desde} AND m.ts < {hasta}
+ ORDER BY g.exchange, m.ts, operaciones, segundos, usd"""
+
+
+@dataclass(frozen=True, slots=True)
+class Op:
+    activo: str
+    ts_ms: int
+    precio: Decimal
+    base: Decimal
+    usd: Decimal
+    compra: bool  # True = el agresor compro
+    id: str
+
+
+@dataclass
+class Minuto:
+    celdas: dict[Decimal, list[Any]] = field(default_factory=dict)  # nivel -> [cb, vb, cu, vu, nc, nv]
+    ids: set[str] = field(default_factory=set)
+    ops: int = 0
+    tardias: int = 0
+    escrito: bool = False
+    sucio: bool = False
+    segundos: int | None = None
+    revision: int = 0  # sube con cada operacion que entra
+    enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
 
 
 def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -61,11 +116,20 @@ class Cobertura:
     def abierta(self) -> bool:
         return bool(self.tramos) and self.tramos[-1][1] is None
 
-    def segundos(self, minuto: int, ahora: float, menos: Any = ()) -> int:
+    def empieza_en(self, t: float) -> None:
+        """La conexion abierta empezo a entregar en `t`, y no cuando se apunto (LR6). Nunca antes de acabar la anterior."""
+        tramo, desde = self.tramos[-1], max([t, *(x[1] for x in self.tramos[-2:-1])])  # type: ignore[type-var]
+        self.aperturas = [desde if a == tramo[0] else a for a in self.aperturas]
+        tramo[0] = desde
+
+    def segundos(self, minuto: int, ahora: float, menos: Any = (), mas: Any = ()) -> int:
         """`menos`: tramos [desde, hasta) en que UN activo estuvo mudo con la conexion abierta (A3); se restan. Si el reloj
         de pared retrocede, dos de esos tramos se pisan: cada segundo mudo se resta UNA vez (L32-P; restado dos veces, el
-        minuto salia negativo y el CHECK de la tabla tiraba ese volcado y todos los siguientes)."""
+        minuto salia negativo y el CHECK de la tabla tiraba ese volcado y todos los siguientes).
+        `mas`: tramos sin conexion en los que se sabe que ese activo no opero (LR6): cuentan, y unen los de los lados."""
         fin = minuto + 60
+        if mas := [(a, b) for a, b in mas if b > minuto and a < fin]:
+            return self._con_puentes(minuto, ahora, _sin_pisarse(list(menos)), mas)
         menos = _sin_pisarse([(a, b) for a, b in menos if b > minuto and a < fin])
         total = 0.0
         for desde, hasta in self.tramos:
@@ -77,12 +141,306 @@ class Cobertura:
                 total += b - a - sum(max(0.0, min(b, y) - max(a, x)) for x, y in menos)  # type: ignore[operator]
         return min(59, int(total))
 
+    def _con_puentes(self, minuto: int, ahora: float, menos: list[tuple[float, float]], mas: list[tuple[float, float]]) -> int:
+        oido = []
+        for desde, hasta in self.tramos:
+            a, b = desde, ahora if hasta is None else hasta
+            for x, y in menos:
+                if a < x < b:
+                    oido.append((a, x))
+                if x < b:
+                    a = max(a, y)  # type: ignore[type-var]
+            oido.append((a, b))
+        total, hasta_aqui = 0.0, float(minuto)
+        for a, b in sorted((max(a, minuto), min(b, minuto + 60)) for a, b in (*oido, *mas) if a < b):  # type: ignore[type-var,operator]
+            total += max(0.0, b - max(a, hasta_aqui))
+            hasta_aqui = max(hasta_aqui, b)
+        return 60 if total > 60 - 1e-6 else int(total)
+
     def reconexiones(self, minuto: int) -> int:
         return sum(1 for t in self.aperturas if minuto <= t < minuto + 60)
 
     def poda(self, antes_de: float) -> None:
         self.tramos = [t for t in self.tramos if t[1] is None or t[1] >= antes_de]  # type: ignore[operator]
         self.aperturas = [t for t in self.aperturas if t >= antes_de]
+
+
+def es_pong(raw: str | bytes) -> bool:
+    """La respuesta a nuestro ping: «pong» (OKX, Bitget), ret_msg pong (Bybit) o la peticion 9 (public/test de Deribit)."""
+    if raw in ("pong", b"pong"):
+        return True
+    x = json.loads(raw)
+    return isinstance(x, dict) and (x.get("ret_msg") == "pong" or x.get("id") == 9)
+
+
+def hora_de_vida(raw: str) -> float | None:
+    """La hora que el venue le pone a un ticker (Mercado.vida), en segundos."""
+    i = raw.find('"timestamp":')
+    texto = raw[i + 12:i + 26].strip()[:13]
+    return int(texto) / 1000 if i >= 0 and texto.isdigit() else None
+
+
+def _seguidas(antes: str, nueva: str) -> bool:
+    """¿El id de `nueva` es el siguiente al de `antes`, o el mismo? Entonces no hubo otra en medio. Solo prueba: un salto no dice
+    nada. Medido en la hora de cinta guardada del 2026-12-14 (tanto por ciento de operaciones que llevan el id siguiente al de
+    la anterior de su activo; BTC, ETH, SOL):
+      binance_spot, binance_usdm, coinbase_spot  100, 100, 100: numeran cada mercado de uno en uno.
+      bybit_spot    100, 74, 58; deribit_perp 98, 93, 71 (el numero es de la moneda, con sus opciones y futuros): creciente y
+                    compartido con otros; si es el siguiente lo prueba, y si no, puede no haberse perdido nada.
+      okx_spot      86, 82, 73; okx_swap 80, 59, 69: junta varias en un mensaje y pone el id de la ultima; igual que el anterior.
+      bitget_usdt   0 (de dos en dos o a saltos) y bybit_linear 0 (un uuid): nunca prueba nada, y el corte se queda declarado."""
+    (a, _, i), (b, _, j) = antes.rpartition("-"), nueva.rpartition("-")
+    return a == b and i.isdigit() and j.isdigit() and 0 <= int(j) - int(i) <= 1
+
+
+class Lectura:
+    """Hasta donde se ha LEIDO de cada conexion, en la hora de la BOLSA (LR6, LR2-N3).
+
+    El 2026-12-04 a las 22:40Z binance_usdm salio con 60 s y 28.660 de sus 50.181 operaciones: se leia con retraso, el corte
+    dejo en el socket lo que faltaba, y los segundos se contaban con nuestro reloj al leer. Lo oido acaba en la hora que la
+    bolsa puso a lo ultimo que se leyo. Tras ella solo cuenta el silencio probado: la conexion trae algo posterior -una
+    operacion de otro activo (CRUCE_S) o, mientras siga abierta, un ticker con su hora o el pong a un ping nuestro: al_cortar-
+    o, al volver, la primera operacion lleva el id siguiente al de la ultima de antes."""
+
+    def __init__(self, venues: Iterable[str]) -> None:
+        self.coberturas = {v: Cobertura() for v in venues}
+        # A3 (DATOS A, F3-F2): la cobertura de arriba es de la CONEXION. Si el venue deja de servir UN activo y
+        # los otros siguen, ese activo salia «60 s, 0 operaciones» para siempre. Un activo sin una operacion en
+        # SILENCIO_S con la conexion abierta -la misma regla que tumba la conexion entera- se da por mudo desde
+        # su ultima operacion (o desde que abrio la conexion) hasta la siguiente, y esos segundos no cuentan.
+        # Medido en produccion (api /api/orderflow/cobertura, 2026-11-14, sabado): el par mas lento, SOL en
+        # okx_spot, da 164276 operaciones al dia, 0.53 s de media entre ellas.
+        # LG1: ETH de Deribit si pasa minutos sin una operacion (47 de los 48 mudos de 12-08..12-22 eran falsos). Oir de
+        # ese activo otra cosa por la misma conexion (Mercado.vida) tambien es oirlo.
+        self.oido: dict[tuple[str, str], float] = {}
+        self.visto = 0.0  # cuando llego lo ultimo, de cualquier venue: si lo siguiente llega antes, el reloj retrocedio
+        self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
+        self.mudos: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
+        # LG1: un corte empieza en lo ultimo que llego, no cuando se detecta (un socket muerto tarda hasta 45 s en verse).
+        # LR6: en la hora de la bolsa de lo ultimo que se LEYO. `suya`: venue -> activo -> [hora, id] de su ultima operacion en la
+        # conexion. `recibido` y `vivo`: hasta donde lo prueban, para cualquier activo, un ticker y un pong.
+        self.suya: dict[str, dict[str, list[Any]]] = {}
+        self.recibido: dict[str, float] = {}
+        self.vivo: dict[str, float] = {}
+        self.dudosa: dict[str, float] = {}  # venue -> la fecha de su ultimo mensaje, si iba por delante de nuestro reloj
+        self.sin_fechar: dict[str, float] = {}  # conexion abierta y aun sin nada con fecha -> cuando se suscribio
+        self.antes: dict[tuple[str, str], tuple[float, str]] = {}  # (hasta donde se oyo, id de la ultima) al cortarse
+        self.puentes: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)  # cortes sin operaciones en medio
+        self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
+        # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
+        self.cierre: dict[tuple[str, str, int], int] = {}
+        self.firmes: dict[tuple[str, str, int], int] = {}
+        # LG1: (venue, activo, minuto) -> (segundos, reconexiones) que el proceso anterior dejo escritos del minuto en que
+        # arranca este (hereda_minuto). Se suman a los de aqui: los dos procesos no escucharon a la vez.
+        self.heredado: dict[tuple[str, str, int], tuple[int, int]] = {}
+
+    def hasta(self, venue: str, ahora: float, activo: str | None = None) -> float:
+        """Hasta cuando se sabe que la conexion de `venue` entregaba, en general o de un activo (sin apuntar, `ahora`)."""
+        suyas = self.suya.get(venue)
+        if suyas is None:
+            return self.recibido.get(venue, ahora)
+        ultima = self._ultima(venue)
+        if activo is not None:
+            ultima = max(ultima - CRUCE_S, suyas[activo][0] if activo in suyas else -inf)
+        return max(ultima, self.recibido[venue], self.vivo.get(venue, -inf))
+
+    def al_cortar(self, venue: str, t: float) -> float:
+        """La conexion se acaba -la cortan, se deja por muda o se para el servicio-: hasta donde se oyo (LR6-R). Un pong prueba la
+        conexion, y un ticker su propio canal; que el de operaciones siguiera sirviendo solo lo prueba una operacion. Lo de
+        despues de la ultima que se leyo, de cualquiera de sus activos, queda sin oir. Medido en la auditoria: con el canal
+        mudo y los pongs contestados, un corte antes de SILENCIO_S daba 60 s con 29 de 257 operaciones. Si el venue numera
+        de uno en uno y la primera de la conexion nueva sigue a aquella, no se perdio nada y _empalma devuelve esos segundos.
+
+        UNA PARADA DE LA BOLSA (nadie opera porque ha parado su mercado) sale en directo como hueco, y es lo correcto: desde
+        aqui no se distingue de no estar oyendo. La certifica la reposicion de despues (scripts/orderflow_repone.py): con el
+        historico publico de ese rato sin operaciones, el minuto pasa a 60 s y 0 operaciones."""
+        if venue in self.suya:
+            self.vivo.pop(venue, None)
+            self.recibido[venue] = -inf
+        return self.hasta(venue, t)
+
+    def _ultima(self, venue: str) -> float:
+        return max((x[0] for x in self.suya[venue].values()), default=-inf)
+
+    def abre(self, venue: str, ahora: float, suscrito: float) -> None:
+        """El primer mensaje de una conexion nueva, suscrita en `suscrito`. Hasta que traiga algo con fecha no se sabe que haya
+        entregado nada."""
+        cob = self.coberturas[venue]
+        if cob.abierta():
+            return
+        cob.abre(max([ahora, *(x[1] for x in cob.tramos[-1:])]))  # type: ignore[type-var]
+        self.suya[venue], self.recibido[venue], self.sin_fechar[venue] = {}, -inf, suscrito
+        self.vivo.pop(venue, None)
+        self.dudosa.pop(venue, None)
+
+    def lee(self, venue: str, ops: list[Op], ahora: float) -> float:
+        """Las operaciones de un mensaje, que son de un solo activo y van en orden. Devuelve la hora de la bolsa por la que va
+        la lectura. Es el camino caliente: lo raro, en _fecha."""
+        op = ops[-1]
+        hora = op.ts_ms / 1000
+        if hora > ahora + DESFASE_S or self.dudosa or self.sin_fechar:
+            hora = self._fecha(venue, hora, ops[0].ts_ms / 1000, ahora)
+        suya = self.suya[venue].get(op.activo)
+        if suya is None:
+            self.suya[venue][op.activo] = [hora, op.id]
+            self._empalma(venue, ops[0], hora)
+        else:
+            if hora > suya[0]:
+                suya[0] = hora
+            suya[1] = op.id
+        return hora
+
+    def avisa(self, venue: str, hora: float, ahora: float) -> bool:
+        """Un ticker fechado en `hora`: la conexion entrega hasta entonces. ¿Adelanta la lectura?"""
+        hora = self._fecha(venue, hora, hora, ahora) - CRUCE_S
+        if adelanta := hora > self.recibido[venue]:
+            self.recibido[venue] = hora
+        return adelanta
+
+    def _fecha(self, venue: str, hora: float, primera: float, ahora: float) -> float:
+        """Hasta donde prueba haber leido un mensaje cuyo contenido va de `primera` a `hora`. Una fecha por delante de nuestro
+        reloj solo vale si el mensaje siguiente la confirma; mientras, la lectura sigue donde estaba."""
+        if hora > ahora + DESFASE_S:
+            previa, self.dudosa[venue] = self.dudosa.get(venue), hora
+            if previa is None:
+                return self._ultima(venue)
+            primera = hora = min(hora, previa)
+        else:
+            self.dudosa.pop(venue, None)
+        suscrito = self.sin_fechar.pop(venue, None)
+        if suscrito is not None and primera > ahora:
+            # La apertura se apunto con nuestro reloj al leer. Si va por detras del de la bolsa, la conexion empieza en lo
+            # primero que trajo; si se lee con retraso, tambien, pero nunca antes de suscribirse ni despues de lo apuntado.
+            self.coberturas[venue].empieza_en(primera)
+        elif suscrito is not None and primera < ahora - DESFASE_S:
+            cob = self.coberturas[venue]
+            cob.empieza_en(min(max(primera, suscrito), cob.tramos[-1][0]))  # type: ignore[type-var]
+        return hora
+
+    def _empalma(self, venue: str, op: Op, hora: float) -> None:
+        """La primera operacion de un activo en una conexion nueva: si sigue a la ultima de antes, o ya se tenia, entre las dos
+        no hubo ninguna y ese corte no le quito nada a este activo."""
+        clave = (venue, op.activo)
+        fin, ident = self.antes.pop(clave, (0.0, ""))
+        if ident and (_seguidas(ident, op.id) or self.se_tiene(venue, op)):
+            self.puentes[clave].append((fin, max(hora, self.coberturas[venue].tramos[-1][0])))  # type: ignore[type-var,arg-type]
+
+    def se_tiene(self, venue: str, op: Op) -> bool:
+        mi = self.minutos.get((venue, op.activo, op.ts_ms // 60_000 * 60))  # type: ignore[attr-defined]
+        return mi is not None and op.id in mi.ids
+
+    def pong(self, venue: str, paso: float) -> None:
+        """Contestan a un ping que se mando `paso` segundos despues de leer lo ultimo con fecha: lo que el venue habia mandado
+        hasta el ping ya se ha leido."""
+        if paso > 0:
+            ultima = max(self._ultima(venue), self.recibido[venue] + CRUCE_S)
+            self.vivo[venue] = max(self.vivo.get(venue, -inf), ultima + paso - CRUCE_S)
+
+    def fuera_de_plazo(self, venue: str, op: Op, minuto: int) -> None:
+        """Una operacion que ya no se puede guardar, de un minuto sin cerrar por el que aun va la lectura: ni ella ni lo que
+        le sigue estara en sus celdas, asi que de ese activo se oyo hasta ella. Suelta, con la lectura ya mas alla, solo se cuenta."""
+        clave, hora = (venue, op.activo, minuto), op.ts_ms / 1000
+        if self.hasta(venue, inf) < minuto + 60 and hora < self.corto.get(clave, inf) and not self.se_tiene(venue, op):
+            self.corto[clave] = hora
+            self.mudos[venue, op.activo].append((hora, minuto + 60))
+
+    def _desde(self, venue: str, activo: str) -> float | None:
+        """Desde cuando no se oye `activo` en la conexion abierta de `venue` (None si esta cerrada)."""
+        cob = self.coberturas[venue]
+        if not cob.abierta():
+            return None
+        apertura = cob.tramos[-1][0] - self.retro.get(venue, 0)  # type: ignore[operator]
+        ultimo = self.oido.get((venue, activo))
+        return apertura if ultimo is None else max(ultimo, apertura)  # type: ignore[type-var,return-value]
+
+    def rebajas(self, ahora: float) -> list[tuple[str, str, int, int, int]]:
+        """(venue, activo, minuto, los que se escribieron, los de verdad) de los minutos CERRADOS de los que se supo despues que
+        se oyo menos: leyendo con retraso, los SILENCIO_S de una conexion o de un activo mudos acaban cuando el minuto en que
+        callaron ya se cerro. Solo a menos."""
+        return [(*k, antes, seg) for k, antes in self.firmes.items()
+                if (seg := self.segundos(*k, ahora)) < antes]  # type: ignore[attr-defined]
+
+    def cerrados_hasta(self, hechos: set[int], antes_de: int) -> None:
+        """La base confirmo el cierre de `hechos`. Lo de antes de `antes_de` ya no se vuelve a juzgar."""
+        self.firmes |= {k: s for k, s in self.cierre.items() if k[2] in hechos and k not in self.heredado}
+        self.firmes = {k: s for k, s in self.firmes.items() if k[2] >= antes_de}
+        self.cierre = {}
+        self.corto = {k: t for k, t in self.corto.items() if k[2] >= antes_de}
+        for cob in self.coberturas.values():
+            cob.poda(antes_de)
+        for tramos in (self.mudos, self.puentes):
+            for clave in list(tramos):
+                tramos[clave] = [m for m in tramos[clave] if m[1] >= antes_de]
+                if not tramos[clave]:
+                    del tramos[clave]
+
+
+SEP = "\x1f"  # entre campos de una fila de cinta; CINTA_SQL (app/orderflow.py) parte por el mismo
+
+
+class Cinta:
+    """L73 · la cinta sin escribir, en orden de llegada: cada fila es UN texto con sus ocho campos, el id el ultimo. Ocupa
+    133 B y no 517 (una tupla con su fecha y sus tres Decimal), y mandarla a la base cuesta menos de 2 us de CPU en vez de 22:
+    lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
+    conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
+
+    __slots__ = ("fallo", "textos")
+
+    def __init__(self) -> None:
+        self.textos: list[str] = []
+        self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
+
+    def encola(self, ts_ms: int, venue: str, op: Op) -> None:
+        self.textos.append(f"{ts_ms}{SEP}{venue}{SEP}{op.activo}{SEP}{op.precio}{SEP}{op.base}{SEP}{op.usd}{SEP}{op.compra}"
+                           f"{SEP}{op.id}")
+
+    def extend(self, filas: Iterable[tuple[Any, ...]]) -> None:
+        self.textos.extend(SEP.join(map(str, ((f[0] - EPOCH) // timedelta(milliseconds=1), *f[1:]))) for f in filas)
+
+    def __len__(self) -> int:
+        return len(self.textos)
+
+    def __getitem__(self, i: Any) -> Any:
+        if isinstance(i, slice):
+            return self.textos[i]
+        ts, venue, activo, precio, base, usd, compra, ident = self.textos[i].split(SEP, 7)
+        return (EPOCH + timedelta(milliseconds=int(ts)), venue, activo, Decimal(precio), Decimal(base), Decimal(usd),
+                compra == "True", ident)
+
+    def __delitem__(self, i: slice) -> None:
+        del self.textos[i]
+        self.fallo = self.fallo and bool(self.textos)
+
+
+def sobran(alm: Almacen, minutos: int, ops: int) -> set[int]:
+    """Los minutos mas viejos que no caben en la memoria: los que pasan de `minutos` distintos y, si entre los que quedan hay
+    mas de `ops` operaciones, los que haya de mas de tres (los de un servicio al dia no se tocan)."""
+    por: dict[int, int] = {}
+    for (_v, _a, m), mi in alm.minutos.items():
+        por[m] = por.get(m, 0) + mi.ops
+    quedan, tirados = sorted(por), set()
+    while len(quedan) > minutos or (len(quedan) > 3 and sum(por[m] for m in quedan) > ops):
+        tirados.add(quedan.pop(0))
+    return tirados
+
+
+def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
+    """El latido. Salio de app/orderflow.py tal cual con L73 (sus 2000 lineas)."""
+    abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
+    viejo = ahora - salud.get("escrito", 0.0) > 30
+    vencida = salud.get("cinta_vencida", 0)  # PR 6b: un dia pasado CINTA_VENCE sin archivar degrada el latido
+    status = "ok" if not abajo and not viejo and not vencida else "degraded"
+    detail = (
+        f"venues={len(alm.coberturas) - len(abajo)}/{len(alm.coberturas)}"
+        f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
+        f"{f'cinta_vencida={vencida} ' if vencida else ''}"
+        f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
+        f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
+        f"perdidos_minutos={alm.perdidos_minutos} "
+        f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
+        f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
+    )
+    return status, detail[:500]
 
 
 def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
@@ -112,10 +470,8 @@ def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
     alm.minutos = {k: v for k, v in alm.minutos.items() if k[2] not in hechos}
     alm.perdidos -= hechos
     alm.cerrados = {m for m in (alm.cerrados | set(grupo)) if m >= alm.proximo_final}
+    alm.cerrados_hasta(hechos, alm.proximo_final - 120)
     for clave in [k for k in alm.rota if k[2] in hechos]:
         del alm.rota[clave]
     for clave in [k for k in alm.heredado if k[2] in hechos]:
         del alm.heredado[clave]
-    for cob in alm.coberturas.values():
-        cob.poda(alm.proximo_final - 120)
-    alm.poda_mudos(alm.proximo_final - 120)

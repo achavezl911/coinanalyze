@@ -1,20 +1,31 @@
 """Las consultas de puerta72 contra el esquema de verdad: dan las filas que suponen los dobles de tests/puerta72_banco.py,
 su cuenta cuadra, no leen lo de fuera de la ventana y van por un indice de tiempo. Todo en una transaccion que se deshace."""
 
+import dataclasses
 import json
 import os
 import re
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import asyncpg
 import pytest
 
+from app import derivados, orderflow
+from app.datos import data_gap
 from tests.puerta72_banco import NADA, TODAS, Banco, p72
 
 B = datetime(2031, 3, 5, 16, tzinfo=UTC)
 A = B - timedelta(hours=72)
 MIN = timedelta(minutes=1)
 b, a = int(B.timestamp()), int(A.timestamp())
+
+
+S1 = timedelta(seconds=1)
+VENCE = datetime(2031, 3, 4, 8, tzinfo=UTC)
+SERIES = [(v, a, A - 40 * S1, B + MIN) for v, a in p72.PERPETUOS] + [
+    ("binance_usdm", "BTCUSDT_310627", A - 29 * S1, B), ("bybit_inverse", "BTCUSDM31", A + 600 * MIN, B),  # el segundo nace dentro
+    ("bybit_linear", "ETHUSDT-04MAR31", A - 29 * S1, VENCE - 29 * S1), ("bybit_linear", "SOLUSDT-28FEB31", A - 8 * 1440 * MIN, A - 5 * 1440 * MIN)]
 
 
 @pytest.fixture
@@ -26,6 +37,10 @@ async def base():
     tr = c.transaction()
     await tr.start()
     try:
+        # las particiones de estos dias que trae el esquema: una ventana de ahora mismo chocaria con ellas (se deshace al acabar)
+        for p in await c.fetch("SELECT inhrelid::regclass::text FROM pg_inherits WHERE inhparent IN ('orderflow_minuto'::regclass, "
+                               "'derivados_vivo'::regclass)"):
+            await c.execute(f"DROP TABLE {p[0]}")
         await c.execute(f"CREATE TABLE p72_minuto PARTITION OF orderflow_minuto FOR VALUES FROM ('{A - 2 * MIN}') TO ('{B + MIN}')")
         # tambien un minuto antes y uno despues de la ventana, incompletos: no tienen que salir
         for t in ("libro_cobertura", "orderflow_cobertura"):
@@ -37,6 +52,12 @@ async def base():
         await c.execute("INSERT INTO ohlcv(ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx) "
                         "SELECT ts, s, '1min', 100, 100, 100, 100, 10, 5, 2, 1 FROM generate_series($1::timestamptz - interval '1 minute', "
                         "$2::timestamptz, interval '1 minute') ts, unnest($3::text[]) s", A, B, list(p72.VELA))
+        await c.execute(f"CREATE TABLE p72_vivo PARTITION OF derivados_vivo FOR VALUES FROM ('{A - timedelta(days=9)}') TO ('{B + 9 * MIN}')")
+        for venue, symbol, desde, hasta in SERIES:
+            await c.execute("INSERT INTO derivados_vivo(ts, recibido, venue, symbol, oi_base, oi_usd, marca, indice, funding_previsto, funding_proximo) "
+                            "SELECT t, t, $1, $2, 1, 1, 1, 1, CASE WHEN length($2) = 3 THEN 0 END, CASE WHEN length($2) = 3 THEN t END "
+                            "FROM generate_series($3::timestamptz, $4, interval '1 minute') t", venue, symbol, desde, hasta)
+        await c.execute("ANALYZE derivados_vivo")
         # data_gap llega mas atras que la ventana, como en 140: sin una fila anterior no se puede contestar
         await _hueco(c, "libro", "okx_spot", "BTC", A - 900 * MIN, A - 890 * MIN, "disconnect", "de antes")
         await c.execute("ANALYZE libro_cobertura; ANALYZE orderflow_cobertura; ANALYZE ohlcv")
@@ -69,8 +90,11 @@ async def _pregunta(c, tmp_path):
     corre(canal)
     textos = {}
     for que, q in canal.consultas.items():
-        await c.execute(q.split("; ", 1)[0].replace("SET ", "SET LOCAL "))
-        textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(q.split("; ", 1)[1]))
+        *topes, pide = q.split("; ")
+        for x in topes:
+            await c.execute(x.replace("SET ", "SET LOCAL "))
+        assert await c.fetchval("SHOW jit") == "off"
+        textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(pide))
     return corre(Sin(textos)), textos, canal.consultas
 
 
@@ -111,6 +135,80 @@ async def test_sano_y_con_huecos(base, tmp_path):
     assert sorted((h["prueba"], h["cola"]) for h in huecos) == [("disconnect", None), ("queue_full", 6)]
 
 
+class _Pool:
+    """Lo que app/derivados.py le pide al pool, con la conexion de la prueba."""
+
+    def __init__(self, c):
+        self.c = c
+
+    def acquire(self):
+        return self
+
+    async def __aenter__(self):
+        return self.c
+
+    async def __aexit__(self, *_):
+        return False
+
+
+def _derivados(textos) -> list[dict]:
+    return [json.loads(x) for x in textos["derivados"].splitlines()][:-1]
+
+
+async def test_lg2t_1_los_derivados_con_las_escrituras_de_verdad(base, tmp_path):
+    """Sanos, con un contrato que nace y otro que vence dentro. Luego, un venue que no contesta, contado por el colector; un rato
+    sin filas que nadie declaro; y una parada, declarada al arrancar."""
+    p, textos, _ = await _pregunta(base, tmp_path)
+    filas = _derivados(textos)
+    assert p.condiciones[0].veredicto == "si" and p.derivados == {} and json.loads(textos["derivados"].splitlines()[-1])["desde"] == a - 40
+    assert set(filas[0]) == set(Banco(tmp_path / "otro")._derivados()[0])
+    assert {(f["symbol"], f["desde"], f["hasta"], f["n"]) for f in filas if f["venue"] != "binance_usdm" and len(f["symbol"]) > 3} == {
+        ("BTCUSDM31", None, a + 36_000, 1), ("BTCUSDM31", b - 60, None, 1),
+        ("ETHUSDT-04MAR31", a - 29, a + 31, 1), ("ETHUSDT-04MAR31", VENCE.timestamp() - 29, None, 1),
+        ("SOLUSDT-28FEB31", (A - 5 * 1440 * MIN).timestamp(), None, 0)}
+
+    async def quita(donde, *args):
+        await base.execute(f"DELETE FROM derivados_vivo WHERE {donde}", *args)
+
+    pool, t = _Pool(base), A + 900 * MIN + 20 * S1
+    await quita("venue = 'bybit_linear' AND symbol = 'BTC' AND ts > $1 AND ts < $2", t, t + 5 * MIN)
+    col = derivados.Colector(None, t.timestamp() - 100)
+    serie = col.series[("bybit_linear", "BTC")]
+    for s in col.series.values():
+        s.muestra = derivados.Muestra(s.venue, s.symbol, int(t.timestamp() * 1000), t.timestamp() + 0.5, *[Decimal(1)] * 4, 1)
+    for i in range(4):
+        col._anota(serie, t.timestamp() + 5 * (i + 1), "ReadTimeout: ")
+    col.corte(t.timestamp() + 20.6)
+    col.huecos = {k: x for k, x in col.huecos.items() if k[:2] == ("bybit_linear", "BTC")}
+    await derivados.escribe(pool, None, col)
+    for i in range(4, 60):  # LG2-U: el hueco es del venue solo mientras se le siga preguntando
+        col._anota(serie, t.timestamp() + 5 * (i + 1), "ReadTimeout: ")
+    col._recibe(serie, dataclasses.replace(serie.muestra, recibido=t.timestamp() + 301))
+    await derivados.escribe(pool, None, col)
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert p.condiciones[0].veredicto == "si"
+    assert p.derivados == {"venue": [p72.Largo("derivados", int(t.timestamp()), 301, ("bybit_linear BTC",), "no contesta o contesta un error")]}
+
+    await quita("length(symbol) = 3 AND ts > $1 AND ts < $2", t + 60 * MIN, t + 65 * MIN)
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert (p.condiciones[0].veredicto, p.condiciones[0].cifra) == ("no", "300 s")
+    assert p.derivados["nuestro"][0].por == "nadie escribió y ningún hueco lo dice" and len(p.derivados["nuestro"][0].series) == 6
+
+    await quita("ts > $1", B - 30 * MIN)
+    vivas = [s[:2] for s in SERIES[:7]]
+    assert await derivados.declara_parada_anterior(pool, None, B.timestamp() - 60, vivas[:6]) == 6
+    assert await derivados.declara_parada_anterior(pool, None, B.timestamp() - 60, vivas[6:], derivados.Trimestrales) == 1
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert p.condiciones[0].cifra == "29 min" and "servicio parado o arrancando" in p.condiciones[0].peor
+
+    await quita("symbol = 'SOL' AND venue = 'binance_usdm'")
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert p.condiciones[0].peor == "derivados: nada en la ventana de binance_usdm SOL"
+    await quita("true")
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert (p.condiciones[0].veredicto, p.condiciones[0].peor) == ("no", "derivados: nada en la ventana, ninguna de sus 6 series")
+
+
 async def test_los_completos_podados_no_faltan(base, tmp_path):
     """El DELETE de verdad de app/libro.py: borra los completos de mas de 3 dias, diez minutos dentro de la ventana."""
     await base.execute("DELETE FROM libro_cobertura WHERE segundos = 60 AND ts < $1", A + 10 * MIN)
@@ -140,6 +238,44 @@ async def test_f1_lo_que_no_tiene_ni_una_fila_no_se_podo(base, tmp_path):
     assert p.condiciones[0].veredicto == "no" and p.condiciones[0].datos["segundos"] == 72 * 3600
 
 
+async def test_lo_repuesto_con_las_escrituras_de_verdad(base, tmp_path):
+    """El hueco que declara app/orderflow.py y lo que le hace la reposicion: primero uno de sus minutos (la fila sigue abierta),
+    luego los demas (se cierra), y un minuto suelto que nadie habia declarado."""
+    t, venue = A + 600 * MIN, "okx_swap"
+    async with base.transaction():
+        await base.execute("UPDATE orderflow_cobertura SET segundos = 0 WHERE venue = $1 AND symbol = 'BTC' AND ts >= $2 AND ts < $3",
+                           venue, t, t + 5 * MIN)
+        for i in range(5):
+            m = int((t + i * MIN).timestamp())
+            await orderflow.declara_hueco(base, venue, "BTC", m, m + 60, "collector_outage", f"orderflow: minuto con {i} s de 60 cubiertos por x")
+    antes, _, _ = await _pregunta(base, tmp_path)
+    assert antes.condiciones[0].datos["segundos"] == 300 and antes.repuestos == 0 and antes.medida.volumen[("orderflow", 0, "nuestro")] == 300_000
+    gid = await base.fetchval("SELECT id FROM data_gap WHERE exchange = $1 AND start_ts = $2", venue, t)
+
+    async def repone(minutos, completo):
+        for i in minutos:
+            await orderflow.repone_minuto(base, "BTC", t + i * MIN, venue, {}, 3, [])
+        await data_gap.repone(base, gid, json.dumps({"minutos": 5, "repuestos": len(minutos)}), completo, "scripts.orderflow_repone", "x")
+
+    await repone([1], False)
+    p, textos, _ = await _pregunta(base, tmp_path)
+    assert [p.condiciones[0].datos["segundos"], p.repuestos, p.medida.volumen[("orderflow", 0, "nuestro")]] == [300, 1, 240_000]
+    hueco = next(h for h in map(json.loads, textos["data_gap"].splitlines()) if h.get("venue") == venue)
+    assert set(hueco) == set(_como_el_banco(tmp_path)) and hueco["repone"] is True and hueco["recuperado"] is False
+    await repone([0, 2, 3, 4], True)
+    await data_gap.repone_suelto(base, venue, "perp", "ETH", t, "orderflow: minuto parcial de okx_swap repuesto", "scripts.orderflow_repone",
+                                 json.dumps({"minutos": 1, "repuestos": 1}))
+    p, _, _ = await _pregunta(base, tmp_path)
+    assert [p.condiciones[0].datos["segundos"], p.repuestos, p.medida.volumen[("orderflow", 0, "nuestro")]] == [300, 6, 0]
+    assert [c.veredicto for c in p.condiciones[:3]] == ["no", "si", "si"]
+
+
+def _como_el_banco(tmp_path) -> dict:
+    banco = Banco(tmp_path / "otro")
+    banco.hueco("orderflow", "x", "BTC", 0, 60, "disconnect", "x")
+    return banco.huecos[0]
+
+
 async def test_la_noche_y_el_proveedor(base, tmp_path):
     await base.execute("INSERT INTO orderflow_tamano_hecha(dia, symbol, filas, perdida) SELECT d::date, s, CASE WHEN s = 'SOL' THEN NULL ELSE 5 END, "
                        "s = 'SOL' FROM generate_series(timestamptz '2031-03-01', '2031-03-04', '1 day') d, unnest($1::text[]) s", list(p72.ACTIVOS))
@@ -160,10 +296,10 @@ async def test_la_noche_y_el_proveedor(base, tmp_path):
 
 async def test_todas_van_por_un_indice_de_tiempo(base, tmp_path):
     _, _, consultas = await _pregunta(base, tmp_path)
-    assert len(consultas) == 10
+    assert len(consultas) == 11
     await base.execute("SET LOCAL enable_seqscan = off")
     for que, q in consultas.items():
-        plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.split("; ", 1)[1]))
+        plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.rsplit("; ", 1)[1]))
         assert "Seq Scan" not in plan, (que, plan)
         tope = {"data_gap": "end_ts", "data_gap_otros": "start_ts", "orderflow_tamano_hecha": "dia",
                 "daily_session_agg": "session_date"}.get(que, "ts")

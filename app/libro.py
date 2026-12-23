@@ -14,6 +14,9 @@ para BTC, ETH y SOL, reconstruido en local con la NUMERACION de cada venue, y gu
 Y lo publica EN VIVO por NOTIFY (canal CANAL) para que la API lo sirva por websocket: la escalera de cada libro valido
 al paso base de OF-1, hasta RELEVO_NIVELES niveles por lado, como mucho cada RELEVO_S.
 
+Lo que se anade y se quita del libro a menos de 10 pb del precio entre foto y foto, por minuto, lo cuenta LadoContado y lo
+escribe app/libro_reposicion.py (L67).
+
 UN LIBRO ES VALIDO cuando esta sincronizado con su numeracion (foto + diferencias, sin un salto desde entonces), su
 conexion entrega y no esta cruzado. Un salto, un libro cruzado o un libro que se sale de su alcance lo INVALIDAN: deja
 de fotografiarse y de publicarse, ese tiempo no cuenta como cobertura y se resincroniza (foto REST nueva en Binance,
@@ -39,8 +42,9 @@ import logging
 import random
 import signal
 import time
-from bisect import bisect_left, insort
-from collections import defaultdict
+from bisect import bisect_left, bisect_right, insort
+from collections import defaultdict, deque
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -50,6 +54,7 @@ import asyncpg
 import httpx
 from websockets.asyncio.client import connect
 
+from app import conexiones
 from app.config import get_settings
 from app.datos import data_gap as DG
 from app.db import (
@@ -199,16 +204,286 @@ class Lado:
         self.q = {p: c for p, c in pares.items() if c > 0}
         self.p = sorted(self.q)
 
-    def pon(self, precio: Decimal, cantidad: Decimal) -> None:
-        if cantidad < 0 or precio <= 0:
-            raise ValueError(f"nivel imposible: {precio} {cantidad}")
-        if cantidad == 0:
-            if self.q.pop(precio, None) is not None:
-                del self.p[bisect_left(self.p, precio)]
+
+# L67 · LA REPOSICION: cuanto se anade y cuanto se quita del libro pegado al precio, por minuto (libro_reposicion). Los
+# cambios ya pasan por aqui en memoria; hasta L67 se tiraban al quedarse con una foto cada FOTO_S.
+#
+# LA BANDA con que se cuenta un mensaje la fija el libro de ANTES de ese mensaje: con m = (mejor compra + mejor venta) / 2,
+# la compra cuenta en los precios >= m * 0.999 y la venta en los <= m * 1.001 (el borde, dentro). Un nivel de la banda que
+# pasa de q0 a q1 suma lo que crece a `mas` o lo que mengua a `menos`, y 1 a `n`. Aplicado el mensaje, el borde se lleva al
+# m nuevo: los niveles que cruza no han cambiado y van aparte, a `entra` o a `sale`. Asi, en cada lado y exacto en Decimal:
+#     profundidad final - profundidad inicial = mas - menos + entra - sale
+# EL LIBRO QUE NO LLEGA a los 10 pb se cuenta hasta donde se conoce (alcances()) y el minuto lo dice (banda_entera). En los
+# venues que mantienen los N mejores niveles esa ventana corre con el mejor precio: el nivel que se cae por el fondo llega
+# como un borrado y el que asoma, como un alta. No son cambios del mercado: van a `sale` y a `entra`.
+BANDA_BAJA, BANDA_ALTA = Decimal("0.4995"), Decimal("0.5005")  # (compra + venta) * esto = m * (1 -+ 10 pb)
+VENTANA = frozenset({"bybit", "okx", "bitget"})  # las familias que mantienen los N mejores niveles
+Cuenta = tuple[Decimal, Decimal, int, Decimal, Decimal]  # mas, menos, n, entra, sale
+NADA: Cuenta = (ZERO, ZERO, 0, ZERO, ZERO)
+
+
+class LadoContado(Lado):
+    """Un lado que ademas cuenta lo que cambia en su banda. `aplica` es el camino caliente (unos 8.000 niveles por segundo
+    entre los nueve venues, medido el 2026-12-22): lleva un mensaje entero de una vez, sin una llamada por nivel."""
+
+    __slots__ = ("borde", "compra", "entra", "idas", "mala", "mas", "menos", "n", "sale")
+
+    def __init__(self, compra: bool) -> None:
+        super().__init__()
+        self.compra = compra
+        self.borde: Decimal | None = None  # sin banda no se cuenta
+        self.mala = False  # la cuenta fallo: no vale hasta que se abra otro tramo
+        self.idas: list[tuple[Decimal, Decimal]] | None = None  # VENTANA: lo borrado de la banda en este mensaje
+        self.cero()
+
+    def cero(self) -> None:
+        self.mas, self.menos, self.n, self.entra, self.sale = NADA
+
+    def cuenta(self) -> Cuenta:
+        return self.mas, self.menos, self.n, self.entra, self.sale
+
+    def aplica(self, niveles_: Iterable[Any], alcance: Decimal | None = None, mult: Decimal | None = None) -> None:
+        """Los niveles [precio, cantidad, ...] de un mensaje, en su orden. Los de mas alla de `alcance` (Binance: fuera de la
+        foto REST no se conoce el libro) se ignoran."""
+        q, precios, compra, borde, idas = self.q, self.p, self.compra, self.borde, self.idas
+        mas, menos, n = self.mas, self.menos, self.n
+        for nivel in niveles_:
+            precio, cantidad = nivel[0], nivel[1]
+            precio = Decimal(precio) if type(precio) is str else _d(precio)
+            cantidad = Decimal(cantidad) if type(cantidad) is str else _d(cantidad)
+            if alcance is not None and (precio < alcance if compra else precio > alcance):
+                continue
+            if mult is not None:
+                cantidad *= mult
+            antes = q.get(precio)
+            if cantidad < ZERO or (antes is None and precio <= ZERO):  # lo que ya esta en el libro paso por aqui
+                raise ValueError(f"nivel imposible: {precio} {cantidad}")
+            if cantidad:
+                q[precio] = cantidad
+                if antes is None:
+                    insort(precios, precio)
+            elif antes is None:
+                continue
+            else:
+                del q[precio]
+                del precios[bisect_left(precios, precio)]
+            # El libro ya esta al dia. De aqui al final del nivel, solo la cuenta: si falla, falla ella.
+            if borde is None:
+                continue
+            try:
+                if precio >= borde if compra else precio <= borde:
+                    if antes is None:
+                        mas += cantidad
+                    elif cantidad > antes:
+                        mas += cantidad - antes
+                    elif cantidad < antes:
+                        menos += antes - cantidad
+                        if idas is not None and not cantidad:
+                            idas.append((precio, antes))
+                    else:
+                        continue
+                    n += 1
+            except Exception:  # noqa: BLE001
+                self.mala, borde = True, None
+        self.mas, self.menos, self.n = mas, menos, n
+
+    def _corte(self, borde: Decimal) -> int:
+        """La banda es p[_corte:] en la compra y p[:_corte] en la venta; el borde, dentro."""
+        return bisect_left(self.p, borde) if self.compra else bisect_right(self.p, borde)
+
+    def _suma(self, precios: list[Decimal]) -> Decimal:
+        return sum(map(self.q.__getitem__, precios), ZERO)
+
+    def banda(self) -> Decimal:
+        """La profundidad de la banda, sumada nivel a nivel."""
+        i = self._corte(self.borde)  # type: ignore[arg-type]
+        return self._suma(self.p[i:] if self.compra else self.p[:i])
+
+    def lleva(self, borde: Decimal) -> None:
+        """El borde pasa a `borde`: los niveles que cruza entran o salen, sin haber cambiado."""
+        i, j = self._corte(self.borde), self._corte(borde)  # type: ignore[arg-type]
+        self.borde = borde
+        if i != j:
+            cruzan = self._suma(self.p[min(i, j):max(i, j)])
+            if (j < i) == self.compra:
+                self.entra += cruzan
+            else:
+                self.sale += cruzan
+
+    def corre_ventana(self, fondo: Decimal) -> None:
+        """Lo borrado en este mensaje que queda mas alla del nuevo fondo se conto como baja, pero lo borro la ventana del
+        venue al correr: sale de la banda."""
+        for precio, cantidad in self.idas or ():
+            if precio < fondo if self.compra else precio > fondo:
+                self.menos -= cantidad
+                self.sale += cantidad
+                self.n -= 1
+
+
+def _mas(x: Cuenta, y: Cuenta) -> Cuenta:
+    return x[0] + y[0], x[1] + y[1], x[2] + y[2], x[3] + y[3], x[4] + y[4]
+
+
+def _acaba(inicio: Decimal, c: Cuenta) -> Decimal:
+    """La profundidad a la que lleva una cuenta."""
+    return inicio + c[0] - c[1] + c[3] - c[4]
+
+
+@dataclass(frozen=True, slots=True)
+class MinutoRepuesto:
+    """Un minuto cerrado de un libro: (compra, venta) de cada cosa."""
+
+    inicio: tuple[Decimal, Decimal]
+    fin: tuple[Decimal, Decimal]
+    cuentas: tuple[Cuenta, Cuenta]
+    banda_entera: bool  # el libro llego a los 10 pb por los dos lados todo el minuto
+    roto: bool  # hubo un corte: menos de 60 s seguidos
+
+
+class Reposicion:
+    """La cuenta de UN libro: el minuto en curso y los cerrados que esperan a escribirse.
+
+    UN TRAMO es el tiempo en que los cambios se siguen uno a uno. Lo abre `cuenta` con el primer libro valido y lo acaba
+    `corta`: un libro invalido o uno que se sustituye entero (foto REST, `snapshot`). Lo que haya cambiado entre dos tramos
+    del mismo minuto no lo vio pasar nadie: va en neto a `entra` o a `sale`, nunca es un alta ni una baja, y el minuto tiene
+    menos de 60 s validos. Un libro que se relee y sale igual suma 0.
+
+    El minuto es el de RECEPCION, como en libro_cobertura. Se cierra con el primer mensaje del siguiente, ANTES de aplicarlo,
+    o al ir a escribirlo (`rueda`); cerrado, no cambia. Nada de esto puede costarle el libro a nadie: si la cuenta falla, su
+    minuto se queda sin fila y empieza otra en el siguiente."""
+
+    __slots__ = ("a", "abierto", "alta", "b", "baja", "cerrados", "corto", "fallos", "fin", "ini", "malo", "ok", "poco",
+                 "roto", "suma", "ventana")
+
+    def __init__(self, familia: str) -> None:
+        self.ventana = familia in VENTANA
+        self.cerrados: dict[int, MinutoRepuesto] = {}
+        self.fallos = 0
+        self.fin = 0  # donde acaba el minuto en curso (s de epoch)
+        self.abierto = self.poco = False  # poco: ahora mismo el libro no llega a los 10 pb
+        self.b = self.a = self.baja = self.alta = ZERO  # los mejores precios, y sus 10 pb
+        self._limpia()
+
+    def _limpia(self) -> None:
+        self.ini: tuple[Decimal, Decimal] | None = None  # la profundidad al empezar el minuto, o su primer tramo
+        self.suma: tuple[Cuenta, Cuenta] = (NADA, NADA)  # los tramos ya acabados del minuto
+        self.ok: tuple[Cuenta, Cuenta] = (NADA, NADA)  # el que corre, hasta el ultimo mensaje que dejo un libro valido
+        self.corto, self.roto, self.malo = self.poco, False, False
+
+    def _falla(self, lib: Libro) -> None:
+        self.abierto, self.malo = False, True
+        self.fallos += 1
+        if self.fallos in (1, 10, 100) or self.fallos % 1000 == 0:
+            LOGGER.exception("libro_reposicion_cuenta_fallo venue=%s activo=%s fallos=%d", lib.venue, lib.activo, self.fallos)
+
+    def _bordes(self, lib: Libro, c: LadoContado, v: LadoContado) -> tuple[Decimal, Decimal]:
+        """Hasta donde se cuenta: los 10 pb, o el alcance si el libro no llega."""
+        if lib.alcance is None and not self.ventana:  # el libro entero: no hay mas alla
+            return self.baja, self.alta
+        fondo, techo = lib.alcances()
+        if c.idas or v.idas:
+            c.corre_ventana(fondo)
+            v.corre_ventana(techo)
+        self.poco = fondo > self.baja or techo < self.alta
+        if self.poco:
+            self.corto = True
+            return max(fondo, self.baja), min(techo, self.alta)
+        return self.baja, self.alta
+
+    def _precio(self, b: Decimal, a: Decimal) -> None:
+        self.b, self.a = b, a
+        self.baja, self.alta = (b + a) * BANDA_BAJA, (b + a) * BANDA_ALTA
+
+    def cuenta(self, lib: Libro) -> None:
+        """Tras cada mensaje que deja un libro valido: el borde sigue al precio y lo contado se da por bueno."""
+        try:
+            c, v = lib.compras, lib.ventas
+            if not self.abierto:
+                self._abre(lib, c, v)
+                return
+            b, a = c.p[-1], v.p[0]
+            mueve = b is not self.b or a is not self.a
+            if mueve:
+                self._precio(b, a)
+            elif self.ventana:  # la ventana del venue pudo correr por el fondo
+                mueve = self.poco or c.p[0] > c.borde or v.p[-1] < v.borde
+            if mueve:
+                nc, nv = self._bordes(lib, c, v)
+                c.lleva(nc)
+                v.lleva(nv)
+            if c.idas:
+                c.idas.clear()
+            if v.idas:
+                v.idas.clear()
+            if c.mala or v.mala:
+                raise RuntimeError("la cuenta de un lado fallo")
+            self.ok = c.cuenta(), v.cuenta()
+        except Exception:  # noqa: BLE001
+            self._falla(lib)
+
+    def _abre(self, lib: Libro, c: LadoContado, v: LadoContado) -> None:
+        for lado in (c, v):
+            lado.cero()
+            lado.mala, lado.idas = False, None
+        self._precio(c.p[-1], v.p[0])
+        c.borde, v.borde = self._bordes(lib, c, v)
+        if self.ventana:
+            c.idas, v.idas = [], []
+        hay = c.banda(), v.banda()
+        if self.ini is None:
+            self.ini = hay
+        else:
+            saltos = [x - _acaba(i, s) for x, i, s in zip(hay, self.ini, self.suma, strict=True)]
+            self.suma = tuple(_mas(s, (ZERO, ZERO, 0, max(x, ZERO), max(-x, ZERO)))  # type: ignore[assignment]
+                              for s, x in zip(self.suma, saltos, strict=True))
+        self.ok = (NADA, NADA)
+        self.abierto = True
+
+    def corta(self) -> None:
+        """El tramo acaba en el ultimo mensaje dado por bueno: lo que trajo el que rompio el libro no se cuenta."""
+        if self.abierto:
+            self.suma = _mas(self.suma[0], self.ok[0]), _mas(self.suma[1], self.ok[1])
+            self.ok = (NADA, NADA)
+            self.abierto, self.roto = False, True
+
+    def rueda(self, lib: Libro, ahora: float) -> None:
+        """Cierra los minutos que acabaron antes de `ahora`, con el libro como lo dejo su ultimo mensaje."""
+        if ahora < self.fin:
             return
-        if precio not in self.q:
-            insort(self.p, precio)
-        self.q[precio] = cantidad
+        try:
+            if ahora - self.fin > MINUTOS_TOPE * 60:  # el arranque, o un reloj que salto: no hay nada seguido que cerrar
+                salto, self.fin = self.fin > 0, int(ahora) // 60 * 60 + 60
+                self.corta()
+                self._limpia()
+                self.roto = salto
+                return
+            while self.fin <= ahora:
+                self._cierra(lib)
+        except Exception:  # noqa: BLE001
+            self.fin = int(ahora) // 60 * 60 + 60
+            self._limpia()
+            self._falla(lib)
+            if lib.valido:  # se pierde el minuto que no cuadro, no el que empieza
+                with contextlib.suppress(Exception):
+                    self._abre(lib, lib.compras, lib.ventas)
+                    self.malo = False
+
+    def _cierra(self, lib: Libro) -> None:
+        minuto, self.fin = self.fin - 60, self.fin + 60
+        cuentas = _mas(self.suma[0], self.ok[0]), _mas(self.suma[1], self.ok[1])
+        ini, malo, hay = self.ini, self.malo, None
+        if self.abierto:
+            hay = lib.compras.banda(), lib.ventas.banda()
+        if ini is not None and not malo:
+            fin = _acaba(ini[0], cuentas[0]), _acaba(ini[1], cuentas[1])
+            if hay is not None and hay != fin:  # la cuenta y el libro no dicen lo mismo: no se guarda ninguna
+                raise RuntimeError(f"la banda suma {hay} y la cuenta lleva a {fin}")
+            self.cerrados[minuto] = MinutoRepuesto(ini, fin, cuentas, not self.corto, self.roto)
+        self._limpia()
+        if hay is not None:
+            self.ini = hay
+            lib.compras.cero()
+            lib.ventas.cero()
 
 
 class Libro:
@@ -216,7 +491,8 @@ class Libro:
 
     def __init__(self, venue: str, activo: str) -> None:
         self.venue, self.activo = venue, activo
-        self.compras, self.ventas = Lado(), Lado()
+        self.compras, self.ventas = LadoContado(True), LadoContado(False)
+        self.rep = Reposicion(VENUES[venue].familia)  # L67
         self.valido = False
         self.motivo = "sin sincronizar"
         self.seq: int | None = None
@@ -251,6 +527,8 @@ class Libro:
 
     def invalida(self, ahora: float, motivo: str, evidencia: str) -> None:
         minuto = int(ahora) // 60 * 60
+        self.rep.rueda(self, ahora)
+        self.rep.corta()
         if self.valido:
             self.cob.cierra(ahora)
             self.resyncs[minuto] += 1
@@ -261,23 +539,18 @@ class Libro:
         if self.mal_desde is None:
             self.mal_desde = ahora
         self.seq, self.alcance = None, None
-        self.compras, self.ventas = Lado(), Lado()
+        self.compras, self.ventas = LadoContado(True), LadoContado(False)
         self.buffer, self.foto_rest, self.refresco, self.foto_refresco = [], None, None, None
         self.cambiado = self.resuscribir = True  # Binance pide otra foto REST; los demas, suscribirse otra vez
         LOGGER.warning("libro_invalido venue=%s activo=%s motivo=%s", self.venue, self.activo, self.motivo)
 
     def carga(self, compras: dict[Decimal, Decimal], ventas: dict[Decimal, Decimal], seq: int | None, ts_ms: int,
               rx_ms: int) -> None:
+        self.rep.corta()  # el libro entero de nuevo: no es un cambio del mercado
         self.compras.carga(compras)
         self.ventas.carga(ventas)
         self.seq, self.ts_ms, self.rx_ms = seq, ts_ms, rx_ms
         self.cambiado = True
-
-    def pon(self, lado: str, precio: Decimal, cantidad: Decimal) -> None:
-        if self.alcance is not None and (  # Binance: fuera de la foto REST no se conoce el libro
-                (lado == "b" and precio < self.alcance[0]) or (lado == "a" and precio > self.alcance[1])):
-            return
-        (self.compras if lado == "b" else self.ventas).pon(precio, cantidad)
 
     def mejores(self) -> tuple[Decimal, Decimal] | None:
         if not self.compras.p or not self.ventas.p:
@@ -383,10 +656,9 @@ def _ms_iso(texto: str) -> int:
 
 
 def _binance_aplica(lib: Libro, x: dict[str, Any], rx_ms: int) -> None:
-    for p, q in x.get("b") or []:
-        lib.pon("b", _d(p), _d(q))
-    for p, q in x.get("a") or []:
-        lib.pon("a", _d(p), _d(q))
+    compra, venta = lib.alcance or (None, None)
+    lib.compras.aplica(x.get("b") or (), compra)
+    lib.ventas.aplica(x.get("a") or (), venta)
     lib.seq, lib.ts_ms, lib.rx_ms, lib.cambiado = int(x["u"]), int(x["E"]), rx_ms, True
 
 
@@ -474,6 +746,11 @@ def binance_refresca(v: Venue, lib: Libro, ahora: float) -> None:
         _binance_aplica(nuevo, x, lib.rx_ms)
     if nuevo.seq != lib.seq:
         return
+    lib.rep.rueda(lib, ahora)
+    m = lib.mejores()
+    if m is not None and m[0] < m[1]:
+        lib.rep.cuenta(lib)  # la diferencia que se acaba de aplicar si es del mercado
+    lib.rep.corta()
     lib.compras, lib.ventas, lib.alcance = nuevo.compras, nuevo.ventas, nuevo.alcance
     lib.alcance_inicial, lib.refrescado, lib.cambiado = _quedan(lib), ahora, True
 
@@ -503,10 +780,8 @@ def bybit(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: float)
         lib.invalida(ahora, f"salto: u {lib.seq} -> {x['u']}", "sequence_discontinuity")
         lib.resuscribir = True
         return [lib]
-    for p, q in x.get("b") or []:
-        lib.pon("b", _d(p), _d(q))
-    for p, q in x.get("a") or []:
-        lib.pon("a", _d(p), _d(q))
+    lib.compras.aplica(x.get("b") or ())
+    lib.ventas.aplica(x.get("a") or ())
     lib.seq, lib.ts_ms, lib.rx_ms, lib.cambiado = int(x["u"]), int(msg["ts"]), rx_ms, True
     return [lib]
 
@@ -534,10 +809,8 @@ def okx_bitget(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: f
             lib.invalida(ahora, f"salto: {seq} {lib.seq} -> {prev} {x[prev]}", "sequence_discontinuity")
             lib.resuscribir = True
             break
-        for n in x.get("bids") or []:
-            lib.pon("b", _d(n[0]), _d(n[1]) * mult)
-        for n in x.get("asks") or []:
-            lib.pon("a", _d(n[0]), _d(n[1]) * mult)
+        lib.compras.aplica(x.get("bids") or (), mult=mult)
+        lib.ventas.aplica(x.get("asks") or (), mult=mult)
         lib.seq, lib.ts_ms, lib.rx_ms, lib.cambiado = int(x[seq]), int(x["ts"]), rx_ms, True
     return [lib]
 
@@ -567,10 +840,9 @@ def deribit(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: floa
         lib.invalida(ahora, f"salto: change_id {lib.seq} -> prev {x.get('prev_change_id')}", "sequence_discontinuity")
         lib.resuscribir = True
         return [lib]
-    for lado, clave in (("b", "bids"), ("a", "asks")):
-        for accion, p, q in x.get(clave) or []:
-            precio = _d(p)
-            lib.pon(lado, precio, ZERO if accion == "delete" else base(precio, _d(q)))
+    for lado, clave in ((lib.compras, "bids"), (lib.ventas, "asks")):
+        lado.aplica((precio := _d(p), ZERO if accion == "delete" else base(precio, _d(q)))
+                    for accion, p, q in x.get(clave) or ())
     lib.seq, lib.ts_ms, lib.rx_ms, lib.cambiado = int(x["change_id"]), int(x["timestamp"]), rx_ms, True
     return [lib]
 
@@ -600,8 +872,11 @@ def coinbase(v: Venue, libros: dict[str, Libro], msg: dict[str, Any], ahora: flo
             continue
         if ev.get("type") != "update" or not lib.valido:
             continue
+        compras, ventas = [], []
         for u in ev.get("updates") or []:
-            lib.pon("b" if u["side"] == "bid" else "a", _d(u["price_level"]), _d(u["new_quantity"]))
+            (compras if u["side"] == "bid" else ventas).append((u["price_level"], u["new_quantity"]))
+        lib.compras.aplica(compras)
+        lib.ventas.aplica(ventas)
         lib.ts_ms, lib.rx_ms, lib.cambiado = ts_ms, rx_ms, True
     return tocados
 
@@ -614,6 +889,9 @@ def procesa(v: Venue, libros: dict[str, Libro], raw: str | bytes, ahora: float,
     msg = json.loads(raw, parse_float=Decimal)
     if not isinstance(msg, dict):
         return []
+    for lib in libros.values():
+        if ahora >= lib.rep.fin:
+            lib.rep.rueda(lib, ahora)
     if v.familia == "binance":
         tocados = binance(v, libros, msg, ahora)
     elif v.familia == "bybit":
@@ -626,6 +904,8 @@ def procesa(v: Venue, libros: dict[str, Libro], raw: str | bytes, ahora: float,
         tocados = coinbase(v, libros, msg, ahora, conexion)
     for lib in tocados:
         lib.comprueba(ahora)
+        if lib.valido:
+            lib.rep.cuenta(lib)
     if not tocados and (msg.get("type") == "error" or msg.get("event") == "error" or msg.get("success") is False
                         or "error" in msg):
         # El rechazo de una suscripcion. Hasta LG1 se tiraba en silencio y el libro que esperaba su foto, con el.
@@ -717,10 +997,14 @@ async def _foto_rest(cliente: httpx.AsyncClient, v: Venue, lib: Libro, refresco:
             if lib.refresco is not None and lib.valido:
                 lib.foto_refresco = snap
                 binance_refresca(v, lib, ahora)
+                lib.rep.cuenta(lib)
         elif not lib.valido:
             lib.foto_rest = snap
+            lib.rep.rueda(lib, ahora)
             binance_sincroniza(v, lib, ahora)
             lib.comprueba(ahora)
+            if lib.valido:
+                lib.rep.cuenta(lib)
     except Exception as exc:  # noqa: BLE001 - se reintenta en la vuelta siguiente
         lib.fotos_fallidas += 1
         lib.sin_rest = True
@@ -865,6 +1149,7 @@ class Almacen:
         self.proximo = int(inicio) // 60 * 60  # el primer minuto que falta escribir: el del arranque
         self.descartados: list[int] = []  # minutos tirados porque la base no aceptaba: se declaran al volver
         self.escrito = time.time()
+        self.reposicion: deque[tuple[Any, ...]] = deque(maxlen=MINUTOS_TOPE * len(VENUES) * len(ACTIVOS))  # L67
 
 
 def _corta(lib: Libro, t: float) -> None:
@@ -978,9 +1263,31 @@ async def escribe_minuto(conn: asyncpg.Connection, alm: Almacen, libros: list[Li
     return len(huecos)
 
 
+def recoge_reposicion(alm: Almacen, libros: list[Libro], minuto: int, ahora: float, salud: dict[str, Any]) -> None:
+    """L67 · las filas de libro_reposicion de un minuto que se acaba de escribir, a la cola de app/libro_reposicion.py. Sin un
+    segundo valido, o si la cuenta fallo, no hay fila: el hueco es el del minuto, ya declarado. Con un corte dentro nunca son
+    60 s, aunque libro_cobertura diga 60 (la foto REST que Binance casa sin dejar de valer)."""
+    for lib in libros:
+        try:
+            lib.rep.rueda(lib, minuto + 60)
+            m = lib.rep.cerrados.pop(minuto, None)
+            seg = lib.cob.segundos(minuto, _hasta(lib, salud, ahora))
+            if m is None or not seg:
+                continue
+            (c_mas, c_menos, c_n, c_entra, c_sale), (v_mas, v_menos, v_n, v_entra, v_sale) = m.cuentas
+            alm.reposicion.append((
+                _ts(minuto), lib.venue, lib.activo, min(seg, 59) if m.roto else seg, m.banda_entera, c_n, v_n,
+                m.inicio[0], m.fin[0], c_mas, c_menos, c_entra, c_sale,
+                m.inicio[1], m.fin[1], v_mas, v_menos, v_entra, v_sale))
+        except Exception:
+            LOGGER.exception("libro_reposicion_sin_fila venue=%s activo=%s minuto=%d", lib.venue, lib.activo, minuto)
+
+
 def _olvida(alm: Almacen, libros: list[Libro], minuto: int, salud: dict[str, Any]) -> None:
     alm.fotos.pop(minuto, None)
     for lib in libros:
+        for m in [m for m in lib.rep.cerrados if m <= minuto]:
+            del lib.rep.cerrados[m]
         alm.n_fotos.pop((lib.venue, lib.activo, minuto), None)
         for d in (lib.saltos, lib.resyncs, lib.causas):
             for m in [m for m in d if m <= minuto]:  # un corte se apunta en el minuto de su ultimo mensaje
@@ -1022,6 +1329,7 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 alm.proximo = minuto + 60
             return False
         alm.descartados = []
+        recoge_reposicion(alm, libros, minuto, ahora, salud)
         _olvida(alm, libros, minuto, salud)
         alm.proximo = minuto + 60
         alm.escrito = time.time()
@@ -1187,7 +1495,7 @@ async def run() -> None:
 
 
 async def _corre(settings: Any, guardia: Guardian) -> None:
-    from app import libro_honda  # 151-A: la capa honda importa de aqui
+    from app import libro_honda, libro_reposicion  # 151-A: la capa honda importa de aqui
 
     own = await acquire_service_lock(settings, SERVICIO)
     pool = await create_pool(settings, application_name="coinalyze-libro", ownership=own)
@@ -1225,12 +1533,15 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         asyncio.create_task(poda(pool, own), name="poda"),
         *(asyncio.create_task(escucha(VENUES[v], libros[v], salud, cliente), name=v) for v in VENUES),
         asyncio.create_task(libro_honda.honda(libros, pool, own, cliente), name="honda"),
+        asyncio.create_task(libro_reposicion.escritor(pool, own, alm, settings.LIBRO_REPOSICION_RETENTION_DAYS),
+                            name="reposicion"),
     ]
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
         # El instante en que se deja de escuchar, ANTES de cancelar nada: la cobertura acaba aqui.
         parando = time.time()
+        conexiones.empieza_la_parada(pool)
         for lib in todos:
             _corta(lib, _hasta(lib, salud, parando))  # si habia un corte sin detectar, acaba en su ultimo mensaje
         for tarea in tareas:
@@ -1244,6 +1555,10 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
             await vuelca(pool, own, alm, todos, parando, inicio, salud, apagando=True)
         except Exception:
             LOGGER.exception("libro_drain_failed")
+        try:
+            await libro_reposicion.escribe(pool, own, alm)
+        except Exception:
+            LOGGER.exception("libro_reposicion_drain_failed")
         await pool.close()
         await own.close()
 

@@ -33,6 +33,8 @@ MAIN_SQL = re.sub(r"\n\n-- ROL LECTURA >>>.*?-- <<< ROL LECTURA\n", "", MAIN_SQL
 MAIN_SQL = re.sub(r"-- N1 >>>\n.*?-- <<< N1\n\n", "", MAIN_SQL, flags=re.S).replace("        'orderflow_minuto',\n", "")
 # Y sin la escalera por minuto (T35).
 MAIN_SQL = re.sub(r"-- T35 >>>\n.*?-- <<< T35\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_minuto',\n", "")
+# Y sin la reposicion del libro (L67): igual que T35.
+MAIN_SQL = re.sub(r"-- L67 >>>\n.*?-- <<< L67\n\n", "", MAIN_SQL, flags=re.S).replace("        'libro_reposicion',\n", "")
 # Y sin el OI de opciones (T34): igual que N1.
 MAIN_SQL = re.sub(r"-- T34 >>>\n.*?-- <<< T34\n\n", "", MAIN_SQL, flags=re.S).replace("        'opciones_oi',\n", "")
 # Y sin las ordenes grandes (T41 PR-1): igual que N1.
@@ -158,6 +160,17 @@ def sin_l56r(sql: str) -> str:
 
 
 MAIN_SQL = sin_l56r(MAIN_SQL)
+# Y sin lo que el bot lee para vigilar sus fuentes (VIG-1). Letra por letra, sin comodin: con una tabla o un permiso de mas en
+# ese GRANT el bloque ya no casa, no se quita, y caen test_el_grant_de_vig1 (tambien en la CI, sin historia) y test_main_es_b460c4c.
+VIG1 = """        -- VIG-1: lo que leen el vigia y /estado para decir que una fuente informativa calla (app/bot/informativas.py).
+        -- Sin esto no avisan de ninguna: las cuatro son de solo lectura para el bot, y K119 no las mira.
+        GRANT SELECT ON pipeline_heartbeat, orderflow_cobertura, libro_cobertura, derivados_vivo TO "coinalyze-ai";
+"""
+MAIN_SQL = MAIN_SQL.replace(VIG1, "")
+
+
+def test_el_grant_de_vig1_es_solo_lectura_y_de_cuatro_tablas():
+    assert SCHEMA_SQL.count(VIG1) == 1, "ha cambiado el GRANT de VIG-1: si es a proposito, cambialo tambien aqui"
 
 
 def test_main_es_b460c4c():

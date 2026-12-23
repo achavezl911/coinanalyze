@@ -3,10 +3,14 @@ Todo con dobles: una red que sirve filas con el formato documentado de cada fuen
 sentencias del script (por identidad). Nunca sale a la red ni toca una base."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import gzip
+import hashlib
+import io
 import json
 import sys
+import zipfile
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
@@ -129,28 +133,78 @@ class Base:
 
 
 # ----------------------------------------------------------------------------------------- las redes dobles
-class RedOkx:
-    """/api/v5/market/history-trades: de la mas nueva a la mas vieja; type=2 pagina por ts, type=1 por tradeId,
-    `after` = las ANTERIORES (estricto)."""
+CAB_OKX = "instrument_name,trade_id,side,price,size,created_time,source"
 
-    def __init__(self, filas, limite=2):
-        self.filas = sorted(filas, key=lambda x: -int(x["tradeId"]))
-        self.limite = limite
-        self.pedidos = []
+
+def csv_okx(filas: list[dict], dia: str, inst: str) -> str | None:
+    """El fichero de un dia (de 16:00Z a 16:00Z): sus filas y, si no llegan a su primer o a su ultimo minuto, una alli; todas con su id
+    seguido. None si ese dia no tiene ninguna."""
+    ini = int(datetime.fromisoformat(dia).replace(tzinfo=UTC).timestamp() * 1000) - 8 * 3_600_000
+    suyas = sorted((x for x in filas if x["instId"] == inst and ini <= int(x["ts"]) < ini + 86_400_000), key=lambda x: int(x["tradeId"]))
+    if not suyas:
+        return None
+    i, j = int(suyas[0]["tradeId"]), int(suyas[-1]["tradeId"])
+    if int(suyas[0]["ts"]) >= ini + 60_000:
+        suyas.insert(0, _okx(i - 1, ini + 50, "99000", "1", "buy", inst))
+    if int(suyas[-1]["ts"]) < ini + 86_340_000:
+        suyas.append(_okx(j + 1, ini + 86_399_900, "99000", "1", "buy", inst))
+    return "\n".join([CAB_OKX, *(f"{inst},{x['tradeId']},{x['side']},{x['px']},{x['sz']},{x['ts']},0" for x in suyas)]) + "\n"
+
+
+def zip_okx(csv: str) -> bytes:
+    f = io.BytesIO()
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("x.csv", csv)
+    return f.getvalue()
+
+
+class RedOkx:
+    """static.okx.com, con el fichero de cada dia de sus filas (LR8-B-R: de OKX no se lee otra cosa); lo que falta es un 404. `md5`: lo que
+    dice el servidor, si no es la verdad. `pagina`, para okx_encendido."""
+
+    def __init__(self, filas, md5=None):
+        self.filas, self.md5, self.pedidos = sorted(filas, key=lambda x: int(x["tradeId"])), md5, []
+
+    def fichero(self, inst, dia):
+        csv = csv_okx(self.filas, dia, inst)
+        return csv and zip_okx(csv)
+
+    def _de(self, url):
+        inst, dia = url.rsplit("/", 1)[1].removesuffix(".zip").split("-trades-")
+        assert url == R.URL_OKX_DIA.format(c=dia.replace("-", ""), i=inst, d=dia)
+        self.pedidos.append(f"{inst}-trades-{dia}")
+        return self.fichero(inst, dia)
+
+    def baja_md5(self, url, sitio):
+        if (datos := self._de(url)) is None:
+            return None
+        sitio.write(datos)
+        suma = hashlib.md5(datos).hexdigest()
+        return suma, suma if self.md5 is None else self.md5
+
+    def primera(self, url):
+        datos = self._de(url)
+        return datos and zipfile.ZipFile(io.BytesIO(datos)).read("x.csv").decode().splitlines()[1]
 
     def json(self, url, params, pausa=0):
-        self.pedidos.append(dict(params))
-        assert url == R.URL_OKX and int(params["limit"]) <= 100
-        campo = "ts" if int(params["type"]) == 2 else "tradeId"
-        sel = [x for x in self.filas if x["instId"] == params["instId"] and int(x[campo]) < int(params["after"])]
-        return R.lee_json(json.dumps({"code": "0", "msg": "", "data": sel[:min(self.limite, int(params["limit"]))]}))
+        raise AssertionError(f"a la API de OKX no se le pide nada: {url}")
 
-    def lineas(self, url):
-        raise AssertionError("okx no tiene ficheros")
+    def pagina(self, ini, fin):
+        return [x for x in self.filas if ini <= int(x["ts"]) < fin]
+
+
+def fuente(venue):
+    """El lector de un venue: el de FUENTES o, de OKX, el de su fichero diario."""
+    return R.FUENTES.get(venue) or R.DiasOkx().ops
 
 
 def _okx(tid, t, px, sz, side, inst="BTC-USDT-SWAP"):
     return {"instId": inst, "tradeId": str(tid), "px": px, "sz": sz, "side": side, "ts": str(t), "source": "0"}
+
+
+def _entre_dos(x):
+    """La fila, con la de antes del minuto y la de despues: sin ellas no se sabe si el fichero empieza y acaba donde su dia (LR8-B)."""
+    return RedOkx([{**x, "tradeId": str(int(x["tradeId"]) + k), "ts": str(t)} for k, t in ((-1, M0 - 1), (1, M1))] + [x])
 
 
 def _okx_vivo(fila):
@@ -161,7 +215,8 @@ def _okx_vivo(fila):
 
 # el minuto de contraste (TS-1): una compra de 2 contratos (0.02 BTC) a 80000.5; TS-2 sin operaciones
 FILAS_OKX = [
-    _okx(700, ms(TS, -30), "80000.5", "2", "buy"),
+    _okx(774, ms(TS, -200), "80000.5", "1", "buy"),      # antes de lo pedido: con ella se sabe que no falta el principio (LR8-B)
+    _okx(775, ms(TS, -30), "80000.5", "2", "buy"),       # seguida de la 776: un salto de id es una operacion que falta (LR8-B)
     _okx(776, ms(TS, 5), "80010", "3", "sell"),
     _okx(777, ms(TS, 30), "80020.0", "1500", "buy"),     # 15 BTC: 1 200 300 USD, una grande
     _okx(778, ms(TS, 61), "80030", "1300", "sell"),      # 13 BTC: grande, YA escrita en vivo
@@ -178,7 +233,7 @@ def _planta(base: Base, contraste_compra_base=D("0.02")):
     # el hueco: TS sin fila de cobertura (solo en data_gap); TS+1 parcial (20 s), con lo poco que se oyo
     base.cob[("okx_swap", "BTC", TS + timedelta(minutes=1))] = [20, 1, True]
     base.celdas[("okx_swap", "BTC", TS + timedelta(minutes=1))] = {D(80030): [D(0), D(13), D(0), D(1040390), 0, 1]}
-    vivo = OF.interpreta("okx_swap", _okx_vivo(FILAS_OKX[3]))[0]
+    vivo = OF.interpreta("okx_swap", _okx_vivo(FILAS_OKX[4]))[0]
     base.grandes[("okx_swap", "BTC", vivo.id)] = (
         datetime.fromtimestamp(vivo.ts_ms / 1000, UTC), "okx_swap", "BTC", vivo.precio, vivo.base, vivo.usd,
         vivo.compra, vivo.id, D(1000000))
@@ -187,6 +242,18 @@ def _planta(base: Base, contraste_compra_base=D("0.02")):
                       "evidence_type": "disconnect"})
     base.hecha |= {("BTC", TS.replace(minute=0), "okx_swap"), ("BTC", TS.replace(minute=0) - timedelta(hours=1),
                                                                      "okx_swap")}
+
+
+@pytest.fixture
+def okx_encendido(monkeypatch):
+    """OKX se escribe con su marca y sin grandes (LR8-B, SIN_CUENTA; tests/test_lr8b_okx.py). Estas pruebas lo usan solo de vehiculo: lo que
+    miran, la escritura, las grandes, las filas del hueco, vale igual para cualquier venue que pagine. Desde LR8-B-R el no pagina: el lector
+    que lo hace es este."""
+    def lee(red, venue, activo, ini, fin):
+        for x in red.pagina(ini, fin):
+            yield from R._vivo(venue, {"arg": {"channel": "trades", "instId": x["instId"]}, "data": [x]})
+    monkeypatch.setattr(R, "SIN_CUENTA", {})
+    monkeypatch.setitem(R.FUENTES, "okx_swap", lee)
 
 
 async def _repone(base, red, escribe=True, n=2):
@@ -209,6 +276,7 @@ def test_a_un_minuto_solo_en_data_gap_se_elige():
     assert R.elige(gaps, cob, TS, TS + timedelta(hours=1), TS + timedelta(seconds=90)) == {}
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_abe_repone_el_hueco_con_las_grandes_del_vivo_sin_duplicar_y_desmarca_la_hora():
     base = Base()
     _planta(base)
@@ -230,7 +298,7 @@ async def test_abe_repone_el_hueco_con_las_grandes_del_vivo_sin_duplicar_y_desma
     assert base.cob[("okx_swap", "BTC", TS + timedelta(minutes=1))] == [60, 2, True]
 
     # (b) las grandes con el id del servicio en vivo: la nueva entra, la que ya estaba no se duplica
-    vivo = OF.interpreta("okx_swap", _okx_vivo(FILAS_OKX[2]))[0]
+    vivo = OF.interpreta("okx_swap", _okx_vivo(FILAS_OKX[3]))[0]
     assert sorted(k[2] for k in base.grandes) == ["777", "778"]
     g = base.grandes[("okx_swap", "BTC", vivo.id)]
     assert g == (datetime.fromtimestamp(vivo.ts_ms / 1000, UTC), "okx_swap", "BTC", vivo.precio, vivo.base,
@@ -252,6 +320,7 @@ async def test_abe_repone_el_hueco_con_las_grandes_del_vivo_sin_duplicar_y_desma
     assert inf["minutos"] == [] and base.estado() == despues
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_d_un_venue_cuyo_contraste_no_cuadra_no_se_escribe_y_se_dice():
     base = Base()
     _planta(base, contraste_compra_base=D("0.03"))
@@ -273,6 +342,38 @@ async def test_d_sin_minutos_enteros_para_contrastar_no_se_escribe():
 
 
 # ---------------------------------------------------------------------------------- (c) una fila por fuente
+def es_vela(url: str) -> bool:
+    return any(url == u.format(p) for u in R.URL_VELA.values() for p in ("BTC-USD", "ETH-USD", "SOL-USD"))
+
+
+def velas_de(url: str, params: dict, ops) -> object:
+    """Lo que contesta la bolsa cuando se le piden las velas de 1 minuto. `ops`: [(ms, base)], todo lo que se opero de verdad. Coinbase no
+    publica la de un minuto sin operaciones; las demas, si."""
+    a, b = (int(params[k]) if k in params else None for k in ("startTime", "endTime")) if "startTime" in params else (
+        (int(params["start"]), int(params["end"])) if "category" in params else
+        (OF._ms_iso(params["start"]), OF._ms_iso(params["end"]) + 1))
+    suma: dict[int, D] = {} if "granularity" in params and "productType" not in params else dict.fromkeys(
+        range(-(-a // 60_000) * 60_000, b, 60_000), D(0))
+    for t, base in ops:
+        m = t // 60_000 * 60_000
+        if a <= m < b:
+            suma[m] = suma.get(m, D(0)) + D(str(base))
+    if "productType" in params:
+        return {"code": "00000", "data": [[str(m), "1", "1", "1", "1", str(v), "1"] for m, v in sorted(suma.items())]}
+    if "category" in params:
+        return {"retCode": 0, "result": {"list": [[str(m), "1", "1", "1", "1", str(v), "1"] for m, v in sorted(suma.items(), reverse=True)]}}
+    if "granularity" in params:
+        return [[m // 1000, 1, 1, 1, 1, v] for m, v in sorted(suma.items(), reverse=True)]
+    return [[m, "1", "1", "1", "1", str(v), m + 59_999] for m, v in sorted(suma.items())]
+
+
+def operado(venue: str, filas: list[dict]) -> list[tuple]:
+    """(ms, base) de cada fila de una fuente que pagina."""
+    if venue == "coinbase_spot":
+        return [(OF._ms_iso(x["time"]), x["size"]) for x in filas]
+    return [(int(x["ts"]), x["size"]) if venue == "bitget_usdt" else (x["T"], x["q"]) for x in filas]
+
+
 class RedMuestra:
     """Sirve UNA respuesta por fuente con la semantica de paginacion documentada de cada una."""
 
@@ -286,6 +387,9 @@ class RedMuestra:
 
     def json(self, url, params, pausa=0):
         f = self.filas
+        if es_vela(url):
+            return velas_de(url, params, operado(self.venue, f) if f else [
+                (x[0], x[1]["v"]) for u, y in self.ficheros.items() for x in filas_de_bybit(self.venue, u, gzip.decompress(y).decode().split())])
         if self.venue in ("binance_spot", "binance_usdm"):
             sel = [x for x in f if ("fromId" in params and x["a"] >= params["fromId"]) or
                    ("startTime" in params and params["startTime"] <= x["T"] <= params["endTime"])]
@@ -308,12 +412,30 @@ class RedMuestra:
         raise AssertionError(self.venue)
 
 
+def filas_de_bybit(venue: str, url: str, lineas: list[str]) -> list[tuple]:
+    """(ms, operacion) de cada fila de un fichero de Bybit que se entienda."""
+    inst, out = url.split("/")[-2], []
+    for x in lineas[1:]:
+        with contextlib.suppress(ValueError, IndexError):
+            out.append(R._fila_bybit(venue, inst, "", lineas[0].strip().split(","), x))
+    return out
+
+
 def _gz(texto):
     return gzip.compress(texto.encode())
 
 
 T_MUESTRA = datetime(2026, 12, 4, 21, 46, tzinfo=UTC)
 M0, M1 = ms(T_MUESTRA), ms(T_MUESTRA, 60)
+
+
+def _con_vecinas(crudo: str) -> list[dict]:
+    """La fila de Deribit entre la de antes y la de despues, con sus trade_seq seguidos: sin ellas no se sabe si el minuto esta entero."""
+    x = json.loads(crudo)
+    fila = lambda n, t: {"timestamp": t, "_crudo": json.dumps({**x, "trade_seq": x["trade_seq"] + n, "timestamp": t, "trade_id": f"v{n}"})}  # noqa: E731
+    return [fila(-1, M0 - 5000), {"timestamp": x["timestamp"], "_crudo": crudo}, fila(1, M1 + 5000)]
+
+
 _DERIBIT_BTC = ('{"timestamp":TS_,"price":48046.5,"direction":"sell","index_price":48034.47,'
                 '"instrument_name":"BTC-PERPETUAL","trade_seq":334697207,"amount":400.0,"mark_price":48041.0,'
                 '"tick_direction":2,"trade_id":"482870710","contracts":40.0}').replace("TS_", str(M0 + 194))
@@ -333,11 +455,11 @@ MUESTRAS = {
         {"topic": "publicTrade.BTCUSDT", "type": "snapshot", "ts": M0 + 30, "data": [
             {"T": M0 + 25, "s": "BTCUSDT", "S": "Buy", "v": "0.001", "p": "58901.40", "L": "ZeroPlusTick",
              "i": "67ff3715-689c-5270-b683-c79746336ed3", "BT": False, "RPI": False}]}),
-    "okx_spot": ("SOL", RedOkx([_okx(472179778, M0 + 940, "62", "2922.539478", "sell", inst="SOL-USDT")]),
+    "okx_spot": ("SOL", _entre_dos(_okx(472179778, M0 + 940, "62", "2922.539478", "sell", inst="SOL-USDT")),
                  {"arg": {"channel": "trades", "instId": "SOL-USDT"}, "data": [
                      {"instId": "SOL-USDT", "tradeId": "472179778", "px": "62", "sz": "2922.539478",
                       "side": "sell", "ts": str(M0 + 940), "count": "1", "source": "0"}]}),
-    "okx_swap": ("SOL", RedOkx([_okx(1710509965, M0 + 469, "60.68", "4582.17", "buy", inst="SOL-USDT-SWAP")]),
+    "okx_swap": ("SOL", _entre_dos(_okx(1710509965, M0 + 469, "60.68", "4582.17", "buy", inst="SOL-USDT-SWAP")),
                  {"arg": {"channel": "trades", "instId": "SOL-USDT-SWAP"}, "data": [
                      {"instId": "SOL-USDT-SWAP", "tradeId": "1710509965", "px": "60.68", "sz": "4582.17",
                       "side": "buy", "ts": str(M0 + 469), "count": "1", "source": "0"}]}),
@@ -355,14 +477,16 @@ MUESTRAS = {
         {"action": "update", "arg": {"instType": "USDT-FUTURES", "channel": "trade", "instId": "SOLUSDT"},
          "data": [{"ts": str(M0 + 39917), "price": "61.143", "size": "3742.6", "side": "sell",
                    "tradeId": "1512863723120500940"}], "ts": M0 + 39920}),
-    "deribit_perp": ("BTC", RedMuestra("deribit_perp", [{"timestamp": M0 + 194, "_crudo": _DERIBIT_BTC}]),
+    "deribit_perp": ("BTC", RedMuestra("deribit_perp", _con_vecinas(_DERIBIT_BTC)),
                      '{"jsonrpc":"2.0","method":"subscription","params":{"channel":"trades.BTC-PERPETUAL.100ms",'
                      '"data":[' + _DERIBIT_BTC + "]}}"),
-    "deribit_perp/SOL": ("SOL", RedMuestra("deribit_perp", [{"timestamp": M0 + 300, "_crudo": _DERIBIT_SOL}]),
+    "deribit_perp/SOL": ("SOL", RedMuestra("deribit_perp", _con_vecinas(_DERIBIT_SOL)),
                          '{"jsonrpc":"2.0","method":"subscription","params":{"channel":'
                          '"trades.SOL_USDC-PERPETUAL.100ms","data":[' + _DERIBIT_SOL + "]}}"),
     "binance_usdm": ("BTC", RedMuestra("binance_usdm", [
-        {"a": 26129, "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500, "m": True}]),
+        {"a": 26128, "p": "80000", "q": "1", "f": 99, "l": 99, "T": M0 - 5, "m": True},          # sin sus vecinas no se da por entero
+        {"a": 26129, "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500, "m": True},
+        {"a": 26130, "p": "80000", "q": "1", "f": 106, "l": 106, "T": M1, "m": True}]),
         {"stream": "btcusdt@aggTrade", "data": {"e": "aggTrade", "E": M0 + 1502, "a": 26129, "s": "BTCUSDT",
                                                 "p": "80000.10", "q": "4.5", "f": 100, "l": 105, "T": M0 + 1500,
                                                 "m": True}}),
@@ -375,7 +499,7 @@ def test_c_la_fila_historica_da_la_misma_op_que_el_mensaje_en_vivo(clave):
     activo, red, vivo = MUESTRAS[clave]
     esperado = OF.interpreta(venue, vivo if isinstance(vivo, str) else json.dumps(vivo))
     assert len(esperado) == 1
-    assert list(R.FUENTES[venue](red, venue, activo, M0, M1)) == esperado
+    assert list(fuente(venue)(red, venue, activo, M0, M1)) == esperado
 
 
 def test_c_bybit_spot_el_fichero_no_trae_el_id_del_vivo_y_lleva_uno_propio():
@@ -387,7 +511,8 @@ def test_c_bybit_spot_el_fichero_no_trae_el_id_del_vivo_y_lleva_uno_propio():
     vivo = OF.interpreta("bybit_spot", json.dumps({"topic": "publicTrade.SOLUSDT", "data": [
         {"T": M0 + 7974, "s": "SOLUSDT", "S": "Sell", "v": "2570.4195", "p": "60.98", "L": "MinusTick",
          "i": "2210000001676276202", "BT": False}]}))[0]
-    (op,) = R.FUENTES["bybit_spot"](red, "bybit_spot", "SOL", M0, M1)
+    nota, op = R.FUENTES["bybit_spot"](red, "bybit_spot", "SOL", M0, M1)
+    assert nota.por_vela and not nota.sin_probar            # la muestra empieza en la fila 392929: la prueba su vela (LR8-D)
     assert replace(op, id=vivo.id) == vivo and op.id == "fichero:2026-12-04:392929"
 
 
@@ -397,17 +522,26 @@ def test_c_bybit_un_dia_no_publicado_queda_pendiente():
         list(R.FUENTES["bybit_linear"](red, "bybit_linear", "BTC", M0, M1))
 
 
-def test_c_okx_agrega_como_el_canal_en_vivo():
-    """El canal trades de OKX da UN mensaje por orden agresora y precio: la suma de sz y el tradeId de la ultima. El
-    historico da una fila por contrapartida: las seguidas con mismo ts, lado y precio se juntan; otro precio, no."""
+def test_c_okx_da_las_sueltas_y_su_volumen_es_el_del_mensaje_en_vivo():
+    """El canal trades de OKX da UN mensaje por orden agresora y precio: la suma de sz y el tradeId de la ultima. El historico da una
+    fila por contrapartida. Hasta LR8-B se juntaban las seguidas con mismo ts, lado y precio, que acertaba la cuenta solo a veces;
+    ahora sale cada una y la cuenta va marcada como ajena. El volumen por precio y lado es el del vivo."""
     t = ms(TS, 5)
-    filas = [_okx(900, t, "80000.1", "5000.4", "sell"), _okx(901, t, "80000.1", "0.02", "sell"),
+    filas = [_okx(899, ms(TS, -1), "1", "1", "buy"), _okx(905, ms(TS, 60), "1", "1", "buy"),
+             _okx(900, t, "80000.1", "5000.4", "sell"), _okx(901, t, "80000.1", "0.02", "sell"),
              _okx(902, t, "80000.1", "0.03", "sell"), _okx(903, t, "79999.9", "2", "sell"),
              _okx(904, t, "79999.9", "1", "buy")]
-    ops = list(R.FUENTES["okx_swap"](RedOkx(filas, limite=100), "okx_swap", "BTC", ms(TS), ms(TS, 60)))
-    vivos = [_okx(902, t, "80000.1", "5000.45", "sell"), filas[3], filas[4]]
-    assert ops == [op for f in vivos for op in OF.interpreta("okx_swap", _okx_vivo(f))]
-    assert [op.id for op in ops] == ["902", "903", "904"]
+    ops = list(fuente("okx_swap")(RedOkx(filas), "okx_swap", "BTC", ms(TS), ms(TS, 60)))
+    vivos = [_okx(902, t, "80000.1", "5000.45", "sell"), filas[5], filas[6]]
+
+    def por_precio(ops):
+        out = {}
+        for op in ops:
+            k = op.precio, op.compra
+            out[k] = [a + b for a, b in zip(out.get(k, (0, 0)), (op.base, op.usd), strict=True)]
+        return out
+    assert por_precio(ops) == por_precio(op for f in vivos for op in OF.interpreta("okx_swap", _okx_vivo(f)))
+    assert [op.id for op in ops] == ["900", "901", "902", "903", "904"]
 
 
 def test_d_okx_volumen_exacto_y_operaciones_no_no_cuadra_y_lo_dice():
@@ -420,6 +554,7 @@ def test_d_okx_volumen_exacto_y_operaciones_no_no_cuadra_y_lo_dice():
     assert R._cuadra(acc, [{**fila, "compras": 3}]) is None
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     """Una desconexion dentro de la parada: dos filas de data_gap con el minuto TS. Repuesto el hueco, las DOS pasan a
     recovered; una fila no se cierra mientras le quede un minuto sin 60 s (la 3 sigue mas alla de la ventana)."""
@@ -431,11 +566,13 @@ async def test_e_un_minuto_en_dos_filas_del_hueco_cierra_las_dos():
     base.gaps.append({"id": 3, "venue": "okx_swap", "symbol": "BTC", "start_ts": TS + timedelta(minutes=1),
                       "end_ts": TS + timedelta(minutes=9), "status": "unrecoverable", "recovery_metadata": {},
                       "evidence_type": "disconnect"})
-    await _repone(base, RedOkx(FILAS_OKX))
+    # la 3 llega al final de la ventana: sin una operacion de despues no se sabe si falta el final (LR8-B)
+    await _repone(base, RedOkx([*FILAS_OKX, _okx(781, ms(TS, 310), "80040", "7", "buy")]))
     assert {g["id"]: g["status"] for g in base.gaps} == {1: "recovered", 2: "recovered", 3: "unrecoverable"}
     assert [g["recovery_metadata"]["repone"]["repuestos"] for g in base.gaps] == [2, 1, 4]
 
 
+@pytest.mark.usefixtures("okx_encendido")
 async def test_d_un_minuto_parcial_con_mas_en_vivo_que_en_la_fuente_no_se_escribe():
     """Lo oido en vivo de un minuto parcial es un suelo: si la fuente trae menos (aqui, el vivo oyo DOS ventas a 80030
     y la fuente una), ese minuto no se escribe, la corrida lo dice y sale con 1; el resto del hueco si."""

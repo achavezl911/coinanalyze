@@ -568,7 +568,7 @@
     "available": "bool",
     "bias": {
      "agreement": {"bearish,bullish,measured": "num"},
-     "bias,reading": "texto",
+     "aviso,bias,reading": "texto",
      "components": {"[]": {"contribution,value,weight": "num", "detail,key,label,status": "texto"}},
      "evidence_coverage_pct,score": "num",
      "supporting_metrics": {"funding_avg,futures_delta_usd,oi_change_pct,spot_cvd_usd": "num"}
@@ -1718,7 +1718,7 @@
      },
      "setup": {
       "daily_flow_source,warning": "texto",
-      "daily_slope,daily_streak": "num",
+      "daily_slope,daily_streak": "null|num",
       "primary": {
        "bias,horizon,id,invalidation,name,reading,state": "texto",
        "confidence": "num",
@@ -1841,7 +1841,7 @@
       "available": "bool",
       "bias?": {
        "agreement": {"bearish,bullish,measured": "num"},
-       "bias,reading": "texto",
+       "aviso,bias,reading": "texto",
        "components": {"[]": {"contribution,value,weight": "num", "detail,key,label,status": "texto"}},
        "evidence_coverage_pct,score": "num",
        "supporting_metrics": {"funding_avg,futures_delta_usd,oi_change_pct,spot_cvd_usd": "num"}
@@ -3069,7 +3069,7 @@
     "cvd_diff_usd": {"venues,warning": "texto"},
     "cvd_fut_usd,cvd_spot_usd": {"table,venues": "texto"}
    },
-   "streak": 0
+   "streak": "null"
   }
  },
  "dashboard/state": {
@@ -4166,7 +4166,7 @@
    "governed_services,missing_services,missing_symbols": {"[]": "texto"},
    "informative_services": {"[]": {"failing": "bool", "lag_seconds": "null", "max_age_seconds": 900.0, "service,status": "texto"}},
    "releases": {"desconocido": {"[]": "texto"}},
-   "services": {"[]": {"detail": "null", "lag_seconds": 0.0, "service,status,updated_at": "texto"}},
+   "services": {"[]": {"detail": "texto", "lag_seconds": 0.0, "service,status,updated_at": "texto"}},
    "status": "texto",
    "symbols": "[]"
   }
@@ -6442,7 +6442,7 @@
    "available": "bool",
    "bias": {
     "agreement": {"bearish,bullish,measured": "num"},
-    "bias,reading": "texto",
+    "aviso,bias,reading": "texto",
     "components": {"[]": {"contribution,value,weight": "num", "detail,key,label,status": "texto"}},
     "evidence_coverage_pct,score": "num",
     "supporting_metrics": {"funding_avg,futures_delta_usd,oi_change_pct,spot_cvd_usd": "num"}

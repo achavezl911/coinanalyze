@@ -34,18 +34,20 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import httpx
 
+from app import conexiones
 from app.bot import auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
 from app.bot import estructura as est
+from app.bot import informativas as inf
 from app.bot import seguimiento as seg
 from app.bot import sesgo as ses
 from app.bot import sombra as sb
 from app.bot.bybit import aperturas, posiciones_publicas
+from app.bot.errores import limpia, nombra, texto_error
 from app.datos import bot as B
 
 log = logging.getLogger("app.bot")
-SECRETOS = ("ANTHROPIC_API_KEY", "BYBIT_API_KEY", "BYBIT_API_SECRET", "TELEGRAM_BOT_TOKEN", "API_INTERNAL_TOKEN")
 VEREDICTOS = ("A FAVOR", "EN CONTRA", "NO EVALUABLE")
 PARTE_HORA_UTC = calidad.PARTE_HORA_UTC  # 13: 07:00 en Ciudad de Mexico; vive en calidad, que cuenta los partes que tocaban
 # lo de bot_estado que solo el bot sabe y carga() recupera: sin cargar no se escribe encima (remate 9)
@@ -145,14 +147,6 @@ def a_opus(texto: str) -> bool:
     return orden not in SIN_OPUS
 
 
-def limpia(texto: str) -> str:
-    for k in SECRETOS:
-        v = os.environ.get(k, "")
-        if len(v) >= 6:
-            texto = texto.replace(v, "***")
-    return texto
-
-
 class Formato(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         return limpia(super().format(record))
@@ -179,7 +173,7 @@ def js(x) -> str:
 
 def causa(e: BaseException) -> str:
     """El nombre de la causa de un error, para el journal y /estado."""
-    if isinstance(e, (asyncpg.PostgresError, asyncpg.InterfaceError)):
+    if isinstance(e, (asyncpg.PostgresError, asyncpg.InterfaceError, conexiones.SinConexion)):
         return "BASE"
     if isinstance(e, httpx.HTTPError):
         try:
@@ -510,7 +504,7 @@ class Bot:
             try:
                 await coro
             except Exception as e:  # una tarea que cae se dice con su causa
-                self.anota(causa(e), f"{nombre}: {type(e).__name__} {str(e)[:200]}", nombre)
+                self.anota(causa(e), f"{nombre}: {nombra(e, 200)}", nombre)
             else:
                 self.bien(nombre)
         t = asyncio.create_task(seguro())
@@ -526,7 +520,7 @@ class Bot:
         try:
             await B.evento(conn if conn is not None else self.db, tipo, activo, minuto, lado, clase, enviada, js(detalle or {}))
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
-            self.anota("BASE", f"no registro el evento {tipo}: {type(e).__name__} {str(e)[:120]}", f"registro {tipo}")
+            self.anota("BASE", f"no registro el evento {tipo}: {nombra(e)}", f"registro {tipo}")
         else:
             self.bien(f"registro {tipo}")
 
@@ -590,7 +584,7 @@ class Bot:
         try:  # (remate 8) un estado que revienta al leerlo no impide arrancar: libro vacio y se dice
             self.libro, avisos = vidas.Libro.desde(guardado, self.evaluadas, filas, usadas, cifras)
         except Exception as e:  # noqa: BLE001
-            self.libro, avisos = vidas.Libro(), [f"no pude leer el estado guardado ({type(e).__name__}: {str(e)[:120]}): libro vacio"]
+            self.libro, avisos = vidas.Libro(), [f"no pude leer el estado guardado ({nombra(e, une=': ')}): libro vacio"]
         for a in avisos:
             self.anota("ESTADO", a, "carga")
         cursor = guardado.get("cursor_cierres") if isinstance(guardado, dict) else None
@@ -638,7 +632,7 @@ class Bot:
             try:
                 await self.carga()
             except Exception as e:
-                self.anota("ESTADO", f"sigo sin poder cargar el estado: {type(e).__name__} {str(e)[:120]}", "carga")
+                self.anota("ESTADO", f"sigo sin poder cargar el estado: {nombra(e)}", "carga")
                 return False
             self.cargado = True
             self.bien("carga")
@@ -914,7 +908,7 @@ class Bot:
         try:
             lista, ahora_ms = bb.posiciones(d), int(time.time() * 1000)
         except (ValueError, KeyError, TypeError) as e:  # (B4) una forma rara es una lectura fallida, no un tic caido
-            self.anota("BYBIT", f"position/list ilegible: {type(e).__name__} {str(e)[:120]}", "position/list")
+            self.anota("BYBIT", f"position/list ilegible: {nombra(e)}", "position/list")
             return await self.seguridad_ultima()
         self.bien("position/list")
         self.bybit_ultima, self.bybit_leida = lista, ahora_iso()
@@ -924,11 +918,11 @@ class Bot:
         try:
             disparados = await self.seguridad(lista)
         except Exception as e:
-            self.anota(causa(e), f"seguridad: {type(e).__name__} {str(e)[:120]}", "seguridad")
+            self.anota(causa(e), f"seguridad: {nombra(e)}", "seguridad")
         try:  # (remate 8, R5: una excepcion que no fuera de la base abortaba el tic y se llevaba su evaluacion y su cierre)
             await self.crudo_lectura(lista, ahora_ms)
         except Exception as e:
-            self.anota(causa(e), f"lectura cruda: {type(e).__name__} {str(e)[:120]}", "registro crudo")
+            self.anota(causa(e), f"lectura cruda: {nombra(e)}", "registro crudo")
         if not await self.recarga():  # (remate 8) el arranque no pudo cargar el estado: sin el, nada de identidad (ni pagar dos veces)
             return
         # 2 LA VIDA de cada posicion la lleva el libro (app/bot/vidas.py): una excepcion suya se anota (CAUSA=VIDAS) y deja
@@ -947,7 +941,7 @@ class Bot:
             cambios, r = await asyncio.to_thread(self.libro.calcula, ahora_ms)
             self.libro.aplica(cambios, ahora_ms, r)
         except Exception as e:
-            self.anota("VIDAS", f"el libro de vidas: {type(e).__name__} {str(e)[:120]}", "vidas")
+            self.anota("VIDAS", f"el libro de vidas: {nombra(e)}", "vidas")
             r["suspensas"] = {p["clave"]: type(e).__name__ for p in lista}
         # lo cerrado y lo corregido, a pendientes ANTES de cualquier await: un latido entre medias guardaria el libro sin ellos
         # (sospecha del quinto validador: latido + reinicio perdian la CERRADA)
@@ -984,18 +978,18 @@ class Bot:
                     if clave == p["clave"] and tipo != "sin_stop":
                         self.lanza(self.escala(p, txt), f"escala {i}")
             except Exception as e:
-                self.anota("VIDAS", f"{p['clave']}: {type(e).__name__} {str(e)[:120]}", f"vidas {p['clave']}")
+                self.anota("VIDAS", f"{p['clave']}: {nombra(e)}", f"vidas {p['clave']}")
                 self.pos.pop(i, None)
         for i, res in list(self.cierres_pendientes.items()):
             try:
                 await self.cierre(i, res)
             except Exception as e:
-                self.anota(causa(e), f"cierre de {i}: {type(e).__name__} {str(e)[:120]}", "registro cierre")
+                self.anota(causa(e), f"cierre de {i}: {nombra(e)}", "registro cierre")
         for k, c in list(self.correcciones_pendientes.items()):
             try:
                 await self.correccion(k, c)
             except Exception as e:
-                self.anota(causa(e), f"correccion de {c.get('id')}: {type(e).__name__} {str(e)[:120]}", "registro correccion")
+                self.anota(causa(e), f"correccion de {c.get('id')}: {nombra(e)}", "registro correccion")
         self.estado["bybit"]["tic"] = ahora_iso()  # el ultimo tic de Bybit COMPLETO: el interruptor avisa si se para (remate 7)
 
     async def seguridad_ultima(self):
@@ -1005,7 +999,7 @@ class Bot:
             try:
                 await self.seguridad(self.bybit_ultima)
             except Exception as e:
-                self.anota(causa(e), f"seguridad: {type(e).__name__} {str(e)[:120]}", "seguridad")
+                self.anota(causa(e), f"seguridad: {nombra(e)}", "seguridad")
 
     async def caduca_veredicto(self):
         """(B4) «Solo lectura» vale CLAVE_VALE_S desde la ultima lectura buena de query-api: despues, el estado dice «clave
@@ -1082,7 +1076,7 @@ class Bot:
                     if ok and not (tipo == "stop" and cen.stop_en_beneficio(p)):
                         disparados.append((p["clave"], tipo, txt))
             except Exception as e:
-                self.anota(causa(e), f"seguridad de {p.get('clave')}: {type(e).__name__} {str(e)[:120]}", "seguridad")
+                self.anota(causa(e), f"seguridad de {p.get('clave')}: {nombra(e)}", "seguridad")
         return disparados
 
     async def crudo_lectura(self, lista: list, ahora_ms: int):
@@ -1113,7 +1107,7 @@ class Bot:
         except (OSError, asyncpg.PostgresError, asyncpg.InterfaceError) as e:
             self.anota("BASE", f"no registro la lectura cruda ({tipo}): {type(e).__name__}", "registro crudo")
         except Exception as e:  # noqa: BLE001
-            self.anota(causa(e), f"no registro la lectura cruda ({tipo}): {type(e).__name__} {str(e)[:120]}", "registro crudo")
+            self.anota(causa(e), f"no registro la lectura cruda ({tipo}): {nombra(e)}", "registro crudo")
         else:
             self.bien("registro crudo")
 
@@ -1284,7 +1278,7 @@ class Bot:
             dictamen = auditor.audita(p, dec, ctx, v_opus, v_dec, t_aud)
             aud, error_aud = dictamen.como_dict(), None
         except Exception as e:  # noqa: BLE001
-            dictamen, error_aud = None, f"{type(e).__name__}: {str(e)[:160]}"
+            dictamen, error_aud = None, nombra(e, 160, ": ")
             aud = {"version": auditor.VERSION, "estado": "NO EVALUABLE", "razon": f"error: {error_aud}"}
         linea_aud = auditor.linea(dictamen, error_aud)
         if p.get("liquidacion"):
@@ -1468,6 +1462,7 @@ class Bot:
             s["fuentes"] = {x["service"]: x.get("lag_seconds") for x in h.get("services") or []
                             if x.get("service") in ("ingest:ohlcv_1m", "ingest:metrics_5m", "ingest:liquidations_history", "scalp", "ws")}
             s["fuentes"] |= {x["service"]: x.get("lag_seconds") for x in h.get("informative_services") or []}
+            s["fuentes_mal"] = await inf.para_estado(self.db, {x["service"] for x in h.get("informative_services") or [] if x.get("failing")})
         except LookupError as e:
             s["fuentes"] = str(e)
         s["gasto_ayer"] = float(await self.db.fetchval(
@@ -1498,7 +1493,8 @@ class Bot:
 
     def texto_salud(self, s: dict, titulo: str) -> str:
         b, v, f = s["bybit"], s["validacion"], s["fuentes"]
-        fuentes = ", ".join(f"{k} {edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
+        mal = s.get("fuentes_mal") or {}  # (VIG-1) la que falla: desde cuando, y no la edad de su latido
+        fuentes = ", ".join(f"{k} {mal.get(k) or edad(x)}" for k, x in f.items()) if isinstance(f, dict) else f
         datos = s["datos"]
         velas = f"velas 1 min: la ultima {datos['ultima_vela']} ({datos['retraso_min']} min de retraso)" if isinstance(datos, dict) else f"velas 1 min: {datos}"
         atras = {a[:-4]: x for a, x in (datos.get("activos") or {}).items() if x["retraso_min"] > RETRASO_AVISO} if isinstance(datos, dict) else {}
@@ -1519,7 +1515,7 @@ class Bot:
         errores = errores_vigentes(s["errores"], datetime.now(UTC))
         return "\n".join([
             f"{titulo} · vivo desde {s['arranque']} (latido {s['latido'][11:16]}Z)",
-            f"datos: {velas}; {fuentes}",
+            f"datos: {velas}; {fuentes}" + (f"\n{mal[inf.PERMISO]}" if inf.PERMISO in mal else ""),
             f"Bybit: {bybit}",
             f"liquidacion de la calculadora: {calc.nota_validacion(v)}",
             f"alertas 24 h: {sum(al.values())} ({', '.join(f'{k} {n}' for k, n in al.items()) or 'ninguna'}) · ultima: {s['ultima_alerta']}",
@@ -1600,7 +1596,7 @@ class Bot:
         try:
             calculo = await self.calcula(orden)
         except Exception as e:
-            calculo = f"(el {orden} no salio: {type(e).__name__} {str(e)[:120]})"
+            calculo = f"(el {orden} no salio: {nombra(e)})"
         return (f"SOMBRA · disparo de {c.nombre()} al cierre de {sb._hm(f['minuto'])}"
                 f" (valor {f['valor']:.0f}).\n{sb.NO_MEDIDA}\n{orden}\n{calculo}")
 
@@ -1611,7 +1607,7 @@ class Bot:
                 self.sombra = sb.Sombra(self.db, self.e)
             return "\n".join([sb.texto_cuenta(c, await sb.cuenta(self.db, c), corto) for c in self.sombra.candidatas])
         except Exception as e:
-            return f"SOMBRA: sin cuenta ({type(e).__name__} {str(e)[:160]})"
+            return f"SOMBRA: sin cuenta ({nombra(e, 160)})"
 
     def texto_diario(self) -> str:
         """El marcador del diario de entradas en sombra (app/diario), que la tarea diaria de 143 deja en
@@ -1645,7 +1641,7 @@ class Bot:
             filas = await self.db.fetch(ses.SQL, [cen.SIMBOLO[a] for a in cen.ACTIVOS], ahora - 90 * 86400, ahora - 3 * 86400)
             return ses.texto([tuple(f) for f in filas], lat, ahora, cen.ACTIVOS, corto)
         except Exception as e:
-            return f"SESGO: sin leer ({type(e).__name__} {str(e)[:160]}) · {ses.AVISO}"
+            return f"SESGO: sin leer ({nombra(e, 160)}) · {ses.AVISO}"
 
     async def tic_informe(self):
         """El informe semanal que redacta Claude Max en 143 (tools/bot/semanal.py) y deja en BOT_INFORMES/<semana>.txt."""
@@ -1688,7 +1684,7 @@ class Bot:
                 return AYUDA
             return await self.pregunta(texto)
         except (LookupError, ValueError, KeyError, httpx.HTTPError) as e:
-            return f"no evaluable: {limpia(str(e))[:300]}"
+            return f"no evaluable: {texto_error(e)[:300]}"
 
     # ---------- historial (BOT-4a) ----------
     async def tic_historial(self):
@@ -1890,7 +1886,7 @@ class Bot:
             try:
                 await fn()
             except Exception as e:  # un bucle que cae no tumba el servicio: se dice con su causa y se sigue
-                self.anota(causa(e), f"bucle {nombre}: {type(e).__name__} {str(e)[:200]}", f"bucle {nombre}")
+                self.anota(causa(e), f"bucle {nombre}: {nombra(e, 200)}", f"bucle {nombre}")
             else:  # y la vuelta siguiente que va bien lo resuelve, tambien las causas genericas (KEYERROR...: R6)
                 self.bien(f"bucle {nombre}")
             # los de minuto, al segundo 20 (la vela ya cerro y la ingesta la ha escrito)
@@ -1905,13 +1901,13 @@ class Bot:
             try:
                 await paso()
             except Exception as e:
-                self.anota(causa(e), f"{nombre}: {type(e).__name__} {str(e)[:200]}", nombre)
+                self.anota(causa(e), f"{nombre}: {nombra(e, 200)}", nombre)
             else:
                 self.bien(nombre)
         try:
             await self.latido()
         except Exception as e:
-            self.anota(causa(e), f"latido: {type(e).__name__} {str(e)[:200]}", "latido")
+            self.anota(causa(e), f"latido: {nombra(e, 200)}", "latido")
 
     async def tic_telegram(self):
         if not self.tg:
@@ -1922,8 +1918,8 @@ class Bot:
             # con espera creciente (5 s .. 5 min) y dicho en el estado: antes reintentaba cada segundo y seguia «ok» (bug 9)
             self.tg_espera = min(max(5.0, self.tg_espera * 2), 300.0)
             nombre = "TELEGRAM_" + str(e).split()[1].rstrip(":") if isinstance(e, RuntimeError) else "TELEGRAM"
-            # limpia: el estado va a bot_estado y al parte, y el texto de una excepcion de red puede llevar la URL del token
-            self.estado["telegram"] = limpia(f"{str(e)[:80] or type(e).__name__} (reintento en {int(self.tg_espera)} s)")
+            # texto_error: el estado va a bot_estado y al parte, y el texto de una excepcion de red puede llevar la URL del token
+            self.estado["telegram"] = f"{texto_error(e)[:80] or type(e).__name__} (reintento en {int(self.tg_espera)} s)"
             self.anota(nombre, self.estado["telegram"], "getUpdates")
             return await asyncio.sleep(self.tg_espera)
         self.tg_espera, self.estado["telegram"] = 0.0, "ok"
@@ -1941,7 +1937,7 @@ class Bot:
         try:
             respuesta = await self.atiende(texto)
         except Exception as e:  # atiende solo captura lo previsto: el resto tambien se contesta, con su causa
-            self.anota(causa(e), f"mensaje: {type(e).__name__} {str(e)[:200]}", "atiende")
+            self.anota(causa(e), f"mensaje: {nombra(e, 200)}", "atiende")
             respuesta = f"no pude contestar ({causa(e)}: {type(e).__name__}); el error queda en /estado"
         else:
             self.bien("atiende")
@@ -1956,13 +1952,13 @@ class Bot:
             await self.carga()
         except Exception as e:
             self.cargado = False
-            self.anota("ESTADO", f"no pude cargar el estado al arrancar ({type(e).__name__} {str(e)[:120]}): avisos de seguridad"
+            self.anota("ESTADO", f"no pude cargar el estado al arrancar ({nombra(e)}): avisos de seguridad"
                                  " si, identidad no hasta cargarlo; lo reintento cada minuto", "carga")
         try:
             enviada = await self.manda(f"bot arriba · {self.texto_salud(await self.salud(), 'ARRANQUE')}")
             await self.evento("arranque", None, None, enviada, detalle={"version": self.estado["version"], "esfuerzo": self.esfuerzo})
         except Exception as e:
-            self.anota(causa(e), f"aviso de arranque: {type(e).__name__} {str(e)[:120]}", "arranque")
+            self.anota(causa(e), f"aviso de arranque: {nombra(e)}", "arranque")
         await asyncio.gather(self.cada("centinela", 60, self.tic_minuto), self.cada("bybit", 60, self.tic_bybit),
                              self.cada("telegram", 1, self.tic_telegram),
                              self.cada("estructura", self.estructura_u.intervalo, self.tic_estructura),
@@ -1974,7 +1970,8 @@ class Bot:
 async def principal():
     dsn = os.environ.get("BOT_PG_DSN") or "postgresql:///coinalyze?host=/var/run/postgresql&user=coinalyze-ai"
     # 4: tres bucles y las tareas de Opus y de cada mensaje (remate 3, bug 6) comparten la base; el pool las pone en fila
-    db = await asyncpg.create_pool(dsn, min_size=1, max_size=4, server_settings={"application_name": "coinalyze-bot"})
+    db = await conexiones.abre(dsn, espera_s=conexiones.ESPERA_BOT_S, command_timeout=conexiones.CONSULTA_BOT_S,
+                               min_size=1, max_size=4, server_settings={"application_name": "coinalyze-bot"})
     async with httpx.AsyncClient() as http:
         await Bot(dict(os.environ), db, http).corre()
 

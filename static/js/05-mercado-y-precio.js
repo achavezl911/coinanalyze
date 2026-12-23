@@ -276,7 +276,7 @@ function renderQuickRead(result) {
 }
 function renderDaily(result) {
   const rows = result.rows || [];
-  $('daily-context').textContent = `Racha spot ${result.streak > 0 ? '+' : ''}${result.streak} sesiones · ${rows.length} registros`;
+  $('daily-context').textContent = `${asNumber(result.streak) === null ? 'Racha spot sin dato' : `Racha spot ${result.streak > 0 ? '+' : ''}${result.streak} sesiones`} · ${rows.length} registros`;
   // Sin filtro, una sesion sin acumulado entraba como value 0 y la curva caia al eje.
   // Ahora ademas se parte en los huecos: una sesion sin dato deja de unirse con la siguiente.
   renderGapNote('daily-gaps', setGappedLine('daily', rows, r => ts(`${r.session_date}T12:00:00Z`), r => r.cumulative_spot));

@@ -134,7 +134,7 @@ def test_c4_api_solo_monta_y_sirve_el_websocket():
              for d in n.decorator_list if isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
              and isinstance(d.func.value, ast.Name) and d.func.value.id == "app"]
     assert rutas == ["app.middleware('http')", "app.exception_handler(RequestValidationError)",
-                     "app.websocket('/api/libro/vivo')"], rutas
+                     "app.exception_handler(conexiones.SinConexion)", "app.websocket('/api/libro/vivo')"], rutas
     from test_rutas_mercado import _montadas
 
     assert [k for k, m in _montadas().items() if m == "app.api"] == ["WS /api/libro/vivo"]

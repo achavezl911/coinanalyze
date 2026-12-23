@@ -11,11 +11,14 @@ DE QUIEN ES CADA HUECO (REGLAS, en orden: manda la primera que casa; cada una co
 ninguna sabe explicar es NUESTRO. Lo del venue, la linea, el proveedor y lo que no es de nadie se imprime aparte.
 Un segundo = un segundo de un venue-activo (27 por segundo y feed). El dia = cada bloque de 24 h de la ventana.
 
+LOS DERIVADOS (app/derivados.py) son captura: un hueco nuestro suyo de mas del tope es un NO de la condicion 1. Se miden de
+muestra a muestra, no por minutos: ver falta_derivado. Con su servicio parado y deshabilitado no se juzgan, y se dice.
+
 DE DONDE LEE
-  140, por harness/bin/prodsql: libro_cobertura, orderflow_cobertura, data_gap, ohlcv, orderflow_minuto y las tres tablas
-    de la noche. Una consulta por llamada, con su statement_timeout, por la clave que empieza en (symbol, ts).
-  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia; y, si la ventana acaba
-    ahora, systemctl is-active de las unidades.
+  140, por harness/bin/prodsql: libro_cobertura, orderflow_cobertura, derivados_vivo, data_gap, ohlcv, orderflow_minuto y las
+    tres tablas de la noche. Una consulta por llamada, con su statement_timeout, por la clave que empieza en (symbol, ts).
+  140, por harness/bin/prod: el diario (journalctl) de los colectores, de systemd y de la copia, y systemctl is-active de
+    las unidades (is-enabled, solo de la de derivados y solo si esta parada). El de systemd se lee desde VUELTA_S antes de la ventana hasta ahora mismo (como mucho, SYSTEMD_LINEAS).
   Ninguna orden lleva comillas ni barras verticales: los literales van entre $$ y las horas, en epoca.
   143: harness/estado/{healthz-serie.jsonl, copia-fuera.tsv, noche/verify-*.tsv} y harness/checks/rojos-explicados.tsv.
 Cada respuesta de prodsql acaba en una fila «fin» con su cuenta: sin ella, o si no cuadra, esta cortada y no vale.
@@ -26,6 +29,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import re
@@ -72,7 +76,11 @@ HEALTHZ_MAX_S = 30 * 60  # condicion 5
 VENTANA_S = 72 * 3600
 DIA_S = 86400
 ESCRITO_S = 600  # el order flow cierra un minuto <= 234 s despues de su inicio (app/orderflow.py, HORA_MARGEN)
-AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: el estado de las unidades de hoy es el suyo
+AHORA_S = 3600  # una ventana que acaba hace menos que esto acaba AHORA: una unidad que hoy no corre es un NO sin mas
+ORDEN_S = 900  # un arranque es de la parada ordenada que tiene detras hasta aqui; mas es un servicio parado, no un reinicio
+PARADAS_S = 1800  # y las ordenadas de una unidad en la ventana, sumadas (operador, 2026-12-22): el mayor de 735 reinicios, 132.5 s
+VUELTA_S = 35 * 86400  # lo que se mira de systemd antes de la ventana: 140 guarda unas cinco semanas de journal
+SYSTEMD_LINEAS = 10_000  # y las que se leen como mucho, las mas nuevas: unos 200 despliegues, 1 MB
 SERIE_S = 150  # healthz-serie trae una muestra por minuto; hasta aqui no falta mas que una
 VEZ_HORA_S, VEZ_DIA_S = 3600, 7200  # la vuelta siguiente ya paso: una hora o un dia sin su marca es trabajo sin hacer
 # Lo que guarda cada tabla de cobertura de sus minutos COMPLETOS (app/config.py: LIBRO_RETENTION_DAYS y
@@ -83,6 +91,7 @@ COPIA_HORA = hora_del_dia(3, 15)  # deploy/systemd/coinalyze-backup.timer: 03:15
 COPIA_PLAZO_S = 4 * 3600 + 600  # TimeoutStartSec=4h (20-tope.conf) + RandomizedDelaySec=10m
 VERIFY_HORA = hora_del_dia(6, 20)  # deploy/143/coinalyze-verify-noche.timer, UTC
 VERIFY_PLAZO_S = 2 * 3600 + 45 * 60  # su TimeoutStartSec
+SIN_MEDIR = Fraction(1, 5)  # con mas controles sin medir que esto, una noche no vale: 12 de unos 95 no miden ninguna noche
 CONSULTA_MS = 9500  # ninguna consulta pasa de 10 s en la base
 LLAMADA_S = 15  # y ninguna llamada, de esto
 TOTAL_S = 55.0  # todas juntas; lo que no quepa no se contesta
@@ -96,6 +105,7 @@ VELA = {f"{a}USDT_PERP.A": a for a in ACTIVOS}  # la unica vela de 1 min que se 
 OTROS_FEEDS = ("ohlcv_1min", "ohlcv_5min", "open_interest_5min", "funding_rate", "predicted_funding_rate",
                "long_short_ratio", "derivados", "liquidations")
 # Las unidades de 140 que no paran (deploy/140/unidades.txt, sin las que lanza un timer)
+DERIVADOS = "coinalyze-derivados"
 UNIDADES = ("coinalyze-api", "coinalyze-ingest", "coinalyze-ws", "coinalyze-scalp", "coinalyze-daily",
             "coinalyze-orderflow", "coinalyze-libro", "coinalyze-bot", "coinalyze-derivados", "postgresql@17-main",
             "nginx")
@@ -120,6 +130,7 @@ class Fuente(NamedTuple):
 
 
 LIBROS = tuple((v, a) for v in VENUES for a in ACTIVOS)
+PERPETUOS = tuple((v, a) for v in ("binance_usdm", "bybit_linear") for a in ACTIVOS)  # app/derivados.py, VENUES
 FUENTES = {
     "libro_cobertura": Fuente((1, 2, 3), LIBROS, (1, 2, 3)), "orderflow_cobertura": Fuente((1, 2, 3), LIBROS, (1, 2, 3)),
     "operaciones": Fuente((1, 2, 3), LIBROS, (3,)), "data_gap": Fuente((1, 2, 3)), "ohlcv": Fuente((3,), tuple(VELA), (3,)),
@@ -127,7 +138,7 @@ FUENTES = {
     "orderflow_minuto_hecha": Fuente((6,), ACTIVOS, (6,)), "daily_session_agg": Fuente((6,), tuple(VELA), (6,)),
     "alcance_colectores": Fuente((1, 2, 3)), "diario_disconnected": Fuente((1, 2, 3)), "diario_silencio": Fuente((1, 2, 3)),
     "diario_fotografo": Fuente((1, 2, 3)), "alcance_systemd": Fuente((4,)), "diario_systemd": Fuente((4,)),
-    "activas": Fuente((4,)), "alcance_copia": Fuente((7,)), "diario_copia": Fuente((7,)),
+    "activas": Fuente((4,)), "derivados": Fuente((1,), PERPETUOS, (1,)), "alcance_copia": Fuente((7,)), "diario_copia": Fuente((7,)),
 }
 
 
@@ -187,7 +198,8 @@ class Canal:
 
     def sql(self, nombre: str, consulta: str, desde: str = "NULL") -> tuple[list[dict], int | None]:
         """Las filas de UNA consulta y el epoch mas viejo que guarda la tabla (`desde`). Sin su fila fin, no vale."""
-        q = (f"SET statement_timeout={CONSULTA_MS}; /* puerta72:{nombre} */ WITH d AS MATERIALIZED ({consulta}) "
+        # sin JIT: compilar cada particion cuesta mas que leerla (AUD-LG2T: 0.8 s la de derivados, contra 2.4 a 5.0)
+        q = (f"SET statement_timeout={CONSULTA_MS}; SET jit=off; /* puerta72:{nombre} */ WITH d AS MATERIALIZED ({consulta}) "
              "SELECT row_to_json(d)::text FROM d UNION ALL SELECT json_build_object($$fin$$, "
              f"(SELECT count(*) FROM d), $$desde$$, ({desde}))::text")
         filas, fines = [], []
@@ -211,13 +223,16 @@ class Canal:
         ignoring file.», tras un apagon), y lo que hay no esta entero. Sin una sola linea, journalctl escribe NADA (y por
         eso no lleva -q, que se lo calla): sin ella no es que no pasara nada."""
         texto = self._corre(nombre, [self.prod, "journalctl", "--no-pager", "--no-hostname", "-o", "short-unix", *args])
-        out = []
+        out, maquina = [], False
         for ln in texto.splitlines():
             m = LINEA.match(ln)
             if m:
+                if maquina:  # con la hora de lo primero que se dijo tras arrancar: lo de antes del corte puede ser de dias atras
+                    out.append((float(m.group(1)), ARRANQUE))
+                maquina = False
                 out.append((float(m.group(1)), m.group(2)))
             elif ln.startswith("-- Boot "):
-                out.append((out[-1][0] if out else 0.0, ARRANQUE))
+                maquina = True
             elif ln.strip() and not ln.startswith(("-- ", " ", "\t")):
                 raise SinRespuesta(f"{nombre}: {ln[:120]}")
         if not out and NADA not in texto.splitlines():
@@ -232,10 +247,18 @@ class Canal:
             raise SinRespuesta(f"{nombre}: {raras[0][:120] if raras else f'{len(palabras)} estados de {len(UNIDADES)} unidades'}")
         return dict(zip(UNIDADES, palabras, strict=True))
 
+    def apagado(self, unidad: str) -> bool:
+        """El interruptor de una unidad es estar habilitada o no: el despliegue la instala y no la habilita."""
+        dice = self._corre("activas", [self.prod, "systemctl", "is-enabled", f"{unidad}.service"]).split()
+        if len(dice) != 1 or dice[0] not in (*APAGADO, *ENCENDIDO):
+            raise SinRespuesta(f"interruptor: {' '.join(dice)[:120] or 'respuesta vacia'}")
+        return dice[0] in APAGADO
+
 
 NADA = "-- No entries --"
 VIVAS = ("active", "reloading", "refreshing")  # systemctl(1): la unidad corre
 ESTADOS = (*VIVAS, "inactive", "failed", "activating", "deactivating", "maintenance", "unknown")
+APAGADO, ENCENDIDO = ("disabled", "masked", "masked-runtime"), ("enabled", "enabled-runtime")  # systemctl(1), is-enabled
 LINEA = re.compile(r"^(\d{9,}(?:\.\d+)?) \S+?: (.*)$")
 ARRANQUE = "-- arranque de la maquina --"
 
@@ -262,9 +285,20 @@ def q_cobertura(feed: str, a: int, b: int) -> tuple[str, str]:
             f"SELECT extract(epoch FROM min(ts))::bigint FROM {t}")
 
 
+def _ajenos(a: int, b: int) -> str:
+    """Los minutos repuestos cuya cuenta de operaciones no es la del vivo (app/orderflow.py, AJENOS): el historico de OKX trae cada
+    ejecucion suelta. `oidas`, las que se oyeron en vivo: esas, como antes de reponer, son las que se cuentan."""
+    return ("(SELECT DISTINCT g.exchange AS venue, g.symbol, m.ts, coalesce((x->>3)::bigint, 0) AS oidas FROM data_gap g, "
+            "jsonb_array_elements(g.recovery_metadata->$$repone$$->$$cuenta_ajena$$) AS x, generate_series((x->>0)::timestamptz, "
+            "(x->>1)::timestamptz - make_interval(mins => 1), make_interval(mins => 1)) AS m(ts) WHERE g.feed = $$orderflow$$ "
+            f"AND g.start_ts < to_timestamp({b}) AND g.end_ts > to_timestamp({a}))")
+
+
 def q_operaciones(a: int, b: int) -> str:
-    """Las operaciones de cada minuto (venue y symbol nulos) y las de cada serie en toda la ventana (t nulo)."""
-    return ("SELECT extract(epoch FROM ts)::bigint AS t, venue, symbol, sum(operaciones)::bigint AS n FROM orderflow_cobertura "
+    """Las operaciones de cada minuto (venue y symbol nulos) y las de cada serie en toda la ventana (t nulo). `ajenos`: cuantos minutos
+    repuestos van con lo que se oyo en vivo y no con la cuenta de su fuente."""
+    return ("SELECT extract(epoch FROM ts)::bigint AS t, venue, symbol, sum(coalesce(r.oidas, operaciones))::bigint AS n, "
+            f"count(r.ts) AS ajenos FROM orderflow_cobertura LEFT JOIN {_ajenos(a, b)} r USING (venue, symbol, ts) "
             f"WHERE symbol = ANY({_lista(ACTIVOS)}) AND {_ventana(a, b)} GROUP BY GROUPING SETS ((ts), (venue, symbol))")
 
 
@@ -273,11 +307,41 @@ def q_huecos(a: int, b: int) -> tuple[str, str]:
     f = _lista(FEEDS)
     return ("SELECT feed, exchange AS venue, symbol, extract(epoch FROM start_ts)::bigint AS desde, "
             "extract(epoch FROM end_ts)::bigint AS hasta, evidence_type AS prueba, left(detection_reason, 300) AS motivo, "
+            "status = $$recovered$$ AS recuperado, recovery_metadata->$$repone$$ IS NOT NULL AS repone, "
             "CASE WHEN evidence_type = $$queue_full$$ AND end_ts - start_ts > make_interval(mins => 1) THEN "
-            "(SELECT sum(c.operaciones)::bigint FROM orderflow_cobertura c WHERE c.symbol = g.symbol AND "
+            f"(SELECT sum(coalesce(r.oidas, c.operaciones))::bigint FROM orderflow_cobertura c LEFT JOIN {_ajenos(a, b)} r "
+            "ON r.venue = c.venue AND r.symbol = c.symbol AND r.ts = c.ts WHERE c.symbol = g.symbol AND "
             "c.venue = g.exchange AND c.ts >= g.start_ts + make_interval(mins => 1) AND c.ts < g.end_ts) END AS cola "
             f"FROM data_gap g WHERE feed = ANY({f}) AND start_ts < to_timestamp({b}) AND end_ts > to_timestamp({a})",
             f"SELECT extract(epoch FROM min(start_ts))::bigint FROM data_gap WHERE feed = ANY({f})")
+
+
+def q_derivados(a: int, b: int) -> tuple[str, str]:
+    """Dos cosas en una llamada. Los huecos que declara app/derivados.py (con prueba; n = 0: no son una muestra). Y lo que calla
+    la tabla (sin prueba): de cada serie, los ratos de mas de CALLA_S entre dos filas, los bordes (desde nulo: ninguna antes;
+    hasta nulo: ninguna despues) y, con n = 0, la que tuvo filas y en la ventana ninguna. Los contratos salen de la tabla,
+    saltando de uno a otro por su indice (symbol, ts), y cada uno es de un solo venue. Serie a serie, para que sus 370.000
+    filas salgan del indice en orden y no haya que ordenarlas."""
+    suya = "FROM derivados_vivo x WHERE x.symbol = k.symbol AND x.venue = k.venue AND"
+    return ("WITH RECURSIVE s(symbol) AS ((SELECT symbol FROM derivados_vivo ORDER BY symbol LIMIT 1) UNION ALL "
+            "SELECT (SELECT x.symbol FROM derivados_vivo x WHERE x.symbol > s.symbol ORDER BY x.symbol LIMIT 1) FROM s "
+            "WHERE s.symbol IS NOT NULL), "
+            f"k AS (SELECT v.venue, c.symbol FROM unnest({_lista(dict.fromkeys(v for v, _ in PERPETUOS))}) v(venue), "
+            f"unnest({_lista(ACTIVOS)}) c(symbol) UNION ALL SELECT u.venue, s.symbol FROM s CROSS JOIN LATERAL "
+            "(SELECT x.venue FROM derivados_vivo x WHERE x.symbol = s.symbol ORDER BY x.ts DESC LIMIT 1) u "
+            f"WHERE NOT s.symbol = ANY({_lista(ACTIVOS)})), "
+            f"e AS (SELECT venue, symbol, (SELECT max(x.ts) {suya} x.ts < to_timestamp({a})) AS antes, "
+            f"(SELECT min(x.ts) {suya} {_ventana(a, b, 'x.ts')}) AS primera FROM k), "
+            "t AS (SELECT k.venue, k.symbol, w.ts AS desde, w.sig AS hasta, NULL AS prueba, NULL AS motivo, NULL::jsonb AS motivos, 1 AS n FROM k CROSS JOIN LATERAL "
+            f"(SELECT x.ts, lead(x.ts) OVER (ORDER BY x.ts) AS sig {suya} {_ventana(a, b, 'x.ts')}) w "
+            f"WHERE w.sig IS NULL OR w.sig - w.ts > make_interval(secs => {CALLA_S}) "
+            "UNION ALL SELECT venue, symbol, antes, primera, NULL, NULL, NULL, CASE WHEN primera IS NULL THEN 0 ELSE 1 END FROM e "
+            "WHERE antes IS NOT NULL OR primera IS NOT NULL "
+            "UNION ALL SELECT exchange, symbol, start_ts, end_ts, evidence_type, left(detection_reason, 300), "
+            "recovery_metadata->$$motivos$$, 0 FROM data_gap "
+            f"WHERE feed = $$derivados$$ AND start_ts < to_timestamp({b}) AND end_ts > to_timestamp({a})) "
+            "SELECT venue, symbol, extract(epoch FROM desde)::float8 AS desde, extract(epoch FROM hasta)::float8 AS hasta, prueba, motivo, motivos, n FROM t",
+            "SELECT extract(epoch FROM min(ts))::bigint FROM derivados_vivo WHERE symbol = $$BTC$$")
 
 
 def q_ajenos(a: int, b: int) -> str:
@@ -328,21 +392,26 @@ def _utc(t: float) -> datetime:
 
 # ---- 1 a 3 · de quien es cada hueco ----
 class Corte(NamedTuple):
-    """Lo que falta en un minuto de un venue-activo. s = segundos; fila = hay fila de cobertura de ese minuto."""
+    """Lo que falta en un minuto de un venue-activo. s = segundos; fila = hay fila de cobertura de ese minuto; repuesto: en
+    directo falto y se escribio despues (scripts/orderflow_repone.py): hoy tiene sus 60 s y su volumen esta."""
     feed: str
     venue: str
     activo: str
     t: int
     s: int
     fila: bool = True
+    repuesto: bool = False
 
 
 class Hueco(NamedTuple):
-    """Una fila de data_gap de libro u orderflow."""
+    """Una fila de data_gap de libro u orderflow. recuperado: cerrada (status recovered), ya no le falta nada. repone: con la
+    marca de la reposicion (recovery_metadata.repone), que puede haber cubierto solo parte de sus minutos."""
     desde: int
     hasta: int
     prueba: str
     motivo: str
+    recuperado: bool = False
+    repone: bool = False
 
 
 NUESTRO, VENUE, LINEA_RED, NADIE, DESCONOCIDO = "nuestro", "venue", "linea", "nadie", "sin saber"
@@ -357,6 +426,7 @@ SUCESO = re.compile(r"\b(orderflow|libro)_(disconnected|silencio) venue=(\w+)(?:
 TARDE = re.compile(r"\blibro_fotografo_tarde retraso=([0-9.]+)s")
 LIBRO_MOTIVO = re.compile(r" con libro valido de \w+ \((.*)\)$", re.S)
 CINTA = re.compile(r"\b(\d+) operaciones sin cinta o grande")
+SEGUNDOS = re.compile(r"\bminuto con (\d+) s de 60\b")
 SANOS = ("ok", "la conexion se cerro", "sin sincronizar")  # motivos que no son un libro que se invalido
 
 
@@ -374,7 +444,7 @@ def suceso(t: float, linea: str) -> tuple[str, str, float, str] | None:
 @dataclass
 class Contexto:
     """Con lo que se juzga un corte. diario / con_huecos False: esa fuente no contesto, y sin ella no se sabe."""
-    cortes: dict = field(default_factory=dict)  # (feed, t) -> {(venue, activo): s}
+    cortes: dict = field(default_factory=dict)  # (feed, t) -> {(venue, activo): Corte}
     huecos: dict = field(default_factory=dict)  # (feed, venue, activo) -> [Hueco]
     sucesos: dict = field(default_factory=dict)  # (feed, venue) -> [(t, tipo)] en orden
     de_linea: set = field(default_factory=set)  # (feed, venue, t) de un suceso con otros tres venues a <= 60 s
@@ -456,20 +526,27 @@ def es_linea(c: Corte, x: Contexto) -> str | None:
     return _red(c, x)
 
 
+def libro_ajeno(x: Contexto, t: int, *series: tuple[str, str]) -> bool:
+    """En ese minuto el libro (de esas series, o de cualquiera) perdio algo que NO es nuestro: que nuestro proceso
+    despertara tarde no dice nada de la conexion (12-21 20:27Z, bitget_usdt, 9 s)."""
+    suyos = x.cortes.get(("libro", t), {})
+    return any(de_quien(suyos[s], x)[0] != NUESTRO for s in series or suyos if s in suyos)
+
+
 def es_rafaga(c: Corte, x: Contexto) -> str | None:
     """12-20 y otras 13 rafagas: el venue corta el order flow, que no lee a tiempo, y el libro lo conserva. Vale para
     todos: en 14 dias, 206 minutos de rafaga, cortes 1006 vistos y esperados por azar, binance_usdm 15 y 0.3, bitget_usdt
     11 y 0.4, okx_swap 6 y 0.6, bybit_linear y bybit_spot 2 y 0.3 (AUD-LG2, F3). El minuto es el que falta o el de la
     caida que lo explica, con su REZAGO_S. Sin DNS es la linea; cuatro venues a la vez, solo si el libro, que sale por la
-    misma, tambien perdio algo."""
-    if "libro" not in x.feeds or c.feed != "orderflow" or (c.venue, c.activo) in x.cortes.get(("libro", c.t), {}):
-        return None
-    if _red(c, x) and (_sin_dns(c, x) or any(x.cortes.get(("libro", c.t + d)) for d in (-60, 0, 60))):
+    misma, tambien perdio algo. Del libro solo cuenta lo que no es nuestro."""
+    if "libro" not in x.feeds or c.feed != "orderflow":
         return None
     minutos = {c.t, *(int(t - d) // 60 * 60 for t, tipo in x.suyos(c) if tipo == "1006" for d in (0, REZAGO_S))}
-    if any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos):
-        return f"lector lento con mas de {RAFAGA_OPS} operaciones en el minuto"
-    return None
+    if not any(x.operaciones.get(t, 0) > RAFAGA_OPS for t in minutos) or libro_ajeno(x, c.t, (c.venue, c.activo)):
+        return None
+    if _red(c, x) and (_sin_dns(c, x) or any(libro_ajeno(x, c.t + d) for d in (-60, 0, 60))):
+        return None
+    return f"lector lento con mas de {RAFAGA_OPS} operaciones en el minuto"
 
 
 def es_libro_invalido(c: Corte, x: Contexto) -> str | None:
@@ -548,6 +625,24 @@ def cortes_de(feed: str, filas: list[dict], a: int, b: int, huecos: dict, ahora:
     return sorted(out.values(), key=lambda c: (c.venue, c.activo, c.t))
 
 
+def repuestos(feed: str, cortes: list[Corte], huecos: dict, a: int, b: int) -> list[Corte]:
+    """Los minutos de [a, b) que hoy estan enteros porque se escribieron despues. La puerta pregunta si la captura en
+    directo aguanta 72 h, y ahi faltaron: los de una fila de data_gap cerrada o con su marca que no son ya un corte (en
+    directo, un minuto de esas filas nunca tiene sus 60 s; si a la fila aun le falta alguno, ese esta en `cortes`). Los
+    segundos que faltaron no quedan en la base: solo los del primer minuto, en el motivo. Los demas cuentan enteros. Una
+    fila de cinta llena con sus celdas enteras no es un minuto cortado: su perdida es de la condicion 3."""
+    ya, dichos = {(c.venue, c.activo, c.t) for c in cortes if c.feed == feed}, defaultdict(list)
+    for (f, venue, activo), filas in huecos.items():
+        for h in filas:
+            if f != feed or not (h.recuperado or h.repone) or CINTA.search(h.motivo):
+                continue
+            n = SEGUNDOS.search(h.motivo)
+            for t in range(max(h.desde // 60 * 60, a), min(h.hasta, b), 60):
+                if (venue, activo, t) not in ya:
+                    dichos[(venue, activo, t)] += [60 - int(n.group(1))] if n and t == h.desde else []
+    return [Corte(feed, *k, max(s, default=60), repuesto=True) for k, s in sorted(dichos.items())]
+
+
 class Largo(NamedTuple):
     feed: str
     desde: int
@@ -578,6 +673,226 @@ def huecos_largos(suyos: list[tuple[Corte, str]], sobre: int) -> list[Largo]:
             tramo.append(m)
     return sorted((Largo(f, t, s, tuple(sorted(series)), por) for (f, t, s, por), series in juntos.items()),
                   key=lambda h: (-h.s, h.desde, h.feed))
+
+
+# ---- 1 · los derivados ----
+def _modulo(nombre: str, carpeta: str = "tools"):
+    """Un fichero de tools/ (o de app/), del mismo arbol que este: su formato se define alli y solo alli."""
+    spec = importlib.util.spec_from_file_location(nombre, RAIZ / carpeta / f"{nombre}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[nombre] = mod  # sus dataclass buscan aqui su modulo
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CALLA_S = 90  # el paso de los trimestrales es de 60 s y el de los perpetuos de 5: una fila que llega con unos segundos no calla
+CADENCIA_TRIM_S, TARDE_TRIM_S = 60, 10  # app/derivados.py: SONDEO_TRIM_S y PLAZO_TRIM_S, lo mas que tarda una muestra en llegar
+RV = _modulo("respuestas_venue", "app")  # que respuesta es culpa de quien: la misma tabla que usa el colector
+NACE_S = DIA_S  # lo que se espera la primera fila de un contrato nuevo desde que el venue lo lista (operador, 2026-12-23)
+FINAL_S = 600  # al acabar un contrato su precio converge y puede repetirse: ahi no se juzgan valores repetidos (idem)
+MESES = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
+
+
+def vence(symbol: str) -> float:
+    """Cuando acaba un contrato, por su nombre: BTCUSDT_261225, BTCUSDT-25DEC26, BTCUSDZ26 (el ultimo viernes de su mes), a las
+    08:00 UTC. Un perpetuo, o un nombre que no se entiende, nunca: de lo que no se sabe que acabara, que calle es un hueco."""
+    try:
+        if m := re.search(r"_(\d\d)(\d\d)(\d\d)$", symbol):
+            d = date(2000 + int(m[1]), int(m[2]), int(m[3]))
+        elif m := re.search(r"-(\d\d)([A-Z]{3})(\d\d)$", symbol):
+            d = date(2000 + int(m[3]), MESES[m[2]], int(m[1]))
+        elif m := re.search(r"USD([HMUZ])(\d\d)$", symbol):
+            mes = 3 * ("HMUZ".index(m[1]) + 1)
+            d = date(2000 + int(m[2]) + mes // 12, mes % 12 + 1, 1) - timedelta(days=1)
+            d -= timedelta(days=(d.weekday() - 4) % 7)
+        else:
+            return math.inf
+    except (KeyError, ValueError):
+        return math.inf
+    return datetime.combine(d, hora_del_dia(8), UTC).timestamp()
+
+
+def falta_derivado(symbol: str, d: float) -> int:
+    """Lo que falta entre dos muestras separadas d segundos. Un perpetuo se lee cada 2 o 5 s: falta el rato entero. Un trimestral
+    da UNA muestra por minuto: dos seguidas estan a 60 s sin que falte nada, y dos perdidas (o tarde) las dejan a 180 y pico. Asi
+    que se cuentan las que no llegaron, a 60 s cada una, como un minuto de la cinta; la que llega dentro de su plazo llego."""
+    d = round(d, 3)
+    return math.ceil(d) if symbol in ACTIVOS else max(0, int((d - TARDE_TRIM_S) // CADENCIA_TRIM_S) * CADENCIA_TRIM_S)
+
+
+class Rato(NamedTuple):
+    """Un rato sin muestra de una serie. prueba y motivo, los de su fila de data_gap; sin prueba, lo que calla la tabla. viejo: la
+    fila es larga y solo guarda su primer motivo."""
+    venue: str
+    symbol: str
+    desde: float
+    hasta: float
+    prueba: str | None = None
+    motivo: str = ""
+    viejo: bool = False
+
+
+def trozos(r: Rato, motivos) -> list[Rato]:
+    """El hueco partido por sus motivos, en orden y con los segundos de cada uno. Lo que no cubre ninguno es que nadie pregunto.
+    Una fila del colector de antes de LG2-U trae solo el primer motivo que tuvo: si pasa del tope, no se sabe de quien es lo demas."""
+    if r.prueba != "source_failure":
+        return [r]
+    if not motivos:
+        return [r._replace(viejo=falta_derivado(r.symbol, r.hasta - r.desde) > TOPES["hueco"].valor)]
+    out, t = [], r.desde
+    for s, motivo in [*motivos, (math.inf, RV.SIN_PEDIR)]:
+        hasta = min(r.hasta, t + s)
+        if r.hasta - hasta < 0.05 and motivo != RV.SIN_PEDIR:  # los segundos van redondeados
+            hasta = r.hasta
+        if hasta > t:
+            out.append(r._replace(desde=t, hasta=hasta, motivo=motivo))
+        t = max(t, hasta)
+    return out
+
+
+def derivado_de_quien(r: Rato, x: Contexto, a_la_vez: int, escribio: bool, seguia: bool) -> tuple[str, str]:
+    """(dueno, por que), con el criterio de REGLAS. a_la_vez: cuantas series son, si callaron todas las de su clase y son de mas
+    de una casa. escribio: mientras callaba, otra de su clase si dejo filas. seguia: despues volvio a escribir. De la linea solo es
+    lo que no obtuvo respuesta, y porque lo dice el diario de los otros venues: un «sin DNS» que nadie mas noto es nuestro."""
+    if r.prueba is None:  # nadie lo declaro
+        if not escribio:
+            return NUESTRO, "nadie escribió y ningún hueco lo dice"
+        # el colector declara lo que no lee en la misma transaccion que escribe las demas: si no lo dijo, leyo lo mismo
+        return (VENUE, "daba los mismos valores") if seguia or r.symbol in ACTIVOS else (NUESTRO, "se dejó de leer y ningún hueco lo dice")
+    if r.prueba == "collector_outage":
+        return NUESTRO, "servicio parado o arrancando"
+    if r.prueba == "queue_full":
+        return NUESTRO, "memoria llena (queue_full)"
+    culpa = RV.culpa(r.venue, r.motivo)
+    if culpa == RV.FRENO:
+        return NUESTRO, "el venue nos frenó por pedir de más"
+    if r.viejo:
+        return NUESTRO, "la fila es de antes y solo guarda su primer motivo"
+    if r.motivo == RV.SIN_PEDIR:
+        return NUESTRO, "el colector no llegó a preguntar"
+    if not x.diario:
+        return DESCONOCIDO, "falta la fuente que lo diria"
+    red = culpa in (RV.DNS, RV.VENUE) and any(r.desde - REINTENTO_S <= t <= r.desde + 60 + SILENCIO_S for _, _, t in x.de_linea)
+    minuto = int(r.desde) // 60 * 60
+    if a_la_vez and not (red and (len(x.feeds) < len(FEEDS) or any(x.cortes.get((f, minuto + d)) for f in FEEDS for d in (-60, 0, 60, 120)))):
+        return NUESTRO, f"las {a_la_vez} series a la vez"
+    if red:
+        return LINEA_RED, "sin DNS" if culpa == RV.DNS else f"{VENUES_LINEA} o mas venues en {LINEA_S} s"
+    if culpa == RV.VENUE:
+        return VENUE, "no contesta o contesta un error"
+    return NUESTRO, "sin DNS y ningún otro venue lo notó" if culpa == RV.DNS else "sin clasificar"
+
+
+def reparte(r: Rato, *como) -> list[tuple[str, str, float, float]]:
+    """[(dueno, por que, desde, hasta)] del rato. Lo que no obtuvo respuesta se juzga de minuto en minuto, cada uno con los cortes
+    que tiene cerca, como un minuto de la cinta. Si se juzgara entero, un corte de 3 s de cuatro venues se llevaria a la linea la
+    hora de fallo nuestro que empezara con el, y la puerta diria que si (auditoria de LG2-U, F1). Una caida de verdad no pierde
+    nada: cada reintento de los otros colectores deja su suceso antes de REINTENTO_S."""
+    if r.prueba != "source_failure":
+        return [(*derivado_de_quien(r, *como), r.desde, r.hasta)]
+    out: list = []
+    for i in range(math.ceil((r.hasta - r.desde) / 60)):
+        m = r._replace(desde=r.desde + 60 * i, hasta=min(r.hasta, r.desde + 60 * (i + 1)))
+        quien = derivado_de_quien(m, *como)
+        if out and out[-1][:2] == quien:
+            out[-1] = (*quien, out[-1][2], m.hasta)
+        else:
+            out.append((*quien, m.desde, m.hasta))
+    return out
+
+
+def suma_derivado(symbol: str, desde: float, hasta: float, suyos: list[tuple[float, float]]) -> int:
+    """De un hueco, lo que falta en los trozos de un dueno: todo menos lo de los demas, que en un trimestral va por muestras. La
+    lectura que cierra el hueco si llego: por eso el trozo que acaba con el pierde una menos."""
+    ajenos, t = [], desde
+    for d, h in sorted(suyos):
+        if d > t + 0.001:
+            ajenos.append((t, d))
+        t = max(t, h)
+    if hasta > t + 0.001:
+        ajenos.append((t, hasta))
+    if symbol in ACTIVOS:
+        return falta_derivado(symbol, hasta - desde - sum(h - d for d, h in ajenos))
+    return max(0, falta_derivado(symbol, hasta - desde) - sum(
+        falta_derivado(symbol, h - d) if h == hasta else round((h - d) / CADENCIA_TRIM_S) * CADENCIA_TRIM_S for d, h in ajenos))
+
+
+def derivados_largos(filas: list[dict], x: Contexto, a: int, b: int) -> dict[str, list[Largo]]:
+    """dueno -> sus huecos de [a, b), del mayor al menor. Lo declarado es de quien diga su fila; lo que calla la tabla y nadie
+    declaro solo cuenta si por si solo pasa del tope (sus filas llevan el reloj del venue y los huecos el nuestro: los bordes no
+    casan al segundo). De un hueco con varios motivos, cada dueno se queda con la suma de sus segundos. Lo que se toca es un solo hueco. Un contrato acaba cuando vence, y empieza en su primera fila, tambien para lo declarado: si
+    en NACE_S desde que salio en la lista del venue (el primer hueco suyo: el colector lo pide desde que lo ve en ella) no hay
+    ninguna, es un hueco nuestro desde entonces."""
+    dichos, callados, motivos = defaultdict(list), defaultdict(list), {}
+    for f in filas:
+        k = (f["venue"], f["symbol"])
+        r = Rato(*k, -math.inf if f["desde"] is None else f["desde"], math.inf if f["hasta"] is None else f["hasta"], f["prueba"], f["motivo"] or "")
+        (callados if r.prueba is None else dichos)[k].append(r)
+        motivos[r] = f["motivos"]
+    series = {*dichos, *callados}
+    # la primera fila de cada contrato: -inf, si es de antes de la ventana; inf, si no tiene ninguna
+    nace = {k: next((r.hasta for r in callados[k] if r.desde == -math.inf), -math.inf if callados[k] else math.inf)
+            if k[1] not in ACTIVOS else -math.inf for k in series}
+
+    def calla(k: tuple[str, str], r: Rato) -> bool:
+        """k no dejo nada mientras callaba r. 30 s menos por cada lado: dos series no escriben en el mismo instante."""
+        m = min(30.0, (r.hasta - r.desde) / 2)
+        return any(o.desde <= r.desde + m and o.hasta >= r.hasta - m for o in (*callados[k], *dichos[k]))
+
+    def corta(r: Rato) -> Rato:
+        return r._replace(desde=max(r.desde, a, nace[(r.venue, r.symbol)]), hasta=min(r.hasta, b, vence(r.symbol)))
+
+    suyos = defaultdict(list)  # (dueno, serie) -> [(desde y hasta del hueco, sus trozos, por que)]
+    for k in series:
+        clase = [s for s in series if (s[1] in ACTIVOS) == (k[1] in ACTIVOS) and nace[s] < math.inf]
+        alta, hay = min((d.desde for d in dichos[k]), default=math.inf), min(nace[k], b)
+        if hay - alta > NACE_S or (hay - alta == NACE_S and nace[k] == math.inf):
+            desde, hasta = max(alta, a), min(hay, vence(k[1]))
+            suyos[(NUESTRO, k)].append((desde, hasta, [(desde, hasta)], "un día en la lista del venue y ni una fila"))
+        sueltos = []
+        for r in callados[k]:
+            if r.desde == -math.inf and k[1] not in ACTIVOS:
+                continue  # un contrato nuevo: antes de su primera fila no habia nada que leer
+            trozo = corta(r)
+            for d in sorted(dichos[k], key=lambda y: y.desde):  # lo que ya esta declarado, fuera
+                if d.desde < trozo.hasta and d.hasta > trozo.desde:
+                    sueltos.append(trozo._replace(hasta=d.desde))
+                    trozo = trozo._replace(desde=d.hasta)
+            sueltos.append(trozo)
+        sueltos = [r for r in sueltos if r.hasta > r.desde and falta_derivado(k[1], r.hasta - r.desde) > TOPES["hueco"].valor]
+        for r, partes in (*((corta(d), trozos(d, motivos[d])) for d in dichos[k]), *((r, [r]) for r in sueltos)):
+            if r.hasta <= r.desde:
+                continue
+            callan = all(calla(s, r) for s in clase if s != k)
+            juntas = len(clase) if callan and len({v.split("_")[0] for v, _ in clase}) > 1 else 0
+            seguia = r.hasta < min(b, vence(k[1]))
+            if r.prueba is None and not callan:  # otras de su clase escribian: daba los mismos valores, o se dejo de leer
+                r = r._replace(hasta=min(r.hasta, vence(k[1]) - FINAL_S))
+                if falta_derivado(k[1], r.hasta - r.desde) <= TOPES["hueco"].valor:
+                    continue
+                partes = [r]
+            de = defaultdict(list)
+            for p in map(corta, partes):
+                for dueno, por, desde, hasta in reparte(p, x, juntas, not callan, seguia) if p.hasta > p.desde else ():
+                    de[dueno].append((desde, hasta, por))
+            for dueno, ps in de.items():
+                por = max(ps, key=lambda p: p[1] - p[0])[2]
+                suyos[(dueno, k)].append((r.desde, r.hasta, [p[:2] for p in ps], por))
+    juntos = defaultdict(lambda: defaultdict(list))
+    for (dueno, (venue, symbol)), rs in suyos.items():
+        tramos: list = []
+        for desde, hasta, ps, por in sorted(rs, key=lambda y: y[:2]):
+            if tramos and desde <= tramos[-1][1] + 0.001:
+                tramos[-1][1] = max(tramos[-1][1], hasta)
+                tramos[-1][2].extend(ps)
+            else:
+                tramos.append([desde, hasta, ps, por])
+        for desde, hasta, ps, por in tramos:
+            s, empieza = suma_derivado(symbol, desde, hasta, ps), int(min(ps)[0])
+            if s:
+                juntos[dueno][(empieza // 60, por)].append((s, empieza, f"{venue} {symbol}"))
+    return {dueno: sorted((Largo("derivados", min(t for _, t, _ in ss), max(s for s, _, _ in ss), tuple(sorted(q for _, _, q in ss)), por)
+                           for (_, por), ss in gs.items()), key=lambda h: (-h.s, h.desde, h.series)) for dueno, gs in juntos.items()}
 
 
 # ---- el resultado de cada condicion ----
@@ -635,7 +950,8 @@ class Medida:
 
 def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) -> Medida:
     """velas: (activo, minuto) -> USD; medido: (activo, minuto) -> parte del volumen que tenemos (perpetuo de Binance). Sin
-    ella, de su minuto a medias pudo faltar todo: el resto va a sin_vela."""
+    ella, de su minuto a medias pudo faltar todo: el resto va a sin_vela. De lo repuesto cuentan los segundos y no el
+    volumen, que ya esta."""
     m = Medida()
     mayor, del_activo = defaultdict(int), defaultdict(int)
     for (activo, t), v in velas.items():
@@ -652,6 +968,8 @@ def mide(cortes: list[Corte], x: Contexto, velas: dict, medido: dict, a: int) ->
         parte = medido.get((c.activo, c.t)) if es_perp else None
         falta = c.s if parte is None else max(c.s, min(60.0, 60 * (1 - parte)))
         a_lo_mas = 60 if es_perp and parte is None else falta
+        if c.repuesto:
+            falta = a_lo_mas = 0
         v = velas.get((c.activo, c.t))
         if v is None:
             # sin una vela en todo su dia, la mayor de la ventana: que no haya ninguna no es que no hubiera mercado
@@ -674,10 +992,15 @@ def _peor(partes: list[tuple[Fraction, str]]) -> tuple[Fraction, str]:
     return max(partes, key=lambda p: p[0], default=(Fraction(0), ""))
 
 
-def cond_hueco(m: Medida) -> Condicion:
+def cond_hueco(m: Medida, derivados: dict[str, list[Largo]]) -> Condicion:
+    """El mayor de la cinta, del libro o de los derivados: el tope es el mismo."""
     tope = TOPES["hueco"].valor
-    suyos = huecos_largos(m.nuestros, 0)
-    todos = huecos_largos(m.nuestros + m.dudosos, 0) if m.dudosos else suyos
+
+    def con_derivados(cinta: list[Largo], *duenos: str) -> list[Largo]:
+        return sorted([*cinta, *(h for d in duenos for h in derivados.get(d, ()))], key=lambda h: (-h.s, h.desde, h.feed))
+
+    suyos = con_derivados(huecos_largos(m.nuestros, 0), NUESTRO)
+    todos = con_derivados(huecos_largos(m.nuestros + m.dudosos, 0), NUESTRO, DESCONOCIDO)
     h = suyos[0] if suyos else None
     cifra = dura(h.s) if h else "0 s"
     donde = (f"{h.feed}, {h.series[0] if len(h.series) == 1 else f'{len(h.series)} venue-activos'}, "
@@ -702,11 +1025,11 @@ def dia(a: int, d: int) -> str:
 def cinta_perdida(huecos: dict, a: int, b: int) -> dict:
     """bloque -> (perdidas contadas, las que como mucho faltan por contar). Una fila de varios minutos guarda la cuenta del
     primero (HUECO_ORDERFLOW_SQL la alarga sin tocar el motivo): de los demas, a lo mas, todas sus operaciones. La de un
-    minuto que no cupo no trae cuenta, y de los que la alargan vale lo mismo."""
+    minuto que no cupo no trae cuenta, y de los que la alargan vale lo mismo. Una fila recuperada ya tiene su cinta."""
     out = defaultdict(lambda: [0, 0])
     for (feed, _, _), filas in huecos.items():
         for h, cola in filas:
-            if feed != "orderflow" or h.prueba != "queue_full":
+            if feed != "orderflow" or h.prueba != "queue_full" or h.recuperado:
                 continue
             d, n = (max(h.desde, a) - a) // DIA_S, CINTA.search(h.motivo)
             if n:
@@ -761,57 +1084,97 @@ def cond_volumen(m: Medida, falta_vela: str | None, cinta: dict | None, operacio
 # ---- 4 · servicios que arrancan solos ----
 PARADA = re.compile(r"^(?:Stopping|Stopped|Failed to start|Dependency failed for) |\.service: (?:Deactivated successfully|"
                     r"Main process exited|Failed with result|Scheduled restart job|Start request repeated)")
+# Lo que solo se dice de una unidad que no esta corriendo
+SUBE = re.compile(r"^(?:Started|Starting|Failed to start|Dependency failed for) |\.service: (?:Scheduled restart job|"
+                  r"Start request repeated)")
 
 
-def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> tuple[list, int, dict[str, tuple[float, str]]]:
-    """(los que nadie ordeno: [(t, unidad, por que)], los ordenados, las que en b seguian paradas: unidad -> (desde
-    cuando, por que)). Un arranque es ordenado si systemd dijo antes «Stopping» de esa unidad: asi para y reinicia un
-    despliegue, y asi un reinicio a mano. «Scheduled restart job», el arranque de la maquina o un arranque sin parada a
-    la vista no los ordeno nadie. De parada solo se sale con «Started»: tras un arranque de la maquina, todas."""
-    orden, solo, maquina = set(), set(), set()
-    malos, buenos, abajo = [], 0, {}
+class Arranques(NamedTuple):
+    malos: list  # los que nadie ordeno: (t, unidad, por que)
+    buenos: int  # los ordenados
+    abajo: dict  # las que en b estaban paradas segun lo de antes de b: unidad -> (desde cuando, por que)
+    luego: dict  # lo primero que se dice de cada una desde b: unidad -> (t, sube | baja | maquina)
+    corria: set  # las que tienen un «Started» antes de b: si ademas no estan en abajo, corrian
+    paradas: dict  # unidad -> [(cuando volvio, los segundos de la ventana que estuvo parada)], una por reinicio ordenado
+
+
+def arranques(lineas: list[tuple[float, str]], a: int, b: int) -> Arranques:
+    """Lo que dice systemd de cada unidad, de antes de a hasta ahora. Un arranque es ordenado si systemd dijo «Stopping» de
+    esa unidad como mucho ORDEN_S antes: asi para y reinicia un despliegue, y asi un reinicio a mano. «Scheduled restart
+    job», el arranque de la maquina o un arranque sin parada a la vista no los ordeno nadie. De parada solo se sale con
+    «Started»: tras un arranque de la maquina, todas."""
+    orden, solo, maquina, corria = {}, set(), set(), set()
+    malos, buenos, abajo, luego, paradas = [], 0, {}, {}, defaultdict(list)
     for t, ln in sorted(dict.fromkeys(lineas), key=lambda x: x[0]):
-        if t >= b:
-            break
         if ln == ARRANQUE:
-            orden, solo, maquina = set(), set(), set(UNIDADES)
+            if t >= b:
+                luego = {u: (t, "maquina") for u in UNIDADES} | luego
+                continue
+            orden, solo, maquina = {}, set(), set(UNIDADES)
             abajo = {u: (max(t, a), "no volvió con la máquina") for u in UNIDADES}
             continue
+        sube, para = SUBE.search(ln), PARADA.search(ln)
         for u in UNIDADES:
             if not re.search(rf"(?<![\w@-]){re.escape(u)}\.service\b", ln):
                 continue
-            if PARADA.search(ln):
+            if t >= b:
+                if sube or para:
+                    luego.setdefault(u, (t, "sube" if sube else "baja"))
+                continue
+            if para:
                 abajo.setdefault(u, (t, "parado y sin volver" if ln.startswith("Stop") else "se cayó y no volvió"))
             if ln.startswith("Stopping "):
-                orden.add(u)
+                orden[u] = t
             elif "Scheduled restart job" in ln:
                 solo.add(u)
             elif ln.startswith("Started "):
                 abajo.pop(u, None)
+                corria.add(u)
                 if a <= t:
-                    if u in orden and u not in solo:
+                    if u in orden and u not in solo and t - orden[u] <= ORDEN_S:
                         buenos += 1
+                        paradas[u].append((t, t - max(orden[u], a)))
                     else:
                         malos.append((t, u, "se cayó y systemd lo rearrancó" if u in solo else "arrancó con la máquina"
-                                      if u in maquina else "arrancó sin una parada ordenada a la vista"))
-                for s in (orden, solo, maquina):
+                                      if u in maquina else f"estuvo parado {dura(t - orden[u])}" if u in orden
+                                      else "arrancó sin una parada ordenada a la vista"))
+                orden.pop(u, None)
+                for s in (solo, maquina):
                     s.discard(u)
-    return malos, buenos, abajo
+    return Arranques(malos, buenos, abajo, luego, corria, dict(paradas))
 
 
 def cond_servicios(lineas: list | None, activas: dict[str, str] | None, a: int, b: int, ahora: float, entero: bool) -> Condicion:
-    """Los que arrancaron solos y los que no estan: parados al acabar la ventana segun el journal o, si la ventana acaba
-    ahora, segun systemctl is-active. lineas o activas None: esa fuente no contesto (o no tocaba preguntarle). entero: el
-    journal llega a toda la ventana; si no, lo que diga de mal vale y la cuenta de los ordenados no."""
-    malos, buenos, abajo = arranques(lineas or [], a, b)
-    for u, estado in (activas or {}).items():
-        if estado not in VIVAS:
-            abajo.setdefault(u, (ahora, f"systemd dice ahora {estado}"))
+    """Los que arrancaron solos y los que no estaban. Como estaba cada unidad AL ACABAR la ventana no se supone, se saca: de
+    lo de antes de b, y si ahi no esta parada, de lo primero que se dice de ella desde b. Si es un arranque, en b no
+    corria; si es una parada, si; si no se dice nada, estaba como esta ahora (systemctl is-active). Y si lo primero es que
+    la maquina arranco (un corte de luz no deja paradas), solo un «Started» de antes prueba que corria: sin el, no se sabe.
+    AL EMPEZAR es lo mismo: la que corria en b y no tiene ningun arranque desde a corria ya en a, porque un arranque
+    siempre deja su linea y el journal llega hasta a. Asi se distinguen la que arranco antes de lo que el journal guarda
+    (corre ahora y no hay arranque suyo que ver: bien) y la que no corria (no corre ahora, o arranco despues: NO).
+    Las paradas ordenadas de una unidad, sumadas, no pasan de PARADAS_S: 280 de 899 s son 70 h sin ella.
+    lineas o activas None: esa fuente no contesto. entero: el journal llega a toda la ventana; si no, lo que diga de mal
+    vale y la cuenta de los ordenados no."""
+    malos, buenos, abajo, luego, corria, paradas = arranques(lineas or [], a, b)
+    for u, ps in paradas.items():
+        total = math.ceil(round(sum(s for _, s in ps), 3))
+        if total > PARADAS_S:
+            malos.append((ps[-1][0], u, f"estuvo parado {total} s en {len(ps)} paradas ordenadas (tope {PARADAS_S} s)"))
+    dudas = []
+    for u in (x for x in UNIDADES if x not in abajo):
+        (t, que), estado = luego.get(u, (ahora, None)), activas[u] if activas else VIVAS[0]
+        if que == "sube":
+            abajo[u] = (t, "arrancó después de la ventana: al acabar no corría")
+        elif estado not in VIVAS and (ahora - b < AHORA_S or (que is None and lineas is not None)):
+            abajo[u] = (ahora, f"systemd dice ahora {estado}")
+        elif que == "maquina" and u not in corria:
+            dudas.append(u)
     faltan = [(t, u, por) for u, (t, por) in sorted(abajo.items(), key=lambda x: x[1][0])]
     partes = [f"{u} {cdmx(t)}, {por}" for t, u, por in faltan + malos]  # lo que sigue caido, lo primero que se ve
     malos += faltan
-    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), False), str(len(malos)), "0",
-                     _unos(partes, 3, "; "), {} if lineas is None and not malos else
+    peor = _unos(partes, 3, "; ") if malos or not dudas else (
+        f"nada dice si al acabar la ventana corría {_unos(dudas)}: la máquina se apagó después")
+    return Condicion(4, "Servicios que arrancaron solos", junta(bool(malos), bool(dudas)), str(len(malos)), "0", peor, {} if lineas is None and not malos else
                      {"solos": [[t, u, por] for t, u, por in malos], "ordenados": buenos if entero else None}, partes)
 
 
@@ -1002,9 +1365,10 @@ def lee_explicados(texto: str) -> tuple[dict[str, list[tuple[date, str]]], list[
 
 
 def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -> Condicion:
-    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera."""
+    """tablas: lo que da lee_tabla de tools/verify_noche.py. Cada noche que tocaba tiene que tener una tabla entera, y que no
+    deje sin medir a mas de SIN_MEDIR de sus controles: sus rojos valen, que no tenga mas no se sabe."""
     noches = [d for d, _ in citas(b, VERIFY_HORA, UTC, VERIFY_PLAZO_S)]
-    enteras, sueltos, con, sin_medir = set(), {}, {}, 0
+    enteras, sueltos, con, sin_medir, a_medias = set(), {}, {}, 0, {}
     for t in tablas:
         try:
             noche = date.fromisoformat(t["cab"]["fecha"])
@@ -1014,8 +1378,11 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
             continue
         cuenta = [sum(f[1] == e for f in t["filas"]) for e in ("VERDE", "ROJO", "NOMED")]
         if t["cab"].get("rc") in ("0", "1") and t["resumen"] == tuple(cuenta) and sum(cuenta[:2]):
-            enteras.add(noche)
             sin_medir = max(sin_medir, cuenta[2])
+            if cuenta[2] > SIN_MEDIR * sum(cuenta):
+                a_medias[noche] = f"la noche del {noche:%d-%m}, {cuenta[2]} de {sum(cuenta)} controles sin medir"
+            else:
+                enteras.add(noche)
         for f in t["filas"]:
             if f[1] == "ROJO":
                 tarea = next((x for hasta, x in explicados.get(f[0], ()) if noche <= hasta), None)
@@ -1026,22 +1393,15 @@ def cond_rojos(tablas: list[dict], explicados: dict, malas: list[str], b: int) -
     faltan = [n for n in noches if n not in enteras]
     peor = _unos(sorted(sueltos))
     if faltan and not sueltos:
-        peor = "sin una tabla entera de la noche del " + ", ".join(f"{n:%d-%m}" for n in faltan)
+        sin = [f"{n:%d-%m}" for n in faltan if n not in a_medias]
+        peor = "; ".join([*([f"sin una tabla entera de la noche del {', '.join(sin)}"] if sin else []),
+                          *(a_medias[n] for n in faltan if n in a_medias)])
     return Condicion(9, "Controles rojos sin su tarea", junta(bool(sueltos), bool(faltan)), str(len(sueltos)), "0", peor,
                      {"sueltos": sorted(sueltos), "con_tarea": con, "sin_medir": sin_medir, "lineas_malas": malas},
                      sorted(sueltos))
 
 
 # ---- juntarlo todo ----
-def _modulo(nombre: str):
-    """Un fichero de tools/, del mismo arbol que este: su formato se define alli y solo alli."""
-    spec = importlib.util.spec_from_file_location(nombre, RAIZ / "tools" / f"{nombre}.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[nombre] = mod  # sus dataclass buscan aqui su modulo
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _lee(f: pathlib.Path) -> bytes:
     try:
         return f.read_bytes()
@@ -1074,6 +1434,10 @@ class Puerta:
     proveedor: int | None
     aparte: list
     avisos: list
+    repuestos: int  # minutos de un venue-activo que se escribieron despues
+    derivados: dict | None = None  # dueno -> sus huecos; None: con su interruptor apagado, o sin leer
+    apagado: bool = False  # el interruptor de los derivados
+    ajenos: int = 0  # de esos, los que van con las operaciones que se oyeron en vivo, no con las de su fuente
 
     @property
     def veredicto(self) -> str:
@@ -1115,7 +1479,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     def con_alcance(nombre: str, consulta: tuple[str, str]):
         filas, desde = canal.sql(nombre, *consulta)
-        if filas or not FUENTES[nombre].series:  # sin una fila de lo que declara: no es que no se sepa, es un NO
+        if any(f.get("n") != 0 for f in filas) or not FUENTES[nombre].series:  # sin una fila de lo que declara: no es que no se sepa, es un NO
             _llega(nombre, desde, a)
         return filas
 
@@ -1155,23 +1519,33 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
 
     huecos, con_cola = defaultdict(list), defaultdict(list)
     for f in filas_hueco or ():
-        h = Hueco(f["desde"], f["hasta"], f["prueba"], f["motivo"])
+        h = Hueco(f["desde"], f["hasta"], f["prueba"], f["motivo"], f["recuperado"], f["repone"])
         k = (f["feed"], f["venue"], f["symbol"])
         if h not in huecos[k]:
             huecos[k].append(h)
             con_cola[k].append((h, f["cola"]))
     cortes = [c for f in FEEDS if cob[f] is not None for c in cortes_de(f, cob[f], a, b, huecos, ahora)]
+    cortes += [c for f in FEEDS if cob[f] is not None for c in repuestos(f, cortes, huecos, a, b)]
     x = Contexto(huecos=huecos, sucesos=sucesos, de_linea=marca_linea(sucesos), tarde=tarde,
                  operaciones={f["t"]: f["n"] for f in ops or () if f["t"] is not None}, diario=con_diario,
                  con_huecos=filas_hueco is not None, feeds=tuple(f for f in FEEDS if cob[f] is not None))
     for c in cortes:
-        x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c.s
+        x.cortes.setdefault((c.feed, c.t), {})[(c.venue, c.activo)] = c
     velas = {(VELA[f["symbol"]], t): v for f in velas_f or () for t, v in zip(f["t"], f["v"], strict=True)}
     medido = {(f["symbol"], f["t"]): f["parte"] for f in medido_f or () if f["parte"] is not None}
     m = mide(cortes, x, velas, medido, a)
 
     leido = {**{f"{f}_cobertura": cob[f] for f in FEEDS}, "operaciones": ops, "ohlcv": velas_f, **noche}
     calladas = {f: nombra(f, faltan) for f, filas in leido.items() if filas is not None and (faltan := mudas(f, filas))}
+
+    # Los derivados, si no estan apagados. Apagado es parado Y deshabilitado: la unidad que corre se juzga aunque no arranque
+    # sola, y la que se paro sin deshabilitarla se cayo. Si no se sabe, se juzga.
+    activas = r("activas", lambda: canal.activas("activas"))
+    apagado = bool(activas) and activas[DERIVADOS] not in VIVAS and bool(r("interruptor", lambda: canal.apagado(DERIVADOS)))
+    deriv = None if apagado else r("derivados", lambda: con_alcance("derivados", q_derivados(a, b)))
+    if deriv is not None and (faltan := mudas("derivados", deriv)):
+        calladas["derivados"] = nombra("derivados", faltan)
+    largos = {} if deriv is None else derivados_largos(deriv, x, a, b)
 
     def condicion(n: int, nombre: str, hace) -> Condicion:
         """hace() con lo que haya. Una serie declarada que no se ve es un NO con su nombre; si falta una de sus fuentes
@@ -1194,9 +1568,20 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
             raise SinRespuesta(falta)
         return valor
 
+    # is-active se pregunto ANTES que el journal: la que arranca entre las dos preguntas sale parada en la primera y con su «Started»
+    # en la segunda. Al reves salia viva y sin una linea, que es como se ve la que corre desde hace meses.
     r("alcance_systemd", lambda: diario_desde(a, "alcance_systemd", *UNIDADES))
-    unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - 900}", f"--until=@{b}")
-    activas = r("activas", lambda: canal.activas("activas")) if ahora - b < AHORA_S else None
+    unidades = del_diario("diario_systemd", *(x for u in UNIDADES for x in ("-u", u)), "_PID=1", f"--since=@{a - VUELTA_S}",
+                          "-n", str(SYSTEMD_LINEAS))
+
+    def cabe_systemd() -> None:
+        """Con todas las lineas que se piden, puede haber mas viejas: lo leido empieza en la primera."""
+        if sum(ln != ARRANQUE for _, ln in unidades or ()) >= SYSTEMD_LINEAS and unidades[0][0] > a - ORDEN_S:
+            raise SinRespuesta(f"diario_systemd: mas de {SYSTEMD_LINEAS} lineas, y las leidas empiezan en {cdmx(unidades[0][0])}")
+
+    r("diario_systemd", cabe_systemd)
+    if unidades and r.falta("diario_systemd") and unidades[0][0] > b:
+        unidades = None  # empiezan despues de la ventana: ni lo primero desde b se sabe
     copia = int(citas(b, COPIA_HORA, CDMX, COPIA_PLAZO_S)[0][1])
     r("alcance_copia", lambda: diario_desde(copia, "alcance_copia", *colectores, "coinalyze-backup"))
     copias = del_diario("diario_copia", "-u", "coinalyze-backup", "_PID=1", f"--since=@{copia}", f"--until=@{b}")
@@ -1210,7 +1595,7 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         return cond_rojos(_tablas(vn, (estado / "noche", noche_root)), explicados, malas, b)
 
     cs = [
-        condicion(1, "Hueco nuestro más largo", lambda: cond_hueco(m)),
+        condicion(1, "Hueco nuestro más largo", lambda: cond_hueco(m, largos)),
         condicion(2, "Segundos que faltan, nuestros", lambda: cond_segundos(m, bloques, a)),
         condicion(3, "Volumen que falta, nuestro, y cinta", lambda: cond_volumen(
             m, r.falta("ohlcv", "orderflow_minuto"), None if filas_hueco is None else cinta_perdida(con_cola, a, b),
@@ -1229,7 +1614,9 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         f["datos"] for f in ajenos if f["clase"] == "cadence" and f["estado"] != "recovered")
     aparte = [f for f in ajenos or () if f["estado"] != "recovered"]
     return Puerta(a, b, cs, m if all(cob[f] is not None for f in FEEDS) else None, proveedor, aparte,
-                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()])
+                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()], sum(c.repuesto for c in cortes),
+                  None if deriv is None else largos, apagado,
+                  sum(f.get("ajenos", 0) for f in ops or () if f["t"] is None))
 
 
 # ---- lo que se imprime ----
@@ -1278,6 +1665,11 @@ def resumen(p: Puerta) -> list[str]:
     c = {x.n: x for x in p.condiciones}
     bien = sum(x.veredicto == SI for x in p.condiciones)
     uno = f"PUERTA 72 h: {DICE[p.veredicto]} ({bien} de 9). Desde el {cdmx(p.a)} hasta el {cdmx(p.b)} (CDMX)."
+    if p.repuestos:
+        uno += (" 1 minuto repuesto después: cuenta como corte." if p.repuestos == 1
+                else f" {p.repuestos} minutos repuestos después: cuentan como cortes.")
+    if p.apagado:
+        uno += " Los derivados tienen su servicio apagado y no se juzgan."
 
     def corto(n: int, clave: str, tope: str) -> str:
         v = c[n].datos.get(clave)
@@ -1302,6 +1694,12 @@ def resumen(p: Puerta) -> list[str]:
     return [uno, dos, tres, *lo_que_falla(p)]
 
 
+def nuestros_largos(p: Puerta) -> list[Largo]:
+    """Los huecos nuestros de mas de 60 s, tambien los de los derivados."""
+    return sorted([*huecos_largos(p.medida.nuestros, 60), *(h for h in (p.derivados or {}).get(NUESTRO, ()) if h.s > 60)],
+                  key=lambda h: (-h.s, h.desde, h.feed))
+
+
 def detalle(p: Puerta) -> list[str]:
     out = [""]
     for c in p.condiciones:
@@ -1310,7 +1708,7 @@ def detalle(p: Puerta) -> list[str]:
     out.append("Topes: " + "; ".join(f"{k} {float(t.valor):g} {t.unidad} ({t.razon})" for k, t in TOPES.items())
                + ("" if APROBADOS else ". Pendientes de tu aprobación") + ".")
     if p.medida:
-        largos = huecos_largos(p.medida.nuestros, 60)
+        largos = nuestros_largos(p)
         out.append(f"Huecos nuestros de más de 60 s: {len(largos) or 'ninguno'}")
         for h in largos:
             quien = h.series[0] if len(h.series) == 1 else f"{len(h.series)} venue-activos"
@@ -1325,6 +1723,13 @@ def detalle(p: Puerta) -> list[str]:
     for f in p.aparte:
         out.append(f"  aparte, {f['feed']}, {f['prueba']}, {f['estado']}: {f['n']} filas" + (
             f", {f['datos']} datos sin enviar" if f["clase"] == "cadence" else f", la mayor {dura(f['mayor'])}"))
+    for dueno, hs in sorted((p.derivados or {}).items()):
+        for h in hs if dueno != NUESTRO else ():
+            if h.s > 60:
+                out.append(f"  aparte, derivados, {dueno}: {cdmx(h.desde)}  {dura(h.s)}  {_unos(list(h.series), 2)}  {h.por}")
+    if p.ajenos:
+        out.append(f"Minutos repuestos cuya cuenta de operaciones no es la del vivo: {p.ajenos}. De ellos solo se cuentan las que se "
+                   "oyeron en vivo.")
     c9, c5 = p.condiciones[8].datos, p.condiciones[4].datos
     if c9:
         out.append("Rojos con su tarea: " + (", ".join(f"{k} ({v})" for k, v in sorted(c9["con_tarea"].items())) or "ninguno")
@@ -1354,7 +1759,7 @@ def en_json(p: Puerta) -> dict:
                          "peor": c.peor, "datos": c.datos} for c in p.condiciones],
         "huecos_nuestros": None if p.medida is None else [
             {"feed": h.feed, "desde": f"{_utc(h.desde):{iso}}", "segundos": h.s, "series": list(h.series), "causa": h.por}
-            for h in huecos_largos(p.medida.nuestros, 60)],
+            for h in nuestros_largos(p)],
         "segundos_por_causa": None if p.medida is None else [
             {"dueno": d, "causa": por, "segundos": s} for (d, por), s in sorted(p.medida.motivos.items())],
         "ajeno": {"casas_pct": {k: float(v) for k, v in aj["casas"].items()}, "linea_s": aj["linea"],

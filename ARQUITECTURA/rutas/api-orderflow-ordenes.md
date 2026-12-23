@@ -78,7 +78,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K108-orderflow.py:998`, `harness/checks/K112-banco.py:153` | — |
+| **checks** | `harness/checks/K108-orderflow.py:1017`, `harness/checks/K112-banco.py:153` | — |
 | **herramientas** | `tools/compara_rutas.py:98` | — |
 
 **No la llama el panel**, pero si 3 linea(s) de codigo fuera de el.

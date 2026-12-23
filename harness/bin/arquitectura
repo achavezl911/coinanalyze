@@ -1238,9 +1238,12 @@ def sube_llamadores(clave: str, funcs: dict[str, Funcion], k: int) -> dict[str, 
     return dist
 
 
-def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], catalogo: dict,
-                    tablas: dict, ey: dict) -> dict:
-    # quien escribe cada tabla, indexado al reves: funcion -> tablas que escribe
+def escribe_ella_misma(funcs: dict[str, Funcion], ey: dict) -> dict[str, set]:
+    """funcion -> tablas que escribe ELLA MISMA (el k=0), de TODAS las que escriben algo.
+
+    Va entero a derivada.json (impacto.escribe), tambien el de la funcion que no llega a ninguna ruta: calcula_impacto
+    no la publica, y hasta el 2026-12-23 una funcion que escribia una tabla sin lectoras se leia como «no escribe nada».
+    Es uno de los dos hechos de primera mano que vigila tests/test_duenos_tabla_2_r1.py; el otro es tablas_lee de la ruta."""
     # Una funcion de app/datos/<tabla>.py escribe con el conn que le pasa su llamador DIRECTO: esa escritura
     # cuenta tambien como k=0 del llamador. Sin esto, mover un INSERT a app/datos/ (F2 PR 21 y 22) borraba la
     # tabla de la cota de toda pura cuyo valor guarda ese llamador (compute_snapshot: 9 rutas -> 0).
@@ -1252,7 +1255,10 @@ def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], catalogo: dict
             if fn is not None and fn.fichero.startswith("app/datos/"):
                 for p in fn.llamada_por:
                     escribe_directo.setdefault(p, set()).add(tabla)
+    return escribe_directo
 
+
+def calcula_impacto(funcs: dict[str, Funcion], rutas: list[dict], tablas: dict, escribe_directo: dict[str, set]) -> dict:
     # ruta -> cierre, ya calculado. Se invierte una vez en vez de por funcion.
     por_llamada: dict[str, list[str]] = {}
     for r in rutas:
@@ -1760,12 +1766,11 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
     salida["spot_trades_agg"] = {
         "pregunta": "quien escribe spot_trades_agg",
         "escritores": [f"{e['verbo']} {e['sitio']}" for e in esc],
-        "esperado": "2 INSERT y 1 DELETE, los tres en app/datos/spot_trades_agg.py",
-        "cuadra": (sorted(e["verbo"] for e in esc) == ["DELETE", "INSERT", "INSERT"]
-                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
-                           and e["verbo"] == "INSERT") == 2
-                   and sum(1 for e in esc if e["sitio"].startswith("app/datos/spot_trades_agg.py:")
-                           and e["verbo"] == "DELETE") == 1),
+        # 2 INSERT y 1 DELETE -> 4 y 2 (LR10): reponer un minuto, y quitar y devolver filas al deshacer un lote. Lo que da
+        # poder al control sigue igual: todos en el modulo dueno. Se cuentan sitios: la combinada la lanzan dos funciones.
+        "esperado": "4 INSERT y 2 DELETE, los seis en app/datos/spot_trades_agg.py",
+        "cuadra": (sorted(v for v, _ in {(e["verbo"], e["sitio"]) for e in esc}) == ["DELETE"] * 2 + ["INSERT"] * 4
+                   and all(e["sitio"].startswith("app/datos/spot_trades_agg.py:") for e in esc)),
     }
 
     # 3 · liquidations_realtime: su modulo escritor, app/datos/liquidations_realtime.py (abajo, F2 PR 23), y 15 lectoras.
@@ -1798,12 +1803,14 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # escritor del colector es el MISMO texto (LIQUIDATION_INSERT_SQL -> INSERTA_SQL); a su lado entra el INSERT
         # de tools/archivo/restaura_liq.py (RESTAURA_SQL), que antes vivia fuera de app/ y este generador no veia.
         # 2026-12-21 (AV-LIQ): una lectora mas, GET /api/ai/context/liq-burst (app/rutas/operacion.py:143-154, via app.scalp_logic.liquidation_burst). Los dos escritores no cambian.
+        # 2026-12-23 (DUEN): aqui ya no se cuentan las lectoras. Cuales son, una a una, lo fija la foto de hechos de
+        # tests/duenos_hechos.py; con el numero tambien aqui, una lectora nueva obligaba a tocar este programa.
         "esperado": ("2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el "
-                     "colector) y de RESTAURA_SQL (restaura_liq); y 16 rutas lectoras"),
+                     "colector) y de RESTAURA_SQL (restaura_liq); y alguna ruta lectora"),
         "cuadra": (sorted((e["verbo"], e["origen"], e["sitio"].split(":")[0]) for e in esc)
                    == [("INSERT", f"constante {c}", "app/datos/liquidations_realtime.py")
                        for c in ("INSERTA_SQL", "RESTAURA_SQL")]
-                   and len(lect) == 16),
+                   and len(lect) > 0),
     }
 
     # 4 · _write_minute a k=0: las 10 rutas que leen spot_trades_agg, con /api/cvd/spot
@@ -1834,10 +1841,11 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # es CORRECTA. Las TRES exigencias que dan poder al control se siguen cumpliendo y se
         # comprobaron una a una al subir el literal: igualdad de conjuntos SI, /api/cvd/spot
         # dentro SI, y la cota k<=2 sigue siendo ESTRICTAMENTE mayor (19 contra 12).
-        "esperado": ("por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot "
+        # 2026-12-23 (DUEN): fuera el literal, que solo obligaba a tocarlo; quedan las tres exigencias. Cuales son las
+        # lectoras lo fija la foto de hechos de tests/duenos_hechos.py.
+        "esperado": ("por_tabla_k0 == las lectoras de spot_trades_agg, /api/cvd/spot "
                      "dentro; y la cota k<=2 es MAYOR, no igual"),
         "cuadra": (i.get("por_tabla_k0", []) == lect_spot
-                   and len(lect_spot) == 12
                    and "/api/cvd/spot" in lect_spot
                    and len(i.get("por_tabla", [])) > len(lect_spot)),
     }
@@ -2954,7 +2962,8 @@ def construye(repo: Path, paquetes: list[str], destino: Path | None = None) -> d
         if t not in tablas and v["escritores"]
     }
 
-    impacto = calcula_impacto(funcs, rutas, catalogo, tablas, ey)
+    escriben = escribe_ella_misma(funcs, ey)
+    impacto = calcula_impacto(funcs, rutas, tablas, escriben)
     # cada ficha de ruta lleva el radio de SU handler al alcance de la mano
     for r in rutas:
         r["impacto_del_handler"] = impacto.get(r["handler"], {}).get("total", 0)
@@ -2974,6 +2983,7 @@ def construye(repo: Path, paquetes: list[str], destino: Path | None = None) -> d
             "nota": ("radio por tabla calculado subiendo llamadores hasta k=%d; "
                      "lo que este mas arriba NO se afirma" % K_POR_TABLA),
             "funciones": impacto,
+            "escribe": {f: sorted(ts) for f, ts in sorted(escriben.items())},
         },
         "controles": controles_de_respuesta_conocida(impacto, tablas, ey),
         "paquetes_analizados": paquetes,

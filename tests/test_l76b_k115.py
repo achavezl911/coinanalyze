@@ -37,11 +37,14 @@ class Escena:
         self.man, self.base = {}, {}
         fin = (self.ahora - timedelta(minutes=27)).replace(minute=0)  # el ultimo pase, a y 13
         for t in self.k.TABLAS:
-            h = self.k.lee(self.k.NACE[t] or "2026-12-10T00:00:00Z")
+            # sin NACE (libro_honda), desde la primera hora que K115 declare perdida: su lista la pega el operador (L13-H)
+            huecos = self.k.PERDIDAS.get(t, ((), ""))[0]
+            h = self.k.lee(self.k.NACE[t] or min([d for d, _ in huecos], default="2026-12-10T00:00:00Z"))
             while h < fin:
                 n = 100 + int(h.timestamp()) // 3600 % 7
                 p = PERDIDAS.get(t)
-                if not (p and self.k.lee(p[0]) <= h <= self.k.lee(p[1])):
+                if not (p and self.k.lee(p[0]) <= h <= self.k.lee(p[1])) and not (
+                        t == "libro_honda" and self.k.perdida(t, h)):
                     self.man[(t, self.k.iso(h))] = n
                     self.base[(t, self.k.iso(h))] = n
                 h += H1

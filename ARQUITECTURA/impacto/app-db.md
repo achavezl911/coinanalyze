@@ -8,39 +8,39 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`assert_service_ownership`](#assert-service-ownership) | 409 | 0 | **0** | 67 ↑ | **0** |
-| [`fenced_transaction`](#fenced-transaction) | 441 | 0 | **0** | 67 ↑ | **0** |
-| [`heartbeat`](#heartbeat) | 517 | 1 | **14** | 55 ↑ | **14** |
-| [`heartbeat_owned`](#heartbeat-owned) | 541 | 0 | **0** | 55 ↑ | **0** |
-| [`heartbeat_component`](#heartbeat-component) | 553 | 0 | **14** | 52 ↑ | **14** |
-| [`_duenos_de_otro_reparto`](#-duenos-de-otro-reparto) | 332 | 0 | **0** | 40 ↑ | **0** |
-| [`acquire_service_lock`](#acquire-service-lock) | 354 | 0 | **0** | 40 ↑ | **0** |
-| [`create_pool`](#create-pool) | 219 | 0 | **0** | 40 ↑ | **0** |
-| [`monitor_service_lock`](#monitor-service-lock) | 451 | 0 | **0** | 40 ↑ | **0** |
-| [`read_db_identity`](#read-db-identity) | 126 | 0 | **0** | 40 ↑ | **0** |
-| [`sync_market_catalog`](#sync-market-catalog) | 292 | 0 | **0** | 40 ↑ | **0** |
-| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 777 | 0 | **0** | 35 ↑ | **0** |
-| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 482 | 0 | **0** | 32 ↑ | **0** |
-| [`heartbeat_shard`](#heartbeat-shard) | 635 | 0 | **14** | 29 ↑ | **14** |
-| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 728 | 0 | **12** | 26 ↑ | **12** |
-| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 753 | 0 | **0** | 26 ↑ | **0** |
-| [`_ingest_required_max_ages`](#-ingest-required-max-ages) | 48 | 5 | **0** | 14 ↑ | **5** |
-| [`db_identity`](#db-identity) | 121 | 1 | **0** | 14 ↑ | **1** |
-| [`healthz_required_max_ages`](#healthz-required-max-ages) | 55 | 1 | **0** | 14 ↑ | **1** |
-| [`heartbeat_max_age`](#heartbeat-max-age) | 152 | 1 | **0** | 14 ↑ | **1** |
-| [`required_heartbeat_failures`](#required-heartbeat-failures) | 167 | 5 | **0** | 14 ↑ | **5** |
-| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 697 | 0 | **12** | 12 | **12** |
-| [`mark_feed_connected`](#mark-feed-connected) | 687 | 0 | **12** | 12 | **12** |
-| [`mark_feed_degraded`](#mark-feed-degraded) | 708 | 0 | **0** | 12 ↑ | **0** |
-| [`mark_feed_error`](#mark-feed-error) | 718 | 0 | **0** | 12 ↑ | **0** |
-| [`mark_feed_shard_error`](#mark-feed-shard-error) | 802 | 0 | **0** | 12 ↑ | **0** |
-| [`ai_context_required_max_ages`](#ai-context-required-max-ages) | 64 | 4 | **0** | 0 | **4** |
+| [`assert_service_ownership`](#assert-service-ownership) | 419 | 0 | **0** | 68 ↑ | **0** |
+| [`fenced_transaction`](#fenced-transaction) | 451 | 0 | **0** | 68 ↑ | **0** |
+| [`heartbeat`](#heartbeat) | 527 | 1 | **14** | 56 ↑ | **14** |
+| [`heartbeat_owned`](#heartbeat-owned) | 551 | 0 | **0** | 56 ↑ | **0** |
+| [`heartbeat_component`](#heartbeat-component) | 563 | 0 | **14** | 53 ↑ | **14** |
+| [`_duenos_de_otro_reparto`](#-duenos-de-otro-reparto) | 342 | 0 | **0** | 40 ↑ | **0** |
+| [`acquire_service_lock`](#acquire-service-lock) | 364 | 0 | **0** | 40 ↑ | **0** |
+| [`create_pool`](#create-pool) | 227 | 0 | **0** | 40 ↑ | **0** |
+| [`monitor_service_lock`](#monitor-service-lock) | 461 | 0 | **0** | 40 ↑ | **0** |
+| [`read_db_identity`](#read-db-identity) | 127 | 0 | **0** | 40 ↑ | **0** |
+| [`sync_market_catalog`](#sync-market-catalog) | 302 | 0 | **0** | 40 ↑ | **0** |
+| [`mark_feed_shard_degraded`](#mark-feed-shard-degraded) | 787 | 0 | **0** | 35 ↑ | **0** |
+| [`wait_for_stop_or_lock_loss`](#wait-for-stop-or-lock-loss) | 492 | 0 | **0** | 32 ↑ | **0** |
+| [`heartbeat_shard`](#heartbeat-shard) | 645 | 0 | **14** | 29 ↑ | **14** |
+| [`_mark_feed_shard_health`](#-mark-feed-shard-health) | 738 | 0 | **12** | 26 ↑ | **12** |
+| [`mark_feed_shard_connected`](#mark-feed-shard-connected) | 763 | 0 | **0** | 26 ↑ | **0** |
+| [`_ingest_required_max_ages`](#-ingest-required-max-ages) | 49 | 5 | **0** | 14 ↑ | **5** |
+| [`db_identity`](#db-identity) | 122 | 1 | **0** | 14 ↑ | **1** |
+| [`healthz_required_max_ages`](#healthz-required-max-ages) | 56 | 1 | **0** | 14 ↑ | **1** |
+| [`heartbeat_max_age`](#heartbeat-max-age) | 153 | 1 | **0** | 14 ↑ | **1** |
+| [`required_heartbeat_failures`](#required-heartbeat-failures) | 172 | 5 | **0** | 14 ↑ | **5** |
+| [`_mark_feed_unhealthy`](#-mark-feed-unhealthy) | 707 | 0 | **12** | 12 | **12** |
+| [`mark_feed_connected`](#mark-feed-connected) | 697 | 0 | **12** | 12 | **12** |
+| [`mark_feed_degraded`](#mark-feed-degraded) | 718 | 0 | **0** | 12 ↑ | **0** |
+| [`mark_feed_error`](#mark-feed-error) | 728 | 0 | **0** | 12 ↑ | **0** |
+| [`mark_feed_shard_error`](#mark-feed-shard-error) | 812 | 0 | **0** | 12 ↑ | **0** |
+| [`ai_context_required_max_ages`](#ai-context-required-max-ages) | 65 | 4 | **0** | 0 | **4** |
 
 ## assert_service_ownership
 
-`app/db.py:409` · clave completa `app.db.assert_service_ownership`
+`app/db.py:419` · clave completa `app.db.assert_service_ownership`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 67** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 68** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -53,9 +53,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 67 rutas · **cota superior**
+### Por tabla · k<=2 — 68 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (67 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (68 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -75,6 +75,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -92,7 +93,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
@@ -123,6 +124,7 @@ Y esas tablas las leen:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -183,7 +185,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**67 rutas se enteran SOLO por el dato**, sin
+**68 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -194,6 +196,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -254,13 +257,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 52 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 54 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## fenced_transaction
 
-`app/db.py:441` · clave completa `app.db.fenced_transaction`
+`app/db.py:451` · clave completa `app.db.fenced_transaction`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 67** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 68** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -273,9 +276,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 67 rutas · **cota superior**
+### Por tabla · k<=2 — 68 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (67 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (68 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -294,6 +297,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `libro_foto` — la escribe `app.libro.escribe_minuto`
 - `libro_honda` — la escribe `app.libro_honda.una`
 - `libro_minuto` — la escribe `app.libro_minuto.Copiador.vuelta`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations` — la escribe `app.ingest.upsert_liquidations`
 - `liquidations_realtime` — la escribe `app.datos.liquidations_realtime.inserta`, `app.scalp_collector.flush_liquidations`
 - `long_short_ratio` — la escribe `app.ingest.upsert_long_short`
@@ -311,7 +315,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `orderbook_snapshot` — la escribe `app.scalp_collector._write_combined_books`, `app.scalp_collector.flush_books`
 - `orderflow_celda` — la escribe `app.orderflow.escribe_minutos`
 - `orderflow_celda_hora` — la escribe `app.orderflow.suma_horas`
-- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.vuelca`
+- `orderflow_cobertura` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.declara_parada_anterior`, `app.orderflow.escribe_minutos`, `app.orderflow.rebaja_minuto`, `app.orderflow.vuelca`
 - `orderflow_grande` — la escribe `app.orderflow._poda_vuelta`
 - `orderflow_hora_hecha` — la escribe `app.orderflow._poda_vuelta`, `app.orderflow.suma_horas`
 - `orderflow_minuto` — la escribe `app.orderflow.suma_minutos`
@@ -343,6 +347,7 @@ Y esas tablas las leen:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -403,7 +408,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**67 rutas se enteran SOLO por el dato**, sin
+**68 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -414,6 +419,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -474,13 +480,13 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 81 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 84 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## heartbeat
 
-`app/db.py:517` · clave completa `app.db.heartbeat`
+`app/db.py:527` · clave completa `app.db.heartbeat`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 55** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 1 rutas
 
@@ -509,9 +515,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -542,6 +548,7 @@ Y esas tablas las leen:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -592,7 +599,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -601,6 +608,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -654,9 +662,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_owned
 
-`app/db.py:541` · clave completa `app.db.heartbeat_owned`
+`app/db.py:551` · clave completa `app.db.heartbeat_owned`
 
-**Radio exacto: 0 rutas** de 105 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 105 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -669,9 +677,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -683,6 +691,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `ohlcv` — la escribe `app.ingest.rollup_ohlcv_5m`, `app.ingest.upsert_ohlcv`
 - `open_interest_daily` — la escribe `app.daily_agg.rollup_open_interest_daily`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -699,6 +708,7 @@ Y esas tablas las leen:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -748,7 +758,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -758,6 +768,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -811,9 +822,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_component
 
-`app/db.py:553` · clave completa `app.db.heartbeat_component`
+`app/db.py:563` · clave completa `app.db.heartbeat_component`
 
-**Radio exacto: 14 rutas** de 105 · **cota superior: 52** (mas ancha)
+**Radio exacto: 14 rutas** de 105 · **cota superior: 53** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -842,9 +853,9 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 52 rutas · **cota superior**
+### Por tabla · k<=2 — 53 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (52 contra 14). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (53 contra 14). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -870,6 +881,7 @@ Y esas tablas las leen:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -917,7 +929,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**52 rutas se enteran SOLO por el dato**, sin
+**53 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -926,6 +938,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/delta-profile`](../rutas/api-delta-profile.md)
@@ -977,7 +990,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _duenos_de_otro_reparto
 
-`app/db.py:332` · clave completa `app.db._duenos_de_otro_reparto`
+`app/db.py:342` · clave completa `app.db._duenos_de_otro_reparto`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1003,6 +1016,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1102,7 +1116,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## acquire_service_lock
 
-`app/db.py:354` · clave completa `app.db.acquire_service_lock`
+`app/db.py:364` · clave completa `app.db.acquire_service_lock`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1131,6 +1145,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1230,7 +1245,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## create_pool
 
-`app/db.py:219` · clave completa `app.db.create_pool`
+`app/db.py:227` · clave completa `app.db.create_pool`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1256,6 +1271,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1357,7 +1373,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## monitor_service_lock
 
-`app/db.py:451` · clave completa `app.db.monitor_service_lock`
+`app/db.py:461` · clave completa `app.db.monitor_service_lock`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1383,6 +1399,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
@@ -1482,7 +1499,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## read_db_identity
 
-`app/db.py:126` · clave completa `app.db.read_db_identity`
+`app/db.py:127` · clave completa `app.db.read_db_identity`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1508,6 +1525,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1609,7 +1627,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## sync_market_catalog
 
-`app/db.py:292` · clave completa `app.db.sync_market_catalog`
+`app/db.py:302` · clave completa `app.db.sync_market_catalog`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 40** (mas ancha)
 
@@ -1638,6 +1656,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `liquidations_realtime` — la escribe `app.scalp_collector.flush_liquidations`
 - `market_assets` — la escribe `app.db.sync_market_catalog`
 - `orderbook_snapshot` — la escribe `app.scalp_collector.flush_books`
@@ -1739,7 +1758,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_degraded
 
-`app/db.py:777` · clave completa `app.db.mark_feed_shard_degraded`
+`app/db.py:787` · clave completa `app.db.mark_feed_shard_degraded`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 35** (mas ancha)
 
@@ -1851,7 +1870,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## wait_for_stop_or_lock_loss
 
-`app/db.py:482` · clave completa `app.db.wait_for_stop_or_lock_loss`
+`app/db.py:492` · clave completa `app.db.wait_for_stop_or_lock_loss`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 32** (mas ancha)
 
@@ -1877,6 +1896,7 @@ Ella o alguien que la llama hasta k=2 escribe:
 - `data_gap` — la escribe `app.derivados.declara_parada_anterior`, `app.derivados.escribe`
 - `derivados_vivo` — la escribe `app.derivados.escribe`
 - `libro_cobertura` — la escribe `app.libro.poda`
+- `libro_reposicion` — la escribe `app.libro_reposicion.escribe`
 - `orderflow_cobertura` — la escribe `app.orderflow.declara_parada_anterior`, `app.orderflow.vuelca`
 - `pipeline_heartbeat` — la escribe `app.db.heartbeat_component`
 - `service_ownership` — la escribe `app.db.acquire_service_lock`
@@ -1957,7 +1977,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_shard
 
-`app/db.py:635` · clave completa `app.db.heartbeat_shard`
+`app/db.py:645` · clave completa `app.db.heartbeat_shard`
 
 **Radio exacto: 14 rutas** de 105 · **cota superior: 29** (mas ancha)
 
@@ -2072,7 +2092,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_shard_health
 
-`app/db.py:728` · clave completa `app.db._mark_feed_shard_health`
+`app/db.py:738` · clave completa `app.db._mark_feed_shard_health`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -2176,7 +2196,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_connected
 
-`app/db.py:753` · clave completa `app.db.mark_feed_shard_connected`
+`app/db.py:763` · clave completa `app.db.mark_feed_shard_connected`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -2266,7 +2286,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ingest_required_max_ages
 
-`app/db.py:48` · clave completa `app.db._ingest_required_max_ages`
+`app/db.py:49` · clave completa `app.db._ingest_required_max_ages`
 
 **Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2329,7 +2349,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## db_identity
 
-`app/db.py:121` · clave completa `app.db.db_identity`
+`app/db.py:122` · clave completa `app.db.db_identity`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2392,7 +2412,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## healthz_required_max_ages
 
-`app/db.py:55` · clave completa `app.db.healthz_required_max_ages`
+`app/db.py:56` · clave completa `app.db.healthz_required_max_ages`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2455,7 +2475,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## heartbeat_max_age
 
-`app/db.py:152` · clave completa `app.db.heartbeat_max_age`
+`app/db.py:153` · clave completa `app.db.heartbeat_max_age`
 
 **Radio exacto: 1 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2518,7 +2538,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## required_heartbeat_failures
 
-`app/db.py:167` · clave completa `app.db.required_heartbeat_failures`
+`app/db.py:172` · clave completa `app.db.required_heartbeat_failures`
 
 **Radio exacto: 5 rutas** de 105 · **cota superior: 14** (mas ancha)
 
@@ -2581,7 +2601,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _mark_feed_unhealthy
 
-`app/db.py:697` · clave completa `app.db._mark_feed_unhealthy`
+`app/db.py:707` · clave completa `app.db._mark_feed_unhealthy`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
@@ -2651,7 +2671,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_connected
 
-`app/db.py:687` · clave completa `app.db.mark_feed_connected`
+`app/db.py:697` · clave completa `app.db.mark_feed_connected`
 
 **Radio exacto: 12 rutas** de 105 · **cota superior: 12** (igual al exacto)
 
@@ -2721,7 +2741,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_degraded
 
-`app/db.py:708` · clave completa `app.db.mark_feed_degraded`
+`app/db.py:718` · clave completa `app.db.mark_feed_degraded`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
 
@@ -2781,7 +2801,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_error
 
-`app/db.py:718` · clave completa `app.db.mark_feed_error`
+`app/db.py:728` · clave completa `app.db.mark_feed_error`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
 
@@ -2841,7 +2861,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## mark_feed_shard_error
 
-`app/db.py:802` · clave completa `app.db.mark_feed_shard_error`
+`app/db.py:812` · clave completa `app.db.mark_feed_shard_error`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 12** (mas ancha)
 
@@ -2902,7 +2922,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## ai_context_required_max_ages
 
-`app/db.py:64` · clave completa `app.db.ai_context_required_max_ages`
+`app/db.py:65` · clave completa `app.db.ai_context_required_max_ages`
 
 **Radio exacto: 4 rutas** de 105 · **cota superior: 4** (igual al exacto)
 

@@ -157,7 +157,7 @@ async def _complete_cadence_proof(_conn, **kwargs):
 
 
 async def _healthy_liquidation_history(*_args, **_kwargs):
-    return True
+    return _kwargs["required_end"]
 
 
 async def test_one_minute_cycle_refreshes_metrics_snapshots(monkeypatch):

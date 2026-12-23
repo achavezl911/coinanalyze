@@ -31,6 +31,8 @@ PARTITIONED_TEMPORAL_TABLES = frozenset(
         # OF-4a (app/libro.py). Tambien en las dos copias vivas de las funciones de sql/schema.sql.
         "libro_foto",
         "libro_minuto",
+        # L67 (app/libro_reposicion.py). Igual que libro_minuto.
+        "libro_reposicion",
         # 151-A (app/libro_honda.py). Igual que libro_foto.
         "libro_honda",
         # T30a (fase 2, PR 9): los derivados en vivo (app/derivados.py). Igual que orderflow_minuto.

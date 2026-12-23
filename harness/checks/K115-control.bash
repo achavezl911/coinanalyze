@@ -15,6 +15,9 @@
 #   hora_borrada      la poda del libro L1 avanza hasta las 17:00Z y la hora de las 16:00Z
 #                     no esta en el manifiesto                                                   (d)
 #   duplicada         una linea dos veces                                                        ROJO
+#   huecos_honda      libro_honda con horas recuperadas y HUECOS_HONDA plantada, tal cual         VERDE
+#   honda_quitada     sin la linea de la primera hora recuperada                                 (d)
+#   honda_caducada    una hora declarada que si esta en el manifiesto                            (d)
 #   sin_manifiesto    no hay fichero                                                             NO MEDIDO
 #   base_vacia        las nueve tablas vacias: no absuelve                                        NO MEDIDO
 #   canal_caido       una base que no existe                                                     NO MEDIDO (CANAL)
@@ -143,6 +146,30 @@ planta hora_borrada 1 "^ROJO  K115 \(d\) orderbook_snapshot 2026-10-19T16:00:00Z
 
 { cat "$T/manif.tsv"; grep -P '^libro_foto\t2026-10-19T10:00:00Z\t' "$T/manif.tsv"; } > "$T/m-dup.tsv"
 planta duplicada 1 "^ROJO  K115 manifiesto ilegible: libro_foto 2026-10-19T10:00:00Z esta 2 veces$" "una linea de libro_foto dos veces" "${DB}_base" "$T/m-dup.tsv"
+
+# L13-H: seis horas recuperadas (10-10 06:00Z a 11:00Z) y todo lo demas hasta la primera archivada, declarado
+"$PY" - "$AYU" "$T/manif.tsv" "$T/K115-huecos.py" "$T/m-honda.tsv" <<'PY' || { echo "control: no pude plantar los huecos"; exit 2; }
+import datetime as dt, re, sys
+ayu, man, copia, sale = sys.argv[1:]
+f = "%Y-%m-%dT%H:%M:%SZ"
+lineas = open(man).read().splitlines()
+primera = dt.datetime.strptime(min(x.split("\t")[1] for x in lineas if x.startswith("libro_honda\t")), f)
+ultima = (primera - dt.timedelta(hours=1)).strftime(f)
+texto, n = re.subn(r"(?ms)^(HUECOS_HONDA: [^\n]* = \().*?^\)",
+                   lambda m: f'{m[1]}("2026-10-10T00:00:00Z", "2026-10-10T05:00:00Z"), ("2026-10-10T12:00:00Z", "{ultima}"),)',
+                   open(ayu).read())
+assert n == 1
+open(copia, "w").write(texto)
+lineas += [f"libro_honda\t2026-10-10T{h:02d}:00:00Z\t720\t9\t{'0' * 64}\t2026-10-19T21:13:00Z" for h in range(6, 12)]
+open(sale, "w").write("\n".join(lineas) + "\n")
+PY
+CHK_ARBOL=$CHK; CHK="$T/huecos.sh"; echo "exec \"$PY\" \"$T/K115-huecos.py\"" > "$CHK"
+planta huecos_honda 0 "libro_honda: [0-9]+ lineas desde 2026-10-10T00:00:00Z .*horas PERDIDAS y declaradas en 2 tramos, 2026-10-10T00:00:00Z a " "seis horas recuperadas y el resto declarado" "${DB}_base" "$T/m-honda.tsv"
+grep -vP '^libro_honda\t2026-10-10T06:00:00Z\t' "$T/m-honda.tsv" > "$T/m-honda-quitada.tsv"
+planta honda_quitada 1 "^ROJO  K115 \(d\) libro_honda 2026-10-10T06:00:00Z: la base ya no la tiene y no esta en el manifiesto: perdida$" "sin la primera hora recuperada" "${DB}_base" "$T/m-honda-quitada.tsv"
+{ cat "$T/m-honda.tsv"; printf 'libro_honda\t2026-10-10T05:00:00Z\t720\t9\t%064d\t2026-10-19T21:13:00Z\n' 0; } > "$T/m-honda-caducada.tsv"
+planta honda_caducada 1 "^ROJO  K115 \(d\) libro_honda 2026-10-10T05:00:00Z: declarada PERDIDA y esta en el manifiesto" "una hora declarada que si esta" "${DB}_base" "$T/m-honda-caducada.tsv"
+CHK=$CHK_ARBOL
 
 planta sin_manifiesto 2 "^NO MEDIDO: K115 no hay manifiesto del archivo en local $T/no-existe.tsv$" "K115_MANIFIESTO a un fichero que no existe" "${DB}_base" "$T/no-existe.tsv"
 

@@ -1,6 +1,7 @@
 #!/bin/bash -p
 # Puerta de 140: estado, pg-conf-instala, pg-conf-retira, desplegador-instala,
-# puerta-instala, unidad-reenable, restaura-liq, canal-mudo y repara-diario.
+# puerta-instala, unidad-reenable, restaura-liq, canal-mudo, repara-diario, repone-oi, repone-oi-historia,
+# repone-spot, bordes-cinta, log-bot-calla y repara-cierres.
 # pg-ensayo simula. Solo pg-reinicia y pg-revierte reinician Postgres con el
 # guion del release para instalar o retirar la configuración de reinicio.
 # Prohibidos los borrados de datos, accesos y credenciales, parar Postgres
@@ -8,6 +9,16 @@
 # repone-cinta sustituye minutos del order-flow que quedaron a medias; guarda antes
 # lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
 # argumentos lista las copias que hay. Nada las borra.
+# bordes-cinta baja los minutos que dicen 60 s y no los tienen, para que repone-cinta los vea. No quita ninguna operación.
+# repone-spot pone los minutos de contado (spot_trades_agg) que faltan o quedaron cortos, desde los
+# ficheros públicos del día; nunca toca uno entero. Un día es un lote, y --deshace lo quita.
+# repone-oi solo inserta barras de interés abierto que faltan, y --deshace quita las de su
+# lote que nadie cambió después. repone-oi-historia, lo mismo por lotes de días enteros.
+# repara-cierres solo dice cuentas: ni una cifra, ni una orden, ni un símbolo.
+# nginx-instala pone la configuración de nginx del release con los valores de la máquina,
+# que toma del fichero vivo y no enseña; recarga, nunca reinicia.
+# log-bot-calla le pone al rol del bot un solo ajuste (log_error_verbosity = terse) y --deshace lo deja
+# como estaba. No toca permisos, contraseñas ni otros ajustes, y no reinicia el bot.
 set -euo pipefail
 export LC_ALL=C
 umask 077
@@ -179,15 +190,19 @@ reinicia_pg() {
     fi
 }
 
+bloquea_despliegue() {
+    local cerrojo=$raiz/run/lock/deploy-coinalyze.lock
+    [[ ! -L $cerrojo && ( ! -e $cerrojo || -f $cerrojo ) ]] || rechaza 'cerrojo inválido'
+    exec 9>>"$cerrojo"
+    flock -n 9 || { echo 'Despliegue en curso' >&2; exit 1; }
+    [[ $actual -ef $R ]] || exit 1
+}
+
 instala_programa() {
     local nombre=$1 src=$origen/$1 dst=$sbin/$1 antes tmp suma
     regular "$src" && regular "$dst" || rechaza 'programa inválido'
     if [[ $nombre == deploy-coinalyze ]]; then
-        local cerrojo=$raiz/run/lock/deploy-coinalyze.lock
-        [[ ! -L $cerrojo && ( ! -e $cerrojo || -f $cerrojo ) ]] || rechaza 'cerrojo inválido'
-        exec 9>>"$cerrojo"
-        flock -n 9 || { echo 'Despliegue en curso' >&2; exit 1; }
-        [[ $actual -ef $R ]] || exit 1
+        bloquea_despliegue
     fi
     exec 8<"$sbin"
     flock -n 8 || exit 1
@@ -221,28 +236,65 @@ reenable() {
 # el final no entra. --deshace recibe el nombre de una copia, no una ruta: solo valen las
 # de su carpeta, que crea systemd para coinalyze (/var/lib/coinalyze es de root) y pasa
 # en STATE_DIRECTORY.
+# bordes-cinta es lo mismo con otro programa, y acepta --dia, la única forma de escribir en un día que solo se lista.
+# Solo OKX guarda copia de lo que baja (VENUES_CUENTA_AJENA): va a la misma carpeta y la deshace repone-cinta.
 repone_cinta() {
-    local opciones=("$@") carpeta=coinalyze/repone-cinta unidad rc=0 venue fecha
+    local verbo=$1 opciones=("${@:2}") programa=orderflow_repone.py carpeta=coinalyze/repone-cinta unidad rc=0 venue fecha
     local venues='binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp'
+    shift
     if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
-    if [[ $1 == --deshace ]]; then
+    if [[ $verbo == repone-cinta && $1 == --deshace ]]; then
         es_copia "$2" || rechaza 'nombre de copia inválido'
         opciones[1]=$raiz/var/lib/$carpeta/$2
         regular "${opciones[1]}" || rechaza "no hay copia $2"
         shift 2
+    elif [[ $verbo == bordes-cinta && $1 == --dia ]]; then
+        [[ $# -ge 4 && $3 == --venue ]] && dia "$2" || rechaza 'falta --dia o --venue, o la fecha es inválida (AAAA-MM-DD, UTC)'
+        venue=$4
+        [[ $venue =~ ^($venues)$ ]] || rechaza 'venue desconocido'
+        shift 4
     else
         [[ $# -ge 6 && $1 == --desde && $3 == --hasta && $5 == --venue ]] && momento "$2" && momento "$4" &&
             [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
             rechaza 'faltan --desde, --hasta (posterior) o --venue, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
-        [[ $6 =~ ^($venues)$ ]] || rechaza 'venue desconocido'
+        venue=$6
+        [[ $venue =~ ^($venues)$ ]] || rechaza 'venue desconocido'
         shift 6
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
-    unidad=coinop-repone-cinta-$(date -u +%Y%m%dT%H%M%S%NZ)
+    if [[ $verbo == bordes-cinta ]]; then
+        programa=orderflow_bordes.py
+        [[ $venue == okx_* ]] ||
+            echo "$venue: lo que se baje no guarda copia y ningún --deshace lo devuelve; el minuto solo vuelve reponiéndolo (repone-cinta)"
+    fi
+    unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
+        -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
+        -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
+        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
+# Días enteros UTC: el de --hasta no entra. --deshace recibe el nombre de un lote, no una ruta: el
+# programa lo busca en su carpeta, que crea systemd para coinalyze y pasa en STATE_DIRECTORY.
+repone_spot() {
+    local opciones=("$@") carpeta=coinalyze/repone-spot unidad rc=0
+    if [[ $1 == --deshace ]]; then
+        [[ $2 =~ ^repone-spot-[0-9]{8}T[0-9]{12}Z-([0-9-]{10})$ ]] && dia "${BASH_REMATCH[1]}" || rechaza 'nombre de lote inválido'
+        regular "$raiz/var/lib/$carpeta/$2.json.gz" || rechaza "no hay lote $2"
+        shift 2
+    else
+        [[ $# -ge 4 && $1 == --desde && $3 == --hasta ]] && dia "$2" && dia "$4" && [[ $2 < $4 ]] ||
+            rechaza 'faltan --desde o --hasta (posterior), o una fecha es inválida (AAAA-MM-DD, UTC)'
+        shift 4
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-repone-spot-$(date -u +%Y%m%dT%H%M%S%NZ)
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 \
-        "$actual/.venv/bin/python" scripts/orderflow_repone.py "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" scripts/spot_repone.py "${opciones[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -306,10 +358,14 @@ liquidaciones() {
 
 # Deja en su sitio fijo el fichero de cambios que llega por la entrada estándar. No corre nada ni admite una ruta: o entra
 # entero y con su huella, de un golpe, o no queda nada de lo recibido (y el que hubiera sigue como estaba).
-CABECERA_DIARIO=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+declare -A CABECERAS=(
+    [repara-diario]=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+    [repone-oi]=$'tabla\tclave\toi_open\toi_high\toi_low\toi_close\tfuente\tsha256_origen'
+    [repone-oi-historia]=$'tabla\tdia\tbarras\tfuente\tsha256_origen'
+)
 TOPE_DIARIO=$((4 * 1024 * 1024))
 recibe_diario() {
-    local suma=$1 carpeta=$raiz/var/tmp/repara-diario fichero bytes listo
+    local cabecera=${CABECERAS[$1]} carpeta=$raiz/var/tmp/$1 suma=$2 fichero bytes listo
     fichero=$carpeta/filas.tsv
     [[ ! -t 0 ]] || rechaza 'falta el fichero en la entrada estándar'
     if mkdir -m 0750 -- "$carpeta" 2>/dev/null; then carpeta_nueva=$carpeta; fi
@@ -325,7 +381,7 @@ recibe_diario() {
     bytes=$(stat -c %s "$recibido")
     (( bytes > 0 )) || rechaza 'la entrada llegó vacía'
     (( bytes <= TOPE_DIARIO )) || rechaza "la entrada pasa de $TOPE_DIARIO bytes"
-    cmp -s <(printf '%s\n' "$CABECERA_DIARIO") <(head -c "$((${#CABECERA_DIARIO} + 1))" "$recibido") ||
+    cmp -s <(printf '%s\n' "$cabecera") <(head -c "$((${#cabecera} + 1))" "$recibido") ||
         rechaza 'no empieza con la cabecera del fichero de cambios'
     [[ $(huella "$recibido") == "$suma" ]] || rechaza "el sha256 de lo recibido ($bytes bytes) no es el pedido"
     if [[ -z $raiz ]]; then chown root:coinalyze "$carpeta" && chmod 0750 "$carpeta"; fi
@@ -337,27 +393,35 @@ recibe_diario() {
     printf 'recibido %s bytes=%s sha256=%s\n' "$fichero" "$bytes" "$suma"
 }
 
-# El fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
+# repara-diario, repone-oi y repone-oi-historia: el fichero llega a un sitio fijo, como las copias de restaura-liq, y vale por su huella.
 diario() {
-    local opciones=("$@") fichero=$raiz/var/tmp/repara-diario/filas.tsv programa
+    local verbo=$1 programa fichero=$raiz/var/tmp/$1/filas.tsv
+    shift
+    local opciones=("$@")
     if [[ ${1-} == --recibe ]]; then
         [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
-        recibe_diario "$3"
+        recibe_diario "$verbo" "$3"
         return
     fi
     programa=(tools/archivo/repara_diario.py repara)
+    if [[ $verbo == repone-oi ]]; then programa=(tools/archivo/repone_oi.py repone); fi
+    if [[ $verbo == repone-oi-historia ]]; then programa=(tools/archivo/repone_oi.py repone-historia); fi
     if [[ ${1-} == --deshace ]]; then
         [[ ${2-} =~ ^[1-9][0-9]{0,8}$ ]] || rechaza 'lote inválido'
         shift 2
     else
         [[ ${1-} == --sha256 && ${2-} =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta --sha256 o --deshace, o su valor es inválido'
         shift 2
-        if [[ ${1-} == --sin-precio ]]; then shift; fi
+        if [[ $verbo == repara-diario && ${1-} == --sin-precio ]]; then shift; fi
+        if [[ $verbo == repone-oi-historia && ${1-} == --lotes ]]; then
+            [[ ${2-} =~ ^[1-9][0-9]{0,3}$ ]] || rechaza 'número de lotes inválido'
+            shift 2
+        fi
         regular "$fichero" || rechaza "falta $fichero o no es un fichero regular"
         programa+=("$fichero")
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
-    como_coinalyze repara-diario "${programa[@]}" "${opciones[@]}"
+    como_coinalyze "$verbo" "${programa[@]}" "${opciones[@]}"
 }
 
 # Un programa del release, con el usuario y el entorno del servicio, en una unidad propia; y su diario.
@@ -372,6 +436,995 @@ como_coinalyze() {
     return "$rc"
 }
 
+# Los cierres que el bot apuntó con 0 porque Bybit mandó el importe vacío (app/bot/repara_cierres.py): los cuenta y, con
+# --escribe, añade su corrección. Corre como el bot y con lo que su unidad le permite; systemd lee sus claves, no este guion.
+repara_cierres() {
+    local unidad rc=0 opciones=("$@")
+    if [[ ${1-} == --deshace ]]; then
+        [[ ${2-} =~ ^l9m-[0-9]{8}T[0-9]{12}Z$ ]] || rechaza 'nombre de lote inválido'
+        shift 2
+    fi
+    [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
+    unidad=coinop-repara-cierres-$(date -u +%Y%m%dT%H%M%S%NZ)
+    sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze-ai -p Group=coinalyze-ai \
+        -p SupplementaryGroups=coinalyze -p "WorkingDirectory=$actual" \
+        -p "EnvironmentFile=$raiz/etc/coinalyze-bot/secretos.env" -p Environment=PYTHONDONTWRITEBYTECODE=1 \
+        -p MemoryMax=256M -p CPUQuota=25% -p NoNewPrivileges=true -p PrivateTmp=true -p ProtectSystem=strict \
+        -p ProtectHome=true -p 'InaccessiblePaths=/etc/coinalyze -/var/backups/coinalyze' -p ProtectKernelTunables=true \
+        -p ProtectKernelModules=true -p ProtectControlGroups=true -p RestrictSUIDSGID=true -p LockPersonality=true \
+        -p CapabilityBoundingSet= -p 'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6' -p UMask=0077 \
+        "$actual/.venv/bin/python" -m app.bot.repara_cierres "${opciones[@]}" || rc=$?
+    sistema journalctl --no-pager -u "$unidad" || :
+    return "$rc"
+}
+
+deja_el_vivo() {  # con rc 2 se queda como está: se dice su modo y, si alguien más puede leerlo, la orden que lo cierra
+    local modo dueno
+    read -r modo dueno < <(stat -c '%a %u:%g' "$1") || return 0
+    if (( 0$modo & 07137 )) || [[ -z $raiz && $dueno != 0:0 ]]; then
+        printf 'El fichero vivo (%s) se queda como está: es %04o de %s' "$1" "0$modo" "$dueno"
+        if (( 0$modo & 04 )); then printf '; lo puede leer cualquier usuario de la máquina, y lleva el token'; fi
+        printf '.\nPara cerrarlo: chown root:root %s && chmod %04o %s\n' "$1" "$(( 0$modo & 0640 ))" "$1"
+    else
+        printf 'El fichero vivo (%s) se queda como está, cerrado a los demás: %04o de %s.\n' "$1" "0$modo" "$dueno"
+    fi
+}
+
+# La configuración de nginx del release en su sitio, con los valores de la máquina (el token interno) tomados del fichero vivo.
+# Sin --escribe solo mira; --deshace vuelve a la copia de antes, con la misma regla. Un valor del vivo o de una copia solo se
+# enseña si esa misma directiva está, letra por letra, en un release. Salidas: 0 hecho o nada que hacer; 1 no se pudo empezar
+# y 2 no vale lo que hay (en las dos no se cambia nada); 3 se cambió, no valió y se volvió a lo de antes; 4 quedó algo por
+# mirar, y lo dice.
+nginx_instala() {
+    local src=$R/deploy/nginx/coinalyze.conf nginx=$raiz/etc/nginx copias=$raiz/var/lib/coin-op-nginx vivo modo rc=0
+    local python=(env -i PATH="$PATH" LC_ALL=C python3)
+    if [[ -n $raiz ]]; then python=(python3); fi
+    case "$#:$*" in
+        0:) modo=mira ;;
+        1:--escribe) modo=escribe ;;
+        1:--deshace) modo=mira-deshace ;;
+        '2:--deshace --escribe') modo=escribe-deshace ;;
+        *) rechaza 'opciones inválidas' ;;
+    esac
+    vivo=$(readlink -f "$nginx/sites-enabled/coinalyze") || rechaza 'nginx no tiene el sitio coinalyze'
+    [[ $vivo == "$nginx/sites-available/coinalyze" || $vivo == "$nginx/sites-enabled/coinalyze" ]] && regular "$vivo" ||
+        rechaza 'sites-enabled/coinalyze no lleva a un fichero regular de su sitio'
+    regular "$src" || { deja_el_vivo "$vivo"; rechaza 'el release no trae deploy/nginx/coinalyze.conf'; }
+    if [[ $modo == escribe* ]]; then
+        bloquea_despliegue
+        # A medio cambiar no lo cortan ni un cuelgue de la sesión ni un Ctrl-C: cada paso de dentro tiene su tope.
+        trap '' HUP INT TERM
+        mkdir -m 0700 -- "$copias" 2>/dev/null || [[ -d $copias ]] || { echo "No se pudo crear $copias" >&2; exit 1; }
+    fi
+    if [[ -e $copias || -L $copias ]]; then
+        [[ -d $copias && ! -L $copias && $(readlink -f "$copias") == "$copias" && $(stat -c %u:%a "$copias") == "$EUID:700" ]] ||
+            { deja_el_vivo "$vivo"; rechaza "$copias no es una carpeta de root cerrada a los demás"; }
+        exec 8<"$copias"
+        if [[ $modo == escribe* ]]; then flock -n 8; else flock -ns 8; fi || { echo 'Otra corrida en marcha' >&2; exit 1; }
+    fi
+    "${python[@]}" -I - "$modo" "$vivo" "$src" "$copias" "$R/static" "$base/releases" "${raiz:+$bin}" <<'PY' || rc=$?
+import difflib, hashlib, http.client, json, os, re, socket, ssl, subprocess, sys, time  # noqa: E401
+from collections import Counter, namedtuple
+
+MODO, VIVO, REPO, COPIAS, ESTATICOS, RELEASES, BIN = sys.argv[1:]
+ESCRIBE, DESHACE = MODO.startswith("escribe"), MODO.endswith("deshace")
+SITIO = os.path.dirname(VIVO)
+# Junto al vivo y con punto: ningún include por patrón de nginx los carga.
+NUEVO, VUELTA = SITIO + "/.coinalyze.nuevo", SITIO + "/.coinalyze.antes"
+MARCA = COPIAS + "/en-curso.json"
+DUENO = os.geteuid(), os.getegid() if BIN else 0
+HUECO = re.compile(r"__[A-Z][A-Z0-9_]*__")
+ORDENES = ("  dejar la del release: coin-op nginx-instala --escribe\n"
+           "  volver a la de antes: coin-op nginx-instala --deshace --escribe")
+OCULTO = "«valor oculto»"
+# De los releases: sus directivas, las palabras de ellas, sus comentarios y sus directivas con hueco (con {puesto: hueco}).
+publicas, palabras, comentados, moldes = set(), set(), set(), []
+plantillas = []  # y sus ficheros enteros
+# Del vivo y de la copia: lo que cae en un hueco, lo que no está en ningún release, y de eso lo que lleva comillas o saltos.
+secretos, privados, raros = set(), set(), set()
+
+
+class Alto(Exception):
+    """rc y lo que se dice."""
+
+
+def tapa(texto):
+    for s in sorted(secretos, key=len, reverse=True):
+        texto = texto.replace(s, "***")
+    return texto
+
+
+def di(texto):
+    try:
+        os.write(1, (tapa(texto) + "\n").encode("utf-8", "backslashreplace"))
+    except OSError:
+        pass  # quien miraba se fue: el cambio sigue hasta el final
+
+
+def imprevisto(tipo, error, traza):
+    while traza and traza.tb_next:
+        traza = traza.tb_next
+    # Ni el texto del error ni la línea: podrían llevar un valor.
+    di(f"coin-op: fallo sin prever ({tipo.__name__}, línea {traza.tb_lineno if traza else 0} de nginx-instala)")
+
+
+sys.excepthook = imprevisto
+
+# ---------------------------------------------------------------- leer una configuración como la lee nginx
+Trozo = namedtuple("Trozo", "crudo limpio ini fin linea")
+Directiva = namedtuple("Directiva", "nombre args linea sola hijos trozos cabeza")
+Conf = namedtuple("Conf", "texto directivas comentarios")
+
+
+def limpio(crudo):
+    if crudo[0] in "\"'":
+        crudo = crudo[1:-1]
+    return re.sub(r"\\([\"'\\trn])", lambda m: {"t": "\t", "r": "\r", "n": "\n"}.get(m[1], m[1]), crudo)
+
+
+def lee(datos, cual):
+    texto = datos.decode("utf-8", "surrogateescape")
+    n, i, linea, trozos, comentarios, raiz = len(texto), 0, 1, [], [], []
+    pila = [raiz]
+
+    def mal():
+        raise Alto(2, f"No se entiende {cual} en la línea {linea}. No se ha escrito nada.")
+
+    while i < n:
+        c = texto[i]
+        if c in " \t\r\n":
+            linea += c == "\n"
+            i += 1
+        elif c == "#":
+            fin = texto.find("\n", i)
+            fin = n if fin < 0 else fin
+            comentarios.append((i, fin, linea))
+            i = fin
+        elif c == "}":
+            if trozos or len(pila) == 1:
+                mal()
+            pila.pop()
+            i += 1
+        elif c in ";{":
+            if not trozos:
+                mal()
+            t = trozos[0]
+            sola = not texto[texto.rfind("\n", 0, t.ini) + 1:t.ini].strip()
+            d = Directiva(t.limpio, tuple(x.limpio for x in trozos[1:]), t.linea, sola, [] if c == "{" else None, trozos[1:], t)
+            pila[-1].append(d)
+            if c == "{":
+                pila.append(d.hijos)
+            trozos = []
+            i += 1
+        else:
+            fin = i
+            if c in "\"'":
+                fin += 1
+                while fin < n and texto[fin] != c:
+                    fin += 2 if texto[fin] == "\\" else 1
+                fin += 1
+                if fin > n or (fin < n and texto[fin] not in " \t\r\n;{)"):
+                    mal()
+            else:
+                while fin < n and texto[fin] not in " \t\r\n;{":
+                    fin += 2 if texto[fin] == "\\" or texto.startswith("${", fin) else 1
+                fin = min(fin, n)
+            crudo = texto[i:fin]
+            trozos.append(Trozo(crudo, limpio(crudo), i, fin, linea))
+            linea += crudo.count("\n")
+            i = fin
+    if trozos or len(pila) > 1:
+        mal()
+    return Conf(texto, raiz, comentarios)
+
+
+def planas(directivas, camino=()):
+    """(camino, directiva) de todas, en su orden. Los bloques iguales (server) se distinguen por su puesto."""
+    veces = Counter()
+    for d in directivas:
+        yield camino, d
+        if d.hijos is not None:
+            clave = (d.nombre, d.args)
+            yield from planas(d.hijos, (*camino, (*clave, veces[clave])))
+            veces[clave] += 1
+
+
+def donde(camino):
+    if not camino:
+        return "fuera de todo bloque"
+    nombre, args, _ = camino[-1]
+    if (nombre, args, False) in publicas:
+        return " ".join((nombre, *args))
+    return f"{nombre if nombre in palabras else '***'} {OCULTO}"
+
+
+def llama(d):
+    # Lo que no empieza su línea puede ser el resto de un valor partido por un «;»: ese nombre no se dice. Ni el que no son
+    # palabras, como los de nginx: puede ser un valor que se quedó solo.
+    return d.nombre if d.sola and re.fullmatch(r"[a-z]{2,14}(_[a-z]{1,14})*[23]?", d.nombre) else "***"
+
+
+# ---------------------------------------------------------------- lo que se puede enseñar
+# Qué es un secreto no se deduce de que el vivo encaje en el release activo: otro release puede cambiar el nombre de la
+# cabecera, su forma o su sitio. Se enseña lo que está igual en algún release; de lo demás, solo el nombre.
+def clave(d):
+    return d.nombre, d.args, d.hijos is None
+
+
+def encaja(d, plantilla, puestos):
+    return (d.nombre == plantilla.nombre and len(d.args) == len(plantilla.args)
+            and (d.hijos is None) == (plantilla.hijos is None)
+            and all(a == b for k, (a, b) in enumerate(zip(d.args, plantilla.args)) if k not in puestos))
+
+
+def conoce(conf):
+    plantillas.append(conf)
+    for _, d in planas(conf.directivas):
+        publicas.add(clave(d))
+        palabras.update((d.nombre, *(a for a in d.args if not HUECO.search(a))))
+        if puestos := {k: a for k, a in enumerate(d.args) if HUECO.fullmatch(a)}:
+            moldes.append((d, puestos))
+    comentados.update(conf.texto[a:b].strip() for a, b, _ in conf.comentarios)
+
+
+def conoce_los_demas():
+    for r in sorted(os.listdir(RELEASES)):
+        ruta = f"{RELEASES}/{r}/deploy/nginx/coinalyze.conf"
+        if re.fullmatch(r"[0-9a-f]{40}", r) and ruta != REPO and os.path.isfile(ruta) and os.path.realpath(ruta) == ruta:
+            try:
+                conoce(lee(bytes_de(ruta) or b"", "un release"))  # un despliegue puede podarlo entre mirar y leer
+            except (Alto, OSError):
+                continue  # el que no se entiende no enseña nada
+
+
+def huecos_en(d):
+    """{puesto: hueco} de una directiva que encaja en una de un release salvo en sus huecos."""
+    return {} if clave(d) in publicas else next((p for m, p in moldes if encaja(d, m, p)), {})
+
+
+def aprende(conf):
+    for _, d in planas(conf.directivas):
+        if clave(d) in publicas:
+            continue
+        puestos = huecos_en(d)
+        if llama(d) == "***":
+            privados.add(d.nombre)
+        for k, t in enumerate(d.trozos):
+            if puestos and k not in puestos:
+                continue
+            formas = {t.limpio, t.crudo, t.crudo[1:-1] if t.crudo[0] in "\"'" else t.crudo} - {""}
+            privados.update(formas - palabras)
+            if '"' in t.limpio or "\n" in t.limpio:
+                raros.add(t.limpio)
+            if puestos and not HUECO.search(t.limpio):
+                secretos.update(formas)
+
+
+def visible(conf):
+    """Las líneas del texto, con lo que no se enseña tapado. Un comentario que no es de un release puede llevar cualquier cosa,
+    y se tapa entero."""
+    cambios = [(a, b, "# ***") for a, b, _ in conf.comentarios if conf.texto[a:b].strip() not in comentados]
+    for _, d in planas(conf.directivas):
+        if puestos := huecos_en(d):
+            cambios += [(d.trozos[k].ini, d.trozos[k].fin, OCULTO) for k in puestos]
+        elif clave(d) not in publicas:
+            if llama(d) == "***":
+                cambios.append((d.cabeza.ini, d.cabeza.fin, "***"))
+            if d.trozos:
+                cambios.append((d.trozos[0].ini, d.trozos[-1].fin, OCULTO))
+    partes, i = [], 0
+    for a, b, tapado in sorted(cambios):
+        if a >= i:  # lo que cae dentro de un trozo ya tapado se va con él
+            partes += [conf.texto[i:a], tapado]
+            i = b
+    return tapa("".join(partes) + conf.texto[i:]).split("\n")
+
+
+# ---------------------------------------------------------------- el fichero nuevo: el del release con los valores del vivo
+def huecos_de(repo):
+    """[(camino, directiva, puesto del argumento, hueco)]. Un hueco es un argumento entero."""
+    for ini, fin, linea in repo.comentarios:
+        if HUECO.search(repo.texto, ini, fin):
+            raise Alto(2, f"El fichero del release tiene un hueco dentro de un comentario (línea {linea}): no se sabe rellenar.")
+    salida = []
+    for camino, d in planas(repo.directivas):
+        for k, a in enumerate((d.nombre, *d.args)):
+            if HUECO.fullmatch(a) and k:
+                salida.append((camino, d, k - 1, a))
+            elif HUECO.search(a):
+                raise Alto(2, f"El fichero del release tiene un hueco que no es un argumento entero (línea {d.linea}).")
+    return salida
+
+
+def valores_de(vivo, repo):
+    """({hueco: {valor: [trozo, ...]}}, [directivas del vivo que el release no tiene])."""
+    huecos = huecos_de(repo)
+    con_hueco = {id(d) for _, d, _, _ in huecos}
+    quedan = Counter((c, d.nombre, d.args, d.hijos is None) for c, d in planas(repo.directivas) if id(d) not in con_hueco)
+    moldes = [(c, d, {k: h for _, x, k, h in huecos if x is d}) for c, d in planas(repo.directivas) if id(d) in con_hueco]
+    valores, ajenas = {h: {} for _, _, _, h in huecos}, []
+    for camino, d in planas(vivo.directivas):
+        clave = (camino, d.nombre, d.args, d.hijos is None)
+        if quedan[clave] > 0:
+            quedan[clave] -= 1
+            continue
+        molde = next((m for m in moldes if m[0] == camino and encaja(d, m[1], m[2])), None)
+        if molde is None:
+            ajenas.append(d)
+            continue
+        moldes.remove(molde)
+        for k, h in molde[2].items():
+            t = d.trozos[k]
+            if t.limpio and not HUECO.search(t.limpio):
+                valores[h].setdefault(t.limpio, []).append(t)
+    return valores, ajenas
+
+
+def rellena(repo, vivo, conocido):
+    valores, ajenas = valores_de(vivo, repo)
+    males = []
+    if ajenas and not conocido:
+        males += [f"línea {d.linea}: {llama(d)}" for d in ajenas]
+        males.insert(0, "El fichero vivo tiene directivas que el del release no tiene (¿alguien lo cambió a mano?):")
+    for h, vistos in valores.items():
+        nombre = h.strip("_")
+        if not vistos:
+            lineas = ", ".join(str(d.linea) for _, d, _, x in huecos_de(repo) if x == h)
+            males.append(f"{nombre} (líneas {lineas} del release) no tiene valor en el fichero vivo.")
+        elif len(vistos) > 1:
+            lineas = ", ".join(str(t.linea) for v in vistos.values() for t in v)
+            males.append(f"{nombre} tiene {len(vistos)} valores distintos en el fichero vivo (líneas {lineas}).")
+    if males:
+        raise Alto(2, "\n".join([*males, "No se ha escrito nada."]))
+    texto, cambios = repo.texto, []
+    for _, d, k, h in huecos_de(repo):
+        cambios.append((d.trozos[k].ini, d.trozos[k].fin, next(iter(valores[h].values()))[0].crudo))
+    for ini, fin, crudo in sorted(cambios, reverse=True):
+        texto = texto[:ini] + crudo + texto[fin:]
+    datos = texto.encode("utf-8", "surrogateescape")
+    sale = [(c, d.nombre, d.args) for c, d in planas(lee(datos, "el fichero nuevo").directivas)]
+    pedido = {(id(d), k): next(iter(valores[h])) for _, d, k, h in huecos_de(repo)}
+    if sale != [(c, d.nombre, tuple(pedido.get((id(d), k), a) for k, a in enumerate(d.args))) for c, d in planas(repo.directivas)]:
+        raise Alto(2, "El fichero nuevo no se lee como el del release: no se ha escrito nada.")
+    return datos
+
+
+def valores_en(conf):
+    """{hueco: {valor: [trozo, ...]}} de un fichero ya relleno, por lo que llevan los releases en ese puesto."""
+    valores = {}
+    for _, d in planas(conf.directivas):
+        for k, h in huecos_en(d).items():
+            if (t := d.trozos[k]).limpio and not HUECO.search(t.limpio):
+                valores.setdefault(h, {}).setdefault(t.limpio, []).append(t)
+    return valores
+
+
+def con_los_de_hoy(copia, vivo):
+    """La copia con los valores que lleva hoy el vivo en sus huecos y lo demás igual; None si no se sabe cuáles son o dónde van."""
+    hoy, cambios = valores_en(vivo), []
+    for h, suyos in valores_en(copia).items():
+        if len(suyos) != 1 or len(hoy.get(h, ())) != 1:
+            return None
+        (viejo, trozos), (nuevo, de_hoy) = *suyos.items(), *hoy[h].items()
+        # El valor viejo también en una directiva que no es de un release: no se sabe si hay que cambiarlo ahí.
+        if viejo != nuevo and any(viejo in a for _, d in planas(copia.directivas) for k, a in enumerate(d.args) if k not in huecos_en(d)):
+            return None
+        cambios += [(t.ini, t.fin, de_hoy[0].crudo) for t in trozos]
+    if not cambios:
+        return None
+    texto = copia.texto
+    for ini, fin, crudo in sorted(cambios, reverse=True):
+        texto = texto[:ini] + crudo + texto[fin:]
+    return texto.encode("utf-8", "surrogateescape")
+
+
+def reconoce(vivo, conf_vivo, copias):
+    """Si el vivo lo dejó este verbo, byte a byte, aunque después cambiara el token: es el fichero de un release de la máquina,
+    o una copia que se devolvió, con los valores que lleva el propio vivo. Lo demás lo cambió alguien a mano."""
+    if any(huella(vivo) in (c["antes"], c["nuevo"]) for c in copias if c):
+        return True
+    for p in plantillas:
+        try:
+            if rellena(p, conf_vivo, conocido=True) == vivo:
+                return True
+        except Alto:
+            continue  # le falta un valor, o no se sabe rellenar
+    for c in filter(None, copias):
+        datos = bytes_de(f"{COPIAS}/{c['copia']}")
+        if datos and huella(datos) == c["antes"] and con_los_de_hoy(lee(datos, "una copia"), conf_vivo) == vivo:
+            return True
+    return False
+
+
+def citan_uno_de_antes(conf, vivo, copias):
+    """Las líneas de los comentarios de `conf` que llevan el valor de un hueco de cualquier copia, si no es el que lleva hoy el vivo."""
+    hoy, viejos = {v for vistos in valores_en(vivo).values() for v in vistos}, set()
+    for c in filter(None, copias if hoy else ()):
+        datos = bytes_de(f"{COPIAS}/{c['copia']}")
+        if not datos or huella(datos) != c["antes"]:
+            continue
+        try:
+            suyos = valores_en(lee(datos, "una copia"))
+        except Alto:
+            continue  # la vuelta no depende de una copia más vieja
+        for vistos in suyos.values():
+            viejos.update(f for v, trozos in vistos.items() if v not in hoy for f in (v, *(t.crudo for t in trozos)))
+    return [linea for a, b, linea in conf.comentarios if any(v in conf.texto[a:b] for v in viejos)]
+
+
+def cuenta_usos(antes, despues, repo):
+    valores = {h: {} for _, d in planas(repo.directivas) for a in d.args for h in HUECO.findall(a)} | valores_en(antes)
+    for h, vistos in valores.items():
+        if not vistos:
+            di(f"Usos de {h.strip('_')}: no se saben; el fichero de ahora no lo lleva como ningún release.")
+            continue
+        usos, formas = [], {*vistos, *(t.crudo for ts in vistos.values() for t in ts)}
+        for conf in (antes, despues):
+            c = Counter(donde(camino) for camino, d in planas(conf.directivas) for a in d.args if any(v in a for v in vistos))
+            c["comentarios"] += sum(any(v in conf.texto[a:b] for v in formas) for a, b, _ in conf.comentarios)
+            usos.append(+c)
+        a, b = usos
+        di(f"Usos de {h.strip('_')}: {a.total()} antes, {b.total()} después" + ("" if a == b else ":"))
+        for sitio in [*b, *(x for x in a if x not in b)]:
+            if a[sitio] != b[sitio]:
+                di(f"  {sitio}: {a[sitio]} antes, {b[sitio]} después")
+
+
+# ---------------------------------------------------------------- ficheros
+def huella(datos):
+    return hashlib.sha256(datos).hexdigest()
+
+
+def bytes_de(ruta):
+    try:
+        with open(ruta, "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def json_de(ruta):
+    try:
+        d = json.loads(bytes_de(ruta) or b"null")
+        return d if isinstance(d, dict) and {"copia", "antes", "nuevo", "hora"} <= d.keys() else None
+    except ValueError:
+        return None
+
+
+def asienta(carpeta):
+    fd = os.open(carpeta, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass  # el cambio de nombre ya vale; esto solo lo protege de un apagón
+    finally:
+        os.close(fd)
+
+
+def quita(*rutas):
+    for r in rutas:
+        try:
+            os.unlink(r)
+        except OSError:
+            pass
+
+
+def acaba():
+    quita(NUEVO, VUELTA, MARCA)  # la marca, la última: sin ella, unos restos son de antes de cambiar nada
+
+
+def de_mas():
+    """El modo que le sobra al vivo y si no es de root; None si está cerrado: lleva el token, y nginx lo lee siendo root."""
+    e = os.stat(VIVO)
+    return (e.st_mode & 0o7777, e.st_uid, e.st_gid) if e.st_mode & 0o7137 or (e.st_uid, e.st_gid) != DUENO else None
+
+
+def cierra():
+    """El vivo queda 0640 de root:root, o más cerrado si ya lo estaba. No toca su contenido."""
+    if de_mas():
+        fd = os.open(VIVO, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            os.fchmod(fd, os.fstat(fd).st_mode & 0o640)
+            os.fchown(fd, *DUENO)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        di(f"El fichero vivo ya solo lo lee root: su modo queda {os.stat(VIVO).st_mode & 0o7777:04o}.")
+
+
+def deja(ruta, datos, modo=0o600):
+    """Un fichero nuevo, entero y en el disco, con ese modo y de root. Si algo falla no queda."""
+    fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        resto = memoryview(datos)
+        while resto:
+            resto = resto[os.write(fd, resto):]
+        os.fchown(fd, *DUENO)
+        os.fchmod(fd, modo)
+        os.fsync(fd)
+    except BaseException:
+        quita(ruta)
+        raise
+    finally:
+        os.close(fd)
+
+
+def deja_json(ruta, dato):
+    tmp = COPIAS + "/.tmp"
+    quita(tmp)
+    deja(tmp, json.dumps(dato).encode())
+    os.replace(tmp, ruta)
+    asienta(COPIAS)
+
+
+def apuntes():
+    """Los de las copias, de la más vieja a la última; None si uno no se entiende."""
+    try:
+        nombres = sorted(x for x in os.listdir(COPIAS) if re.fullmatch(r"nginx-\d{8}T\d{12}Z\.json", x))
+    except FileNotFoundError:
+        return []
+    return [json_de(f"{COPIAS}/{x}") for x in nombres]
+
+
+# ---------------------------------------------------------------- nginx
+def orden(nombre, *args, tope):
+    entorno = None if BIN else {"PATH": os.environ["PATH"], "LC_ALL": "C"}
+    try:
+        r = subprocess.run([f"{BIN}/{nombre}" if BIN else nombre, *args], env=entorno, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=tope)
+        return r.returncode, r.stdout.decode("utf-8", "replace")
+    except subprocess.TimeoutExpired:
+        return 124, ""
+    except OSError:
+        return 127, ""
+
+
+def motivo(linea):
+    """Una línea de error de nginx, que cita valores enteros o a trozos: solo queda lo que es de un release."""
+    linea = linea[linea.index("[emerg]") + 7:]
+    for v in sorted(privados, key=len, reverse=True):
+        linea = linea.replace(v, "***") if len(v) > 5 else re.sub(rf"(?<![\w.-]){re.escape(v)}(?![\w.-])", "***", linea)
+
+    def vale(cita):
+        return cita in palabras or cita.startswith(os.path.dirname(SITIO) + "/")
+    # Con comillas o un salto dentro de un valor no se sabe dónde acaba lo citado: solo se dice el sitio.
+    if linea.count('"') % 2 or raros and not all(map(vale, re.findall(r'"([^"]*)"', linea))):
+        linea = " " + " ".join(re.findall(r" in (/[^ :]+:\d+)$", linea))
+    return "[emerg]" + re.sub(r'"([^"]*)"', lambda m: m[0] if vale(m[1]) else '"***"', linea)
+
+
+def prueba_conf():
+    """None si `nginx -t` la da por buena; si no, su motivo."""
+    rc, sale = orden("nginx", "-t", tope=60)
+    if rc == 0:
+        return None
+    return "\n".join(motivo(x) for x in tapa(sale).splitlines() if "[emerg]" in x) or f"sin explicación (rc {rc})"
+
+
+def obreros():
+    """{pid: orden} de los hijos del nginx de systemd."""
+    _, sale = orden("systemctl", "show", "-p", "MainPID", "--value", "nginx", tope=30)
+    jefe, hijos = sale.strip(), {}
+    if not jefe.isdigit() or jefe == "0":
+        return hijos
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as f:
+                padre = f.read().rsplit(b")", 1)[1].split()[1]
+            if padre == jefe.encode():
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    hijos[pid] = f.read()
+        except (OSError, IndexError):
+            continue
+    return hijos
+
+
+def recarga():
+    """None si nginx trabaja ya con lo que hay en el disco; si no, por qué no. `reload` sale con 0 aunque nginx la rechace
+    después: solo vale que haya procesos nuevos y que los viejos se estén yendo."""
+    antes = obreros()
+    if not antes:
+        return "nginx no está en marcha"
+    rc, _ = orden("systemctl", "reload", "nginx", tope=90)
+    if rc:
+        return f"systemctl reload nginx salió con {rc}"
+    fin = time.monotonic() + 20
+    while time.monotonic() < fin:
+        ahora = obreros()
+        if ahora.keys() - antes.keys() and not [p for p in ahora.keys() & antes.keys() if b"shutting down" not in ahora[p]]:
+            return None
+        time.sleep(0.1)
+    return "nginx recibió la recarga y no cargó la configuración (su registro de errores dice por qué)"
+
+
+Sitio = namedtuple("Sitio", "puerto servidor zonas")
+
+
+def sitio(conf):
+    for d in conf.directivas:
+        if d.nombre == "server":
+            for x in d.hijos:
+                if x.nombre == "listen" and "ssl" in x.args:
+                    zonas = {a[5:].split(":")[0]: z for z in conf.directivas if z.nombre == "limit_req_zone" for a in z.args if a.startswith("zone=")}
+                    return Sitio(int(x.args[0].rsplit(":", 1)[-1]), d.hijos, zonas)
+    raise Alto(2, "La configuración no tiene ningún servidor con TLS: no se sabría comprobar.")
+
+
+def sin_clave(conf):
+    """Por qué el servidor con TLS, o algo de él, se abriría sin la clave; None si la pide en todo."""
+    for s in conf.directivas:
+        if s.nombre != "server" or not any(x.nombre == "listen" and "ssl" in x.args for x in s.hijos):
+            continue
+        suyas = {x.nombre for x in s.hijos}
+        for falta in ("auth_basic", "auth_basic_user_file"):
+            if falta not in suyas:
+                return f"el servidor con TLS (línea {s.linea}) no trae {falta}"
+        for _, d in planas(s.hijos):
+            if d.nombre == "auth_basic" and (d.args == ("off",) or "$" in "".join(d.args)):
+                return f"auth_basic no pide la clave siempre (línea {d.linea})"
+            if d.nombre == "satisfy" and "any" in "".join(d.args).lower():
+                return f"con satisfy any basta la lista de acceso (línea {d.linea})"
+    return None
+
+
+def de_ruta(s, ruta):
+    """Las directivas de la location que atiende `ruta`: la exacta o la del prefijo más largo."""
+    locs = [(d.args, d.hijos) for d in s.servidor if d.nombre == "location"]
+    exacta = [h for a, h in locs if a == ("=", ruta)]
+    prefijos = sorted(((len(a[-1]), h) for a, h in locs if (len(a) == 1 or a[0] == "^~") and ruta.startswith(a[-1])), key=lambda x: x[0])
+    return (exacta or [h for _, h in prefijos[-1:]] or [[]])[0]
+
+
+def hereda(s, loc, nombre):
+    return [d.args for d in loc if d.nombre == nombre] or [d.args for d in s.servidor if d.nombre == nombre]
+
+
+def tls():
+    c = ssl.create_default_context()
+    c.check_hostname, c.verify_mode = False, ssl.CERT_NONE  # el certificado es de la propia máquina
+    return c
+
+
+def pide(con, ruta, cabeceras):
+    try:
+        con.request("GET", ruta, headers=cabeceras)
+        r = con.getresponse()
+        r.read()
+        return r.status, r.headers
+    finally:
+        con.close()
+
+
+def rafaga(s, ruta, limite, origen):
+    """Los códigos de muchas peticiones seguidas por una sola conexión. Salen de otra dirección de la propia máquina, para no
+    gastar el cupo de nadie; no llegan a la API: nginx mira el límite, y luego la lista de acceso y la clave."""
+    zona = next((s.zonas[x[5:]] for a in limite for x in a if x.startswith("zone=") and x[5:] in s.zonas), None)
+    ritmo = re.fullmatch(r"rate=(\d+)r/([sm])", " ".join(a for a in zona.args if a.startswith("rate="))) if zona else None
+    cola = sum(int(x[6:]) for a in limite for x in a if re.fullmatch(r"burst=\d+", x))
+    veces = min(900, 50 + 2 * cola + (4 * int(ritmo[1]) if ritmo and ritmo[2] == "s" else 4))
+    una = f"HEAD {ruta} HTTP/1.1\r\nHost: 127.0.0.1\r\nUser-Agent: coin-op\r\n"
+    with socket.create_connection(("127.0.0.1", s.puerto), timeout=20, source_address=(origen, 0)) as crudo, tls().wrap_socket(crudo) as c:
+        c.sendall(((una + "\r\n") * (veces - 1) + una + "Connection: close\r\n\r\n").encode())
+        partes = []
+        while x := c.recv(65536):
+            partes.append(x)
+    codigos = re.findall(rb"(?m)^HTTP/1\.1 (\d{3}) ", b"".join(partes))
+    if len(codigos) != veces:
+        raise OSError("respuestas de menos")
+    return codigos
+
+
+def estatico():
+    for carpeta, _, ficheros in sorted(os.walk(ESTATICOS)):
+        for f in sorted(ficheros):
+            if re.fullmatch(r"[\w-][\w.-]*\.(js|css)", f):
+                return "/static/" + os.path.relpath(f"{carpeta}/{f}", ESTATICOS)
+    return None
+
+
+def comprueba(s, entera=True):
+    """Lo que no cumple el nginx que está en marcha según la configuración `s` (None si cumple). Sin `entera`, solo que
+    contesten él y la API: es lo que se mira antes de tocar nada."""
+    for n, ruta in enumerate(filter(None, ("/api/healthz", estatico()))):
+        loc = de_ruta(s, ruta)
+        # La API, directa y con lo que nginx le manda: si no da 200 con ese token, con él delante tampoco.
+        destino = next((d.args[0] for d in loc if d.nombre == "proxy_pass"), "")
+        m = re.fullmatch(r"http://([\w.-]+):(\d+)", destino)
+        if not m:
+            return f"{ruta}: no se sabe a dónde la manda la configuración"
+        lleva = {a[0]: a[1] for a in hereda(s, loc, "proxy_set_header") if "$" not in a[1]}
+        # Después del cambio, sin clave solo vale el 401. Antes, lo que diga el de ahora: puede ser el que se viene a cerrar.
+        pedida = 401 if entera or any(a != ("off",) for a in hereda(s, loc, "auth_basic")) else 200
+        try:
+            codigo, _ = pide(http.client.HTTPConnection(m[1], int(m[2]), timeout=20), ruta, lleva)
+            if codigo != 200:
+                return f"la API contesta {codigo} a {ruta} con el token del fichero, no 200"
+            codigo, cab = pide(http.client.HTTPSConnection("127.0.0.1", s.puerto, timeout=20, context=tls()), ruta, {"Host": "127.0.0.1"})
+            if codigo != pedida:
+                return (f"nginx contesta {codigo} a {ruta}, no {pedida}"
+                        + (": la lista de acceso no admite 127.0.0.1" if codigo == 403 else ""))
+            if not entera:
+                continue
+            for a in hereda(s, loc, "add_header"):
+                if "$" not in a[1] and cab.get_all(a[0]) != [a[1]]:
+                    return f"{ruta} no trae la cabecera {a[0] if a[0] in palabras else OCULTO} de la configuración"
+            limite = hereda(s, loc, "limit_req")
+            codigos = rafaga(s, ruta, limite or hereda(s, de_ruta(s, "/"), "limit_req"), f"127.0.0.{77 + n}")
+            if (b"503" in codigos) != bool(limite) or set(codigos) == {b"503"}:
+                return f"{ruta} {'no tiene' if limite else 'tiene'} el límite de peticiones, y la configuración dice lo contrario"
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            return f"{ruta} no contesta ({type(e).__name__})"
+    return None
+
+
+def con_paciencia(s, entera=True):
+    for vez in range(4):
+        mal = comprueba(s, entera)
+        if mal is None:
+            return None
+        time.sleep(1 if vez < 3 else 0)
+    return mal
+
+
+# ---------------------------------------------------------------- el cambio
+def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
+    """Deja `nuevo` en su sitio, cargado y comprobado, o lo que había. `marca`, la de una corrida que se cortó."""
+    s, hora = sitio(conf_nueva), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    estrena = []
+    previo = vivo if vivo != nuevo else next(
+        (x for x in (bytes_de(VUELTA), bytes_de(f"{COPIAS}/{marca['copia']}")) if x and huella(x) == marca["antes"]), None)
+    if not DESHACE:
+        if estatico() is None:
+            raise Alto(2, "El release no trae ningún fichero en static/: no se sabría comprobar. No se ha cambiado nada.")
+        if vivo != nuevo and (mal := prueba_conf()):
+            raise Alto(1, f"La configuración de ahora ya no pasa nginx -t:\n{mal}\nNo se ha cambiado nada.")
+        if mal := con_paciencia(sitio(conf_vivo), entera=False):
+            raise Alto(1, f"Antes de tocar nada: {mal}. No se ha cambiado nada.")
+    recargado = marca is not None  # la que se cortó pudo llegar a recargar
+
+    def vuelve(motivo):
+        di(motivo)
+        try:
+            if vivo_es() != huella(previo):
+                if huella(bytes_de(VUELTA) or b"") != huella(previo):
+                    quita(NUEVO, VUELTA)
+                    deja(VUELTA, previo, os.stat(VIVO).st_mode & 0o640)
+                os.replace(VUELTA, VIVO)
+                asienta(SITIO)
+        except (OSError, TypeError) as e:
+            raise Alto(4, f"No se pudo volver al fichero que había ({getattr(e, 'strerror', None) or type(e).__name__}): el vivo es el "
+                          f"nuevo, entero. Hay copia en {COPIAS}. Para seguir:\n{ORDENES}") from None
+        if recargado and (mal := recarga()):
+            raise Alto(4, f"El fichero vivo es otra vez el que había, entero, pero {mal}. Para seguir:\n{ORDENES}")
+        acaba()
+        raise Alto(3, "El fichero vivo es otra vez el que había, entero" + (", y nginx lo tiene cargado." if recargado else
+                      "; nginx no llegó a recargar."))
+
+    def vivo_es():
+        return huella(bytes_de(VIVO) or b"")
+
+    try:
+        cierra()
+    except OSError as e:
+        raise Alto(1, f"No se ha cambiado nada: no se pudo cerrar el fichero vivo ({e.strerror}).") from None
+    if vivo != nuevo:
+        try:
+            quita(NUEVO, VUELTA, COPIAS + "/.tmp")
+            copia = apuntes()[-1] if DESHACE else None
+            nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime()) + f"{time.time_ns() // 1000 % 10**6:06d}Z.conf"
+            dato = {"copia": nombre, "antes": huella(vivo), "nuevo": huella(nuevo), "hora": hora}
+            if not DESHACE:
+                estrena = [f"{COPIAS}/{nombre}", f"{COPIAS}/{nombre[:-5]}.json"]
+                deja(estrena[0], vivo)
+                deja_json(estrena[1], dato)
+            deja(NUEVO, nuevo, os.stat(VIVO).st_mode & 0o640)
+            os.link(VIVO, VUELTA)  # para volver sin necesitar sitio en el disco
+            if huella(bytes_de(NUEVO)) != dato["nuevo"] or vivo_es() != dato["antes"]:
+                raise OSError(0, "lo escrito no es lo pedido, o el fichero vivo ha cambiado mientras tanto")
+            deja_json(MARCA, dato)
+        except OSError as e:
+            quita(NUEVO, VUELTA, COPIAS + "/.tmp", *reversed(estrena), *([] if marca else [MARCA]))
+            raise Alto(1, f"No se ha cambiado nada: {e.strerror}.") from None
+        if estrena:
+            di(f"Copia de lo de antes: {estrena[0]}")
+    try:
+        if vivo != nuevo:
+            os.replace(NUEVO, VIVO)
+            asienta(SITIO)
+        if mal := prueba_conf():
+            vuelve(f"nginx -t no da por buena la configuración:\n{mal}")
+        recargado = True
+        if mal := recarga():
+            vuelve(f"No vale: {mal}.")
+        if mal := con_paciencia(s):
+            if not DESHACE:
+                vuelve(f"No vale: {mal}.")
+            acaba()
+            raise Alto(4, f"El fichero vivo es el de antes y nginx lo tiene cargado, pero {mal}.")
+    except Alto:
+        raise
+    except Exception as e:  # nada de lo que falle aquí deja el cambio a medias
+        vuelve(f"Fallo sin prever ({type(e).__name__}).")
+    acaba()
+    di("Hecho: nginx lo tiene cargado. Comprobado desde la propia máquina: la API contesta 200 a /api/healthz y a un fichero de\n"
+       "/static/ con el token del fichero; por nginx, sin clave, las dos piden la clave (401) y traen todas las cabeceras, y el\n"
+       "límite de peticiones está donde dice la configuración. El 200 por nginx pide la clave, que aquí no está: se mira desde fuera.")
+
+
+def principal():
+    vivo, crudo = bytes_de(VIVO), bytes_de(REPO)
+    if vivo is None or crudo is None:
+        raise Alto(1, f"El fichero {'vivo' if vivo is None else 'del release'} ha desaparecido mientras se miraba. No se ha cambiado nada.")
+    conf_vivo, repo = lee(vivo, "el fichero vivo"), lee(crudo, "el fichero del release")
+    conoce(repo)
+    conoce_los_demas()
+    aprende(conf_vivo)
+    marca, copias = json_de(MARCA), apuntes()
+    copia = copias[-1] if copias else None
+    ahora = huella(vivo)
+    if marca:
+        cual = {marca["antes"]: "el de ANTES de ella", marca["nuevo"]: "el que ella puso"}.get(ahora)
+        di(f"Una corrida anterior ({marca['hora']}) se cortó a medias. El fichero vivo es "
+           + (f"{cual}, entero; nginx puede no tenerlo cargado." if cual else "otro: alguien lo ha cambiado después.")
+           + f" Para acabar:\n{ORDENES}")
+    elif os.path.lexists(NUEVO) or os.path.lexists(VUELTA):
+        di("Una corrida anterior se cortó antes de cambiar nada; sus restos se quitan con la próxima que escriba.")
+    if DESHACE:
+        if copia is None:
+            raise Alto(2, "No hay ninguna copia a la que volver.")
+        nuevo = bytes_de(f"{COPIAS}/{copia['copia']}")
+        if nuevo is None or huella(nuevo) != copia["antes"]:
+            raise Alto(2, f"La copia {copia['copia']} falta o no es la que se guardó. No se ha cambiado nada.")
+        conf_nueva = lee(nuevo, "la copia")
+        aprende(conf_nueva)
+        if lineas := citan_uno_de_antes(conf_nueva, conf_vivo, copias):
+            di(f"La copia cita un token de antes en un comentario, línea {', '.join(map(str, lineas))}: vuelve tal cual, con él escrito.")
+        if ahora not in (copia["antes"], copia["nuevo"]):
+            # Con el token cambiado después, la copia vuelve con el de hoy: con el suyo, la página se quedaría sin la API.
+            nuevo, mal = con_los_de_hoy(conf_nueva, conf_vivo), None
+            if not reconoce(vivo, conf_vivo, copias):
+                mal = ("ha cambiado después de instalarlo, y no es el de ningún release de la máquina con otro token:\n"
+                       "volver a la copia perdería ese cambio")
+            elif nuevo is None:
+                mal = "lleva otro token que la copia, y no se sabe ponerlo en ella"
+            if mal:
+                raise Alto(2, f"El fichero vivo {mal}. No se ha cambiado nada. Para dejar la copia con el token de hoy:\n"
+                              f"  install -o root -g root -m 0640 {COPIAS}/{copia['copia']} {VIVO} &&\n"
+                              f"    bash {os.path.dirname(RELEASES)}/current/scripts/configure_secrets.sh --solo-nginx")
+            conf_nueva = lee(nuevo, "la copia")
+            di("El token del fichero vivo cambió después de instalarlo: la copia vuelve con el de hoy, y lo demás como estaba.")
+    else:
+        if mal := sin_clave(repo):
+            raise Alto(2, f"Con el fichero del release la página quedaría abierta sin clave: {mal}. No se ha escrito nada.")
+        # Lo que este verbo ha puesto o ha devuelto a su sitio, en cualquiera de sus corridas, no lo cambió nadie a mano. El «antes» de una
+        # que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
+        nuevo = rellena(repo, conf_vivo, conocido=reconoce(vivo, conf_vivo, copias))
+        conf_nueva = lee(nuevo, "el fichero nuevo")
+    if mas := de_mas():
+        di(f"El fichero vivo ({VIVO}) es {mas[0]:04o} de {mas[1]}:{mas[2]}"
+           + ("; lo puede leer cualquier usuario de la máquina" if mas[0] & 0o004 else "")
+           + ". Con --escribe queda 0640 de root:root, o más cerrado, aunque no cambie nada más.")
+    if vivo == nuevo:
+        di("El fichero vivo ya es " + ("el de antes." if DESHACE else "el del release."))
+        if not marca:
+            if ESCRIBE:
+                cierra()
+            return
+    else:
+        di("\n".join(difflib.unified_diff(visible(conf_vivo), visible(conf_nueva), "vivo", "la copia" if DESHACE else "release",
+                                          n=2, lineterm="")))
+        cuenta_usos(conf_vivo, conf_nueva, repo)
+    if not ESCRIBE:
+        di(f"No se ha escrito nada; con --escribe se hace. Copias guardadas: {len(copias)}.")
+        return
+    aplica(vivo, nuevo, conf_vivo, conf_nueva, marca)
+
+
+try:
+    principal()
+except Alto as alto:
+    di("coin-op: " + alto.args[1])
+    sys.exit(alto.args[0])
+PY
+    if (( rc == 2 )); then deja_el_vivo "$vivo"; fi
+    return "$rc"
+}
+
+# LOG-1: el detalle de un error de Postgres lleva la fila entera; con terse el log guarda el mensaje y la sentencia.
+# El rol solo se cambia aquí o, en una máquina desde cero, con roles.sql.
+rol_bot=coinalyze-ai
+# El ajuste propio del rol: su valor, «nada» si no lo tiene y vacío si no existe el rol.
+ajuste_bot() {
+    consulta "SELECT coalesce((SELECT split_part(c, '=', 2) FROM pg_db_role_setting s, unnest(s.setconfig) c
+        WHERE s.setrole = r.oid AND s.setdatabase = 0 AND split_part(c, '=', 1) = 'log_error_verbosity'), 'nada')
+        FROM pg_roles r WHERE rolname = '$rol_bot'"
+}
+# Los demás ajustes del rol, también los que tenga solo dentro de una base.
+otros_bot() {
+    consulta "SELECT CASE WHEN s.setdatabase = 0 THEN '' ELSE 'en la base ' || coalesce(d.datname, '?') || ': ' END || c
+        FROM pg_db_role_setting s CROSS JOIN unnest(s.setconfig) c LEFT JOIN pg_database d ON d.oid = s.setdatabase
+        WHERE s.setrole = (SELECT oid FROM pg_roles WHERE rolname = '$rol_bot')
+        AND NOT (s.setdatabase = 0 AND split_part(c, '=', 1) = 'log_error_verbosity') ORDER BY 1"
+}
+# Lo que toma una conexión nueva del bot: rol en su base, rol, base, todos y, si nadie dice nada, el servidor.
+vigor_bot() {
+    consulta "SELECT coalesce((SELECT split_part(c, '=', 2) FROM pg_db_role_setting s, unnest(s.setconfig) c
+        WHERE split_part(c, '=', 1) = 'log_error_verbosity'
+        AND s.setrole IN (0, (SELECT oid FROM pg_roles WHERE rolname = '$rol_bot'))
+        AND s.setdatabase IN (0, (SELECT oid FROM pg_database WHERE datname = 'coinalyze'))
+        ORDER BY s.setrole DESC, s.setdatabase DESC LIMIT 1),
+        (SELECT reset_val FROM pg_settings WHERE name = 'log_error_verbosity'))"
+}
+
+log_bot() {
+    local carpeta=$raiz/var/lib/coin-op modo=pone escribe= ahora otros antes= meta=terse orden= vigor tmp
+    local fichero=$carpeta/log-bot-calla.antes
+    case "$#:$*" in
+        0:) ;;
+        1:--escribe) escribe=1 ;;
+        1:--deshace) modo=deshace ;;
+        '2:--deshace --escribe') modo=deshace escribe=1 ;;
+        *) rechaza 'opciones inválidas' ;;
+    esac
+    exec 8<"$sbin"
+    flock -n 8 || { echo 'Otra operación en curso' >&2; exit 1; }
+    ahora=$(ajuste_bot)
+    [[ -n $ahora ]] || rechaza "no existe el rol $rol_bot"
+    if [[ -e $carpeta || -L $carpeta ]]; then
+        [[ -d $carpeta && $(readlink -f "$carpeta") == "$carpeta" ]] || rechaza "$carpeta no es una carpeta"
+    fi
+    if [[ -e $fichero || -L $fichero ]]; then
+        regular "$fichero" || rechaza "$fichero no es un fichero regular"
+        antes=$(head -c 20 "$fichero")
+        [[ ${antes,,} =~ ^(nada|terse|default|verbose)$ ]] || rechaza "no se entiende lo guardado en $fichero"
+    fi
+    otros=$(otros_bot)
+    printf 'rol %s: log_error_verbosity=%s\n' "$rol_bot" "$ahora"
+    printf 'otros ajustes del rol, que no se tocan: %s\n' "${otros:-ninguno}"
+    printf 'guardado de antes: %s\n' "${antes:-no hay}"
+    if [[ $modo == deshace ]]; then
+        [[ -n $antes ]] || rechaza 'no hay nada que deshacer: este verbo no ha cambiado el rol'
+        meta=$antes
+        [[ $ahora == "$meta" || $ahora == terse ]] || rechaza "el rol tiene ahora $ahora, que no lo puso este verbo: no se toca"
+    fi
+    if [[ $ahora != "$meta" ]]; then
+        orden="ALTER ROLE \"$rol_bot\" SET log_error_verbosity = '$meta'"
+        if [[ $meta == nada ]]; then orden="ALTER ROLE \"$rol_bot\" RESET log_error_verbosity"; fi
+    fi
+    if [[ -z $escribe ]]; then
+        if [[ -n $orden && $modo == pone ]]; then printf 'guardaría «%s» en %s\n' "$ahora" "$fichero"; fi
+        printf 'haría: %s\n' "${orden:-nada, el rol ya está así}"
+        return
+    fi
+    if [[ -n $orden && $modo == pone ]]; then
+        # Lo que hay se guarda, y llega al disco, antes de cambiarlo. Una corrida cortada aquí no estorba: la siguiente
+        # vuelve a guardar lo que haya entonces.
+        mkdir -p -m 0700 -- "$carpeta"
+        rm -f -- "$carpeta"/.log-bot-calla.*
+        tmp=$(mktemp "$carpeta/.log-bot-calla.XXXXXXXX")
+        printf '%s\n' "$ahora" > "$tmp"
+        sync -- "$tmp"
+        mv -fT "$tmp" "$fichero"
+        sync -- "$carpeta" "$raiz/var/lib"
+    fi
+    if [[ -n $orden ]]; then
+        consulta "$orden"
+        printf 'hecho: %s\n' "$orden"
+    else
+        echo 'nada que cambiar: el rol ya está así'
+    fi
+    ahora=$(ajuste_bot) vigor=$(vigor_bot)
+    printf 'en vigor: rol %s log_error_verbosity=%s; una conexión nueva suya toma %s\n' "$rol_bot" "$ahora" "$vigor"
+    [[ $ahora == "$meta" ]] || { echo "el rol no quedó en $meta" >&2; exit 1; }
+    if [[ $modo == deshace ]]; then
+        rm -- "$fichero"
+    elif [[ $vigor != terse ]]; then
+        echo 'otro ajuste del rol manda sobre este: míralo arriba' >&2
+        exit 1
+    fi
+    echo 'Las conexiones abiertas siguen como estaban. Para que el bot lo tome: systemctl restart coinalyze-bot'
+}
+
 shopt -s nullglob
 case "$#:${1-}" in
     1:estado) estado ;;
@@ -379,7 +1432,8 @@ case "$#:${1-}" in
     1:pg-ensayo|1:pg-reinicia|1:pg-revierte) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
-    [13478]:repone-cinta) repone_cinta "${@:2}" ;;
+    [13478]:repone-cinta|[5678]:bordes-cinta) repone_cinta "$@" ;;
+    [3-6]:repone-spot) repone_spot "${@:2}" ;;
     2:pg-conf-retira)
         [[ $2 =~ ^[0-9]{2}-coinalyze-[a-z0-9-]+\.conf$ ]] || rechaza 'nombre inválido'
         bloquea_conf
@@ -388,6 +1442,9 @@ case "$#:${1-}" in
         recarga ;;
     2:unidad-reenable) reenable "$2" ;;
     [1-4]:restaura-liq|[56]:canal-mudo) liquidaciones "$@" ;;
-    [3-5]:repara-diario) diario "${@:2}" ;;
+    [1-3]:log-bot-calla) log_bot "${@:2}" ;;
+    [3-5]:repara-diario|[34]:repone-oi|[3-6]:repone-oi-historia) diario "$@" ;;
+    [1-4]:repara-cierres) repara_cierres "${@:2}" ;;
+    [123]:nginx-instala) nginx_instala "${@:2}" ;;
     *) rechaza 'verbo o número de argumentos inválido' ;;
 esac

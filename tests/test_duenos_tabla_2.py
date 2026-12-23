@@ -103,19 +103,18 @@ def _k130(repo: Path) -> subprocess.CompletedProcess:
 def test_a_k130_un_solo_escritor(tmp_path):
     p = _k130(RAIZ)
     assert p.returncode == 0, p.stdout + p.stderr
-    # 83 en el lote 3: las 80 de la rama, derivados_vivo (lote 1), libro_minuto (lote 2) y r de restaura.sh (PR 29);
-    # T15d (PR 23): -15 +5 -> 73
-    # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado: siguen en la lista) -> 95
-    # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=97 " in p.stdout, p.stdout
+    # cuantas parejas y cuantos sitios los dice K130-escritores.tsv, que K130 acaba de comparar con el arbol: la linea que
+    # se declara es la suya y aqui no se repite la cuenta
+    pares = [x for x in (linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if linea[:1] != "#")
+             if x[0] != "sin_resolver" and x[1] != "excusa"]
+    assert pares and f" pares={len(pares)} " in p.stdout, p.stdout
     # lote 5: sin las filas de los generadores de prueba declarados (K130 no los cuenta como dueno)
     generadores = {linea.split("\t")[0] for linea in (RAIZ / GENERADORES).read_text().splitlines()
                    if linea and not linea.startswith("#")}
     assert generadores == {"tools/dato_sintetico.py"}
     filas = [linea.split("\t") for linea in (RAIZ / LISTA).read_text().splitlines() if not linea.startswith("#")]
     filas = [f for f in filas if f[1] not in generadores]
-    assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
-        t: [[f"app/datos/{t}.py", "3" if t in ("ohlcv", "spot_trades_agg") else "2"]] for t in TABLAS}
+    assert {t: [f[1] for f in filas if f[0] == t] for t in TABLAS} == {t: [f"app/datos/{t}.py"] for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
     # LREP: +2, _carga y _pon de tools/archivo/repara_diario.py (la tabla sale de su lista cerrada) -> 5
@@ -204,6 +203,7 @@ def _cierre(arbol: Path, modulo: str) -> set[str]:
 
 
 T15D = {"app/datos/market_feed_health.py"}  # PR 23: app.db escribe market_feed_health por ella
+L67 = {"app/libro_reposicion.py"}  # lo importa app.libro (como libro_honda); escribe solo su tabla
 LR3 = {"app/liq_escucha.py"}  # LR3: lo importa app.scalp_logic; no escribe en ninguna tabla
 # Tren 7: app/orderflow.py paso de 2000 lineas y se partio; solo lo importan el y sus trozos, asi que el cierre es el de antes
 PARTIDO = {"app/orderflow_cobertura.py", "app/orderflow_juicio.py", "app/orderflow_poda.py"}
@@ -216,6 +216,9 @@ def _arbol(commit: str, destino: Path) -> Path:
     with tarfile.open(fileobj=io.BytesIO(p.stdout)) as tar:
         tar.extractall(destino, filter="data")
     return destino
+
+
+POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
 
 
 def test_d_cierre_de_imports(tmp_path):
@@ -231,27 +234,27 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | PARTIDO, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | PARTIDO
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
 def test_e_arquitectura_controles():
     derivada = json.loads((RAIZ / "ARQUITECTURA/derivada.json").read_text())
-    # los controles de la base, fijos en el repo: la CI clona con profundidad 1 y no tiene 7da53970
-    cb = json.loads((RAIZ / "tests/fixtures/cota_por_tabla_58ccd65.json").read_text())["controles_7da53970"]
+    # cuales son las lectoras de cada tabla lo fija la foto de hechos (tests/duenos_hechos.py), no una cuenta de aqui
     c = derivada["controles"]
     spot = c["spot_trades_agg"]
     assert spot["cuadra"] is True
-    assert len(spot["escritores"]) == 3
+    assert len(set(spot["escritores"])) == 6  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia), en el mismo modulo
     assert all(" app/datos/spot_trades_agg.py:" in e for e in spot["escritores"]), spot
     k0 = c["write_minute_k0"]
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]
-    assert k0["por_tabla_k0"] == k0["rutas_que_leen_spot_trades_agg"] == cb["write_minute_k0"]["por_tabla_k0"]
-    # la cota k<=2 sigue siendo la de _write_minute, la misma que en la base, y MAYOR que k=0
-    assert k0["por_tabla_k2_cota"] == cb["write_minute_k0"]["por_tabla_k2_cota"] > len(k0["por_tabla_k0"]) == 12
+    assert k0["por_tabla_k0"] == k0["rutas_que_leen_spot_trades_agg"] == sorted(
+        r["camino"] for r in derivada["rutas"] if "spot_trades_agg" in r["tablas_lee"])
+    # la cota k<=2 sigue siendo la de _write_minute, y MAYOR que k=0
+    assert k0["por_tabla_k2_cota"] > len(k0["por_tabla_k0"])
     funciones = derivada["impacto"]["funciones"]
     impacto = funciones["app.datos.spot_trades_agg.escribe_minuto"]
     assert impacto["por_tabla_k0"] == k0["por_tabla_k0"] and impacto["tablas_k0"] == ["spot_trades_agg"]
@@ -259,10 +262,9 @@ def test_e_arquitectura_controles():
     # lo que escribe escribe_minuto con su conn cuenta como k=0 de _write_minute, como antes del movimiento
     assert funciones["app.ws_collector._write_minute"]["tablas_k0"] == ["spot_trades_agg"]
     assert funciones["app.ws_collector._write_minute"]["por_tabla_k0"] == k0["por_tabla_k0"]
-    # las mismas lectoras que en la base; desde PR 23 (T15d) sus escritores viven en app/datos/liquidations_realtime.py
-    lr, lb = c["liquidations_realtime"], cb["liquidations_realtime"]
-    # 2026-12-21 (AV-LIQ): a las lectoras de la base se suma GET /api/ai/context/liq-burst.
-    assert lr["rutas_lectoras"] == lb["rutas_lectoras"] + 1
+    # desde PR 23 (T15d) sus escritores viven en app/datos/liquidations_realtime.py
+    lr = c["liquidations_realtime"]
+    assert lr["rutas_lectoras"] == sum("liquidations_realtime" in r["tablas_lee"] for r in derivada["rutas"]) > 0
     assert lr["cuadra"] is True
 
 

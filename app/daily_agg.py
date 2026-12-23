@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 
+from app import conexiones
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import (
@@ -437,6 +438,48 @@ async def compute_session(
     return True
 
 
+# Las tres cifras de una sesion que salen de spot_trades_agg. cvd_diff_usd y cvd_diff_2v_usd son GENERATED: van solas.
+SPOT_DE_SESION = ("cvd_spot_usd", "inst_delta_usd", "spot_2v_minutes")
+
+
+async def pon_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, cvd: float | None,
+                             inst: float | None, minutos: int | None, en: datetime) -> str:
+    return await conn.execute(
+        """
+        UPDATE daily_session_agg SET cvd_spot_usd=$3, inst_delta_usd=$4, spot_2v_minutes=$5, updated_at=$6
+        WHERE symbol=$1 AND session_date=$2
+        """,
+        symbol, session_date_value, cvd, inst, minutos, en,
+    )
+
+
+async def rehace_spot_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date) -> bool:
+    """Las cifras de contado de una sesion YA guardada, con los minutos que hay ahora (scripts/spot_repone.py).
+
+    Las calcula compute_session, con sus reglas de cobertura y de no perder una cifra completa, en un punto de retorno que
+    se deshace: de la fila solo cambian las tres de contado, y las demas (velas, OI, funding, liquidaciones) se quedan como
+    estaban aunque su fuente haya cambiado. False, sin tocar nada, si la sesion no tiene fila o la fila es anterior a la
+    cuenta de cobertura."""
+    leida = "SELECT cvd_spot_usd,inst_delta_usd,spot_2v_minutes FROM daily_session_agg WHERE symbol=$1 AND session_date=$2"
+    if not await conn.fetchval(
+        "SELECT session_coverage_version IN (1,2) FROM daily_session_agg WHERE symbol=$1 AND session_date=$2",
+        symbol, session_date_value,
+    ):
+        return False
+    antes = await conn.fetchrow(leida, symbol, session_date_value)
+    vuelta = conn.transaction()
+    await vuelta.start()
+    try:
+        await compute_session(conn, symbol, WS_SYMBOL_MAP[symbol], session_date_value)
+        nueva = await conn.fetchrow(leida, symbol, session_date_value)
+    finally:
+        await vuelta.rollback()
+    if nueva == antes:
+        return False
+    await pon_spot_de_sesion(conn, symbol, session_date_value, *nueva, await conn.fetchval("SELECT clock_timestamp()"))
+    return True
+
+
 async def _cierre_por_corregir(
     conn: asyncpg.Connection, symbol: str, session_date_value: date
 ) -> bool:
@@ -804,7 +847,7 @@ OI_DAILY_SOURCES: tuple[tuple[str, str], ...] = (
 OI_DAILY_EXPECTED_SAMPLES = 288
 
 
-async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
+async def rollup_open_interest_daily(conn: asyncpg.Connection, dias: tuple[date, date] | None = None) -> int:
     """Consolida en open_interest_daily cada dia UTC YA CERRADO que siga en los 5min.
 
     RECALCULA TODOS los dias vivos en cada pasada, y eso es deliberado por tres motivos
@@ -821,7 +864,14 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
 
     EL DIA EN CURSO NO SE ESCRIBE. Un dia abierto tiene un oi_close que todavia va a
     cambiar, y una fila que se reescribe sola no es un resumen: es una copia con retraso.
+
+    ``dias`` = (primero, ultimo) deja la pasada en esos dias UTC: es de tools/archivo/repone_oi.py repone-historia, que va
+    por lotes. El job horario no lo pasa, y su sentencia es la de siempre.
     """
+    solo, tramo = "", ()
+    if dias is not None:
+        solo = "\n              AND ts >= $3 AND ts < $4"
+        tramo = (datetime.combine(dias[0], time(), UTC), datetime.combine(dias[1] + timedelta(days=1), time(), UTC))
 
     total = 0
     for tabla, fuente in OI_DAILY_SOURCES:
@@ -845,7 +895,7 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
               now()
             FROM {tabla}
             WHERE interval='5min'
-              AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date
+              AND (ts AT TIME ZONE 'UTC')::date < (now() AT TIME ZONE 'UTC')::date{solo}
             GROUP BY 1,2
             ON CONFLICT (symbol,source,day) DO UPDATE SET
               oi_open=EXCLUDED.oi_open, oi_high=EXCLUDED.oi_high,
@@ -855,12 +905,29 @@ async def rollup_open_interest_daily(conn: asyncpg.Connection) -> int:
             -- La purga horaria borra el 5min por ts: un dia a medio purgar tiene menos
             -- muestras que su resumen y no lo sustituye. Mas o las mismas, si.
             WHERE EXCLUDED.samples >= open_interest_daily.samples
-            """,  # noqa: S608 - {tabla} sale de OI_DAILY_SOURCES, nunca del exterior
+            """,  # noqa: S608 - {tabla} sale de OI_DAILY_SOURCES y {solo} es fijo, nunca del exterior
             fuente,
             OI_DAILY_EXPECTED_SAMPLES,
+            *tramo,
         )
         total += int(filas.split()[-1])
     return total
+
+
+async def quita_open_interest_daily(conn: asyncpg.Connection, claves: list[str]) -> None:
+    """Las filas de esos dias (symbol/source/AAAA-MM-DD): las que solo existen porque se repusieron sus barras."""
+    await conn.execute(
+        "DELETE FROM open_interest_daily WHERE symbol || '/' || source || '/' || to_char(day, 'YYYY-MM-DD') = ANY($1::text[])",
+        claves)
+
+
+async def rehace_open_interest_daily(conn: asyncpg.Connection, claves: list[str]) -> None:
+    """Esos dias (symbol/source/AAAA-MM-DD), otra vez y solo con las barras que hay ahora, aunque sean menos (L63-OI).
+
+    El resumen no encoge por si solo: al quitar barras que se habian repuesto (tools/archivo/repone_oi.py --deshace) seguiria
+    contandolas. El dia que se queda sin ninguna se queda sin fila."""
+    await quita_open_interest_daily(conn, claves)
+    await rollup_open_interest_daily(conn)
 
 
 def ventana_barrido_5m(ahora: datetime, hard_days: int) -> tuple[int, int]:
@@ -1312,8 +1379,14 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
     )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
+
+    def para() -> None:
+        """El ciclo en curso se deja acabar, pero con la base muda no vuelve: el plazo cuenta desde la senal."""
+        stop.set()
+        conexiones.empieza_la_parada(pool)
+
     for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+        loop.add_signal_handler(sig, para)
     lock_monitor = asyncio.create_task(
         monitor_service_lock(service_lock, "daily"),
         name="service-lock",
@@ -1353,6 +1426,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     return_when=asyncio.FIRST_COMPLETED,
                 )
                 if lock_monitor in done:
+                    conexiones.empieza_la_parada(pool)
                     cycle_task.cancel()
                     await asyncio.gather(cycle_task, return_exceptions=True)
                     await lock_monitor
@@ -1381,6 +1455,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
                     except Exception:
                         LOGGER.exception("daily_heartbeat_failed")
     finally:
+        conexiones.empieza_la_parada(pool)
         lock_monitor.cancel()
         await asyncio.gather(lock_monitor, return_exceptions=True)
         await pool.close()

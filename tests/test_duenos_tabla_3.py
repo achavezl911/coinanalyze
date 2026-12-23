@@ -86,10 +86,10 @@ def test_a_k130_un_modulo_por_tabla():
     # CPU del check (no reloj: con la suite en -n 4 el reloj se estira); en reposo ~3 s, como en la base
     dura = despues.ru_utime + despues.ru_stime - antes.ru_utime - antes.ru_stime
     assert p.returncode == 0, p.stdout + p.stderr
-    # 70 en la rama; 73 en el lote 4: main (lote 3) trae +3 pares (derivados_vivo, libro_minuto y r de restaura.sh)
-    # lote 5: +22 de tools/dato_sintetico.py (PR 24, generador de pruebas declarado, no dueno) -> 95
-    # T20: +1, rutas_marcadas_uso de app/rutas_marcadas.py -> 96
-    assert " pares=97 " in p.stdout and "dos duenos" not in p.stdout, p.stdout
+    # cuantas parejas y cuantos sitios los dice K130-escritores.tsv, que K130 acaba de comparar con el arbol: la linea que
+    # se declara es la suya y aqui no se repite la cuenta
+    pares = [f for f in _filas(RAIZ) if f[0] != "sin_resolver" and f[1] != "excusa"]
+    assert f" pares={len(pares)} " in p.stdout and "dos duenos" not in p.stdout, p.stdout
     assert dura < 10, dura  # 2026-12-22: 5 s caia con el servidor cargado (hilos hermanos); lo que caza es un check que se dispara
     # lote 5: los generadores de prueba declarados (K130-generadores-prueba.tsv) no son dueno, igual que en K130
     generadores = {g[0] for g in _filas(RAIZ, "harness/checks/K130-generadores-prueba.tsv")}
@@ -99,27 +99,25 @@ def test_a_k130_un_modulo_por_tabla():
     for f in filas:
         if f[0] != "sin_resolver" and f[1] != "excusa":
             modulos[f[0]].append(f[1:])
-    # T20: +1 tabla, rutas_marcadas_uso (app/rutas_marcadas.py) -> 74
-    # LREP: +1 tabla, reparacion_diaria (tools/archivo/repara_diario.py) -> 75
     # Uno por tabla es lo que K130 lee en el texto, y no quiere decir «un dueno cada una»: los dos resumenes diarios los
     # escribe tambien, a mano, repara_diario.py, cuyo UPDATE lleva la tabla en una variable y sale abajo en sin_resolver.
-    assert len(modulos) == 75 and all(len(m) == 1 for m in modulos.values())  # 70 en la rama, +3 de main
+    assert set(TABLAS) < set(modulos) and all(len(m) == 1 for m in modulos.values())
     # Cuales son lo dice su lista cerrada: una tabla mas en ella cae aqui.
     lista = next(n.value for n in ast.parse((RAIZ / A_MANO).read_text(encoding="utf-8")).body
                  if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "COLUMNAS")
     assert {k.value: {modulos[k.value][0][0], A_MANO} for k in lista.keys} == {
         "daily_session_agg": {"app/daily_agg.py", A_MANO}, "open_interest_daily": {"app/daily_agg.py", A_MANO}}
-    assert {t: modulos[t] for t in TABLAS} == {
-        "market_feed_health": [["app/datos/market_feed_health.py", "4"]],
-        "market_feed_health_shard": [["app/datos/market_feed_health.py", "2"]],
-        "liquidations_realtime": [["app/datos/liquidations_realtime.py", "2"]],
-        "bot_estado": [["app/datos/bot.py", "2"]],
-        "bot_evento": [["app/datos/bot.py", "2"]],
-        "orderflow_celda": [["app/orderflow.py", "6"]],
-        "orderflow_cobertura": [["app/orderflow.py", "7"]],
-        "orderflow_grande": [["app/orderflow.py", "3"]],
-        "orderflow_hora_hecha": [["app/orderflow.py", "3"]],
-        "orderflow_minuto_hecha": [["app/orderflow.py", "3"]],
+    assert {t: modulos[t][0][0] for t in TABLAS} == {
+        "market_feed_health": "app/datos/market_feed_health.py",
+        "market_feed_health_shard": "app/datos/market_feed_health.py",
+        "liquidations_realtime": "app/datos/liquidations_realtime.py",
+        "bot_estado": "app/datos/bot.py",
+        "bot_evento": "app/datos/bot.py",
+        "orderflow_celda": "app/orderflow.py",
+        "orderflow_cobertura": "app/orderflow.py",
+        "orderflow_grande": "app/orderflow.py",
+        "orderflow_hora_hecha": "app/orderflow.py",
+        "orderflow_minuto_hecha": "app/orderflow.py",
     }
     # lote 4: + app/partitioning.py (tira_hija de PR 6b, que ya trae main)
     assert sorted(f[1] for f in filas if f[0] == "sin_resolver") == [
@@ -274,6 +272,13 @@ def test_d_cierre_de_imports(tmp_path):
              "app.bot.vigia": {mfh, "app/datos/bot.py", "app/liq_escucha.py"}}
     for modulo in ("app.orderflow", "app.bot", "app.bot.vigia"):  # LG1 (K132): Cobertura salio de app/orderflow.py
         ganan[modulo] |= {"app/orderflow_cobertura.py", "app/orderflow_poda.py", "app/orderflow_juicio.py"}
+    for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
+        ganan[modulo] |= {"app/libro_reposicion.py"}
+        ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
+    for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
+        ganan[modulo] |= {"app/conexiones.py"}
+    for modulo in ("app.bot", "app.bot.vigia"):  # VIG-1: la ultima lectura buena de cada fuente informativa; solo lee
+        ganan[modulo] |= {"app/bot/informativas.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

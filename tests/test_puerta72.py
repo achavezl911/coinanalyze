@@ -2,6 +2,7 @@
 hueco con los ejemplos reales de MED-5, y lo que no se puede contestar. El banco, en tests/puerta72_banco.py."""
 
 import json
+import math
 import os
 import random
 import re
@@ -12,6 +13,7 @@ from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
+import httpx
 import pytest
 
 from tests.puerta72_banco import (
@@ -21,6 +23,7 @@ from tests.puerta72_banco import (
     SCALP,
     SIN_VELA,
     TODAS,
+    TRIM,
     A,
     B,
     Banco,
@@ -37,6 +40,7 @@ from tests.test_l25_prod import prod  # noqa: F401 - el banco de harness/bin/pro
 ROOT = Path(__file__).resolve().parents[1]
 DIA = 86400
 VACIO = "un lado vacio"
+BOOT = "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n"
 
 
 @pytest.fixture
@@ -71,8 +75,15 @@ def v(d: dict) -> dict[int, str]:
     return {c["n"]: c["veredicto"] for c in d["condiciones"]}
 
 
+def cuando(b: Banco, capsys, ahora: float, *, sin_hasta: bool = False) -> dict:
+    """Lo que contesta si se pregunta en `ahora`, con --hasta o con el mandato pelado."""
+    b.escribe()
+    p72.main(["--json", *b.args()[2 if sin_hasta else 0:]], ahora)
+    return json.loads(capsys.readouterr().out)
+
+
 def solo_falla(d: dict, n: int, con: str = "no") -> None:
-    assert v(d) == {i: con if i == n else "si" for i in range(1, 10)}
+    assert v(d) == {i: con if i == n else "si" for i in range(1, 10)}, d["sin_leer"]
 
 
 def stuck(b: Banco, t: int, *segundos: int, venue="coinbase_spot", activo="ETH") -> None:
@@ -352,6 +363,132 @@ def test_cuatro_despliegues_en_un_dia_pasan_del_medio_por_ciento(corre, banco):
     solo_falla(d, 2)
 
 
+# ---------------------------------------------------------------- 1 a 3 · lo que se repuso despues
+def _volumen(d: dict) -> tuple[float, float]:
+    return d["condiciones"][2]["datos"]["pct"], d["condiciones"][2]["datos"]["pct_cinta"]
+
+
+@pytest.mark.parametrize("minutos,bien", [(3, True), (4, False)])
+@pytest.mark.parametrize("cerrado", [True, False])
+def test_repuesto_un_minuto_que_se_escribio_despues_es_un_corte(corre, texto, banco, minutos, bien, cerrado):
+    """La cobertura dice 60 de 60 y en directo nadie escucho: corte en 1 y 2, y en la 3 no falta nada. Tambien si la fila
+    sigue abierta porque a otro de sus minutos aun le falta algo: ese pesa en la 3, y los repuestos no."""
+    t = A + 6000
+    banco.repuesto("binance_usdm", "BTC", t, minutos, cerrado=cerrado)
+    if not cerrado:
+        banco.huecos[0]["hasta"] += 60
+        banco.faltas[("orderflow", "binance_usdm", "BTC", t + 60 * minutos)] = 1
+        banco.medido = [{"symbol": "BTC", "t": t + 60 * minutos, "parte": 59 / 60}]
+        minutos, bien = minutos + 1 / 60, False
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    s = round(60 * minutos)
+    assert d["condiciones"][0]["datos"]["segundos"] == s and d["condiciones"][1]["datos"]["pct"] == pytest.approx(100 * s / 27 / DIA)
+    assert _volumen(d) == (0 if cerrado else pytest.approx(100 / 27 / DIA), 0)
+    _, out = texto()
+    assert out[0].endswith(f"(CDMX). {int(minutos)} minutos repuestos después: cuentan como cortes.")
+
+
+@pytest.mark.parametrize("recuperado,repone,minutos,bien", [(True, False, 3, True), (True, False, 4, False), (False, False, 4, True)])
+def test_lg2t_5_una_fila_recuperada_sin_la_marca_de_reposicion_tambien_es_repuesta(corre, texto, banco, recuperado, repone, minutos, bien):
+    """Cerrada (recovered) y sin recovery_metadata.repone: sus minutos estan enteros y faltaron en directo. Ni cerrada ni con
+    marca, y con sus minutos enteros, no es un corte: no la repuso nadie."""
+    banco.hueco("orderflow", "okx_swap", "BTC", A + 6000, A + 6000 + 60 * minutos, "collector_outage", "orderflow: x", None, recuperado, repone)
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    assert d["condiciones"][0]["datos"]["segundos"] == (60 * minutos if recuperado else 0)
+    assert (f"{minutos} minutos repuestos" in texto()[1][0]) is recuperado
+
+
+def test_repuesto_medio_por_ciento_justo_y_un_minuto_mas(corre, texto, banco):
+    """194 minutos sueltos son 11,640 s de los 11,664 del tope de un dia; 195, 11,700. Sin Deribit, que callado no es de nadie."""
+    for i in range(194):
+        banco.repuesto(*TODAS[i % 24], A + 6000 + 120 * i, motivo="orderflow: minuto parcial de x repuesto", prueba="disconnect")
+    solo_falla(corre()[1], 0)
+    banco.repuesto("okx_spot", "SOL", A + 60_000, prueba="disconnect")
+    _, d = corre()
+    solo_falla(d, 2)
+    assert _volumen(d) == (0, 0) and "195 minutos repuestos" in texto()[1][0]
+
+
+def test_repuesto_los_segundos_que_se_saben_son_los_del_primer_minuto(corre, texto, banco):
+    t = A + 6000
+    sabe = "orderflow: minuto con {} s de 60 cubiertos por la conexion de okx_swap"
+    banco.repuesto("okx_swap", "BTC", t, 2, motivo=sabe.format(56), prueba="disconnect")
+    assert causas(corre()[1]) == {("nuestro", "sin clasificar"): 64}
+    banco.repuesto("okx_swap", "BTC", t - 60, 3)  # otra fila encima, una parada que no dice cuanto: el minuto cuenta una vez
+    _, d = corre()
+    assert causas(d) == {("nuestro", "servicio parado o arrancando"): 60 + 4 + 60} and "3 minutos" in texto()[1][0]
+    banco.repuesto("okx_swap", "BTC", t, 1, motivo=sabe.format(40), prueba="disconnect")  # dos cuentas: la peor
+    assert sum(causas(corre()[1]).values()) == 60 + 20 + 60
+
+
+def test_repuesto_los_bordes_de_la_ventana_repetido_y_desordenado(corre, texto, banco):
+    """La fila que cruza a o b cuenta solo lo de dentro; la que acaba en a o empieza en b, nada."""
+    banco.repuesto("okx_swap", "ETH", A - 120, 2)
+    banco.repuesto("okx_swap", "ETH", B, 2)
+    assert causas(corre()[1]) == {} and texto()[1][0].endswith("(CDMX).")
+    banco.repuesto("okx_swap", "BTC", A - 120, 3)
+    banco.repuesto("okx_swap", "BTC", B - 60, 3)
+    _, bien = corre()
+    assert causas(bien) == {("nuestro", "servicio parado o arrancando"): 120}
+    banco.huecos = banco.huecos[::-1] + banco.huecos
+    assert corre()[1] == bien
+
+
+def test_repuesto_el_minuto_de_los_27_vuelve_a_ser_de_los_27(corre, banco):
+    """12-22 10:02Z: con 12 series repuestas la puerta ensenaba 15."""
+    t = A + 6000
+    for i, (ve, a) in enumerate(TODAS):
+        for k in range(4):
+            if i < 12:
+                banco.repuesto(ve, a, t + 60 * k)
+            else:
+                banco.falta("orderflow", ve, a, t + 60 * k, 60, "collector_outage")
+    _, d = corre()
+    assert [(h["segundos"], len(h["series"])) for h in d["huecos_nuestros"]] == [(240, 27)]
+    assert _volumen(d)[0] == pytest.approx(100 * 15 * 240 / 27 / DIA)
+
+
+def test_repuesto_lo_que_corto_el_venue_sigue_siendo_del_venue(corre, banco):
+    banco.repuesto("binance_usdm", "ETH", A + 7200, 1, prueba="disconnect", motivo="orderflow: minuto con 20 s de 60 cubiertos por x")
+    banco.cae("orderflow", "binance_usdm", A + 7203)
+    _, d = corre()
+    solo_falla(d, 0)
+    assert causas(d) == {("venue", "se corto (1006)"): 40} and _volumen(d) == (0, 0)
+
+
+def test_repuesto_una_cinta_llena_recuperada_ya_no_es_cinta_perdida(corre, texto, banco):
+    """Sin cerrar, la cinta falta (la reposicion no la escribe); cerrada, esta. Con sus 60 s en directo no es un corte."""
+    motivo = "orderflow: 900000 operaciones sin cinta o grande (CINTA_TOPE/GRANDES_TOPE); celdas enteras"
+    banco.hueco("orderflow", "okx_spot", "BTC", A + 6000, A + 6120, "queue_full", motivo, cola=900_000)
+    _, d = corre()
+    solo_falla(d, 3)
+    perdida = _volumen(d)[1]
+    banco.huecos[0]["repone"] = True  # con marca y sin cerrar: aun falta
+    assert _volumen(corre()[1])[1] == perdida
+    banco.huecos[0]["recuperado"] = True
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _volumen(d) == (0, 0) and causas(d) == {} and texto()[1][0].endswith("(CDMX).")
+
+
+def test_repuesto_un_corte_del_libro_en_el_mismo_minuto_no_lo_tapa(corre, texto, banco):
+    t = A + 6000
+    banco.repuesto("okx_spot", "BTC", t)
+    banco.falta("libro", "okx_spot", "BTC", t, 7, "collector_outage")
+    assert causas(corre()[1]) == {("nuestro", "servicio parado o arrancando"): 67}
+    assert texto()[1][0].endswith(" 1 minuto repuesto después: cuenta como corte.")
+
+
+def test_repuesto_el_minuto_que_no_cupo_en_la_memoria(corre, banco):
+    """La fila de cinta llena sigue abierta (falta la cinta) y el minuto deja una suya, cerrada: es memoria llena, 60 s."""
+    t = A + 6000
+    banco.hueco("orderflow", "okx_spot", "BTC", t, t + 60, "queue_full", "orderflow: el minuto no cupo en la memoria (MINUTOS_TOPE)", cola=0)
+    banco.repuesto("okx_spot", "BTC", t, prueba="disconnect", motivo="orderflow: minuto parcial de okx_spot repuesto")
+    assert causas(corre()[1]) == {("nuestro", "memoria llena (queue_full)"): 60}
+
+
 # ---------------------------------------------------------------- 4 · servicios
 def test_4_se_cayo_y_systemd_lo_rearranco(corre, banco):
     banco.unidades += ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-scalp", solo=True)
@@ -363,12 +500,12 @@ def test_4_se_cayo_y_systemd_lo_rearranco(corre, banco):
 def test_4_el_arranque_de_la_maquina_aunque_no_se_diga(corre, banco):
     """12-19 22:02Z. Con la marca de journalctl («-- Boot»), y sin ella: un arranque sin su parada a la vista."""
     t = A + 6000
-    banco.unidades += [(t - 1, "-- Boot 0a1b2c3d4e5f60718293a4b5c6d7e8f9 --\n"),
-                       (t, linea(t, "systemd[1]", "Started coinalyze-libro.service - Coinalyze."))]
+    antes = [(A - DIA, linea(A - DIA, "systemd[1]", f"Started {u}.service - x.")) for u in p72.UNIDADES]
+    banco.unidades = [*antes, (t - 1, BOOT)] + [(t, linea(t, "systemd[1]", f"Started {u}.service - x.")) for u in p72.UNIDADES]
     _, d = corre()
     solo_falla(d, 4)
-    assert d["condiciones"][3]["datos"]["solos"][0][2] == "arrancó con la máquina"
-    del banco.unidades[0]
+    assert _solos(d) == [(u, "arrancó con la máquina") for u in sorted(p72.UNIDADES)]
+    banco.unidades = [(t, linea(t, "systemd[1]", "Started coinalyze-libro.service - Coinalyze."))]
     _, d = corre()
     solo_falla(d, 4)
     assert "sin una parada ordenada" in d["condiciones"][3]["datos"]["solos"][0][2]
@@ -439,8 +576,11 @@ def test_f2_los_bordes_una_parada_antes_de_la_ventana_que_sigue_y_una_en_el_ulti
 def test_f2_repetido_y_desordenado(corre, banco):
     """Un despliegue con sus lineas dos veces y al reves: sigue siendo UN arranque ordenado; y el que no volvio, uno."""
     lineas = [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(A + 6000, "coinalyze-ws") + ciclo(A + 9000, "coinalyze-bot")[:3]]
+    lineas += [(t, ln.split("]: ", 1)[1].strip()) for t, ln in ciclo(B + 60, "coinalyze-ws") + ciclo(B + 90, "coinalyze-bot")[3:]]
     bien = p72.arranques(lineas, A, B)
-    assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")})
+    assert bien == ([], 1, {"coinalyze-bot": (A + 9000, "parado y sin volver")},
+                    {"coinalyze-ws": (B + 60, "baja"), "coinalyze-bot": (B + 99, "sube")}, {"coinalyze-ws"},
+                    {"coinalyze-ws": [(A + 6009, 9)]})
     assert p72.arranques(lineas[::-1] + lineas, A, B) == bien
 
 
@@ -469,12 +609,13 @@ def test_f2_systemctl_dice_que_ahora_no_esta(corre, banco, estado):
     assert d["condiciones"][3]["datos"]["ordenados"] is None
 
 
-@pytest.mark.parametrize("pasa,pregunta", [(3599, True), (3600, False)])
-def test_f2_solo_se_pregunta_si_la_ventana_acaba_ahora(banco, capsys, pasa, pregunta):
+@pytest.mark.parametrize("pasa", [900, 3599, 3600, 20 * DIA])
+def test_f2_se_pregunta_siempre_como_esta_ahora(banco, capsys, pasa):
+    """Antes esta prueba decia lo contrario: con --hasta de hace una hora no se preguntaba y salia que si (LG2RC-F1)."""
     banco.activas["coinalyze-bot"] = "failed"
-    banco.escribe()
-    assert p72.main(banco.args(), B + pasa) == (1 if pregunta else 0)
-    assert ("is-active" in (banco.d / "argv").read_text(encoding="utf-8")) == pregunta
+    d = cuando(banco, capsys, B + pasa)
+    assert v(d)[4] == "no" and _solos(d) == [("coinalyze-bot", "systemd dice ahora failed")]
+    assert (banco.d / "argv").read_text(encoding="utf-8").count("is-active") == 1
 
 
 @pytest.mark.parametrize("dice", ["", "active\n" * 10, "active\n" * 12, "active\n" * 10 + "act\n",
@@ -494,6 +635,235 @@ def test_f2_un_journal_de_cero_bytes_no_es_que_no_pasara_nada(corre, banco, fuen
 
 
 # ---------------------------------------------------------------- 5 · healthz
+# LG2RC-F1 · como estaba cada unidad al acabar la ventana, y al empezar
+def dice(t: float, texto: str) -> tuple[float, str]:
+    return t, linea(t, "systemd[1]", texto)
+
+
+@pytest.mark.parametrize("unidad", p72.UNIDADES)
+def test_lg2rc_f1_parada_desde_antes_de_la_ventana(banco, capsys, unidad):
+    """Las dos sondas del analizador en las once: parada desde antes y arrancada despues de b, y parada desde antes y sigue.
+    Con el mandato pelado, y con --hasta a 3599 y a 3600 s. Con sus lineas de parada en el journal y sin ellas."""
+    vieja = ciclo(A - 7200, unidad)[:3]
+    for lineas, activa, por in (
+            ([dice(B + 300, f"Started {unidad}.service - Coinalyze.")], "active", "arrancó después de la ventana: al acabar no corría"),
+            ([], "inactive", "systemd dice ahora inactive"),
+            ([*vieja, dice(B + 300, f"Started {unidad}.service - Coinalyze.")], "active", "parado y sin volver"),
+            (vieja, "inactive", "parado y sin volver")):
+        banco.unidades, banco.activas[unidad] = lineas, activa
+        for ahora, pelado in ((B + 600, True), (B + 3599, False), (B + 3600, False)):
+            d = cuando(banco, capsys, ahora, sin_hasta=pelado)
+            solo_falla(d, 4)
+            assert _solos(d) == [(unidad, por)] and unidad in d["condiciones"][3]["peor"]
+
+
+@pytest.mark.parametrize("ahora,quien", [(B + 3599, "no"), (B + 3600, "si")])
+def test_lg2rc_f1_la_que_paro_despues_de_la_ventana_corria_al_acabar(banco, capsys, ahora, quien):
+    """Parada justo en b: en la ventana corrio entera. Si se pregunta ahora mismo sigue siendo un NO, porque hoy no esta."""
+    banco.unidades, banco.activas["nginx"] = ciclo(B, "nginx")[:3], "inactive"
+    assert v(cuando(banco, capsys, ahora))[4] == quien
+
+
+@pytest.mark.parametrize("t", [A - 1, A, B - .001, B])
+def test_lg2rc_f1_parada_en_el_borde_justo(banco, capsys, t):
+    """Con --hasta de hace un dia y la unidad parada desde entonces: solo la que paro en b (no antes) corrio la ventana."""
+    banco.unidades, banco.activas["coinalyze-derivados"] = ciclo(t, "coinalyze-derivados")[:1], "inactive"
+    assert v(cuando(banco, capsys, B + DIA))[4] == ("si" if t == B else "no")
+
+
+@pytest.mark.parametrize("t,bien", [(A - .001, True), (A, False), (B - .001, False), (B, False), (B + 9 * DIA, False)])
+def test_lg2rc_f1_una_unidad_que_no_existia_antes(banco, capsys, t, bien):
+    """coinalyze-derivados arranco por primera vez el 2026-12-15T03:02Z y la ventana que acaba el 12-13 decia que si."""
+    banco.unidades = [dice(t, "Started coinalyze-derivados.service - Coinalyze.")]
+    d = cuando(banco, capsys, B + 10 * DIA)
+    assert (v(d)[4] == "si") == bien and (bien or "coinalyze-derivados" in d["condiciones"][3]["peor"])
+
+
+def test_lg2rc_f1_la_que_arranco_antes_de_lo_que_guarda_el_journal(banco, capsys):
+    """Corre ahora y no hay un arranque suyo que ver: arranco antes. El mismo journal, y no corre ahora: es un NO."""
+    banco.unidades = ciclo(A - 6 * DIA, "coinalyze-ws") + ciclo(A - 40 * DIA, "nginx")[3:]
+    for ahora in (B + 900, B + 5 * DIA):
+        solo_falla(cuando(banco, capsys, ahora), 0)
+    banco.activas["postgresql@17-main"] = "inactive"
+    d = cuando(banco, capsys, B + 5 * DIA)
+    assert _solos(d) == [("postgresql@17-main", "systemd dice ahora inactive")]
+
+
+@pytest.mark.parametrize("desde,bien", [(A, True), (A + 1, False)])
+def test_lg2rc_f1_un_journal_mas_corto_que_la_ventana(corre, banco, desde, bien):
+    """Todo corre ahora y nadie se queja, pero el journal empieza dentro de la ventana: no se sabe."""
+    banco.journal = desde
+    _, d = corre()
+    assert {n for n, x in v(d).items() if x != "si"} == (set() if bien else {1, 2, 3, 4}) and "no" not in v(d).values()
+    banco.unidades = [dice(B + 300, "Started nginx.service - x.")]  # lo que se sabe de mal sigue valiendo
+    assert v(corre()[1])[4] == "no"
+
+
+@pytest.mark.parametrize("texto,corria", [
+    ("Started X.service - x.", False), ("Starting X.service - x...", False), ("Failed to start X.service - x.", False),
+    ("Dependency failed for X.service - x.", False), ("X.service: Scheduled restart job, restart counter is at 9.", False),
+    ("X.service: Start request repeated too quickly.", False), ("Stopping X.service - x...", True), ("Stopped X.service - x.", True),
+    ("X.service: Deactivated successfully.", True), ("X.service: Main process exited, code=killed, status=9/KILL", True),
+    ("X.service: Failed with result 'oom-kill'.", True), ("Reloaded X.service - x.", True)])
+def test_lg2rc_f1_lo_primero_que_se_dice_despues_de_la_ventana(corre, banco, texto, corria):
+    """De lo que viene detras solo manda lo primero: arrancar es que no corria; parar o caer, que si."""
+    u = "coinalyze-derivados"
+    banco.unidades = [dice(B + 60, texto.replace("X", u)), dice(B + 61, f"Stopping {u}.service - x..."), dice(B + 62, f"Started {u}.service - x.")]
+    solo_falla(corre()[1], 0 if corria else 4)
+
+
+def test_lg2rc_f1_un_corte_de_luz_despues_de_la_ventana(banco, capsys):
+    """Un corte no deja paradas: tras el, las once empiezan por «Started» sin que ninguna estuviera parada al acabar la
+    ventana. Lo prueba su «Started» de antes; de la que no tiene ninguna linea no se sabe; la que ya estaba parada es un NO."""
+    antes = [dice(A - 9 * DIA, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    luego = [(B + 5 * DIA, BOOT)] + [dice(B + 5 * DIA + 9, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    banco.unidades = antes + luego
+    solo_falla(cuando(banco, capsys, B + 6 * DIA), 0)
+    banco.unidades = antes[1:] + luego  # de la primera, coinalyze-api, no hay nada antes
+    d = cuando(banco, capsys, B + 6 * DIA)
+    solo_falla(d, 4, "no se puede contestar")
+    assert "corría coinalyze-api: la máquina se apagó después" in d["condiciones"][3]["peor"]
+    banco.unidades = antes + ciclo(A - 2 * DIA, "coinalyze-api")[:3] + luego
+    d = cuando(banco, capsys, B + 6 * DIA)
+    solo_falla(d, 4)
+    assert _solos(d) == [("coinalyze-api", "parado y sin volver")]
+
+
+def test_lg2rc_f1_la_maquina_arranca_a_la_hora_de_lo_primero_que_dice(banco, capsys):
+    """Lo ultimo antes del corte es de dentro de la ventana y el corte, de despues: no es de la ventana."""
+    banco.unidades = [dice(A + 60 + i, x) for u in p72.UNIDADES for i, x in enumerate((f"Stopping {u}.service - x...", f"Started {u}.service - x."))]
+    banco.unidades += [(B + 7200, BOOT)] + [dice(B + 7209, f"Started {u}.service - x.") for u in p72.UNIDADES]
+    solo_falla(cuando(banco, capsys, B + DIA), 0)
+
+
+@pytest.mark.parametrize("cae", [A - 600, A + 9000])
+@pytest.mark.parametrize("dura,bien", [(900, True), (901, False), (50 * 3600, False)])
+def test_lg2rc_f1_una_parada_ordenada_que_dura_no_es_un_reinicio(corre, banco, cae, dura, bien):
+    """Parada a mano, tambien justo antes de la ventana, y arrancada 50 h despues: eran los dos «ordenados»."""
+    banco.unidades = [*ciclo(cae, "coinalyze-bot")[:3], dice(cae + dura, "Started coinalyze-bot.service - x.")]
+    _, d = corre()
+    solo_falla(d, 0 if bien else 4)
+    assert _solos(d) == ([] if bien else [("coinalyze-bot", f"estuvo parado {'15 min' if dura == 901 else '50 h 0 min'}")])
+
+
+def test_lg2rc_f1_la_lectura_de_systemd_tiene_tope(corre, banco, monkeypatch):
+    """Hasta 35 dias antes y SYSTEMD_LINEAS lineas. Si el tope deja fuera parte de la ventana, no es un si; y lo que se
+    ve de mal sigue siendo un NO."""
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 8)
+    banco.unidades = ciclo(A - DIA, "nginx") + ciclo(A + 60, "nginx")
+    solo_falla(corre()[1], 0)  # ocho justas, y la primera es de antes de la ventana
+    orden = next(x for x in (banco.d / "argv").read_text().splitlines() if "_PID=1" in x and "derivados" in x)
+    assert orden.split("-o short-unix ")[1] == (" ".join(f"-u {u}" for u in p72.UNIDADES) + f" _PID=1 --since=@{A - 35 * DIA} -n 8")
+    banco.unidades += ciclo(A + 9000, "nginx")
+    _, d = corre()
+    solo_falla(d, 4, "no se puede contestar")
+    assert "mas de 8 lineas" in d["condiciones"][3]["peor"]
+    banco.unidades += ciclo(B - 60, "coinalyze-ws", solo=True)
+    solo_falla(corre()[1], 4)
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 5)
+    banco.unidades = ciclo(B + 60, "nginx") + ciclo(B + 90, "nginx")  # la primera que se ve es un «Started», y no la primera que hubo
+    solo_falla(corre()[1], 4, "no se puede contestar")
+    banco.unidades = [dice(A - 36 * DIA, "Stopped nginx.service - x.")]  # mas vieja que lo que se mira
+    monkeypatch.setattr(p72, "SYSTEMD_LINEAS", 10_000)
+    solo_falla(corre()[1], 0)
+
+
+def _paradas(b: Banco, u: str, *segundos: float, desde: float = A + 10, cada: float = 925) -> None:
+    for i, s in enumerate(segundos):
+        t = desde + cada * i
+        b.unidades += [dice(t, f"Stopping {u}.service - Coinalyze..."), dice(t + s, f"Started {u}.service - Coinalyze.")]
+
+
+@pytest.mark.parametrize("segundos,total", [((899,) * 280, 251_720), ((900, 900), None), ((900, 900, 1), 1801), ((600, 600, 600.4), 1801),
+                                            ((900,), None), ((132.5,) * 13, None), ((132.5,) * 14, 1855)])
+def test_lg2t_3_las_paradas_ordenadas_de_una_unidad_sumadas(corre, banco, segundos, total):
+    _paradas(banco, "coinalyze-derivados", *segundos)
+    _, d = corre()
+    solo_falla(d, 4 if total else 0)
+    assert d["condiciones"][3]["datos"]["ordenados"] == len(segundos)
+    assert _solos(d) == ([("coinalyze-derivados", f"estuvo parado {total} s en {len(segundos)} paradas ordenadas (tope 1800 s)")] if total else [])
+    assert d["condiciones"][3]["cifra"] == ("1" if total else "0")
+
+
+def test_lg2t_3_la_suma_es_de_una_unidad_y_de_la_ventana(corre, banco):
+    """Dos unidades no se suman; ni lo de antes de la ventana, ni lo de despues; lo repetido y lo desordenado, una vez."""
+    _paradas(banco, "coinalyze-bot", 900, 900)
+    _paradas(banco, "coinalyze-ws", 900, 900)
+    _paradas(banco, "coinalyze-libro", 900, desde=A - 1000)
+    _paradas(banco, "coinalyze-libro", 899, desde=A - 1 + .5)  # .5 s fuera de la ventana
+    _paradas(banco, "coinalyze-libro", 901 - .5, desde=A + 5000)  # mas de 900 s: es un servicio parado, no se suma dos veces
+    _, d = corre()
+    assert _solos(d) == [("coinalyze-libro", "estuvo parado 15 min")]
+    banco.unidades = [x for x in banco.unidades if "libro" not in x[1]]
+    _paradas(banco, "coinalyze-libro", 899.5, 900, 1, desde=A - .5, cada=2000)  # 899 dentro + 900 + 1
+    banco.unidades = banco.unidades[::-1] + banco.unidades
+    solo_falla(corre()[1], 0)
+    _paradas(banco, "coinalyze-libro", .5, desde=A + 9000)
+    _, d = corre()
+    assert _solos(d) == [("coinalyze-libro", "estuvo parado 1801 s en 4 paradas ordenadas (tope 1800 s)")]
+
+
+@pytest.mark.parametrize("u", p72.UNIDADES)
+def test_lg2t_4_la_que_arranca_un_segundo_despues_de_la_primera_pregunta_se_ve(banco, capsys, u):
+    """140 cambia entre las dos preguntas: sea is-active o el journal lo primero que se pide, la unidad estaba parada en ese
+    instante y arranca un segundo despues. Sin una linea en 35 dias, solo la ve quien pregunta antes is-active."""
+    banco.activas[u] = "inactive"
+    banco.escribe()
+    antes, mando = (banco.tmp / "prod").read_text(encoding="utf-8"), banco.tmp / "prod"
+    (banco.tmp / "prod-de-antes").write_text(antes, encoding="utf-8")
+    (banco.d / "luego.unidades").write_text(linea(AHORA + 1, "systemd[1]", f"Started {u}.service - Coinalyze."), encoding="utf-8")
+    (banco.d / "luego.activas").write_text("".join(f"{x}.service active\n" for x in p72.UNIDADES), encoding="utf-8")
+    mando.write_text(f"""#!/bin/sh
+sh {banco.tmp}/prod-de-antes "$@"
+case "$*" in *is-active*|*_PID=1*--since=*nginx*|*nginx*_PID=1*--since=*)
+  for x in unidades activas; do cp {banco.d}/luego.$x {banco.d}/$x.out; done ;; esac
+""", encoding="utf-8")
+    p72.main(banco.args("--json"), AHORA + 3600)
+    d = json.loads(capsys.readouterr().out)
+    solo_falla(d, 4)
+    assert _solos(d) == [(u, "arrancó después de la ventana: al acabar no corría")]
+
+
+def test_lg2t_4_la_que_arranca_detras_del_journal_sale_parada(banco, capsys):
+    """Si arranca cuando el journal ya se leyo, lo que vale es lo que se pregunto antes: volver a preguntar despues la da por viva."""
+    banco.activas["coinalyze-bot"] = "inactive"
+    banco.escribe()
+    mando = banco.tmp / "prod"
+    (banco.tmp / "prod-de-antes").write_text(mando.read_text(encoding="utf-8"), encoding="utf-8")
+    mando.write_text(f"""#!/bin/sh
+sh {banco.tmp}/prod-de-antes "$@"
+case "$*" in *_PID=1*nginx*|*nginx*_PID=1*) echo "coinalyze-bot.service active" >> {banco.d}/activas.out ;; esac
+""", encoding="utf-8")
+    p72.main(banco.args("--json"), AHORA)
+    d = json.loads(capsys.readouterr().out)
+    solo_falla(d, 4)
+    assert _solos(d) == [("coinalyze-bot", "systemd dice ahora inactive")]
+
+
+def test_lg2t_4_la_que_para_entre_las_dos_preguntas_corria_al_acabar(banco, capsys):
+    """El otro lado: viva al preguntar, y su primera linea de despues es una parada. No es un NO."""
+    banco.unidades = ciclo(B + 7200, "coinalyze-bot")[:3]
+    assert v(cuando(banco, capsys, B + 7199))[4] == "si"
+
+
+def test_el_doble_del_journal_obedece(banco):
+    """--since y --until, con los dos bordes; -n, las mas nuevas; «-- Boot», solo entre dos lineas de las que salen; y
+    systemctl, por las unidades que se le nombran y en su orden. Sin esto un mutante que lee otra ventana pasaba."""
+    banco.unidades = [dice(10**9 + i, f"n{i}\n  sigue {i}") for i in range(4)] + [(10**9 + 1.5, BOOT)]
+    banco.copias, banco.activas["nginx"] = [], "failed"
+    banco.escribe()
+
+    def pide(*args: str) -> str:
+        r = subprocess.run([str(banco.tmp / "prod"), *args], capture_output=True, text=True, check=True).stdout
+        return " ".join(re.findall(r"\bn\d|Boot|No entries|active|inactive|failed", r))
+
+    for args, sale in (((), "n0 n1 Boot n2 n3"), (("--since=@1000000001",), "n1 Boot n2 n3"), (("--since=@1000000002",), "n2 n3"),
+                       (("--until=@1000000001",), "n0 n1"), (("--until=@1000000000.5",), "n0"), (("-n", "3"), "n1 Boot n2 n3"),
+                       (("--until=@1000000002", "-n", "2"), "n1 Boot n2"), (("--since=@1000000004",), "No entries")):
+        assert pide("journalctl", "_PID=1", *args) == sale, args
+    assert pide("systemctl", "is-active", "nginx.service", "coinalyze-ws.service", "otra.service") == "failed active inactive"
+
+
 def _serie(b: Banco, desde: int, hasta: int, h) -> None:
     """Las muestras de los minutos [desde, hasta] pasan a h; con None, faltan."""
     b.serie = [(t, h if desde <= (t - A) // 60 <= hasta else x) for t, x in b.serie]
@@ -657,8 +1027,48 @@ def test_9_cada_noche_tiene_que_tener_su_tabla_entera(corre, banco):
     solo_falla(corre()[1], 9, "no se puede contestar")
 
 
+def _controles(verdes: int, sin_medir: int, rojos: int = 0) -> list[tuple[str, str]]:
+    return [(f"K{i}-x", e) for i, e in enumerate(["VERDE"] * verdes + ["NOMED"] * sin_medir + ["ROJO"] * rojos)]
+
+
+@pytest.mark.parametrize("verdes,sin_medir,bien", [(83, 12, True), (76, 19, True), (75, 20, False), (4, 1, True), (3, 1, False),
+                                                   (1, 94, False), (95, 0, True)])
+def test_lg2rc_n1_una_noche_con_mas_de_la_quinta_parte_sin_medir_no_se_puede_contestar(corre, texto, banco, verdes, sin_medir, bien):
+    """12 de unos 95 es lo de todas las noches; 19 de 95, la quinta parte justa. Basta con que pase una de las tres noches."""
+    for noche in ("2026-12-26", "2026-12-28"):
+        banco.noches[noche] = _controles(83, 12)
+    banco.noches["2026-12-27"] = _controles(verdes, sin_medir)
+    rc, d = corre()
+    solo_falla(d, 0 if bien else 9, "no se puede contestar")
+    assert rc == (0 if bien else 2) and d["condiciones"][8]["datos"]["sin_medir"] == max(12, sin_medir)
+    dice = f"la noche del 27-12, {sin_medir} de {verdes + sin_medir} controles sin medir"
+    assert d["condiciones"][8]["peor"] == ("" if bien else dice)
+    assert bien or f"9. Controles rojos sin su tarea: no se puede contestar · {dice}" in texto()[1]
+
+
+def test_lg2rc_n1_un_rojo_de_una_noche_casi_sin_medir_sigue_siendo_un_no(corre, banco):
+    """Los rojos cuentan entre los que midieron; una noche asi y otra sin tabla se dicen las dos; y con la misma noche en las dos
+    carpetas, una entera basta."""
+    banco.noches["2026-12-27"] = _controles(3, 2, 5)
+    solo_falla(corre()[1], 9)  # 2 de 10: la noche vale, y sus rojos tambien
+    banco.noches["2026-12-27"] = _controles(1, 90, 1)
+    _, d = corre()
+    solo_falla(d, 9)
+    assert d["condiciones"][8]["datos"]["sueltos"] == ["K91-x"]
+    banco.noches["2026-12-27"] = _controles(1, 90)
+    del banco.noches["2026-12-26"]
+    _, d = corre()
+    solo_falla(d, 9, "no se puede contestar")
+    assert d["condiciones"][8]["peor"] == "sin una tabla entera de la noche del 26-12; la noche del 27-12, 90 de 91 controles sin medir"
+    root = banco.tmp / "sin-constancia"
+    root.mkdir()
+    banco.noches["2026-12-26"] = _controles(9, 1)
+    (root / "verify-2026-12-27.tsv").write_text(banco._tabla("2026-12-26").replace("2026-12-26", "2026-12-27"), encoding="utf-8")
+    solo_falla(corre()[1], 0)
+
+
 def test_9_los_que_no_pudieron_medir_se_dicen_y_no_son_rojos(corre, banco):
-    banco.noches["2026-12-27"].append(("K20-x", "NOMED"))
+    banco.noches["2026-12-27"] = _controles(4, 1)
     _, d = corre()
     solo_falla(d, 0)
     assert d["condiciones"][8]["datos"]["sin_medir"] == 1
@@ -815,6 +1225,50 @@ def test_f3_cuatro_venues_en_una_rafaga_son_la_linea_solo_si_el_libro_tambien_pe
         banco.falta("libro", "okx_spot", "BTC", t + 60, 3, motivo="la conexion se cerro")
         banco.cae("libro", "okx_spot", t + 58)
     assert {k[0]: s for k, s in causas(corre()[1]).items()} == {dueno: 160 + 3 * libro_pierde}
+
+
+def tarde(b: Banco, t: float) -> None:
+    b.tarde.append((t, app(t, "libro", "libro_fotografo_tarde retraso=4.43s")))
+
+
+@pytest.mark.parametrize("ops,como,dueno", [
+    (101_131, "tarde", "nuestro"), (92_001, "tarde", "nuestro"), (92_000, "tarde", "venue"), (101_131, "ninguno", "nuestro"),
+    (101_131, "invalido", "nuestro"), (101_131, "cae", "venue"), (101_131, "tarde en otro minuto", "venue")])
+def test_lg2rc_f2_en_una_rafaga_un_libro_que_perdio_por_lo_nuestro_no_da_el_minuto_al_venue(corre, banco, ops, como, dueno):
+    """2026-12-21 20:27Z, bitget_usdt, 101,131 operaciones, 9 s: el libro perdio algo porque nuestro proceso desperto tarde, y
+    eso no dice que el venue cortara las dos conexiones. Si el libro tambien se cayo, si."""
+    t = A + 7200
+    banco.ops[t] = ops
+    banco.falta("orderflow", "bitget_usdt", "BTC", t, 9)
+    banco.cae("orderflow", "bitget_usdt", t + 3)
+    if como != "ninguno":
+        banco.falta("libro", "bitget_usdt", "BTC", t, 2, "source_failure" if como == "invalido" else "disconnect",
+                    VACIO if como == "invalido" else "ok")
+    if como.startswith("tarde"):
+        tarde(banco, t + (6 if como == "tarde" else 130))
+    if como in ("cae", "tarde en otro minuto"):
+        banco.cae("libro", "bitget_usdt", t + 4)
+    d = causas(corre()[1])
+    assert sum(s for (q, por), s in d.items() if q == dueno and s >= 9) >= 9 and d.get(("venue", "se corto (1006)"), 0) == (
+        0 if dueno == "nuestro" else 9 if como == "tarde" else 11)
+
+
+@pytest.mark.parametrize("de_quien,dueno", [("nuestro", "nuestro"), ("suyo", "linea")])
+def test_lg2rc_f2_ni_a_la_linea(corre, banco, de_quien, dueno):
+    """La misma regla en el otro sitio que mira el libro: cuatro venues que caen en una rafaga son la linea si el libro perdio
+    algo que no es nuestro; que nuestro fotografo despertara tarde en el minuto de al lado no lo prueba."""
+    t = A + 7200
+    banco.ops[t] = 400_000
+    for ve in ("binance_usdm", "binance_spot", "bybit_linear", "okx_swap"):
+        banco.falta("orderflow", ve, "BTC", t, 40)
+        banco.cae("orderflow", ve, t + 10)
+    banco.falta("libro", "okx_spot", "BTC", t + 60, 3)
+    if de_quien == "nuestro":
+        tarde(banco, t + 66)
+    else:
+        banco.cae("libro", "okx_spot", t + 58)
+    d = causas(corre()[1])
+    assert sum(s for (q, _), s in d.items() if q == dueno) == 163
 
 
 def test_f3_sin_dns_en_una_rafaga_sigue_siendo_la_linea(corre, banco):
@@ -1074,7 +1528,7 @@ def test_f1_una_moneda_sin_velas_un_dia_no_pesa_cero(corre, banco):
 # sin su fila aqui tira test_6_cada_fuente_tiene_su_caso_y_se_pide_una_vez.
 CONSULTAS = {"libro_cobertura": {1, 2, 3}, "orderflow_cobertura": {1, 2, 3}, "operaciones": {1, 2, 3}, "data_gap": {1, 2, 3},
              "ohlcv": {3}, "orderflow_minuto": {3}, "data_gap_otros": set(), "orderflow_tamano_hecha": {6},
-             "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}}
+             "orderflow_minuto_hecha": {6}, "daily_session_agg": {6}, "derivados": {1}}
 ORDENES = {"alcance_colectores": ("alcance_colectores", {1, 2, 3}), "diario_disconnected": ("caidas", {1, 2, 3}),
            "diario_silencio": ("silencios", {1, 2, 3}), "diario_fotografo": ("tarde", {1, 2, 3}),
            "alcance_systemd": ("alcance_systemd", {4}), "diario_systemd": ("unidades", {4}), "activas": ("activas", {4}),
@@ -1223,7 +1677,7 @@ def test_un_fichero_que_falta_o_esta_vacio(banco, capsys, nombre, n, vacio):
 
 
 def test_una_tabla_que_no_llega_72_h_atras(corre, banco):
-    for fuente, suyas in (("libro_cobertura", {1, 2, 3}), ("ohlcv", {3}), ("data_gap", {1, 2, 3})):
+    for fuente, suyas in (("libro_cobertura", {1, 2, 3}), ("ohlcv", {3}), ("data_gap", {1, 2, 3}), ("derivados", {1})):
         banco.cambia = {fuente: lambda t: t.replace(f'"desde": {A - DIA}', f'"desde": {A}')}
         assert set(v(corre()[1]).values()) == {"si"}
         for desde in (A + 60, "null"):
@@ -1366,7 +1820,7 @@ def test_una_consulta_por_llamada_sin_comillas_ni_barras_y_con_su_tope(corre, ba
         assert not set("'\"|`\\&") & set(x), x
         assert x.startswith("SET ") or not set("<>;$") & set(x), x  # la orden de prod la lee una shell
     sqls = [x for n, x in ordenes if x.startswith("SET ")]
-    assert len(sqls) == 10 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
+    assert len(sqls) == 11 and all(n == 1 and x.count(";") == 2 and x.startswith("SET statement_timeout=9500; SET jit=off; ")
                                    for n, x in ordenes if x.startswith("SET "))
     assert not any(re.search(r"\b(insert|update|delete|create|drop|truncate|alter|copy)\b", x, re.I) for x in sqls)
     otras = [x for _, x in ordenes if x not in sqls]
@@ -1385,6 +1839,374 @@ def test_las_ordenes_pasan_el_freno_de_prod(corre, banco):
     for ln in (banco.d / "argv").read_text(encoding="utf-8").splitlines():
         if ln.startswith(("journalctl", "systemctl")):
             assert not [x for x in vetos if x in f" {ln} "] and ">" not in ln
+
+
+# ---------------------------------------------------------------- LG2-T, 1 · los derivados tambien son captura
+PERP, BYBIT = p72.PERPETUOS, p72.PERPETUOS[3:]
+VENUE_CALLA = "ReadTimeout: "
+CUATRO = ("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")
+SIN_DNS = "ConnectError: [Errno -3] Temporary failure in name resolution"
+
+
+def _uno(d: dict) -> tuple:
+    c = d["condiciones"][0]
+    return c["veredicto"], c["datos"]["segundos"], c["peor"].rsplit(", ", 1)[-1]
+
+
+def _ajeno(texto) -> list[str]:
+    return [ln for ln in texto("--detalle")[1] if ln.startswith("  aparte, derivados, ") and "filas" not in ln]
+
+
+@pytest.mark.parametrize("como,dice", [("parado", "servicio parado o arrancando"), ("callado", "nadie escribió y ningún hueco lo dice"),
+                                       ("sin motivo", "las 6 series a la vez")])
+def test_lg2t_1_72_h_mudo_es_un_no_con_su_nombre(corre, banco, como, dice):
+    """El SI de la auditoria (AUD-LG2S, 0): la unidad viva y ni una fila en 72 h, lo declare el colector o no."""
+    prueba = {"parado": "collector_outage", "callado": None, "sin motivo": "source_failure"}[como]
+    banco.deriva([*PERP, *TRIM], A - 5000, B + 100, prueba)
+    rc, d = corre()
+    solo_falla(d, 1)
+    assert rc == 1 and _uno(d)[1] == 259_200 and d["condiciones"][0]["peor"] == "derivados: nada en la ventana, ninguna de sus 6 series"
+    assert {h["causa"] for h in d["huecos_nuestros"]} >= {dice} and {h["feed"] for h in d["huecos_nuestros"]} == {"derivados"}
+
+
+@pytest.mark.parametrize("s,bien", [(179, True), (180, True), (180.4, False), (181, False)])
+@pytest.mark.parametrize("prueba,motivo,dueno", [("collector_outage", "", "nuestro"), ("queue_full", "", "nuestro"),
+                                                 ("source_failure", VENUE_CALLA, "venue"), ("source_failure", "sin motivo", "nuestro")])
+def test_lg2t_1_179_180_y_181_nuestros_y_del_venue(corre, texto, banco, s, bien, prueba, motivo, dueno):
+    banco.deriva(BYBIT[:1], A + 6000.25, A + 6000.25 + s, prueba, motivo)
+    rc, d = corre()
+    suyo = dueno == "nuestro"
+    solo_falla(d, 1 if suyo and not bien else 0)
+    assert rc == (suyo and not bien) and _uno(d)[1] == (math.ceil(s) if suyo else 0)
+    ajeno = _ajeno(texto)
+    assert len(ajeno) == (not suyo) and all("derivados, venue: 25-12 11:40" in x and "no contesta" in x for x in ajeno)
+    if suyo:
+        assert d["condiciones"][0]["peor"].startswith("derivados, bybit_linear BTC, 25-12 11:40, ")
+        assert [(h["feed"], h["segundos"], h["series"]) for h in d["huecos_nuestros"]] == [("derivados", math.ceil(s), ["bybit_linear BTC"])]
+
+
+@pytest.mark.parametrize("motivo,dueno,por", [
+    ("ConnectTimeout: ", "venue", "no contesta o contesta un error"), ("RemoteProtocolError: Server disconnected", "venue", "no contesta o contesta un error"),
+    ("HTTPStatusError: Server error '502 Bad Gateway' for url", "venue", "no contesta o contesta un error"), ("TimeoutError: ", "venue", "no contesta o contesta un error"),
+    ("ConnectError: [Errno -3] Temporary failure in name resolution", "nuestro", "sin DNS y ningún otro venue lo notó"), ("ConnectError: All connection attempts failed", "venue", "no contesta o contesta un error"),
+    ("frena 60 s", "nuestro", "el venue nos frenó por pedir de más"), ("Rota: retCode 10006: Too many visits!", "nuestro", "el venue nos frenó por pedir de más"),
+    ("venue frenado (418/429)", "nuestro", "el venue nos frenó por pedir de más"),
+    *((f"HTTPStatusError: Client error '{n} x' for url", "nuestro", "el venue nos frenó por pedir de más") for n in (403, 418, 429)),
+    ("frena 60 s: HTTP 403", "nuestro", "el venue nos frenó por pedir de más"),
+    ("HTTPStatusError: Client error '408 Request Timeout' for url", "venue", "no contesta o contesta un error"),
+    ("HTTPStatusError: Client error '400 Bad Request' for url", "nuestro", "sin clasificar"),
+    ("Rota: markPrice: ''", "nuestro", "sin clasificar"), ("PoolTimeout: ", "nuestro", "sin clasificar"), ("sin motivo", "nuestro", "sin clasificar")])
+def test_lg2t_1_de_quien_es_segun_lo_que_dejo_dicho_el_colector(corre, texto, banco, motivo, dueno, por):
+    banco.deriva(PERP[:3], A + 6000, A + 6600, "source_failure", motivo)
+    _, d = corre()
+    solo_falla(d, 1 if dueno == "nuestro" else 0)
+    if dueno == "nuestro":
+        assert _uno(d) == ("no", 600, por)
+    else:
+        [ln] = _ajeno(texto)
+        assert f"derivados, {dueno}: " in ln and ln.endswith(por) and "binance_usdm BTC, binance_usdm ETH y 1 más" in ln
+
+
+def test_lg2t_1_las_seis_a_la_vez_son_nuestras_si_los_otros_colectores_no_perdieron_nada(corre, texto, banco):
+    t = A + 6000
+    banco.deriva(BYBIT, t, t + 600, "source_failure", VENUE_CALLA)
+    solo_falla(corre()[1], 0)
+    banco.deriva(PERP[:3], t - 4, t + 603, "source_failure", VENUE_CALLA)
+    assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
+    # y con la linea caida (cuatro venues en 60 s) solo si el libro o la cinta, que salen por ella, tambien perdieron
+    for i, venue in enumerate(CUATRO):
+        banco.cae("libro", venue, t + 5 + i)
+    assert _uno(corre()[1]) == ("no", 607, "las 6 series a la vez")
+    # y entonces solo los minutos junto al corte: los otros 487 s no los explica un corte de 4 s
+    banco.falta("libro", "okx_spot", "BTC", t, 30)
+    assert _uno(corre()[1]) == ("no", 487, "las 6 series a la vez")
+    for m in range(1, 10):  # si de verdad duro, cada reintento lo dice
+        for i, venue in enumerate(CUATRO):
+            banco.cae("libro", venue, t + 60 * m + 5 + i)
+        banco.falta("libro", "okx_spot", "BTC", t + 60 * m, 30)
+    solo_falla(corre()[1], 0)
+    assert all("derivados, linea: " in ln and ln.endswith("4 o mas venues en 60 s") for ln in _ajeno(texto))
+    banco.callan = [c for c in banco.callan if c[0] != PERP[0]]  # si una de las seis siguio, no es todo a la vez
+    banco.sin_leer_derivados = [f for f in banco.sin_leer_derivados if (f["venue"], f["symbol"]) != PERP[0]]
+    banco.caidas, banco.faltas, banco.huecos = [], {}, []
+    solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("motivo", [SIN_DNS, "ConnectTimeout: "])
+@pytest.mark.parametrize("dura_,caidas,suyo,linea", [
+    (3600, [], 3600, 0), (3600, [0], 3480, 120), (3600, [-80], 3540, 60), (3600, [-100], 3600, 0), (3600, [1800], 3360, 240), (3600, [1810], 3420, 180),  # nuestro
+    (299, [0], 179, 120), (300, [0], 180, 120), (301, [0], 181, 120),
+    (600, range(0, 600, 60), 0, 600), (600, range(0, 600, 90), 0, 600), (216, range(0, 216, 60), 0, 216)])  # caida de verdad
+def test_lg2v_un_corte_de_la_linea_solo_se_lleva_sus_minutos(corre, banco, motivo, dura_, caidas, suyo, linea):
+    """Las seis callan dura_ segundos y cuatro venues se caen en cada una de `caidas`, contadas desde que callan. Un corte de 3 s no se
+    lleva la hora de fallo nuestro que empieza con el. La linea caida de verdad se dice en cada reintento, y sigue siendo de la linea."""
+    t = A + 6000 - 5
+    banco.deriva(PERP, t, t + dura_, "source_failure", motivo)
+    for c in caidas:
+        for i, venue in enumerate(CUATRO):
+            banco.cae("libro", venue, t + c + i)
+            banco.falta("libro", venue, "BTC", int(t + c) // 60 * 60, 60 if len(caidas) > 1 else 3)  # segundos perdidos
+    _, d = corre()
+    solo_falla(d, 1 if suyo > 180 else 0)
+    p = p72.puerta(B, p72.Canal(), banco.estado, banco.d / "noche", banco.d / "lista.tsv", B + 900).derivados
+    assert ([h.s for h in p.get("nuestro", ())], [h.s for h in p.get("linea", ())]) == ([suyo] if suyo else [], [linea] if linea else [])
+
+
+@pytest.mark.parametrize("serie,s,bien", [(PERP[0], 180, True), (PERP[0], 180.4, False), (PERP[0], 600, False), (TRIM[0], 249.9, True), (TRIM[0], 250, False)])
+def test_lg2u_1_una_fila_de_antes_y_larga_es_nuestra(corre, texto, banco, serie, s, bien):
+    """La del colector anterior solo guarda su primer motivo: pasado el tope no se sabe de quien es lo demas, y se dice. Ni el diario
+    ni otra bolsa la mandan a otro sitio. Con sus motivos, la misma es del venue."""
+    banco.deriva([serie], A + 6000, A + 6000 + s, "source_failure", VENUE_CALLA, viejo=True)
+    for i, venue in enumerate(("okx_spot", "okx_swap", "deribit_perp", "bitget_usdt")):
+        banco.cae("libro", venue, A + 6005 + i)
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    if bien:
+        assert _uno(d)[1] == 0 and "derivados, linea: " in _ajeno(texto)[0]
+    else:
+        assert _uno(d)[2] == "la fila es de antes y solo guarda su primer motivo"
+    (banco.d / "caidas.rc").write_text("255")  # sin el diario tampoco cambia: si era un no, sigue siendolo
+    assert v(corre()[1])[1] == ("no se puede contestar" if bien else "no")
+    (banco.d / "caidas.rc").unlink()
+    banco.sin_leer_derivados.clear()
+    banco.deriva([serie], A + 6000, A + 6000 + s, "source_failure", VENUE_CALLA)
+    solo_falla(corre()[1], 0)
+
+
+@pytest.mark.parametrize("trozos_,suyo,ajeno", [
+    ([[100, "Rota: x"], [500, VENUE_CALLA], [80, "Rota: x"]], 180, 500), ([[100, "Rota: x"], [500, VENUE_CALLA], [80.5, "Rota: x"]], 181, 500),
+    ([[90, "Rota: x"], [90, "frena 60 s"], [400, VENUE_CALLA]], 180, 400), ([[400, VENUE_CALLA]], 200, 400)])
+def test_lg2u_1_de_un_hueco_cada_dueno_se_queda_con_la_suma_de_lo_suyo(corre, texto, banco, trozos_, suyo, ajeno):
+    """Lo nuestro de un mismo hueco se suma aunque el venue fallara en medio. Lo que ningun motivo cubre (el ultimo caso, 200 s) es
+    que nadie pregunto."""
+    dura_ = sum(s for s, _ in trozos_) + (200 if len(trozos_) == 1 else 0)
+    banco.deriva(PERP[:1], A + 6000, A + 6000 + dura_, motivos=trozos_)
+    banco.sin_leer_derivados += banco.sin_leer_derivados[::-1]  # repetido
+    _, d = corre()
+    solo_falla(d, 1 if suyo > 180 else 0)
+    assert _uno(d)[1] == suyo and len(_ajeno(texto)) == 1 and p72.dura(ajeno) in _ajeno(texto)[0]
+
+
+@pytest.mark.parametrize("trozos_,perdidas", [([[180, "Rota: x"], [180, VENUE_CALLA]], 3), ([[240, "Rota: x"], [120, VENUE_CALLA]], 4),
+                                              ([[120, VENUE_CALLA], [240, "Rota: x"]], 3), ([[120, VENUE_CALLA], [300, "Rota: x"]], 4),
+                                              ([[62, "Rota: x"], [178, VENUE_CALLA], [181, "Rota: x"]], 3)])
+def test_lg2u_1_en_un_trimestral_cada_dueno_se_queda_con_sus_muestras(corre, banco, trozos_, perdidas):
+    """La lectura que cierra el hueco llego: el ultimo trozo pierde una menos."""
+    banco.deriva(TRIM[:1], A + 6031, A + 6031 + sum(s for s, _ in trozos_), motivos=trozos_)
+    _, d = corre()
+    solo_falla(d, 1 if perdidas > 3 else 0)
+    assert _uno(d)[1] == 60 * perdidas
+
+
+@pytest.mark.parametrize("codigo,dueno", [(10006, "nuestro"), (10009, "nuestro"), (10018, "nuestro"), (10429, "nuestro"), (10000, "venue"),
+                                          (10016, "venue"), (10001, "nuestro"), (100160, "nuestro")])
+def test_lg2u_3_el_retcode_de_bybit_dice_de_quien_es(corre, banco, codigo, dueno):
+    """Bybit cuenta sus fallos y sus limites con HTTP 200 y un codigo dentro."""
+    banco.deriva(BYBIT[:1], A + 6000, A + 6600, "source_failure", f"Rota: retCode {codigo}: algo")
+    solo_falla(corre()[1], 1 if dueno == "nuestro" else 0)
+
+
+@pytest.mark.parametrize("s,falta", [(60, 0), (120.3, 60), (180.4, 120), (205, 180), (240.4, 180), (249.9, 180), (250, 240), (3600, 3540)])
+@pytest.mark.parametrize("prueba", ["collector_outage", None])
+def test_lg2t_1_un_trimestral_se_mide_en_muestras_que_no_llegaron(corre, banco, s, falta, prueba):
+    """Una por minuto: a 180 s y pico hay dos perdidas o tarde (120 s), no un hueco de mas de 180."""
+    banco.deriva(TRIM, A + 6031, A + 6031 + s, prueba)
+    _, d = corre()
+    solo_falla(d, 1 if falta > 180 else 0)
+    assert _uno(d)[1] == (falta if prueba or falta > 180 else 0)
+
+
+def test_lg2t_1_lo_que_calla_la_tabla_y_ningun_hueco_dice(corre, texto, banco):
+    """Una serie que calla mientras otra de su clase escribe: el colector la leyo y valia lo mismo. Todas, o un trimestral que ya
+    no vuelve antes de vencer: nuestro. 180 s justos, no; y un hueco declarado encima manda."""
+    t = A + 6000
+    banco.deriva(PERP[:1], t, t + 900, None)
+    banco.deriva(TRIM[:1], t, t + 900, None)
+    solo_falla(corre()[1], 0)
+    assert len(_ajeno(texto)) == 1 and all("derivados, venue: " in ln and ln.endswith("daba los mismos valores") for ln in _ajeno(texto))
+    banco.deriva(TRIM[1:], t - 9, t + 895, None)
+    assert _uno(corre()[1]) == ("no", 840, "nadie escribió y ningún hueco lo dice")
+    banco.callan.clear()
+    for hasta, bien in ((180, True), (181, False)):
+        banco.callan.clear()
+        banco.deriva(PERP, t, t + hasta, None)
+        solo_falla(corre()[1], 0 if bien else 1)
+    banco.callan.clear()
+    banco.deriva(PERP[:1], t, t + 900, "source_failure", VENUE_CALLA)
+    banco.callan = [(PERP[0], t - 5, t + 904)]  # sus filas, con el reloj del venue
+    solo_falla(corre()[1], 0)
+    assert [ln.rsplit("  ", 1)[1] for ln in _ajeno(texto)] == ["no contesta o contesta un error"]
+    banco.deriva(TRIM[1:2], B - 300, B + 50, None)
+    assert _uno(corre()[1]) == ("no", 240, "se dejó de leer y ningún hueco lo dice")
+
+
+def test_lg2t_1_un_contrato_empieza_en_su_primera_fila_y_acaba_al_vencer(corre, banco):
+    nuevo, vence = ("binance_usdm", "ETHUSDT_270625"), ("bybit_linear", "SOLUSDT-27DEC26")
+    fin = ep("2026-12-27T08:00:00+00:00")
+    banco.vivo[nuevo] = [None, A + 90_000, B - 20]
+    banco.vivo[vence] = [A - 9, A + 51, fin - 29]
+    solo_falla(corre()[1], 0)
+    banco.vivo[vence] = [A - 9, A + 51, fin - 600 - 251]  # callo antes de vencer (LG2-U 5: y antes de sus diez ultimos minutos)
+    assert _uno(corre()[1]) == ("no", 240, "se dejó de leer y ningún hueco lo dice")
+    banco.vivo[vence] = [A - 900, None, None]  # ni una fila en la ventana, y no vencia hasta el 27
+    assert _uno(corre()[1])[1:] == ((fin - 600 - A - 10) // 60 * 60, "se dejó de leer y ningún hueco lo dice")
+
+
+@pytest.mark.parametrize("calla,falta", [(251, 0), (599, 0), (600, 0), (849.9, 0), (850, 240), (1200, 540)])
+def test_lg2u_5_los_diez_ultimos_minutos_de_un_contrato_pueden_repetir_valores(corre, banco, calla, falta):
+    """Lo que calla antes de esos diez minutos se mide igual. Y en ellos solo se perdona repetir: lo declarado se juzga, y que
+    callen todos a la vez no es que uno repita."""
+    vence = ("bybit_linear", "SOLUSDT-27DEC26")
+    fin = ep("2026-12-27T08:00:00+00:00")
+    banco.vivo[vence] = [A - 9, A + 51, fin - calla]
+    _, d = corre()
+    solo_falla(d, 1 if falta else 0)
+    assert _uno(d)[1] == falta
+    banco.vivo[vence] = [A - 9, A + 51, fin - 400]
+    solo_falla(corre()[1], 0)
+    banco.sin_leer_derivados.append({"venue": vence[0], "symbol": vence[1], "desde": fin - 400, "hasta": fin, "prueba": "source_failure",
+                                     "n": 0, "motivos": [[400, "Rota: x"]], "motivo": "derivados: sin muestra nueva (Rota: x)"})
+    assert _uno(corre()[1]) == ("no", 360, "sin clasificar")
+    banco.sin_leer_derivados.clear()
+    banco.deriva(TRIM, fin - 400, fin + 5, None)
+    _, d = corre()
+    assert _uno(d)[2] == "nadie escribió y ningún hueco lo dice"
+    assert "bybit_linear SOLUSDT-27DEC26" in {s for h in d["huecos_nuestros"] for s in h["series"]}
+
+
+NUEVO = ("binance_usdm", "ETHUSDT_270625")
+
+
+def _dicho(banco, desde, hasta, motivo="Rota: markPrice: ''"):
+    """Un hueco declarado de un contrato nuevo, sin tocar sus filas."""
+    banco.sin_leer_derivados.append({"venue": NUEVO[0], "symbol": NUEVO[1], "desde": desde, "hasta": hasta, "prueba": "source_failure", "n": 0,
+                                     "motivos": [[hasta - desde, motivo]], "motivo": f"derivados: sin muestra nueva ({motivo})"})
+
+
+@pytest.mark.parametrize("tras,falta", [(0, 0), (3, 0), (249.9, 180), (250, 240)])
+def test_lg2u_4_un_contrato_se_juzga_desde_su_primera_fila_tambien_lo_declarado(corre, banco, tras, falta):
+    """El venue lo lista y veinte minutos no da un precio que se lea: antes de su primera fila no hay nada que perder."""
+    nace = A + 90_000
+    banco.vivo[NUEVO] = [None, nace, B - 20]
+    _dicho(banco, nace - 1200, nace + tras)
+    _, d = corre()
+    solo_falla(d, 1 if falta > 180 else 0)
+    assert _uno(d)[1] == falta
+    banco.vivo[NUEVO] = [A - 9, nace, B - 20]  # con una fila de antes, si se juzga
+    assert _uno(corre()[1])[0] == "no"
+
+
+@pytest.mark.parametrize("espera,nace,bien", [(86_399, None, True), (86_400, None, False), (86_400, 86_400, True), (86_401, 86_401, False),
+                                              (200_000, 90_000, False), (300_000, None, False)])
+def test_lg2u_4_un_dia_en_la_lista_y_ni_una_fila_es_nuestro(corre, banco, espera, nace, bien):
+    """espera: lo que hace que el venue lo lista al acabar la ventana; nace: lo que tardo su primera fila. Desordenado y en dos
+    trozos (el servicio se reinicio), con el motivo que sea."""
+    alta = B - espera - (1000 if nace else 0)
+    hasta = B if nace is None else alta + nace
+    _dicho(banco, alta + 500, hasta, VENUE_CALLA)
+    _dicho(banco, alta, alta + 400, VENUE_CALLA)
+    if nace:
+        banco.vivo[NUEVO] = [None, hasta, B - 20]
+    _, d = corre()
+    solo_falla(d, 0 if bien else 1)
+    if not bien:
+        assert _uno(d)[1:] == ((int(hasta - max(alta, A)) - 10) // 60 * 60, "un día en la lista del venue y ni una fila")
+
+
+def test_lg2u_4_el_que_aun_no_nacio_no_dice_que_alguien_escribia(corre, banco):
+    """Todos los trimestrales callan a la vez y nadie lo declara: el contrato sin filas no es uno que siguiera."""
+    _dicho(banco, B - 4000, B - 3100)
+    banco.deriva(TRIM, B - 7000, B - 6100, None)
+    assert _uno(corre()[1]) == ("no", 840, "nadie escribió y ningún hueco lo dice")
+
+
+@pytest.mark.parametrize("symbol,cuando_", [("BTCUSDT_261225", "2026-12-25"), ("SOLUSDT-25DEC26", "2026-12-25"), ("BTCUSDZ26", "2026-12-25"),
+                                            ("ETHUSDH27", "2027-03-26"), ("BTCUSDM27", "2027-06-25"), ("BTCUSDU27", "2027-09-24"),
+                                            ("BTC", None), ("BTCUSDT_269925", None), ("BTCUSDT-25XYZ26", None), ("BTCUSD", None)])
+def test_lg2t_1_cuando_vence_cada_contrato(symbol, cuando_):
+    """Los nombres de la respuesta real de los venues del 2026-12-19. El que no se entiende no vence: que calle es un hueco."""
+    assert p72.vence(symbol) == (ep(f"{cuando_}T08:00:00+00:00") if cuando_ else math.inf)
+
+
+def test_lg2t_1_lo_nuestro_que_se_toca_es_un_hueco_y_los_bordes_son_los_de_la_ventana(corre, banco):
+    """Una parada y su arranque sin muestra: 100 + 81 s. Repetido y desordenado, lo mismo. De lo que empieza antes o acaba
+    despues, lo de dentro. Si en medio hubo una muestra, son dos."""
+    s, t = PERP[:1], A + 6000
+    banco.deriva(s, t + 100, t + 181, "source_failure")
+    banco.deriva(s, t, t + 100, "collector_outage")
+    banco.sin_leer_derivados += banco.sin_leer_derivados[::-1]
+    assert _uno(corre()[1]) == ("no", 181, "servicio parado o arrancando")
+    banco.sin_leer_derivados = [{**f, "desde": f["desde"] + (f["prueba"] == "source_failure")} for f in banco.sin_leer_derivados]
+    d = corre()[1]
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 100
+    for desde, hasta, dentro in ((A - 900, A + 180, 180), (A - 900, A + 181, 181), (B - 180, B + 900, 180), (B - 181, B + 900, 181), (A - 900, A, 0), (B, B + 900, 0)):
+        banco.sin_leer_derivados.clear()
+        banco.callan.clear()
+        banco.vivo[s[0]] = [A - 3, A + 2, B - 3]
+        banco.deriva(s, desde, hasta, "collector_outage")
+        d = corre()[1]
+        solo_falla(d, 1 if dentro > 180 else 0)
+        assert _uno(d)[1] == dentro
+
+
+def test_lg2t_1_un_despliegue_no_es_un_no_y_manda_el_hueco_mayor(corre, texto, banco):
+    _despliegue(banco, A + 6000)
+    banco.deriva([*PERP, *TRIM], A + 6035, A + 6095, "collector_outage")
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 119
+    banco.deriva([*PERP], A + 9000, A + 9150, "collector_outage")
+    _, d = corre()
+    solo_falla(d, 0)
+    assert _uno(d)[1] == 150 and d["condiciones"][0]["peor"].startswith("derivados, 6 venue-activos, 25-12 12:30, ")
+
+
+@pytest.mark.parametrize("falta,nombre", [(PERP, "ninguna de sus 6 series"), (BYBIT, "de bybit_linear"), (PERP[1:2], "de binance_usdm ETH")])
+def test_lg2t_1_un_perpetuo_que_no_esta_en_la_tabla(corre, banco, falta, nombre):
+    """Ni antes ni ahora: nadie lo lee. Y sin una sola fila de nada tampoco se da por leido."""
+    for s in falta:
+        del banco.vivo[s]
+    _, d = corre()
+    solo_falla(d, 1)
+    assert d["condiciones"][0]["peor"] == f"derivados: nada en la ventana{', ' if falta == PERP else ' '}{nombre}"
+
+
+@pytest.mark.parametrize("estado,interruptor,apagado", [("inactive", "disabled", True), ("failed", "masked", True), ("inactive", "enabled", False),
+                                                        ("inactive", "", False), ("inactive", "Failed to get unit file state", False),
+                                                        ("active", "disabled", False)])
+def test_lg2t_1_con_el_servicio_apagado_por_su_interruptor_no_se_juzga_y_se_dice(corre, texto, banco, estado, interruptor, apagado):
+    """Apagado = parado Y deshabilitado. La condicion 4 no cambia: una unidad parada sigue siendo suya. Sin saberlo, se juzga."""
+    banco.deriva([*PERP, *TRIM], A - 5000, B + 100, "collector_outage")
+    banco.activas["coinalyze-derivados"], banco.interruptor = estado, interruptor
+    rc, d = corre()
+    assert rc == 1 and v(d)[1] == ("si" if apagado else "no") and v(d)[4] == ("si" if estado == "active" else "no")
+    _, out = texto()
+    assert ("Los derivados tienen su servicio apagado y no se juzgan." in " ".join(out[:2])) is apagado
+    assert bool(d["sin_leer"]) is (interruptor not in ("enabled", "disabled", "masked"))
+    pedidas = (banco.d / "llamadas").read_text().split()
+    assert ("interruptor" in pedidas) is (estado != "active") and pedidas.count("derivados") == 2 * (not apagado)
+
+
+def test_lg2t_1_sin_el_diario_solo_vale_lo_que_no_lo_necesita(corre, texto, banco):
+    (banco.d / "caidas.rc").write_text("255")
+    banco.deriva(PERP[:1], A + 6000, A + 7000, "source_failure", VENUE_CALLA)
+    assert v(corre()[1])[1] == "no se puede contestar"
+    assert ["derivados, sin saber: " in ln for ln in _ajeno(texto)] == [True]
+    banco.deriva(PERP[:1], A + 9000, A + 9181, "collector_outage")
+    assert _uno(corre()[1]) == ("no", 181, "servicio parado o arrancando")
+
+
+def test_lg2t_1_lo_que_copia_de_derivados():
+    from app import derivados as dv
+    assert tuple((x, a) for x in dv.VENUES for a in dv.ACTIVOS) == p72.PERPETUOS
+    assert (p72.CADENCIA_TRIM_S, p72.TARDE_TRIM_S) == (dv.SONDEO_TRIM_S, dv.PLAZO_TRIM_S) and dv.SONDEO_TRIM_S < p72.CALLA_S < dv.HUECO_TRIM_S
+    assert [p72.RV.culpa("bybit_linear", str(x)) for x in (dv.Frena(60), dv.Frena(60, "HTTP 403"), "ReadTimeout: ")] == ["freno", "freno", "venue"]
+    fuente = Path(dv.__file__).read_text(encoding="utf-8")
+    for forma in ('f"venue frenado (', 'f"{type(exc).__name__}: {exc}"', "({s.motivo or 'sin motivo'})", 'f"retCode {resp.get(\'retCode\')!r}: '):
+        assert forma in fuente
+    for quien in re.findall(r"[A-Z]\w+", p72.RV.NO_CONTESTA.pattern):
+        assert quien == "TimeoutError" or issubclass(getattr(httpx, quien), httpx.HTTPError)
 
 
 # ---------------------------------------------------------------- lo que copia de otros sitios sigue siendo asi

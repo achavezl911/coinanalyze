@@ -89,17 +89,24 @@ reinstalar para que el rollback valga: el nuevo sabe llevar releases viejos. Si 
 `sed -i 's/ .*//' /var/lib/coinalyze/unidades-cambiadas.txt`: la lista lleva ahora un estado detrás de cada nombre, y sin
 quitarlo el viejo no encuentra las unidades y su rollback dice `ROLLBACK_OK` con las unidades equivocadas.
 
-## nginx: paso a mano del dueño
+## nginx: `coin-op nginx-instala`
 
 Las unidades systemd las instala el despliegue (paso 7). La configuración de nginx no: si un cambio toca
-`deploy/nginx/`, como root en 140:
+`deploy/nginx/`, como root en 140 y con el release ya activo:
 
 ```bash
-R=/opt/coinalyze/current
-install -m 0644 $R/deploy/nginx/coinalyze.conf /etc/nginx/sites-available/coinalyze
-# el token interno es API_INTERNAL_TOKEN de /etc/coinalyze/coinalyze.env
-sed -i "s|__API_INTERNAL_TOKEN__|$API_INTERNAL_TOKEN|g" /etc/nginx/sites-available/coinalyze
-# lista blanca: una línea `allow <cidr>;` por red y `deny all;` al final
+coin-op nginx-instala            # enseña qué cambiaría; no escribe
+coin-op nginx-instala --escribe  # copia, nginx -t, recarga y comprobación; si algo falla, vuelve lo de antes
+```
+
+Es el único camino. El fichero vivo (`/etc/nginx/sites-available/coinalyze`) lleva el token interno y queda `0640` de
+`root:root`, o más cerrado: ni `install` encima, que lo deja sin token y con otro modo, ni el token en los argumentos de un
+`sed`, que ve cualquier usuario de la máquina mientras corre. Las salidas y la vuelta atrás, en `docs/OPERATIONS.md`
+(«Poner la configuración de nginx»).
+
+La lista blanca no viaja en el release y sí se edita a mano: una línea `allow <cidr>;` por red y `deny all;` al final.
+
+```bash
 editor /etc/nginx/snippets/coinalyze-allowlist.conf
 nginx -t && systemctl reload nginx
 ```
