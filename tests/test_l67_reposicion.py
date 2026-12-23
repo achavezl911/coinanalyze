@@ -429,6 +429,46 @@ async def test_la_foto_rest_que_binance_casa_sin_dejar_de_valer_corta_el_minuto_
     assert f.cuentas == ((CERO, CERO, 0, D(2), CERO), (CERO, CERO, 0, CERO, D("0.75"))) and f.roto
 
 
+async def test_la_diferencia_que_casa_con_la_foto_rest_es_del_mercado_y_se_cuenta(monkeypatch):
+    """L67-N5: la foto llega antes que la diferencia que la casa. Esa diferencia no la trae la foto, la trae el mercado: es un
+    alta y una retirada, con su cambio contado; no el neto de cambiar de libro."""
+    u = _Uno("binance_usdm")
+    u.manda(_dif(11), T - 20.0)
+    foto = {"lastUpdateId": 11, "bids": LARGO_B, "asks": LARGO_A}
+
+    class Cliente:
+        async def get(self, *_a, **_k):
+            return SimpleNamespace(raise_for_status=lambda: None, json=lambda: foto)
+
+    reloj = SimpleNamespace(time=lambda: T - 19.0)
+    monkeypatch.setattr(lb, "time", reloj)
+    await lb._foto_rest(Cliente(), u.v, u.lib, False)
+    u.manda(_dif(12, [["9995", "1"]]), T + 5.0)
+    u.lib.refresco = []
+    foto = {"lastUpdateId": 13, "bids": [*LARGO_B, ["9995", "4"]], "asks": [["10000.5", "0.25"], *LARGO_A[1:]]}
+    reloj.time = lambda: T + 7.0
+    await lb._foto_rest(Cliente(), u.v, u.lib, True)
+    assert u.lib.foto_refresco is not None  # espera a la diferencia 13
+    u.manda(_dif(13, [["9995", "4"]], [["10000.5", "0.25"]]), T + 7.3)
+    assert u.lib.foto_refresco is None and u.lib.refresco is None and u.lib.valido
+    f = u.minuto(T)
+    assert f.cuentas == ((D(4), CERO, 2, CERO, CERO), (CERO, D("0.75"), 1, CERO, CERO)) and f.roto
+
+
+@pytest.mark.parametrize("fin, segundos", [(10.4, []), (10.999, []), (11.0, [1])])
+def test_un_minuto_sin_un_segundo_entero_de_libro_no_deja_fila(fin, segundos):
+    """L67-N5: el minuto esta contado (el libro nacio y murio dentro), pero no hay ni un segundo que respalde la cuenta."""
+    u, alm = _Uno(), lb.Almacen(T)
+    u.manda(_bybit("snapshot", 1, LARGO_B, LARGO_A), T + 10.0)
+    u.manda(_bybit("delta", 2, [["9995", "1"]]), T + fin)
+    lb._corta(u.lib, T + fin)
+    u.lib.invalida(T + fin, "la conexion se cerro", "disconnect")
+    u.lib.rep.rueda(u.lib, T + 60)
+    assert u.lib.rep.cerrados[T].cuentas[0][0] == D(1) and u.lib.cob.segundos(T, T + 62.0) == len(segundos)
+    lb.recoge_reposicion(alm, [u.lib], T, T + 62.0, {})
+    assert [x[3] for x in alm.reposicion] == segundos
+
+
 def test_sin_libro_valido_no_hay_fila_y_con_la_conexion_cortada_hay_los_segundos_que_hubo():
     u, alm = _Uno(), lb.Almacen(T)
     todos = list(u.libros.values())
@@ -664,3 +704,54 @@ async def test_la_retencion_tira_la_particion_caducada_y_es_de_400_dias(conn):  
     assert vieja not in quedan and viva in quedan and f"libro_reposicion_p{ahora:%Y%m%d}" in quedan
     hermana = f"libro_minuto_p{ahora - timedelta(days=401):%Y%m%d}"
     assert await conn.fetchval("SELECT to_regclass($1)", hermana)  # las demas tablas, intactas
+
+
+async def test_la_tarea_poda_al_arrancar_y_una_vez_por_dia(conn, monkeypatch):  # noqa: F811
+    """L67-N5: quien tira la particion caducada es la tarea del servicio, sin que nadie llame a `poda`."""
+    ahora = [datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)]
+    monkeypatch.setattr(lr, "PAUSA_S", 0.001)
+    monkeypatch.setattr(lr, "datetime", SimpleNamespace(now=lambda _tz: ahora[0]))
+    for dias in (401, 400):
+        await conn.execute("SELECT ensure_temporal_partitions($1::timestamptz - make_interval(days => $2), 0, 0)", ahora[0], dias)
+    podas, vueltas, poda, escribe = [], [0], lr.poda, lr.escribe
+
+    async def espia(pool, own, cuando, dias) -> None:
+        await poda(pool, own, cuando, dias)
+        podas.append((cuando, dias))
+
+    async def cuenta(*a) -> int:
+        vueltas[0] += 1
+        return await escribe(*a)
+
+    monkeypatch.setattr(lr, "poda", espia)
+    monkeypatch.setattr(lr, "escribe", cuenta)
+
+    async def vuelve(n: int) -> None:
+        tope = vueltas[0] + n
+        for _ in range(3000):
+            if vueltas[0] >= tope:
+                return
+            await asyncio.sleep(0.002)
+        raise AssertionError("la tarea no da vueltas")
+
+    async def hay(dias: int) -> bool:
+        hija = f"libro_reposicion_p{primero - timedelta(days=dias):%Y%m%d}"
+        return await conn.fetchval("SELECT to_regclass($1) IS NOT NULL", hija)
+
+    primero, otra = ahora[0], await _otra(conn)
+    assert await hay(401) and await hay(400)
+    tarea = asyncio.create_task(lr.escritor(_Pool(otra), None, lb.Almacen(T), 400))
+    try:
+        await vuelve(5)
+        assert not await hay(401) and await hay(400) and podas == [(primero, 400)]
+        ahora[0] = primero.replace(hour=23, minute=59)
+        await vuelve(5)
+        assert len(podas) == 1  # el mismo dia no se repite
+        ahora[0] = (primero + timedelta(days=1)).replace(hour=0)
+        await vuelve(5)
+        assert [x[0] for x in podas] == [primero, ahora[0]]
+        assert not await hay(400)  # a las 00:00 en punto le han pasado los 400 dias a su ultima fila
+    finally:
+        tarea.cancel()
+        await asyncio.gather(tarea, return_exceptions=True)
+        await otra.close()
