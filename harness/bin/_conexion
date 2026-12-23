@@ -1,0 +1,71 @@
+# _conexion · UNA conexion de ssh a 140 para las llamadas seguidas de prod y prodsql (NV-2). Se carga, no se ejecuta:
+#   _c="$(dirname "$(readlink -f "$0")")/_conexion"; [ ! -r "$_c" ] || . "$_c"
+# y despues ssh lleva $CONEXION (vacio = conexion propia, exactamente como antes).
+#
+# POR QUE. Cada llamada abria su sesion y dejaba unas diez lineas en el diario de 140 (sshd, logind, user@0.service): en
+# la ultima media hora de la auditoria de NV-1, el 74 % de las lineas eran nuestras, y cada una acaba en el disco.
+#
+# QUE NO CAMBIA: quien entra, con que llave y que se manda; la marca de fin y los rc de prod y prodsql. Ante cualquier duda
+# (sin carpeta segura, sin plaza, sin maestra) la llamada abre su propia conexion: lo de aqui solo puede ahorrar.
+#
+# LA MAESTRA se lanza aparte (`ssh -f -N -M`), y no con ControlMaster=auto en la propia llamada: una llamada que hiciera de
+# maestra no acabaria hasta que acabasen las demas. Nace con las tres salidas en /dev/null y ssh cierra al empezar todo
+# descriptor heredado: no sujeta la salida, ni un cerrojo, de quien llamo. Se va sola a los 60 s de la ultima llamada: un
+# verify las hace seguidas, y mas tiempo solo tendria abierta una sesion de 140 que nadie usa.
+# UNA POR CGROUP: al acabar una unidad, systemd mata lo que quede en su cgroup, la maestra incluida. Si otro (verify a
+# mano, otra unidad) estuviera usando esa misma, se le cortaria la orden a medias. Cada uno mata solo la suya.
+# SI LA RED SE CAE con la maestra viva, ella lo nota en unos 30 s (6 avisos cada 5 s) y se va. No menos: 140 ocupado con un
+# volcado tarda en contestar, y cortar por eso una orden que iba bien seria peor que antes.
+# PLAZAS: sshd admite 10 sesiones por conexion (MaxSessions, por omision); de 8 a la vez en adelante, conexion propia.
+#
+# LA CARPETA es del usuario que corre, 0700, en su casa segun passwd (no segun $HOME: con sudo puede ser la de otro) y
+# con la cadena entera a salvo de otros (_ajeno, de _entorno): quien pudiera poner ahi un socket contestaria por 140.
+# PROD_CONEXION_DIR la cambia (la misma regla); si no es una ruta absoluta («no»), cada llamada va por su cuenta.
+CONEXION=
+
+_ssh_viva() {
+  timeout 3 ssh -O check -o ControlPath="$_s" "$PROD_SSH_USER@$PROD_HOST" </dev/null >/dev/null 2>&1
+}
+
+_conecta() {
+  command -v flock >/dev/null 2>&1 && command -v _ajeno >/dev/null 2>&1 || return 0
+  _d=${PROD_CONEXION_DIR:-}
+  [ -n "$_d" ] || _d=$(getent passwd "$(id -u)" | cut -d: -f6)/.prod-ssh
+  case $_d in /.prod-ssh|[!/]*|*[!A-Za-z0-9._/-]*) return 0 ;; esac
+  [ -d "$_d" ] || mkdir -m 700 "$_d" 2>/dev/null || [ -d "$_d" ] || return 0
+  [ "$(readlink -f "$_d")" = "$_d" ] && [ "$(stat -c '%u %a' "$_d")" = "$(id -u) 700" ] && [ -z "$(_ajeno "$_d")" ] || return 0
+  (: >> "$_d/cerrojo") 2>/dev/null || return 0
+  _s=$_d/$( { printf '%s\n' "$PROD_SSH_USER@$PROD_HOST" "$PROD_SSH_KEY" "$PROD_KNOWN_HOSTS"; cat /proc/self/cgroup; } | sha256sum | cut -c1-16)
+  [ "${#_s}" -le 85 ] || return 0                    # un socket no admite mas de 107 y ssh le anade 17 al crearlo
+
+  # La plaza se suelta sola al acabar el guion, como acabe: el cerrojo es del descriptor.
+  _hay=
+  for _n in 1 2 3 4 5 6 7 8; do
+    exec 8>> "$_d/plaza$_n"
+    if flock -n 8; then _hay=1; break; fi
+  done
+  [ -n "$_hay" ] || { exec 8>&-; return 0; }
+
+  if ! _ssh_viva; then
+    (
+      flock -w 10 9 || exit 1                        # dos a la vez: la segunda espera y usa la de la primera
+      _ssh_viva && exit 0
+      # Sin 140 al otro lado, el plazo de 8 s se paga dos veces en la primera llamada y no en todas las del minuto.
+      [ -z "$(find "$_d/fallo" -mmin -1 2>/dev/null)" ] || exit 1
+      for _v in "$_d"/*; do                          # sockets de maestras que mataron
+        [ ! -S "$_v" ] || (_s=$_v; _ssh_viva) || rm -f -- "$_v"
+      done
+      cd /
+      if ! ssh -f -N -M -o ControlPath="$_s" -o ControlPersist=60 -o ServerAliveInterval=5 -o ServerAliveCountMax=6 \
+          -o BatchMode=yes -o ConnectTimeout=8 -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
+          "$PROD_SSH_USER@$PROD_HOST" </dev/null >/dev/null 2>&1 8>&- 9>&-; then
+        : > "$_d/fallo"
+        exit 1
+      fi
+      rm -f "$_d/fallo"
+      _ssh_viva
+    ) 9>> "$_d/cerrojo" || return 0
+  fi
+  CONEXION="-o ControlMaster=no -o ControlPath=$_s"
+}
+_conecta || CONEXION=

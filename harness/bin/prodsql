@@ -62,8 +62,13 @@ trap 'rm -f "$err"' EXIT INT TERM
 # inalcanzable: la segunda defensa que se escribio abajo no podia correr en el unico caso
 # para el que se escribio. Costo dos vueltas de diagnostico a ciegas.
 # Vigilado por harness/checks/K94-el-canal-que-no-puede-fallar.sh, requisito R2.
+# Una conexion para las llamadas seguidas, si se puede; $CONEXION va sin comillas a proposito: son opciones de ssh o nada.
+CONEXION=
+_c="$(dirname "$(readlink -f "$0")")/_conexion"
+[ ! -r "$_c" ] || . "$_c"
+
 rc=0
-salida=$(ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
+salida=$(ssh -n $CONEXION -o BatchMode=yes -o ConnectTimeout=8 \
   -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
   "$PROD_SSH_USER@$PROD_HOST" "printf %s $penc | base64 -d | sh" 2>"$err") || rc=$?
 

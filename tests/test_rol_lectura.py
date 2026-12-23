@@ -224,7 +224,7 @@ def _prodsql(tmp: Path, **extra: str) -> subprocess.CompletedProcess:
         (fb / n).write_text(t)
         (fb / n).chmod(0o755)
     # el entorno de quien llama trae un rol y una clave: el payload no debe llevarselos a psql
-    env = {"PATH": f"{fb}:/usr/bin:/bin", "HOME": str(tmp), "PGUSER": "coinalyze", "PGPASSWORD": "no-se-usa",
+    env = {"PATH": f"{fb}:/usr/bin:/bin", "HOME": str(tmp), "PROD_CONEXION_DIR": "no", "PGUSER": "coinalyze", "PGPASSWORD": "no-se-usa",
            "PSQL_MODO": "", "SIN_USUARIO": "", **extra}
     return subprocess.run(["sh", str(b / "prodsql"), "SELECT 1"], capture_output=True, text=True, env=env,
                           timeout=60, input="", cwd=tmp)
