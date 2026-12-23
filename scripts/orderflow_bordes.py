@@ -23,6 +23,9 @@ repuesto desde el historico no puede hacer de testigo, y lo hace el propio minut
 baja; con volumen 0 no opero nadie, y se queda como esta. Un minuto sin celdas (podadas) se compara solo por su numero de operaciones: se lista y no
 se escribe. Un minuto repuesto desde el historico no se mira.
 
+OKX NO SE ESCRIBE (orderflow_repone.SIN_CUENTA): su historico no cuenta las operaciones como el vivo. Se compara el volumen y se dice
+aparte: ni es un fallo ni cuenta en la salida, salvo que haya guardado un volumen que su historico no trae.
+
 Salida: 0 todo comparado; 1 algo guardado no esta en su fuente, o no hay testigo; 2 nada de eso, pero la fuente no pudo dar algun
 minuto (el fichero de un dia sale al siguiente). La ultima linea lleva la cuenta.
 """
@@ -76,8 +79,8 @@ SELECT c.segundos, c.operaciones, {REPUESTO} AS repuesto
 
 @dataclass
 class Juicio:
-    """Lo que sale de un minuto. `que`: igual, corto, vacio (cero operaciones en los dos), distinto, pendiente, ya (no dice 60 s) o
-    repuesto. `hueco`: corto sin nada guardado, y la bolsa publica volumen."""
+    """Lo que sale de un minuto. `que`: igual, corto, vacio (cero operaciones en los dos), distinto, pendiente, ya (no dice 60 s),
+    repuesto o aparte (de un venue que no se escribe). `hueco`: corto sin nada guardado, y la bolsa publica volumen."""
     que: str
     segundos: int = 60
     texto: str = ""
@@ -102,7 +105,6 @@ def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: 
                   ahora: datetime) -> Iterator[tuple[datetime, R.Acum, list[OF.Op]]]:
     """Los minutos pedidos, con sus operaciones en orden. De un fichero diario se lee cada dia una vez; de una API, minuto a minuto."""
     api = venue not in R.URL_BYBIT and (venue != "binance_usdm" or minutos[0] >= ahora - R.API_USDM)
-    lee = R.FUENTES[venue] if venue != "binance_usdm" or api else dias.ops
     quiere = set(minutos)
     for grupo in [[m] for m in minutos] if api else R._por_dias(minutos):
         suyas: dict[int, list[OF.Op]] = {int(m.timestamp()): [] for m in grupo}
@@ -114,6 +116,7 @@ def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: 
                 yield op
 
         a, b = grupo[0], grupo[-1] + R.MINUTO
+        lee = R.fuente_de(venue, a if api else minutos[0], ahora, dias)       # la que tiene ese minuto
         ops = anota(lee(red, venue, activo, R._ms(a), R._ms(b)))
         for s, acc in R.por_minuto(ops, int(a.timestamp()), int(b.timestamp()), paso, Decimal("Infinity"), venue):
             m = datetime.fromtimestamp(s, UTC)
@@ -141,6 +144,19 @@ def juzga(acc: R.Acum, ops: list[OF.Op], filas: list, guardadas: int, paso: Deci
                       hueco=volumen > 0)
     en_orden = "" if n == guardadas else f"; las primeras {n}, seguidas"
     return Juicio("corto", seg, f"{guardadas} de las {acc.ops} operaciones de la fuente{en_orden}")
+
+
+def _solo_volumen(acc: R.Acum, filas: list, guardadas: int) -> Juicio:
+    """El juicio de un minuto de SIN_CUENTA que no sale igual: lo unico comparable es el volumen de cada celda."""
+    if not filas and guardadas:
+        return Juicio("aparte", texto="ya no tiene celdas, y su cuenta no se puede comparar")
+    if R._cuadra_volumen(acc, filas):
+        return Juicio("aparte", texto=f"volumen exacto en los {len(filas)} niveles")
+    for f in filas:
+        suyo = acc.celdas.get(Decimal(f["nivel"]), [0] * 4)
+        if any(v > x for v, x in zip((f["compra_base"], f["venta_base"], f["compra_usd"], f["venta_usd"]), suyo[:4], strict=True)):
+            return Juicio("distinto", texto=f"hay volumen guardado que la fuente no trae: nivel {f['nivel']}")
+    return Juicio("aparte", texto=f"la fuente trae mas volumen; guardadas, {guardadas} operaciones")
 
 
 async def busca(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta: datetime, *, escribe: bool,
@@ -195,7 +211,10 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
     try:
         if guardado:
             for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora):
-                hechos[m] = juzga(acc, ops, await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue), guardado[m], paso, m)
+                filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
+                hechos[m] = juzga(acc, ops, filas, guardado[m], paso, m)
+                if venue in R.SIN_CUENTA and hechos[m].que in ("corto", "distinto"):
+                    hechos[m] = _solo_volumen(acc, filas, guardado[m])
     except R.Pendiente as p:
         motivo = Juicio("pendiente", texto=str(p))
     except (R.Invalido, RuntimeError) as e:
@@ -214,12 +233,15 @@ async def _dice(db: Any, venue: str, activo: str, borde: datetime, cadena: list[
     solos = ultimo.que == "repuesto" and all(j.hueco for _, j in cortos)       # cada hueco es testigo de si mismo
     if ultimo.que == "pendiente":
         cuenta["pendientes"] += 1
+    elif ultimo.que == "aparte":
+        cuenta["aparte"] += 1
     elif ultimo.que == "distinto" or (cortos and ultimo.que != "igual" and not solos):
         cuenta["fallidos"] += 1
     elif not cortos:
         cuenta["enteros"] += 1
     if not cortos:
-        log(f"{venue} {activo} {borde:%Y-%m-%dT%H:%MZ}: {ultimo.que}, {ultimo.texto}")
+        log(f"{venue} {activo} {borde:%Y-%m-%dT%H:%MZ}: {ultimo.que}, {ultimo.texto}"
+            + (f"; no se escribe: {R.SIN_CUENTA[venue]}" if ultimo.que == "aparte" else ""))
         return
     for m, j in reversed(cortos):
         texto = f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: CORTO, {j.segundos} s y no 60; {j.texto}"
@@ -251,7 +273,8 @@ async def _main(args: argparse.Namespace) -> int:
         cuenta = await busca(db, R.Red(), args.venue or OF.VENUES_CELDA, desde, hasta or desde + timedelta(days=1),
                              escribe=args.escribe, dia=dia)
     print(f"bordes {cuenta['bordes']}, enteros {cuenta['enteros']}, minutos cortos {cuenta['cortos']}, bajados {cuenta['bajados']}, "
-          f"sin comparar {cuenta['pendientes']}, fallidos {cuenta['fallidos']}" + ("" if args.escribe else " (sin --escribe: nada tocado)"))
+          f"sin comparar {cuenta['pendientes']}, fallidos {cuenta['fallidos']}"
+          + (f", aparte {cuenta['aparte']} de OKX, que no se escribe" if cuenta["aparte"] else "") + ("" if args.escribe else " (sin --escribe: nada tocado)"))
     return codigo(cuenta)
 
 
