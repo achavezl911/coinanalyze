@@ -144,10 +144,34 @@ def ahora(por_dia: Mapping[date, Mapping[int, tuple[float, float]]], variable: s
     return fuera
 
 
+def _viernes_santo(ano: int) -> date:
+    """El domingo de Pascua gregoriano, dos días antes."""
+    g, c = ano % 19, ano // 100
+    h = (c - c // 4 - (8 * c + 13) // 25 + 19 * g + 15) % 30
+    i = h - h // 28 * (1 - 29 // (h + 1) * ((21 - g) // 11))
+    k = i - (ano + ano // 4 + i + 2 - c + c // 4) % 7
+    mes = 3 + (k + 40) // 44
+    return date(ano, mes, k + 28 - 31 * (mes // 4)) - 2 * DIA
+
+
+def festivo_ny(d: date) -> bool:
+    """¿Es uno de los diez festivos de la bolsa de Nueva York? No son los federales: cierra el Viernes Santo y abre el día de Colón y el de
+    los Veteranos. De los de fecha fija, el que cae en domingo se guarda el lunes, y en sábado, el viernes, salvo el 1 de enero. Los cierres
+    sin calendario (un luto) no están."""
+    mes, semana, dia = d.month, (d.day - 1) // 7 + 1, d.weekday()
+    if dia == 0 and (mes in (1, 2) and semana == 3 or mes == 5 and d.day > 24 or mes == 9 and semana == 1):
+        return True
+    if mes == 11 and dia == 3 and semana == 4 or d == _viernes_santo(d.year):
+        return True
+    fijos = {(1, 1), (7, 4), (12, 25)} | ({(6, 19)} if d.year >= 2022 else set())
+    return bool({(mes, d.day)} & fijos or dia == 0 and (mes, d.day - 1) in fijos or dia == 4 and (mes, d.day + 1) in fijos)
+
+
 def apertura_ny(d: date) -> dict[str, Any]:
-    """Las 09:30 de Nueva York de ese día en UTC: 13:30 con su horario de verano, 14:30 sin él."""
-    if tipo_de(d) == "fin_de_semana":
-        return {"fecha": str(d), "utc": None, "hora_utc": None, "motivo": "fin de semana: Nueva York no abre"}
+    """Las 09:30 de Nueva York de ese día en UTC: 13:30 con su horario de verano, 14:30 sin él. En sus festivos no abre."""
+    if tipo_de(d) == "fin_de_semana" or festivo_ny(d):
+        por = "fin de semana" if tipo_de(d) == "fin_de_semana" else "festivo"
+        return {"fecha": str(d), "utc": None, "hora_utc": None, "motivo": f"{por}: Nueva York no abre"}
     t = datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY).astimezone(UTC)
     return {"fecha": str(d), "utc": _iso(t), "hora_utc": f"{t:%H:%M}", "motivo": None}
 

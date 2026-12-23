@@ -140,6 +140,17 @@ def test_la_apertura_de_nueva_york_y_su_cambio_de_hora(dia, utc):
     assert a["hora_utc"] == utc and (a["utc"] is None) is (utc is None) is (a["motivo"] is not None)
 
 
+def test_en_los_festivos_de_la_bolsa_nueva_york_no_abre():
+    """Los de su calendario publicado. El de Colón y el de los Veteranos abre; el 1 de enero de 2028 es sábado y no se guarda el viernes."""
+    ano = [date(2026, 1, 1) + DIA * k for k in range(1096)]
+    assert [str(d) for d in ano if estacional.apertura_ny(d)["motivo"] == "festivo: Nueva York no abre"] == [
+        "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+        "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+        "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19", "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25"]
+    assert estacional.apertura_ny(date(2026, 12, 25))["hora_utc"] is None and estacional.apertura_ny(date(2026, 12, 24))["hora_utc"] == "14:30"
+    assert not estacional.festivo_ny(date.max) and estacional.festivo_ny(date.min)  # los dos bordes de `fecha`: contestan, no revientan
+
+
 @pytest.mark.parametrize(("previas", "hay"), [(575, False), (576, True), (720, True)])
 def test_la_media_de_30_dias_pide_576_horas_y_no_mira_la_suya(previas, hay):
     h = en(D)
