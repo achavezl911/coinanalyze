@@ -57173,6 +57173,15 @@
         },
         "tests": {
           "llamadas": [
+            "tests/nginx_casos.py:20",
+            "tests/nginx_casos.py:77",
+            "tests/nginx_casos.py:86",
+            "tests/nginx_casos.py:293",
+            "tests/nginx_casos.py:319",
+            "tests/nginx_casos.py:382",
+            "tests/nginx_casos.py:393",
+            "tests/nginx_casos.py:397",
+            "tests/nginx_casos.py:399",
             "tests/test_bot_avliq.py:40",
             "tests/test_bot_r3.py:343",
             "tests/test_contrato_rutas.py:63",
@@ -57181,6 +57190,9 @@
             "tests/test_deploy_wrapper.py:499",
             "tests/test_k20_barrido.py:80",
             "tests/test_l5b_vuelta_atras.py:178",
+            "tests/test_nginx_instala.py:193",
+            "tests/test_nginx_instala.py:249",
+            "tests/test_nginx_instala.py:260",
             "tests/test_pg_reinicio.py:223",
             "tests/test_rutas_mercado.py:52",
             "tests/test_smoke_arranque.py:39"
@@ -57205,7 +57217,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 25,
+        "n_llamadas": 37,
         "n_menciones": 22,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -67801,6 +67813,7 @@
         },
         "tests": {
           "llamadas": [
+            "tests/nginx_casos.py:348",
             "tests/test_posicion.py:263",
             "tests/test_rutas_mercado.py:52",
             "tests/test_rutas_operacion.py:74",
@@ -67814,7 +67827,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 9,
+        "n_llamadas": 10,
         "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -69979,6 +69992,10 @@
             "tests/js/flujo_trazos.test.js:2",
             "tests/js/l76a_rechazos.test.js:55",
             "tests/js/l76a_rechazos.test.js:223",
+            "tests/nginx_casos.py:20",
+            "tests/nginx_casos.py:348",
+            "tests/nginx_casos.py:357",
+            "tests/nginx_casos.py:372",
             "tests/test_espacio_cabeceras.py:57",
             "tests/test_l76a_nginx_k123.py:35",
             "tests/test_l76a_nginx_k123.py:75",
@@ -70005,7 +70022,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": true,
-        "n_llamadas": 70,
+        "n_llamadas": 74,
         "n_menciones": 44,
         "sin_ninguno": false,
         "solo_mencion": false
