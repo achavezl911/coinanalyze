@@ -2608,6 +2608,44 @@
    "simbolos": {"[]": "texto"}
   }
  },
+ "colas": {
+  "con_dato": {
+   "activo,as_of,dia,estado,fuente,hora,medicion,nota,sigma_escrita,sigma_version,symbol,tercil,tercil_desde,version": "texto",
+   "horizontes": {
+    "[]": {
+     "desde,hasta": "texto",
+     "etiqueta,motivo,texto": "null|texto",
+     "h,n,n_efectivo,x_pct": "num",
+     "probabilidad": "null|num",
+     "seleccion": {"(o)?": "null", "dicho,n,visto": "num"}
+    }
+   },
+   "maximo": {
+    "[]": {
+     "cuantiles": {
+      "(o)": "null",
+      "[]": {"etiqueta": "texto", "motivo": "null|texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}
+     },
+     "minutos,n,n_efectivo": "num",
+     "motivo,texto": "null|texto",
+     "p50_pct,p95_pct,p99_pct": "null|num"
+    }
+   },
+   "motivo": "null",
+   "perfil": {"desde,fuente,hasta,motivo": "texto", "dias,horas,horas_enteras": "num"},
+   "sigma_d_pct": "num",
+   "sigma_tarde,tercil_desde_antes": "bool",
+   "tercil_limites": {"desde,hasta": "texto", "n": "num", "pct": {"[]": "num"}}
+  },
+  "vacia": {
+   "activo,as_of,dia,estado,fuente,hora,medicion,motivo,nota,sigma_version,symbol,version": "texto",
+   "horizontes": {
+    "[]": {"desde,hasta,motivo": "texto", "etiqueta,probabilidad,seleccion,texto": "null", "h,n,n_efectivo,x_pct": "num"}
+   },
+   "maximo": {"[]": {"cuantiles,p50_pct,p95_pct,p99_pct,texto": "null", "minutos,n,n_efectivo": "num", "motivo": "texto"}},
+   "perfil,sigma_d_pct,sigma_escrita,sigma_tarde,tercil,tercil_desde,tercil_desde_antes,tercil_limites": "null"
+  }
+ },
  "context-metadata": {
   "con_dato": {
    "calc_version,generated_at,note,symbol,venues_note": "texto",

@@ -1,0 +1,101 @@
+"""T53-B · GET /api/colas: cuánto se mueve el precio con la volatilidad de hoy.
+La cuenta, en app/colas.py (pura); aquí, el pronóstico de hoy, el perfil horario y el tercil.
+
+El pronóstico es el de GET /api/volatilidad, y sin él no hay cifra: se da su mismo motivo. Nunca se usa el de ayer. Todo sale de datos
+cerrados: el pronóstico, de los días anteriores a hoy; el perfil, de los 90 anteriores; la tabla, de 2021-2023."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import asyncpg
+from fastapi import APIRouter, Request
+
+from app import colas as c
+from app import volatilidad as v
+from app.datos import colas as datos
+from app.rutas import volatilidad as pronostico
+from app.rutas.comun import _utc_iso, rechaza_parametros_desconocidos, validate_symbol
+
+router = APIRouter()
+
+FUENTE = "movimientos de las velas de 1 min del perpetuo de Binance en 2021-2023, por la σ de hoy; etiquetas medidas en 2024-01..2025-06"
+NOTA = ("A 1 y 4 horas, desde el comienzo de la hora en curso; a 1 día, el día UTC entero desde las 00:00Z, no las próximas 24 h. Cada X se "
+        "cuenta si el precio llega a alejarse eso en algún momento del plazo, aunque vuelva.")
+
+
+def _tabla() -> tuple[dict[str, Any] | None, str | None]:
+    """(la tabla, por qué no vale). La que se hizo para otra σ no vale: su cola saldría mal."""
+    try:
+        t = c.tabla()
+    except ValueError as exc:
+        return None, f"sin dato: la tabla de colas no se puede leer ({exc})"
+    if t["sigma_version"] != v.VERSION:
+        return None, f"sin dato: {t['version']} se hizo para la σ {t['sigma_version']} y el pronóstico que se sirve es {v.VERSION}"
+    return t, None
+
+
+def _desde(sigmas: list[tuple[date, float]], limites: list[float], hoy: date) -> tuple[date | None, bool]:
+    """(el primer día seguido en el tercil de hoy, si puede venir de antes porque falta el pronóstico anterior)."""
+    dia, de_hoy = None, None
+    for n, (d, s) in enumerate(sigmas):
+        t = c.tercil(s, limites)
+        if d != hoy - timedelta(days=n):
+            return dia, True
+        de_hoy = de_hoy or t
+        if t != de_hoy:
+            return dia, False
+        dia = d
+    return dia, True
+
+
+async def _hoy(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> tuple[dict[str, Any], dict[str, Any] | None, float | None]:
+    """(la cabecera de la respuesta, la tabla de la moneda, la σ del día o None con su motivo en la cabecera)."""
+    p = await pronostico._activo(conn, symbol, ahora)
+    tabla, motivo = _tabla()
+    a = None if tabla is None else tabla["activos"].get(p["activo"])
+    if tabla is not None and a is None:
+        motivo = f"sin dato: {tabla['version']} no tiene {p['activo']}"
+    motivo = motivo or p["motivo"]
+    sigma = None if motivo or p["sigma_pct"] is None else p["sigma_pct"]["1d"] / 100
+    cabeza: dict[str, Any] = {
+        "symbol": symbol, "activo": p["activo"], "as_of": _utc_iso(ahora), "hora": _utc_iso(ahora.replace(minute=0, second=0, microsecond=0)),
+        "dia": p["dia"], "estado": "sin dato" if sigma is None else "ok", "motivo": motivo,
+        "sigma_d_pct": None if sigma is None else 100 * sigma, "sigma_version": p["version"], "sigma_escrita": p["escrito"], "sigma_tarde": p["tarde"],
+        "tercil": None, "tercil_desde": None, "tercil_desde_antes": None, "tercil_limites": None,
+        "medicion": c.MEDICION, "version": tabla and tabla["version"], "fuente": FUENTE,
+    }
+    if sigma is not None and a is not None:
+        limites = a["terciles"]["limites"]
+        dia, antes = _desde(await datos.sigmas(conn, symbol, v.VERSION, ahora.date(), ahora), limites, ahora.date())
+        cabeza |= {"tercil": c.tercil(sigma, limites), "tercil_desde": None if dia is None else str(dia), "tercil_desde_antes": antes,
+                   "tercil_limites": {"pct": [100 * x for x in limites], "desde": a["terciles"]["desde"], "hasta": a["terciles"]["hasta"], "n": a["terciles"]["n"]}}
+    return cabeza, a, sigma
+
+
+@router.get("/api/colas")
+async def colas(request: Request, symbol: str) -> dict[str, Any]:
+    rechaza_parametros_desconocidos(request, ("symbol",))
+    symbol, ahora = validate_symbol(symbol), datetime.now(UTC)
+    async with request.app.state.pool.acquire() as conn:
+        cabeza, a, sigma = await _hoy(conn, symbol, ahora)
+        horas = {} if sigma is None else await datos.horas(conn, symbol, ahora.date())
+    if a is None:
+        return {**cabeza, "perfil": None, "horizontes": [], "maximo": [], "nota": NOTA}
+    perfil = c.perfil(horas)
+    enteras = sum(n for n, _ in horas.values())
+    sin_perfil = None if perfil is not None else (
+        f"sin dato: el perfil horario pide {c.PERFIL_MIN[0]} horas enteras por hora laborable y {c.PERFIL_MIN[1]} por hora de fin de semana en los "
+        f"{c.PERFIL_DIAS} días anteriores; hay {enteras} de {24 * c.PERFIL_DIAS} en total")
+    hora = ahora.replace(minute=0, second=0, microsecond=0)
+    comunes = (a, cabeza["activo"], sigma, perfil, hora, cabeza["motivo"], sin_perfil)
+    return {
+        **cabeza,
+        "perfil": None if sigma is None else {
+            "dias": c.PERFIL_DIAS, "desde": str(ahora.date() - timedelta(days=c.PERFIL_DIAS)), "hasta": str(ahora.date() - timedelta(days=1)),
+            "horas_enteras": enteras, "horas": 24 * c.PERFIL_DIAS, "motivo": sin_perfil, "fuente": "velas de 5 min del perpetuo de Binance (ohlcv)"},
+        "horizontes": [{**f, "desde": _utc_iso(f["desde"]), "hasta": _utc_iso(f["hasta"])} for f in c.horizontes(*comunes)],
+        "maximo": c.maximo(*comunes),
+        "nota": NOTA,
+    }

@@ -152,3 +152,99 @@ def factor(p: Perfil, desde: datetime, minutos: int) -> float:
 
 def sigma_plazo(sigma_d: float, minutos: int, f: float = 1.0) -> float:
     return sigma_d * math.sqrt(minutos / 1440 * f)
+
+
+# ------------------------------------------------------------------------------------------------------- los textos
+def _es(x: float, cifras: int = 1) -> str:
+    return f"{x:.{cifras}f}".replace(".", ",")
+
+
+def _x(x: float) -> str:
+    return f"{x:g}".replace(".", ",")
+
+
+def _de_cada_100(p: float) -> str:
+    """En enteros. Lo que no llega a uno, o a faltar uno, se dice así: 0 de cada 100 no es «nunca»."""
+    k = round(100 * p)
+    return "menos de 1" if k == 0 else "más de 99" if k == 100 else str(k)
+
+
+def _plazo(minutos: int) -> str:
+    return {60: "en una hora", 240: "en 4 horas", 1440: "en el día (00:00 a 24:00 UTC)"}.get(minutos, f"en {minutos} minutos")
+
+
+def texto_probabilidad(activo: str, minutos: int, x: float, p: float, c: Mapping[str, Any]) -> str:
+    que = f"{activo} se mueve un {_x(x)} % o más {_plazo(minutos)}, hacia arriba o hacia abajo"
+    if c["etiqueta"] == MEDIDO:
+        return f"Con la volatilidad de hoy, {_de_cada_100(p)} de cada 100 veces {que}. {FRECUENCIA}"
+    s = c["seleccion"]
+    antes = SIN_CASOS if not s["n"] else (f"{c['motivo']}; cuando esta cuenta dijo de media {_es(100 * s['dicho'])} de cada 100, "
+                                          f"pasó {_es(100 * s['visto'])} (n {s['n']}, 2024-01..2025-06)")
+    return f"SIN CALIBRAR: {antes}. Sin calibrar, para hoy da un {_es(100 * p)} % de veces en que {que}. {FRECUENCIA}"
+
+
+def texto_cuantiles(de_que: str, filas: Sequence[Mapping[str, Any]], cola: str) -> str:
+    """Los cuantiles medidos, en enteros de 100; los que no, detrás de su SIN CALIBRAR."""
+    si = [f"{100 - f['p']} de cada 100, un {_es(f['pct'], 2)} % o más" for f in filas if f["etiqueta"] == MEDIDO]
+    no = [f"p{f['p']} = {_es(f['pct'], 2)} % ({f['motivo']})" for f in filas if f["etiqueta"] != MEDIDO]
+    partes = ([f"{de_que}: {'; '.join(si)}."] if si else []) + ([f"SIN CALIBRAR{'' if si else f', {de_que}'}: {'; '.join(no)}."] if no else [])
+    return " ".join([*partes, cola])
+
+
+# ---------------------------------------------------------------------------------------------------- las respuestas
+def _etiqueta(x: str) -> dict[str, Any]:
+    return {"etiqueta": MEDIDO, "motivo": None} if x == MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": MOTIVOS[x]}
+
+
+def _celda(a: Mapping[str, Any], minutos: int, p: float, x: float) -> dict[str, Any]:
+    """La etiqueta de lo que se va a decir, con lo que se dijo y lo que pasó en selección."""
+    c = a["celdas"][str(minutos)].get(f"{grupo(p)}:{x:g}")
+    if c is None:
+        return {"etiqueta": SIN_CALIBRAR, "motivo": SIN_CASOS, "seleccion": {"dicho": None, "visto": None, "n": 0}}
+    return {**_etiqueta(c[0]), "seleccion": dict(zip(("dicho", "visto", "n"), c[1:], strict=True))}
+
+
+def _cuantiles(d: Mapping[str, Any], niveles: tuple[float, ...], cuales: Sequence[int], sigma: float) -> list[dict[str, Any]]:
+    filas = []
+    for q in cuales:
+        e, visto, n = d["q"][str(q)]
+        filas.append({"p": q, "pct": 100 * sigma * valor(d, niveles, q), **_etiqueta(e), "seleccion": {"dicho": (100 - q) / 100, "visto": visto, "n": n}})
+    return filas
+
+
+def horizontes(a: Mapping[str, Any], activo: str, sigma_d: float | None, p: Perfil | None, hora: datetime, motivo: str | None,
+               motivo_perfil: str | None) -> list[dict[str, Any]]:
+    """Los tres plazos por los seis X. Lo que no se puede decir va con probabilidad None y su motivo."""
+    filas = []
+    for m in PLAZOS:
+        d, dia = a["movimientos"][str(m)], m == 1440
+        desde = hora.replace(hour=0) if dia else hora
+        por_que = motivo or (None if dia or p is not None else motivo_perfil)
+        s = None if por_que or sigma_d is None else sigma_plazo(sigma_d, m, 1.0 if dia else factor(p, hora, m))  # type: ignore[arg-type]
+        for x in X_PCT:
+            fila: dict[str, Any] = {"h": m // 60, "desde": desde, "hasta": desde + timedelta(minutes=m), "x_pct": x, "probabilidad": None,
+                                    "n": d["n"], "n_efectivo": d["n_efectivo"], "etiqueta": None, "motivo": por_que, "seleccion": None, "texto": None}
+            if s is not None:
+                pr = parte(d["v"], d["n"], NIVELES, x / 100 / s)
+                c = _celda(a, m, pr, x)
+                fila |= {"probabilidad": pr, **c, "texto": texto_probabilidad(activo, m, x, pr, c)}
+            filas.append(fila)
+    return filas
+
+
+def maximo(a: Mapping[str, Any], activo: str, sigma_d: float | None, p: Perfil | None, hora: datetime, motivo: str | None,
+           motivo_perfil: str | None) -> list[dict[str, Any]]:
+    """Lo más que se aleja el precio de la apertura del plazo, hacia cualquier lado: p50, p95 y p99."""
+    filas = []
+    for m in MINUTOS:
+        d, dia = a["movimientos"][str(m)], m == 1440
+        por_que = motivo or (None if dia or p is not None else motivo_perfil)
+        fila: dict[str, Any] = {"minutos": m, "p50_pct": None, "p95_pct": None, "p99_pct": None, "n": d["n"], "n_efectivo": d["n_efectivo"],
+                                "motivo": por_que, "cuantiles": None, "texto": None}
+        if not por_que and sigma_d is not None:
+            s = sigma_plazo(sigma_d, m, 1.0 if dia else factor(p, hora, m))  # type: ignore[arg-type]
+            q = _cuantiles(d, NIVELES, CUANTILES, s)
+            fila |= {f"p{f['p']}_pct": f["pct"] for f in q} | {"cuantiles": q}
+            fila["texto"] = texto_cuantiles(f"Con la volatilidad de hoy, lo más que se aleja {activo} del precio de partida {_plazo(m)}", q, FRECUENCIA)
+        filas.append(fila)
+    return filas
