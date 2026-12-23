@@ -1258,7 +1258,7 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                     ws.transport.abort()
                                     raise Tarde
                                 if len(alm.cinta) >= FRENA_DESDE and tarde - al_dia < FRENA_S:  # esperar no es silencio del venue
-                                    ultimo += await alm.cinta.espera_sitio(FRENA_DESDE)
+                                    ultimo += await alm.cinta.espera_sitio(FRENA_DESDE, FRENA_S - (tarde - al_dia))
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
                         seguidos += 1  # con mensajes en cola, recv() no suelta el bucle y el escritor lo pide seis veces por lote
