@@ -34,7 +34,7 @@ Contar puntos no sirve de prueba: sale cerca de uno al día por moneda, y baraja
 
 **«Si una bolsa se queda muda, ¿la ballena se fue o solo dejamos de verla?»**
 Solo con la pantalla no se puede saber, y es fácil que simplemente dejáramos de verla. En futuros, si se calla una de las tres bolsas se pierden cerca de 6 de cada 10 puntos, y 7 de cada 10 si la que se calla es Binance (n = 2.118 puntos).
-Nos pasó con estos datos: a SOL le falta junio de 2026 en futuros de Binance. Antes parecía un mes sin ballenas; ahora dice «sin dato».
+Nos pasó con estos datos: a los futuros de SOL en Binance les faltan operaciones en minutos sueltos de junio de 2026, casi 10 horas en total, y un mes con tantos huecos no se cuenta. Con los datos de antes ese mes sí mostraba ballenas; ahora dice «sin dato». No se fueron: dejamos de contarlas.
 
 **«¿Qué probabilidad hay de que la ballena que compró abajo venda antes de que llegue mi objetivo?»**
 En futuros, entre 17 y 27 de cada 100 veces parece haber repartido la mitad antes de que el precio suba lo que se mueve en un día normal, y entre 34 y 46 antes de que suba el doble (n = 774 y 2.321).

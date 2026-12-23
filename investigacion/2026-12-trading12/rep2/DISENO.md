@@ -7,13 +7,13 @@ Ninguna clase cambió, así que los diseños de cada estudio siguen valiendo tal
 | Pieza | Ya existe | Qué se añade | Por qué |
 |---|---|---|---|
 | Umbral de orden grande (D-1 de `BALLENA.md`) | `app/orderflow.py:1804` `recalcula_umbrales`; con menos de 7 días completos deja el anterior (`pocos_dias`) | en la respuesta: `dias_validos`, `bolsas_que_faltan`, `vigente_desde` y `motivo` | hoy un umbral viejo y uno recién calculado se ven igual |
-| Día completo | `sql/schema.sql:3537` `orderflow_tamano_hecha`, una fila por moneda y día | una fila por moneda, día **y bolsa**, o una lista de bolsas mudas en la fila | con la clave de hoy, un día en que calla una bolsa entera puede contar como completo. Lo leí en el esquema y en `app/orderflow.py:390`; no lo probé en marcha |
+| Día completo | `sql/schema.sql:3537` `orderflow_tamano_hecha`, una fila por moneda y día; `juzga_dia` (`app/orderflow.py:1603`) ya juzga cada bolsa por separado | en la clave, nada; en la respuesta, la bolsa que hizo perder el día | una bolsa callada 24 h ya hace que el día no cuente: a ninguna le puede faltar más del 10 % (la auditoría lo probó con las nueve, una a una). Lo que falta es decir cuál: hoy el motivo solo queda en el log |
 | Aviso de ballena (T52) | `tdisc/DISENO.md` sección 4 | estado `calentando`, con la fecha en que vuelve | tras un hueco hacen falta 7 días para el corte y 15 más para la desviación: 22 en total, no 7 |
 | Cambio de posiciones abiertas (T54, T56) | `tctxc/DISENO.md` 1.3, `cambio_oi_pct` con `motivo` | `conocido_ts` de la fila usada | la etiqueta de Binance se movió 5 minutos en julio de 2026: la hora buena es la del cierre de la fila |
 | Suma de tres bolsas | ninguna ruta la sirve | si algún día se sirve: `bolsas` con las que entran; si falta una, `null` | en junio de 2023 la mitad de los minutos de spot de ETH se sumaban como completos sin dato de Bybit |
 
 ## 2 · Tablas
-Ninguna nueva. El único cambio posible es la clave de `orderflow_tamano_hecha` (o una columna `bolsas_mudas text[]`), que es de D-1.
+Ninguna nueva, y la clave de `orderflow_tamano_hecha` no cambia. El único cambio posible es una columna `bolsas_que_faltan text[]` que guarde lo que hoy solo queda en el log; es de D-1.
 
 ## 3 · Capturas
 De esta repetición no sale ninguna captura nueva. Siguen pidiéndose las dos de `tbalc/DISENO.md` sección 4, y **la que debe empezar ya es CAP-1**, porque lo que no se guarda se pierde:
@@ -36,12 +36,12 @@ Nada de lo añadido recalcula: son campos que ya se conocen al escribir la fila.
 | PR | Talla | Qué | Hecho cuando |
 |---|---|---|---|
 | R2-1 | S | Un solo lector de `meses_sin_dato.tsv` para los estudios y sus `confirma.py` (sale de `scripts/rep2_meses.py`) | los `confirma.py` de TBAL, TDIS y TCTX lo llaman; una prueba con un mes inventado da «sin dato» y no 0 |
-| R2-2 | S | Dentro de D-1: día completo por bolsa, y `dias_validos`, `bolsas_que_faltan`, `motivo` en la respuesta del umbral | con una bolsa callada 24 h en una base de prueba, el día no cuenta y la respuesta la nombra |
+| R2-2 | S | Dentro de D-1: `dias_validos`, `bolsas_que_faltan`, `motivo` en la respuesta del umbral. El día ya se juzga por bolsa y eso no se toca | con una bolsa callada 24 h en una base de prueba, la respuesta la nombra (que el día no cuenta ya lo prueba `tests/test_orderflow_volumen.py`) |
 | R2-3 | S | Dentro del PR del aviso de T52: estado `calentando` con fecha | con 30 días borrados en una base de prueba, no sale ningún aviso hasta el día 22 después del hueco, y el texto lleva la fecha |
 | R2-4 | S | Dentro del PR de eventos: posiciones abiertas por la fila que cierra, con `conocido_ts` | cambiando la lectura siguiente por basura, la respuesta en T no se mueve |
 
 Ninguno se adelanta a la puerta de 72 h. R2-1 no toca producción.
 
 ## 7 · Decisiones para el dueño
-1. El hueco viejo de Bybit en futuros (2021-12-07 a 2022-12-20, sin órdenes agrupadas): dejar D1 como está, con dos bolsas en ese tramo, o sacarlo también. No cambia lo que se sirve hoy.
+1. Decidido (operador, 2026-12-23): en la próxima corrida registrada D1 saca los meses 2021-12 a 2022-12 de futuros, en las tres bolsas y las tres monedas, porque Bybit no trae órdenes agrupadas del 2021-12-07 al 2022-12-20 y ese tramo suma solo dos bolsas. La auditoría lo midió aparte y no cambia ninguna clase; no se repite nada ahora ni cambia lo que se sirve hoy.
 2. T39: repetirlo o no. Sus datos de 2020 a 2023 también se movieron; ninguna de sus cifras estaba cerca de la raya.

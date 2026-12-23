@@ -209,13 +209,20 @@ Sums of three exchanges, 2023, change in volume (only months that move; `SUMAS_T
 The fall is minutes that leave the sum, not volume that was false: where the repaired tape has no Bybit datum the minute is now empty, and before it counted as measured. `meses_sin_dato.tsv` lists spot 2023-03..09 for BTC and ETH: if a study ever reads these sums, those seven months must leave whole.
 
 ## 6. Decision 5 · thresholds served by production
-I searched `origin/main` 19ca909a (app, sql, config, harness, tools, static, docs, tests): nothing reads D1 (`d1_umbral`, `D1_NIVELES`, `BALLENA.md`, `tbalc`). What is served comes from three other places:
+I searched `origin/main` 19ca909a (app, sql, config, harness, tools, static, docs, tests): nothing reads D1 (`d1_umbral`, `D1_NIVELES`, `BALLENA.md`, `tbalc`). Lo que se sirve sale de estos otros sitios (la primera lista traía tres; la completó la auditoría):
 
 | Where | What it serves | From D1? |
 |---|---|---|
 | `config/orderflow.json` | fixed 1 M / 400 k / 150 k USD, measured live on 2026-10-17 | no |
 | `app/orderflow.py:295` and `:1804` | weekly «grande» 10 % and «muy_grande» 2 %, from production's own histogram | no |
 | `sql/schema.sql:3569` | start-up steps, used until the first full week | no |
+| `app/config.py:36-44` | fijos por operación suelta: «ballena» 5 M / 1 M / 200 k USD y «grande» 1 M / 400 k / 150 k; los leen `app/ws_collector.py`, `app/scalp_collector.py`, `app/metrics.py` y `app/rutas/series.py:1344` | no |
+| `app/ws_collector.py:105` | fijo: tramo medio desde 10 k USD | no |
+| `app/orderflow.py:207` | suelo para guardar una orden: 250 k / 100 k / 37,5 k USD en futuros y 32 k / 23 k / 11 k en spot | no |
+| `app/anatomia.py:50-51` | fijos de 100 k y 1 M USD para el flujo de operaciones grandes | no |
+| `static/flujo/flujo-cinta.js:18` | filtro con el que arranca la cinta en pantalla: 200 k / 200 k / 50 k USD | no |
+
+Aparte, y tampoco de D1: los de liquidaciones (`app/liq_canal_mudo.py:40` y `:50`, `static/flujo/flujo-liq.js:11`) y los tamaños para calcular el coste de una orden (`app/rutas/scalp.py:44` y `:90`, `app/signal_execution.py:41`).
 
 D1's daily exact cut for 2026-11-12, old = new, three exchanges:
 
@@ -235,7 +242,7 @@ If the owner ever adopts V3, the screens it touches are those that read `orderfl
 | What | Why | From when |
 |---|---|---|
 | Whale size with Bybit: spot 2023-03..09 (BTC, ETH); perp 2021-10..12 (BTC, ETH) and 2021-11 (SOL) | no histogram in the tape | never, unless the tape gets it |
-| SOL whale flow, 2026-06-01 to about 07-23 | no Binance perp histogram in June | never |
+| SOL whale flow, 2026-06-01 to about 07-23 | la cinta reparada no guarda el histograma de junio: a 592 minutos del 2 al 5 les faltan operaciones (628 de 720 horas completas) y sale el mes entero. La cinta de antes sí lo tenía: 32 puntos verdes y 3 avisos en SOL ese mes (recuento de la auditoría) | esos 4 días, nunca; los otros 26 están completos y volverían si la cinta guardara su histograma |
 | Open interest of TCTX after 2026-11-12 | the tape ends there | when the tape grows |
 | Liquidations around events | 11 events with real liquidations | about end of July 2027 (30 events) |
 | Clean confirmation of anything here | nothing new was frozen; the `confirma.py` of each study keep their dates | see each study |
