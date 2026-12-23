@@ -4218,6 +4218,9 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN
         GRANT SELECT ON orderflow_cinta TO "coinalyze-ai";
         GRANT SELECT, INSERT, UPDATE ON bot_sombra, bot_sombra_candidata TO "coinalyze-ai";
+        -- VIG-1: lo que leen el vigia y /estado para decir que una fuente informativa calla (app/bot/informativas.py).
+        -- Sin esto no avisan de ninguna: las cuatro son de solo lectura para el bot, y K119 no las mira.
+        GRANT SELECT ON pipeline_heartbeat, orderflow_cobertura, libro_cobertura, derivados_vivo TO "coinalyze-ai";
     END IF;
 END
 $$;
