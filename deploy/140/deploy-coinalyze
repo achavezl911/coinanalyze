@@ -1082,16 +1082,49 @@ niega_sin_vuelta(){
   die "$VUELTA_MAL: sin el no habria a donde volver; $(intacto)" 11
 }
 
+# QUE RELEASE SE OFRECE (DSYNC-T). ofrece [release]...: en OFRECIDO, el mas nuevo de los demas que este entero, por la fecha en que se
+# desplego (su «DEPLOY OK» en el log; sin el, la de su carpeta). Antes que uno que se sabe entero no va uno sin comprobar ni uno que no
+# consta que pasara su smoke. LE_FALTA dice lo que le falta al que se ofrece. rc 1 si no hay ninguno.
+OFRECIDO=""
+LE_FALTA=""
+que_le_falta(){
+  LE_FALTA=""
+  [ -f "$RELEASES/$1/$MANIFEST" ] || LE_FALTA="es de antes de $MANIFEST: no trae unidades, y se quedan las instaladas, sean de quien sean"
+  [ ! -e "$(marca_de "$RELEASES/$1")" ] || LE_FALTA+="${LE_FALTA:+; }esta sin comprobar: no hay con que compararlo"
+}
+puestos(){ sed -nE 's/^([^ ]+) DEPLOY OK ([0-9a-f]{40}) .*/\1 \2/p' "$LOG.1" "$LOG" 2>/dev/null || true; }
+ofrece(){
+  local z n fecha segundo="" dice=""
+  local -A puesto=()
+  OFRECIDO="" LE_FALTA=""
+  while read -r fecha n; do puesto[$n]="$fecha"; done < <(puestos)
+  while read -r _ _ n; do
+    case " $* " in *" $n "*) continue ;; esac
+    release_entero "$RELEASES/$n" || { log "el release $n no se ofrece: $RELEASE_MAL"; continue; }
+    que_le_falta "$n"
+    [ -n "${puesto[$n]:-}" ] || LE_FALTA+="${LE_FALTA:+; }no consta en el log que pasara su smoke"
+    if [ -n "${puesto[$n]:-}" ] && [ ! -e "$(marca_de "$RELEASES/$n")" ]; then OFRECIDO="$n"; return 0; fi
+    [ -n "$segundo" ] || { segundo="$n"; dice="$LE_FALTA"; }
+  done < <(for z in "$RELEASES"/*/; do
+    [ -d "$z" ] || continue
+    n="${z%/}"; n="${n##*/}"
+    printf '%s %s %s\n' "${puesto[$n]:-$(date -u -r "$z" +%FT%TZ)}" "$(stat -c %.9Y "$z")" "$n"
+  done | sort -r)
+  OFRECIDO="$segundo" LE_FALTA="$dice"
+  [ -n "$OFRECIDO" ]
+}
+
 # UN «OK» SIN HABER MIRADO (DSYNC-S). Lo que cierra una orden que murio no dice «OK» ni «entero» porque lo digan deployment.json y
 # current: el corte pudo vaciar el release que nombran. niega_danado <release>: rc 0 si no esta entero; lo nombra todo y da la salida.
 # Se sale volviendo al anterior con un rollback, que no pide que el activo este entero; o, si solo son ficheros de unidades y las
 # instaladas valen, rehaciendolos. Con «cierra», antes de dar la salida se cierra la transicion confirmada.
 DANADO=""
+DANADO_SALIDA=""
 niega_danado(){
-  local q=0 f linea="" orden z prev dst est juego=() sobran=""
+  local q=0 f linea="" orden prev dst est juego=() sobran=""
   release_entero "$RELEASES/$1" sospecha || q=$?
   [ "$q" != 0 ] || return 1
-  DANADO="el release activo $1 $RELEASE_MAL"
+  DANADO="el release activo $1 $RELEASE_MAL" DANADO_SALIDA="$RELEASE_SALIDA"
   [ -z "${2:-}" ] || close_transition || DANADO+="; su transicion esta confirmada y no se pudo cerrar"
   for f in "${RELEASE_FALTA[@]}"; do
     linea+=" $f"
@@ -1112,17 +1145,19 @@ niega_danado(){
   done
   [ -z "$sobran" ] || printf -v orden 'sed -i %q %q && %s' "$sobran" "$UNITS_CHANGED_FILE" "$orden"
   if [ -n "$prev" ] && [ "$prev" != "$1" ] && [ -d "$RELEASES/$prev" ]; then
-    log "para salir, como root: $orden"
+    if release_entero "$RELEASES/$prev" || ! ofrece "$1" "$prev"; then
+      log "para salir, como root: $orden"
+      return 0
+    fi
+    log "el anterior, $prev, tampoco esta entero"
+  elif ! ofrece "$1"; then
+    log "no hay otro release al que salir; para dar este por bueno como esta, como root: $DANADO_SALIDA"
     return 0
+  else
+    log "deployment.json no nombra un anterior que este"
   fi
-  while IFS= read -r z; do  # el anterior no consta o ya no esta: el mas nuevo de los otros
-    z="${z%/}"; z="${z##*/}"
-    [ "$z" != "$1" ] && [ "$(head -c 8 "$(lista_de "$RELEASES/$z")" 2>/dev/null)" != 'a medias' ] || continue
-    log "deployment.json no nombra un anterior que este; para salir a $z, como root:"
-    a_mano_el "$1" "$z" "$orden"
-    return 0
-  done < <(ls -1dt "$RELEASES"/*/ 2>/dev/null)
-  log "no hay otro release al que salir; para dar este por bueno como esta, como root: $RELEASE_SALIDA"
+  log "para salir a $OFRECIDO, el mas nuevo que esta entero${LE_FALTA:+ ($LE_FALTA)}, como root:"
+  a_mano_el "$1" "$OFRECIDO" "$orden"
 }
 
 vuelta_en_disco(){
@@ -2149,7 +2184,7 @@ lista_del_activo(){
 
 # deploy lo dice y no toca nada; rollback lo rehace y sigue como si nunca se hubiera roto. rc 0 si queda rehecho.
 transicion_rota(){
-  local corre x y orden
+  local corre x y n orden
   printf -v orden '%q rollback' "$0"
   # El desenlace es la otra copia de a donde iba y de donde venia: el que se escriba aqui lo conserva.
   lee_desenlace
@@ -2174,12 +2209,19 @@ transicion_rota(){
   fi
   log "$TRANS esta vacio, cortado o ilegible ($TRANS_TIENE); $corre"
   log "no se puede saber que release estaba activo, y no se supone. Como root, una de estas dos ordenes, la del que tenga que quedar:"
-  for x in "$RELEASES"/*/; do
-    x="${x%/}"; x="${x##*/}"
-    [ "${#ROTA_NOMBRES[@]}" -lt 2 ] && [ -d "$RELEASES/$x" ] || continue
-    case " ${ROTA_NOMBRES[*]} " in *" $x "*) ;; *) ROTA_NOMBRES+=("$x") ;; esac
-  done
+  # Las dos que nombran current, deployment.json o el desenlace. La primera se da siempre, danada o no: puede ser la que estaba. Si no hay
+  # segunda, o no esta entera, el mas nuevo de los demas que lo este.
   x="${ROTA_NOMBRES[0]:-}" y="${ROTA_NOMBRES[1]:-}"
+  if [ -z "$x" ] && ofrece; then x="$OFRECIDO"; fi
+  if [ -n "$y" ] && ! release_entero "$RELEASES/$y"; then log "el release $y $RELEASE_MAL"; y=""; fi
+  if [ -z "$y" ] && ofrece "$x" "${ROTA_NOMBRES[1]:-}"; then y="$OFRECIDO"; fi
+  y="${y:-${ROTA_NOMBRES[1]:-}}"
+  [ -z "$x" ] || release_entero "$RELEASES/$x" || log "el release $x $RELEASE_MAL"
+  for n in "$x" "$y"; do
+    [ -n "$n" ] || continue
+    que_le_falta "$n"
+    [ -z "$LE_FALTA" ] || log "el release $n $LE_FALTA"
+  done
   [ -z "$x" ] || a_mano_el "$x" "${y:-none}" "$orden"
   [ -z "$y" ] || a_mano_el "$y" "$x" "$orden"
   no_se_sigue "$TRANS esta roto y no se puede saber que release estaba activo; las dos ordenes entre las que elegir estan en $LOG"
