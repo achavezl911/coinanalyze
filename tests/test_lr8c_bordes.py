@@ -8,7 +8,7 @@ import pytest
 from test_lr2_copia import base, todo  # noqa: F401 -- base es una fixture
 from test_lr6_bordes import busca
 from test_lr8_deribit_historico import HIST, Deribit, V, abre, mercado, oido
-from test_orderflow_repone import RedOkx, _okx, es_vela
+from test_orderflow_repone import RedOkx, _okx
 from test_orderflow_repone_pg import MIN, M, R, bd, cubre, dsn, entero, fila, hueco, ms, oye, un_dia  # noqa: F401 -- bd y dsn son fixtures
 
 import orderflow_bordes as B  # isort: skip  -- scripts/ esta en sys.path desde test_orderflow_repone_pg
@@ -66,21 +66,21 @@ async def test_6_deribit_corto_no_es_un_minuto_igual_ni_se_baja(base):  # noqa: 
     assert (codigo, cuenta["pendientes"]) == (2, 1) and "no viene y la" in texto and await todo(base) == antes
 
 
-# ------------------------------------------------------------------------------------------------ OKX, aparte
+# ------------------------------------------------------------------------------------------------ OKX, por su volumen
+CELDAS_OKX = {D(100000): [D("0.05"), D(0), D(5000), D(0)], D(100001): [D(0), D("0.04"), D(0), D("4000.04")]}
+
+
 def sueltas(t) -> list[dict]:
-    """El minuto de `minuto_okx` como lo da el historico: las dos primeras son de una misma orden, y aqui van sueltas."""
-    return [_okx(ms(t) // 1000 * 10 + 2 * i, ms(t, 10_000 * i + 5), px, sz, lado) for i, (px, sz, lado) in enumerate(
+    """El minuto de `minuto_okx` como lo da el fichero: las dos primeras son de una misma orden, y aqui van sueltas."""
+    n = 1_000 + 3 * ((t - M) // MIN)
+    return [_okx(n + i, ms(t, 10_000 * i + 5), px, sz, lado) for i, (px, sz, lado) in enumerate(
         [("100000", "3", "buy"), ("100000", "2", "buy"), ("100001", "4", "sell")])]
 
 
 async def minuto_okx(bd, t, que="igual de volumen") -> None:  # noqa: F811
-    """60 s oidos: el vivo cuenta 2 operaciones donde el historico trae 3."""
-    celdas = {}
-    for acc in [a for _, a in R.reconstruye(RedOkx(sueltas(t)), X, "BTC", [t], D(1), D(10**9))]:
-        celdas = {n: x[:4] for n, x in acc.celdas.items()}
-    if que == "hueco":
-        celdas = {}
-    elif que == "le falta":
+    """60 s oidos: el vivo cuenta 2 operaciones donde el fichero trae 3."""
+    celdas = {} if que == "hueco" else {n: list(x) for n, x in CELDAS_OKX.items()}
+    if que == "le falta":
         celdas.pop(D(100001))
     elif que == "le sobra":
         celdas[D(100001)][1] += D(1)
@@ -90,55 +90,74 @@ async def minuto_okx(bd, t, que="igual de volumen") -> None:  # noqa: F811
                          [(t, X, n, *x, int(x[0] > 0), int(x[1] > 0)) for n, x in celdas.items()])
 
 
-@pytest.mark.parametrize(("que", "codigo", "dice"), [
-    ("igual de volumen", 0, "aparte, volumen exacto en los 2 niveles; no se escribe: su historico no dice que ejecuciones"),
-    ("le falta", 0, "aparte, la fuente trae mas volumen; guardadas, 1 operaciones; no se escribe:"),
-    ("hueco", 0, "aparte, la fuente trae mas volumen; guardadas, 0 operaciones; no se escribe:"),
-    ("sin celdas", 0, "aparte, ya no tiene celdas, y su cuenta no se puede comparar; no se escribe:"),
-    ("le sobra", 1, "distinto, hay volumen guardado que la fuente no trae: nivel 100001"),
-    ("caida", 2, "pendiente, okx")])
-async def test_6_okx_se_dice_aparte_y_no_cambia_la_salida(bd, que, codigo, dice):  # noqa: F811
-    await minuto_okx(bd, M - MIN)
-    await minuto_okx(bd, M, que)
-    await hueco(bd, X, M + MIN, M + 2 * MIN)
+RED = [x for i in range(-3, 3) for x in sueltas(M + i * MIN)]
+
+
+@pytest.mark.parametrize(("que", "codigo", "bajan", "dice"), [
+    ("igual de volumen", 0, 0, "2 minutos de 60 s, 2 con el volumen exacto celda a celda, 0 cortos"),
+    ("le falta", 0, 1, "CORTO, 20 s y no 60; 1 de los 2 niveles de su fichero con menos volumen, 4000 USD en total"),
+    ("hueco", 0, 1, "CORTO, 0 s y no 60; 2 de los 2 niveles de su fichero con menos volumen, 9000 USD en total"),
+    ("sin celdas", 0, 0, "aparte, ya no tiene celdas, y su cuenta no se puede comparar"),
+    ("le sobra", 1, 0, "distinto, hay volumen guardado que la fuente no trae: nivel 100001"),
+    ("caida", 2, 0, "pendiente, "), ("sin testigo", 1, 0, "Sin testigo (ningun minuto de ese fichero sale igual): no se escribe")])
+@pytest.mark.parametrize("vecino", ["", "antes", "despues"])
+async def test_6_okx_se_compara_por_el_volumen_y_se_deshace(bd, tmp_path, que, codigo, bajan, dice, vecino):  # noqa: F811
+    """El corto baja sin necesitar un corte declarado al lado, y su copia lo devuelve todo como estaba, alargara o no el hueco vecino."""
+    if que != "sin testigo":
+        await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "le falta" if que == "sin testigo" else que)
+    if vecino:
+        await hueco(bd, X, *((M - 3 * MIN, M) if vecino == "antes" else (M + MIN, M + 2 * MIN)))
     if que == "sin celdas":
         await bd.execute("DELETE FROM orderflow_celda WHERE ts = $1", M)
-    red = RedOkx([*sueltas(M - MIN), *sueltas(M)])
-    if que == "caida":
-        red.json = lambda *a, **k: {"code": "50011", "data": []}
+    red = RedOkx([] if que == "caida" else RED)
     antes = await todo(bd)
-    cuenta, sale, texto = await busca(bd, red, venue=X)
-    assert (sale, cuenta["aparte"], cuenta["bajados"]) == (codigo, int(codigo == 0), 0) and dice in texto, texto
+
+    async def sale(escribe):
+        lineas: list[str] = []
+        cuenta = await B.busca(bd, red, [X], M - timedelta(hours=1), M + timedelta(hours=1), escribe=escribe, ahora=M + timedelta(days=2),
+                               copias=tmp_path, log=lineas.append)
+        return cuenta, "\n".join(lineas)
+
+    cuenta, texto = await sale(False)
+    assert (B.codigo(cuenta), cuenta["bajados"]) == (codigo, 0) and dice in texto, texto
+    assert await todo(bd) == antes and not list(tmp_path.iterdir())
+    cuenta, texto = await sale(True)
+    assert (B.codigo(cuenta), cuenta["bajados"]) == (codigo, bajan) and dice in texto, texto
+    if not bajan:
+        assert await todo(bd) == antes and not list(tmp_path.iterdir())
+        return
+    assert await segundos(bd, X) == (20 if que == "le falta" else 0)
+    assert await bd.fetchval("SELECT count(*) FROM data_gap WHERE start_ts <= $1 AND end_ts > $1", M) == 1
+    bajado = await todo(bd)
+    assert (await sale(True))[0]["bajados"] == 0 and await todo(bd) == bajado          # la segunda no escribe nada
+    copia, = tmp_path.glob("*.jsonl.gz")
+    assert await R.deshace(bd, copia, escribe=True, log=lambda x: None) == (1, 0) and await todo(bd) == antes
+
+
+async def test_6_no_se_deshace_si_el_hueco_ya_cubre_otro_minuto(bd, tmp_path):  # noqa: F811
+    await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "le falta")
+    await B.busca(bd, RedOkx(RED), [X], M - MIN, M + MIN, escribe=True, ahora=M + timedelta(days=2), copias=tmp_path, log=lambda x: None)
+    await bd.execute("UPDATE data_gap SET end_ts = end_ts + interval '1 minute'")
+    antes = await todo(bd)
+    copia, = tmp_path.glob("*.jsonl.gz")
+    with pytest.raises(R.NoDeshace, match="cubre ya minutos que esta corrida no bajo"):
+        await R.deshace(bd, copia, escribe=True, log=lambda x: None)
     assert await todo(bd) == antes
 
 
-async def test_6_un_rango_con_okx_no_acaba_en_1_por_okx_y_si_por_otro(bd):  # noqa: F811
-    v = "bybit_spot"
-    op = ("m0", ms(M, 5_000), 100_000, "0.1", True)
-    await minuto_okx(bd, M)
-    await oye(bd, v, M, [op], segundos=60)
-    for venue in (X, v):
-        await hueco(bd, venue, M + MIN, M + 2 * MIN)
-
-    class Las2(type(un_dia(v))):
-        def json(self, url, params, pausa=0):
-            if es_vela(url):
-                return super().json(url, params)
-            return RedOkx(sueltas(M)).json(url, params)
-
-    async def sale(*filas):
-        red = un_dia(v, *filas)
-        red.__class__ = Las2
-        return await B.busca(bd, red, [v, X], M - timedelta(hours=1), M + timedelta(hours=1), escribe=True, ahora=M + timedelta(days=2),
-                             log=lambda x: None)
-
-    bien = await sale(fila(v, *op))
-    assert (B.codigo(bien), bien["enteros"], bien["aparte"], bien["fallidos"]) == (0, 1, 1, 0)
-    assert B.codigo(await sale(fila(v, "otra", ms(M, 5_000), 100_009, "0.1", True))) == 1
+async def test_6_sin_sitio_para_la_copia_no_se_baja(bd, tmp_path):  # noqa: F811
+    await minuto_okx(bd, M - MIN)
+    await minuto_okx(bd, M, "le falta")
+    antes = await todo(bd)
+    cuenta = await B.busca(bd, RedOkx(RED), [X], M - MIN, M + MIN, escribe=True, ahora=M + timedelta(days=2), copias=tmp_path / "no",
+                           log=lambda x: None)
+    assert (B.codigo(cuenta), cuenta["bajados"]) == (1, 0) and await todo(bd) == antes
 
 
 # ------------------------------------------------------------------------------------------------ --dia
-@pytest.mark.parametrize("caso", ["como el 23 de noviembre", "nadie opero", "sin publicar", "okx", "siete seguidos"])
+@pytest.mark.parametrize("caso", ["como el 23 de noviembre", "nadie opero", "sin publicar", "siete seguidos"])
 async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):  # noqa: F811
     """Ninguno se baja, y cada uno sale con su motivo. Pedido por rango, la salida es la de antes."""
     v, motivo, huecos, red = "bybit_spot", "", [M], None
@@ -155,10 +174,6 @@ async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):
     elif caso == "sin publicar":
         red, motivo = type(un_dia(v))({}), "minuto hueco, se queda con sus 60 s: no se pudo comparar: "
         await cubre(bd, v, M, 60, 0)
-    elif caso == "okx":
-        v, red = X, RedOkx(sueltas(M))
-        motivo = "minuto hueco, se queda con sus 60 s: la fuente trae mas volumen; guardadas, 0 operaciones; su historico no dice que"
-        await minuto_okx(bd, M, "hueco")
     else:
         huecos = [M + i * MIN for i in range(7)]
         red, motivo = un_dia(v, *(fila(v, f"s{i}", ms(t, 5), 100_000, "1", True) for i, t in enumerate(huecos))), "no se escribe"

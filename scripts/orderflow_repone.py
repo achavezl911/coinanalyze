@@ -299,6 +299,11 @@ SELECT id, row_to_json(g)::text AS fila FROM data_gap g
    AND (detection_source = $6 OR detection_source = 'app.orderflow' AND status = 'unrecoverable'
                                  AND evidence_type = ANY($5::text[]))
  ORDER BY id"""
+GAPS_REBAJA_SQL = """
+SELECT DISTINCT ON (g.id) g.id, g.symbol, g.start_ts, g.end_ts FROM data_gap g
+  JOIN unnest($2::text[], $3::timestamptz[]) AS m(symbol, ts) ON g.symbol = m.symbol AND g.start_ts <= m.ts AND g.end_ts > m.ts
+ WHERE g.feed = 'orderflow' AND g.exchange = $1 AND g.detection_source = 'app.orderflow' AND g.evidence_type = 'disconnect'
+ ORDER BY g.id"""
 GAP_POR_ID_SQL = """
 SELECT id, exchange AS venue, symbol, start_ts, end_ts, recovery_metadata FROM data_gap WHERE id = $1 FOR UPDATE"""
 GRANDES_CUENTA_SQL = """
@@ -1540,9 +1545,10 @@ def _cabe(carpeta: Path, bytes_: int = 0, que: str = "la copia") -> None:
         raise SinCopia(f"sin sitio para {que} en {carpeta}: {libre} bytes libres, hacen falta {bytes_ + RESERVA}")
 
 
-async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[str, list[datetime]]) -> Copia:
+async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[str, list[datetime]], baja: bool = False) -> Copia:
     """Todo lo que la reposicion puede cambiar o borrar de esos minutos, en un fichero. Se lee de una sola foto de la base
-    y por horas; el fichero se monta en memoria (comprimido) y no se empieza a escribir si no cabe."""
+    y por horas; el fichero se monta en memoria (comprimido) y no se empieza a escribir si no cabe. `baja`: de una corrida que baja
+    minutos (orderflow_bordes.py); lleva ademas el hueco que acaba donde empieza el primero, que es el que se alarga."""
     claves = [(a, m) for a, ms in sorted(minutos.items()) for m in ms]
     huellas: dict[Clave, str] = {}
     huecos: set[int] = set()
@@ -1551,7 +1557,7 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
         def pon(**x: Any) -> None:
             gz.write((json.dumps(x) + "\n").encode())
 
-        pon(que="copia", v=COPIA_V, venue=venue, dia=dia.isoformat(), minutos=len(claves))
+        pon(que="copia", v=COPIA_V, venue=venue, dia=dia.isoformat(), minutos=len(claves), **({"baja": True} if baja else {}))
         async with db.transaction(isolation="repeatable_read"):
             for i in range(0, len(claves), 60):
                 trozo = claves[i:i + 60]
@@ -1560,7 +1566,7 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
                     pon(que="minuto", activo=f["symbol"], ts=f["ts"].isoformat(), huella=huellas[f["symbol"], f["ts"]],
                         cobertura=f["cobertura"], celdas=f["celdas"])
             for activo, ms in sorted(minutos.items()):
-                for f in await db.fetch(COPIA_GAPS_SQL, venue, activo, ms[0], ms[-1] + MINUTO, list(COBERTURA), FUENTE):
+                for f in await db.fetch(COPIA_GAPS_SQL, venue, activo, ms[0] - MINUTO * baja, ms[-1] + MINUTO, list(COBERTURA), FUENTE):
                     huecos.add(f["id"])
                     pon(que="hueco", id=f["id"], fila=f["fila"])
     datos = cuerpo.getvalue()
@@ -1573,7 +1579,7 @@ async def _copia_dia(db: Any, ruta: Path, venue: str, dia: date, minutos: dict[s
 
 
 async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dict[str, list[datetime]],
-                 log: Callable[[str], None]) -> dict[date, Copia]:
+                 log: Callable[[str], None], baja: bool = False) -> dict[date, Copia]:
     """Las copias de TODOS los dias que se van a tocar de un venue, antes de tocar el primero. Si una no se puede guardar no
     queda ninguna y no se escribe nada de ese venue."""
     dias: dict[date, dict[str, list[datetime]]] = {}
@@ -1584,7 +1590,7 @@ async def _copia(db: Any, carpeta: Path, corrida: str, venue: str, elegidos: dic
     for dia, minutos in sorted(dias.items()):
         ruta = carpeta / f"repone-{corrida}-{venue}-{dia.isoformat()}.jsonl.gz"
         try:
-            copias[dia] = await _copia_dia(db, ruta, venue, dia, minutos)
+            copias[dia] = await _copia_dia(db, ruta, venue, dia, minutos, baja)
         except (OSError, SinCopia) as e:
             for r in (ruta, *(c.ruta for c in copias.values())):
                 for x in (_sha256(r), _escrito(r), r):
@@ -1665,6 +1671,23 @@ async def _devuelve_huecos(db: Any, venue: str, hechos: list[Clave], huecos: dic
     return n
 
 
+async def _devuelve_rebaja(db: Any, venue: str, hechos: list[Clave], huecos: dict[int, dict]) -> int:
+    """Los huecos que declaro una corrida que baja minutos: fuera los que abrio, y los que alargo acaban donde acababan. Si uno ya cubre
+    algo que esa corrida no bajo, no se deshace nada."""
+    suyos, fuera, finales = set(hechos), list[int](), list[tuple[int, datetime]]()
+    for f in await db.fetch(GAPS_REBAJA_SQL, venue, [c[0] for c in hechos], [c[1] for c in hechos]):
+        antes = datetime.fromisoformat(huecos[f["id"]]["end_ts"]) if f["id"] in huecos else f["start_ts"]
+        nuevos = {(f["symbol"], antes + i * MINUTO) for i in range(int((f["end_ts"] - antes) / MINUTO))}
+        if nuevos - suyos:
+            raise NoDeshace(f"{venue}: el hueco {f['id']} cubre ya minutos que esta corrida no bajo; no se deshace ninguno")
+        if f["id"] not in huecos:
+            fuera.append(f["id"])
+        elif nuevos:
+            finales.append((f["id"], antes))
+    await DG.deshace_rebaja(db, fuera, finales)
+    return len(fuera) + len(finales)
+
+
 async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], None] = print) -> tuple[int, int]:
     """Devuelve lo que habia antes de una corrida, desde su copia. Todo o nada, bajo el cerrojo de la suma horaria: el vivo
     y otra corrida esperan. Devuelve (cuantos minutos deshace o desharia, la salida del mandato)."""
@@ -1695,7 +1718,7 @@ async def deshace(db: Any, ruta: Path, *, escribe: bool, log: Callable[[str], No
             raise NoDeshace(f"{venue} {cabecera['dia']}: en la base hay {hay} de las {len(grandes)} grandes que esta corrida "
                             "apunto; no se deshace nada")
         if escribe and hechos:
-            n = await _devuelve_huecos(db, venue, hechos, huecos)
+            n = await (_devuelve_rebaja if cabecera.get("baja") else _devuelve_huecos)(db, venue, hechos, huecos)
             if (await _huellas(db, venue, hechos)) != {c: minutos[c]["huella"] for c in hechos}:
                 raise NoDeshace(f"{venue} {cabecera['dia']}: lo devuelto no es lo de la copia; no se deshace nada")
     log(f"{venue} {cabecera['dia']}: {len(hechos)} minutos " + (f"deshechos, {n} huecos abiertos otra vez" if escribe else
