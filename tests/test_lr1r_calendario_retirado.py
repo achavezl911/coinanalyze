@@ -1,8 +1,9 @@
 """LR1-R, punto 4: una reunion o una publicacion que su fuente retira sale de macro_event.
 
-Se retira una fila futura cuando una lectura entera de SU pagina ya no la trae y esa lectura cubre su fecha. Cada pagina
-por su lado: el .ics, la anual de BLS y la de la Fed. Una lectura que falla o que viene a medias no retira nada, y
-queda dicho en el log con su nombre y su fecha. El refresco es el de verdad, contra Postgres (Banco).
+Se retira una fila futura cuando una lectura entera de SU pagina ya no la trae y esa lectura cubre su fecha; las de BLS, desde
+MAC-2, solo si ademas otra fecha nueva ocupa su sitio (tests/test_mac2_futuras.py). Cada pagina por su lado: el .ics, la anual
+de BLS y la de la Fed. Una lectura que falla o que viene a medias no retira nada, y queda dicho en el log con su nombre y su
+fecha. El refresco es el de verdad, contra Postgres (Banco).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import httpx
 import pytest
 from test_l43b_calendario_bls import (  # noqa: F401
     AHORA,
+    FILA,
     FOMC,
     FOMC_2026,
     FOMC_2027,
@@ -124,25 +126,24 @@ async def test_con_un_año_a_medias_la_lectura_no_retira_nada_tampoco_del_otro(b
     assert bool(fomc(r["errors"])) is del_26 and await estan(banco, *filas) == [del_26, del_26]
 
 
-async def test_en_la_misma_lectura_una_se_mueve_un_dia_y_otra_se_retira(banco, caplog):  # noqa: F811
+async def test_en_la_misma_lectura_una_se_mueve_un_dia_y_otra_pierde_el_nombre(banco, caplog):  # noqa: F811
     await banco.refresca(fomc=FOMC)
-    enero, febrero = ("bls-cpi-202701131330", utc(2027, 1, 13, 13, 30)), next(
-        (f"bls-cpi-{c:%Y%m%d%H%M}", c) for c, _ in await banco.filas() if c.month == 2)
+    enero, junio = ("bls-cpi-202701131330", utc(2027, 1, 13, 13, 30)), next(
+        (f"bls-cpi-{c:%Y%m%d%H%M}", c) for c, _ in await banco.filas() if c.month == 6)
     pagina = mueve_cpi("Thursday, January 14, 2027")
-    fila = re.compile(rf"(<p>{febrero[1]:%A, %B %d, %Y}</p>.{{0,120}}<strong>)Consumer Price Index", re.S)
+    fila = re.compile(rf"(<p>{junio[1]:%A, %B %d, %Y}</p>.{{0,120}}<strong>)Consumer Price Index", re.S)
     assert len(fila.findall(pagina)) == 1
-    sin_febrero = fila.sub(r"\1Old Index", pagina)
-    r = await banco.refresca(_2027=sin_febrero, fomc=pagina_fomc(
+    sin_junio = fila.sub(r"\1Old Index", pagina)
+    r = await banco.refresca(_2027=sin_junio, fomc=pagina_fomc(
         _2026=FOMC_2026, _2027=FOMC_2027.replace("April 27-28", "April 28-29").replace("November 16-17*", "December 7-8*")))
     assert r["bls"] == [] and fomc(r["errors"]) == []
-    assert await estan(banco, enero, febrero, ("fomc-20270428", utc(2027, 4, 28, 18)), ("fomc-20271117", utc(2027, 11, 17, 19))) == [False] * 4
-    assert await estan(banco, ("bls-cpi-202701141330", utc(2027, 1, 14, 13, 30)), ("fomc-20270429", utc(2027, 4, 29, 18)),
-                       ("fomc-20271208", DICIEMBRE)) == [True] * 3
-    assert len(await banco.filas()) == 11 and len(await banco.filas(DECISION)) == 8
+    assert await estan(banco, enero, ("fomc-20270428", utc(2027, 4, 28, 18)), ("fomc-20271117", utc(2027, 11, 17, 19))) == [False] * 3
+    assert await estan(banco, junio, ("bls-cpi-202701141330", utc(2027, 1, 14, 13, 30)), ("fomc-20270429", utc(2027, 4, 29, 18)),
+                       ("fomc-20271208", DICIEMBRE)) == [True] * 4  # la de junio, por MAC-2: puede ser solo otro nombre
+    assert len(await banco.filas()) == 12 and len(await banco.filas(DECISION)) == 8
     ninguna = "ahora=ninguna fuente la da"
     assert sorted(retiradas(caplog)) == sorted([
         "bls_fecha_retirada evento='CPI EE.UU.' fecha=2027-01-13T13:30:00+00:00 ahora=2027-01-14T13:30:00+00:00",
-        f"bls_fecha_retirada evento='CPI EE.UU.' fecha={febrero[1].isoformat()} {ninguna}",
         "fomc_fecha_retirada evento='Decisión FOMC' fecha=2027-04-28T18:00:00+00:00 ahora=2027-04-29T18:00:00+00:00",
         f"fomc_fecha_retirada evento='Decisión FOMC' fecha=2027-11-17T19:00:00+00:00 {ninguna}"])
 
@@ -190,14 +191,15 @@ async def cpis(banco) -> list[datetime]:  # noqa: F811
     return [f for f, _ in await banco.filas()]
 
 
-async def test_lo_que_el_ics_retira_sale_aunque_las_paginas_no_contesten(banco, caplog):  # noqa: F811
+async def test_lo_que_el_ics_mueve_sale_aunque_las_paginas_no_contesten(banco, caplog):  # noqa: F811
     await solo_ics(banco, ics_cpi(*CPIS))
-    r = await solo_ics(banco, ics_cpi(CPIS[0], *CPIS[2:]))
-    assert not [e for e in r["bls"] if e.startswith("bls:")] and await cpis(banco) == [CPIS[0], *CPIS[2:]]
+    movido = [CPIS[0], CPIS[1] + timedelta(days=1), *CPIS[2:]]
+    r = await solo_ics(banco, ics_cpi(*movido))
+    assert not [e for e in r["bls"] if e.startswith("bls:")] and await cpis(banco) == movido
     assert retiradas(caplog) == [
-        "bls_fecha_retirada evento='CPI EE.UU.' fecha=2027-02-10T13:30:00+00:00 ahora=ninguna fuente la da"]
+        "bls_fecha_retirada evento='CPI EE.UU.' fecha=2027-02-10T13:30:00+00:00 ahora=2027-02-11T13:30:00+00:00"]
     await solo_ics(banco, ics_cpi(*CPIS))
-    assert await cpis(banco) == CPIS and len(retiradas(caplog)) == 1  # vuelve
+    assert await cpis(banco) == CPIS and len(retiradas(caplog)) == 2  # vuelve a su dia
 
 
 @pytest.mark.parametrize(("texto", "dice"), [
@@ -221,40 +223,45 @@ async def test_un_ics_que_falla_o_a_medias_no_retira_nada(banco, caplog, texto, 
 
 async def test_un_evento_ajeno_ilegible_no_estropea_el_ics(banco):  # noqa: F811
     await solo_ics(banco, ics_cpi(*CPIS))
-    r = await solo_ics(banco, ics_cpi(CPIS[0], *CPIS[2:], mas="BEGIN:VEVENT\r\nSUMMARY:Real Earnings\r\nEND:VEVENT\r\n"))
+    r = await solo_ics(banco, ics_cpi(CPIS[0], CPIS[1] + timedelta(days=1), *CPIS[2:],
+                                      mas="BEGIN:VEVENT\r\nSUMMARY:Real Earnings\r\nEND:VEVENT\r\n"))
     assert not [e for e in r["bls"] if e.startswith("bls:")] and CPIS[1] not in await cpis(banco)
 
 
 @pytest.mark.parametrize(("quedan", "sale"), [
     (CPIS[1:], []),  # la primera: el .ics empieza despues y no se sabe si la cubria
     (CPIS[:3], []),  # la ultima: acaba antes
-    ([CPIS[0], CPIS[3]], CPIS[1:3]),
+    ([CPIS[0] + timedelta(days=1), *CPIS[1:]], []), ([*CPIS[:3], CPIS[3] - timedelta(days=1)], []),
+    ([CPIS[0], CPIS[3]], []),  # entre las dos, y sin otra fecha en su sitio (MAC-2)
+    ([CPIS[0], CPIS[1] + timedelta(days=1), CPIS[2] + timedelta(days=1), CPIS[3]], CPIS[1:3]),
 ])
 async def test_el_ics_cubre_entre_su_primera_y_su_ultima_fecha_de_ese_nombre(banco, quedan, sale):  # noqa: F811
     await solo_ics(banco, ics_cpi(*CPIS))
     # otro nombre, antes y despues, no alarga lo que cubre este
     ppi = ics(("Producer Price Index", CPIS[0] - timedelta(days=5)), ("Producer Price Index", CPIS[3] + timedelta(days=5)))
     await solo_ics(banco, ppi + ics_cpi(*quedan))
-    assert await cpis(banco) == [c for c in CPIS if c not in sale]
+    assert await cpis(banco) == sorted({*CPIS, *quedan} - set(sale))
 
 
 async def test_cada_pagina_retira_lo_suyo_y_no_lo_de_la_otra(banco):  # noqa: F811
-    """Las cuatro parejas de lecturas: la fila del .ics y la de la pagina anual, las dos del año y sin fuente."""
-    del_ics, de_pagina = utc(2027, 2, 25, 13, 30), utc(2027, 3, 25, 12, 30)
-    entero, cortado = ics_cpi(*CPIS), ics_cpi(*CPIS).replace("END:VCALENDAR", "")
+    """Las cuatro parejas de lecturas: la fila del .ics y la de la pagina anual, las dos movidas un dia, cada una en su fichero."""
+    del_ics, de_pagina, un_dia = utc(2027, 2, 25, 13, 30), utc(2027, 3, 25, 12, 30), timedelta(days=1)
+    # el .ics trae los PPI de verdad de ese año y la movida suya; la pagina, los mismos y la suya
+    ppis = [e[1] for e in em.parse_bls_pagina(PAGINA, 2027)[0] if e[2] == PPI]
+    entero = ics(*(("Producer Price Index", t) for t in (*ppis, del_ics + un_dia)))
+    cortado = entero.replace("END:VCALENDAR", "")
+    con_la_suya = PAGINA.replace("</tbody></table>\n", FILA.format("Friday, March 26, 2027", "08:30 AM", "Producer Price Index")
+                                 + "</tbody></table>\n", 1)
     for texto, pagina, quedan in (
-        (cortado, 403, [True, True]), (entero, 403, [False, True]), (cortado, PAGINA, [True, False]), (entero, PAGINA, [False, False]),
+        (cortado, 403, [True, True]), (entero, 403, [False, True]), (cortado, con_la_suya, [True, False]), (entero, con_la_suya, [False, False]),
     ):
         await banco.conn.execute("DELETE FROM macro_event")
         filas = await pon(banco, del_ics, PPI, "BLS calendar"), await pon(banco, de_pagina, PPI, "BLS schedule")
         # las publicaciones de verdad ya estan guardadas: ninguna fecha «nueva» puede pasar por la movida de estas dos
         for _, cuando, nombre, _, fuente in em.parse_bls_pagina(PAGINA, 2027)[0]:
             await pon(banco, cuando, nombre, fuente)
-        con_ppi = texto.replace("BEGIN:VCALENDAR\r\n", "BEGIN:VCALENDAR\r\n" + ics(
-            ("Producer Price Index", utc(2027, 1, 14, 13, 30)), ("Producer Price Index", utc(2027, 12, 15, 13, 30)),
-        ).removeprefix("BEGIN:VCALENDAR\r\n").removesuffix("END:VCALENDAR\r\n"))
-        await banco.refresca(ics=con_ppi, _2026=403, _2027=pagina)
-        assert await estan(banco, *filas) == quedan, (texto is entero, pagina == PAGINA)
+        await banco.refresca(ics=texto, _2026=403, _2027=pagina)
+        assert await estan(banco, *filas) == quedan, (texto is entero, pagina)
 
 
 async def test_lo_que_el_ics_deja_y_la_pagina_da_no_se_pierde(banco):  # noqa: F811
@@ -266,10 +273,13 @@ async def test_lo_que_el_ics_deja_y_la_pagina_da_no_se_pierde(banco):  # noqa: F
     assert (await banco.filas())[0] == (enero[1], "BLS schedule") and len(await banco.filas()) == 12
 
 
-async def test_un_ics_cortado_que_mueve_una_fecha_la_mueve_y_guarda_las_que_no_trae(banco, caplog):  # noqa: F811
+async def test_un_ics_cortado_que_mueve_una_fecha_guarda_todas_y_el_entero_retira_la_vieja(banco, caplog):  # noqa: F811
+    """MAC-2: la prueba de que se movio la da un fichero leido entero."""
     await solo_ics(banco, ics_cpi(*CPIS))
     movida = CPIS[1] + timedelta(days=1)
     await solo_ics(banco, ics_cpi(CPIS[0], movida).replace("END:VCALENDAR", ""))
+    assert await cpis(banco) == [*CPIS[:2], movida, *CPIS[2:]] and retiradas(caplog) == []
+    await solo_ics(banco, ics_cpi(CPIS[0], movida, *CPIS[2:]))
     assert await cpis(banco) == [CPIS[0], movida, *CPIS[2:]] and len(retiradas(caplog)) == 1
 
 
