@@ -64,7 +64,7 @@ def filas_de(venue: str, horas: list[int]) -> list[dict]:
         return [{"a": 100 + i, "p": "100000", "q": "1", "f": i, "l": i, "T": t, "m": False} for i, t in enumerate(horas)]
     if venue.startswith("okx"):
         inst = R.OF.MERCADOS[venue].instrumentos["BTC"]
-        return [_okx(500 + 2 * i, t, "100000", "1", "buy", inst) for i, t in enumerate(horas)]
+        return [_okx(500 + i, t, "100000", "1", "buy", inst) for i, t in enumerate(horas)]
     if venue == "deribit_perp":
         return [{"timestamp": t, "_crudo": json.dumps({
             "timestamp": t, "price": 100000.0, "direction": "buy", "instrument_name": "BTC-PERPETUAL", "trade_seq": i, "amount": 10.0,
@@ -85,7 +85,12 @@ SUYAS = [t for t in CADA_SEGUNDO if INI <= t < FIN]
 @pytest.mark.parametrize("n", [0, 1, 5, 59, 60, 61])
 def test_1_las_ultimas_de_la_ventana_no_se_pierden(v, n):
     """Una operacion por segundo: en los 60 s de mas caben 60. Se puede callar hasta esas 60; con 61 ya falta la ultima.
-    Binance no: la ventana solo le da la primera pagina, y las demas las pide por numero desde la ultima que llego."""
+    Binance no: la ventana solo le da la primera pagina, y las demas las pide por numero desde la ultima que llego.
+    OKX (LR8-B) no da un minuto corto: si no ve ninguna de despues, no sabe si faltan las ultimas y queda pendiente."""
+    if v.startswith("okx") and n >= 60:
+        with pytest.raises(R.Pendiente, match="no se sabe si faltan"):
+            lee(v, Calla(v, filas_de(v, CADA_SEGUNDO), n))
+        return
     dadas = lee(v, Calla(v, filas_de(v, CADA_SEGUNDO), n))
     assert dadas == sorted(dadas) and len(dadas) == len(set(dadas))                  # en orden y ninguna repetida
     if n <= 60 or v.startswith("binance"):
@@ -99,7 +104,7 @@ def test_1_las_ultimas_de_la_ventana_no_se_pierden(v, n):
 def test_1_los_dos_bordes_de_la_ventana_al_ms(v, n):
     """El ms anterior al final entra y el del final no, tambien entre dos trozos: ni una de menos, ni una dos veces."""
     corte = INI + R.TROZO_MS
-    horas = [INI - 1, INI, corte - 1, corte, corte + 1, FIN - 1, FIN, FIN + 1]
+    horas = [INI - 1, INI, corte - 1, corte, corte + 1, corte + R.TROZO_MS + 1, FIN - 1, FIN, FIN + 1]
     if n:                                                                           # la que se calla, siempre fuera de lo pedido
         horas = sorted([*horas, corte + 50_000, corte + R.TROZO_MS + 50_000, FIN + 50_000])
     assert lee(v, Calla(v, filas_de(v, horas), n)) == [t for t in horas if INI <= t < FIN]
@@ -116,7 +121,14 @@ def test_1_en_un_tramo_de_un_minuto_con_todo_en_su_final(v):
 @pytest.mark.parametrize("v", CON_VENTANA)
 def test_1_sin_ninguna_operacion_ni_despues(v):
     """Ausente: una ventana vacia sigue siendo ninguna operacion, y lo que solo hay despues del final no entra. En Binance un cero hay que
-    probarlo con el numero de la de antes y el de la de despues (LR8-D)."""
+    probarlo con el numero de la de antes y el de la de despues (LR8-D). En OKX
+    (LR8-B), sin una de antes y otra de despues no se sabe si estaba quieto: pendiente."""
+    if v.startswith("okx"):
+        for horas in ([], [FIN, FIN + 1, FIN + 59_999]):
+            with pytest.raises(R.Pendiente, match="se acaba antes"):
+                lee(v, Calla(v, filas_de(v, horas), 0))
+        assert lee(v, Calla(v, filas_de(v, [INI - 1, FIN]), 0), FIN - 60_000, FIN) == []
+        return
     if v.startswith("binance"):
         with pytest.raises(R.Pendiente, match="ninguna operacion hasta 6 h despues"):
             lee(v, Calla(v, [], 3))
