@@ -39,7 +39,11 @@ LOGGER = logging.getLogger(__name__)
 CADENCIA_S, DESFASE_S = 60, 40
 LATIDO = "cambios:"  # y la moneda
 HISTORIA = timedelta(days=38)  # 30 dias de «lo normal», 7 de repaso y las horas que suma la primera marca
-REPASO, JUICIO = 7 * k.DIA, 3 * k.DIA  # lo que se recorre y lo que se compara con la tabla: los primeros dias asientan el estado
+REPASO, JUICIO = 7 * k.DIA, 3 * k.DIA  # lo que se recorre si no hay memoria, para asentar el estado; y lo que se compara con la tabla
+PAGOS_DE, VELAS4H_DE = timedelta(days=100), timedelta(days=410)  # los 90 y los 395 que mira la primera marca, y el repaso
+LIMITE_S, PRESUPUESTO_S = 15.0, 12.0  # una lectura (la base la corta a los 20 s); y las de por dias de una moneda en una vuelta
+PIEZA = k.DIA
+PERIODO_T32 = 60  # cada cuanto pasa el registro de tendencias (app/tendencia_registro.py, CADENCIA_S)
 COLA = timedelta(hours=2)
 COLA_LARGA = timedelta(hours=4)
 ESPERA_COBERTURA = 150  # la cobertura de un minuto se da por escrita a los dos minutos y medio de cerrar
@@ -250,6 +254,10 @@ def lee_detalle(texto: str | None) -> list[tuple[str, int, str]]:
 class Pasada:
     def __init__(self) -> None:
         self.monedas: dict[str, Moneda] = {}
+        self.por_dias: dict[str, Moneda] = {}  # el repaso que se esta leyendo por dias
+        self.fallos: dict[str, datetime] = {}  # moneda -> su primer fallo seguido, por si no se pudo ni apuntar
+        self.lectores: dict[str, Any] = {}  # moneda -> el lector de tendencias con que se comprueba el registro
+        self.sin_giro: dict[str, tuple[int, int]] = {}  # moneda -> (el primer giro que le falta al registro, cuando se vio)
         self.hay_giros = False
 
     async def vuelta(self, conn: asyncpg.Connection, symbols: tuple[str, ...], ownership: ServiceOwnership | None = None,
@@ -305,18 +313,91 @@ class Pasada:
         await conn.execute(GUARDA_SQL, symbol, ahora, json.dumps(sin_mirar, ensure_ascii=False), self._memoria(m, t) if memoria else None)
         return n
 
-    async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
-        """La vuelta para run_aligned_feed: un fallo se registra, se dice en el latido, se olvida lo calculado y se sigue."""
+    def _repasa(self, nueva: Moneda, symbol: str, t: int, juicio: int, guardado: Guardado, vieja: Moneda | None,
+                clases: list[str]) -> list[tuple[k.Clase, k.Cambio, int, str]]:
+        """Recorre esas clases desde la memoria guardada y las compara con la tabla."""
+        faltan = []
+        for nombre in clases:
+            c, suyas = k.CLASES[nombre], nueva.escritos.get(nombre, {})
+            corte = min(t - JUICIO, juicio)
+            est = guardado.estados.get(nombre)
+            if est is None or est.vista < t - int(HISTORIA.total_seconds()):
+                previa = max((f for f in suyas.values() if f.e <= juicio), key=lambda f: f.e, default=None)
+                est = k.arranque(c, previa, juicio - k.HORA if nombre == "hueco" else t - REPASO)
+            else:
+                est = k.Estado.rehaz(est.guarda())
+            if self.hay_giros and est.sin and est.sin[1] == "r":
+                est.sin = est.mudo = None  # el registro ya esta
+            activo, hechos = WS_SYMBOL_MAP[symbol], []
+            hechos += k.avanza(c, est, k.marcas(c, nueva.serie, activo, est.vista, corte))
+            nueva.memoria[nombre] = est.guarda()
+            hechos += k.avanza(c, est, k.marcas(c, nueva.serie, activo, est.vista, _hasta(c, t)), t)
+            nueva.estados[nombre] = est
+            antes = vieja.estados.get(nombre) if vieja else None
+            firme = max(primero(nueva.serie, nombre) + c.historia, k.releido(antes or guardado.leido.get(nombre), est, juicio))
+            faltan += [(c, h, v, motivo(c, h, v, t, antes))
+                       for h, v in k.compara(nombre, hechos, suyas, juicio, est.vista if c.gracia else t, firme)]
+        return faltan
+
+    @staticmethod
+    def _memoria(m: Moneda, t: int) -> str:
+        """Como estaba cada clase hace JUICIO, y la firma de lo que ha leido desde entonces."""
+        dias = t // k.DIA - 9
+        leido = {c: {str(d): y for d, y in e.huella.items() if d >= dias} for c, e in m.estados.items()}
+        for x in m.memoria.values():
+            x["huella"] = {str(d): y for d, y in x["huella"].items() if int(d) >= dias}
+            x["callados"] = []
+        return json.dumps({"logica": k.LOGICA, "hasta": t - JUICIO, "estados": m.memoria, "leido": leido}, ensure_ascii=False, allow_nan=False)
+
+    # ---------------------------------------------------------------------------------------------- el registro de tendencias
+    async def _tendencia_quieta(self, conn: asyncpg.Connection, symbol: str, ahora: datetime) -> list[dict[str, Any]]:
+        """Las tendencias que no se pueden dar por miradas: el registro de T32 no dice cuando paso por ultima vez, solo apunta giros. Se
+        lee con su propio lector (app/tendencia.py) lo que dicen las velas cerradas: si un giro de cualquier marco lleva mas de dos de
+        sus periodos sin apuntar, el registro no avanza; y si la ultima vela cerrada de un marco no tiene estado, ese marco no se mira."""
+        if not self.hay_giros:
+            return []
+        t, marcos = int(ahora.timestamp()), ("1h", "4h", "1d")
+
+        def todas(desde: int, por: str) -> list[dict[str, Any]]:
+            return [{"clase": f"tendencia_{m}", "desde": desde, "hasta": None, "motivo": por} for m in marcos]
+
         try:
-            async with pool.acquire() as conn:
-                n = await self.vuelta(conn, tuple(settings.SYMBOLS), ownership)
-            if n:
-                LOGGER.info("cambios_apuntados filas=%d", n)
-        except ServiceOwnershipLost:
-            raise
-        except Exception as exc:
-            self.monedas.clear()  # la transaccion se deshizo: lo que la memoria daba por escrito no lo esta
-            LOGGER.exception("cambios_failed")
+            lector = self.lectores.get(symbol) or importlib.import_module("app.tendencia").Lector()
+            async with conn.transaction():
+                leidos = await lector.leer(conn, symbol, ("3m", "9m", "15m", *marcos), ahora)
+                apuntados = await conn.fetch("SELECT DISTINCT marco, definicion, conocido_ts FROM tendencia_giro WHERE symbol = $1 AND conocido_ts > $2",
+                                             symbol, min(m.velas.desde for m in leidos.values()))
+        except (ImportError, AttributeError, TimeoutError, asyncpg.PostgresError) as exc:
+            LOGGER.warning("cambios_tendencia_sin_comprobar symbol=%s %s", symbol, type(exc).__name__)
+            return todas(t, "no se puede comprobar que el registro de tendencias avanza")
+        self.lectores[symbol] = lector
+        hay = {(f["marco"], f["definicion"], f["conocido_ts"]) for f in apuntados}
+        falta = [v.cierra(c.j) for marco, m in leidos.items() for d, x in m.lecturas.items() if (v := m.velas) and x.firme_desde is not None
+                 for c in x.cambios if c.j > x.firme_desde and c.extremo is not None and (marco, d, v.cierra(c.j)) not in hay
+                 and v.cierra(c.j) > ahora - timedelta(seconds=REPASO)]
+        if falta:
+            primera = int(min(falta).timestamp())
+            visto = min(self.sin_giro.get(symbol, (0, t))[1], t)
+            self.sin_giro[symbol] = (primera, visto)
+            if t - visto > 2 * PERIODO_T32 or t - primera > k.HORA:
+                return todas(primera, "el registro de tendencias no avanza: le falta un giro que ya está en las velas")
+        else:
+            self.sin_giro.pop(symbol, None)
+        out = []
+        for marco in marcos:
+            v, x = leidos[marco].velas, leidos[marco].lecturas["E"]
+            sin = next((i for i, e in enumerate(reversed(x.estados)) if e is not None), len(x.estados))
+            if sin:
+                out.append({"clase": f"tendencia_{marco}", "desde": int(v.cierra(len(x.estados) - sin).timestamp()), "hasta": None,
+                            "motivo": k.MOTIVOS["h" if x.falta_historia else "g"]})
+        return out
+
+    # ---------------------------------------------------------------------------------------------------------------- fallar
+    async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
+        """La vuelta para run_aligned_feed. Cada moneda, por su lado: si una falla se registra, se dice desde cuando en cambio_estado, se
+        olvida lo suyo y se sigue con las demas."""
+        n = 0
+        for i, symbol in enumerate(settings.SYMBOLS):
             try:
                 async with pool.acquire() as conn, fenced_transaction(conn, ownership):
                     for symbol in settings.SYMBOLS:
