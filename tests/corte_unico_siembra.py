@@ -266,6 +266,18 @@ async def _resultados(c, t: datetime, despues: bool) -> None:
         await resultados.asentar_pendientes(c)
 
 
+async def _calendario(c, t: datetime, despues: bool) -> None:
+    """T54-B. Conocido en T: el IPC de las 08:30 de Nueva York de la víspera, lo que hace falta para sus semanas de control y dos de los días
+    que vienen, que el calendario trae antes de que pasen. Después, uno que sale a la hora de T."""
+    ny = t.astimezone(DS.NUEVA_YORK) - timedelta(hours=11, minutes=30)
+    ipc = ny.replace(hour=8, minute=30, second=0, microsecond=0)
+    filas = ([("bls-ppi-despues", t + timedelta(hours=1))] if despues else
+             [("bls-cpi-antes", ipc), ("bls-jolts-antes", ipc - timedelta(days=80)), ("fomc-antes", ipc - timedelta(days=75)),
+              ("bls-nfp-proximo", ipc + timedelta(days=6)), ("bls-cpi-proximo", ipc + timedelta(days=28))])
+    await c.executemany("INSERT INTO macro_event (event_key, event_at, title, importance, source, fetched_at) VALUES ($1, $2, 'sintetico', 1,"
+                        " 'BLS calendar', $3)", [(k, x, t) for k, x in filas])
+
+
 async def _latidos(c, t: datetime, despues: bool) -> None:
     momento = _suelo(t, 3600) + timedelta(hours=1 if despues else 0)
     async with c.transaction():
@@ -277,7 +289,7 @@ PROPIAS = {
     "orderflow_celda_hora": _celda_hora, "orderflow_hora_hecha": _hora_hecha, "orderflow_umbral": _umbral,
     "daily_session_agg": _sesiones, "metric_baseline": _umbrales_medidos, "market_feed_health": _salud, "orderbook_depth": _libro_ahora,
     "pipeline_heartbeat": _latido, "entrada_reglamento": _reglamento, "entrada_registro": _entradas,
-    "entrada_latido": _latidos, "entrada_resultado": _resultados,
+    "entrada_latido": _latidos, "entrada_resultado": _resultados, "macro_event": _calendario,
 }
 SEMBRADAS = frozenset(SERIES) | frozenset(PROPIAS)
 PISADAS = frozenset({"pipeline_heartbeat", "market_feed_health", "orderbook_depth"})  # una fila por clave: no crecen

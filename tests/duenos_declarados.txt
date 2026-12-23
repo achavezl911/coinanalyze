@@ -15,3 +15,5 @@
 # Si al juntar dos ramas este fichero choca, se dejan las lineas de las dos; el orden da igual.
 # Tras cada merge el operador las pasa a la foto y vacia la lista: python tests/duenos_hechos.py --asienta
 # ---- lineas declaradas, debajo de esta ----
+ruta /api/eventos lee macro_event
+ruta /api/eventos lee ohlcv

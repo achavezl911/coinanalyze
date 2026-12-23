@@ -26,6 +26,7 @@ from app.entradas import resultados as entradas_resultados
 from app.logging_setup import configure_logging
 from app.rutas import contexto as rutas_contexto
 from app.rutas import estructura as rutas_estructura
+from app.rutas import eventos as rutas_eventos
 from app.rutas import libro as rutas_libro
 from app.rutas import operacion as rutas_operacion
 from app.rutas import orderflow as rutas_orderflow
@@ -234,6 +235,7 @@ app.include_router(rutas_libro.router)
 
 # T30a (fase 2, PR 9) · los derivados en vivo: la ruta vive en app/derivados_lectura.py.
 app.include_router(derivados_lectura.router)
+app.include_router(rutas_eventos.router)  # T54-B: los eventos del calendario
 
 
 def websocket_prohibido(websocket: WebSocket) -> str | None:

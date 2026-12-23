@@ -95,6 +95,7 @@ PETICIONES: dict[str, list[SimpleNamespace]] = {
     "daily": [P(0, estado=400, corte="as_of", **BTC)],  # rechaza el corte: no reconstruye el pasado y lo dice
     "delta-profile": [P(2400, interval="4hour", **BTC), P(6, interval="5min", **BTC)],
     "entradas": [P(24)],
+    "eventos": [P(24, **BTC)],
     "flow/spot-vs-perp": [P(2400, interval="4hour", **BTC), P(2400, interval="daily", **BTC)],
     "libro/cobertura": [P(4, 1, **BTC)],
     "libro/fotos": [P(1, cada=60, **BTC)],

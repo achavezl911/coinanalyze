@@ -3923,6 +3923,116 @@
    "tf": {"15m,4h": {"cerrada_hasta,edad_s": "null", "regla": {"estado,texto": "texto"}, "velas": "[]"}}
   }
  },
+ "eventos": {
+  "con_dato": {
+   "as_of,desde,fuente_velas,hasta,symbol": "texto",
+   "calendario": {"BLS,FOMC": {"leido,ultimo": "texto"}},
+   "eventos": {
+    "[]": {
+     "clave,fuente,hora,leido,nombre,tipo": "texto",
+     "duda": "null",
+     "mismo_dia": "[]",
+     "reaccion": {
+      "agitacion_x,volumen_x": "null",
+      "conocida_en,motivo": "texto",
+      "mov15_pb,semanas_comparadas": "null|num",
+      "velas": {"(o),normales": "null", "evento": "texto"}
+     },
+     "referencia": {"conocida_en,tipo": "texto", "motivo": "null"},
+     "ruptura": {"conocida_en,hubo,lado,nivel,velas,vuelta": "null", "motivo": "texto"}
+    }
+   },
+   "notas": {"[]": "texto"},
+   "referencia": {
+    "conocida_en,desde,fuente,hasta,medido_si,unidades,version": "texto",
+    "motivo": "null",
+    "multiplicidad": {
+     "celdas,con_n_bastante,medido,por_azar_en_teoria": "num",
+     "por_azar_medido": {
+      "celdas_medido_por_sorteo,intervalos_que_dejan_fuera_el_1_pct,maximo_en_un_sorteo,sorteos,sorteos_con_alguna": "num"
+     }
+    },
+    "tipos": {
+     "CPI,FOMC,NFP": {
+      "como_en_vivo_15": {"n,razon_p10,razon_p50,razon_p90": "num"},
+      "tramos": {
+       "*": {
+        "*,servido": {"controles,hi,lo,mov_p50_pb,mov_p90_pb,n,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num"},
+        "clase": "texto"
+       }
+      }
+     }
+    }
+   }
+  },
+  "vacia": {
+   "as_of,desde,fuente_velas,hasta,symbol": "texto",
+   "calendario": {"BLS,FOMC": {"leido,ultimo": "null"}},
+   "eventos": "[]",
+   "notas": {"[]": "texto"},
+   "referencia": {
+    "conocida_en,desde,fuente,hasta,medido_si,unidades,version": "texto",
+    "motivo": "null",
+    "multiplicidad": {
+     "celdas": 45,
+     "con_n_bastante": 30,
+     "medido": 27,
+     "por_azar_en_teoria": 0.038,
+     "por_azar_medido": {
+      "celdas_medido_por_sorteo": 0.05,
+      "intervalos_que_dejan_fuera_el_1_pct": 5.46,
+      "maximo_en_un_sorteo": 3,
+      "sorteos": 200,
+      "sorteos_con_alguna": 8
+     }
+    },
+    "tipos": {
+     "CPI": {
+      "como_en_vivo_15": {"n": 42, "razon_p10": 1.46, "razon_p50": 3.6, "razon_p90": 12.8},
+      "tramos": {
+       "*": {
+        "*": {"controles,hi,lo,mov_p50_pb,mov_p90_pb,n,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num"},
+        "clase": "texto",
+        "servido": {
+         "controles": 527,
+         "hi,lo,mov_p50_pb,mov_p90_pb,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num",
+         "n": 42
+        }
+       }
+      }
+     },
+     "FOMC": {
+      "como_en_vivo_15": {"n": 28, "razon_p10": 1.35, "razon_p50": 3.53, "razon_p90": 7.65},
+      "tramos": {
+       "*": {
+        "*": {"controles,hi,lo,mov_p50_pb,mov_p90_pb,n,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num"},
+        "clase": "texto",
+        "servido": {
+         "controles": 300,
+         "hi,lo,mov_p50_pb,mov_p90_pb,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num",
+         "n": 28
+        }
+       }
+      }
+     },
+     "NFP": {
+      "como_en_vivo_15": {"n": 42, "razon_p10": 1.66, "razon_p50": 2.69, "razon_p90": 6.06},
+      "tramos": {
+       "*": {
+        "*": {"controles,hi,lo,mov_p50_pb,mov_p90_pb,n,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num"},
+        "clase": "texto",
+        "servido": {
+         "controles": 521,
+         "hi,lo,mov_p50_pb,mov_p90_pb,normal_p50_pb,normal_p90_pb,razon,razon_p50,razon_p90,subio": "num",
+         "n": 42
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
  "external-macro": {
   "con_dato": {
    "alignment": {"internal_bias,reading,state": "texto"},
