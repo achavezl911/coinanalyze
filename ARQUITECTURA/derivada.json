@@ -60027,7 +60027,10 @@
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:54"
+            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:139",
+            "tests/test_duenos_tabla_2_r1.py:140",
+            "tests/test_duenos_tabla_2_r1.py:143"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:52",
@@ -60037,7 +60040,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 1,
+        "n_llamadas": 4,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
