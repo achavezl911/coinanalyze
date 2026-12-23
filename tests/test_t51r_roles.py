@@ -259,9 +259,9 @@ def test_tope_en_los_bordes():
 def test_sin_initdb_en_la_ci_es_un_fallo(monkeypatch):
     import cluster_propio
 
-    monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    with pytest.raises(pytest.fail.Exception, match="no hay initdb"):
-        cluster_propio.sin_initdb()
-    monkeypatch.delenv("GITHUB_ACTIONS")
-    with pytest.raises(pytest.skip.Exception, match="no hay initdb"):
-        cluster_propio.sin_initdb()
+    # se recogen las dos: un salto que se escapa de raises(fail) no pone la prueba en rojo, la salta
+    for ci, es in (("true", pytest.fail.Exception), ("", pytest.skip.Exception)):
+        monkeypatch.setenv("GITHUB_ACTIONS", ci)
+        with pytest.raises((pytest.fail.Exception, pytest.skip.Exception), match="no hay initdb") as que:
+            cluster_propio.sin_initdb()
+        assert que.type is es, ci
