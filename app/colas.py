@@ -232,6 +232,16 @@ def texto_cuantiles(de_que: str, filas: Sequence[Mapping[str, Any]], cola: str) 
     return " ".join([*partes, cola])
 
 
+def que_es_medido(medidas: Mapping[str, Sequence[int]], cuales: Mapping[str, str]) -> str:
+    """Qué quiere decir la palabra, y cuántas de esas etiquetas pueden estar mal aunque hayan pasado la regla."""
+    partes = [f"{MEDIDO}: de media, el error medido es menor de 5 puntos"]
+    for k, nombre in cuales.items():
+        n, mal = medidas[k]
+        if n:
+            partes.append(f"de estas {n} etiquetas {nombre}, {mal} {'puede' if mal == 1 else 'pueden'} tener más")
+    return "; ".join(partes) + "."
+
+
 # ---------------------------------------------------------------------------------------------------- las respuestas
 class Hoy(NamedTuple):
     """Lo que se sabe al preguntar. `cociente`: lo que se han movido las 3 últimas horas entre lo previsto, None si no se puede saber.

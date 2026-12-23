@@ -43,6 +43,7 @@ CINTA_DE_HAR = RAIZ / f"config/volatilidad/{V.VERSION}.json"
 SEMILLAS, REPLICAS = tuple(range(32053, 32073)), 10_000  # la etiqueta se sostiene con todas o no se da
 FUERA = ("seleccion", "usado")  # los tramos que la tabla no ha visto
 ANCHO = 0.05  # media anchura del intervalo por debajo de la cual hay etiqueta
+BAJA = 0.05  # y por debajo de esta probabilidad dicha, además la mitad de lo dicho
 TOPE_P95 = 0.08  # lo más que se puede pasar un p95 MEDIDO en cualquier hora de entrada o con cualquier cociente
 CASOS_MIN, SEMANAS_MIN, COLA_MIN = 30, 10, 5
 TERCIL_DIAS, TERCIL_MIN = 365, 180
@@ -489,6 +490,26 @@ def una_moneda(cinta: Mapping[str, np.ndarray], fijos: Sequence[float], filas: l
 def avisos() -> dict[str, set[int]]:
     """Los plazos en los que el aviso vale siempre; los demás, si la medida lo pide (PREREGISTRO.md, apéndice, 3)."""
     return {"movimientos": {m for m in C.MINUTOS if m <= 240}, **{p: set(C.EDADES_PERFIL) for p in C.PREGUNTAS}}
+
+
+def pueden_fallar(filas: Sequence[Mapping[str, Any]]) -> tuple[int, int]:
+    """(cuántas llevan MEDIDO, cuántas de ellas pueden tener un error verdadero de más de 5 puntos). El error de cada una, normal de
+    media 0 y una desviación común, la que más verosímil hace lo visto en todas las de su clase, las que pasan y las que no."""
+    con = [f for f in filas if f["sel_li"] is not None]
+    d = np.array([f["sel_visto"] - f["sel_dicho"] for f in con])
+    v = np.array([max((f["sel_ls"] - f["sel_li"]) / 2 / 1.96, 1e-6) for f in con]) ** 2
+    t2 = max((k / 2000 for k in range(1, 401)), key=lambda t: float(-(np.log(t * t + v) + d * d / (t * t + v)).sum())) ** 2
+    suma = 0.0
+    for f, x, w in zip(con, d, v, strict=True):
+        if not f["motivo"]:
+            centro, s = x * t2 / (t2 + w), math.sqrt(t2 * w / (t2 + w))
+            suma += 1 - (math.erf((ANCHO - centro) / s / math.sqrt(2)) + math.erf((ANCHO + centro) / s / math.sqrt(2))) / 2
+    return sum(not f["motivo"] for f in filas), max(1, math.ceil(round(suma, 6)))
+
+
+# -------------------------------------------------------------------------------------------------------- el fichero
+CLASES = {"probabilidad": lambda f: f["que"] == "celda" and f["x"] is not None, "movimiento": lambda f: f["que"] == "movimiento",
+          "contra": lambda f: f["que"] not in ("celda", "movimiento") and f["cuantil"] in C.CUANTILES_EDAD}  # el p20 no se sirve
 
 
 # -------------------------------------------------------------------------------------------------------- el fichero
