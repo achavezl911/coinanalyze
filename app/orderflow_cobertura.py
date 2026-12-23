@@ -127,6 +127,18 @@ class Cinta:
         self.fallo = self.fallo and bool(self.textos)
 
 
+def sobran(alm: Almacen, minutos: int, ops: int) -> set[int]:
+    """Los minutos mas viejos que no caben en la memoria: los que pasan de `minutos` distintos y, si entre los que quedan hay
+    mas de `ops` operaciones, los que haya de mas de tres (los de un servicio al dia no se tocan)."""
+    por: dict[int, int] = {}
+    for (_v, _a, m), mi in alm.minutos.items():
+        por[m] = por.get(m, 0) + mi.ops
+    quedan, tirados = sorted(por), set()
+    while len(quedan) > minutos or (len(quedan) > 3 and sum(por[m] for m in quedan) > ops):
+        tirados.add(quedan.pop(0))
+    return tirados
+
+
 def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
     """El latido. Salio de app/orderflow.py tal cual con L73 (sus 2000 lineas)."""
     abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
