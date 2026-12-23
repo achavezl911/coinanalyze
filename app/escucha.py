@@ -228,35 +228,3 @@ def segundos_cubiertos(ts: int, arranque: float, fin: float | None = None, corte
         return 60
     # al milisegundo: la resta de dos horas de hoy en coma flotante baila en el septimo decimal
     return max(0, min(59, math.floor(round(hasta - desde - segundos_sin_oir(desde, hasta, cortes), 3))))
-
-
-class EscuchaPorReloj:
-    """Intervalos [corte, vuelta) en hora de pared en que un venue no se escuchaba.
-
-    Un corte abierto (vuelta None) dura hasta ahora: el minuto que se escribe con el venue aun
-    caido cuenta como no oido todo lo que va desde el corte.
-    """
-
-    def __init__(self) -> None:
-        self._cortes: list[list[float | None]] = []
-        self._ultimo: float | None = None
-
-    def oido(self, t: float | None = None) -> None:
-        self._ultimo = time.time() if t is None else t
-
-    def vuelta(self, t: float | None = None) -> None:
-        ahora = time.time() if t is None else t
-        self._ultimo = ahora
-        if self._cortes and self._cortes[-1][1] is None:
-            self._cortes[-1][1] = ahora
-
-    def corte(self, t: float | None = None) -> None:
-        if self._cortes and self._cortes[-1][1] is None:
-            return  # ya estaba cortado: un reintento fallido no abre otro corte
-        ahora = time.time() if t is None else t
-        desde = ahora if self._ultimo is None else min(ahora, self._ultimo)
-        self._cortes = [c for c in self._cortes if c[1] is not None and c[1] > ahora - PODA_SEGUNDOS]
-        self._cortes.append([desde, None])
-
-    def cortes(self) -> tuple[tuple[float, float | None], ...]:
-        return tuple((float(c[0]), c[1]) for c in self._cortes)  # type: ignore[arg-type]

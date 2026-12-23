@@ -32,7 +32,8 @@ def test_a_trade_ahead_of_our_clock_is_kept_up_to_two_seconds(
 
     assert scalp_collector.valid_trade("100", "1", reception_ms) is not None
     # LR10-S, decision del operador: hasta 2 s por delante se guarda en su minuto (los relojes no van clavados); antes, ni 1 ms.
-    assert scalp_collector.valid_trade("100", "1", reception_ms + 1) is None
+    assert scalp_collector.valid_trade("100", "1", reception_ms + 2_000) is not None
+    assert scalp_collector.valid_trade("100", "1", reception_ms + 2_001) is None
     assert ws_collector.valid_trade("100", "1", reception_ms) is not None
     assert ws_collector.valid_trade("100", "1", reception_ms + 2_000) is not None
     assert ws_collector.valid_trade("100", "1", reception_ms + 2_001) is None
