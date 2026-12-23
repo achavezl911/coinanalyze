@@ -4257,7 +4257,7 @@ CREATE TABLE IF NOT EXISTS reparacion_diaria (
 -- sus definiciones, en app/cambios.py). conocido_en es el cierre de lo ultimo que se uso: desde cuando se podia saber; escrito_en,
 -- cuando lo apunto este sistema (reloj de la base): no se puede recalcular despues. Solo se añade: si un dato corregido cambia lo que
 -- habia, entra otra version, y con a = de si ese cambio ya no existe. Lo vigente de una clase y un conocido_en es su version mas alta.
--- lado: +1, -1, o 0 si la clase no dice lado; no es una direccion prevista. n, cuantos datos lo deciden. Unas 20 filas al dia y ~400 B
+-- lado: +1, -1, o 0 si la clase no dice lado; no es una direccion prevista. n, cuantos datos lo deciden. Unas 20 filas al dia y ~500 B
 -- cada una con sus indices: ~3 MB al año, sin particiones (365 hijas vacias para lo que cabe en 400 paginas) y sin poda.
 CREATE TABLE IF NOT EXISTS cambio (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -4283,6 +4283,20 @@ FOR EACH ROW EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
 SELECT esquema_ddl($ddl$CREATE OR REPLACE TRIGGER cambio_no_truncate
 BEFORE TRUNCATE ON cambio
 FOR EACH STATEMENT EXECUTE FUNCTION rechaza_mutacion_entradas()$ddl$);
+-- Lo que la pasada sabe de si misma, una fila por moneda que se reescribe (3 al minuto; no crece). No va en pipeline_heartbeat porque
+-- /api/healthz juzga toda fila de alli, tambien la que un release anterior se encuentra al volver atras. mirado_en, la ultima vuelta
+-- buena; fallo_desde, el primer fallo de los que van seguidos (NULL: la ultima fue buena); sin_mirar, lo que no se pudo mirar ahora o
+-- en el ultimo dia ({clase, desde, hasta, motivo}, en segundos); memoria, como estaba cada clase hace tres dias y la firma de lo leido.
+CREATE TABLE IF NOT EXISTS cambio_estado (
+    symbol text PRIMARY KEY REFERENCES symbols(symbol),
+    mirado_en timestamptz,
+    fallo_desde timestamptz,
+    fallo text CHECK (length(fallo) BETWEEN 1 AND 120),
+    sin_mirar jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(sin_mirar) = 'array'),
+    memoria jsonb CHECK (jsonb_typeof(memoria) = 'object'),
+    CONSTRAINT cambio_estado_fallos_check CHECK ((fallo_desde IS NULL) = (fallo IS NULL)),
+    CONSTRAINT cambio_estado_algo_check CHECK (mirado_en IS NOT NULL OR fallo_desde IS NOT NULL)
+);
 -- <<< T52A
 
 COMMIT;

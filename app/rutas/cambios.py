@@ -26,7 +26,23 @@ SELECT DISTINCT ON (clase, conocido_en) id, conocido_en, escrito_en, clase, de, 
  WHERE symbol = $1 AND conocido_en >= $2 AND conocido_en <= $3
  ORDER BY clase, conocido_en, version DESC
 """
-LATIDO_SQL = "SELECT updated_at, status, detail FROM pipeline_heartbeat WHERE service = $1"
+ESTADO_SQL = "SELECT mirado_en, fallo_desde, sin_mirar::text AS sin_mirar FROM cambio_estado WHERE symbol = $1"
+# Por corte y bolsa ($2 id, $3 bolsa, $4 inicio, $5 hasta donde se mira): su primer tramo de cinco minutos o mas sin escuchar
+COBERTURA_SQL = """
+SELECT c.id, c.venue, extract(epoch FROM g.desde)::bigint AS desde, extract(epoch FROM g.hasta)::bigint AS hasta
+  FROM unnest($2::bigint[], $3::text[], $4::timestamptz[], $5::timestamptz[]) AS c(id, venue, inicio, fin)
+  LEFT JOIN LATERAL (
+    SELECT q.desde, q.hasta
+      FROM (SELECT m.ts + interval '1 minute' AS desde, lead(m.ts, 1, c.fin) OVER (ORDER BY m.ts) AS hasta
+              FROM (SELECT c.inicio - interval '1 minute' AS ts
+                    UNION ALL
+                    SELECT o.ts FROM orderflow_cobertura o
+                     WHERE o.symbol = $1 AND o.venue = c.venue AND o.ts >= c.inicio AND o.ts < c.fin AND o.segundos >= 30) m) q
+     WHERE q.hasta - q.desde >= interval '5 minutes'
+     ORDER BY q.desde LIMIT 1) g ON true
+"""
+SIGUE = k.DIA  # lo que se mira detras de un corte, si no hay otro antes
+PODA_SQL = "SELECT min(ts) FROM orderflow_cobertura WHERE symbol = $1 AND segundos = 60"  # lo de antes ya se podo: no es un hueco
 
 
 def _hora(ts: datetime) -> str:
@@ -78,7 +94,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
             "texto": k.texto(activo, f["clase"], f["de"], f["a"], caso), "contradice": otros,
             "aviso_en_contra": k.en_contra([horas[i] for i in otros]),
         })
-    latido = await conn.fetchrow(LATIDO_SQL, LATIDO + activo)
+    estado = await conn.fetchrow(ESTADO_SQL, symbol)
     return {
         "symbol": symbol, "ahora": _hora(ahora), "desde": _hora(desde), "clases": clases, "tope_por_hora": k.TOPE_HORA, "cambios": cambios,
         "mas": mas,

@@ -75,6 +75,7 @@ bot_operacion	ts	sin_poda	append-only por disparador (sql/schema.sql:3457) y cer
 bot_sombra	minuto	sin_poda	DELETE y TRUNCATE rechazados; UPDATE solo resuelve y no mueve minuto (sql/schema.sql:3546-3580, app/bot/sombra.py:316)
 bot_sombra_candidata	ts	sin_poda	DELETE y TRUNCATE rechazados (sql/schema.sql:3581-3584); el unico UPDATE mueve hasta, no ts (app/bot/sombra.py:325)
 cambio	escrito_en	sin_poda	T52-A: solo-anadir (disparadores de sql/schema.sql, bloque T52A) y cero DELETE en app/cambios_pasada.py (~70 filas/dia, sin particiones)
+cambio_estado	mirado_en	sin_poda	T52-A-R: una fila por moneda que se reescribe (UPSERT de app/cambios_pasada.py) y cero DELETE
 entrada_resultado	registered_at	sin_poda	append-only por disparador (sql/schema.sql:2952) y cero DELETE FROM entrada_resultado en app/ y scripts/
 libro_cobertura	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1030-1032 DELETE de los minutos completos (segundos=60) pasada la retencion; los incompletos se quedan
 libro_foto	ts	dias:LIBRO_RETENTION_DAYS	app/libro.py:1028 apply_temporal_retention(LIBRO_RETENTION_DAYS*24)

@@ -2,7 +2,10 @@
 
 DONDE VIVE. Una tarea mas de coinalyze-daily, cada minuto en el segundo 40: detras de las velas de coinalyze-ingest (+5 s) y del
 registro de tendencias (+20 s). daily no captura nada (resume y poda), asi que esta cuenta no puede retrasar ni un segundo de
-ninguna captura. No entra en su guardian: si se para, lo dicen su latido `cambios:<moneda>` y `sin_mirar` de GET /api/cambios.
+ninguna captura. No entra en su guardian ni late en pipeline_heartbeat, como el OI de opciones (app/opciones_oi.py): /api/healthz
+juzga toda fila de esa tabla, y tambien la que deje aqui un release mas nuevo. Una pasada que falla desharia un despliegue bueno, y
+al volver atras el release viejo se quedaria en degraded. Lo suyo va en `cambio_estado`, una fila por moneda, y lo dice
+`sin_mirar` de GET /api/cambios.
 
 LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer, y una sola lectura (LECTURA_SQL):
   cada minuto    las dos ultimas horas de velas; se juzgan solo las marcas nuevas, con el estado que se lleva en memoria;
@@ -121,6 +124,17 @@ ON CONFLICT (symbol, clase, conocido_en, version) DO NOTHING
 RETURNING id
 """
 
+ESTADO_SQL = "SELECT mirado_en, sin_mirar::text AS sin_mirar, memoria::text AS memoria FROM cambio_estado WHERE symbol = $1"
+GUARDA_SQL = """
+INSERT INTO cambio_estado(symbol, mirado_en, sin_mirar, memoria) VALUES ($1, $2, $3::text::jsonb, $4::text::jsonb)
+ON CONFLICT (symbol) DO UPDATE SET mirado_en = EXCLUDED.mirado_en, sin_mirar = EXCLUDED.sin_mirar,
+  memoria = COALESCE(EXCLUDED.memoria, cambio_estado.memoria), fallo_desde = NULL, fallo = NULL
+"""
+FALLA_SQL = """
+INSERT INTO cambio_estado(symbol, fallo_desde, fallo) VALUES ($1, $2, $3)
+ON CONFLICT (symbol) DO UPDATE SET fallo_desde = COALESCE(cambio_estado.fallo_desde, EXCLUDED.fallo_desde), fallo = EXCLUDED.fallo
+"""
+
 
 @dataclass(slots=True)
 class Moneda:
@@ -129,6 +143,23 @@ class Moneda:
     serie: k.Serie
     repasado: int
     estados: dict[str, k.Estado] = field(default_factory=dict)
+    escritos: dict[str, dict[int, k.Fila]] = field(default_factory=dict)
+    falta_desde: datetime | None = None
+    fondo: datetime | None = None
+    leida: datetime | None = None  # hasta donde llega por delante
+    memoria: dict[str, dict[str, Any]] = field(default_factory=dict)  # como estaba cada clase hace JUICIO
+
+
+@dataclass(slots=True)
+class Guardado:
+    """Lo que la base sabe de la pasada anterior."""
+
+    mirado: datetime | None = None
+    hasta: int = 0  # la marca de la memoria
+    estados: dict[str, k.Estado] = field(default_factory=dict)
+    leido: dict[str, k.Estado] = field(default_factory=dict)  # como acabo el ultimo repaso: solo se usa su firma
+    sin_mirar: list[dict[str, Any]] = field(default_factory=list)
+
 
 
 def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
@@ -239,19 +270,7 @@ class Pasada:
     async def _moneda(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, turno: int) -> int:
         activo, t = WS_SYMBOL_MAP[symbol], int(ahora.timestamp())
         hora = (t - (20 + 5 * turno) * 60) // k.HORA  # el repaso, lejos de la hora en punto y cada moneda en su minuto
-        m = self.monedas.get(symbol)
-        entero = m is None or m.repasado != hora
-        desde = (ahora - HISTORIA,) * 2 + (ahora - timedelta(seconds=REPASO), ahora - timedelta(days=89), ahora - timedelta(days=400),
-                 ahora - timedelta(seconds=JUICIO), ahora - timedelta(seconds=REPASO))
-        if not entero:
-            desde = (ahora - COLA, ahora - COLA_LARGA, ahora - COLA_LARGA, ahora - timedelta(hours=12), ahora - timedelta(hours=12), None,
-                     ahora - COLA_LARGA)
-        filas = await conn.fetch(LECTURA_SQL + (GIROS_SQL if self.hay_giros else SIN_GIROS_SQL), symbol, activo, ahora, *desde)
-        s = k.Serie(int(desde[0].timestamp()), t) if entero else m.serie
-        s.hasta = t
-        s.giros = {} if self.hay_giros else None
-        escritos = carga(s, filas)
-        nueva = Moneda(s, hora, {} if entero else m.estados)
+        m, guardado = self.monedas.get(symbol), abre_guardado(await conn.fetchrow(ESTADO_SQL, symbol))
         faltan: list[tuple[k.Clase, k.Cambio, int, str]] = []
         for c in k.CLASES.values():
             hasta = t - (ESPERA_COBERTURA if c.nombre.startswith("hueco") else 0)
@@ -274,8 +293,16 @@ class Pasada:
         for c, h, version, por in sorted(faltan, key=lambda x: x[1].e):
             caso = json.dumps({**h.caso, "motivo": por, "logica": k.LOGICA}, ensure_ascii=False, allow_nan=False)
             n += await conn.fetchval(INSERTA_SQL, h.e, symbol, h.clase, h.de, h.a, h.lado, c.fuente, h.n, caso, version) is not None
-        await heartbeat(conn, LATIDO + activo, detail=detalle(nueva.estados) or None)
-        self.monedas[symbol] = nueva
+        assert m is not None
+        quietas = await self._tendencia_quieta(conn, symbol, ahora)
+        lista = silencios({c: e for c, e in m.estados.items() if c not in {x["clase"] for x in quietas}}) + pendientes + quietas
+        siguen = {x["clase"]: x["motivo"] for x in lista if x["hasta"] is None}  # si sigue por otro motivo, vale lo de ahora
+        # lo que se decia y ya no: acabo en la marca que volvio; si no hay una (el registro, la lectura por dias), ahora
+        volvio = {x["clase"]: x["hasta"] for x in lista if x["hasta"] is not None}
+        antes = [x if x["hasta"] is not None or siguen.get(x["clase"]) == x["motivo"] else {**x, "hasta": max(volvio.get(x["clase"], t), x["desde"] or 0)}
+                 for x in guardado.sin_mirar if x["hasta"] is not None or siguen.get(x["clase"], x["motivo"]) == x["motivo"]]
+        sin_mirar = k.junta_silencios(antes, lista, ahora=t)
+        await conn.execute(GUARDA_SQL, symbol, ahora, json.dumps(sin_mirar, ensure_ascii=False), self._memoria(m, t) if memoria else None)
         return n
 
     async def vuelta_segura(self, pool: asyncpg.Pool, settings: Settings, *, ownership: ServiceOwnership | None = None) -> None:
@@ -296,5 +323,22 @@ class Pasada:
                         await heartbeat(conn, LATIDO + WS_SYMBOL_MAP[symbol], status="error", detail=type(exc).__name__)
             except ServiceOwnershipLost:
                 raise
-            except Exception:
-                LOGGER.exception("cambios_heartbeat_failed")
+            except Exception as exc:
+                self.monedas.pop(symbol, None)  # la transaccion se deshizo: lo que la memoria daba por escrito no lo esta
+                if (a_medias := self.por_dias.get(symbol)) is not None:
+                    a_medias.estados.clear()  # lo leido vale; lo juzgado, no
+                LOGGER.exception("cambios_failed symbol=%s", symbol)
+                desde = self.fallos.setdefault(symbol, datetime.now(UTC))
+                try:
+                    async with pool.acquire() as conn, fenced_transaction(conn, ownership):
+                        await conn.execute(FALLA_SQL, symbol, desde, type(exc).__name__)
+                except ServiceOwnershipLost:
+                    raise
+                except Exception:
+                    LOGGER.exception("cambios_sin_apuntar_el_fallo symbol=%s", symbol)
+        if n:
+            LOGGER.info("cambios_apuntados filas=%d", n)
+
+
+def _hasta(c: k.Clase, t: int) -> int:
+    return t - (ESPERA_COBERTURA if c.nombre == "hueco" else 0)
