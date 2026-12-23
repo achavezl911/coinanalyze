@@ -898,9 +898,9 @@ di_salida(){
 # repara_con_entrega <release>: la entrega es de un release que ya esta. Las unidades suyas que no sean las que se pusieron vuelven a serlo;
 # de la que no consta cual era, vale la de la entrega. El paquete del activo, si no lo tiene o no esta entero, pasa a ser este.
 repara_con_entrega(){
-  local rel="$1" lista de linea suma src dst lines
+  local rel="$1" lista de linea suma src dst lines marca
   local -A era=()
-  lista="$(lista_de "$rel")"
+  lista="$(lista_de "$rel")" marca="$(marca_de "$rel")"
   [ -d "$rel" ] && [ "$(head -c 8 "$lista" 2>/dev/null)" != 'a medias' ] || return 0
   for de in "$STAGE"/*/; do de="${de%/}"; done
   [ -f "$de/$MANIFEST" ] && lines="$(units_manifest "$de")" && mira_unidades "$rel" || return 0
@@ -917,15 +917,17 @@ repara_con_entrega(){
   done <<< "$MANIFEST -"$'\n'"$lines"
   # Solo el del activo, que se entrega para esto: el de otro puede acabar negado, y lo negado no se queda.
   [ "$CURRENT" -ef "$rel" ] && ! gzip -t "$(paquete_de "$rel")" 2>/dev/null || return 0
-  cp "$STAGE.tgz" "$STAGE.tar" && guarda_paquete "$STAGE.tar" "$rel"
+  cp "$STAGE.tgz" "$STAGE.tar" && guarda_paquete "$STAGE.tar" "$rel" || return 0
+  [ ! -e "$marca" ] || rm -f "$lista" "$marca"  # ahora si hay con que compararlo
 }
 # La lista con lo que mide y suma ahora <origen>.
 reapunta(){
   { awk -v s="$2" '!($1 == "unidad" ? $3 == s : $2 == s)' "$(lista_de "$1")" \
       && printf '%s %s\n' "$(stat -c %s "$1/$2")" "$2" && printf 'unidad %s %s %s\n' "$(sha256sum < "$1/$2" | cut -c1-64)" "$2" "$3"; } | sort
 }
-# vaciados <release>: «1 fichero» por cada vacio que no tendria que estarlo: en otro release ese tiene algo dentro, o ningun otro lo tiene
-# y no es de los que nacen vacios. Es lo que se puede saber del que puso un envoltorio de antes, que no apuntaba lo que media nada.
+# vaciados <release> [sospecha]: «1 fichero» por cada vacio que no tendria que estarlo: en otro release ese tiene algo dentro. Con
+# «sospecha», tambien si ningun otro lo tiene y no es de los que nacen vacios. Es lo que se puede saber del que puso un envoltorio de
+# antes, que no apuntaba lo que media nada.
 vaciados(){
   local f o visto
   while IFS= read -r f; do
@@ -935,16 +937,66 @@ vaciados(){
       visto=1
       [ ! -s "$o$f" ] || { printf '1 %s\n' "$f"; continue 2; }
     done
-    [ -z "$visto" ] || continue
+    [ -z "$visto$([ "${2:-}" = sospecha ] || echo no)" ] || continue
     case "${f##*/}" in __init__.py|*.typed|REQUESTED|.gitkeep|*.pyc) ;; *) printf '1 %s\n' "$f" ;; esac
   done < <(find "$1" -type f -empty -printf '%P\n')
 }
-# apunta <release> <lista>: lo que mide. Con «sospecha», de lo vaciado consta que media algo: no vale hasta que lo mida.
+# coteja <release>: contra el paquete del que salio, una linea «mide fichero» por cada uno que falta, mide menos o, midiendo lo mismo, no
+# es igual (de ese, uno mas de lo que mide: asi no vale). El que crecio lo edito alguien. rc 1 si no hay paquete, o no esta entero.
+coteja(){
+  local p
+  p="$(paquete_de "$1")"
+  [ -s "$p" ] && python3 - "$1" "$p" 2>/dev/null <<'PY'
+import os
+import sys
+import tarfile
+
+release, paquete = sys.argv[1:]
+malos = []
+with tarfile.open(paquete, "r:gz") as t:
+    for m in t:
+        nombre = m.name.partition("/")[2]
+        if not m.isreg():
+            continue
+        try:
+            with open(os.path.join(release, nombre), "rb") as f:
+                dato = f.read()
+        except OSError:
+            malos.append(f"{m.size} {nombre}")
+            continue
+        if len(dato) < m.size:
+            malos.append(f"{m.size} {nombre}")
+        elif len(dato) == m.size and dato != t.extractfile(m).read():
+            malos.append(f"{m.size + 1} {nombre}")
+print("\n".join(malos))
+PY
+}
+
+# SIN COMPROBAR (DSYNC-T). Un release sin lista lo puso un envoltorio de antes, o la perdio. No se da por bueno por eso: se compara con su
+# paquete, y si no lo hay queda marcado, y se dice, mientras este: de lo que mide solo consta lo que media al apuntarlo. Darlo por bueno
+# como esta es cosa de root, y es cambiar la lista por la marca: con la marca y sin lista no se vuelve a sospechar de el.
+marca_de(){ printf '%s/.%s.sin-comprobar' "${1%/*}" "${1##*/}"; }
+sin_comprobar(){ [ ! -e "$(marca_de "$RELEASES/$1")" ] || printf '; el release %s esta sin comprobar: no hay con que compararlo' "$1"; }
+
+# apunta <release> <lista> [puesto|sospecha]: lo que mide; de lo que no esta como estaba, lo que media: no vale hasta que lo mida. Con «puesto», el
+# release se acaba de construir y es lo que es.
 apunta(){
-  local malos=""
-  [ "${3:-}" != sospecha ] || malos="$(vaciados "$1")" || return 1
+  local malos="" marca venv
+  marca="$(marca_de "$1")"
+  if [ "${3:-}" = puesto ]; then rm -f "$marca"
+  elif [ ! -e "$marca" ]; then
+    malos="$(vaciados "$1" "${3:-}")" || return 1
+    if venv="$(coteja "$1")"; then  # el paquete no trae el .venv: de ese, lo que se vea vaciado
+      log "release ${1##*/} comparado con el paquete del que salio"
+      malos="$venv"$'\n'"$(grep '^1 \.venv/' <<< "$malos")" || true
+      malos="$(sed '/^$/d' <<< "$malos")"
+    else
+      { : > "$marca.nuevo" && pon "$marca.nuevo" "$marca"; } || return 1
+    fi
+  fi
   [ -n "$malos" ] || { medidas "$1" > "$2"; return; }
-  { medidas "$1" | grep -vxF -f <(sed 's/^1 /0 /' <<< "$malos"); printf '%s\n' "$malos"; } | sort > "$2"
+  { medidas "$1" | awk '{ f = substr($0, index($0, " ") + 1) } NR == FNR { mal[f]; next } !(f in mal)' <(printf '%s\n' "$malos") -
+    printf '%s\n' "$malos"; } | sort > "$2"
 }
 release_al_disco(){
   local lista
@@ -961,6 +1013,7 @@ release_al_disco(){
 RELEASE_MAL=""
 RELEASE_SALIDA=""
 RELEASE_FALTA=()
+AVISADOS=" "
 release_entero(){
   local lista difiere mide f src dst falta=" " unidades="" salida="" x sin_copia=""
   RELEASE_MAL="" RELEASE_SALIDA="" RELEASE_FALTA=()
@@ -969,6 +1022,10 @@ release_entero(){
     log "release ${1##*/} sin lista de lo que tiene: se pone en el disco ahora, una sola vez"
     release_al_disco "$1" "${2:-}" || { RELEASE_MAL="no se pudo poner en el disco"; return 1; }
     TOCADO+="${TOCADO:+, }apuntado lo que mide el release ${1##*/}"
+  fi
+  if [ -e "$(marca_de "$1")" ] && [[ "$AVISADOS" != *" ${1##*/} "* ]]; then
+    AVISADOS+="${1##*/} "
+    log "WARNING: release ${1##*/} sin comprobar: no hay con que compararlo; solo consta lo que media al apuntarlo"
   fi
   if [ "$(head -n 1 "$lista")" = 'a medias' ]; then RELEASE_MAL="se quedo a medio construir; desplegarlo otra vez lo rehace"; return 1; fi
   difiere="$(medidas "$1" | comm -23 "$lista" -)" || { RELEASE_MAL="no se pudo releer"; return 1; }
@@ -989,7 +1046,7 @@ release_entero(){
   if [ "$falta" != " " ]; then
     falta="${falta% }"
     RELEASE_MAL="no esta entero; falta o mide menos de lo que media:${falta:0:300}${RELEASE_MAL:+; y $RELEASE_MAL}"
-    printf -v salida 'rm -f %q' "$lista"  # se da por bueno como esta: la siguiente orden vuelve a apuntar lo que mide
+    printf -v salida 'mv -- %q %q' "$lista" "$(marca_de "$1")"  # se da por bueno como esta: la siguiente orden apunta lo que mide
     RELEASE_SALIDA="${RELEASE_SALIDA:+$RELEASE_SALIDA && }$salida"
     return 1
   fi
@@ -1108,7 +1165,7 @@ prune_releases(){
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
     rm -rf "$d"
-    rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")"
+    rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")" "$(marca_de "${d%/}")"
   done
   return 0
 }
@@ -1978,7 +2035,7 @@ judge_recovery(){
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico "${PARADAS:+$PARADAS; }$1${UNDO_AVISO:+; recovery: $UNDO_AVISO}"
   else
     log "automatic recovery to $DEPLOY_PREV OK"
-    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$1"
+    write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" revertido "$1$(sin_comprobar "$DEPLOY_PREV")"
     return 0
   fi
   return 1
@@ -2168,7 +2225,7 @@ cierra_confirmada(){
   quedan_paradas enteras
   if [ -n "$humo" ]; then
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok \
-      "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas); la orden murio ya confirmada y sin cerrar"
+      "smoke OK${PARADAS:+; $PARADAS}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)$(sin_comprobar "$DEPLOY_CANDIDATE"); la orden murio ya confirmada y sin cerrar"
   else
     write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" critico \
       "${PARADAS:+$PARADAS; }la orden murio ya confirmada y sin cerrar; ahora su smoke no pasa: ${SMOKE_LAST:-?}$(dejadas)"
@@ -2609,9 +2666,8 @@ cmd_deploy(){
 
 cmd_rollback(){
   # El destino se lee ANTES de cerrar una orden interrumpida: es el que deployment.json ensena a quien lanza esto.
-  local target="" activo x sin=" " juzga=""
+  local target="" activo x juzga=""
   [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)" || true
-  for x in "$RELEASES"/*/; do [ -s "$(lista_de "${x%/}")" ] || sin+="${x%/} "; done  # de estos no consta lo que median
   [ -e "$TRANS" ] || [ ! -e "$UNITS_WIP" ] || juzga=1
   close_interrupted
   # Con la transicion rota, rollback la repara y ahi se queda: seguir hasta el release de antes seria otra vuelta, que nadie ha visto.
@@ -2620,7 +2676,7 @@ cmd_rollback(){
     ! niega_danado "$activo" || die "$DANADO; $(intacto)" 11
     [ "$RECOVERED" = 0 ] || die "reparado: current y unidades estan en $activo, pero no quedo sano (ver $RESULT)" 13
     x="entero"
-    [[ "$sin" != *" $RELEASES/$activo "* ]] || x="de antes de que se apuntara lo que mide cada uno: ningun fichero vaciado, y pasa su smoke"
+    [ ! -e "$(marca_de "$RELEASES/$activo")" ] || x="sin comprobar, que no hay con que compararlo: ningun fichero vaciado, y pasa su smoke"
     log "reparado: el release activo es $activo, $x; si ademas se quiere volver al anterior, repetir rollback"
     echo "ROLLBACK_OK to $activo"
     return 0
@@ -2663,7 +2719,7 @@ cmd_rollback(){
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.
   do_rollback_to "$target" || die "$ROLLBACK_FAIL" 13
   quedan_paradas enteras || true
-  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)" \
+  write_state "$target" "$cur" "manual-rollback" "manual rollback; smoke OK${PARADAS:+; $PARADAS}${UNITS_AVISO:+; $UNITS_AVISO}${UNITS_REPUESTAS:+; unidades repuestas: $UNITS_REPUESTAS}$(dejadas)$(sin_comprobar "$target")" \
     || die "deployment.json no se pudo escribir" 13
   echo "ROLLBACK_OK to $target"
 }
@@ -2680,7 +2736,8 @@ cmd_status(){
   local d
   for d in "$RELEASES"/*/; do
     [ -d "$d" ] || continue
-    printf '  %s\n' "$(basename "$d")"
+    d="${d%/}"
+    printf '  %s%s\n' "${d##*/}" "$([ ! -e "$(marca_de "$d")" ] || printf ' (sin comprobar)')"
   done
 
   echo "state:"
