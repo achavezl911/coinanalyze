@@ -181,7 +181,13 @@ URL_OKX = "https://www.okx.com/api/v5/market/history-trades"
 URL_OKX_DIA = "https://static.okx.com/cdn/okex/traderecords/trades/daily/{c}/{i}-trades-{d}.zip"
 DIA_OKX = timedelta(hours=8)
 CAB_OKX = ("instrument_name", "trade_id", "side", "price", "size", "created_time")
-POSITIVO = re.compile(r"\d+(?:\.\d+)?")
+# Un precio, y un tamano ya limpio: decimales sin signo ni exponente y mayores que cero. En los 24 ficheros mirados (108 millones de filas:
+# BTC, ETH y SOL, contado y swap, del 5, 6, 20 y 22 de diciembre de 2026) el precio va siempre asi, con 2 decimales como mucho. El tamano de
+# contado, no: viene tambien `1e-05`, y con el ruido de un flotante (`0.012069999999999999`). Su paso mas fino es 1e-8.
+POSITIVO = re.compile(r"(?=[0.]*[1-9])\d+(?:\.\d+)?", re.ASCII)
+LIMPIO = re.compile(r"(?=[0.]*[1-9])\d+(?:\.\d{1,8})?", re.ASCII)
+CON_EXPONENTE = re.compile(r"\d+(?:\.\d+)?(?:[eE][+-]?\d{1,3})?", re.ASCII)
+PASO_OKX, RUIDO_OKX = Decimal("1e-8"), Decimal("1e-12")
 URL_COINBASE = "https://api.exchange.coinbase.com/products/{}/trades"
 URL_BITGET = "https://api.bitget.com/api/v2/mix/market/fills-history"
 URL_DERIBIT = "https://www.deribit.com/api/v2/public/get_last_trades_by_instrument_and_time"
@@ -1088,6 +1094,19 @@ class _DiaOkx:
     columnas: list[int]                                   # donde esta cada una de CAB_OKX
 
 
+def _tamano_okx(texto: str) -> Decimal:
+    """El tamano de una fila de OKX, redondeado a 1e-8 con decimales exactos, nunca por un flotante. ValueError si no es un numero mayor que
+    cero o si esta a mas de 1e-12 de su redondeo: eso no es ruido."""
+    if LIMPIO.fullmatch(texto):
+        return Decimal(texto)
+    try:
+        if CON_EXPONENTE.fullmatch(texto) and (x := Decimal(texto).quantize(PASO_OKX)) and abs(Decimal(texto) - x) <= RUIDO_OKX:
+            return x
+    except ArithmeticError:                               # no cabe en 28 cifras
+        pass
+    raise ValueError(f"tamano {texto[:40]!r}")
+
+
 def _valida_okx(z: zipfile.ZipFile, inst: str, dia: date) -> _DiaOkx:
     """El fichero de `dia`, leido ENTERO. ValueError si algo no es lo esperado. trade_id es correlativo por instrumento: tienen que
     estar todos entre el menor y el mayor, una vez cada uno, en el orden que sea (`visto`, un byte por operacion)."""
@@ -1106,9 +1125,12 @@ def _valida_okx(z: zipfile.ZipFile, inst: str, dia: date) -> _DiaOkx:
         sitio = len(cab)
         for n, linea in enumerate(texto, 1):
             c = linea.rstrip("\r\n").split(",")
-            if len(c) != len(nombres) or not (c[ct].isdecimal() and c[ch].isdecimal() and c[cl].lower() in ("buy", "sell")
-                                              and POSITIVO.fullmatch(c[cp]) and POSITIVO.fullmatch(c[cz])):
-                raise ValueError(f"no se entiende {linea.strip()[:100]!r}, fila {n}")
+            try:
+                if len(c) != len(nombres) or not (c[ct].isdecimal() and c[ch].isdecimal() and c[cl].lower() in ("buy", "sell")
+                                                  and POSITIVO.fullmatch(c[cp]) and _tamano_okx(c[cz])):
+                    raise ValueError
+            except ValueError:
+                raise ValueError(f"no se entiende {linea.strip()[:100]!r}, fila {n}") from None
             if c[ci] != inst:
                 raise ValueError(f"trae operaciones de {c[ci][:40]!r}, fila {n}")
             i, ts = int(c[ct]), int(c[ch])
@@ -1203,7 +1225,7 @@ class DiasOkx(DiasUsdm):
                         if ini <= int(c[ch]) < fin:
                             espera.setdefault(int(c[ch]) // 60_000, []).extend(_vivo(venue, {
                                 "arg": {"channel": "trades", "instId": inst}, "data": [
-                                    {"instId": inst, "tradeId": c[ct], "px": c[cp], "sz": c[cz], "side": c[cl].lower(), "ts": c[ch]}]}))
+                                    {"instId": inst, "tradeId": c[ct], "px": c[cp], "sz": _tamano_okx(c[cz]), "side": c[cl].lower(), "ts": c[ch]}]}))
                     yield from espera.pop(m)
         _mira_el_final(dia, x.ultima, fin, DIA_OKX)
 
