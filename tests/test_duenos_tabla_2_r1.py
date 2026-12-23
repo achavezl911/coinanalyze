@@ -45,12 +45,11 @@ CAMBIAN = {
 # 2026-12-22 (LR3): la rafaga mira el latido del canal, y las series que contesta declared_series_response quedan como
 # lectoras de daily_session_agg por barridos_de_sesion. Solo la llama con filas ralas: en verdad la lee /api/liquidations.
 # 2026-12-22 (L56-R): GET /api/dashboard/state, por la tasa base: la version 2 del resultado parte del mid_px del libro.
+# 2026-12-23 (T52-A-R): /api/cambios lee la cobertura al servir, para decir si un corte se repuso despues.
 SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/oi", "/api/whale/delta"]
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
-                       "signal_execution_snapshot": ["/api/dashboard/state"],
-                       # T52-A: lee el latido de su pasada, que dice que clases no se han podido mirar
-                       "pipeline_heartbeat": ["/api/cambios"]}
+                       "signal_execution_snapshot": ["/api/dashboard/state"], "orderflow_cobertura": ["/api/cambios"]}
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
@@ -126,17 +125,22 @@ def test_a_cota_igual_que_en_main(rama):
     donde, faltan = _donde_viven(RAIZ)
     assert faltan == []  # ninguna funcion de main desaparece
     distintas = {}
-    # T52-A: la tabla nueva solo sube a `heartbeat`, que su pasada llama; a ninguna otra funcion de main
-    t52a = {c for c in MAIN["funciones"] if "cambio" in imp.get(donde.get(c), {}).get("tablas_escritas", {})}
-    assert t52a == {"app.db.heartbeat"}
+    # T52-A-R: las dos tablas nuevas solo suben a lo de app.db que su pasada llama; a ninguna otra funcion de main
+    t52a = {"cambio", "cambio_estado"}
+    assert {c for c in MAIN["funciones"] if t52a & set(imp.get(donde.get(c), {}).get("tablas_escritas", {}))} == {
+        "app.db.assert_service_ownership", "app.db.fenced_transaction"}
     for clave, (k0, cota) in MAIN["funciones"].items():
         if clave in RETIRADAS:
             continue
         i = imp.get(donde[clave], {})
-        ahora = (i.get("tablas_k0", []), sorted(set(i.get("tablas_escritas", {})) - {"cambio"}), i.get("por_tabla_k0", []),
+        ahora = (i.get("tablas_k0", []), sorted(set(i.get("tablas_escritas", {})) - t52a), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
+    # T52-A-R: /api/cambios es la primera ruta que lee orderflow_cobertura. El generador salta las funciones sin ruta, y las que llegan
+    # a esa tabla, que en main no tenian ninguna, aparecen ahora: con ella y con esa ruta, y con nada mas
+    nuevas = {c for c, x in distintas.items() if MAIN["funciones"][c] == [[], []] and x[3] == ["/api/cambios"]}
+    assert nuevas and all("orderflow_cobertura" in distintas.pop(c)[1] for c in nuevas)
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
     # el hueco y el latido
     k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")

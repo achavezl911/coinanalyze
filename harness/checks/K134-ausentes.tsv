@@ -42,6 +42,10 @@ app/bot/vidas.py	_suma	f['q'] or 0	1	por revisar	fila sin cantidad suma 0
 app/bot/vigia.py	_ojos	m.get('api_fallos') or 0	1	0 es verdad	cuenta
 app/breakout.py	breakout_read	_atr(subject_bars, index) or 0.0	1	por revisar	sin ATR no hay intentos recientes y no se dice
 app/cambios.py	avanza	c.lados.get(leido, 0)	1	0 es verdad	lado 0 es «esta clase no dice lado», no una medida (T52-A)
+app/cambios.py	Estado.firma	self.huella.get(e // DIA, 0)	1	0 es verdad	crc32 de no haber leido nada aun ese dia, no una medida (T52-A-R)
+app/cambios.py	junta_silencios	x['desde'] or 0	1	0 es verdad	solo ordena la lista: un silencio sin principio conocido va primero, y se sirve sin fecha (T52-A-R)
+app/cambios.py	junta_silencios	x['hasta'] or 0	1	0 es verdad	solo ordena la lista: el que sigue abierto se sirve sin fecha (T52-A-R)
+app/cambios_pasada.py	Pasada._moneda	x['desde'] or 0	1	0 es verdad	el fin de un silencio no puede ir antes que su principio; sin principio no hay tope (T52-A-R)
 app/carry.py	matriz_de_carry	d.get('funding_5m_samples') or 0	1	0 es verdad	cuenta
 app/carry.py	matriz_de_carry	d.get('oi_5m_samples') or 0	1	0 es verdad	cuenta
 app/daily_agg.py	_store_baseline	row['mad'] or 0.0	1	por revisar	MAD ausente se guarda como 0

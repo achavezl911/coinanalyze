@@ -53,10 +53,29 @@ def test_histeresis(veces, valores, salen):
 
 def test_el_silencio_va_en_el_caso_solo_si_lo_hubo_antes_del_cambio():
     hechos, _ = corre(clase(), "x--yy-yx")
-    assert [h.caso.get("silencio") for h in hechos] == [{"desde": k.iso(120), "hasta": k.iso(180)}, None]
-    nada_nuevo, _ = corre(clase(), ["x", "-", None, "y"])  # entre medias, un valor que no dice nada: sigue siendo «no se vio»
-    assert nada_nuevo[0].caso["silencio"] == {"desde": k.iso(120), "hasta": k.iso(180)}
+    assert [h.caso.get("silencio") for h in hechos] == [{"desde": k.iso(60), "hasta": k.iso(240), "minutos": 2}, None]
+    calla = k.Clase("juguete", None, lambda v, est: None if v == "?" else v, lambda v, est: {"n": 1}, "prueba", veces={"y": 2})
+    nada_nuevo, _ = corre(calla, "x-?yy")  # entre medias, un valor que no dice nada: sigue siendo «no se vio»
+    assert [(h.e, h.caso["silencio"]) for h in nada_nuevo] == [(300, {"desde": k.iso(60), "hasta": k.iso(240), "minutos": 1})]
 
+
+def test_lo_que_se_rearma_solo_no_se_calla_tras_un_silencio():
+    """Un salto antes del silencio y otro al volver: si le dio tiempo a rearmarse (`calla`), son dos; un segundo menos, es el mismo."""
+    for calla, salen in ((240, ["x", "x"]), (241, ["x"])):
+        hechos, _ = corre(clase(inicial="n", calla=calla), "nx---x")
+        assert [h.a for h in hechos] == salen
+
+
+def test_un_silencio_acabado_queda_apuntado_y_el_estado_va_y_vuelve_de_la_base():
+    _, est = corre(clase(), "x--xx-")
+    assert est.callados == [(120, 240, "g")] and est.sin == (360, "g")
+    vuelto = k.Estado.rehaz(json.loads(json.dumps(est.guarda())))
+    est.mudas = set()
+    assert vuelto == est
+    igual, _ = corre(clase(), "x--xx-")
+    otro = corre(clase(), "x--xy-")[1]
+    assert k.releido(est, corre(clase(), "x--xx-")[1], 0) == inf == k.releido(None, est, 0) and k.releido(est, otro, 0) == 0
+    assert k.releido(est, otro, k.DIA) == inf and igual == []
 
 def test_sin_dato_dice_desde_cuando_y_la_gracia_espera():
     c = clase(gracia=120)
@@ -80,7 +99,7 @@ def test_repetida_y_fuera_de_orden():
 def test_rearme_a_las_cuatro_horas_exactas(segundos, rearma):
     c = k.CLASES["salto_oi"]
     est = k.Estado("normal", vista=0)
-    v = (0.01, 9)
+    v = (0.01, 9, k.HORA)
     hechos = k.avanza(c, est, iter([(100, (5.0, *v), ""), (100 + segundos, (0.0, *v), ""), (100 + segundos + 1, (5.0, *v), "")]))
     assert [h.a for h in hechos] == ["sube"] * (1 + rearma)
 
@@ -202,7 +221,7 @@ def entera():
 def test_la_moneda_inventada_mueve_todas_las_clases(entera):
     """Sin esto, la prueba del corte podria pasar sin mirar nada."""
     vistas = {h.clase for h in cambios_de(entera, T0 - 40 * k.DIA, T0)}
-    assert set(k.CLASES) - vistas <= {"pasivo_8h"}
+    assert set(k.CLASES) - vistas <= {"pasivo_8h", "funding_intervalo"}  # la inventada paga siempre cada 8 h
 
 
 def test_200_cortes_lo_de_despues_no_cambia_lo_de_antes(entera):
@@ -258,26 +277,90 @@ def silencio(s, columna, a, z):
     return out
 
 
-@pytest.mark.parametrize("dura", [300, k.HORA, 2 * k.DIA])
-def test_un_silencio_del_oi_no_es_un_cambio(entera, dura):
-    """Cinco minutos, una hora y dos dias sin OI: dentro no sale nada, y lo que sale despues ya salia sin el silencio o se rearmo antes."""
-    a = T0 - 4 * k.DIA
-    c, mudo = k.CLASES["salto_oi"], silencio(entera, "oi", a, a + dura)
-    est = k.Estado("normal", vista=T0 - 14 * k.DIA)
-    antes = k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a))
-    dentro = k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura))
-    assert antes and dentro == [] and est.sin == (a + PASO, "l")
-    k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura + k.HORA))
-    assert est.sin == (a + PASO if dura >= k.HORA else a + dura + k.HORA, "g")  # hay lectura, pero no la de hace una hora
-    k.avanza(c, est, k.marcas(c, mudo, "BTC", est.vista, a + dura + k.HORA + PASO))
-    assert est.sin is None
+@pytest.mark.parametrize("cambio", [0.0, 0.08, -0.08])
+@pytest.mark.parametrize("dura", [300, 1800, k.HORA, 3 * k.HORA, 2 * k.DIA, 4 * k.DIA])
+def test_un_silencio_del_oi_se_compara_con_lo_ultimo_bueno(dura, cambio):
+    """De cinco minutos a cuatro dias sin contratos: si al volver son los mismos no sale nada; si no, un cambio y uno solo, con el tramo que
+    nadie vio. Hasta dos dias se dice si es mucho; con cuatro no se ha medido, y sale sin clasificar."""
+    a, fin, c = T0 - 10 * k.DIA, T0, k.CLASES["salto_oi"]
+    s = k.Serie(T0 - 40 * k.DIA, fin)
+    for i, t in enumerate(range(T0 - 40 * k.DIA, fin, PASO)):
+        s.pon("oi", t, None if a <= t < a + dura else 1000.0 * (1.0004 if i % 7 < 3 else 1.0) * (1 + cambio if t >= a + dura else 1))
+    vuelve, est = a + dura + PASO, k.Estado("normal", vista=T0 - 20 * k.DIA)
+    assert k.avanza(c, est, k.marcas(c, s, "BTC", est.vista, a + dura)) == [] and est.sin == (a + PASO, "l")
+    hechos = k.avanza(c, est, k.marcas(c, s, "BTC", est.vista, fin))
+    if not cambio:
+        assert [h for h in hechos if h.a != k.SIN_CLASE] == [] and all(abs(h.caso["cambio_pct"]) < 0.05 for h in hechos)
+        return
+    (h,) = hechos
+    assert h.e == vuelve and h.de == "normal" and h.a == (k.SIN_CLASE if dura > 2 * k.DIA else "sube" if cambio > 0 else "baja")
+    assert h.caso["silencio"] == {"desde": k.iso(a), "hasta": k.iso(vuelve), "minutos": dura // 60}
+    assert h.caso["cambio_pct"] == pytest.approx(100 * cambio, abs=0.05)
+    assert h.caso.get("en_minutos") == (None if dura < k.HORA else (dura + PASO) // 60)
+    assert est.sin is None and est.callados == [(a + PASO, vuelve, "l")]
+
+
+def test_la_linea_crece_con_la_raiz_del_tiempo():
+    """El mismo salto de contratos que se avisa en una hora no se avisa si pudo tardar dos dias: 4 desviaciones de ese plazo, no de una hora."""
+    s = k.Serie(0, 30 * k.DIA)
+    azar = random.Random(3)
+    s.col["oi"] = [1000.0 * math.exp(sum(azar.gauss(0, 2e-4) for _ in range(1))) for _ in range(30 * 288)]
+    for lapso in (12, 13, 48, 49 * 12, 49 * 12 + 1):
+        x = list(s.col["oi"])
+        s.col["oi"][-lapso:-12] = [k.NAN] * (lapso - 12)
+        s.memoria.clear()
+        z, cambio, n, plazo = next(iter(k.salto_oi(s, 30 * k.DIA - PASO, 30 * k.DIA)))[1]
+        antes = s.col["oi"][-1 - lapso]
+        d = [math.log(b / a) for a, b in zip(s.col["oi"], s.col["oi"][12:-1], strict=False) if a == a and b == b]
+        assert plazo == lapso * PASO and cambio == pytest.approx(s.col["oi"][-1] / antes - 1)
+        assert z is None if lapso > 49 * 12 else z == pytest.approx(math.log(s.col["oi"][-1] / antes) / statistics.stdev(d) / math.sqrt(lapso / 12))
+        s.col["oi"] = x
+
+
+# ------------------------------------------------------------------------------------------------ el funding y cada cuanto se paga
+def pagos(cada, dias=100, fin=T0, anuncia=(), tasa=lambda p: 1e-4 + 1e-6 * (p // k.HORA % 5)):
+    """La serie de la fuente, hora a hora, con los pagos en las horas que dice `cada`: hora -> si se paga."""
+    s, ultima = k.Serie(fin - dias * k.DIA, fin), 1e-4
+    for h in range(fin - dias * k.DIA, fin, k.HORA):
+        if cada(h):
+            ultima = tasa(h)
+        s.tasas[h] = ultima
+    s.proximos = set(anuncia)
+    k.pon_pagos(s)
+    return s
+
+
+def test_el_plazo_del_funding_sale_de_los_pagos():
+    c, corte = k.CLASES["funding_intervalo"], T0 - 2 * k.DIA
+    ocho = pagos(lambda h: h % k.PAGO == 0)
+    assert set(ocho.cada.values()) == {k.PAGO} and len(ocho.pagos) == 300 and ocho.funding[T0 - k.PAGO] == ocho.tasas[T0 - k.PAGO]
+    assert k.avanza(c, k.Estado(None), k.marcas(c, ocho, "BTC", T0 - 5 * k.DIA, T0)) == []
+    cuatro = pagos(lambda h: h % (4 * k.HORA if h > corte else k.PAGO) == 0)
+    (h,) = k.avanza(c, k.Estado(None), k.marcas(c, cuatro, "BTC", T0 - 5 * k.DIA, T0))
+    assert (h.e, h.de, h.a, h.caso["cada_h"]) == (corte + 4 * k.HORA + k.SABIDO, "cada 8 h", "cada 4 h", 4)
+    assert cuatro.funding[corte + 4 * k.HORA] == 2 * cuatro.tasas[corte + 4 * k.HORA] and cuatro.funding[corte] == cuatro.tasas[corte]
+    (v,) = [v for e, v, _ in k.funding(cuatro, T0 - k.HORA * 4, T0) if v]
+    assert v[0] == 2 * cuatro.tasas[T0 - 4 * k.HORA] and v[4] == 90 * 3 + 5  # 90 dias de pagos: los de 4 h son mas
+    # a la misma tasa los pagos no se ven en la serie: lo dice la bolsa, y solo ella dice que el plazo vuelve a ser largo
+    igual = pagos(lambda h: h % (4 * k.HORA) == 0, tasa=lambda p: 1e-4)
+    assert set(igual.cada.values()) == {k.PAGO}
+    dichos = {h for h in range(corte, T0 + 1, 4 * k.HORA) if h <= T0 - k.DIA} | {h for h in range(T0 - k.DIA, T0 + 1, k.PAGO)}
+    igual = pagos(lambda h: h % (4 * k.HORA) == 0, tasa=lambda p: 1e-4, anuncia=dichos)
+    assert [x.a for x in k.avanza(c, k.Estado(None), k.marcas(c, igual, "BTC", T0 - 5 * k.DIA, T0))] == ["cada 4 h", "cada 8 h"]
+
+
+@pytest.mark.parametrize(("dias", "hay"), [(45, True), (44, False)])
+def test_el_extremo_pide_la_mitad_de_sus_90_dias(dias, hay):
+    s = pagos(lambda h: h % k.PAGO == 0, dias=dias, fin=T0)
+    v = [v for e, v, _ in k.funding(s, T0 - k.PAGO, T0 + k.SABIDO) if v][-1]
+    assert (v[1] == v[1]) == (hay and v[4] >= 135) and v[4] == dias * 3 - 1 or v[4] == dias * 3
 
 
 def test_quien_empuja_vuelve_igual_o_distinto():
     """El mismo lider a los dos lados de un silencio de una hora no dice nada; otro, es un cambio y lleva el tramo sin ver."""
     c = k.CLASES["empuja"]
     spot, fut = (2.0, 0.0, 700), (0.0, 2.0, 700)
-    for vuelve, salen in ((spot, []), (fut, [("spot", "futuros", {"desde": k.iso(3 * k.HORA), "hasta": k.iso(4 * k.HORA)})])):
+    for vuelve, salen in ((spot, []), (fut, [("spot", "futuros", {"desde": k.iso(2 * k.HORA), "hasta": k.iso(5 * k.HORA), "minutos": 120})])):
         est = k.Estado(None)
         marcas = [(k.HORA * (i + 1), v, "l") for i, v in enumerate((spot, spot, None, None, vuelve, vuelve))]
         hechos = k.avanza(c, est, iter(marcas))
@@ -319,11 +402,30 @@ def test_el_estado_de_antes_que_dice_el_registro_no_es_un_cambio():
 def test_un_hueco_son_cinco_minutos_seguidos(minutos, sale):
     s = k.Serie(0, k.DIA)
     s.tramos, s.oidas = {"deribit_perp": [(600, 6000), (6000 + 60 * minutos, k.DIA)]}, {"deribit_perp": 600}
-    c = k.CLASES["hueco_deribit_perp"]
-    hechos = k.avanza(c, k.Estado(None), k.marcas(c, s, "BTC", 0, k.DIA))
-    assert [(h.e, h.a) for h in hechos] == ([(6300, "sin datos"), (6000 + 60 * minutos + 300, "con datos")] if sale else [])
-    if sale:
-        assert hechos[0].caso["inicio"] == k.iso(6000) and hechos[1].caso["minutos_sin_dato"] == minutos
+    assert cortes(s) == ([(6300, "sin datos de 1 de 9", k.iso(6000), ["deribit_perp"], None)] if sale else [])
+
+
+def cortes(s):
+    c = k.CLASES["hueco"]
+    hechos = k.avanza(c, k.Estado(c.inicial), k.marcas(c, s, "BTC", 0, s.hasta))
+    return [(h.e, h.a, h.caso["inicio"], h.caso["bolsas"], h.caso.get("ya_callaban")) for h in hechos]
+
+
+def test_un_corte_es_una_linea():
+    """Las nueve bolsas callan a la vez, con un minuto de mas o de menos: una linea, no nueve; y volver no es otra."""
+    s = k.Serie(0, k.DIA)
+    s.oidas = dict.fromkeys(k.VENUES, 600)
+    s.tramos = {v: [(600, 6000 + 60 * (i % 3)), (9000 + 60 * i, k.DIA)] for i, v in enumerate(k.VENUES)}
+    assert cortes(s) == [(6300, "sin datos de 9 de 9", k.iso(6000), list(k.VENUES), None)]
+    # Deribit calla antes: a los cinco minutos justos es el mismo corte; un minuto mas tarde, otro, y dice quien callaba ya
+    for antes, salen in ((300, 1), (360, 2)):
+        s.tramos = {v: [(600, 6000 - antes * (v == "deribit_perp")), (9000, k.DIA)] for v in k.VENUES}
+        vistos = cortes(s)
+        assert len(vistos) == salen and vistos[0][3] == ["deribit_perp"], vistos
+    assert vistos[1][:3] == (6300, "sin datos de 9 de 9", k.iso(6000)) and vistos[1][4] == ["deribit_perp"]
+    # una bolsa vuelve y otra cae: son tantas como antes, y aun asi es otro corte
+    s.tramos = dict.fromkeys(k.VENUES, [(600, k.DIA)]) | {"okx_spot": [(600, 6000)], "okx_swap": [(600, 9000)], "bybit_spot": [(600, 6000), (8940, k.DIA)]}
+    assert [x[1] for x in cortes(s)] == ["sin datos de 2 de 9", "sin datos de otras: 2 de 9"]
 
 
 # ---------------------------------------------------------------------------------------------------- lo que le falta a la tabla
@@ -376,6 +478,8 @@ def test_el_tope_es_de_lo_que_se_ensena():
     assert [x["id"] for x in caben] == [9, 1, 2, 3, 10]
     assert mas == [{"hora": k.iso(7200), "n": 2, "ids": [4, 5], "clases": ["empuja"], "texto": "y 2 cambios más"}]
     assert k.reparte(filas[:3])[1] == [] and k.reparte(filas[:4])[1][0]["texto"] == "y 1 cambio más"
+    caben, mas = k.reparte([*filas, f(0, 7230, "hueco", 0)])  # un corte nuestro sale siempre y no le quita sitio a nadie
+    assert [x["id"] for x in caben] == [9, 0, 1, 2, 3, 10] and mas[0]["ids"] == [4, 5]
     # uno que llega tarde a la misma hora no quita a los que ya se enseñaban
     assert [x["id"] for x in k.reparte([*filas, f(11, 7201, "empuja", 0)])[0]] == [9, 1, 2, 3, 10]
 
@@ -385,12 +489,12 @@ def todos_los_textos():
         "tendencia": ["sube", "baja"], "ballena": ["compran", "venden"], "pasivo": ["acumulacion", "distribucion"],
         "divergencia": ["alcista", "bajista", "ambas"], "rango": ["en rango", "sale por arriba", "sale por abajo"], "regimen": list(k.NIVELES),
         "salto": ["sube", "baja"], "funding_signo": ["positivo", "negativo"], "funding_extremo": ["alto", "bajo"], "empuja": ["spot", "futuros"],
-        "hueco": ["sin datos", "con datos"]}
-    caso = {"cambio_pct": -3.456, "desde": 61234.5, "hasta": 62345.0, "tasa_8h_pct": -0.0123, "inicio": "2026-12-22T09:00:00Z", "minutos_sin_dato": 17,
-            "silencio": {"desde": "2026-12-22T09:00:00Z", "hasta": "2026-12-22T11:00:00Z"}}
+        "hueco": ["sin datos de 2 de 9"], "funding_intervalo": ["cada 4 h"]}
+    caso = {"cambio_pct": -3.456, "desde": 61234.5, "hasta": 62345.0, "tasa_8h_pct": -0.0123, "inicio": "2026-12-22T09:00:00Z", "cada_h": 4,
+            "bolsas": ["bybit_spot", "deribit_perp"], "silencio": {"desde": "2026-12-22T09:00:00Z", "hasta": "2026-12-22T11:05:00Z", "minutos": 125}}
     for c in k.CLASES:
         for a in casos.get(c) or casos[c.partition("_")[0]]:
-            yield c, a, k.texto("BTC", c, "medio", a, caso)
+            yield c, a, k.texto("BTC", c, "cada 8 h" if c == "funding_intervalo" else "medio", a, caso)
 
 
 def test_los_textos_no_aconsejan_y_llevan_su_medida():
@@ -400,23 +504,39 @@ def test_los_textos_no_aconsejan_y_llevan_su_medida():
         vistos += 1
         limpio = t.replace("menos compra agresiva", "").replace("Órdenes grandes venden", "").replace("Órdenes grandes compran", "")
         assert not prohibido.search(limpio) and "{" not in t and "`" not in t and "**" not in t, t
-        assert ("a las 11:00 UTC no hubo dato" in t) == (not c.startswith("hueco")), t
+        assert t.endswith(" No se pudo mirar durante 2 h 5 min: ocurrió en algún momento entre el 2026-12-22 a las 09:00 UTC y el 2026-12-22 a las 11:05 UTC."), t
+        assert not re.search(r"\bgente\b|elige por ti|Entrar largo", t), t
         m = k.medido(c, a)
-        assert m["clase_medida"] in ("RUIDO", "SIN CALIBRAR", "HECHO") and m["n"] > 0
+        assert m["clase_medida"] in ("RUIDO", "SIN CALIBRAR", "HECHO") and (m["n"] > 0 or c == "funding_intervalo")
         assert m["clase_medida"] != "SIN CALIBRAR" or m["recorrido_24h_sigmas"] is m["direccion_24h_sigmas"] is None
-    assert vistos > 50 and k.medido("pasivo_8h", "acumulacion")["clase_medida"] == "SIN CALIBRAR"
+    assert vistos > 30 and k.medido("pasivo_8h", "acumulacion")["clase_medida"] == "SIN CALIBRAR"
 
 
 def test_los_textos_del_diseno_palabra_por_palabra():
-    dice = {(c, a): t.split(" Entre el 2026")[0] for c, a, t in todos_los_textos()}
+    dice = {(c, a): t.split(" No se pudo mirar")[0] for c, a, t in todos_los_textos()}
     assert dice["tendencia_1h", "baja"] == ("BTC pasa a máximos y mínimos más bajos en velas de 1 hora. Describe lo que ya pasó: medido, "
                                             "no adelanta hacia dónde va.")
-    assert dice["pasivo_1h", "acumulacion"] == ("Ventas agresivas absorbidas y spot comprando, en 1 hora. Entrar largo con este aviso en un rango perdió "
-                                                "0,24 % por operación en la simulación (255 casos, los tres marcos juntos).")
+    assert dice["pasivo_1h", "acumulacion"] == ("Ventas agresivas absorbidas y spot comprando, en 1 hora. Medido dentro de un rango: la operación al alza "
+                                                "simulada tras este aviso dio de media −0,24 %, con costes y hasta 24 horas (255 casos, enero de 2024 a junio "
+                                                "de 2025, los tres marcos juntos).")
+    assert dice["divergencia_1h", "bajista"] == ("Divergencia bajista de 1 hora: máximo más alto con menos compra agresiva. Sale a menudo contra la "
+                                                 "tendencia de 1 hora. Medido, no adelanta hacia dónde va.")
+    assert dice["funding_extremo", "alto"] == ("El funding de Binance (-0,0123 % por 8 horas, cobrado cada 4 horas) está entre el 5 % más alto de los "
+                                               "últimos 90 días. Medido, no dice qué hará el precio.")
+    assert dice["funding_intervalo", "cada 4 h"] == ("Binance pasa a cobrar el funding de BTC cada 4 horas (antes, cada 8 horas). Aquí la tasa se sigue "
+                                                     "dando por 8 horas.")
     assert dice["empuja", "spot"] == "Ahora empuja spot (antes, futuros). Este cambio dura unas 16 horas de mediana."
-    assert dice["hueco_deribit_perp", "sin datos"] == ("Sin datos de Deribit desde las 09:00 UTC. Lo que dependa de esa bolsa sale como sin dato, no como cero.")
+    assert dice["hueco", "sin datos de 2 de 9"] == ("Sin datos de Bybit (spot) y Deribit desde las 09:00 UTC. Lo que dependa de esas bolsas sale como sin dato, "
+                                                    "no como cero.")
     assert dice["rango", "en rango"] == "BTC entra en rango entre 61.234 y 62.345."
-    assert dice["salto_oi", "baja"].startswith("Los contratos abiertos bajan de golpe un 3,46 % en BTC (contados en monedas).")
+    assert dice["salto_oi", "baja"] == ("Los contratos abiertos bajan de golpe un 3,46 % en BTC (contados en monedas). Se cierran contratos, no se sabe de "
+                                        "qué lado.")
+    assert "Se abren contratos nuevos" in k.texto("BTC", "salto_oi", "normal", "sube", {"cambio_pct": 3.0})
+    largo = {"cambio_pct": 8.0, "en_minutos": 185}
+    assert k.texto("BTC", "salto_oi", "normal", "sube", largo) == (
+        "Hay un 8,00 % más de contratos abiertos en BTC (contados en monedas) que 3 h 5 min antes, en la última lectura con que comparar. "
+        "Es más de lo habitual para ese tiempo. Se abren contratos nuevos, no se sabe de qué lado.")
+    assert k.texto("BTC", "salto_oi", "normal", k.SIN_CLASE, largo).endswith("No hay con qué decir si es mucho o poco para ese tiempo: sin clasificar.")
 
 
 def test_el_fichero_de_lo_medido_es_el_de_sus_tablas():

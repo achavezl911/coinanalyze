@@ -228,22 +228,26 @@ async def _lo_que_falta(c: asyncpg.Connection, t: datetime) -> None:
                             [(dia, v, ACTIVO, b, e, float(round(3 * 2 ** (e / 2)))) for v in ("binance_usdm", "binance_spot")
                              for b in (True, False) for e in (30, 36, 42)])
         await c.execute("INSERT INTO orderflow_tamano_hecha (dia, symbol, filas) VALUES ($1, $2, 12)", dia, ACTIVO)
-    # T52-A: dos cambios que se contradicen, uno sin lado, uno retirado por un dato corregido, y el latido de su pasada
+    # T52-A: dos cambios que se contradicen, uno sin lado, uno retirado por un dato corregido, un corte de captura y lo que no se pudo mirar
     m = t.replace(second=0)
     await c.executemany("""INSERT INTO cambio (conocido_en, escrito_en, symbol, clase, de, a, lado, fuente, n, caso, version)
         VALUES ($1::timestamptz, $1::timestamptz + interval '40 seconds', $2, $3, $4, $5, $6, 'sintetico', 12, $7::text::jsonb, $8)""", [
         (m - timedelta(minutes=k), next(s for s, a in WS_SYMBOL_MAP.items() if a == ACTIVO), clase, de, a, lado,
-         json.dumps({**caso, "motivo": "a_su_hora" if v == 1 else "reparada", "logica": "cambios-v1"}), v)
+         json.dumps({**caso, "motivo": "a_su_hora" if v == 1 else "reparada", "logica": "cambios-v2"}), v)
         for k, clase, de, a, lado, v, caso in (
             (52, "pasivo_1h", "nada", "acumulacion", 1, 1, {"parte_agresiva": 0.31, "precio_pct": 0.1, "spot": 1.2, "n": 12}),
             (27, "divergencia_1h", "nada", "bajista", -1, 1, {"n": 60}),
             (17, "salto_oi", "normal", "sube", 0, 1, {"z": 4.2, "cambio_pct": 1.4, "n": 8640}),
-            (12, "funding_signo", "negativo", "positivo", 0, 1, {"tasa_8h_pct": 0.01, "n": 1}),  # el cuarto de la hora: a `mas`
+            (12, "funding_signo", "negativo", "positivo", 0, 1, {"tasa_8h_pct": 0.01, "cada_h": 8, "n": 1}),  # el cuarto de la hora: a `mas`
             (92, "rango", "fuera", "en rango", 0, 1, {"desde": 99_000.0, "hasta": 101_000.0, "n": 288}),
-            (92, "rango", "fuera", "fuera", 0, 2, {"anula": 1}))])
-    await c.execute("INSERT INTO pipeline_heartbeat (service, updated_at, status, detail) VALUES ($1, $2, 'ok', $3) ON CONFLICT (service)"
-                    " DO UPDATE SET updated_at = excluded.updated_at, detail = excluded.detail", f"cambios:{ACTIVO}", t - timedelta(seconds=20),
-                    f"{int(m.timestamp()) // 60 - 300}l:tendencia_1h,tendencia_4h,tendencia_1d")
+            (92, "rango", "fuera", "fuera", 0, 2, {"anula": 1}),
+            (72, "hueco", "con datos", "sin datos de 2 de 9", 0, 1, {"inicio": (m - timedelta(minutes=77)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                                                 "bolsas": ["binance_spot", "deribit_perp"], "n": 5}))])
+    sin = [{"clase": "tendencia_1h", "desde": int(m.timestamp()) - 18000, "hasta": None, "motivo": "no ha llegado la última lectura de su fuente"},
+           {"clase": "ballena", "desde": int(m.timestamp()) - 18000, "hasta": int(m.timestamp()) - 7200, "motivo": "hay un hueco en los datos que usa"}]
+    await c.execute("INSERT INTO cambio_estado (symbol, mirado_en, sin_mirar) VALUES ($1, $2, $3::text::jsonb) ON CONFLICT (symbol)"
+                    " DO UPDATE SET mirado_en = excluded.mirado_en, sin_mirar = excluded.sin_mirar",
+                    next(s for s, a in WS_SYMBOL_MAP.items() if a == ACTIVO), t - timedelta(seconds=20), json.dumps(sin))
 
 
 async def _prepara(origen: str, nombre: str, reloj: datetime, con_dato: bool) -> str:

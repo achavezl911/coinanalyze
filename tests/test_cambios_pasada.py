@@ -17,7 +17,6 @@ import pytest
 import app.api as api
 from app import cambios as k
 from app import cambios_pasada as P
-from app.db import heartbeat
 
 pytestmark = pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="TEST_DATABASE_URL is required")
 
@@ -67,6 +66,10 @@ def llano(dias=16, salto=None, alto=1.03):
 
 async def filas(c, clase="%", extra=""):
     return [dict(f) for f in await c.fetch(f"SELECT * FROM cambio WHERE clase LIKE $1 {extra} ORDER BY symbol, clase, conocido_en, version", clase)]
+
+
+async def sin_mirar(c):
+    return [tuple(x[y] for y in ("clase", "desde", "hasta", "motivo")) for x in P.json.loads(await c.fetchval("SELECT sin_mirar::text FROM cambio_estado"))]
 
 
 def lo_justo(f):
@@ -137,8 +140,7 @@ async def test_un_dato_que_llega_tarde(base):
     await planta_oi(base, [x if len(v) - 36 > i else None for i, x in enumerate(v)])
     p = P.Pasada()
     assert await p.vuelta(base, (BTC,), ahora=FIN - HORA) == 0
-    detalle = await base.fetchval("SELECT detail FROM pipeline_heartbeat WHERE service = 'cambios:BTC'")
-    assert ("salto_oi", int((FIN - 35 * 5 * MIN).timestamp()), "l") in P.lee_detalle(detalle)
+    assert ("salto_oi", int((FIN - 35 * 5 * MIN).timestamp()), None, k.MOTIVOS["l"]) in await sin_mirar(base)
     await planta_oi(base, [x if len(v) - 36 <= i else None for i, x in enumerate(v)])
     assert await p.vuelta(base, (BTC,), ahora=FIN + 40 * MIN) == 1
     assert [lo_justo(f) for f in await filas(base)] == [(FIN - 29 * 5 * MIN, "normal", "sube", 1, "tarde")]
@@ -172,11 +174,11 @@ async def test_dos_vueltas_a_la_vez():
         assert await P.Pasada().vuelta(b, (BTC,), ahora=FIN + MIN) == 0
         await t.rollback()
         assert sorted(await asyncio.gather(*(P.Pasada().vuelta(c, (BTC,), ahora=FIN + MIN) for c in (a, b)))) == [0, 1]
-        assert await b.fetchval(P.INSERTA_SQL, int((FIN - 55 * MIN).timestamp()), BTC, "hueco_deribit_perp", "con datos", "sin datos", 0, "x", 1, "{}", 1) is None
+        assert await b.fetchval(P.INSERTA_SQL, int((FIN - 55 * MIN).timestamp()), BTC, "hueco", "con datos", "sin datos de 1 de 9", 0, "x", 1, "{}", 1) is None
         assert len(await filas(a)) == 1
     finally:
         await a.execute("ALTER TABLE cambio DISABLE TRIGGER USER; DELETE FROM cambio; ALTER TABLE cambio ENABLE TRIGGER USER")
-        await a.execute("DELETE FROM orderflow_cobertura; DELETE FROM pipeline_heartbeat WHERE service LIKE 'cambios:%'")
+        await a.execute("DELETE FROM orderflow_cobertura; DELETE FROM cambio_estado")
         await a.close()
         await b.close()
 
@@ -222,7 +224,7 @@ async def test_el_corte_de_la_lectura(base):
     await planta_flujo(base, horas=48)
     await planta_oi(base, llano(dias=2))
     ahora = FIN - 3 * HORA
-    desde = (ahora - DIA,) * 5 + (ahora - 3 * DIA, ahora - DIA)
+    desde = (ahora - DIA,) * 5 + (ahora - 3 * DIA, ahora - DIA, ahora.date())
     filas_ = await base.fetch(P.LECTURA_SQL + P.SIN_GIROS_SQL, BTC, "BTC", ahora, *desde)
     por = {}
     for f in filas_:
@@ -245,22 +247,22 @@ async def test_los_bordes_de_lo_que_vale_como_dato(base):
                            "mid_buy_usd, mid_sell_usd, retail_buy_usd, retail_sell_usd, trade_count, venue_count, covered_seconds) "
                            "VALUES ($1, 'BTC', 'binance', '1min', 3, 1, 0, 0, 0, 0, 0, 0, 1, 1, $2)",
                            [(marca[j] - (5 - m) * MIN, faltan.get((j, m), 60)) for j in range(5) for m in range(5) if faltan.get((j, m), 60)])
-    leidas = await base.fetch(P.LECTURA_SQL + P.SIN_GIROS_SQL, BTC, "BTC", FIN, *(FIN - 25 * MIN,) * 5, None, None)
+    leidas = await base.fetch(P.LECTURA_SQL + P.SIN_GIROS_SQL, BTC, "BTC", FIN, *(FIN - 25 * MIN,) * 5, None, None, None)
     dice = {q: {(int(FIN.timestamp()) - f["t"]) // 300 - 1: f["x"][0] for f in leidas if f["que"] == q} for q in ("oi", "spot")}
     assert dice == {"oi": {0: 1.0, 1: 3.0}, "spot": {0: 10.0, 3: 10.0, 4: 10.0}}
 
 
 async def test_hueco_por_bolsa_y_funding(base):
-    """Deribit calla 20 minutos (las demas no) y el pago pasa a negativo: dos cambios de hueco y uno de signo, con sus horas."""
+    """Deribit calla 20 minutos (las demas no) y el pago pasa a negativo: una linea del corte (volver no es otra) y un cambio de signo, con sus horas."""
     calla = (FIN - 60 * MIN, FIN - 40 * MIN)
     await planta_cobertura(base, calla)
     pago = datetime.fromtimestamp((int(FIN.timestamp()) - 3900) // 28800 * 28800, UTC)
     await base.executemany(f"INSERT INTO funding_rate(ts, symbol, interval, fr_open, fr_high, fr_low, fr_close) VALUES ($1, '{BTC}', '5min', $2, $2, $2, $2)",
-                           [(pago - j * 8 * HORA + HORA, -0.001 if j == 0 else 0.0009 if j == 1 else 0.001) for j in range(6)])
+                           [(pago - j * 8 * HORA + 45 * MIN, -0.001 if j == 0 else 0.0009 if j == 1 else 0.001) for j in range(6)])
     await P.Pasada().vuelta(base, (BTC,), ahora=FIN + 3 * MIN)
     assert [(f["clase"], f["conocido_en"], f["a"]) for f in await filas(base)] == [
         ("funding_signo", pago + 65 * MIN, "negativo"),
-        ("hueco_deribit_perp", calla[0] + 5 * MIN, "sin datos"), ("hueco_deribit_perp", calla[1] + 5 * MIN, "con datos")]
+        ("hueco", calla[0] + 5 * MIN, "sin datos de 1 de 9")]
 
 
 async def test_las_ordenes_grandes_de_la_base(base):
@@ -275,7 +277,7 @@ async def test_las_ordenes_grandes_de_la_base(base):
     await base.execute("INSERT INTO orderflow_tamano(dia, venue, symbol, compra, escalon, n, usd) VALUES ($1, 'binance_usdm', 'BTC', true, 40, 5, 1), "
                        "($1, 'binance_usdm', 'BTC', false, 40, 2, 1), ($1, 'okx_swap', 'BTC', true, 40, 9, 1)", FIN.date() - 3 * DIA)
     s = k.Serie(int((FIN - DIA).timestamp()), int(FIN.timestamp()))
-    P.carga(s, await base.fetch(P.LECTURA_SQL + P.SIN_GIROS_SQL, BTC, "BTC", FIN, *(FIN - DIA,) * 5, None, None))
+    P.carga(s, await base.fetch(P.LECTURA_SQL + P.SIN_GIROS_SQL, BTC, "BTC", FIN, *(FIN - DIA,) * 5, None, None, FIN.date() - 9 * DIA))
     assert s.grandes == {int(horas[0].timestamp()): {40: 2.0 ** 20, 39: 1.0 - 2 ** 20}, int(horas[1].timestamp()): {}}
     assert list(s.tamanos.values()) == [{40: 7.0}]
 
@@ -287,33 +289,22 @@ async def test_la_tendencia_espera_a_su_registro(base):
     """Sin la tabla de T32 no falla y lo dice; con ella, sale lo vigente de su definicion E, y lo que ella retira se retira aqui."""
     p, t = P.Pasada(), FIN - 2 * HORA
     assert await p.vuelta(base, (BTC,), ahora=t) == 0
-    detalle = P.lee_detalle(await base.fetchval("SELECT detail FROM pipeline_heartbeat WHERE service = 'cambios:BTC'"))
-    assert {(c, m) for c, _, m in detalle if c.startswith("tendencia")} == {(f"tendencia_{m}", "r") for m in ("1h", "4h", "1d")}
+    assert {x for x in await sin_mirar(base) if x[0].startswith("tendencia")} == {(f"tendencia_{m}", None, None, k.MOTIVOS["r"]) for m in ("1h", "4h", "1d")}
     await base.execute(GIRO_DDL)
     alta = f"INSERT INTO tendencia_giro VALUES ('{BTC}', $1, $2, $3, $4, $5, $6, $7)"
     await base.executemany(alta, [("1h", "E", t, 1, True, "baja", "sube"), ("1h", "D", t, 1, True, "sube", "baja"), ("15m", "E", t, 1, True, "baja", "sube"),
                                   ("4h", "E", t, 1, True, "baja", "sube"), ("4h", "E", t, 2, False, "baja", "sube")])
     assert await p.vuelta(base, (BTC,), ahora=t + MIN) == 1
     assert [(f["clase"], *lo_justo(f)) for f in await filas(base)] == [("tendencia_1h", t, "baja", "sube", 1, "a_su_hora")]
-    assert "tendencia" not in (await base.fetchval("SELECT detail FROM pipeline_heartbeat WHERE service = 'cambios:BTC'") or "")
+    por = {x[3] for x in await sin_mirar(base) if x[0].startswith("tendencia") and x[2] is None}  # esta el registro, pero no el lector con que comprobar que avanza
+    assert por == {"no se puede comprobar que el registro de tendencias avanza"}
     await base.execute(alta, "1h", "E", t, 2, False, "baja", "sube")
     assert await p.vuelta(base, (BTC,), ahora=t + 90 * MIN) == 1
     assert (await filas(base))[1]["a"] == "baja"
 
 
-def test_el_detalle_del_latido_cabe_entero():
-    fin = int(FIN.timestamp())
-    todas = {c: k.Estado(None, sin=(fin, "h")) for c in k.CLASES}
-    sueltas = {c: k.Estado(None, sin=(fin + 60 * i, "l")) for i, c in enumerate(k.CLASES)}
-    pocas = dict(list(sueltas.items())[:12]) | {"empuja": k.Estado("spot")}
-    for estados, dice in ((todas, [(c, fin, "h") for c in k.CLASES]), (sueltas, [(c, fin, "l") for c in k.CLASES]),
-                          (pocas, [(c, fin + 60 * i, "l") for i, c in enumerate(k.CLASES) if i < 12])):
-        assert len(P.detalle(estados)) <= 500 and P.lee_detalle(P.detalle(estados)) == dice
-    assert P.lee_detalle("basura x:salto_oi 12z:salto_oi 5g:empuja,nada") == [("empuja", 300, "g")] and P.lee_detalle(None) == []
-
-
 async def test_un_fallo_no_sale_de_la_pasada(base):
-    """Un fallo se dice en el latido y se olvida la memoria; no lo ve quien la llama."""
+    """Un fallo se apunta en cambio_estado y se olvida la memoria; no lo ve quien la llama."""
 
     class Pool:
         @asynccontextmanager
@@ -326,9 +317,9 @@ async def test_un_fallo_no_sale_de_la_pasada(base):
     malo = SimpleNamespace(SYMBOLS=(BTC,))
     await p.vuelta_segura(Pool(), malo)
     assert p.monedas == {}
-    assert await base.fetchval("SELECT status || ' ' || detail FROM pipeline_heartbeat WHERE service = 'cambios:BTC'") == "error AttributeError"
+    assert await base.fetchval("SELECT fallo FROM cambio_estado WHERE mirado_en IS NULL AND now() - fallo_desde < interval '1 minute'") == "AttributeError"
     await p.vuelta_segura(Pool(), malo)
-    assert await base.fetchval("SELECT status FROM pipeline_heartbeat WHERE service = 'cambios:BTC'") == "ok"
+    assert await base.fetchval("SELECT fallo IS NULL AND fallo_desde IS NULL AND mirado_en IS NOT NULL FROM cambio_estado")
 
 
 # ------------------------------------------------------------------------------------------------------------------- la ruta
@@ -356,7 +347,8 @@ async def test_la_ruta_dice_todo_lo_que_hay(base, cliente):
     otros = [await apunta(base, FIN + i * MIN, "empuja", "spot", "futuros", 0) for i in range(1, 5)]
     await apunta(base, FIN + 6 * MIN, "salto_oi", "normal", "sube", 0, caso='{"cambio_pct": 3.0}')
     retirada = await apunta(base, FIN + 6 * MIN, "salto_oi", "normal", "normal", 0, version=2)
-    await heartbeat(base, "cambios:BTC", detail=f"{int(FIN.timestamp()) // 60}h:ballena {int(FIN.timestamp()) // 60}r:tendencia_1d")
+    await base.execute("INSERT INTO cambio_estado(symbol, mirado_en, sin_mirar) VALUES ($1, now(), $2::text::jsonb)", BTC, P.json.dumps(
+        [{"clase": "ballena", "desde": int(FIN.timestamp()), "hasta": None, "motivo": "x"}, {"clase": "tendencia_1d", "desde": None, "hasta": None, "motivo": "y"}]))
     d = (await cliente.get(RUTA, params={"symbol": "btc", "desde": (FIN + 10 * MIN).isoformat()})).json()
     assert d["symbol"] == BTC and d["desde"] == k.iso(int(FIN.timestamp())) and d["tope_por_hora"] == 3
     assert [c["id"] for c in d["cambios"]] == [sube, *otros[:2]]
@@ -366,21 +358,25 @@ async def test_la_ruta_dice_todo_lo_que_hay(base, cliente):
     assert uno["hora"] <= uno["escrito_en"] and "no adelanta" in uno["texto"]
     assert d["mas"] == [{"hora": k.iso(int(FIN.timestamp())), "n": 2, "ids": otros[2:], "clases": ["empuja"], "texto": "y 2 cambios más"}]
     assert [r["id"] for r in d["retirados"]] == [retirada]
-    assert d["sin_mirar"] == [{"clase": "ballena", "desde": k.iso(int(FIN.timestamp())), "motivo": k.MOTIVOS["h"]},
-                              {"clase": "tendencia_1d", "desde": None, "motivo": k.MOTIVOS["r"]}]
+    assert d["sin_mirar"] == [{"clase": "tendencia_1d", "desde": None, "hasta": None, "motivo": "y"},
+                              {"clase": "ballena", "desde": k.iso(int(FIN.timestamp())), "hasta": None, "motivo": "x"}]
     al_reves = (await cliente.get(RUTA, params={"symbol": "BTC", "desde": (FIN - HORA).isoformat(), "clases": "pasivo"})).json()
     assert [(c["id"], c["contradice"]) for c in al_reves["cambios"] if c["id"] == fuera] == [(fuera, [sube])]
     assert {c["clase"] for c in al_reves["cambios"]} == {"pasivo_1h"} and al_reves["clases"] == ["pasivo_1h", "pasivo_4h", "pasivo_8h"]
 
 
-@pytest.mark.parametrize(("viejo", "estado", "motivo"), [(None, None, "no ha corrido nunca"), (301, "ok", "parada"), (299, "ok", None), (5, "error", "falló")])
+@pytest.mark.parametrize(("viejo", "estado", "motivo"), [(None, None, "no ha corrido nunca"), (301, None, "parada"), (299, None, None), (5, "Fallo", "fallando")])
 async def test_si_la_pasada_no_corre_no_se_mira_nada(base, cliente, viejo, estado, motivo):
     if viejo is not None:
-        await base.execute("INSERT INTO pipeline_heartbeat(service, updated_at, status) VALUES ('cambios:BTC', now() - make_interval(secs => $1), $2)", viejo, estado)
+        await base.execute("INSERT INTO cambio_estado(symbol, mirado_en, fallo_desde, fallo) VALUES ($1, now() - make_interval(secs => $2), "
+                           "CASE WHEN $3::text IS NOT NULL THEN now() - interval '5 hours' END, $3)", BTC, viejo, estado)
     d = (await cliente.get(RUTA, params={"symbol": "BTC"})).json()
     assert d["cambios"] == [] == d["mas"]
     assert [x["clase"] for x in d["sin_mirar"]] == (list(k.CLASES) if motivo else [])
-    assert all(motivo in x["motivo"] for x in d["sin_mirar"])
+    assert all(motivo in x["motivo"] and x["hasta"] is None for x in d["sin_mirar"])
+    if viejo is not None and motivo:  # desde la ultima buena si esta parada; desde el primer fallo si falla, no desde el ultimo
+        hace = {datetime.now(UTC) - datetime.fromisoformat(x["desde"]) for x in d["sin_mirar"]}
+        assert max(hace) - (5 * HORA if estado else viejo * timedelta(seconds=1)) < timedelta(seconds=20) and len({x["desde"] for x in d["sin_mirar"]}) == 1
 
 
 @pytest.mark.parametrize(("params", "estado"), [
@@ -389,4 +385,4 @@ async def test_si_la_pasada_no_corre_no_se_mira_nada(base, cliente, viejo, estad
     ({"symbol": "BTC", "desde": "2999-01-01T00:00:00Z"}, 422), ({"symbol": "BTC", "clases": "hueco,empuja"}, 200)])
 async def test_lo_que_no_se_reconoce(cliente, params, estado):
     r = await cliente.get(RUTA, params=params)
-    assert r.status_code == estado and (estado != 200 or len(r.json()["clases"]) == 10)
+    assert r.status_code == estado and (estado != 200 or len(r.json()["clases"]) == 2)

@@ -2566,29 +2566,43 @@
     "[]": {
      "a,clase,clase_medida,de,escrito_en,fuente,hora,symbol,texto": "texto",
      "aviso_en_contra": "null|texto",
-     "caso": {"cambio_pct?,n,parte_agresiva?,precio_pct?,spot?,z?": "num", "logica,motivo": "texto"},
-     "contradice": {"(o)": "[]", "[]": "num"},
+     "caso": {
+      "bolsas?": {"[]": "texto"},
+      "cambio_pct?,n,parte_agresiva?,precio_pct?,spot?,z?": "num",
+      "inicio?,logica,motivo": "texto"
+     },
+     "cobertura_ahora": {
+      "(o)": "null",
+      "faltan_hasta": {"deribit_perp": "null"},
+      "mirada": "texto",
+      "repuestas": {"[]": "texto"},
+      "repuestas_en_parte": "[]"
+     },
+     "contradice": {"(o),(o)?": "[]", "[]": "num"},
      "id,lado,n,version": "num",
      "medido": {
       "clase_medida,periodo": "texto",
-      "direccion_24h_sigmas": {"(o)": "null", "li,ls,valor": "num"},
-      "n,n_efectivo": "num",
-      "por_semana": {"BTC,ETH,SOL": "num"},
-      "recorrido_24h_sigmas": {"li,ls,valor": "num"}
+      "direccion_24h_sigmas?": {"(o)": "null", "li,ls,valor": "num"},
+      "n,n_efectivo?": "num",
+      "por_semana?": {"BTC,ETH,SOL": "num"},
+      "por_semana_y_bolsa?": {
+       "binance_spot,binance_usdm,bitget_usdt,bybit_linear,bybit_spot,coinbase_spot,deribit_perp,okx_spot,okx_swap": "num"
+      },
+      "recorrido_24h_sigmas?": {"li,ls,valor": "num"}
      }
     }
    },
    "clases": {"[]": "texto"},
    "mas": {"[]": {"clases": {"[]": "texto"}, "hora,texto": "texto", "ids": {"[]": "num"}, "n": "num"}},
    "retirados": {"[]": {"clase,escrito_en,hora,motivo": "texto", "id": "num"}},
-   "sin_mirar": {"[]": {"clase,desde,motivo": "texto"}},
+   "sin_mirar": {"[]": {"clase,desde,motivo": "texto", "hasta": "null|texto"}},
    "tope_por_hora": "num"
   },
   "vacia": {
    "ahora,desde,symbol": "texto",
    "cambios,mas,retirados": "[]",
    "clases": {"[]": "texto"},
-   "sin_mirar": {"[]": {"clase,motivo": "texto", "desde": "null"}},
+   "sin_mirar": {"[]": {"clase,motivo": "texto", "desde,hasta": "null"}},
    "tope_por_hora": 3
   }
  },
