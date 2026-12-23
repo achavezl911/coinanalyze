@@ -6,7 +6,8 @@ K04-huecos	L76	2026-12-27	1.245 queue_full con el metodo de otra tabla y 794 hue
 K105-el-registro-antes-del-resultado	L76	2026-12-29	20 filas SOMBRA sin el motivo de objetivos, la ultima del 12-22T12:15Z; salen de la ventana de 7 d (MED-6)
 K114-el-raton-del-libro	L76	2026-12-26	la rueda tras el doble clic recentra: libro-mapa.js no consume V.ya (MED-6)
 K37-tasa-de-perdida	L76	2026-12-29	cortes de luz del 12-19 (181 min) y del 12-22 (126 y 11 min); salen de la ventana de 7 d (MED-6)
-K44-el-sobre-que-nadie-pide	HAL-3	2026-12-29	carga a la mesa la cinta que pide la pantalla de la escalera cada segundo (1.493 peticiones en una hora, sin referer)
-K106-la-pantalla-de-entradas	HAL-3	2026-12-29	la respuesta de entradas pasa de 48.000 B con 44 planes vivos en BTC (49.344 B)
-K59-whale-vota-cero	HAL-3	2026-12-25	control positivo roto la noche del 12-23 y verde por la tarde con las mismas reglas
+K44-el-sobre-que-nadie-pide	HAL3	2026-12-29	carga a la mesa la cinta que pide la pantalla de la escalera cada segundo (1.493 peticiones en una hora, sin referer)
+K106-la-pantalla-de-entradas	HAL3	2026-12-29	la respuesta de entradas pasa de 48.000 B con 44 planes vivos en BTC (49.344 B)
+K59-whale-vota-cero	HAL3	2026-12-25	control positivo roto la noche del 12-23 y verde por la tarde con las mismas reglas
 K115-el-archivo	L79	2026-12-26	horas archivadas a las que luego llegaron filas; las repite el archivador nuevo del nodo
+K133-los-barridos-y-las-cancelaciones	CERT1	2026-12-29	cuatro consultas canceladas en los tres minutos tras el despliegue del 12-22: el cursor de certificacion empieza de cero en cada arranque
