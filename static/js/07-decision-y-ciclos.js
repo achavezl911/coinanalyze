@@ -392,7 +392,7 @@ async function refreshOverview(forceContext = false) {
   if (wyckoffButton) wyckoffButton.disabled = !state.wyckoff.available;
   renderHealth(health);
   renderDataConfidence(confidence);
-  setConnection(health.status === 'ok' ? 'ok' : 'bad', health.status === 'ok' ? 'En línea' : 'Pipeline degradado');
+  setConnection({ salud: health.status === 'ok' ? 'ok' : 'bad' });
 }
 
 async function loadSection(id, force = false) {
