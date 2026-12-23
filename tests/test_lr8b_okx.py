@@ -519,8 +519,8 @@ async def test_2_el_juicio_del_dia_no_cuenta_dos_veces_lo_que_falta(dos):
         {v: {k: x for k, x in f.items() if k != "ajenos"} for v, f in antes.items()}
 
 
-@pytest.mark.parametrize("marco", ["1m", "15m", "1h", "4h"])
-@pytest.mark.parametrize("podado", [False, True])
+# sin sumas por hora, un marco menor de 1 h no tiene de donde leer lo podado: esas dos parejas no son un caso
+@pytest.mark.parametrize("marco, podado", [("1m", False), ("15m", False), ("1h", False), ("4h", False), ("1h", True), ("4h", True)])
 async def test_2_el_footprint_da_el_volumen_entero_y_no_cuenta_sus_operaciones(dos, marco, podado):
     k = pide(dos, marco=marco, paso=None, venues=None, unidad="usd")
     if marco == "4h":
@@ -529,8 +529,6 @@ async def test_2_el_footprint_da_el_volumen_entero_y_no_cuenta_sus_operaciones(d
     antes = await OL.footprint(dos, **k)
     await dos.repone()
     if podado:
-        if marco in ("1m", "15m"):
-            pytest.skip("sin sumas por hora, un marco menor de 1 h no tiene de donde leer lo podado")
         await dos.execute("DELETE FROM orderflow_celda WHERE ts < $1", dos.ini + timedelta(hours=1))
     ahora = await OL.footprint(dos, **k)
     assert ahora.keys() == antes.keys() and "8 minutos de okx_spot, okx_swap se repusieron" in ahora["que"] and "repusieron" not in antes["que"]
