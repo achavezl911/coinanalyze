@@ -62,7 +62,7 @@ def lee(venue: str, red, ini: int = INI, fin: int = FIN) -> list[int]:
     return [op.ts_ms for op in R.FUENTES[venue](red, venue, "BTC", ini, fin)]
 
 
-CON_VENTANA = ["bitget_usdt", "binance_spot", "binance_usdm", "okx_spot", "okx_swap", "deribit_perp"]
+CON_VENTANA = ["bitget_usdt", "binance_spot", "binance_usdm", "okx_spot", "okx_swap"]       # deribit_perp cuenta: aparte, abajo
 CADA_SEGUNDO = [t for t in range(INI - 120_000, FIN + 300_000, 1000)]
 SUYAS = [t for t in CADA_SEGUNDO if INI <= t < FIN]
 
@@ -111,6 +111,21 @@ def test_1_con_mas_de_una_pagina(v):
     """Mas de 1000 (o de 100, en OKX) por ventana: las de mas no descolocan la paginacion."""
     horas = list(range(INI - 5_000, INI + 700_000, 137))
     assert lee(v, Calla(v, filas_de(v, horas), 40), INI, INI + 610_000) == [t for t in horas if INI <= t < INI + 610_000]
+
+
+@pytest.mark.parametrize("n", [0, 1, 5, 59, 60, 61, 299, 300])
+def test_1_deribit_da_las_suyas_o_lo_dice(n):
+    """Cuenta los trade_seq hasta pasado el final (LR8-C: tambien lo de hoy): no depende de cuanto se calle la ventana."""
+    v = "deribit_perp"
+    red = Calla(v, filas_de(v, CADA_SEGUNDO), n)
+    if n < 299:                                                                      # queda una de 1 s despues del final, o mas
+        assert lee(v, red) == SUYAS
+    else:
+        with pytest.raises(R.Pendiente, match="se acaba en la operacion|ninguna operacion en las 6 h"):
+            lee(v, red)
+    for filas in ([], filas_de(v, [FIN, FIN + 1, FIN + 59_999])):                    # sin ninguna de antes no se certifica un cero
+        with pytest.raises(R.Pendiente, match="ninguna operacion en las 6 h de antes"):
+            lee(v, Calla(v, filas, 0))
 
 
 def _minuto(ops: int) -> dict:

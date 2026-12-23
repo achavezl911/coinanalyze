@@ -36,12 +36,12 @@ Lo que habria que pedir por los dos cortes de diciembre de 2026, uno detras de o
   coin-op repone-cinta --desde 2026-12-04T13 --hasta 2026-12-06 --venue binance_usdm
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue binance_usdm
 
-DE DONDE SALE deribit_perp (LR8). Su servidor normal solo guarda 24 h (API_DERIBIT); history.deribit.com, con el mismo camino, los
-mismos parametros y sin clave, lo anterior. Se decide como en binance_usdm: por la hora de lo que necesita cada hueco, entero de uno
-solo. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de su instrumento,
-sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, si no hay
-con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la hora, esos minutos quedan PENDIENTES. En data_gap, repone.fuente dice el servidor y repone.del_historico, los
-tramos [desde, hasta) que salieron del historico. Los mismos dos cortes, primero sin --escribe:
+DE DONDE SALE deribit_perp (LR8). Siempre de history.deribit.com, sin clave: su servidor normal solo guarda 24 h, y de el no se sabia si
+una respuesta corta era calma. Del historico no se escribe nada sin probar que lo dio todo: trade_seq, el numero de cada operacion dentro de
+su instrumento, sube de uno en uno desde una de ANTES del hueco hasta una de DESPUES (hasta 6 h a cada lado). Si falta una, si no hay
+con que cerrar la cuenta o si en el borde del hueco los numeros no siguen a la hora, esos minutos quedan PENDIENTES. En data_gap,
+repone.fuente dice el servidor y repone.del_historico, los tramos [desde, hasta) que salieron del historico: lo que no esta en ellos se
+repuso, antes de LR8-C, del normal. Los mismos dos cortes, primero sin --escribe:
   coin-op repone-cinta --desde 2026-12-04T22 --hasta 2026-12-06T00 --venue deribit_perp
   coin-op repone-cinta --desde 2026-12-19T18 --hasta 2026-12-19T23 --venue deribit_perp
 
@@ -162,10 +162,7 @@ URL_OKX = "https://www.okx.com/api/v5/market/history-trades"
 URL_COINBASE = "https://api.exchange.coinbase.com/products/{}/trades"
 URL_BITGET = "https://api.bitget.com/api/v2/mix/market/fills-history"
 URL_DERIBIT = "https://www.deribit.com/api/v2/public/get_last_trades_by_instrument_and_time"
-URL_DERIBIT_HIST = URL_DERIBIT.replace("www.", "history.")
-# El normal contesta VACIO a lo de hace mas de 24 h (AUD-LR2R: con dato a las 24 h, nada a las 24,5), no con un error. Una hora menos,
-# para que lo que se pide al empezar una corrida no caduque a mitad.
-API_DERIBIT = timedelta(hours=23)
+URL_DERIBIT_HIST = URL_DERIBIT.replace("www.", "history.")   # el que se lee; el normal ya solo es el origen de filas viejas (DOC)
 URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz",
              "bybit_spot": "https://public.bybit.com/spot/{i}/{i}_{d}.csv.gz"}
 # binance_usdm tiene dos fuentes. Su API contesta HTTP 400 a lo de hace mas de 48 h; el fichero de un dia sale al siguiente (los
@@ -176,10 +173,10 @@ CAB_USDM = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_ti
 FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),\d+,\d+,(\d+),(true|false)")
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "okx_spot": 0.12, "okx_swap": 0.12, "coinbase_spot": 0.15,
-           "bitget_usdt": 0.12, "deribit_perp": 0.1, "bybit_spot": 0, "bybit_linear": 0}
+           "bitget_usdt": 0.12, "bybit_spot": 0, "bybit_linear": 0}
 # Al primer 418 o 429 de estos no se insiste ni se les pide nada mas en toda la corrida: lo que falte queda PENDIENTE.
-SIN_INSISTIR = ("www.okx.com", "www.deribit.com", "history.deribit.com")
-PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite: mas despacio que el normal
+SIN_INSISTIR = ("www.okx.com", "history.deribit.com")
+PAUSA_HIST_S = 0.25      # history.deribit.com no publica su limite
 MINUTO = timedelta(minutes=1)
 TROZO_MS = 10 * 60_000   # las fuentes que paginan hacia atras se juntan y ordenan por trozos de 10 min
 # Los venues cuyo historico no trae la orden agresora: solo se contrastan (volumen exacto; la cuenta, aparte). Por que, para la salida.
@@ -187,8 +184,8 @@ SIN_CUENTA = dict.fromkeys(("okx_spot", "okx_swap"), "su historico no dice que e
                            "operaciones y las grandes no se pueden reponer, y quien lee orderflow_minuto las tomaria por medidas")
 CAB_LINEAL = ["timestamp", "symbol", "side", "size", "price", "tickDirection", "trdMatchID"]
 # Lo que se pide de mas por el final, y se tira: Bitget deja fuera a veces las ultimas operaciones de la ventana (AUD-LR2R, B1:
-# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance,
-# OKX y Deribit no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
+# 9 de 20 peticiones iguales; con 60 s de mas, ninguna) y el ultimo minuto se certificaba con lo que hubiera llegado. A Binance
+# y OKX no se les ha visto, pero su ultimo minuto dependia igual del final de la ventana: se les pide lo mismo.
 MARGEN_MS = 60_000
 EN_MEMORIA = 32 * 2**20  # las filas ya validadas de un fichero, a disco (temporal) desde este tamano
 VENTANA_PREVIOS = timedelta(hours=6)
@@ -535,32 +532,8 @@ def bitget(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF
                                      "data": [{**x, "side": str(x["side"]).lower()}]})
 
 
-def deribit(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
-    """get_last_trades_by_instrument_and_time, ascendente, 1000 por peticion; la siguiente empieza en el ultimo ms (sin
-    repetir sus trade_id). Precio y amount llegan como NUMERO: se leen en Decimal, como el servicio."""
-    inst, pausa = OF.MERCADOS[venue].instrumentos[activo], PAUSA_S[venue]
-    t, vistos = ini, set()
-    while True:
-        r = red.json(URL_DERIBIT, {"instrument_name": inst, "start_timestamp": t, "end_timestamp": fin - 1 + MARGEN_MS,
-                                   "count": 1000, "sorting": "asc"}, pausa)["result"]
-        trades = r["trades"]
-        nuevos = [x for x in trades if x["trade_id"] not in vistos]
-        for x in nuevos:
-            if int(x["timestamp"]) >= fin:
-                return
-            yield from _vivo(venue, {"jsonrpc": "2.0", "method": "subscription",
-                                     "params": {"channel": f"trades.{inst}.100ms", "data": [x]}})
-        if not r.get("has_more") or not trades:
-            return
-        ultimo = int(trades[-1]["timestamp"])
-        if ultimo == t and not nuevos:
-            raise Pendiente(f"deribit {inst}: una pagina entera de operaciones, y dice que hay mas, no pasa de las {_hora_ms(t)}")
-        vistos = {x["trade_id"] for x in trades if int(x["timestamp"]) == ultimo} | (vistos if ultimo == t else set())
-        t = ultimo
-
-
 def deribit_historico(red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
-    """Lo que el servidor normal ya no guarda, de history.deribit.com: mismo camino y mismos parametros. Lo que falte de una respuesta
+    """get_last_trades_by_instrument_and_time de history.deribit.com, tenga la edad que tenga lo pedido. Lo que falte de una respuesta
     pareceria calma y se certificaria con ceros, asi que se cuentan: los trade_seq, correlativos por instrumento, tienen que llegar uno a
     uno desde una operacion anterior a `ini` hasta pasado `fin`, y ninguna sale de aqui antes de tiempo. Lo que no se puede cerrar asi
     es Pendiente. Una operacion repetida (mismo trade_seq) cuenta una vez.
@@ -843,14 +816,15 @@ class DiasUsdm:
 
 FUENTES: dict[str, Callable[..., Iterator[OF.Op]]] = {
     "binance_spot": binance, "binance_usdm": binance, "okx_spot": okx, "okx_swap": okx, "coinbase_spot": coinbase,
-    "bitget_usdt": bitget, "deribit_perp": deribit, "bybit_linear": bybit, "bybit_spot": bybit}
+    "bitget_usdt": bitget, "deribit_perp": deribit_historico, "bybit_linear": bybit, "bybit_spot": bybit}
 DOC = {
     "binance_spot": URL_BINANCE["binance_spot"], "binance_usdm": URL_BINANCE["binance_usdm"], "okx_spot": URL_OKX,
     "okx_swap": URL_OKX, "coinbase_spot": URL_COINBASE.format("<producto>"), "bitget_usdt": URL_BITGET,
     "deribit_perp": URL_DERIBIT, "bybit_linear": "https://public.bybit.com/trading/",
     "bybit_spot": "https://public.bybit.com/spot/"}
 DOC_USDM = URL_USDM.split("{")[0]                         # la otra fuente de binance_usdm
-# Los venues con dos fuentes: en que clave de recovery_metadata.repone van los tramos de la segunda, y su direccion.
+# Los venues con dos fuentes: en que clave de recovery_metadata.repone van los tramos de la segunda, y su direccion. deribit_perp ya solo
+# se lee de la segunda; de la primera (DOC) quedan minutos repuestos antes de LR8-C, y su fila lo sigue diciendo.
 OTRA = {"binance_usdm": ("del_fichero", DOC_USDM), "deribit_perp": ("del_historico", URL_DERIBIT_HIST)}
 
 
@@ -959,13 +933,11 @@ def _por_dias(minutos: list[datetime]) -> list[list[datetime]]:
 
 
 def fuente_de(venue: str, desde: datetime, ahora: datetime, dias: DiasUsdm) -> Callable[..., Iterator[OF.Op]]:
-    """La fuente que hoy (`ahora`) tiene lo de un venue desde el instante `desde`: la de siempre (FUENTES) o, si ya no lo guarda, la otra
-    (el fichero diario de binance_usdm, que da `dias`, o el servidor historico de deribit_perp). La unica cuenta de esto: la usan
-    _grupos y quien compare lo guardado con el historico sin reponer nada."""
+    """La fuente que hoy (`ahora`) tiene lo de un venue desde el instante `desde`: la de siempre (FUENTES) o, si binance_usdm ya no lo
+    guarda en su API, su fichero diario, que da `dias`. La unica cuenta de esto: la usan _grupos y quien compare lo guardado con el
+    historico sin reponer nada."""
     if venue == "binance_usdm" and desde < ahora - API_USDM:
         return dias.ops
-    if venue == "deribit_perp" and desde < ahora - API_DERIBIT:
-        return deribit_historico
     return FUENTES[venue]
 
 
@@ -974,26 +946,26 @@ class Grupo:
     """Lo que vale o no vale junto: los minutos de un dia, si salen de un fichero diario; si la fuente pagina, todos."""
     minutos: list[datetime]
     fichero: bool = False
-    lee: Callable[..., Iterator[OF.Op]] | None = None     # si no es la fuente de siempre del venue (FUENTES)
+    lee: Callable[..., Iterator[OF.Op]] | None = None     # si es la segunda fuente de su venue (OTRA)
 
 
 async def _grupos(db: Any, venue: str, activo: str, minutos: list[datetime], n: int, ahora: datetime,
                   dias: DiasUsdm) -> list[Grupo]:
-    """En binance_usdm y deribit_perp, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero
-    de cada uno de sus dias (binance_usdm) o del servidor historico (deribit_perp). Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es
-    anterior a lo que necesita el de antes, asi que los de la segunda fuente van siempre delante."""
+    """En binance_usdm, cada hueco sale de la API si lo da entero, con los N minutos de su contraste, y si no del fichero de cada uno de
+    sus dias. Lo decide la hora de lo que se pide: que la API falle no lo cambia. Lo que necesita un hueco nunca es anterior a lo que
+    necesita el de antes, asi que los del fichero van siempre delante. deribit_perp, entero de su servidor historico."""
     if venue in URL_BYBIT:
         return [Grupo(ms, True) for ms in _por_dias(minutos)]
-    if venue not in OTRA:
+    if venue == "deribit_perp":
+        return [Grupo(minutos, lee=fuente_de(venue, minutos[0], ahora, dias))]
+    if venue != "binance_usdm":
         return [Grupo(minutos)]
     api: list[datetime] = []
     otra: list[datetime] = []
     for a, b in _tramos(minutos):
         necesita = min([a, *(f["ts"] for f in await db.fetch(PREVIOS_SQL, venue, activo, a, n))])
         (api if fuente_de(venue, necesita, ahora, dias) is FUENTES[venue] else otra).extend(m for m in minutos if a <= m < b)
-    viejos = [Grupo(otra, lee=deribit_historico)] * bool(otra) if venue == "deribit_perp" else \
-        [Grupo(ms, True, dias.ops) for ms in _por_dias(otra)]
-    return viejos + ([Grupo(api)] if api else [])
+    return [Grupo(ms, True, dias.ops) for ms in _por_dias(otra)] + ([Grupo(api)] if api else [])
 
 
 def reconstruye(red: Any, venue: str, activo: str, minutos: list[datetime], paso: Decimal, umbral: Decimal,

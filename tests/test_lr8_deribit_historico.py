@@ -1,4 +1,4 @@
-"""LR8 · deribit_perp: lo que su servidor normal ya no guarda (24 h) sale de history.deribit.com, y solo si se prueba que lo dio todo.
+"""LR8 · deribit_perp sale de history.deribit.com (LR8-C: tenga la edad que tenga), y solo si se prueba que lo dio todo.
 
 Contra Postgres de verdad. Los dos servidores son un doble que contesta como ellos (ventana, orden, tope por pagina, has_more); lo que
 tiene que quedar escrito lo cuenta `a_mano`, que no usa nada de la herramienta."""
@@ -15,6 +15,7 @@ V = "deribit_perp"
 INST = "BTC-PERPETUAL"
 H = timedelta(hours=1)
 NORMAL, HIST = "www.deribit.com", "history.deribit.com"
+CORTE = timedelta(hours=23)                # hasta LR8-C, lo mas nuevo se le pedia al normal
 
 
 def op(seq: int, t: datetime, mas_ms: int, precio: str = "100000.5", usd: int = 100, compra: bool = True) -> dict:
@@ -121,47 +122,42 @@ async def igual_que_la_verdad(bd, ops: list[dict], minutos: list[datetime]) -> s
 
 
 # ------------------------------------------------------------------------------------------------ que servidor
-@pytest.mark.parametrize(("pasa", "host"), [(timedelta(0), NORMAL), (timedelta(microseconds=1), HIST), (-H, NORMAL), (20 * 24 * H, HIST)])
-async def test_1_la_hora_de_lo_mas_viejo_que_se_necesita_elige_el_servidor(base, pasa, host):  # noqa: F811
+@pytest.mark.parametrize("pasa", [timedelta(0), timedelta(microseconds=1), -H, 20 * 24 * H])
+async def test_1_la_edad_no_elige_el_servidor(base, pasa):  # noqa: F811
     ops = mercado(M - 10 * MIN, 30)
     suyos = await hueco(base, ops)
-    red = Deribit(ops, ahora := M - 5 * MIN + R.API_DERIBIT + pasa)       # lo mas viejo es el primer minuto del contraste
+    red = Deribit(ops, ahora := M - 5 * MIN + CORTE + pasa)               # lo mas viejo es el primer minuto del contraste
     inf, log = await corre(base, red, ahora)
-    assert red.hosts() == {host} and R.codigo(inf) == 0
+    assert red.hosts() == {HIST} and R.codigo(inf) == 0
     assert await igual_que_la_verdad(base, ops, suyos) == set(suyos)
     grandes = {f["id"] for f in await base.fetch("SELECT id FROM orderflow_grande")}
     assert grandes == {x["trade_id"] for x in ops if x["amount"] == 1_500_000 and ms(M) <= x["timestamp"] < ms(M + 4 * MIN)}
     ((estado, k),) = await huecos(base)
-    assert estado == "recovered" and k["fuente"] == f"https://{host}/api/v2/public/get_last_trades_by_instrument_and_time"
-    assert k.get("del_historico") == ([[M.isoformat(), (M + 4 * MIN).isoformat()]] if host == HIST else None)
-    assert ("del servidor historico" if host == HIST else "de la API") in log.split("contraste cuadra (5 de 5")[0].splitlines()[-1]
+    assert estado == "recovered" and k["fuente"] == f"https://{HIST}/api/v2/public/get_last_trades_by_instrument_and_time"
+    assert k["del_historico"] == [[M.isoformat(), (M + 4 * MIN).isoformat()]]
+    assert "del servidor historico" in log.split("contraste cuadra (5 de 5")[0].splitlines()[-1]
 
 
-async def test_1_una_corrida_con_los_dos_y_un_minuto_nunca_de_ambos(base):  # noqa: F811
+async def test_1_dos_huecos_a_cada_lado_de_las_23_h_salen_del_mismo(base):  # noqa: F811
     ops = mercado(M - 10 * MIN, 200)
     viejos, nuevos = await hueco(base, ops), await hueco(base, ops, M + 2 * H, 3)
-    red = Deribit(ops, ahora := M + H + R.API_DERIBIT)
+    red = Deribit(ops, ahora := M + H + CORTE)
     inf, log = await corre(base, red, ahora, hasta=M + 4 * H)
-    assert R.codigo(inf) == 0 and red.hosts() == {NORMAL, HIST}
+    assert R.codigo(inf) == 0 and red.hosts() == {HIST}
     assert await igual_que_la_verdad(base, ops, viejos + nuevos) == {*viejos, *nuevos}
-    assert "4 minutos salen del servidor historico y 3 de la API" in log
-    # ninguno pide un minuto del hueco del otro
-    for host, p in red.pedidos:
-        if p["sorting"] == "asc":
-            assert (p["start_timestamp"] < ms(M + H)) == (host == HIST)
+    assert "7 minutos salen del servidor historico y 0 de la API" in log
     a, b = await huecos(base)
-    assert HIST in a[1]["fuente"] and NORMAL in b[1]["fuente"] and "del_historico" not in b[1]
+    assert a[1]["fuente"] == b[1]["fuente"] == R.URL_DERIBIT_HIST
+    assert b[1]["del_historico"] == [[(M + 2 * H).isoformat(), (M + 2 * H + 3 * MIN).isoformat()]]
 
 
-async def test_1_el_normal_vacio_no_certifica_ceros_ni_cambia_de_servidor(base):  # noqa: F811
-    """Si guardara menos de lo que se cree: contesta vacio, el contraste no cuadra y no se escribe nada."""
+async def test_1_que_el_normal_este_vacio_da_igual(base):  # noqa: F811
+    """Con el hueco de hace dos horas y el normal sin nada: antes se le preguntaba a el, el contraste no cuadraba y no se escribia."""
     ops = mercado(M - 10 * MIN, 30)
     suyos = await hueco(base, ops)
     red = Deribit(ops, M + 48 * H)
-    antes = await todo(base)
-    inf, log = await corre(base, red, M + 2 * H)
-    assert R.codigo(inf) == 1 and "NO CUADRA" in log and red.hosts() == {NORMAL}
-    assert await todo(base) == antes and not await igual_que_la_verdad(base, ops, suyos)
+    inf, _ = await corre(base, red, M + 2 * H)
+    assert R.codigo(inf) == 0 and red.hosts() == {HIST} and await igual_que_la_verdad(base, ops, suyos) == set(suyos)
 
 
 # ------------------------------------------------------------------------------------------------ lo que se prueba
@@ -355,17 +351,19 @@ async def test_6_deshacer_lo_del_historico_lo_deja_todo_como_estaba(base, tmp_pa
 
 
 async def test_6_deshacer_una_corrida_no_olvida_el_servidor_de_la_otra(base, tmp_path):  # noqa: F811
-    """La misma fila, repuesta en dos corridas: los dos primeros minutos, del historico; los otros dos, de la API."""
+    """La misma fila, repuesta en dos corridas: los dos primeros minutos, antes de LR8-C y del normal; los otros dos, del historico."""
     ops = mercado(M - 10 * MIN, 30)
     await hueco(base, ops)
     (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
     await corre(base, Deribit(ops, M + 72 * H), M + 72 * H, tmp_path / "a", hasta=M + 2 * MIN)
+    await base.execute("""UPDATE data_gap SET recovery_metadata = jsonb_set(recovery_metadata #- '{repone,del_historico}', '{repone,fuente}',
+                          to_jsonb($1::text))""", R.URL_DERIBIT)          # como la dejaba el lector del normal
     mitad = await todo(base)
     ((estado, k),) = await huecos(base)
-    assert estado == "unrecoverable" and k["fuente"] == R.URL_DERIBIT_HIST and k["repuestos"] == 2
+    assert estado == "unrecoverable" and k["fuente"] == R.URL_DERIBIT and k["repuestos"] == 2
     await corre(base, Deribit(ops, M + 2 * H), M + 2 * H, tmp_path / "b")
     ((estado, k),) = await huecos(base)
     assert estado == "recovered" and k["fuente"] == f"{R.URL_DERIBIT} + {R.URL_DERIBIT_HIST}"
-    assert k["del_historico"] == [[M.isoformat(), (M + 2 * MIN).isoformat()]]
+    assert k["del_historico"] == [[(M + 2 * MIN).isoformat(), (M + 4 * MIN).isoformat()]]
     await deshace(base, copias(tmp_path / "b")[0])
     assert await todo(base) == mitad
