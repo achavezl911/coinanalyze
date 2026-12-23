@@ -78,8 +78,9 @@ volumen es el publicado.
 48 h; un hueco más viejo (o cuyo contraste lo es) sale del fichero público de cada día, que Binance publica al día
 siguiente en `data.binance.vision`. Si la API falla, el hueco queda PENDIENTE: no se cambia de fuente. El fichero se
 baja a `/var/tmp` (158 MB el de BTC del 2026-12-05; como mucho uno por activo a la vez, si queda 1 GB libre) y se
-borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila que falta o de otro día) no se
-repone nada de ese día y la salida es 1. Para los dos cortes de diciembre, primero así y, si cada hueco dice
+borra solo, aunque la corrida se corte. Si no vale entero (huella, cabecera, una fila repetida o de otro día) no se
+repone nada de ese día y la salida es 1; si le falta una fila, solo esperan los minutos de alrededor. Para el primer
+minuto del día y el último lee también el fichero de al lado (el de la víspera, entero). Para los dos cortes de diciembre, primero así y, si cada hueco dice
 `contraste cuadra`, otra vez con `--escribe` al final:
 
 ```bash

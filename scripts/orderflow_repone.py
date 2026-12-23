@@ -122,8 +122,10 @@ demas dias se reponen. Un fichero valido sin operaciones en un minuto si certifi
 operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o que le falte el final, asi que el
 minuto de esa operacion (puede estar a medias) y los que le siguen quedan como hueco, pendientes, y la corrida dice a que
 hora acaba el fichero.
-Los de binance_usdm, igual, y ademas: el sha256 del zip es el de su .CHECKSUM; agg_trade_id sube de uno en uno (un salto es una
-fila que falta, y no se sabe de que minuto); y la primera operacion esta a menos de FIN_FICHERO_MS de las 00:00. Se bajan a
+Los de binance_usdm, igual, y ademas: el sha256 del zip es el de su .CHECKSUM; agg_trade_id sube siempre, y si salta un numero, los
+minutos de la de antes y la de despues, y los de en medio, los decide la vela (el fichero es, por su sha256, el publicado: volver a
+bajarlo daria lo mismo); en el primer minuto del dia y en el ultimo, el numero tiene que seguir al del fichero del dia de al lado, y si
+no esta o no sigue, tambien decide la vela; y la primera operacion esta a menos de FIN_FICHERO_MS de las 00:00. Se bajan a
 CARPETA_BAJADAS, si queda RESERVA libre, a un temporal sin nombre que desaparece con el proceso, y se leen de ahi sin cargarlos en
 memoria: cada uno se baja una vez por corrida, y en disco hay como mucho uno por activo.
 
@@ -446,6 +448,20 @@ class Red:
     def lineas(self, url: str) -> Iterator[str] | None:
         r = self._publicado(url)
         return None if r is None else io.TextIOWrapper(gzip.GzipFile(fileobj=_Bajada(r)), encoding="ascii")
+
+    def primera(self, url: str) -> str | None:
+        """La primera fila de datos del CSV de un zip publicado, del que solo se lee el principio. None si no esta o no se entiende."""
+        r = self._publicado(url)
+        if r is None:
+            return None
+        with r:
+            x = _Bajada(r).read(2**16)
+        cabe = 30 + int.from_bytes(x[26:28], "little") + int.from_bytes(x[28:30], "little")
+        try:
+            texto = zlib.decompressobj(-zlib.MAX_WBITS).decompress(x[cabe:], 4096).decode("ascii")
+        except (zlib.error, UnicodeError):
+            return None
+        return texto.split("\n")[1].rstrip("\r") if texto.count("\n") > 1 else None
 
     def baja(self, url: str, sitio: IO[bytes]) -> str | None:
         """El fichero, a `sitio` y a trozos. Devuelve su sha256, o None si no esta publicado. Si no cabe en el disco: Pendiente."""
@@ -874,20 +890,25 @@ def _mira_el_final(dia: date, ultima: int, fin: int) -> None:
 
 @dataclass
 class _DiaUsdm:
-    """Un fichero ya bajado y validado entero: {minuto: donde empieza su primera fila en el CSV} y la hora de su ultima."""
+    """Un fichero ya bajado y validado entero: {minuto: donde empieza su primera fila en el CSV}, la hora de su ultima, los numeros de la
+    primera y la ultima, la hora de la primera y los saltos de numero."""
     zip: zipfile.ZipFile
     indice: dict[int, int]
     ultima: int
+    numeros: tuple[int, int]
+    primera: int
+    faltas: list[Falta]
 
 
 def _valida_usdm(z: zipfile.ZipFile, nombre: str, dia: date) -> _DiaUsdm:
     """El fichero de `dia`, leido ENTERO y sin guardarlo en memoria. ValueError si algo no es lo esperado. agg_trade_id sube de
-    uno en uno: un salto es una fila que falta, y no se sabe de que minuto."""
+    uno en uno: un salto es una fila que falta entre la hora de la de antes y la de la de despues."""
     if z.namelist() != [nombre]:
         raise ValueError(f"no trae {nombre} y nada mas")
     ini_dia, casa = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC)), FILA_USDM.fullmatch
     indice: dict[int, int] = {}
-    n = anterior = minuto = ultima = 0
+    n = anterior = minuto = ultima = primero = primera = 0
+    faltas: list[Falta] = []
     with io.TextIOWrapper(z.open(nombre), encoding="ascii", newline="") as texto:
         cab = next(texto, "")
         if cab.rstrip("\r\n") != CAB_USDM:
@@ -900,10 +921,14 @@ def _valida_usdm(z: zipfile.ZipFile, nombre: str, dia: date) -> _DiaUsdm:
             a, ts = int(x[1]), int(x[4])
             if not ini_dia <= ts < ini_dia + 86_400_000:
                 raise ValueError(f"operacion de otro dia ({ts}), fila {n}")
+            if n == 1:
+                primero, primera = a, ts
             if n == 1 and ts - ini_dia > FIN_FICHERO_MS:
                 raise ValueError(f"empieza {(ts - ini_dia) // 1000} s despues de medianoche: puede faltarle el principio")
             if n > 1 and a != anterior + 1:
-                raise ValueError(f"la operacion {a} no sigue a la {anterior}, fila {n}")
+                if a <= anterior:
+                    raise ValueError(f"la operacion {a} no sigue a la {anterior}, fila {n}")
+                faltas.append((min(ultima, ts), max(ultima, ts), f"fichero del {dia}: tras la operacion {anterior} viene la {a}, fila {n}"))
             if ts // 60_000 != minuto:
                 if ts // 60_000 < minuto:
                     raise ValueError(f"vuelve a un minuto anterior ({ts}), fila {n}")
@@ -913,7 +938,7 @@ def _valida_usdm(z: zipfile.ZipFile, nombre: str, dia: date) -> _DiaUsdm:
             sitio += len(linea)
     if not n:
         raise ValueError("no trae ninguna operacion")
-    return _DiaUsdm(z, indice, ultima)
+    return _DiaUsdm(z, indice, ultima, (primero, anterior), primera, faltas)
 
 
 class DiasUsdm:
@@ -924,6 +949,7 @@ class DiasUsdm:
     def __init__(self) -> None:
         self.dias: dict[tuple[str, date], _DiaUsdm | Pendiente | Invalido] = {}
         self.ficheros: dict[tuple[str, date], IO[bytes]] = {}
+        self.bordes: dict[tuple[str, date, str], int | None] = {}       # el numero de la "ultima" o la "primera" de un dia, si se sabe
 
     def close(self) -> None:
         for clave in {*self.dias, *self.ficheros}:
@@ -967,14 +993,41 @@ class DiasUsdm:
                 self._suelta((activo, dia))
                 self.dias[activo, dia] = mal
         x = self.dias[activo, dia]
+        self.bordes[activo, dia, "ultima"] = x.numeros[1] if isinstance(x, _DiaUsdm) else None
         if isinstance(x, _DiaUsdm):
             return x
         raise x
 
-    def ops(self, red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op]:
+    def _el_de_al_lado(self, red: Any, activo: str, inst: str, dia: date, cual: str) -> int | None:
+        """El numero de la operacion `cual` ("ultima" o "primera") del fichero de `dia`, o None. Para la primera basta su principio; para
+        la ultima hay que bajarlo entero, si esta corrida no lo ha leido ya."""
+        if (activo, dia, cual) not in self.bordes:
+            self.bordes[activo, dia, cual] = None
+            with contextlib.suppress(Pendiente, Invalido):
+                if cual == "ultima":
+                    self._dia(red, activo, inst, dia)
+                elif x := FILA_USDM.fullmatch(red.primera(URL_USDM.format(i=inst, d=dia.isoformat())) or ""):
+                    self.bordes[activo, dia, cual] = int(x[1])
+        return self.bordes[activo, dia, cual]
+
+    def ops(self, red: Any, venue: str, activo: str, ini: int, fin: int) -> Iterator[OF.Op | Nota]:
         """Como las demas fuentes, con [ini, fin) de un solo dia. Nada sale antes de validar el fichero entero."""
+        return con_prueba(self._ops, red, venue, activo, ini, fin)
+
+    def _ops(self, red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
         inst, dia = OF.MERCADOS[venue].instrumentos[activo], datetime.fromtimestamp(ini / 1000, UTC).date()
+        ini_dia = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC))
+        fin_dia, ayer, manana = ini_dia + 86_400_000, dia - timedelta(days=1), dia + timedelta(days=1)
+        # Antes que el suyo, porque en disco solo hay uno. La primera de un fichero que vale cae en sus primeros FIN_FICHERO_MS
+        ultima = self._el_de_al_lado(red, activo, inst, ayer, "ultima") if ini - ini_dia <= FIN_FICHERO_MS else None
         x = self._dia(red, activo, inst, dia)
+        faltas += x.faltas
+        if ini <= x.primera and ultima != x.numeros[0] - 1:
+            faltas.append((ini_dia, x.primera, f"fichero del {dia}: empieza en la operacion {x.numeros[0]}, y "
+                           + (f"el del {ayer} acaba en la {ultima}" if ultima else f"el del {ayer} no se pudo leer")))
+        if fin > x.ultima and (sigue := self._el_de_al_lado(red, activo, inst, manana, "primera")) != x.numeros[1] + 1:
+            faltas.append((x.ultima, fin_dia - 1, f"fichero del {dia}: acaba en la operacion {x.numeros[1]}, y "
+                           + (f"el del {manana} empieza en la {sigue}" if sigue else f"el del {manana} no se pudo leer")))
         sitio = next((s for m, s in x.indice.items() if m >= ini // 60_000), None)
         if sitio is not None:
             with x.zip.open(x.zip.namelist()[0]) as crudo:
