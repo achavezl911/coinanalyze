@@ -59,10 +59,13 @@ ahora=$(date -u +%FT%TZ)
 case "$url" in
   https://api.github.com/repos/achavezl911/coinanalyze/commits/main)
     [ -z "${GH_FALLA:-}" ] || exit 22
-    printf '%s' "$GH_MAIN" ;;
+    # GH_HTTP=404: el repositorio privado, sin cuerpo (-f) y con su codigo si se pide (-w), como el curl de verdad.
+    [ -z "${GH_HTTP:-}" ] || { case "$*" in *' -w '*) printf '%s' "$GH_HTTP" ;; esac; exit 22; }
+    printf '%s' "$GH_MAIN"; case "$*" in *' -w '*) printf 200 ;; esac ;;
   https://api.github.com/repos/achavezl911/coinanalyze/tarball/*)
     echo "$url" >> "$SB/tarball.log"
     [ -z "${TARBALL_FALLA:-}" ] || exit 22
+    [ -z "${TARBALL_HTTP:-}" ] || { printf '%s' "$TARBALL_HTTP"; exit 22; }
     while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$SB/github.tgz" "$2"; shift; done ;;
   */api/healthz)
     if [ -n "$captura" ] && [ -n "${CAPTURA_FALLA:-}" ]; then
@@ -212,20 +215,18 @@ def _tar(origen: Path, destino: Path, cabeza: str) -> str:
     return hashlib.sha256(destino.read_bytes()).hexdigest()
 
 
-def _suyo(b: dict) -> tuple[str, str]:
-    """El tar de quien llama, como lo entrega el workflow de hoy: el release con un smoke PLANTADO que deja testigo."""
-    suyo = b["sb"] / "suyo"
-    shutil.copytree(b["sb"] / "fuente", suyo, ignore=shutil.ignore_patterns(".github"))
-    (suyo / "scripts" / "smoke_test.sh").write_text('# smoke-contract: 2 \ntouch "$SB/testigo"\nexit 0\n',
-                                                     encoding="utf-8")
-    (b["sb"] / "incoming").mkdir()
-    art = b["sb"] / "incoming" / "art.tar.gz"
-    return str(art), _tar(suyo, art, ".")
+def _entrega(b: dict, commit: str) -> tuple[str, str]:
+    """La fuente como la entrega 143: lo que escribe `git archive --prefix <commit>`, con el commit en la cabecera. Y su suma."""
+    (b["sb"] / "incoming").mkdir(exist_ok=True)
+    art = b["sb"] / "incoming" / f"coinalyze-{commit}.tar"
+    with tarfile.open(art, "w", format=tarfile.PAX_FORMAT, pax_headers={"comment": commit}) as t:
+        t.add(b["sb"] / "fuente", arcname=f"coinalyze-{commit}")
+    return str(art), hashlib.sha256(art.read_bytes()).hexdigest()
 
 
-def _despliega(b: dict, commit: str = NUEVO, *, vieja: bool = False, **env: str) -> subprocess.CompletedProcess:
-    """`deploy <commit>`; con vieja=True, la firma del workflow de hoy con el tar de _suyo delante."""
-    args = [*_suyo(b), commit] if vieja else [commit]
+def _despliega(b: dict, commit: str = NUEVO, *, entrega: bool = False, **env: str) -> subprocess.CompletedProcess:
+    """`deploy <commit>`; con entrega=True, la firma del workflow, con el paquete delante."""
+    args = [*_entrega(b, commit), commit] if entrega else [commit]
     return subprocess.run(["bash", str(b["wrapper"]), "deploy", *args],
                           env={**b["env"], **env}, text=True, capture_output=True, timeout=120, check=False)
 
@@ -374,42 +375,44 @@ def test_el_venv_lo_construye_el_usuario_del_servicio(tmp_path):
     assert (rel / "pyproject.toml").stat().st_uid != 4242  # tar no hace caso del dueno que trae el paquete
 
 
-# ENVOLTORIO R1 (D-01 y D-02, CATALOGO-HALLAZGOS-20261120): el codigo lo baja root de GitHub por el commit, con las
-# dos firmas; el tar y la suma de quien llama no cuentan; el release activo no se reconstruye encima.
+# ENVOLTORIO R1 (D-02): el release activo no se reconstruye encima. D-01 decia que el tar de quien llama no cuenta; desde DSYNC-T, por
+# decision del operador, es el release: con el repositorio privado 140 no puede bajarlo. Sin entrega, lo baja root de GitHub como siempre.
 def _restos(b: dict) -> list[str]:
     return sorted(p.name for p in (b["app"] / "releases").glob(".stage*"))
 
 
-def test_las_dos_firmas_bajan_el_codigo_de_github_y_no_el_tar_de_quien_llama(tmp_path):
-    for i, vieja in enumerate((False, True)):
+def test_las_dos_firmas_dejan_el_mismo_release_y_la_entrega_no_baja_nada(tmp_path):
+    arboles = []
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
-        r = _despliega(b, vieja=vieja)
+        r = _despliega(b, entrega=entrega)
         assert r.returncode == 0, r.stderr[-2000:]
-        assert _current(b) == NUEVO and f"source fetched from GitHub ({NUEVO})" in r.stderr
-        assert _log(b, "tarball.log") == f"https://api.github.com/repos/achavezl911/coinanalyze/tarball/{NUEVO}\n"
+        assert _current(b) == NUEVO and (f"source fetched from GitHub ({NUEVO})" in r.stderr) != entrega
+        baja = f"https://api.github.com/repos/achavezl911/coinanalyze/tarball/{NUEVO}\n"
+        assert _log(b, "tarball.log") == ("" if entrega else baja)
         rel = b["app"] / "releases" / NUEVO
-        assert (rel / "scripts" / "smoke_test.sh").read_bytes() == (ROOT / "scripts" / "smoke_test.sh").read_bytes()
-        assert not (b["sb"] / "testigo").exists()  # el smoke plantado en el tar de quien llama no corre
         assert (rel / ".github" / "workflows" / "ci.yml").is_file()  # sin la carpeta de cabeza: el arbol, a la raiz
+        arboles.append({str(p.relative_to(rel)): (p.stat().st_mode, p.read_bytes()) for p in rel.rglob("*") if p.is_file()})
         assert _restos(b) == []
+    assert arboles[0] == arboles[1]
 
 
 def test_un_sha_que_no_es_main_da_16_sin_bajar_nada(tmp_path):
-    for i, vieja in enumerate((False, True)):
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
-        r = _despliega(b, vieja=vieja, GH_MAIN="c" * 40)
+        r = _despliega(b, entrega=entrega, GH_MAIN="c" * 40)
         assert r.returncode == 16, r.stderr[-2000:]
         assert _current(b) == VIEJO and _log(b, "tarball.log") == "" and _log(b, "systemctl.log") == ""
         assert not (b["sb"] / "backups").exists() and _restos(b) == []
 
 
 def test_redesplegar_el_activo_da_17_sin_tocar_el_release(tmp_path):
-    for i, vieja in enumerate((False, True)):
+    for i, entrega in enumerate((False, True)):
         b = _banco(tmp_path / str(i))
         marca = b["app"] / "releases" / VIEJO / ".venv" / "bin" / "MARCA"
         marca.parent.mkdir(parents=True)
         marca.write_text("el venv que corre\n", encoding="utf-8")
-        r = _despliega(b, VIEJO, vieja=vieja, GH_MAIN=VIEJO)
+        r = _despliega(b, VIEJO, entrega=entrega, GH_MAIN=VIEJO)
         assert r.returncode == 17, r.stderr[-2000:]
         assert "already the active release" in r.stderr
         assert marca.exists() and _current(b) == VIEJO
@@ -417,11 +420,11 @@ def test_redesplegar_el_activo_da_17_sin_tocar_el_release(tmp_path):
 
 
 def test_github_que_no_sirve_el_tarball_falla_cerrado_sin_parar_servicios(tmp_path):
-    for i, (vieja, env) in enumerate(((False, {"TARBALL_FALLA": "1"}), (True, {"TARBALL_FALLA": "1"}), (False, {}))):
+    for i, env in enumerate(({"TARBALL_FALLA": "1"}, {})):
         b = _banco(tmp_path / str(i))
         if not env:
             (b["sb"] / "github.tgz").write_bytes(b"<html>no es un tar</html>\n")  # llega algo que no es un tar
-        r = _despliega(b, vieja=vieja, **env)
+        r = _despliega(b, **env)
         assert r.returncode == 3, r.stderr[-2000:]
         assert f"could not fetch {NUEVO} from GitHub" in r.stderr
         assert _current(b) == VIEJO and not (b["app"] / "releases" / NUEVO).exists()

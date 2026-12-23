@@ -34,6 +34,7 @@ from test_deploy_transicion import (
     _despliega,
     _instaladas,
     _orden,
+    _sin_lista,
 )
 from test_deploy_wrapper import _x
 
@@ -67,8 +68,7 @@ def banco(raiz: Path) -> dict:
     b = _con_b(raiz, HUMO_LUZ)
     sb = b["sb"]
     (b["app"] / "releases" / A / "scripts/smoke_test.sh").write_text(HUMO_LUZ, encoding="utf-8")
-    for f in (b["app"] / "releases").glob(".*.en-disco"):  # el molde lo hizo el envoltorio, y arriba se le ha cambiado el smoke
-        f.unlink()
+    _sin_lista(b, A, B)  # el molde lo hizo el envoltorio, y arriba se le ha cambiado el smoke
     (sb / WANTS).mkdir()
     for u in (*SERVICIOS, *PARTOF):
         (sb / WANTS / f"{u}.service").symlink_to(f"../{u}.service")
@@ -123,7 +123,7 @@ class Grabadora:
         vistos: set[int] = set()
         sitios = {".": [p for p in self.sb.iterdir() if DEL_ESTADO.match(p.name)],
                   "opt": [p for p in self.b["app"].iterdir() if p.name != "releases"],
-                  "opt/releases": [p for p in (self.b["app"] / "releases").iterdir() if not p.name.startswith(".stage")]}
+                  "opt/releases": [p for p in (self.b["app"] / "releases").iterdir() if not (p.name.startswith(".stage") and p.is_dir())]}
         for d in (self.sb / "units", *(p for p in (self.sb / "units").iterdir() if p.is_dir())):
             sitios[str(d.relative_to(self.sb))] = list(d.iterdir())
         foto = {d: {p.name: n for p in ps if (n := self._nodo(p, vistos))} for d, ps in sitios.items()}
@@ -316,6 +316,9 @@ ESCENAS = {
     "completo": lambda b: _despliega(b, C, completo=True),
     "falla-parcial": lambda b: _despliega(b, C, VENENO=C),
     "falla-completo": lambda b: _despliega(b, C, completo=True, VENENO=C),
+    # DSYNC-T: con el release entregado desde 143 y el repositorio privado.
+    "entrega-parcial": lambda b: _despliega(b, C, entrega=True, GH_HTTP="404"),
+    "entrega-completo": lambda b: _despliega(b, C, completo=True, entrega=True, GH_HTTP="404"),
     "rollback": lambda b: _orden(b, "rollback"),
     "rollback-falla": lambda b: _orden(b, "rollback", VENENO=A),
     # Otro corte mientras se arregla el primero: el que se graba es el rollback que cierra una orden muerta a mitad.
@@ -327,8 +330,9 @@ SALE = {"falla-parcial": 10, "falla-completo": 10, "rollback-falla": 13}
 def siguiente(b: dict, escena: str, azar: random.Random) -> tuple[str, list[subprocess.CompletedProcess]]:
     """Una orden cualquiera; y si se niega diciendo que lo repara, eso. Nada mas."""
     env = {"VENENO": C} if escena.startswith("falla") else {}
+    entrega = {"entrega": True, "GH_HTTP": "404"} if escena.startswith("entrega") else {}
     orden = azar.choice(("rollback", "deploy"))
-    r = [_orden(b, "rollback", **env) if orden == "rollback" else _despliega(b, C, completo="completo" in escena, **env)]
+    r = [_orden(b, "rollback", **env) if orden == "rollback" else _despliega(b, C, completo="completo" in escena, **entrega, **env)]
     m = re.search(r"lo repara esta orden: (\S+ rollback)", r[0].stderr)
     if r[0].returncode == 11 and m:
         assert m.group(1).split()[0] == str(b["wrapper"])

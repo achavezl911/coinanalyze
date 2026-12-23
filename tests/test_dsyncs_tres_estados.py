@@ -22,6 +22,7 @@ from test_deploy_transicion import (
     _instaladas,
     _orden,
     _parada,
+    _sin_lista,
 )
 from test_deploy_wrapper import _current, _log, _resultado, _x
 from test_dsyncr_unidades import FUENTE, LISTA, _banco, _corren, _ejecuta, _para, _pon
@@ -170,7 +171,7 @@ def _sin_cerrar(raiz, lista: str = "con") -> dict:
     assert _despliega(b, C, inyecta="despues casa mv *deployment.json").returncode == -9
     assert (b["sb"] / TRANS).stat().st_size and _current(b) == C == _estado(b)["commit"]
     if lista == "sin":
-        (b["app"] / LISTA.format(C)).unlink()
+        _sin_lista(b, C)
     return b
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 from test_deploy_reinicio import PARTOF, SERVICIOS, _arbol, _banco_r1, _efectos
-from test_deploy_wrapper import VIEJO, _current, _log, _resultado, _tar, _x
+from test_deploy_wrapper import VIEJO, _current, _entrega, _log, _resultado, _tar, _x
 
 A, B, C, E = VIEJO, "c" * 40, "d" * 40, "e" * 40
 OF, LI, QU, EX = (f"coinalyze-{x}.service" for x in ("orderflow", "libro", "quitada", "extra"))
@@ -134,7 +134,7 @@ def _orden(b: dict, *args: str, **env: str) -> subprocess.CompletedProcess:
     return subprocess.CompletedProcess(r.args, r.returncode, texto, texto)
 
 
-def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", **env: str):
+def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "", entrega: bool = False, **env: str):
     fuente = b["sb"] / "fuente"
     shutil.rmtree(fuente)
     _arbol(fuente, {"app/api.py": f"# {sha}\n", **({"sql/schema.sql": f"SELECT '{sha}';\n"} if completo else {})})
@@ -147,7 +147,21 @@ def _despliega(b: dict, sha: str, *, completo: bool = False, repetida: str = "",
         lineas.append(f"deploy/140/u{i} {dst}\n")
     (fuente / "deploy/140/unidades.txt").write_text("".join(lineas) + repetida, encoding="utf-8")
     _tar(fuente, b["sb"] / "github.tgz", "achavezl911-coinanalyze-aaaaaaa")
-    return _orden(b, "deploy", sha, GH_MAIN=sha, NUEVO_SHA=sha, **env)
+    # Con entrega, como el workflow: el paquete delante, y GitHub, que no ensena nada (repositorio privado) si no se dice otra cosa.
+    args = [*_entrega(b, sha), sha] if entrega else [sha]
+    return _orden(b, "deploy", *args, **{"GH_MAIN": sha, "NUEVO_SHA": sha, **env})
+
+
+def _sin_lista(b: dict, *shas: str) -> None:
+    """Como los puso un envoltorio de antes: ni lo que miden, ni el paquete del que salieron."""
+    for s in shas:
+        for f in ("en-disco", "origen.tgz", "sin-comprobar"):
+            (b["app"] / "releases" / f".{s}.{f}").unlink(missing_ok=True)
+
+
+def _sin_comprobar(sha: str) -> str:
+    """Lo que el desenlace dice del que sigue puesto si lo puso un envoltorio de antes, como los del molde (DSYNC-T, decision 5)."""
+    return f"; el release {sha} esta sin comprobar: no hay con que compararlo"
 
 
 _MOLDE: dict = {}
@@ -187,7 +201,7 @@ def _con_b(tmp_path: Path, humo: str = "", *, smoke_max: int = 30) -> dict:
         b["humo"] = humo
         (tmp_path / "opt/releases" / B / "scripts/smoke_test.sh").write_text(humo, encoding="utf-8")
         # DSYNC: este mide menos que el que puso el envoltorio, y para el seria un release cortado.
-        (tmp_path / "opt/releases" / f".{B}.en-disco").unlink(missing_ok=True)
+        _sin_lista(b, B)
     _coherente(b, B, A)
     return b
 
@@ -577,7 +591,7 @@ def test_sin_copia_previa_no_se_cambia_nada_y_se_dice_por_que(tmp_path, unidad, 
     assert _efectos(b) == efectos, "nada se reinicia: ningun proceso llego a cambiar"
     res = _resultado(b)
     assert res["resultado"] == "revertido"
-    assert res["motivo"] == f"unidades: no se pudo respaldar {unidad}: la instalada sigue como estaba"
+    assert res["motivo"] == f"unidades: no se pudo respaldar {unidad}: la instalada sigue como estaba" + _sin_comprobar(_current(b))
     if sha == C:
         _coherente(b, B, A, fuera=(C,))
 

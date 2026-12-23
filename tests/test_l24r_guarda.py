@@ -30,6 +30,7 @@ from test_deploy_transicion import (
     _parchea,
     _pon,
     _retiradas,
+    _sin_comprobar,
     _vuelve,
 )
 from test_deploy_wrapper import _current, _log, _resultado, _x
@@ -330,10 +331,10 @@ if [ -e "$SB/averia" ] && [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ]; then
     r = _despliega(b, B, completo=True)
     res = _resultado(b)
     if cae == "coinalyze-ingest":
-        assert (r.returncode, res["motivo"]) == (1, "rc=1"), "el de siempre: no es la que vuelve"
+        assert (r.returncode, res["motivo"]) == (1, "rc=1" + _sin_comprobar(A)), "el de siempre: no es la que vuelve"
     else:
         assert r.returncode == 18, (r.returncode, res)
-        assert res["motivo"] == f"unidades: {EX} corria antes del rollback que la retiro y no se pudo arrancar"
+        assert res["motivo"] == f"unidades: {EX} corria antes del rollback que la retiro y no se pudo arrancar" + _sin_comprobar(A)
     assert res["resultado"] == "revertido"
     _coherente(b, A, B, fuera=(B,))
     assert _retiradas(b) == [f"{EX} retirada-habilitada-activa"], "el siguiente aun sabe como estaba"

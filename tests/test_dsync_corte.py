@@ -29,6 +29,7 @@ from test_deploy_transicion import (
     _instaladas,
     _orden,
     _parada,
+    _sin_comprobar,
     _vuelve,
 )
 from test_deploy_wrapper import ROOT, _current, _log, _resultado, _x
@@ -83,7 +84,7 @@ def test_nada_se_pone_sin_estar_en_el_disco_ni_se_para_sin_tener_a_donde_volver(
         ESCENAS[escena](b)
     puestos = 0
     vivos = {n[1] for c in g.fotos[0][0].values() for n in c.values()}
-    de_paso = re.compile(r"\.(nuevo|new|prev|copia)$|en-curso\.txt$|json\.\w{6}$|\.apartada$")
+    de_paso = re.compile(r"\.(nuevo|new|prev|copia)$|en-curso\.txt$|json\.\w{6}$|\.apartada$|^\.stage\.")
     for carpetas, _, ficheros, _, i in g.fotos:
         for d, nodos in carpetas.items():
             for nombre, (tipo, gen, dato) in nodos.items():
@@ -200,7 +201,7 @@ def test_con_todo_en_su_sitio_no_se_dice_ni_se_hace_nada_de_mas(tmp_path, orden)
     b = _con_b(tmp_path / "sb", HUMO)
     r = _orden(b, "rollback") if orden == "rollback" else _despliega(b, C, completo=orden == "completo")
     assert r.returncode == 0 and not NUEVAS.search(r.stderr + _resultado(b)["motivo"]), r.stderr[-1500:]
-    assert _resultado(b)["motivo"] == ("manual rollback; smoke OK" if orden == "rollback" else "smoke OK")
+    assert _resultado(b)["motivo"] == (f"manual rollback; smoke OK{_sin_comprobar(A)}" if orden == "rollback" else "smoke OK")
 
 
 # --- decision 3: lo que no se puede saber no se supone ----------------------------------------------------------------------
