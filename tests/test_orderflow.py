@@ -620,6 +620,12 @@ class _WsMudo:
     async def send(self, _texto) -> None:
         return None
 
+    async def ping(self):
+        """El pong vuelve al momento: esta conexion calla, pero no esta muerta (sondea, L73-R)."""
+        pong = asyncio.get_running_loop().create_future()
+        pong.set_result(0.0)
+        return pong
+
     async def recv(self):
         if self.cola:
             return self.cola.pop()

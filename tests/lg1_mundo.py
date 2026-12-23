@@ -83,6 +83,12 @@ class Conexion:
         self.enviado.append((self.venue.reloj.time(), texto))
         await self.venue.recibe(self, texto)
 
+    async def ping(self):
+        """El pong vuelve al momento: esta conexion calla, pero no esta muerta (sondea, L73-R)."""
+        pong = asyncio.get_running_loop().create_future()
+        pong.set_result(0.0)
+        return pong
+
     async def recv(self):
         m = await self.cola.get()
         if isinstance(m, BaseException):

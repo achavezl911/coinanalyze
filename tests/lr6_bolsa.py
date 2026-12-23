@@ -115,14 +115,14 @@ class Bolsa(Venue):
 
     async def abre(self, c) -> None:
         await super().abre(c)
-        c.pongs, c.tramo, c.ping = deque(), None, asyncio.Event()
+        c.pongs, c.tramo, c.pide = deque(), None, asyncio.Event()
         if of.MERCADOS[self.nombre].suscribir is None:            # Binance: los canales van en la direccion
             self._suscribe(c)
 
     async def recibe(self, c, texto: str) -> None:
         if texto == of.MERCADOS[self.nombre].ping:
             c.pongs.append(self.ahora())
-            c.ping.set()
+            c.pide.set()
         elif c.tramo is None:
             self._suscribe(c)
             c.manda('{"event":"subscribe","type":"subscriptions","op":"subscribe","success":true}')
@@ -138,9 +138,9 @@ class Bolsa(Venue):
             toca_pong = bool(c.pongs) and (i == len(self.eventos) or c.pongs[0] <= self.horas[i])
             t = c.pongs[0] if toca_pong else self.horas[i]
             if (falta := t + tarde.de(t) - self.ahora()) > 0:
-                c.ping.clear()
+                c.pide.clear()
                 with contextlib.suppress(TimeoutError):
-                    await asyncio.wait_for(c.ping.wait(), falta)
+                    await asyncio.wait_for(c.pide.wait(), falta)
                     continue                                       # un ping nuevo: puede que toque antes contestarlo
             if not c.abierta or c.tramo[1] < 1e12:
                 return
