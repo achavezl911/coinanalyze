@@ -24,6 +24,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from app import libro_honda
+from app.conexiones import SinConexion
 from app.config import get_settings
 from app.libro import BANDA, CANAL, FOTO_S, PASOS, RELEVO_NIVELES, RELEVO_S, VENUES
 from app.orderflow import nivel_de
@@ -620,7 +621,7 @@ async def _se_va(ws: WebSocket) -> None:
 
 async def _bases_o_nada(ws: WebSocket, pool: asyncpg.Pool) -> dict[str, Decimal] | None:
     """Los pasos base, o None si el cliente se fue mientras se esperaba. SinBase a los ESPERA_BASE_S: con el pool parado,
-    pool.acquire() no tiene limite. Nada de esto espera a que se cancele lo pedido: la plaza se devuelve ya."""
+    pool.acquire() espera mas (ESPERA_API_S). Nada de esto espera a que se cancele lo pedido: la plaza se devuelve ya."""
     pide = asyncio.create_task(_lee_bases(pool))
     tareas = [pide]
     try:
@@ -649,6 +650,10 @@ async def _atiende(ws: WebSocket, pool: asyncpg.Pool, dsn: str, cliente: Cliente
         RELEVO.clientes.discard(cliente)  # antes de contestar: escribir el rechazo tambien puede tardar
         await rechaza(ws, 503, sin_plaza if cliente is None else
                       f"la base no contesto en {ESPERA_BASE_S:g} s: el libro vivo no se pudo abrir")
+        return
+    except SinConexion:
+        RELEVO.clientes.discard(cliente)
+        await rechaza(ws, 503, sin_plaza if cliente is None else "la base no da conexion: el libro vivo no se pudo abrir")
         return
     if bases is None:
         return

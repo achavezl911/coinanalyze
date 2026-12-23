@@ -4166,7 +4166,7 @@
    "governed_services,missing_services,missing_symbols": {"[]": "texto"},
    "informative_services": {"[]": {"failing": "bool", "lag_seconds": "null", "max_age_seconds": 900.0, "service,status": "texto"}},
    "releases": {"desconocido": {"[]": "texto"}},
-   "services": {"[]": {"detail": "null", "lag_seconds": 0.0, "service,status,updated_at": "texto"}},
+   "services": {"[]": {"detail": "texto", "lag_seconds": 0.0, "service,status,updated_at": "texto"}},
    "status": "texto",
    "symbols": "[]"
   }

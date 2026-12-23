@@ -16,7 +16,7 @@ import orjson
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 
-from app import posicion
+from app import conexiones, posicion
 from app.ai_context import (
     MESA_FRAME_HORIZON,
     build_ai_context,
@@ -326,7 +326,9 @@ async def health(request: Request) -> dict[str, Any]:
     required = healthz_required_max_ages()
     async with request.app.state.pool.acquire() as conn:
         await conn.fetchval("SELECT 1")
-        await heartbeat(conn, "api")
+        # POOL-1: las plazas del pool van en el detalle del latido que ya se escribe aqui, sin fila ni clave nueva
+        plazas = conexiones.plazas_dichas(request.app.state.pool)
+        await heartbeat(conn, "api", detail=plazas and f"plazas del pool vivas: {plazas}")
         heartbeats = await conn.fetch(
             "SELECT service,updated_at,status,detail,release,"
             "EXTRACT(EPOCH FROM now()-updated_at)::float8 AS lag_seconds "
