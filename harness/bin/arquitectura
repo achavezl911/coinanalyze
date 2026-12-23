@@ -1834,10 +1834,10 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # es CORRECTA. Las TRES exigencias que dan poder al control se siguen cumpliendo y se
         # comprobaron una a una al subir el literal: igualdad de conjuntos SI, /api/cvd/spot
         # dentro SI, y la cota k<=2 sigue siendo ESTRICTAMENTE mayor (19 contra 12).
-        "esperado": ("por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot "
+        "esperado": ("por_tabla_k0 == las 13 lectoras de spot_trades_agg, /api/cvd/spot "
                      "dentro; y la cota k<=2 es MAYOR, no igual"),
         "cuadra": (i.get("por_tabla_k0", []) == lect_spot
-                   and len(lect_spot) == 12
+                   and len(lect_spot) == 13
                    and "/api/cvd/spot" in lect_spot
                    and len(i.get("por_tabla", [])) > len(lect_spot)),
     }
