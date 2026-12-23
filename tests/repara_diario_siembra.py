@@ -21,10 +21,12 @@ from app.ingest import LIQUIDATION_HISTORY_HEARTBEAT, _liquidation_history_obser
 RAIZ = Path(__file__).resolve().parents[1]
 GUION = RAIZ / "tools/archivo/repara_diario.py"
 SCHEMA_SQL = (RAIZ / "sql/schema.sql").read_text(encoding="utf-8")
-_spec = importlib.util.spec_from_file_location("repara_diario", GUION)
-rd = importlib.util.module_from_spec(_spec)
-sys.modules["repara_diario"] = rd  # @dataclass busca su modulo en sys.modules
-_spec.loader.exec_module(rd)
+rd = sys.modules.get("repara_diario")  # si otra prueba ya lo cargo, el mismo: dos copias son dos clases `Para` distintas
+if rd is None:
+    _spec = importlib.util.spec_from_file_location("repara_diario", GUION)
+    rd = importlib.util.module_from_spec(_spec)
+    sys.modules["repara_diario"] = rd  # @dataclass busca su modulo en sys.modules
+    _spec.loader.exec_module(rd)
 
 BTC, ETH, SOL = rd.SIMBOLOS
 MIN = timedelta(minutes=1)
