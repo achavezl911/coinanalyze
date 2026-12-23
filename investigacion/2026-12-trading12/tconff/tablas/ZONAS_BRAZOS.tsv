@@ -1,0 +1,7 @@
+id	brazo	n	n_ef	valor	control	efecto	li	ls	p
+C35	cinta de antes, sin la regla (publicada)	6872	429	62.0052	65.0033	-2.99806	-5.18075	-0.701602	0.00789921
+C35	cinta reparada, sin la regla	6872	429	62.0052	65.0945	-3.08931	-5.34101	-0.757868	0.00769923
+C35	cinta reparada, con la regla	6872	429	62.0052	64.9404	-2.93517	-5.10916	-0.646439	0.0089991
+C36	cinta de antes, sin la regla (publicada)	6872	429	62.0052	65.5649	-3.55966	-5.35825	-1.36679	0.00089991
+C36	cinta reparada, sin la regla	6872	429	62.0052	65.3381	-3.33288	-5.29816	-1.16139	0.00129987
+C36	cinta reparada, con la regla	6872	429	62.0052	65.3584	-3.35319	-5.05078	-1.46545	0.00029997

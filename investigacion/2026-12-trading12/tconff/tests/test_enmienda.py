@@ -86,6 +86,9 @@ def test_de_un_mes_cuentan_solo_las_velas_que_caben_en_la_ventana():
     assert E.meses_sin_dato(v, DIA, C.a_minuto("2027-03-20"), z) == []  # 6 de 12
     assert E.meses_sin_dato(v, DIA, C.a_minuto("2027-03-19"), z) == [mes("2027-03")]  # 6 de 13
     assert E.meses_sin_dato(v, DIA, z + DIA * 400, z + DIA * 500) == []
+    w = velas_de_dia({"2027-04": 1})
+    assert E.meses_sin_dato(w, DIA, a, C.a_minuto("2027-04-02")) == [mes("2027-04")]  # 0 de 1
+    assert E.meses_sin_dato(w, DIA, a, C.a_minuto("2027-04-02") - 1) == []  # esa vela ya no cabe: abril no existe
 
 
 @pytest.fixture

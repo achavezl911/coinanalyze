@@ -1,0 +1,35 @@
+id	familia	hipotesis	celda	repetida	n	n_pub	efecto	efecto_pub	p	p_pub	igual
+C1	E1	parte de futuros menos 50	BTC 1m precio=medio	True	787679	787679	13.3807	13.3807	9.999e-05	9.999e-05	True
+C2	E1	parte de futuros menos 50	BTC 5m precio=medio	True	157535	157535	14.9099	14.9099	9.999e-05	9.999e-05	True
+C3	E1	parte de futuros menos 50	BTC 15m precio=medio	True	52511	52511	14.7524	14.7524	9.999e-05	9.999e-05	True
+C4	E1	parte de futuros menos 50	BTC 1h precio=medio	True	13128	13128	13.2868	13.2868	9.999e-05	9.999e-05	True
+C5	E1	parte de futuros menos 50	BTC 4h precio=medio	True	3282	3282	12.0858	12.0858	9.999e-05	9.999e-05	True
+C6	E1	parte de futuros menos 50	BTC 1d precio=medio	True	547	547	15.3113	15.3113	9.999e-05	9.999e-05	True
+C7	E1	parte de futuros menos 50	ETH 1m precio=medio	True	787680	787680	15.8922	15.8922	9.999e-05	9.999e-05	True
+C8	E1	parte de futuros menos 50	ETH 5m precio=medio	True	157536	157536	15.4943	15.4943	9.999e-05	9.999e-05	True
+C9	E1	parte de futuros menos 50	ETH 15m precio=medio	True	52512	52512	14.2219	14.2219	9.999e-05	9.999e-05	True
+C10	E1	parte de futuros menos 50	ETH 1h precio=medio	True	13128	13128	13.5118	13.5118	9.999e-05	9.999e-05	True
+C13	E1	parte de futuros menos 50	SOL 1m precio=medio	True	787680	787680	17.5189	17.5189	9.999e-05	9.999e-05	True
+C14	E1	parte de futuros menos 50	SOL 5m precio=medio	True	157536	157536	16.5905	16.5905	9.999e-05	9.999e-05	True
+C15	E1	parte de futuros menos 50	SOL 15m precio=medio	True	52512	52512	13.766	13.766	9.999e-05	9.999e-05	True
+C16	E1	parte de futuros menos 50	SOL 1h precio=medio	True	13128	13128	10.1674	10.1674	9.999e-05	9.999e-05	True
+C17	E1	parte de futuros menos 50	SOL 4h precio=medio	True	3282	3282	6.99333	6.99333	0.0009999	0.0009999	True
+C18	E2	corr(futuros t, contado t+1..5 s) menos la inversa	BTC 1 s Binance	True	92	92	-0.0382829	-0.0382829	9.999e-05	9.999e-05	True
+C19	R3	R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno	BTC 1 s Binance	True	92	92	0.0164656	0.0164656	9.999e-05	9.999e-05	True
+C20	E4	ln(impacto contado / impacto futuros)	BTC 5m	True	157535	157535	0.352126	0.352126	0.0167983	0.0167983	True
+C21	E5	fraccion de horas con lider nombrado: real menos barajado	BTC	True	13127	13127	4.25078	4.25078	9.999e-05	9.999e-05	True
+C22	E5	fraccion de horas con lider nombrado: real menos barajado	ETH	True	13127	13127	6.93228	6.93228	9.999e-05	9.999e-05	True
+C23	E5	fraccion de horas con lider nombrado: real menos barajado	SOL	True	13127	13127	7.74739	7.74739	9.999e-05	9.999e-05	True
+C24	T50-Q	Q1 subidas de 4 h que de verdad se apoyan en contado, menos barajado	tres monedas	True	1232	1232	-4.78896	-4.78896	9.999e-05	9.999e-05	True
+C25	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 5 min	True	2978	2978	0.163691	0.163691	9.999e-05	9.999e-05	True
+C26	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 1 h	True	2978	2978	0.105928	0.105928	9.999e-05	9.999e-05	True
+C27	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 5 min	True	967	967	0.408161	0.408161	9.999e-05	9.999e-05	True
+C28	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 5 % a 1 h	True	966	966	0.202269	0.202269	9.999e-05	9.999e-05	True
+C29	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 5 min	True	2978	2978	0.150547	0.150547	9.999e-05	9.999e-05	True
+C30	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 1 h	True	2978	2978	0.101063	0.101063	9.999e-05	9.999e-05	True
+C31	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 5 min	True	967	967	0.335791	0.335791	9.999e-05	9.999e-05	True
+C32	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 5 % a 1 h	True	966	966	0.154176	0.154176	9.999e-05	9.999e-05	True
+C33	F1	magnitud: |cambio| con el libro cargado menos su hora	BTC 1 % a 4 h	True	2977	2977	0.0635574	0.0635574	9.999e-05	9.999e-05	True
+C34	R1	R1 magnitud con el libro cargado, a igual volatilidad de la hora previa	BTC 1 % a 4 h	True	2977	2977	0.0602116	0.0602116	9.999e-05	9.999e-05	True
+C35	T58-Q	Q4 la zona ya barrida se vuelve a tocar en 24 h, menos placebo	tres monedas	True	6872	6872	-2.93517	-2.99806	0.0089991	0.00789921	False
+C36	R2	R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa	tres monedas	True	6872	6872	-3.35319	-3.55966	0.00029997	0.00089991	False

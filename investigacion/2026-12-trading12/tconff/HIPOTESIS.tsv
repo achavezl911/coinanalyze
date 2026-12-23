@@ -1,0 +1,11 @@
+id	que	estado	motivo
+-	hipotesis de mercado nuevas	ninguna	se termina de preparar la lectura de las 34 celdas congeladas; aqui no se prueba ninguna
+W1	la regla del mes tambien en ajuste y seleccion	descartada antes de medir	reescribiria cifras publicadas; se publica al lado que cambiaria (tablas/REGLA_MES.tsv)
+W2	la regla del mes tambien en E3	descartada antes de medir	E3 no esta en el congelado y nadie lo volvera a leer
+W3	la regla del mes solo en futuro y para E1 y E4	elegida	es lo que se va a leer vela a vela; escrita en tfluc/preregistro/ENMIENDA-1.md antes de programarla
+W4	con una celda corta, leer las otras	no se hace	las reglas congeladas no lo permiten; decide el operador (DISENO.md, seccion 5)
+W5	el OI solo de los dias 2026-11-13..15 de la bajada nueva	descartada al ver los datos	la cinta v2 lleva el mismo error hasta el 2026-11-12: la base tendria un salto de cinco minutos el dia 13
+W6	el OI de la base propia, todo de la bajada nueva desde el 2026-07-20	elegida	una sola copia; ninguna celda congelada lee esos dias
+W7	el pago de funding tambien de su fila en base.py	elegida	lo pide la regla aceptada («as with funding»); base.py no lo hacia, solo el cargador de rep1. Un pago en toda la historia
+X1	E1 (18 celdas) y E4 BTC 5m en ajuste y seleccion con la regla del mes	exploratorio, no decide	lo pidio el operador: que cambiaria cada regla
+X2	C35 y C36 en la seleccion con tres bases	exploratorio, no decide	para saber de donde sale el cambio de su cifra en el ensayo

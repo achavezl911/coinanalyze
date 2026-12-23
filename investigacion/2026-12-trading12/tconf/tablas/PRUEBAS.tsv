@@ -6,6 +6,8 @@ limpio	cifras de la lectura en lo que dice mira	0	0	True	bien
 limpio	los casos que conto mira son los que leyo	0	0	True	bien		
 limpio	C2 envoltorio	79200	79200	True	bien	13.2469	13.24687
 limpio	C2 confirma.py solo	79200	79200	True	bien	13.2469	13.24687
+limpio	C6 envoltorio	275	275	True	bien	13.6885	13.688475
+limpio	C6 confirma.py solo	275	275	True	bien	13.6885	13.688475
 limpio	C18 envoltorio	61	61	True	bien	-0.0425151	-0.042515113
 limpio	C18 confirma.py solo	61	61	True	bien	-0.0425151	-0.042515113
 limpio	C19 envoltorio	61	61	True	bien	0.0182829	0.018282936
@@ -14,13 +16,15 @@ limpio	C20 envoltorio	79200	79200	True	bien	0.546401	0.54640062
 limpio	C20 confirma.py solo	79200	79200	True	bien	0.546401	0.54640062
 limpio	C26 envoltorio	1747	1747	True	bien	0.114061	0.11406129
 limpio	C26 confirma.py solo	1747	1747	True	bien	0.114061	0.11406129
-limpio	todos los dias (envoltorio) = confirma.py solo	32	32	True	bien		
-limpio	envoltorio = confirma.py solo	32	32	True	bien		
+limpio	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
+limpio	envoltorio = confirma.py solo	30	30	True	bien		
 cinta	mira no deja ninguna medida en disco	0	0	True	bien		
 cinta	cifras de la lectura en lo que dice mira	0	0	True	bien		
 cinta	los casos que conto mira son los que leyo	0	0	True	bien		
 cinta	C2 envoltorio	78624	78624	True	bien	13.2437	13.243716
 cinta	C2 confirma.py solo	79200	78624	False	bien	13.1874	13.243716
+cinta	C6 envoltorio	273	273	True	bien	13.8239	13.823856
+cinta	C6 confirma.py solo	275	273	False	bien	13.5256	13.823856
 cinta	C18 envoltorio	61	61	True	bien	-0.0425151	-0.042515113
 cinta	C18 confirma.py solo	61	61	True	bien	-0.0425151	-0.042515113
 cinta	C19 envoltorio	61	61	True	bien	0.0182829	0.018282936
@@ -29,12 +33,14 @@ cinta	C20 envoltorio	78624	78624	True	bien	0.545982	0.54598229
 cinta	C20 confirma.py solo	79200	78624	False	bien	0.562585	0.54598229
 cinta	C26 envoltorio	1747	1747	True	bien	0.114061	0.11406129
 cinta	C26 confirma.py solo	1747	1747	True	bien	0.114061	0.11406129
-cinta	todos los dias (envoltorio) = confirma.py solo	32	32	True	bien		
+cinta	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
 precio	mira no deja ninguna medida en disco	0	0	True	bien		
 precio	cifras de la lectura en lo que dice mira	0	0	True	bien		
 precio	los casos que conto mira son los que leyo	0	0	True	bien		
 precio	C2 envoltorio	78912	78912	True	bien	13.1392	13.139238
 precio	C2 confirma.py solo	79200	78912	False	bien	13.2125	13.139238
+precio	C6 envoltorio	273	273	True	bien	14.0137	14.013727
+precio	C6 confirma.py solo	275	273	False	bien	13.4043	14.013727
 precio	C18 envoltorio	61	61	True	bien	-0.0425151	-0.042515113
 precio	C18 confirma.py solo	61	61	True	bien	-0.0425151	-0.042515113
 precio	C19 envoltorio	61	61	True	bien	0.0182829	0.018282936
@@ -43,32 +49,66 @@ precio	C20 envoltorio	78912	78912	True	bien	0.571397	0.57139736
 precio	C20 confirma.py solo	79200	78912	False	bien	0.554152	0.57139736
 precio	C26 envoltorio	1548	1548	True	bien	0.110964	0.11096405
 precio	C26 confirma.py solo	1561	1548	False	bien	0.117902	0.11096405
-precio	todos los dias (envoltorio) = confirma.py solo	32	32	True	bien		
+precio	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
 segundos	mira no deja ninguna medida en disco	0	0	True	bien		
 segundos	cifras de la lectura en lo que dice mira	0	0	True	bien		
 segundos	los casos que conto mira son los que leyo	0	0	True	bien		
-segundos	C2 envoltorio	79152	79152	True	bien	13.242	13.242011
-segundos	C2 confirma.py solo	79152	79152	True	bien	13.242	13.242011
+segundos	C2 envoltorio	79176	79176	True	bien	13.245	13.24499
+segundos	C2 confirma.py solo	79176	79176	True	bien	13.245	13.24499
+segundos	C6 envoltorio	274	274	True	bien	13.655	13.654977
+segundos	C6 confirma.py solo	274	274	True	bien	13.655	13.654977
 segundos	C18 envoltorio	60	60	True	bien	-0.0425705	-0.042570493
-segundos	C18 confirma.py solo	60	60	True	FALLA	-0.0425705	-0.042570493
+segundos	C18 confirma.py solo	61	60	False	bien	-0.0425057	-0.042570493
 segundos	C19 envoltorio	60	60	True	bien	0.0193809	0.019380938
-segundos	C19 confirma.py solo	61	60	False	bien	0.018132	0.019380938
-segundos	C20 envoltorio	79152	79152	True	bien	0.54696	0.54696013
-segundos	C20 confirma.py solo	79152	79152	True	bien	0.54696	0.54696013
+segundos	C19 confirma.py solo	61	60	False	bien	0.0182655	0.019380938
+segundos	C20 envoltorio	79176	79176	True	bien	0.546304	0.54630394
+segundos	C20 confirma.py solo	79176	79176	True	bien	0.546304	0.54630394
 segundos	C26 envoltorio	1747	1747	True	bien	0.114061	0.11406129
 segundos	C26 confirma.py solo	1747	1747	True	bien	0.114061	0.11406129
-segundos	todos los dias (envoltorio) = confirma.py solo	32	32	True	bien		
+segundos	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
+mes	mira no deja ninguna medida en disco	0	0	True	bien		
+mes	cifras de la lectura en lo que dice mira	0	0	True	bien		
+mes	los casos que conto mira son los que leyo	0	0	True	bien		
+mes	C2 envoltorio	78944	78944	True	bien	13.2809	13.280948
+mes	C2 confirma.py solo	78944	78944	True	bien	13.2809	13.280948
+mes	C6 envoltorio	244	244	True	bien	13.2957	13.295657
+mes	C6 confirma.py solo	244	244	True	bien	13.2957	13.295657
+mes	C18 envoltorio	61	61	True	bien	-0.0425151	-0.042515113
+mes	C18 confirma.py solo	61	61	True	bien	-0.0425151	-0.042515113
+mes	C19 envoltorio	61	61	True	bien	0.0182829	0.018282936
+mes	C19 confirma.py solo	61	61	True	bien	0.0182829	0.018282936
+mes	C20 envoltorio	78944	78944	True	bien	0.542962	0.54296236
+mes	C20 confirma.py solo	78944	78944	True	bien	0.542962	0.54296236
+mes	C26 envoltorio	1747	1747	True	bien	0.114061	0.11406129
+mes	C26 confirma.py solo	1747	1747	True	bien	0.114061	0.11406129
+mes	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
+mes	envoltorio = confirma.py solo	30	30	True	bien		
 todo	mira no deja ninguna medida en disco	0	0	True	bien		
 todo	cifras de la lectura en lo que dice mira	0	0	True	bien		
 todo	los casos que conto mira son los que leyo	0	0	True	bien		
-todo	C2 envoltorio	78288	78288	True	bien	13.1303	13.130287
-todo	C2 confirma.py solo	79152	78288	False	bien	13.1479	13.130287
+todo	C2 envoltorio	78312	78312	True	bien	13.1333	13.133335
+todo	C2 confirma.py solo	79176	78312	False	bien	13.1509	13.133335
+todo	C6 envoltorio	270	270	True	bien	14.1194	14.119406
+todo	C6 confirma.py solo	274	270	False	bien	13.2052	14.119406
 todo	C18 envoltorio	60	60	True	bien	-0.0425705	-0.042570493
-todo	C18 confirma.py solo	60	60	True	FALLA	-0.0425705	-0.042570493
+todo	C18 confirma.py solo	61	60	False	bien	-0.0425057	-0.042570493
 todo	C19 envoltorio	60	60	True	bien	0.0193809	0.019380938
-todo	C19 confirma.py solo	61	60	False	bien	0.018132	0.019380938
-todo	C20 envoltorio	78288	78288	True	bien	0.571661	0.5716615
-todo	C20 confirma.py solo	79152	78288	False	bien	0.570896	0.5716615
+todo	C19 confirma.py solo	61	60	False	bien	0.0182655	0.019380938
+todo	C20 envoltorio	78312	78312	True	bien	0.571004	0.57100378
+todo	C20 confirma.py solo	79176	78312	False	bien	0.570247	0.57100378
 todo	C26 envoltorio	1548	1548	True	bien	0.110964	0.11096405
 todo	C26 confirma.py solo	1561	1548	False	bien	0.117902	0.11096405
-todo	todos los dias (envoltorio) = confirma.py solo	32	32	True	bien		
+todo	todos los dias (envoltorio) = confirma.py solo	30	30	True	bien		
+limpio2	mira no deja ninguna medida en disco	0	0	True	bien		
+limpio2	cifras de la lectura en lo que dice mira	0	0	True	bien		
+limpio2	los casos que conto mira son los que leyo	0	0	True	bien		
+limpio2	C35 envoltorio	8885	8885	True	bien	-2.68303	-2.6830323
+limpio2	C35 confirma.py solo	8885	8885	True	bien	-2.68303	-2.6830323
+limpio2	envoltorio = confirma.py solo	4	4	True	bien		
+oi	mira no deja ninguna medida en disco	0	0	True	bien		
+oi	cifras de la lectura en lo que dice mira	0	0	True	bien		
+oi	los casos que conto mira son los que leyo	0	0	True	bien		
+oi	C35 envoltorio	8885	8885	True	bien	-2.67265	-2.672653
+oi	C35 confirma.py solo	8865	8885	False	bien	-2.62993	-2.672653
+oi	envoltorio = confirma.py solo con el OI limpiado a mano	4	4	True	bien		
+ventana	mira no deja ninguna medida en disco	0	0	True	bien		

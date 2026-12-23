@@ -1,6 +1,7 @@
 """Las pruebas largas: cada escenario por confirma.py solo y por el envoltorio, contra las cuentas de a_mano.py. Escribe tablas/PRUEBAS.tsv.
 
-  larga.py ESCENARIO...   uno1: limpio cinta precio segundos mes todo (lectura de 2027). uno2: limpio2 oi ventana todo2 (lectura de 2028)
+  larga.py ESCENARIO...   (los de 2028 pasan de 20 minutos: ESCENARIO:mira, :lee, :solo y :cuenta, en ese orden, son lo mismo a trozos)
+                          uno1: limpio cinta precio segundos mes todo (lectura de 2027). uno2: limpio2 oi ventana todo2 (lectura de 2028)
 
 Los escenarios dejan sus cajas en DATOS/pruebas; COMANDOS.sh las borra al final. Un FALLA en la columna `sale` es un fallo de la prueba.
 """
@@ -103,7 +104,8 @@ def mira_sin_fugas(filas, esc, c, base, lectura, hoy, v=None) -> str:
         return "\n".join([r.stdout, r.stderr, *((d / f).read_text() for f in ("MIRADA.tsv", "DIAS.tsv"))])
     texto = (c / "MIRA.txt").read_text()
     malas = fugas(texto, v)
-    chivato = [len(fugas(f"{texto} {abs(v['efecto'].iloc[k]):.2f}", v)) for k in (1, 20)]  # el buscador tiene que ver una cifra redondeada a dos decimales
+    grandes = v.loc[v["efecto"].abs() >= 1, "efecto"].abs()  # con dos decimales tienen tres cifras: el buscador las tiene que ver
+    chivato = [len(fugas(f"{texto} {y:.2f}", v)) for y in (grandes.iloc[0], grandes.iloc[-1])]
     ok = not malas and all(chivato)
     filas.append({"escenario": esc, "que": "cifras de la lectura en lo que dice mira", "n": len(malas), "n_a_mano": 0, "igual": ok, "sale": "bien" if ok else "FALLA"})
     print(filas[-1], malas[:5], chivato, flush=True)
@@ -180,22 +182,31 @@ VENTANA = {f"base/BTC_{k}.npy": cambia(VP, "2027-10-06 10:30", np.nan) for k in 
 DOS = {"limpio2": {}, "oi": OI, "ventana": VENTANA, "todo2": OI | VENTANA}
 
 
-def dos(esc: str, filas: list) -> None:
-    inv = P.DATOS / "inv2"
-    base = P.base_con(esc, inv, DOS[esc]) if DOS[esc] else inv
-    c = P.caja(esc, P.L2)
-    (c / "MIRA.txt").write_text(mira_sin_fugas(filas, esc, c, base, P.L2, "2028-12-24"))
-    env = lee(c, base, P.L2, "2028-12-24", "envoltorio")
+def dos(esc: str, filas: list, paso: str = "") -> None:
+    inv, c, ref = P.DATOS / "inv2", P.PRUEBAS / esc, P.PRUEBAS / esc
+    base = P.PRUEBAS / f"base-{esc}" if DOS[esc] else inv
+    con_oi_malo, con_ventana = esc in ("oi", "todo2"), esc in ("ventana", "todo2")
+    if con_oi_malo:
+        ref = P.PRUEBAS / f"{esc}-mano"
+    if paso in ("", "mira"):
+        if DOS[esc]:
+            P.base_con(esc, inv, DOS[esc])
+        P.caja(esc, P.L2)
+        (c / "MIRA.txt").write_text(mira_sin_fugas(filas, esc, c, base, P.L2, "2028-12-24"))
+    if paso in ("", "lee"):
+        lee(c, base, P.L2, "2028-12-24", "envoltorio")
+    if paso in ("", "solo"):
+        (c / "tfluc/preregistro/LEIDO.tsv").unlink()
+        lee(c, base, P.L2, "2028-12-24", "confirma")
+        if con_oi_malo:  # confirma.py solo con el OI limpiado a mano: de ahi salen los casos buenos
+            limpio = P.base_con(esc + "-mano", inv, DOS[esc] | {k: oi_limpio for k in OI})
+            P.caja(esc + "-mano", P.L2)
+            lee(ref, limpio, P.L2, "2028-12-24", "confirma")
+    if paso not in ("", "cuenta"):
+        return
+    env, solo = P.envuelto(c, P.L2).set_index("id"), P.solo(c, P.L2).set_index("id")
     mira_sin_fugas(filas, esc, c, base, P.L2, "2028-12-24", env)
     cuadran(filas, esc, c, P.L2)
-    (c / "tfluc/preregistro/LEIDO.tsv").unlink()
-    solo = lee(c, base, P.L2, "2028-12-24", "confirma")
-    con_oi_malo, con_ventana = esc in ("oi", "todo2"), esc in ("ventana", "todo2")
-    ref = c
-    if con_oi_malo:  # confirma.py solo con el OI limpiado a mano: de ahi salen los casos buenos
-        limpio = P.base_con(esc + "-mano", inv, DOS[esc] | {k: oi_limpio for k in OI})
-        ref = P.caja(esc + "-mano", P.L2)
-        lee(ref, limpio, P.L2, "2028-12-24", "confirma")
     n, x = M.c35(base / "base", ref / f"solo/tfluc-futuro-{P.L2}/gq_casos.parquet", A, P.L2)
     fila(filas, esc, "C35 envoltorio", env.loc["C35", "n"], env.loc["C35", "efecto"], n, x)
     fila(filas, esc, "C35 confirma.py solo", solo.loc["C35", "n"], solo.loc["C35", "efecto"], n, x, not (con_oi_malo or con_ventana))
@@ -207,13 +218,17 @@ def dos(esc: str, filas: list) -> None:
 
 
 def main() -> None:
-    for esc in sys.argv[1:]:
-        filas: list[dict] = []
-        (uno if esc in UNO else dos)(esc, filas)
-        d = pd.DataFrame(filas)
+    for orden in sys.argv[1:]:
+        (esc, _, paso), filas = orden.partition(":"), []
+        if esc in UNO:
+            uno(esc, filas)
+        else:
+            dos(esc, filas, paso)
+        d = pd.DataFrame(filas, columns=None if filas else ["escenario", "que"])
         if SALIDA.exists():
             v = pd.read_csv(SALIDA, sep="\t")
-            d = pd.concat([v[v["escenario"] != esc], d], ignore_index=True)
+            v = v[(v["escenario"] != esc) | (paso not in ("", "mira"))]
+            d = pd.concat([v, d], ignore_index=True).drop_duplicates(["escenario", "que"], keep="last")
         SALIDA.parent.mkdir(exist_ok=True)
         d.to_csv(SALIDA, sep="\t", index=False, float_format="%.8g")
     if (d["sale"] != "bien").any():

@@ -1,0 +1,19 @@
+moneda	bolsa	tramo	lecturas_de_OI	de_ellas_cero_o_menos	ya_en_la_base_nueva	pagos	dias	primero	ultimo
+BTC	binance	ajuste	13	0	13	0	3	2021-02-09 05:09	2022-09-06 17:19
+BTC	binance	seleccion	0	0	0	0	0		
+BTC	binance	usado	6	0	6	0	1	2026-10-27 00:04	2026-10-27 00:29
+BTC	bybit	ajuste	1398	0	1398	0	48	2021-01-11 22:14	2021-12-05 23:59
+BTC	bybit	seleccion	0	0	0	0	0		
+BTC	bybit	usado	0	0	0	0	0		
+ETH	binance	ajuste	3	0	3	0	1	2022-09-06 17:09	2022-09-06 17:19
+ETH	binance	seleccion	0	0	0	0	0		
+ETH	binance	usado	6	0	6	0	1	2026-10-27 00:04	2026-10-27 00:29
+ETH	bybit	ajuste	385	0	385	0	29	2021-03-22 00:24	2021-12-04 23:59
+ETH	bybit	seleccion	0	0	0	0	0		
+ETH	bybit	usado	0	0	0	0	0		
+SOL	binance	ajuste	3	0	3	0	1	2022-09-06 17:09	2022-09-06 17:19
+SOL	binance	seleccion	0	0	0	0	0		
+SOL	binance	usado	137	0	137	1	6	2026-05-19 00:09	2026-10-27 00:29
+SOL	bybit	ajuste	216	0	216	0	20	2021-10-24 00:04	2021-12-05 15:34
+SOL	bybit	seleccion	0	0	0	0	0		
+SOL	bybit	usado	0	0	0	0	0		
