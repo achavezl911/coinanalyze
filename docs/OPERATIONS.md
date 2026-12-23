@@ -230,6 +230,29 @@ El rc 4 y el aviso de «otra transacción» significan lo mismo que en `repara-d
 5 minutos atrasada, y en diciembre volvieron a salir con la buena. `extrae` y `extrae-historia` bajan por eso las velas de 1 minuto y lo
 deciden día a día. Un día sin respuesta clara no se escribe.
 
+## Devolver al archivo el libro hondo de noviembre y diciembre
+
+`libro_honda` no se archivó del 2026-11-04 al 2026-12-18 13:00Z. En el nodo quedan nueve copias viejas con sus particiones, en
+`/mnt/archivo/coinalyze/libro-honda-recuperado`. `tools/archivo/recupera_honda.py` saca de ellas las horas enteras y las deja
+como las habría escrito `archiva.sh`: mismo contenido, mismo nombre y su línea en `MANIFIESTO.tsv`. Solo usa la biblioteca
+estándar de Python (3.11 o más): basta copiar el fichero junto a `archiva.sh`. Corre en el nodo, como root.
+
+1. `python3 recupera_honda.py` **solo mira**: dice, día a día, cuántas horas saldrían, cuántas están cortadas, contradichas o
+   faltan, y las filas; después, el motivo de cada hora cortada o contradicha y la lista de huecos.
+2. `python3 recupera_honda.py --escribe` las pone. Usa el candado de `archiva.sh`: si coincide con su pasada, el que llega
+   segundo dice que hay otro corriendo y no hace nada. A `archiva.sh` le basta con su pasada siguiente.
+3. **La lista de huecos** que imprime va, tal cual, en `HUECOS_HONDA` de `harness/checks/K115-archivo.py`. Hasta que esté en
+   main, la noche sale en rojo y nombra esas horas; con ella, solo sale en rojo si falta otra.
+4. `python3 recupera_honda.py --deshace <lote>` quita los ficheros y las líneas de ese lote, y nada más. Si un fichero ya no es
+   el que puso el lote, se queda y lo dice (rc 1). Después hay que vaciar `HUECOS_HONDA`.
+
+**Si se corta** (lo matan, o el nodo se apaga): repetir `--escribe` termina el lote, y `--deshace` lo quita. Las líneas entran
+en el manifiesto de una vez y al final: nunca hay una línea sin su fichero.
+
+**rc 2:** una copia, su `SHA256SUMS` o el manifiesto no están como deben; dice cuál y no ha escrito nada.
+Una hora «sin ninguna fila» es una que la copia cubre entera y en la que la base no tenía nada: se archiva vacía, como hace
+`archiva.sh`.
+
 ## Mantenimiento del LXC DEV
 
 - Actualizaciones: `sudo apt update && sudo apt upgrade` (Claude Code se actualiza por apt;
