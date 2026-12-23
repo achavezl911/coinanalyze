@@ -145,9 +145,7 @@ class Pg:
         self.clave.write_text(os.urandom(32).hex())
         self.clave.chmod(0o600)
         self.enc = bn.origen / ENC
-        subprocess.run(f"openssl enc {CIFRA} -salt -pass file:{self.clave} -in {raiz}/plano.tar.gz -out {self.enc}",
-                       shell=True, check=True)
-        self.sella()
+        self.cifra()
         # el descifrador de prueba: cuenta cada llamada y descifra con la clave de prueba (C3: stdin -> stdout)
         desc = raiz / "descifra.sh"
         desc.write_text(f"#!/bin/bash\necho llamado >> {bn.cuenta}\nexec openssl enc -d {CIFRA} "
@@ -157,6 +155,20 @@ class Pg:
             f"#!/bin/bash\nPGOPTIONS='-c timezone=UTC' exec psql -X -A -t -d {self.prod} -c \"$1\"\n")
         (bn.b / "bin" / "prodsql").chmod(0o755)
         bn.extra = {"K01B_DESCIFRA": str(desc), "K01B_SHA140": "/bin/true"}
+
+    def cifra(self) -> None:
+        subprocess.run(f"openssl enc {CIFRA} -salt -pass file:{self.clave} -in {self.bn.raiz}/plano.tar.gz -out {self.enc}",
+                       shell=True, check=True)
+        self.sella()
+
+    def en_trozos(self) -> int:
+        """El mismo respaldo con la forma de la NV-2: el volcado en trozos numerados, que tar da seguidos."""
+        d = self.bn.raiz / "plano" / "database"
+        subprocess.run("split -b 20000 -a 6 --numeric-suffixes=1 coinalyze.dump coinalyze.dump. && rm coinalyze.dump",
+                       shell=True, cwd=d, check=True)
+        subprocess.run(["tar", "czf", str(self.bn.raiz / "plano.tar.gz"), "-C", str(d.parent), "database", "--sort=name"], check=True)
+        self.cifra()
+        return len(list(d.iterdir()))
 
     def sella(self) -> None:
         h = hashlib.sha256(self.enc.read_bytes()).hexdigest()
@@ -319,6 +331,13 @@ def test_corrida_buena_ok_con_origen_y_tiempos(banco, pg):
     assert list(banco.tmp.iterdir()) == [], "queda algo en tmp/"
     assert not _base_existe(banco.base)
     assert len(banco.cuenta.read_text().splitlines()) == 1
+    # y el de la NV-2, que convive meses con el de antes: el mismo veredicto y las mismas particiones
+    assert pg.en_trozos() > 2
+    rc, out = banco.corre(K01B_MD5_MAX_BYTES="65536")
+    assert rc == 0 and _primera(out).startswith("OK"), out
+    otra = banco.registro()[-1]
+    assert otra.split("\t")[3].split(" · ")[0] == linea.split("\t")[3].split(" · ")[0], (linea, otra)
+    assert list(banco.tmp.iterdir()) == [] and not _base_existe(banco.base)
 
 
 @necesita_pg
