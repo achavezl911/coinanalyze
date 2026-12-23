@@ -664,7 +664,32 @@ def caso_rango(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
 # ------------------------------------------------------------------------------------------------------------------- funding
 PAGO, SABIDO = 8 * HORA, HORA + VELA  # la serie de la fuente trae la tasa ya pagada en el cubo de una hora despues del pago
 NEUTRO, NORMAL_F = 1e-5, 1e-4
-PAGOS, PAGOS_MIN = 240, 135
+EXTREMO_DIAS, EXTREMO_MIN = 90, 45  # los del estudio: 270 pagos cada 8 h, y al menos la mitad
+
+
+def pon_pagos(s: Serie) -> None:
+    """Cuando se pago, cada cuanto y a cuanto por 8 h, leido de los propios pagos: las horas que la bolsa anuncio y, donde no se
+    guardaron, aquellas en que cambia la tasa de la serie. Sin una cosa ni otra, el plazo sigue como estaba (8 h al empezar): un plazo
+    mas largo solo lo dice la bolsa, porque dos pagos seguidos a la misma tasa no se ven en la serie."""
+    s.pagos, s.cada, s.funding = [], {}, {}
+    if not s.tasas:
+        return
+    cambia = {h for h, y in s.tasas.items() if s.tasas.get(h - HORA, y) != y}
+    anunciadas = sorted(s.proximos)
+    p, paso = -(-min(s.tasas) // PAGO) * PAGO, PAGO
+    while p + SABIDO <= s.hasta:
+        i = bisect_right(anunciadas, p)
+        if i < len(anunciadas) and anunciadas[i] <= p + PAGO:
+            sigue = anunciadas[i]
+        else:
+            sigue = next((h for h in range(p + HORA, p + paso, HORA) if h in cambia), p + paso)
+        if s.pagos:
+            s.cada[p] = p - s.pagos[-1]
+        s.pagos.append(p)
+        tasa = next((s.tasas[h] for h in range(p, min(p + 4 * HORA, sigue), HORA) if h in s.tasas), None)
+        if tasa is not None:
+            s.funding[p] = tasa * (PAGO / s.cada.get(p, PAGO))
+        p, paso = sigue, sigue - p
 
 
 def funding(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
@@ -676,8 +701,11 @@ def funding(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
             continue
 
         def hace(e: int = e) -> tuple[float, float, float, int]:
-            x = [s.funding[t] for t in range(e - PAGOS * PAGO, e, PAGO) if t in s.funding]
-            return (cuantil(x, 0.95), cuantil(x, 0.05), cuantil(x, 0.5), len(x)) if len(x) >= PAGOS_MIN else (NAN, NAN, NAN, len(x))
+            i, j = bisect_left(ts, e - EXTREMO_DIAS * DIA), bisect_left(ts, e)
+            x = fs[i:j]
+            if sum(s.cada.get(t, PAGO) for t in ts[i:j]) < EXTREMO_MIN * DIA:
+                return NAN, NAN, NAN, len(x)
+            return cuantil(x, 0.95), cuantil(x, 0.05), cuantil(x, 0.5), len(x)
 
         yield e + SABIDO, (f, *s.de(("pagos", e), hace), e), ""
 
@@ -782,7 +810,9 @@ CLASES: dict[str, Clase] = {c.nombre: c for c in (
           "contratos abiertos de Binance, en monedas (derivados_vivo)", REARMA, calla=SALTO_CALLA, historia=31 * DIA),
     Clase("funding_signo", funding, lee_signo, caso_signo, "funding de Binance (funding_rate)", gracia=3 * HORA, historia=DIA),
     Clase("funding_extremo", funding_extremo, lee_extremo, caso_extremo, "funding de Binance (funding_rate)", "normal",
-          gracia=3 * HORA, historia=PAGOS * PAGO),
+          gracia=3 * HORA, historia=EXTREMO_DIAS * DIA, hondo=False),
+    Clase("funding_intervalo", funding, lee_intervalo, caso_intervalo, "horas de pago de Binance (derivados_vivo y funding_rate)",
+          gracia=3 * HORA, historia=DIA, hondo=False),
     Clase("empuja", empuja, lee_empuja, caso_empuja, f"{_PERP} y spot de Binance", veces={"spot": 2, "futuros": 2},
           historia=31 * DIA),
     *(Clase(f"hueco_{v}", partial(hueco, venue=v), lee_hueco, caso_hueco, "cobertura de la captura (orderflow_cobertura)",
@@ -913,7 +943,8 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice = (f"El funding de Binance pasa a {a}: pagan los {'largos' if a == 'positivo' else 'cortos'}. "
                 "Medido, no dice qué hará el precio.")
     elif clase == "funding_extremo":
-        dice = (f"El funding de Binance ({numero(caso['tasa_8h_pct'], 4)} % por 8 horas) está entre el 5 % más {a} de los últimos 80 días. "
+        cada = "" if caso["cada_h"] == 8 else f", cobrado cada {horas(caso['cada_h'])}"
+        dice = (f"El funding de Binance ({numero(caso['tasa_8h_pct'], 4)} % por 8 horas{cada}) está entre el 5 % más {a} de los últimos {EXTREMO_DIAS} días. "
                 "Medido, no dice qué hará el precio.")
     elif a == "sin datos":
         dice = (f"Sin datos de {BOLSA[resto]} desde las {hhmm(caso['inicio'])}. Lo que dependa de esa bolsa sale como sin dato, "
