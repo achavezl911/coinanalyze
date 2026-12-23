@@ -113,7 +113,8 @@ Un rollback deja también las unidades del release anterior, aunque entre medias
   ninguna instalada, y el log lo nombra. Si la instalada está bien, `deploy` y `rollback` siguen. Un release sin lista solo da por
   dañada la unidad vacía o sin su sección (`[Service]`, `[Timer]`).
 - El servicio que estaba parado por una unidad que no valía se arranca solo si está habilitado y no ha arrancado desde que arrancó la
-  máquina. El que arrancó y después se paró, se nombra con la orden que lo arranca y esa reparación no lo toca. Un `rollback` y un
+  máquina. El que arrancó y después se paró, se nombra con la orden que lo arranca y esa reparación no lo toca. El enmascarado a mano que sigue
+  corriendo del release de antes también se nombra (`siguen corriendo de otro release`), con la orden que lo trae en el log. Un `rollback` y un
   `deploy` con cambio de esquema sí arrancan todas las unidades habilitadas: para que una siga parada, `systemctl disable`.
 - Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
 
@@ -124,14 +125,24 @@ y la lista.
 
 | el mensaje dice | qué pasa | qué hacer, como root |
 |---|---|---|
-| `no vale la instalada, ni la del release activo ..., ni la trae el que entra` | no queda ninguna copia buena de esa unidad | pegar la orden que da: baja ese fichero de GitHub, del commit del release activo. Después, repetir `deploy` o `rollback`, que la instala |
+| `no vale la instalada, ni la del release activo ..., ni la trae el que entra` | no queda ninguna copia buena de esa unidad | pegar la orden que da. La rehace con lo que hay en 140: el fichero igual de otro release o el del paquete del que salió el activo. Si no queda ninguno entero, la orden es para 143 y [entrega el release](OPERATIONS.md#entregar-un-release-a-mano-desde-143). Después, repetir `deploy` o `rollback`, que la instala |
 | `no son las del release activo y no se pudieron reponer` | hay copia buena y no se pudo escribir | mirar el disco (`df -h /etc /var`) y repetir la orden |
 | `no se pudo respaldar`, `no se pudo instalar`, `daemon-reload fallo`, `no se pudo arrancar` | falló a mitad del despliegue, que ya se ha deshecho | mirar el `motivo` de `ultimo-despliegue.json`, arreglarlo y repetir |
 | `systemd no dice` | systemd no contesta | `systemctl status`; cuando conteste, repetir |
 
 Si lo dañado no es una unidad, `deploy` sale con rc 11 y `rollback` con rc 12, y el mensaje también da la salida. Con el release activo
-dañado es `rollback`. Si al anterior también le falta un fichero, se borra la lista que nombra el mensaje
-(`rm -f /opt/coinalyze/releases/.<sha>.en-disco`) y se repite la orden: eso da por bueno ese release **tal como está**.
+dañado es `rollback`; si el anterior tampoco está entero, el log nombra el más nuevo que sí lo está, por la fecha en que se desplegó, y
+dice qué le falta. Para dar por bueno un release **tal como está**, la orden cambia su lista por una marca
+(`mv -- /opt/coinalyze/releases/.<sha>.en-disco /opt/coinalyze/releases/.<sha>.sin-comprobar`) y se repite lo que se hacía.
+
+Con el release activo dañado, el rc 17 (`is already the active release`) y el rc 12 de un `rollback` sin a donde volver dicen además
+qué le falta, qué está parado y por dónde se sale. El desenlace queda en `critico`.
+
+### «sin comprobar»
+
+Cada release guarda el paquete del que salió (`releases/.<sha>.origen.tgz`, solo para root). Uno que no tiene lista de lo que mide, porque
+lo puso un wrapper de antes o porque se perdió, se compara con su paquete. Si no hay paquete no se puede comparar: se apunta lo que mide
+ahora, y `status`, el log y el `motivo` dicen `sin comprobar` mientras siga ahí. No impide desplegar ni volver a él.
 
 ## Si se va la luz a mitad de un deploy o de un rollback
 
@@ -139,7 +150,8 @@ dañado es `rollback`. Si al anterior también le falta un fichero, se borra la 
 2. Como root en 140: `/usr/local/sbin/deploy-coinalyze status`. Dice qué release está puesto y si quedó algo a medias.
 3. Lanzar otra vez lo que se estaba haciendo, `deploy` o `rollback`. Antes de nada cierra lo que quedó a medias.
 4. Si sale con rc 11 y nombra una orden, lanzar esa, que es `/usr/local/sbin/deploy-coinalyze rollback`. Si nombra dos, es que no se
-   puede saber que release estaba activo: se pega la del que tenga que quedar.
+   puede saber que release estaba activo: se pega la del que tenga que quedar. Ninguna de las que son para 140 necesita GitHub. Si dice
+   `en 143, como devops`, se pega allí.
 5. Mirar el `motivo` de `/var/lib/coinalyze/ultimo-despliegue.json`: si alguna unidad sigue parada, la nombra con la orden que la arranca.
 
 ## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
@@ -200,6 +212,7 @@ tocar nada nuevo.
 ## Rollback automático en un deploy fallido
 
 Redesplegar el commit que ya corre no reconstruye nada: el wrapper sale con rc 17 sin tocar el release. Para volver atrás, `rollback`.
+Si llega con su entrega y al release le falta el fichero de una unidad, ese se rehace con ella.
 
 Si el smoke test post-deploy falla, el wrapper hace rollback **solo**, al release anterior,
 reinicia y verifica, y devuelve código de error a GitHub Actions:
