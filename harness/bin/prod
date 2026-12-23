@@ -67,8 +67,15 @@ trap 'rm -rf "$fin"' EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'exit 129' HUP
+# Una conexion para las llamadas seguidas, si se puede; $CONEXION va sin comillas a proposito: son opciones de ssh o nada.
+CONEXION=
+_c="$(dirname "$(readlink -f "$0")")/_conexion"
+[ ! -r "$_c" ] || . "$_c"
+
 # quita la marca entera y apunta su rc; y si la conexion se corto DENTRO de la marca, quita el trozo que llego.
+# Si la maestra no contesta, ssh lo dice en UNA linea y abre conexion propia: esa linea, que es la primera, no es de 140.
 {
+  [ -z "$CONEXION" ] || printf '%s\n' '1{' '/^mux_client_request_session: /d' '/^Control socket connect(/d' '}'
   printf '%s\n' "/$rs$marca[0-9][0-9]*$rs/{" h "s/.*$rs$marca\\([0-9][0-9]*\\)$rs.*/\\1/w $fin/rc" g \
     "s/$rs$marca[0-9]*$rs//" b '}' '$!b' "s/$rs$marca[0-9]*//" t
   p=$marca
@@ -78,12 +85,12 @@ trap 'exit 129' HUP
 rc=0
 {
   if [ -n "$huella_recibe" ]; then
-    ssh -o BatchMode=yes -o ConnectTimeout=8 \
+    ssh $CONEXION -o BatchMode=yes -o ConnectTimeout=8 \
       -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
       "$PROD_SSH_USER@$PROD_HOST" "{ coin-op $verbo_recibe --recibe --sha256 $huella_recibe; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
       || echo "$?" > "$fin/ssh"
   else
-  ssh -n -o BatchMode=yes -o ConnectTimeout=8 \
+  ssh -n $CONEXION -o BatchMode=yes -o ConnectTimeout=8 \
     -i "$PROD_SSH_KEY" -o UserKnownHostsFile="$PROD_KNOWN_HOSTS" \
     "$PROD_SSH_USER@$PROD_HOST" "{ printf %s $enc | base64 -d | sh; } 2>&1; printf '\\036$marca%s\\036' \$?" 2>&1 \
     || echo "$?" > "$fin/ssh"

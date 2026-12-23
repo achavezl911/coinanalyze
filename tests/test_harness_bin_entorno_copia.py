@@ -80,7 +80,7 @@ def _banco(tmp: Path, copia: Path, srv: Path, etc: Path) -> Path:
 
 def _corre(tmp: Path, guion: Path, *args: str) -> subprocess.CompletedProcess:
     shell = "bash" if guion.read_text(errors="replace").startswith("#!/bin/bash") else "sh"
-    env = {"PATH": f"{tmp / 'fakebin'}:/usr/bin:/bin", "HOME": str(tmp)}
+    env = {"PATH": f"{tmp / 'fakebin'}:/usr/bin:/bin", "HOME": str(tmp), "PROD_CONEXION_DIR": "no"}
     return subprocess.run([shell, str(guion), *args], capture_output=True, text=True, env=env, timeout=60,
                           input="", cwd=tmp)
 
