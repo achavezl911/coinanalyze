@@ -198,11 +198,20 @@ def _conexion(alm, venue: str, abre: float, segundos, activos=of.ACTIVOS, tarde:
 
 @pytest.mark.parametrize(("venue", "seg"), [("bybit_linear", 59), ("bitget_usdt", 60)])
 def test_4_un_pong_prueba_que_no_habia_nada_mas_que_leer(monkeypatch, venue, seg):
-    """Nadie opera desde +99 y la conexion se cae en +130; sus id no son seguidos. El ultimo ping, en +120 (cada 20 s) o en +125
-    (cada 25), vuelve: hasta un segundo antes de el no habia nada mas que leer. Sin pongs, solo hasta +99."""
+    """Nadie opera desde +99; sus id no son seguidos. El ultimo ping, en +120 (cada 20 s) o en +125 (cada 25), vuelve: mientras la
+    conexion siga abierta, hasta un segundo antes de el no habia nada mas que leer, y si vuelven a operar en +140 el minuto queda
+    entero. Si se cae en +130 ese pong ya no prueba que el canal sirviera (LR6-R): 39 s, los mismos que sin pongs."""
     ops = [(float(M + s), a) for s in (*range(100), *range(140, 400)) for a in of.ACTIVOS]
+    vivos = []
+
+    async def guion(w):
+        await asyncio.sleep(129.5)
+        vivos.append([w.alm.segundos(venue, a, M + 60, M + 129.5) for a in of.ACTIVOS])
+
+    w = Mundo(monkeypatch, venue, M, 400, ops, lambda t: A_TIEMPO, [], guion)
+    assert vivos == [[seg] * 3] and [w.finales()[a, M + 60][0] for a in of.ACTIVOS] == [60] * 3
     w = Mundo(monkeypatch, venue, M, 400, ops, lambda t: A_TIEMPO, [M + 130])
-    assert [w.finales()[a, M + 60][0] for a in of.ACTIVOS] == [seg] * 3
+    assert [w.finales()[a, M + 60][0] for a in of.ACTIVOS] == [39] * 3
     _juzga(w)
     monkeypatch.setattr(of, "es_pong", lambda _raw: False)
     w = Mundo(monkeypatch, venue, M, 400, ops, lambda t: A_TIEMPO, [M + 130])
@@ -211,10 +220,17 @@ def test_4_un_pong_prueba_que_no_habia_nada_mas_que_leer(monkeypatch, venue, seg
 
 def test_4_un_pong_que_se_lee_tarde_vale_por_el_ping_y_no_por_la_hora_de_leerlo(monkeypatch):
     """Nadie opera de +80 a +101; en +85 la lectura se atasca 15 s; el pong al ping de +100 se lee en +115 y el corte, medio segundo
-    despues, deja en el socket todo lo de +101 en adelante. Lo oido acaba en +99, y no en +114."""
+    despues, deja en el socket todo lo de +101 en adelante. Con ella abierta lo oido llega a +99, y no a +114; cortada, a +80."""
     ops = [(float(M + s), a) for s in (*range(81), *range(101, 400)) for a in of.ACTIVOS]
-    w = Mundo(monkeypatch, "bybit_linear", M, 400, ops, lambda t: Tarde(15, M + 85, 5) if t < M + 60 else A_TIEMPO, [M + 115.5])
-    assert _juzga(w) == 3 and {w.finales()[a, M + 60][0] for a in of.ACTIVOS} <= {41, 42, 43}
+    vivos = []
+
+    async def guion(w):
+        await asyncio.sleep(115.4)
+        vivos.append(w.alm.hasta("bybit_linear", M + 115.4) - M)
+
+    w = Mundo(monkeypatch, "bybit_linear", M, 400, ops, lambda t: Tarde(15, M + 85, 5) if t < M + 60 else A_TIEMPO, [M + 115.5], guion)
+    assert vivos == [pytest.approx(99, abs=0.5)]
+    assert _juzga(w) == 3 and {w.finales()[a, M + 60][0] for a in of.ACTIVOS} <= {22, 23}
 
 
 @pytest.mark.parametrize(("primera", "seg"), [(10, 31), (28.999, 31), (29, 31), (29.5, 30), (30, 30)])

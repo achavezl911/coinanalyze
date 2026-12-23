@@ -1,17 +1,19 @@
 """Los segundos en que una conexion estuvo entregando, por minuto. Lo usan app/orderflow.py y app/libro.py. Salio de
-app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos salio despues por lo mismo:
-apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla."""
+app/orderflow.py tal cual (LG1): aquel no puede pasar de 2000 lineas (K132). _escritos, Op y Minuto salieron despues por lo
+mismo: _escritos apunta en la memoria del almacen lo que la base confirmo, y no escribe ninguna tabla."""
 
 from __future__ import annotations
 
 import json
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass, field
+from decimal import Decimal
 from math import inf
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.orderflow import Almacen, Op
+    from app.orderflow import Almacen
 
 # LR6 · medido el 2026-12-22 en los nueve canales (10 min): las operaciones de dos activos de una misma conexion llegan
 # cruzadas hasta 0,40 s (Deribit; 0,15 en binance_usdm, menos de 0,07 en los demas). Haber leido una de BTC prueba lo de ETH solo
@@ -19,6 +21,30 @@ if TYPE_CHECKING:
 CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class Op:
+    activo: str
+    ts_ms: int
+    precio: Decimal
+    base: Decimal
+    usd: Decimal
+    compra: bool  # True = el agresor compro
+    id: str
+
+
+@dataclass
+class Minuto:
+    celdas: dict[Decimal, list[Any]] = field(default_factory=dict)  # nivel -> [cb, vb, cu, vu, nc, nv]
+    ids: set[str] = field(default_factory=set)
+    ops: int = 0
+    tardias: int = 0
+    escrito: bool = False
+    sucio: bool = False
+    segundos: int | None = None
+    revision: int = 0  # sube con cada operacion que entra
+    enviada: tuple[int, int] | None = None  # (revision, segundos) de la ultima copia mandada a la base, confirmada o no
 
 
 def _sin_pisarse(tramos: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -137,8 +163,14 @@ def hora_de_vida(raw: str) -> float | None:
 
 
 def _seguidas(antes: str, nueva: str) -> bool:
-    """¿El id de `nueva` es el siguiente al de `antes`, o el mismo? Entonces no hubo otra en medio. Solo prueba: en los venues
-    que no numeran de uno en uno (Bitget, bybit_linear, y OKX cuando junta varias) da que no, y no se sabe nada."""
+    """¿El id de `nueva` es el siguiente al de `antes`, o el mismo? Entonces no hubo otra en medio. Solo prueba: un salto no dice
+    nada. Medido en la hora de cinta guardada del 2026-12-14 (tanto por ciento de operaciones que llevan el id siguiente al de
+    la anterior de su activo; BTC, ETH, SOL):
+      binance_spot, binance_usdm, coinbase_spot  100, 100, 100: numeran cada mercado de uno en uno.
+      bybit_spot    100, 74, 58; deribit_perp 98, 93, 71 (el numero es de la moneda, con sus opciones y futuros): creciente y
+                    compartido con otros; si es el siguiente lo prueba, y si no, puede no haberse perdido nada.
+      okx_spot      86, 82, 73; okx_swap 80, 59, 69: junta varias en un mensaje y pone el id de la ultima; igual que el anterior.
+      bitget_usdt   0 (de dos en dos o a saltos) y bybit_linear 0 (un uuid): nunca prueba nada, y el corte se queda declarado."""
     (a, _, i), (b, _, j) = antes.rpartition("-"), nueva.rpartition("-")
     return a == b and i.isdigit() and j.isdigit() and 0 <= int(j) - int(i) <= 1
 
@@ -149,8 +181,8 @@ class Lectura:
     El 2026-12-04 a las 22:40Z binance_usdm salio con 60 s y 28.660 de sus 50.181 operaciones: se leia con retraso, el corte
     dejo en el socket lo que faltaba, y los segundos se contaban con nuestro reloj al leer. Lo oido acaba en la hora que la
     bolsa puso a lo ultimo que se leyo. Tras ella solo cuenta el silencio probado: la conexion trae algo posterior -una
-    operacion de otro activo (CRUCE_S), un ticker con su hora o el pong a un ping nuestro- o, al volver, la primera operacion
-    lleva el id siguiente al de la ultima de antes."""
+    operacion de otro activo (CRUCE_S) o, mientras siga abierta, un ticker con su hora o el pong a un ping nuestro: al_cortar-
+    o, al volver, la primera operacion lleva el id siguiente al de la ultima de antes."""
 
     def __init__(self, venues: Iterable[str]) -> None:
         self.coberturas = {v: Cobertura() for v in venues}
@@ -193,6 +225,21 @@ class Lectura:
         if activo is not None:
             ultima = max(ultima - CRUCE_S, suyas[activo][0] if activo in suyas else -inf)
         return max(ultima, self.recibido[venue], self.vivo.get(venue, -inf))
+
+    def al_cortar(self, venue: str, t: float) -> float:
+        """La conexion se acaba -la cortan, se deja por muda o se para el servicio-: hasta donde se oyo (LR6-R). Un pong prueba la
+        conexion, y un ticker su propio canal; que el de operaciones siguiera sirviendo solo lo prueba una operacion. Lo de
+        despues de la ultima que se leyo, de cualquiera de sus activos, queda sin oir. Medido en la auditoria: con el canal
+        mudo y los pongs contestados, un corte antes de SILENCIO_S daba 60 s con 29 de 257 operaciones. Si el venue numera
+        de uno en uno y la primera de la conexion nueva sigue a aquella, no se perdio nada y _empalma devuelve esos segundos.
+
+        UNA PARADA DE LA BOLSA (nadie opera porque ha parado su mercado) sale en directo como hueco, y es lo correcto: desde
+        aqui no se distingue de no estar oyendo. La certifica la reposicion de despues (scripts/orderflow_repone.py): con el
+        historico publico de ese rato sin operaciones, el minuto pasa a 60 s y 0 operaciones."""
+        if venue in self.suya:
+            self.vivo.pop(venue, None)
+            self.recibido[venue] = -inf
+        return self.hasta(venue, t)
 
     def _ultima(self, venue: str) -> float:
         return max((x[0] for x in self.suya[venue].values()), default=-inf)
