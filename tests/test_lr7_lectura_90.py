@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import pytest
 import test_l34_series as l34
 import test_l35_diario_mascara as l35
+from slc_base import de_la_definicion_de_hoy
 from test_lr5_diario import leidas  # noqa: F401 -- fixture: una foto cualquiera
 
 from app import ai_context, interpretation, metrics
@@ -49,6 +50,7 @@ async def siembra(c, simbolo=BTC, hoy=HOY) -> None:
     await c.executemany(
         """INSERT INTO daily_session_agg(session_date,symbol,cvd_spot_usd,cvd_fut_usd,price_open,price_close,
              session_expected_minutes,futures_ohlcv_minutes,spot_2v_minutes) VALUES($1,$2,$3,$4,100,$5,$6::int,$6::int,$6::int)""", filas)
+    await de_la_definicion_de_hoy(c)
 
 
 async def minutos(c, dia: date, simbolo=BTC, sin_velas=()) -> None:

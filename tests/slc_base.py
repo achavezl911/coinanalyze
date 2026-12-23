@@ -40,3 +40,14 @@ async def vela(c, ts: datetime, precio: float, volumen: float = 10, intervalo: s
         " VALUES ($1,$2,$3,$4::float8,$4::float8+1,$4::float8-1,$4::float8,$5,$6,1,1)"
         " ON CONFLICT (symbol, interval, ts) DO UPDATE SET close = EXCLUDED.close, volume = EXCLUDED.volume",
         ts, simbolo, intervalo, precio, volumen, volumen / 2 if compra is None else compra)
+
+
+async def de_la_definicion_de_hoy(c) -> None:
+    """Hasta el 2026-06-28 una sesion sin version es de la definicion vieja y las lecturas no la cuentan (SES-1). Las que siembra una
+    prueba con esas fechas son de la de hoy: se les pone la version 1, como a las que rehace scripts/sesiones_repone.py."""
+    await c.execute("""UPDATE daily_session_agg SET session_coverage_version = 1,
+        session_expected_minutes = coalesce(session_expected_minutes, 1440), futures_ohlcv_minutes = coalesce(futures_ohlcv_minutes, 1440),
+        spot_2v_minutes = coalesce(spot_2v_minutes, 1440), cvd_fut_2v_minutes = coalesce(cvd_fut_2v_minutes, 0),
+        session_expected_5m_samples = coalesce(session_expected_minutes, 1440) / 5, oi_5m_samples = coalesce(oi_5m_samples, 0),
+        funding_5m_samples = coalesce(funding_5m_samples, 0)
+        WHERE session_coverage_version IS NULL AND session_date <= DATE '2026-06-28'""")
