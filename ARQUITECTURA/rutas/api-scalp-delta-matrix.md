@@ -46,14 +46,16 @@ LEE:
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:423`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:407`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:414`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:433`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:436`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:446`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1141`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1183`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`

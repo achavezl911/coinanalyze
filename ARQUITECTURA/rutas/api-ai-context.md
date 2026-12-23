@@ -87,12 +87,13 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1002`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1044`
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:448`
 - `daily_verdict_outcome` — `sql/schema.sql:2633`, 10 columnas
-  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:764`
+  - la llena `app.daily_agg.materialize_daily_verdict_outcomes` (INSERT) — `app/daily_agg.py:806`
 - `daily_verdict_snapshot` — `sql/schema.sql:1304`, 26 columnas
-  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:607`
+  - la llena `app.daily_agg.persist_verdicts` (INSERT) — `app/daily_agg.py:649`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -110,9 +111,11 @@ LEE:
   - la llena `app.datos.data_gap.registra` (INSERT) — `app/datos/data_gap.py:31`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
   - la llena `app.datos.data_gap.archiva_ausencia` (UPDATE) — `app/datos/data_gap.py:335`
-  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:423`
+  - la llena `app.datos.data_gap.marca_spot` (INSERT) — `app/datos/data_gap.py:407`
+  - la llena `app.datos.data_gap.quita_marcas_spot` (DELETE) — `app/datos/data_gap.py:414`
   - la llena `app.datos.data_gap.reabre` (UPDATE) — `app/datos/data_gap.py:43`
-  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:433`
+  - la llena `app.datos.data_gap.reabre_repuesto` (UPDATE) — `app/datos/data_gap.py:436`
+  - la llena `app.datos.data_gap.quita_sueltos` (DELETE) — `app/datos/data_gap.py:446`
   - la llena `app.datos.data_gap.archiva_ausencia_por_id` (UPDATE) — `app/datos/data_gap.py:50`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
@@ -145,7 +148,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1141`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1183`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -177,9 +180,13 @@ LEE:
 - `scalp_signal_snapshot` — `sql/schema.sql:487`, 16 columnas
   - la llena `app.scalp_collector.persist_scalp_signals` (INSERT) — `app/scalp_collector.py:1643`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:102`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:104`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:107`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:74`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:81`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
