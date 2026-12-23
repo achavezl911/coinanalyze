@@ -75,7 +75,7 @@ CREATE TABLE liquidations_realtime (ts timestamptz, symbol text, exchange text, 
     price float8, qty float8, event_id text, PRIMARY KEY (exchange, event_id, ts));
 CREATE TABLE pipeline_heartbeat (service text PRIMARY KEY, updated_at timestamptz, status text, detail text);
 CREATE TABLE data_gap (feed text, exchange text, symbol text, start_ts timestamptz, end_ts timestamptz,
-    evidence_type text, status text);
+    evidence_type text, status text, recovery_metadata jsonb);
 """
 
 
