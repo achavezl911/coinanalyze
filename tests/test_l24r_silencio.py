@@ -212,7 +212,7 @@ def test_sin_poder_escribir_un_fichero_nuevo_el_desenlace_se_escribe_en_su_sitio
         _x(b["sb"] / "bin/mktemp", '#!/bin/sh\ncase "$*" in *ultimo-*) exit 1 ;; esac\nexec /usr/bin/mktemp "$@"\n')
     else:
         py = b["sb"] / "bin/python3"
-        _x(py, py.read_text(encoding="utf-8").replace("\n", '\n[ "$1" != - ] || exit 127\n', 1))
+        _x(py, py.read_text(encoding="utf-8").replace("\n", '\ncase "$1 ${2:-}" in "- "*ultimo-*) exit 127 ;; esac\n', 1))  # solo ahi: sin python no hay arbol
     if sale == "critico":
         _muere(b)
     r = _despliega(b, C, completo=True, **({} if sale == "ok" else {"VENENO": C}))
