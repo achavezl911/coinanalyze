@@ -120,6 +120,9 @@ falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que 
 solo eso, sin preguntas y sin tocar nada más: `bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
 página contesta con el token nuevo cuando se reinicia la API. Un corte de golpe (`kill -9`) puede dejar un
 `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía leer el suyo; lo quita la siguiente corrida.
+Corre de una en una, con preguntas o con `--solo-nginx`: la segunda espera diez segundos y, si la otra no ha acabado, sale con 1
+sin haber tocado nada. El cerrojo es `/etc/coinalyze/.configure_secrets.lock`, vacío y `0600` de root: ningún otro usuario
+puede tomarlo. No hace falta borrarlo: lo que cuenta es quién lo tiene abierto, no que exista.
 
 La máquina no tiene la clave de Basic Auth, así que por nginx se comprueba el 401 con todas las cabeceras, y el 200 directo
 a la API con el token del fichero. El 200 por nginx se mira desde 143: `harness/bin/api /api/healthz`. La comprobación del

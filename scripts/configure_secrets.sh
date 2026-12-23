@@ -134,9 +134,15 @@ carga_nginx() {  # deja en nginx_fallo por qué no; vacío si está en vigor
 
 [[ $EUID -eq 0 ]] || { echo "Ejecuta como root o con sudo." >&2; exit 1; }
 unset API_KEY API_INTERNAL_TOKEN PG_PASSWORD  # si quien llama las tenía exportadas, irían en el entorno de cada orden
+[[ -d "$ENV_DIR" ]] || install -d -o root -g coinalyze -m 0750 "$ENV_DIR" 2>/dev/null || install -d -o root -g root -m 0750 "$ENV_DIR"
+# Una corrida a la vez, con preguntas o con --solo-nginx: el temporal tiene un nombre fijo, y dos se lo quitarían una a otra (se
+# perdían los secretos de $ENV_FILE). El cerrojo está vacío y es 0600 en una carpeta donde solo escribe root: nadie más puede
+# abrirlo, y por tanto tampoco tomarlo. Va antes del trap: la que se queda fuera no puede llevarse el temporal de la otra. Lo
+# heredan las órdenes que lanza: si la matan, no se suelta hasta que acaba la que estuviera a medias.
+exec 9>>"$ENV_DIR/.configure_secrets.lock"
+flock -w 10 9 || { echo "Hay otra corrida de configure_secrets.sh en marcha: esta no ha tocado nada." >&2; exit 1; }
 trap 'rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"' EXIT  # también con un Ctrl-C, un cuelgue o un kill
 rm -f "$(nuevo_de "$ENV_FILE")" "$(nuevo_de "$NGINX_SITE")"  # y lo que dejara un kill -9 lo quita la siguiente
-install -d -o root -g coinalyze -m 0750 "$ENV_DIR" 2>/dev/null || install -d -o root -g root -m 0750 "$ENV_DIR"
 if [[ ! -f "$ENV_FILE" ]]; then
   install -m 0640 -o root -g coinalyze .env.example "$ENV_FILE" 2>/dev/null || install -m 0640 .env.example "$ENV_FILE"
 fi

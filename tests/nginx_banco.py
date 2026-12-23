@@ -124,7 +124,7 @@ fi
 # Las ordenes de fuera que llama scripts/configure_secrets.sh. Cada una deja escritos sus argumentos y su entorno; en el paso
 # CORTE, antes o despues de hacer lo suyo, mata al guion con todo lo que cuelga de el (SENAL=KILL), se lo pide solo a el
 # (TERM, un `kill`) o a todos a la vez (TERM@, HUP@, INT@: la sesion que se cuelga, un Ctrl-C).
-DEL_GUION = ("awk", "chmod", "chown", "comm", "cut", "grep", "head", "hostname", "install", "mv", "nginx", "openssl", "ps", "python3", "rm", "sed",
+DEL_GUION = ("awk", "chmod", "chown", "comm", "cut", "flock", "grep", "head", "hostname", "install", "mv", "nginx", "openssl", "ps", "python3", "rm", "sed",
              "sleep", "sort", "stat", "sync", "systemctl")
 ESPIA = r"""#!/bin/bash
 orden=${0##*/}
@@ -279,8 +279,8 @@ class Banco:
         return self.dicho
 
     # ---- cambiar el token, con el guion de verdad
-    def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None) -> str:
-        """scripts/configure_secrets.sh contra este banco, con ENTER a todas sus preguntas. Mira /proc cada 5 ms mientras corre."""
+    def monta_guion(self) -> tuple[Path, str]:
+        """scripts/configure_secrets.sh con las rutas de este banco, y el PATH con sus ordenes espiadas."""
         espias = self.tmp / "espias"
         espias.mkdir(exist_ok=True)
         for x in DEL_GUION:
@@ -293,7 +293,12 @@ class Banco:
         assert n == 1 and "/etc/" not in texto.replace(f"{self.raiz}/etc/", "")
         entero = self.tmp / "configure_secrets.sh"
         entero.write_text(f'echo $$ > "{self.tmp}/guion.pid"\n{texto}')
-        entorno = {"PATH": f"{espias}:/usr/bin:/bin", "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
+        return entero, f"{espias}:/usr/bin:/bin"
+
+    def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None) -> str:
+        """El guion, con ENTER a todas sus preguntas. Mira /proc cada 5 ms mientras corre."""
+        entero, ordenes = self.monta_guion()
+        entorno = {"PATH": ordenes, "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
         visto: set[bytes] = set()  # lo de sus ordenes
         todo: set[bytes] = set()  # lo de cualquier proceso: las sumas de otros comparten trozos de seis con cualquier token
         fin = threading.Event()
