@@ -5,6 +5,7 @@ el de verdad (test_nginx_instala_real.py). Cada fichero pone su `motor`: la ruta
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 import random
@@ -15,7 +16,7 @@ import signal
 import time
 
 import pytest
-from nginx_banco import HUECO, REPO, SIETE, TOKENS, Banco, inventa
+from nginx_banco import HUECO, REPO, SIETE, SIN_STATIC, TOKENS, Banco, inventa
 
 RUTAS = ("/api/healthz", "/static/js/a.js", "/flujo")
 
@@ -452,9 +453,12 @@ def test_el_mismo_valor_escrito_de_dos_formas_es_uno(pon):
 
 
 def test_cambiado_a_mano_despues_de_instalarlo_no_se_deshace(b):
-    """Volver a la copia perderia el cambio; con el token cambiado, ademas, la API dejaria de contestar."""
+    """Volver a la copia perderia el cambio. El token cambiado no es un cambio a mano, pero no tapa a otro que haya debajo; y uno
+    cambiado solo en un sitio no se sabe cual es."""
     b.llama("--escribe")
-    for texto in (b.nuevo.replace(b.crudo.encode(), b"TOKEN-NUEVO"), b.nuevo + b"\n"):
+    otro = b.nuevo.replace(b.crudo.encode(), b"TOKEN-NUEVO")
+    for texto in (b.nuevo + b"\n", otro + b"\n", otro.replace(b"server_tokens off", b"server_tokens on"),
+                  b.nuevo.replace(b.crudo.encode(), b"TOKEN-NUEVO", 1)):
         b.vivo.write_bytes(texto)
         dicho = b.llama("--deshace", "--escribe", rc=2)
         assert "ha cambiado después de instalarlo" in dicho and "TOKEN-NUEVO" not in dicho
@@ -473,9 +477,147 @@ def test_deshacer_sin_copia_o_con_la_copia_estropeada(b):
 
 
 # ------------------------------------------------------------------------------------------------ el token cambia despues
+CAMBIA = REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s")
+OTROS_RELEASES = {
+    "añade": REPO.replace("    server_tokens off;", "    server_tokens off;\n    gzip_static on;"), "cambia": CAMBIA,
+    "quita": REPO.replace("    ssl_session_tickets off;\n", ""), "quita un sitio con token": SIN_STATIC,
+}
+
+
+def _con_el_de_hoy(b, texto):
+    """`texto`, con el token de hoy en las cabeceras que lo llevaban; un comentario de alguien se queda como estaba."""
+    for crudo, _ in b.gastados:
+        texto = texto.replace(f"X-Internal-Token {crudo};", f"X-Internal-Token {b.crudo};")
+    return texto.encode()
+
+
 def _la_pagina_contesta(b):
     for ruta in RUTAS[::2]:
         assert (b.pide(ruta, None)[0], b.pide(ruta)[0]) == (401, 200), ruta
+
+
+@pytest.mark.parametrize("veces", [0, 1, 3])
+@pytest.mark.parametrize("cual", OTROS_RELEASES)
+def test_con_el_token_cambiado_el_verbo_sigue_conociendo_su_fichero(b, cual, veces):
+    """`guion` y `llama` miran que ni el token de hoy ni los de antes salgan por ningun lado."""
+    b.llama("--escribe")
+    for _ in range(veces):
+        b.cambia_token()
+    if not veces:
+        b.gastados.append((b.crudo, b.token))
+        b.crudo = f'"{b.token}"' if b.crudo[0] != '"' else b.crudo
+    b.release(REPO)
+    puesto = b.nuevo
+    assert b.vivo.read_bytes() == puesto and b.vivo.stat().st_mode & 0o7777 == 0o640
+    _la_pagina_contesta(b)
+    foto = b.foto()
+    assert "ya es el del release" in b.llama() and "ya es el del release" in b.llama("--escribe") and b.foto() == foto
+    # volver, y volver a volver
+    dicho = b.llama("--deshace")
+    assert b.foto() == foto and ("cambió después de instalarlo" in dicho) == bool(veces)
+    b.llama("--deshace", "--escribe")
+    assert b.vivo.read_bytes() == _con_el_de_hoy(b, b.viejo) and b.recargas == 1
+    _la_pagina_contesta(b)
+    assert "ya es el de antes" in b.llama("--deshace", "--escribe") and b.recargas == 0
+    # de lo devuelto, al otro release; y con el token cambiado otra vez, vuelta al primero
+    b.release(OTROS_RELEASES[cual], "b" * 40)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo != puesto
+    _la_pagina_contesta(b)
+    if veces:
+        b.cambia_token()
+    b.release(REPO)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo
+    b.llama("--deshace", "--escribe")
+    b.release(OTROS_RELEASES[cual], "b" * 40)
+    assert b.vivo.read_bytes() == b.nuevo
+    _la_pagina_contesta(b)
+    _sin_restos(b)
+
+
+@pytest.mark.parametrize("cual", TOKENS)
+def test_el_token_nuevo_puede_ser_cualquiera(pon, cual):
+    """El guion lo escribe como lo lee nginx, y el verbo lo lleva de un release a otro y a la copia."""
+    b = pon()
+    b.llama("--escribe")
+    valor = TOKENS[cual][1]
+    b.cambia_token(token=('"' + valor.replace("\\", "\\\\").replace('"', '\\"') + '"', valor))
+    b.release(CAMBIA, "b" * 40)
+    _la_pagina_contesta(b)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo
+    b.llama("--deshace", "--escribe")
+    b.release(REPO, "c" * 40)
+    assert b.vivo.read_bytes() == b.nuevo
+    _la_pagina_contesta(b)
+
+
+def test_un_cambio_a_mano_encima_del_token_nuevo_se_sigue_viendo(b):
+    b.llama("--escribe")
+    b.cambia_token()
+    b.release(CAMBIA, "b" * 40)
+    puesto = b.vivo.read_bytes()
+    for texto in (puesto + b"\n", puesto + b"# nota\n", puesto.replace(b"server_tokens off;", b"server_tokens on;"), puesto.replace(b"\n    listen", b"\n   listen", 1),
+                  puesto.replace(b.crudo.encode(), b"OTRO", 1)):
+        assert texto != puesto
+        b.vivo.write_bytes(texto)
+        for orden in ((), ("--escribe",), ("--deshace",), ("--deshace", "--escribe")):
+            b.llama(*orden, rc=2)
+            assert b.vivo.read_bytes() == texto and b.llamadas == []
+    b.vivo.write_bytes(puesto)
+    b.llama("--escribe")
+
+
+@pytest.mark.parametrize("cual", ["el release ya no esta", "dos valores en la copia", "el token tambien en otra cabecera"])
+def test_si_no_se_sabe_volver_con_el_token_de_hoy_se_dice_la_orden_que_lo_arregla(b, cual):
+    if cual == "dos valores en la copia":
+        b.vivo.write_bytes(b.viejo.replace(b.crudo, "OTRO", 1).encode())  # una location que ya no contestaba
+    elif cual == "el token tambien en otra cabecera":
+        b.vivo.write_bytes(b.viejo.replace("    server_tokens off;", f"    server_tokens off;\n    proxy_set_header X-Mia {b.crudo};").encode())
+    if cual != "el release ya no esta":  # el verbo no lo instala encima: es la copia de una corrida de antes, con su apunte
+        copia = b.vivo.read_bytes()
+        b.vivo.write_bytes(b.viejo.encode())
+        b.llama("--escribe")
+        apunte, = b.copias.glob("*.json")
+        apunte.with_suffix(".conf").write_bytes(copia)
+        apunte.write_text(json.dumps(json.loads(apunte.read_text()) | {"antes": hashlib.sha256(copia).hexdigest()}))
+        b.cambia_token()
+    else:
+        copia = b.viejo.encode()
+        b.llama("--escribe")
+        b.cambia_token()
+        shutil.rmtree(b.plantilla.parents[2])
+        b.release(CAMBIA, "b" * 40)
+    puesto = b.vivo.read_bytes()
+    dicho = b.llama("--deshace", "--escribe", rc=2)
+    assert b.vivo.read_bytes() == puesto and b.llamadas == []
+    assert ("no es el de ningún release" if cual == "el release ya no esta" else "no se sabe ponerlo en ella") in dicho
+    # la orden que dice, tal cual
+    orden = re.search(r"token de hoy:\n(  install .*)\n    bash (\S+) (--solo-nginx)$", dicho, re.M)
+    assert orden[1] == f"  install -o root -g root -m 0640 {next(b.copias.glob('*.conf'))} {b.vivo} &&"
+    assert orden[2] == f"{b.raiz}/opt/coinalyze/current/scripts/configure_secrets.sh"
+    b.vivo.write_bytes(copia)
+    b.guion(orden[3])
+    if cual == "el release ya no esta":
+        assert b.vivo.read_bytes() == _con_el_de_hoy(b, b.viejo)
+    _la_pagina_contesta(b)
+
+
+def test_deshacer_a_medias_con_el_token_cambiado(b):
+    """Muerto con la copia ya puesta: las dos ordenes que dice la siguiente valen, y el token es el de hoy."""
+    b.llama("--escribe")
+    b.cambia_token()
+    b.release(CAMBIA, "b" * 40)
+    puesto = b.vivo.read_bytes()
+    for acaba in (("--deshace", "--escribe"), ("--escribe",)):
+        b.vivo.write_bytes(puesto)
+        _hasta(b, ("--deshace", "--escribe"), True, True)
+        assert b.vivo.read_bytes() == _con_el_de_hoy(b, b.viejo) and "el que ella puso, entero" in b.llama()
+        b.llama(*acaba)
+        assert b.vivo.read_bytes() == (_con_el_de_hoy(b, b.viejo) if len(acaba) == 2 else b.nuevo) and b.recargas == 1
+        _la_pagina_contesta(b)
+        _sin_restos(b)
 
 
 def test_el_guion_muerto_en_cualquier_paso(b):

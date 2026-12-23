@@ -91,18 +91,20 @@ rellenan con lo que tenga el vivo. Un valor solo sale por pantalla si esa misma 
 fichero de nginx de algún release de `/opt/coinalyze/releases`; de lo demás se ve el nombre y `«valor oculto»`, y un
 comentario que no es de ningún release se ve `# ***`. Si el vivo tiene una directiva
 que el release no trae (alguien lo cambió a mano), o falta el valor de un hueco, dice cuál y en qué línea y no escribe
-nada; no cuenta como cambio a mano lo que dejó o devolvió el propio verbo. Un release que abriría la página sin clave (sin
+nada; no cuenta como cambio a mano lo que dejó o devolvió el propio verbo, ni que después cambiara el token: el vivo se
+reconoce si es, byte a byte, el fichero de un release de la máquina, o una copia ya devuelta, con los valores que él mismo
+lleva. Un release que abriría la página sin clave (sin
 `auth_basic` o sin su fichero en el servidor con TLS, con `auth_basic off` o con `satisfy any`) se rechaza antes de escribir
 (rc 2). El fichero vivo acaba `0640` de `root:root`, o más cerrado si ya lo estaba, aunque el contenido no cambie: nginx lo
 lee siendo root y sus obreros no lo necesitan. Al escribir: copia en `/var/lib/coin-op-nginx` (de root,
 cerrada, fuera de lo que nginx incluye; nada las borra, y llevan el token), `nginx -t`, recarga (nunca reinicio) y
 comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin-op nginx-instala --deshace` enseña la vuelta
-a la última copia y `--deshace --escribe` la hace, salvo que el vivo haya cambiado después (por ejemplo, un token nuevo).
+a la última copia y `--deshace --escribe` la hace, salvo que alguien haya cambiado el vivo a mano después. Si lo que cambió
+es el token, la copia vuelve con el de hoy en la cabecera y lo demás como estaba; si no se sabe hacer (el release que puso el
+vivo ya no está en la máquina, o la copia lleva el token en otro sitio), rc 2 y la orden que lo arregla, para pegarla tal cual.
 
 Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
-entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2. Y, después de cambiar el token
-con `scripts/configure_secrets.sh`, el fichero ya no es, byte a byte, el que dejó: `--deshace` y un release que cambie o
-quite una directiva dan rc 2 (uno que solo añade entra, y desde ahí todo vuelve a valer).
+entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2.
 
 **El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
 `0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
