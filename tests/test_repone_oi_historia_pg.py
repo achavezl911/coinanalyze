@@ -18,6 +18,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 from l76a_base import nombre  # noqa: F401 - la fixture del esquema, uno por fichero
+from reloj_fijo import RelojFijo
 from repara_diario_siembra import BTC, ETH, SOL, corta_en, dsn, dsn_de, fila_sesion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/archivo"))
@@ -54,9 +55,18 @@ def poda_de_140(monkeypatch):
     get_settings.cache_clear()
 
 
+_AHORA: datetime  # cuando empieza la prueba, leido una vez: con las 00:00Z por medio, el dia de lo sembrado y el del fichero son el mismo
+
+
+@pytest.fixture(autouse=True)
+def ahora():
+    global _AHORA
+    _AHORA = datetime.now(UTC)
+
+
 @pytest.fixture
-def d0() -> date:
-    return datetime.now(UTC).date() - timedelta(days=100)
+def d0(ahora) -> date:
+    return _AHORA.date() - timedelta(days=100)
 
 
 def m(dia: date) -> datetime:
@@ -81,7 +91,7 @@ def nuestras(tabla: str, s: str, dia: date) -> dict[datetime, tuple]:
 def historia(ruta: Path, desde: date, hasta: date, *, sin=(), tablas=TABLAS, propias=5, vacios=()) -> tuple[list[r.Dia], str]:
     """El fichero de extrae-historia de esos dias, escrito y leido. `sin`: instantes que la bolsa publico a cero. `propias`: hasta
     cuantos dias antes de D0 van las que medimos. `vacios`: dias sin instante claro."""
-    d0 = datetime.now(UTC).date() - timedelta(days=100)
+    d0 = _AHORA.date() - timedelta(days=100)
     lineas = ["\t".join(r.CABECERA_DIA)]
     for i in range((hasta - desde).days + 1):
         for t in tablas:
@@ -131,6 +141,15 @@ async def c(nombre, d0):  # noqa: F811
         await conn.close()
 
 
+@pytest.fixture
+async def parado(c, nombre, monkeypatch):  # noqa: F811
+    """El now() de la base, quieto en _AHORA: para las pruebas que miran el dia justo de un borde que avanza cada dia."""
+    await RelojFijo(monkeypatch, _AHORA).en(c)
+    yield
+    for f in ("now", "clock_timestamp", "statement_timestamp", "transaction_timestamp"):  # el esquema es de todo el fichero
+        await c.execute(f'DROP FUNCTION "{nombre}".{f}()')
+
+
 async def _foto(c, *tablas: str) -> dict[str, list[str]]:
     """Cada fila entera, con sus sellos."""
     return {t: [f[0] for f in await c.fetch(f"SELECT to_jsonb(t)::text FROM {t} t ORDER BY 1")]
@@ -147,7 +166,7 @@ async def _hora(c) -> None:
     """La pasada horaria del job diario, en lo que toca al OI: resumen, barrido de huecos y poda."""
     async with c.transaction():
         await d.rollup_open_interest_daily(c)
-        await ingest.barrido_cadencia_persistido(c, SERIES, hard_days=PODA, ahora=datetime.now(UTC) - timedelta(days=96))
+        await ingest.barrido_cadencia_persistido(c, SERIES, hard_days=PODA, ahora=_AHORA - timedelta(days=96))
         await open_interest.retencion(c, PODA)
         await oi_bybit.retencion(c, PODA)
 
@@ -380,7 +399,7 @@ async def test_un_cero_de_la_bolsa_se_queda_en_hueco_declarado(c, d0, tmp_path, 
     assert await _huecos_oi(c) == [(s, b, min(sin), max(sin) + CINCO, "unresolved") for s in SERIES for b in ("binance", "bybit")]
 
 
-async def test_el_borde_de_la_poda(c, d0, tmp_path, capsys) -> None:
+async def test_el_borde_de_la_poda(c, parado, d0, tmp_path, capsys) -> None:
     """Con la poda a 114 dias y 14 de margen entra D0 (hace 100) y no el dia de antes. No es un fallo: el borde avanza cada dia."""
     dias, _ = historia(tmp_path / "h.tsv", d0 - 2 * UN_DIA, d0)
     assert await _pone(c, dias, poda=114) == 0
@@ -392,8 +411,8 @@ async def test_el_borde_de_la_poda(c, d0, tmp_path, capsys) -> None:
     assert await _pone(c, dias, poda=115) == 0 and "repuestas: 1728 filas" in capsys.readouterr().out
 
 
-async def test_un_dia_que_aun_escriben_otros_no_entra(c, d0, tmp_path) -> None:
-    hoy = datetime.now(UTC).date()
+async def test_un_dia_que_aun_escriben_otros_no_entra(c, parado, tmp_path) -> None:
+    hoy = _AHORA.date()
     with pytest.raises(r.Para, match="es de los ultimos 60 dias") as exc:
         await _pone(c, historia(tmp_path / "h.tsv", hoy - 59 * UN_DIA, hoy - 59 * UN_DIA)[0])
     assert exc.value.rc == 2
