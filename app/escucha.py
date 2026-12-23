@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -68,7 +68,7 @@ class Escucha:
         self._hasta = -math.inf  # hora de la bolsa de lo ultimo que se oyo
         self._suyas: dict[str, float] = {}  # moneda -> su ultima operacion en esta conexion
         self._cortes: list[Corte] = []
-        self._tirados: dict[str | None, list[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
+        self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
         self.tiradas: Counter[str] = Counter()  # motivo -> cuantas, desde que arranco el proceso
@@ -129,12 +129,16 @@ class Escucha:
             hora = ahora  # una fecha de otro dia no dice que minuto se queda corto: es el que se esta leyendo
         self.tiradas[motivo] += 1
         self._por_decir[f"{moneda or 'todas'} {datetime.fromtimestamp(hora, UTC):%H:%M} {motivo}"] += 1
-        tramos = self._tirados.setdefault(moneda, [])
+        tramos = self._tirados.setdefault(moneda, deque())
         if moneda in self._seguidas and creible and tramos[-1][0] <= hora:
             tramos[-1][1] = max(tramos[-1][1], hora)
         else:
-            if tramos and tramos[0][1] < ahora - PODA_SEGUNDOS:
-                tramos[:] = [t for t in tramos if t[1] >= ahora - PODA_SEGUNDOS]
+            while tramos and tramos[0][1] < ahora - PODA_SEGUNDOS:
+                tramos.popleft()
+            # Una suelta no quita segundos: marca su minuto. La segunda del mismo segundo no marca nada nuevo y ocupa el sitio de la
+            # primera: con todas las fechas imposibles, una entrada por segundo y no por operacion.
+            if tramos and tramos[-1][0] == tramos[-1][1] and int(tramos[-1][0]) == int(hora):
+                tramos.pop()
             tramos.append([hora, hora])
             if moneda is not None and creible:
                 self._seguidas.add(moneda)

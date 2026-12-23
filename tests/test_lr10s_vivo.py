@@ -304,6 +304,40 @@ def test_las_tiradas_se_cuentan_todas_y_se_dicen_en_una_linea_por_minuto(monkeyp
     assert len(caplog.records) == 3 and e.tiradas == {"ilegible": 501}
 
 
+@pytest.mark.parametrize(("moneda", "horas"), [("BTC", 2), (None, -2)])
+def test_una_hora_de_fechas_imposibles_no_ahoga_al_lector(moneda, horas, monkeypatch):
+    """Los futuros de Binance traen unas 100 por segundo. Con la fecha a 2 h se tiran todas y se cuentan todas, pero se guarda una
+    entrada por segundo: guardando una por operacion, pasada la hora costaba 18 ms cada una y el lector no podia con ellas."""
+    reloj = [float(M)]
+    monkeypatch.setattr(time, "time", lambda: reloj[0])
+    monkeypatch.setattr(time, "monotonic", lambda: reloj[0])
+    e = _viva(M - 5)
+
+    def tira(cuantas: int) -> None:
+        for _ in range(cuantas):
+            reloj[0] += 0.01
+            e.tira(moneda, "100", "1", int((reloj[0] + horas * 3600) * 1000))
+
+    tira(361_000)
+    antes = time.process_time()
+    tira(1_000)  # diez segundos de cinta
+    assert time.process_time() - antes < 0.2  # el 2 % de un nucleo
+    assert sum(e.tiradas.values()) == 362_000
+    assert len(e._tirados[moneda]) <= 3_602
+
+
+def test_dos_sueltas_del_mismo_segundo_y_la_seguida_cuenta_desde_la_segunda(monkeypatch):
+    monkeypatch.setattr(time, "time", lambda: M + 50.0)
+    e = _viva(M - 5, M + 10)
+    e.tira("BTC", "nan", "1", M * 1000 + 20_100)
+    e.oye("BTC", M * 1000 + 20_200)
+    e.tira("BTC", "nan", "1", M * 1000 + 20_900)
+    assert len(e._tirados["BTC"]) == 1
+    e.tira("BTC", "nan", "1", M * 1000 + 30_900)
+    e.oye("BTC", (M + 90) * 1000)
+    assert _s(e) == 60 - 10
+
+
 async def test_un_mensaje_de_bybit_que_no_se_entiende_declara_su_minuto(monkeypatch):
     """`data` que no es una lista, o una operacion que no es un objeto: hoy se callaba."""
     buena = json.loads
