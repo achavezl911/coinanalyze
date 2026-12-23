@@ -351,6 +351,25 @@ async def test_e3_la_ultima_de_varias_y_en_cualquier_orden(conn):
     assert c["n"] == 51 and c["incompletas"] == 3 and c["ultima_incompleta"]["abre"] == T._iso(velas[290][0])
 
 
+async def test_e5_con_dos_velas_ausentes_se_nombra_la_ultima(conn):
+    """Dos dentro de lo que lee D, y una tercera, la 52 contando desde el final, que solo lee E."""
+    velas = horas(300)
+    faltan = (300 - 52, 270, 285)
+    piezas = [(ts + i * 5 * MIN, h, lo, c) for j, (ts, h, lo, c) in enumerate(velas) for i in range(12) if j not in faltan]
+    random.Random(4).shuffle(piezas)
+    await planta(conn, "5min", piezas)
+    r = (await pide(conn, FIN, "1h"))["1h"]
+    la = {"abre": T._iso(velas[285][0]), "cierra": T._iso(velas[286][0]), "piezas": 0, "de": 12}
+    assert [r[d]["velas_del_estado"]["ausentes"] for d in "DE"] == [2, 3] and r["ventana_leida"]["ausentes"] == 3
+    for cuenta in (r["ventana_leida"], r["D"]["velas_del_estado"], r["E"]["velas_del_estado"]):
+        assert cuenta["ultima_ausente"] == la and cuenta["incompletas"] == 0
+    assert "faltan 2" in r["D"]["falta"] and T._hora(velas[285][0]) in r["D"]["falta"]
+    # se repone la ultima: la que se nombra es la otra
+    await planta_horas(conn, [velas[285]])
+    r = (await pide(conn, FIN, "1h"))["1h"]
+    assert r["D"]["velas_del_estado"]["ultima_ausente"] == {**la, "abre": T._iso(velas[270][0]), "cierra": T._iso(velas[271][0])}
+
+
 async def test_e4_tras_hueco_solo_si_hubo_velas_sin_estado_entre_medias(conn):
     """Sube 80 horas, falta una vela y baja 80: D calla 51 velas y el cambio que da despues va tras un hueco. Con la vela, no."""
     sube = [100 + i * 0.5 + (i % 4) * 0.3 for i in range(80)]
