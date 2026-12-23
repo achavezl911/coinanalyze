@@ -71,7 +71,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | — | `harness/checks/K20-cincoxx.sh:129` |
 | **herramientas** | `tools/compara_rutas.py:99` | — |
-| **tests** | `tests/test_k20_barrido.py:166`, `tests/test_k20_barrido.py:177`, `tests/test_k20_barrido.py:178` | — |
+| **tests** | `tests/test_k20_barrido.py:168`, `tests/test_k20_barrido.py:179`, `tests/test_k20_barrido.py:180` | — |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

@@ -1093,188 +1093,188 @@
     },
     "app.colas._celda": {
       "fichero": "app/colas.py",
-      "linea": 342,
-      "sitio": "`app/colas.py:342`"
+      "linea": 356,
+      "sitio": "`app/colas.py:356`"
     },
     "app.colas._cien": {
       "fichero": "app/colas.py",
-      "linea": 229,
-      "sitio": "`app/colas.py:229`"
+      "linea": 236,
+      "sitio": "`app/colas.py:236`"
     },
     "app.colas._con_ritmo": {
       "fichero": "app/colas.py",
-      "linea": 331,
-      "sitio": "`app/colas.py:331`"
+      "linea": 343,
+      "sitio": "`app/colas.py:343`"
     },
     "app.colas._cuantiles": {
       "fichero": "app/colas.py",
-      "linea": 352,
-      "sitio": "`app/colas.py:352`"
+      "linea": 366,
+      "sitio": "`app/colas.py:366`"
     },
     "app.colas._dijo_y_paso": {
       "fichero": "app/colas.py",
-      "linea": 234,
-      "sitio": "`app/colas.py:234`"
+      "linea": 241,
+      "sitio": "`app/colas.py:241`"
     },
     "app.colas._es": {
       "fichero": "app/colas.py",
-      "linea": 204,
-      "sitio": "`app/colas.py:204`"
+      "linea": 211,
+      "sitio": "`app/colas.py:211`"
     },
     "app.colas._etiqueta": {
       "fichero": "app/colas.py",
-      "linea": 327,
-      "sitio": "`app/colas.py:327`"
+      "linea": 339,
+      "sitio": "`app/colas.py:339`"
     },
     "app.colas._etiqueta_parte": {
       "fichero": "app/colas.py",
-      "linea": 414,
-      "sitio": "`app/colas.py:414`"
+      "linea": 428,
+      "sitio": "`app/colas.py:428`"
     },
     "app.colas._mayuscula": {
       "fichero": "app/colas.py",
-      "linea": 216,
-      "sitio": "`app/colas.py:216`"
+      "linea": 223,
+      "sitio": "`app/colas.py:223`"
     },
     "app.colas._n": {
       "fichero": "app/colas.py",
-      "linea": 212,
-      "sitio": "`app/colas.py:212`"
+      "linea": 219,
+      "sitio": "`app/colas.py:219`"
     },
     "app.colas._plazo": {
       "fichero": "app/colas.py",
-      "linea": 239,
-      "sitio": "`app/colas.py:239`"
+      "linea": 246,
+      "sitio": "`app/colas.py:246`"
     },
     "app.colas._veces": {
       "fichero": "app/colas.py",
-      "linea": 220,
-      "sitio": "`app/colas.py:220`"
+      "linea": 227,
+      "sitio": "`app/colas.py:227`"
     },
     "app.colas._x": {
       "fichero": "app/colas.py",
-      "linea": 208,
-      "sitio": "`app/colas.py:208`"
+      "linea": 215,
+      "sitio": "`app/colas.py:215`"
     },
     "app.colas._y": {
       "fichero": "app/colas.py",
-      "linea": 263,
-      "sitio": "`app/colas.py:263`"
+      "linea": 270,
+      "sitio": "`app/colas.py:270`"
     },
     "app.colas.a_su_edad": {
       "fichero": "app/colas.py",
-      "linea": 421,
-      "sitio": "`app/colas.py:421`"
+      "linea": 435,
+      "sitio": "`app/colas.py:435`"
     },
     "app.colas.cociente": {
       "fichero": "app/colas.py",
-      "linea": 185,
-      "sitio": "`app/colas.py:185`"
+      "linea": 192,
+      "sitio": "`app/colas.py:192`"
     },
     "app.colas.edades": {
       "fichero": "app/colas.py",
-      "linea": 398,
-      "sitio": "`app/colas.py:398`"
+      "linea": 412,
+      "sitio": "`app/colas.py:412`"
     },
     "app.colas.entrada": {
       "fichero": "app/colas.py",
-      "linea": 409,
-      "sitio": "`app/colas.py:409`"
+      "linea": 423,
+      "sitio": "`app/colas.py:423`"
     },
     "app.colas.factor": {
-      "fichero": "app/colas.py",
-      "linea": 168,
-      "sitio": "`app/colas.py:168`"
-    },
-    "app.colas.grupo": {
-      "fichero": "app/colas.py",
-      "linea": 142,
-      "sitio": "`app/colas.py:142`"
-    },
-    "app.colas.grupo_cociente": {
-      "fichero": "app/colas.py",
-      "linea": 180,
-      "sitio": "`app/colas.py:180`"
-    },
-    "app.colas.grupo_hora": {
-      "fichero": "app/colas.py",
-      "linea": 198,
-      "sitio": "`app/colas.py:198`"
-    },
-    "app.colas.horizontes": {
-      "fichero": "app/colas.py",
-      "linea": 363,
-      "sitio": "`app/colas.py:363`"
-    },
-    "app.colas.maximo": {
-      "fichero": "app/colas.py",
-      "linea": 383,
-      "sitio": "`app/colas.py:383`"
-    },
-    "app.colas.nodos": {
-      "fichero": "app/colas.py",
-      "linea": 110,
-      "sitio": "`app/colas.py:110`"
-    },
-    "app.colas.parte": {
-      "fichero": "app/colas.py",
-      "linea": 122,
-      "sitio": "`app/colas.py:122`"
-    },
-    "app.colas.perfil": {
-      "fichero": "app/colas.py",
-      "linea": 156,
-      "sitio": "`app/colas.py:156`"
-    },
-    "app.colas.prevista": {
-      "fichero": "app/colas.py",
-      "linea": 243,
-      "sitio": "`app/colas.py:243`"
-    },
-    "app.colas.puesto": {
-      "fichero": "app/colas.py",
-      "linea": 117,
-      "sitio": "`app/colas.py:117`"
-    },
-    "app.colas.que_es_medido": {
-      "fichero": "app/colas.py",
-      "linea": 291,
-      "sitio": "`app/colas.py:291`"
-    },
-    "app.colas.sigma_plazo": {
       "fichero": "app/colas.py",
       "linea": 175,
       "sitio": "`app/colas.py:175`"
     },
+    "app.colas.grupo": {
+      "fichero": "app/colas.py",
+      "linea": 149,
+      "sitio": "`app/colas.py:149`"
+    },
+    "app.colas.grupo_cociente": {
+      "fichero": "app/colas.py",
+      "linea": 187,
+      "sitio": "`app/colas.py:187`"
+    },
+    "app.colas.grupo_hora": {
+      "fichero": "app/colas.py",
+      "linea": 205,
+      "sitio": "`app/colas.py:205`"
+    },
+    "app.colas.horizontes": {
+      "fichero": "app/colas.py",
+      "linea": 377,
+      "sitio": "`app/colas.py:377`"
+    },
+    "app.colas.maximo": {
+      "fichero": "app/colas.py",
+      "linea": 397,
+      "sitio": "`app/colas.py:397`"
+    },
+    "app.colas.nodos": {
+      "fichero": "app/colas.py",
+      "linea": 117,
+      "sitio": "`app/colas.py:117`"
+    },
+    "app.colas.parte": {
+      "fichero": "app/colas.py",
+      "linea": 129,
+      "sitio": "`app/colas.py:129`"
+    },
+    "app.colas.perfil": {
+      "fichero": "app/colas.py",
+      "linea": 163,
+      "sitio": "`app/colas.py:163`"
+    },
+    "app.colas.prevista": {
+      "fichero": "app/colas.py",
+      "linea": 250,
+      "sitio": "`app/colas.py:250`"
+    },
+    "app.colas.puesto": {
+      "fichero": "app/colas.py",
+      "linea": 124,
+      "sitio": "`app/colas.py:124`"
+    },
+    "app.colas.que_es_medido": {
+      "fichero": "app/colas.py",
+      "linea": 298,
+      "sitio": "`app/colas.py:298`"
+    },
+    "app.colas.sigma_plazo": {
+      "fichero": "app/colas.py",
+      "linea": 182,
+      "sitio": "`app/colas.py:182`"
+    },
     "app.colas.tabla": {
       "fichero": "app/colas.py",
-      "linea": 79,
-      "sitio": "`app/colas.py:79`"
+      "linea": 86,
+      "sitio": "`app/colas.py:86`"
     },
     "app.colas.tercil": {
       "fichero": "app/colas.py",
-      "linea": 147,
-      "sitio": "`app/colas.py:147`"
+      "linea": 154,
+      "sitio": "`app/colas.py:154`"
     },
     "app.colas.texto_cuantiles": {
       "fichero": "app/colas.py",
-      "linea": 267,
-      "sitio": "`app/colas.py:267`"
+      "linea": 274,
+      "sitio": "`app/colas.py:274`"
     },
     "app.colas.texto_probabilidad": {
       "fichero": "app/colas.py",
-      "linea": 251,
-      "sitio": "`app/colas.py:251`"
+      "linea": 258,
+      "sitio": "`app/colas.py:258`"
     },
     "app.colas.valor": {
       "fichero": "app/colas.py",
-      "linea": 137,
-      "sitio": "`app/colas.py:137`"
+      "linea": 144,
+      "sitio": "`app/colas.py:144`"
     },
     "app.colas.varianza": {
       "fichero": "app/colas.py",
-      "linea": 191,
-      "sitio": "`app/colas.py:191`"
+      "linea": 198,
+      "sitio": "`app/colas.py:198`"
     },
     "app.config.activo_pedido": {
       "fichero": "app/config.py",
@@ -6689,7 +6689,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:342",
+        "sitio": "app/colas.py:356",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6711,7 +6711,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:229",
+        "sitio": "app/colas.py:236",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6733,7 +6733,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:331",
+        "sitio": "app/colas.py:343",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6754,7 +6754,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:352",
+        "sitio": "app/colas.py:366",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6772,7 +6772,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:234",
+        "sitio": "app/colas.py:241",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6795,7 +6795,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:204",
+        "sitio": "app/colas.py:211",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6817,7 +6817,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:327",
+        "sitio": "app/colas.py:339",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6835,7 +6835,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:414",
+        "sitio": "app/colas.py:428",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6858,7 +6858,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:216",
+        "sitio": "app/colas.py:223",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6881,7 +6881,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:212",
+        "sitio": "app/colas.py:219",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6901,7 +6901,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:239",
+        "sitio": "app/colas.py:246",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6922,7 +6922,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:220",
+        "sitio": "app/colas.py:227",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6943,7 +6943,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:208",
+        "sitio": "app/colas.py:215",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6963,7 +6963,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:263",
+        "sitio": "app/colas.py:270",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6980,7 +6980,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:421",
+        "sitio": "app/colas.py:435",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6999,7 +6999,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:185",
+        "sitio": "app/colas.py:192",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7016,7 +7016,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:398",
+        "sitio": "app/colas.py:412",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7033,7 +7033,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:409",
+        "sitio": "app/colas.py:423",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7053,7 +7053,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:168",
+        "sitio": "app/colas.py:175",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7071,7 +7071,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:142",
+        "sitio": "app/colas.py:149",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7081,6 +7081,7 @@
       "app.colas.grupo_cociente": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.colas.Hoy.mira_ritmo",
           "app.colas._celda",
           "app.colas._con_ritmo",
           "app.colas._cuantiles",
@@ -7093,7 +7094,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:180",
+        "sitio": "app/colas.py:187",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7111,7 +7112,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:198",
+        "sitio": "app/colas.py:205",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7128,7 +7129,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:363",
+        "sitio": "app/colas.py:377",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7145,7 +7146,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:383",
+        "sitio": "app/colas.py:397",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7171,7 +7172,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:110",
+        "sitio": "app/colas.py:117",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7192,7 +7193,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:122",
+        "sitio": "app/colas.py:129",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7212,7 +7213,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:156",
+        "sitio": "app/colas.py:163",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7232,7 +7233,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:243",
+        "sitio": "app/colas.py:250",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7251,7 +7252,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:117",
+        "sitio": "app/colas.py:124",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7270,7 +7271,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:291",
+        "sitio": "app/colas.py:298",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7290,7 +7291,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:175",
+        "sitio": "app/colas.py:182",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7311,7 +7312,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:79",
+        "sitio": "app/colas.py:86",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7333,7 +7334,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:147",
+        "sitio": "app/colas.py:154",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7354,7 +7355,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:267",
+        "sitio": "app/colas.py:274",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7372,7 +7373,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:251",
+        "sitio": "app/colas.py:258",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7392,7 +7393,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:137",
+        "sitio": "app/colas.py:144",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -7411,7 +7412,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/colas.py:191",
+        "sitio": "app/colas.py:198",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -54363,7 +54364,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:144",
+            "harness/checks/K20-cincoxx.sh:148",
             "harness/checks/K31-eslabon5.sh:65"
           ],
           "menciones": []
@@ -54372,7 +54373,7 @@
           "llamadas": [
             "tests/test_bot_avliq.py:165",
             "tests/test_bot_estructura.py:51",
-            "tests/test_k20_barrido.py:290",
+            "tests/test_k20_barrido.py:292",
             "tests/test_rutas_mercado.py:53"
           ],
           "menciones": [
@@ -54381,8 +54382,8 @@
             "tests/test_contrato_rutas.py:31",
             "tests/test_contrato_rutas.py:32",
             "tests/test_k20_barrido.py:16",
-            "tests/test_k20_barrido.py:266",
-            "tests/test_k20_barrido.py:280",
+            "tests/test_k20_barrido.py:268",
+            "tests/test_k20_barrido.py:282",
             "tests/test_rutas_operacion.py:3"
           ]
         }
@@ -57297,7 +57298,7 @@
             "tests/test_derivados_vivo.py:319",
             "tests/test_derivados_vivo.py:327",
             "tests/test_derivados_vivo.py:332",
-            "tests/test_k20_barrido.py:162"
+            "tests/test_k20_barrido.py:164"
           ],
           "menciones": [
             "tests/test_k20_barrido.py:8"
@@ -58297,7 +58298,7 @@
           ],
           "menciones": [
             "tests/test_contrato_rutas.py:96",
-            "tests/test_k20_barrido.py:303",
+            "tests/test_k20_barrido.py:305",
             "tests/test_lote5.py:5"
           ]
         }
@@ -58523,11 +58524,10 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:120"
+            "harness/checks/K20-cincoxx.sh:120",
+            "harness/checks/K20-cincoxx.sh:142"
           ],
-          "menciones": [
-            "harness/checks/K20-cincoxx.sh:174"
-          ]
+          "menciones": []
         },
         "herramientas": {
           "llamadas": [
@@ -58544,8 +58544,8 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 2,
-        "n_menciones": 2,
+        "n_llamadas": 3,
+        "n_menciones": 1,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -59449,7 +59449,7 @@
             "tests/test_deploy_health_gate.py:394",
             "tests/test_deploy_wrapper.py:302",
             "tests/test_deploy_wrapper.py:497",
-            "tests/test_k20_barrido.py:80",
+            "tests/test_k20_barrido.py:82",
             "tests/test_l5b_vuelta_atras.py:178",
             "tests/test_pg_reinicio.py:223",
             "tests/test_rutas_mercado.py:52",
@@ -60356,7 +60356,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_k20_barrido.py:60"
+            "tests/test_k20_barrido.py:62"
           ],
           "menciones": []
         }
@@ -60514,7 +60514,7 @@
         "tests": {
           "llamadas": [
             "tests/test_compara_rutas.py:756",
-            "tests/test_k20_barrido.py:60",
+            "tests/test_k20_barrido.py:62",
             "tests/test_l19_libro_cada.py:73",
             "tests/test_l19_libro_cada.py:79",
             "tests/test_libro.py:673"
@@ -60810,7 +60810,7 @@
           "llamadas": [
             "tests/js/terminal_vistas.test.js:19",
             "tests/test_compara_rutas.py:756",
-            "tests/test_k20_barrido.py:60",
+            "tests/test_k20_barrido.py:62",
             "tests/test_l76b_k31.py:14",
             "tests/test_libro_mapa.py:22",
             "tests/test_rutas_mercado.py:135",
@@ -62656,8 +62656,8 @@
             "tests/test_contrato_rutas.py:25",
             "tests/test_huecos_r1_apagon_postgres.py:38",
             "tests/test_huecos_r1_apagon_postgres.py:152",
-            "tests/test_k20_barrido.py:200",
-            "tests/test_k20_barrido.py:261",
+            "tests/test_k20_barrido.py:202",
+            "tests/test_k20_barrido.py:263",
             "tests/test_k20_verdad.py:39",
             "tests/test_l64_vela_nativa.py:3",
             "tests/test_ohlcv_sin_precio.py:1",
@@ -64157,9 +64157,9 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_k20_barrido.py:166",
-            "tests/test_k20_barrido.py:177",
-            "tests/test_k20_barrido.py:178"
+            "tests/test_k20_barrido.py:168",
+            "tests/test_k20_barrido.py:179",
+            "tests/test_k20_barrido.py:180"
           ],
           "menciones": []
         }
@@ -68762,7 +68762,7 @@
             "tests/js/mesa_f12a.test.js:136"
           ],
           "menciones": [
-            "tests/test_k20_barrido.py:143",
+            "tests/test_k20_barrido.py:145",
             "tests/test_l35_diario_mascara.py:307",
             "tests/test_lr5_diario.py:1",
             "tests/test_t19_convenio_simbolo.py:129"
@@ -70044,7 +70044,7 @@
       "consumidores": {
         "checks": {
           "llamadas": [
-            "harness/checks/K20-cincoxx.sh:143",
+            "harness/checks/K20-cincoxx.sh:147",
             "harness/checks/K31-eslabon5.sh:65",
             "harness/checks/K43-foto-unica.sh:170"
           ],

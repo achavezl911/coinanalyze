@@ -55,10 +55,10 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.colas.horizontes` — `app/colas.py:363`
-- `app.colas.maximo` — `app/colas.py:383`
-- `app.colas.que_es_medido` — `app/colas.py:291`
-- `app.colas.tabla` — `app/colas.py:79`
+- `app.colas.horizontes` — `app/colas.py:377`
+- `app.colas.maximo` — `app/colas.py:397`
+- `app.colas.que_es_medido` — `app/colas.py:298`
+- `app.colas.tabla` — `app/colas.py:86`
 - `app.rutas.colas._hoy` — `app/rutas/colas.py:105`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
@@ -66,34 +66,34 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (45)</summary>
 
-- `app.colas._celda` — `app/colas.py:342`
-- `app.colas._cien` — `app/colas.py:229`
-- `app.colas._con_ritmo` — `app/colas.py:331`
-- `app.colas._cuantiles` — `app/colas.py:352`
-- `app.colas._dijo_y_paso` — `app/colas.py:234`
-- `app.colas._es` — `app/colas.py:204`
-- `app.colas._etiqueta` — `app/colas.py:327`
-- `app.colas._mayuscula` — `app/colas.py:216`
-- `app.colas._n` — `app/colas.py:212`
-- `app.colas._plazo` — `app/colas.py:239`
-- `app.colas._veces` — `app/colas.py:220`
-- `app.colas._x` — `app/colas.py:208`
-- `app.colas._y` — `app/colas.py:263`
-- `app.colas.cociente` — `app/colas.py:185`
-- `app.colas.factor` — `app/colas.py:168`
-- `app.colas.grupo` — `app/colas.py:142`
-- `app.colas.grupo_cociente` — `app/colas.py:180`
-- `app.colas.nodos` — `app/colas.py:110`
-- `app.colas.parte` — `app/colas.py:122`
-- `app.colas.perfil` — `app/colas.py:156`
-- `app.colas.prevista` — `app/colas.py:243`
-- `app.colas.puesto` — `app/colas.py:117`
-- `app.colas.sigma_plazo` — `app/colas.py:175`
-- `app.colas.tercil` — `app/colas.py:147`
-- `app.colas.texto_cuantiles` — `app/colas.py:267`
-- `app.colas.texto_probabilidad` — `app/colas.py:251`
-- `app.colas.valor` — `app/colas.py:137`
-- `app.colas.varianza` — `app/colas.py:191`
+- `app.colas._celda` — `app/colas.py:356`
+- `app.colas._cien` — `app/colas.py:236`
+- `app.colas._con_ritmo` — `app/colas.py:343`
+- `app.colas._cuantiles` — `app/colas.py:366`
+- `app.colas._dijo_y_paso` — `app/colas.py:241`
+- `app.colas._es` — `app/colas.py:211`
+- `app.colas._etiqueta` — `app/colas.py:339`
+- `app.colas._mayuscula` — `app/colas.py:223`
+- `app.colas._n` — `app/colas.py:219`
+- `app.colas._plazo` — `app/colas.py:246`
+- `app.colas._veces` — `app/colas.py:227`
+- `app.colas._x` — `app/colas.py:215`
+- `app.colas._y` — `app/colas.py:270`
+- `app.colas.cociente` — `app/colas.py:192`
+- `app.colas.factor` — `app/colas.py:175`
+- `app.colas.grupo` — `app/colas.py:149`
+- `app.colas.grupo_cociente` — `app/colas.py:187`
+- `app.colas.nodos` — `app/colas.py:117`
+- `app.colas.parte` — `app/colas.py:129`
+- `app.colas.perfil` — `app/colas.py:163`
+- `app.colas.prevista` — `app/colas.py:250`
+- `app.colas.puesto` — `app/colas.py:124`
+- `app.colas.sigma_plazo` — `app/colas.py:182`
+- `app.colas.tercil` — `app/colas.py:154`
+- `app.colas.texto_cuantiles` — `app/colas.py:274`
+- `app.colas.texto_probabilidad` — `app/colas.py:258`
+- `app.colas.valor` — `app/colas.py:144`
+- `app.colas.varianza` — `app/colas.py:198`
 - `app.datos.colas.cierres` — `app/datos/colas.py:42`
 - `app.datos.colas.sigmas` — `app/datos/colas.py:47`
 - `app.datos.volatilidad.del_dia` — `app/datos/volatilidad.py:99`
