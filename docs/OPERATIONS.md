@@ -60,6 +60,13 @@ cat /var/lib/coinalyze/deployment.json
 | Servicios | `systemctl status coinalyze-api|-ingest|-ws|-scalp|-daily|-ai-bridge` |
 | Smoke manual | `sudo -n /usr/local/sbin/deploy-coinalyze status` |
 
+**`certificacion de señales sin una pasada entera desde hace N min`** en el latido de `scalp` (y `certificacion_atrasada`
+en el log de `coinalyze-scalp`): lleva 15 minutos o más sin acabar de mirar qué señales faltan por certificar, y
+`healthz` sale `degraded` hasta que acabe una. Las capturas siguen; lo que no tenga su certificado no cuenta como
+evidencia. El motivo está en el mismo log, en `research_visibility_certification_failed`. Reiniciar no pierde nada: el
+arranque lee de los certificados ya escritos por dónde iba (`certificacion_arranque`; con `=0` recorre toda la historia
+por tramos, unos minutos).
+
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.
 `D` es `AAAA-MM-DD` o una hora entera en UTC, `AAAA-MM-DDTHH`; el final no entra. Con horas, el contraste solo
