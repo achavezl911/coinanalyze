@@ -812,6 +812,25 @@ def test_repone_spot_y_su_diario_incluso_si_falla(m, opciones, rc):
     assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and "salida del diario" in texto
 
 
+@pytest.mark.parametrize("escribe", ["", " --escribe"])
+def test_repone_spot_enteros_va_delante_de_escribe(m, escribe):
+    opciones = "--desde 2026-08-18 --hasta 2026-08-19 --enteros" + escribe
+    m.llama("repone-spot", *opciones.split())
+    assert m.llamadas[0].endswith(f"/.venv/bin/python scripts/spot_repone.py {opciones}")
+
+
+@pytest.mark.parametrize("args", [
+    ("--enteros",), ("--enteros", "--desde", "2026-12-20", "--hasta", "2026-12-21"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--escribe", "--enteros"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros", "--enteros"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros", "--escribe", "--escribe"),
+    ("--desde", "2026-12-20", "--hasta", "2026-12-21", "--enteros "), ("--desde", "2026-12-20", "--hasta", "2026-12-21", ""),
+    ("--deshace", LOTE, "--enteros"), ("--deshace", LOTE, "--enteros", "--escribe")])
+def test_repone_spot_enteros_fuera_de_su_sitio_se_rechaza(m, args):
+    _lote(m)
+    m.rechaza("repone-spot", *args)
+
+
 def test_repone_spot_la_carpeta_y_el_nombre_son_los_de_la_herramienta():
     herramienta = (DEPLOY.parents[1] / "scripts/spot_repone.py").read_text()
     assert 'f"repone-spot-{corrida}-{dia}"' in herramienta and '%Y%m%dT%H%M%S%f}Z' in herramienta
