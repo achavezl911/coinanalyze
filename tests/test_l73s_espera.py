@@ -89,34 +89,36 @@ async def _no_saca_nada(_alm, _reloj) -> None:
 
 # ------------------------------------------------------------------------------------------- el plazo
 @pytest.mark.parametrize("llega", [0.0, 30.0, 44.9, 45.0, 46.0])
-def test_la_espera_acaba_cuando_se_va_frena_s_tarde(monkeypatch, llega):
-    """Una bolsa que ya iba `llega` s tarde espera lo que le falta para 45, no 45 mas; y las siguientes, que ya van a 45, nada."""
+def test_cada_espera_acaba_a_los_45_s_y_quien_ya_va_45_tarde_no_espera(monkeypatch, llega):
+    """La cinta no baja nunca. Una bolsa que ya iba `llega` s tarde espera 45 y vuelve a leer; las siguientes, que ya van a 45, nada."""
     plan = [0.0, *[1.0 + llega + i / 1000 for i in range(5)]]
-    fechas = [0.0, *[1.0 + i / 1000 for i in range(5)]]
+    fechas = [0.0, *[1.0] * 5]
     _, bolsas, caidas = _mundo(monkeypatch, {"binance_spot": (plan, fechas)}, 120, _no_saca_nada, hay=1_798)
     leidas = bolsas["binance_spot"].leidas  # la primera deja la cinta a falta de una; la segunda, la que llega tarde, la llena
     assert len(leidas) == 6 and caidas == {}
-    assert leidas[1] == pytest.approx(1 + llega) and leidas[2] == pytest.approx(1 + max(llega, of.FRENA_S), abs=PASO)
+    assert leidas[1] == pytest.approx(1 + llega) and leidas[2] == pytest.approx(
+        1 + llega + (of.FRENA_S if llega < of.FRENA_S else 0), abs=PASO)
     assert leidas[-1] - leidas[2] <= PASO
 
 
-def test_lo_que_queda_del_plazo_se_cuenta_desde_que_empezo_a_ir_tarde(monkeypatch):
-    """200 operaciones, una por segundo, con la cinta llena: ninguna se lee con mas de 45 s de retraso, por muchas veces que se
-    espere. En la base la primera espera no acaba nunca."""
+def test_lo_que_sigue_abierto_dos_esperas_seguidas_llevan_a_90_s_de_retraso(monkeypatch):
+    """L73S-N1. 200 operaciones, una por segundo, con la cinta llena: la segunda espera empieza yendo 44 s tarde. Se leen todas y la
+    conexion no se corta, pero binance_spot cuelga al minuto sin pong. Antes de L73-S la primera espera no acababa nunca. Quien cierre
+    N1 baja esta cifra."""
     _, bolsas, caidas = _mundo(monkeypatch, {"binance_spot": [float(i) for i in range(200)]}, 300, _no_saca_nada, hay=1_800)
     tarde = bolsas["binance_spot"].tarde()
     assert len(tarde) == 200 and caidas == {}
-    assert 43.9 <= max(tarde) <= of.FRENA_S + PASO < 60  # binance_spot cuelga al minuto sin pong
+    assert 60 < 2 * of.FRENA_S - 2 <= max(tarde) <= 2 * of.FRENA_S + PASO < of.TARDE_S
 
 
 def test_una_con_fecha_atrasada_no_alarga_la_espera_de_las_demas(monkeypatch):
-    """Fuera de orden: una que ya iba 50 s tarde no espera, y la siguiente, a su hora, espera lo suyo y no mas."""
-    fechas = [0.0, 1.0, -48.0, 3.0, 3.0, 4.0]
+    """Fuera de orden: una con la hora de 5 s antes no espera, y las siguientes, a su hora, tampoco: ya van mas de 45 s tarde."""
+    fechas = [0.0, 1.0, -5.0, 3.0, 3.0, 4.0]
     _, bolsas, _ = _mundo(monkeypatch, {"okx_spot": ([0.0, 1.0, 2.0, 3.0, 3.0, 4.0], fechas)}, 200, _no_saca_nada, hay=1_800)
     leidas = bolsas["okx_spot"].leidas
     assert len(leidas) == 6
-    assert leidas[1] == pytest.approx(45, abs=PASO) and leidas[2] == pytest.approx(46, abs=2 * PASO)
-    assert max(x - f for x, f in zip(leidas, fechas, strict=True) if f >= 0) <= of.FRENA_S + PASO
+    assert leidas[1] == pytest.approx(45, abs=PASO) and leidas[2] == pytest.approx(90, abs=2 * PASO)
+    assert leidas[5] - leidas[2] <= PASO and bolsas["okx_spot"].tarde()[2] < of.TARDE_S
 
 
 def test_si_el_reloj_retrocede_la_espera_tampoco_pasa_de_su_plazo(monkeypatch):
@@ -147,9 +149,9 @@ def _base(filas: int, cada: float):
     return escribe
 
 
-def test_nueve_bolsas_y_una_que_desborda_ninguna_puntual_pasa_de_su_plazo(monkeypatch):
+def test_nueve_bolsas_y_una_que_desborda_ninguna_puntual_espera_sin_fin(monkeypatch):
     """okx_swap manda 1.000 por segundo durante 40 s y la base escribe 200: a los pocos segundos la cinta esta en su tope y no baja.
-    Las ocho puntuales, 5 por segundo. En la base esperan hasta que la grande acaba. Lo leido es lo mandado, y lo que no cupo
+    Las ocho puntuales, 5 por segundo. Antes de L73-S esperaban hasta que la grande acababa. Lo leido es lo mandado, y lo que no cupo
     esta contado en su minuto."""
     planes = {v: [i / 5 + n / 100 for i in range(500)] for n, v in enumerate(VENUES)}
     planes["okx_swap"] = [5 + i / 1000 for i in range(40_000)]
@@ -157,7 +159,7 @@ def test_nueve_bolsas_y_una_que_desborda_ninguna_puntual_pasa_de_su_plazo(monkey
     assert caidas == {}
     assert {v: len(b.leidas) for v, b in bolsas.items()} == {v: len(p) for v, p in planes.items()}
     peor = {v: max(b.tarde()) for v, b in bolsas.items()}
-    assert max(peor.values()) <= of.FRENA_S + 0.5 + PASO, peor  # FRENA_S y una escritura
+    assert max(peor.values()) <= 2 * of.FRENA_S + 0.5 + PASO < of.TARDE_S, peor  # dos esperas y una escritura (L73S-N1)
     assert alm.perdidas_cinta == sum(alm.rota.values()) > 0
     # mientras la grande aun espera (hasta que va 45 s tarde), las puntuales pasan por turno: nunca mas de nueve escrituras
     antes = {v: max(t for t, x in zip(b.tarde(), b.leidas, strict=False) if x < 45) for v, b in bolsas.items() if v != "okx_swap"}

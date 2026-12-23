@@ -467,10 +467,12 @@ class Cinta:
         pierde, y no aqui, donde pasado CINTA_TOPE se tira. Solo si la base escribe: si no, se sigue leyendo y lo que no cabe se
         declara (L73). Devuelve los segundos que espero. Es un sueno corto cada vez: la parada lo corta como a cualquier otro y
         el pulso del guardian sigue.
-        L73-S · `plazo`: lo que le falta a esta conexion para ir FRENA_S tarde; cumplido, vuelve a leer aunque no haya sitio. Sin
-        el, con una bolsa que ya no espera y tiene la cinta llena, las puntuales esperaban sin fin (binance_spot, 81,5 s, y esa
-        cuelga al minuto sin pong). Entra primero la que antes llego. La que entra lee hasta que la cinta se llena, y entonces se
-        pone la ultima: ninguna entra dos veces mientras otra espera, por mucho que traiga."""
+        L73-S · `plazo`: cumplido, vuelve a leer aunque no haya sitio. Sin el, con una bolsa que ya no espera y tiene la cinta
+        llena, las puntuales esperaban sin fin (81,5 s binance_spot, que cuelga al minuto sin pong). Entra primero la que antes
+        llego. La que entra lee hasta que la cinta se llena, y entonces se pone la ultima: ninguna entra dos veces mientras otra
+        espera, por mucho que traiga.
+        L73-S-R · el plazo es de cada espera, no de la conexion: una que empieza yendo 44 s tarde acaba yendo 89 (L73S-N1, abierto).
+        Contarlo desde que la conexion se retrasa perdia mas cinta que no tener plazo cuando falta procesador."""
         tic, turno = asyncio.get_running_loop().time, object()
         desde = tic()
         self.esperan.append(turno)

@@ -275,7 +275,7 @@ async def test_cuando_casi_nada_cabe_se_corta_para_volver_a_ahora(monkeypatch, r
     assert corte or leidas == len(retrasos)
 
 
-@pytest.mark.parametrize(("retraso", "espera"), [(0, True), (40, True), (45.0, False), (60, False)])
+@pytest.mark.parametrize(("retraso", "espera"), [(0, True), (44.9, True), (45.0, False), (60, False)])
 async def test_quien_ya_va_tarde_no_espera_sitio(monkeypatch, retraso, espera):
     """Con 150 en la cinta y ese retraso ganado desde que abrio: esperar mas haria llegar fuera de plazo lo que falta."""
     leidas, *_ = await _retrasos(monkeypatch, [0, retraso, retraso, retraso], 148)
