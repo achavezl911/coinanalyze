@@ -92,6 +92,8 @@
 # que ninguna mintiera. Ahora el journal se pide con microsegundos y lo que se permite es esa misma cuenta, redondeo
 # incluido; tests/test_hal1_k92b.py la compara con la del programa. Lo que no se sabe del instante cuenta a favor del
 # acusado: los RETRASO s que tarda el colector en apuntar la parada y, si la marca viene sin fraccion, su segundo entero.
+# Desde LR10-S los colectores cuentan por debajo, y aqui sobra hasta 1 s. Se deja: con la cuenta nueva saldrian ROJAS las filas
+# de antes de su despliegue, bien escritas. Pasados DIAS dias de el, se puede apretar.
 #
 # Corre contra 140 por prodsql y por el journal. Sin ninguno de los dos, NOMED.
 set -uo pipefail

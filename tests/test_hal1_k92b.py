@@ -76,7 +76,8 @@ def test_las_cuatro_paradas_que_acusaba_sin_que_nadie_mintiera(tmp_path, para, b
 @pytest.mark.parametrize("colector", [scalp_collector, ws_collector], ids=lambda m: m.__name__)
 @pytest.mark.parametrize("lado", ["para", "arranca"])
 def test_lo_que_permite_es_la_cuenta_del_colector(tmp_path, colector, lado):
-    """Si un colector cambia como redondea, esto falla: lo que K92 permite sale de su misma cuenta, en las dos puntas."""
+    """Lo que K92 permite sale de la cuenta del colector, en las dos puntas: nunca menos, que seria acusar a quien no miente, ni mas de un
+    segundo de sobra. Sobra desde LR10-S, que cuenta por debajo; K92 redondea al mas cercano, como las filas de antes de su despliegue."""
     segundos = ["0.300000", "30.401000", "42.399000", "51.801379", "52.500000", "55.000000"]
     journal, filas, bien = [], [], {}
     for h, x in enumerate(segundos):
@@ -90,7 +91,8 @@ def test_lo_que_permite_es_la_cuenta_del_colector(tmp_path, colector, lado):
                    if lado == "para" else colector.segundos_cubiertos(ts, inicio=ts + t))
         filas += [f"{d}:14|0|6|60", f"{m}|30|6|61"]
     rc, sale = _lanza(tmp_path, K92B, journal, filas, "coinalyze-scalp.service", "futures_trades_agg")
-    assert rc == 1 and {m: int(n) for m, n in re.findall(r"(\S+) caido=30s permite<=(\d+) dice=61", sale)} == bien, sale
+    permite = {m: int(n) for m, n in re.findall(r"(\S+) caido=30s permite<=(\d+) dice=61", sale)}
+    assert rc == 1 and permite.keys() == bien.keys() and all(0 <= permite[m] - bien[m] <= 1 for m in bien), (sale, bien)
 
 
 def test_sin_fraccion_en_la_marca_solo_se_acusa_lo_que_no_cabe_en_ese_segundo(tmp_path):
