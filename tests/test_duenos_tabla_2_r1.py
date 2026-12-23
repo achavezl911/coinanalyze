@@ -79,6 +79,7 @@ def test_a_controles_del_generador(rama):
     assert c["write_minute_k0"]["cuadra"] is True and c["todos_cuadran"] is True
 
 
+# Mutante que vive: en `mide`, quedarse con las tablas del ultimo metodo de un camino. Hoy ningun camino tiene dos.
 # ------------------------------------------------------------------------------------------------------------ (b)
 # Las averias de la auditoria. (funcion, tabla) que empieza a escribirla: siete de app.orderflow, con y sin rutas que la
 # lean, y tres de fuera que escriben la suma por minuto del order-flow.
