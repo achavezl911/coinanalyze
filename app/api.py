@@ -17,7 +17,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import derivados_lectura, libro_lectura, rutas_marcadas
+from app import conexiones, derivados_lectura, libro_lectura, rutas_marcadas
 from app.db import (
     create_pool,
     heartbeat,
@@ -106,7 +106,7 @@ async def _para(tareas: tuple[asyncio.Task, ...], pool: asyncpg.Pool, hasta: flo
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    pool = await create_pool(SETTINGS, application_name="coinalyze-api")
+    pool = await create_pool(SETTINGS, application_name="coinalyze-api", espera_s=conexiones.ESPERA_API_S)
     app.state.pool = pool
     async with pool.acquire() as conn:
         await heartbeat(conn, "api")
@@ -197,6 +197,15 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
     # T19: el 422 nombra el parametro obligatorio que falta
     faltan = [str(e["loc"][-1]) for e in exc.errors() if e.get("type") == "missing" and e.get("loc")]
     return JSONResponse(status_code=422, content={"error": "Invalid parameters", **({"faltan": faltan} if faltan else {})})
+
+
+@app.exception_handler(conexiones.SinConexion)
+async def sin_conexion(request: Request, exc: conexiones.SinConexion) -> JSONResponse:
+    """La base no dio conexion (POOL-1): 503 con la frase, tambien en /api/healthz. La causa queda en el log."""
+    LOGGER.warning("sin conexion a la base en %s: %s", request.url.path, exc)
+    return JSONResponse(status_code=503, content={
+        "error": "la base de datos no da conexion y esta peticion se queda sin respuesta; plazas del pool vivas: "
+                 f"{conexiones.plazas_dichas(request.app.state.pool) or 'no se sabe'}"})
 
 
 # Fase 2, PR 25 (T16b) · las series de mercado (velas, cvd, oi, liquidaciones, whale): viven en app/rutas/series.py.
