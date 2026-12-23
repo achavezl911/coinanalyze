@@ -10,7 +10,7 @@ versión para la que se hizo la tabla: con otra, la cola saldría mal sin que se
   etiqueta       MEDIDO o SIN CALIBRAR, por moneda, plazo, grupo de probabilidad dicha y X (en contra: por lado, tercil, edad y grupo de
                  la hora de entrada): lo que se dijo contra lo que pasó en 2024-01..2025-06, que la tabla no había visto. La regla,
                  en investigacion/2026-12-colas/PREREGISTRO.md y su apéndice.
-  cociente       lo que se han movido las 3 últimas horas entre lo previsto. Por encima del doble, los plazos cortos no llevan MEDIDO.
+  cociente       lo que se han movido las 3 últimas horas entre lo previsto. Por encima del doble no llevan MEDIDO los plazos de «avisa».
 
 Nadie la ha comprobado en vivo todavía, y cada respuesta lo dice."""
 

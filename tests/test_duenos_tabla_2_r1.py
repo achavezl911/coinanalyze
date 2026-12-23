@@ -49,7 +49,7 @@ SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
                        "signal_execution_snapshot": ["/api/dashboard/state"],
-                       "ohlcv": ["/api/" + "colas"]}  # T53-B: el perfil horario, de las velas de 5 min
+                       "ohlcv": ["/api/" + x for x in ("colas", "excursion")]}  # T53-B y T53-C: el perfil horario y las 3 últimas horas
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
@@ -65,7 +65,7 @@ MOVIDAS = {"app.bot.servicio.aperturas": "app.bot.bybit.aperturas",
 # T24-A: dos tablas nuevas y su lectora. Solo llegan a ellas, a k<=2, las dos de app.db por las que pasa toda escritura con
 # dueno; en cualquier otra funcion de main tienen que caer.
 T24A = {"volatilidad_dia", "volatilidad_pronostico"}
-RUTAS_T24A = {"/api/" + x for x in ("volatilidad", "excursion")}  # T53-B: excursion solo lee el pronostico
+RUTAS_T24A = {"/api/" + "volatilidad"}
 
 
 def _generador():

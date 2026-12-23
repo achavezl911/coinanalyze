@@ -227,6 +227,23 @@ async def test_si_falta_una_vela_de_las_tres_horas_se_dice_y_no_hay_medido(base,
     assert all(q["etiqueta"] == c.SIN_CALIBRAR for x in r["maximo"][:4] for q in x["cuantiles"])
 
 
+async def test_velas_repetidas_o_que_llegan_en_desorden_dan_la_misma_respuesta(base, monkeypatch):  # noqa: F811
+    """Una vela que llega dos veces no cuenta dos, y el orden de llegada no es el de la cuenta: cada cierre es distinto del de al lado."""
+    conn, las_14 = base.c, CERO + timedelta(hours=14)
+    await con_velas(conn)
+    desde, campos = las_14 - timedelta(minutes=181), "ts, symbol, interval, open, high, low, close, volume, buy_volume, tx, btx"
+    await minutos(conn, desde, las_14, 2.0)
+    await conn.execute("UPDATE ohlcv SET (high, close) = (SELECT x, x FROM (SELECT close * (1 + 0.001 * extract(minute FROM ts)) AS x) y) WHERE interval='1min' AND ts >= $1", desde)
+    antes = await pide(conn, monkeypatch, LAS_14)
+    assert antes["ultimas_horas"]["velas"] == 181 and antes["ultimas_horas"]["cociente"] > 0
+    await conn.execute(f"CREATE TEMP TABLE otra AS SELECT {campos} FROM ohlcv WHERE interval='1min' AND ts >= $1", desde)
+    await conn.execute("DELETE FROM ohlcv WHERE interval='1min' AND ts >= $1", desde)
+    for _ in range(2):
+        await conn.execute(f"INSERT INTO ohlcv ({campos}) SELECT * FROM otra ORDER BY extract(minute FROM ts) DESC, ts ON CONFLICT (symbol, interval, ts) DO NOTHING")
+        assert await pide(conn, monkeypatch, LAS_14) == antes
+    await conn.execute("DROP TABLE otra")
+
+
 # ------------------------------------------------------------------------------------------------- el perfil, una vez al día
 async def test_cuatro_llamadas_a_la_vez_leen_el_perfil_una_vez_y_dejan_paso(base, monkeypatch):  # noqa: F811
     """Con un pool de verdad de 4: mientras se lee el perfil, parado a propósito, hay una sola conexión ocupada y otra ruta entra."""
