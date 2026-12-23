@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`latido`](#latido) | 647 | 0 | **2** | 2 | **2** |
-| [`_sin_nul`](#-sin-nul) | 161 | 0 | **0** | 2 ↑ | **0** |
-| [`cierres_abiertos`](#cierres-abiertos) | 321 | 0 | **0** | 2 ↑ | **0** |
-| [`errores_vigentes`](#errores-vigentes) | 302 | 0 | **0** | 2 ↑ | **0** |
-| [`js`](#js) | 171 | 0 | **0** | 2 ↑ | **0** |
-| [`limpia`](#limpia) | 148 | 0 | **0** | 2 ↑ | **0** |
-| [`semana_iso`](#semana-iso) | 287 | 0 | **0** | 2 ↑ | **0** |
+| [`latido`](#latido) | 648 | 0 | **2** | 2 | **2** |
+| [`_sin_nul`](#-sin-nul) | 162 | 0 | **0** | 2 ↑ | **0** |
+| [`cierres_abiertos`](#cierres-abiertos) | 322 | 0 | **0** | 2 ↑ | **0** |
+| [`errores_vigentes`](#errores-vigentes) | 303 | 0 | **0** | 2 ↑ | **0** |
+| [`js`](#js) | 172 | 0 | **0** | 2 ↑ | **0** |
+| [`limpia`](#limpia) | 149 | 0 | **0** | 2 ↑ | **0** |
+| [`semana_iso`](#semana-iso) | 288 | 0 | **0** | 2 ↑ | **0** |
 
 ## latido
 
-`app/bot/servicio.py:647` · clave completa `app.bot.servicio.Bot.latido`
+`app/bot/servicio.py:648` · clave completa `app.bot.servicio.Bot.latido`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -58,7 +58,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _sin_nul
 
-`app/bot/servicio.py:161` · clave completa `app.bot.servicio._sin_nul`
+`app/bot/servicio.py:162` · clave completa `app.bot.servicio._sin_nul`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -103,7 +103,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cierres_abiertos
 
-`app/bot/servicio.py:321` · clave completa `app.bot.servicio.cierres_abiertos`
+`app/bot/servicio.py:322` · clave completa `app.bot.servicio.cierres_abiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -143,7 +143,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## errores_vigentes
 
-`app/bot/servicio.py:302` · clave completa `app.bot.servicio.errores_vigentes`
+`app/bot/servicio.py:303` · clave completa `app.bot.servicio.errores_vigentes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -183,7 +183,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## js
 
-`app/bot/servicio.py:171` · clave completa `app.bot.servicio.js`
+`app/bot/servicio.py:172` · clave completa `app.bot.servicio.js`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -228,7 +228,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## limpia
 
-`app/bot/servicio.py:148` · clave completa `app.bot.servicio.limpia`
+`app/bot/servicio.py:149` · clave completa `app.bot.servicio.limpia`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
@@ -269,11 +269,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/healthz`](../rutas/api-healthz.md)
 - [`/api/posicion`](../rutas/api-posicion.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 19 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 20 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## semana_iso
 
-`app/bot/servicio.py:287` · clave completa `app.bot.servicio.semana_iso`
+`app/bot/servicio.py:288` · clave completa `app.bot.servicio.semana_iso`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 2** (mas ancha)
 
