@@ -19,7 +19,7 @@ from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
 from app.interpretation import cvd_swing_read, evaluate_setups, notas_de_lo_callado
-from app.metrics import enmascara_para_leer, sesiones_con_hueco
+from app.metrics import corte_de_las_liquidaciones, enmascara_para_leer, sesiones_con_hueco
 from app.scalp_logic import (
     _ALERT_HORIZONS,
     _DIVERGENCE_WINDOWS,
@@ -1013,7 +1013,7 @@ async def _armar_sobre(
                 "del armado la ve el bloque tardio y no el temprano, y dos bloques que "
                 "publican la misma cantidad publican cifras distintas. Con "
                 "'snapshot'='none' no hubo instantanea y esa igualdad NO esta garantizada"
-            ),
+            ) + corte_de_las_liquidaciones(snap),
             "same_number_twice": (
                 "bajo 'repeatable_read', delta_matrix y cvd_matrix calculan cada ventana "
                 "comun y cada pata sobre LAS MISMAS filas, y structure_horizons.<h> sale "
