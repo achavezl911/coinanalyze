@@ -9,7 +9,7 @@ USO (en 140, como scripts/orderflow_repone.py, del que toma las fuentes; sin --d
 
   --desde, --hasta  los cortes que empiezan en [desde, hasta), y los minutos huecos de ahi, en UTC
   --dia             ese dia entero y ninguno mas. Es la unica forma de escribir en un dia de SOLO_LISTA (2026-11-23): dentro
-                    de un --desde/--hasta se lista y no se toca
+                    de un --desde/--hasta se lista y no se toca. Dice ademas, de cada minuto hueco que se queda como esta, por que
   sin --escribe     lista lo que encuentra y no toca nada
   --escribe         de cada minuto corto, y solo de esos, baja `segundos` y declara su hueco (app.orderflow.rebaja_minuto). No
                     repone nada: eso es scripts/orderflow_repone.py, que ya vera el hueco.
@@ -165,8 +165,9 @@ async def busca(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta
     ahora, cuenta = ahora or datetime.now(UTC), Counter(bordes=0, enteros=0, cortos=0, bajados=0, pendientes=0, fallidos=0)
     pasos = {f["symbol"]: Decimal(f["paso"]) for f in await db.fetch(R.PASOS_SQL)}
     suyos: dict[tuple[str, str], list[datetime]] = {}
-    for f in [*await db.fetch(BORDES_SQL, list(venues), desde, hasta),
-              *await db.fetch(VACIOS_SQL, list(venues), desde, hasta, list(OF.ACTIVOS))]:
+    huecos = await db.fetch(VACIOS_SQL, list(venues), desde, hasta, list(OF.ACTIVOS))
+    por_decir = {tuple(f) for f in huecos if dia}
+    for f in [*await db.fetch(BORDES_SQL, list(venues), desde, hasta), *huecos]:
         if f["ts"] not in (ya := suyos.setdefault((f["venue"], f["symbol"]), [])):
             ya.append(f["ts"])
     dias = R.DiasUsdm()
@@ -189,6 +190,9 @@ async def busca(db: Any, red: Any, venues: Iterable[str], desde: datetime, hasta
             propias = [b for b in reversed(cadenas) if b not in vistos and not vistos.update(cadenas[b])]
             for borde, cadena in ((b, cadenas[b]) for b in reversed(propias)):
                 await _dice(db, venue, activo, borde, [(m, hechos[m]) for m in cadena], escribe, dia, cuenta, log)
+                for m in reversed(cadena):                        # los cortos ya llevan su motivo en su linea
+                    if (venue, activo, m) in por_decir and hechos[m].que != "corto":
+                        log(f"{venue} {activo} {m:%Y-%m-%dT%H:%MZ}: minuto hueco, se queda con sus 60 s: {_por_que(venue, hechos[m])}")
     finally:
         dias.close()
     return cuenta
@@ -260,6 +264,15 @@ async def _dice(db: Any, venue: str, activo: str, borde: datetime, cadena: list[
                     f"orderflow: minuto con {j.segundos} s de 60 cubiertos por la conexion de {venue}, y no 60: tiene {j.texto}")
             cuenta["bajados"] += hecho
             log(f"{texto}. {'Bajado y declarado' if hecho else 'No se toca: cambio entre tanto, o ya esta declarado por su cinta'}")
+
+
+def _por_que(venue: str, j: Juicio) -> str:
+    """Por que no se baja un minuto hueco que no salio corto."""
+    if j.que == "vacio":
+        return "la fuente tampoco trae ninguna operacion"
+    if j.que == "aparte":
+        return f"{j.texto}; {R.SIN_CUENTA[venue]}"
+    return f"no se pudo comparar: {j.texto}"
 
 
 def codigo(cuenta: Counter) -> int:

@@ -136,3 +136,41 @@ async def test_6_un_rango_con_okx_no_acaba_en_1_por_okx_y_si_por_otro(bd):  # no
 
 
 # ------------------------------------------------------------------------------------------------ --dia
+@pytest.mark.parametrize("caso", ["como el 23 de noviembre", "nadie opero", "sin publicar", "okx", "siete seguidos"])
+async def test_7_la_orden_por_dia_dice_de_cada_hueco_por_que_se_queda(bd, caso):  # noqa: F811
+    """Ninguno se baja, y cada uno sale con su motivo. Pedido por rango, la salida es la de antes."""
+    v, motivo, huecos, red = "bybit_spot", "", [M], None
+    if caso == "como el 23 de noviembre":                     # 13:58Z perdio 27 s, 13:59Z esta corto y a las 14:00Z no hay nada
+        ops = [(f"n{i}", ms(M - 2 * MIN, 30_000 * i + 5), 100_000, "1", True) for i in range(6)]
+        red, motivo = un_dia(v, *(fila(v, *x) for x in ops)), "Sin testigo (08:58Z: ya, no tiene 60 s oidos en vivo): no se escribe"
+        await cubre(bd, v, M - 2 * MIN, 33, 1)
+        await oye(bd, v, M - MIN, ops[2:3], segundos=60)
+        await cubre(bd, v, M, 60, 0)
+    elif caso == "nadie opero":
+        red, motivo = un_dia(v, antes=M - MIN), "minuto hueco, se queda con sus 60 s: la fuente tampoco trae ninguna operacion"
+        await entero(bd, v, M - MIN)
+        await cubre(bd, v, M, 60, 0)
+    elif caso == "sin publicar":
+        red, motivo = type(un_dia(v))({}), "minuto hueco, se queda con sus 60 s: no se pudo comparar: "
+        await cubre(bd, v, M, 60, 0)
+    elif caso == "okx":
+        v, red = X, RedOkx(sueltas(M), limite=100)
+        motivo = "minuto hueco, se queda con sus 60 s: la fuente trae mas volumen; guardadas, 0 operaciones; su historico no dice que"
+        await minuto_okx(bd, M, "hueco")
+    else:
+        huecos = [M + i * MIN for i in range(7)]
+        red, motivo = un_dia(v, *(fila(v, f"s{i}", ms(t, 5), 100_000, "1", True) for i, t in enumerate(huecos))), "no se escribe"
+        for t in huecos:
+            await cubre(bd, v, t, 60, 0)
+        await cubre(bd, v, M - MIN, 30, 0)
+    antes, salidas = await todo(bd), []
+    for dia in (M.date(), None):
+        lineas: list[str] = []
+        cuenta = await B.busca(bd, red, [v], M - timedelta(hours=1), M + timedelta(hours=1), escribe=True, dia=dia,
+                               ahora=M + timedelta(days=2), log=lineas.append)
+        assert cuenta["bajados"] == 0 and await todo(bd) == antes
+        salidas.append(lineas)
+    por_dia, por_rango = salidas
+    for t in huecos:
+        assert len([x for x in por_dia if x.startswith(f"{v} BTC {t:%Y-%m-%dT%H:%MZ}: ") and motivo in x]) == 1, por_dia
+    assert [x for x in por_dia if "minuto hueco" not in x] == por_rango
