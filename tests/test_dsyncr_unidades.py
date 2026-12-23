@@ -361,7 +361,9 @@ def test_el_que_se_paro_a_mano_se_nombra_y_se_deja(tmp_path, quien, unidad, orde
     arranca = quien != "deshabilitado" if orden == "rollback" else (quien, unidad) == ("nunca", "editada")
     assert _parada(b, "coinalyze-libro") != arranca
     if orden == "deploy" and quien == "a-mano":
-        assert "coinalyze-libro" not in _resultado(b)["motivo"].replace(LI, "")
+        # DSYNC-S: el desenlace tambien la nombra, si su unidad estaba danada, y sin la orden: con ella la arrancaria la siguiente.
+        assert ("siguen paradas: coinalyze-libro (" in _resultado(b)["motivo"]) == (unidad == "editada")
+        assert "systemctl start" not in _resultado(b)["motivo"]
         assert _despliega(b, E).returncode == 0 and _parada(b, "coinalyze-libro"), "la siguiente orden tampoco"
 
 
