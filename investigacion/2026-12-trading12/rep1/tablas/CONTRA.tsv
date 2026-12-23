@@ -1,0 +1,13 @@
+cifra	recuento_aparte	estudio	diferencia	tolerancia	pasa
+E1 ETH 1 h ajuste, parte de futuros (%)	66.3415	66.3415	-1.86263e-05	0.05	1
+E1 ETH 1 h ajuste, n	4647	4647	0	0	1
+E5 ETH ajuste, horas con dato	4008	4008	0	0	1
+E1 BTC 1 h ajuste, parte de futuros (%)	65.1368	65.1368	-1.75668e-05	0.05	1
+E1 BTC 1 h ajuste, n	6102	6102	0	0	1
+E4 BTC ajuste, ln(impacto contado / futuros)	1.00002	1.00002	4.24547e-06	0.00100002	1
+E4 BTC ajuste, n	87825	87825	0	0	1
+T50-Q3 ajuste, sube-domingo, n	783	783	0	0	1
+T50-Q3 ajuste, sube-eeuu, n	1569	1569	0	0	1
+T50-Q3 ajuste, quieta-domingo, n	7096	7096	0	0	1
+T50-Q3 ajuste, quieta-eeuu, n	7554	7554	0	0	1
+T50-Q3 ajuste, efecto (puntos)	4.99477	4.99477	3.50328e-06	0.05	1

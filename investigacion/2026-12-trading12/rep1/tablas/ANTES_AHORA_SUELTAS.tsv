@@ -1,0 +1,415 @@
+tabla	tramo	moneda	grupo	cifra	antes	ahora	mes90
+E5_estados	ajuste	BTC		R2_mediano	0.6632	0.6584	0.656
+E5_estados	ajuste	BTC		acuerdo_pares_impares_%	81.48	79.83	79.63
+E5_estados	ajuste	BTC		futuros	9.662	9.938	9.719
+E5_estados	ajuste	BTC		horas	8756	5494	5309
+E5_estados	ajuste	BTC		horas_medianas_con_el_mismo_lider	22.5	22.5	22.5
+E5_estados	ajuste	BTC		los dos	2.615	2.839	2.844
+E5_estados	ajuste	BTC		n_nombra	880	575	545
+E5_estados	ajuste	BTC		no se distingue	30.23	29.21	29.48
+E5_estados	ajuste	BTC		no se explica	0.04568	0.09101	0.09418
+E5_estados	ajuste	BTC		sin empuje	57.06	57.39	57.32
+E5_estados	ajuste	BTC		sin_dato_horas	3	3265	3450
+E5_estados	ajuste	BTC		spot	0.3883	0.5278	0.5462
+E5_estados	seleccion	BTC		R2_mediano	0.5897	0.5897	0.5897
+E5_estados	seleccion	BTC		acuerdo_pares_impares_%	79.66	79.71	79.71
+E5_estados	seleccion	BTC		futuros	10.99	10.98	10.98
+E5_estados	seleccion	BTC		horas	13127	13127	13127
+E5_estados	seleccion	BTC		horas_medianas_con_el_mismo_lider	19	19	19
+E5_estados	seleccion	BTC		los dos	1.722	1.722	1.722
+E5_estados	seleccion	BTC		n_nombra	1460	1459	1459
+E5_estados	seleccion	BTC		no se distingue	37.4	37.4	37.4
+E5_estados	seleccion	BTC		no se explica	0.05333	0.05333	0.05333
+E5_estados	seleccion	BTC		sin empuje	49.71	49.71	49.71
+E5_estados	seleccion	BTC		sin_dato_horas	0	0	0
+E5_estados	seleccion	BTC		spot	0.1295	0.1295	0.1295
+E5_estados	ajuste	ETH		R2_mediano	0.6114	0.5864	0.5824
+E5_estados	ajuste	ETH		acuerdo_pares_impares_%	89.53	91.42	91.59
+E5_estados	ajuste	ETH		futuros	11.69	12.75	12.64
+E5_estados	ajuste	ETH		horas	8756	4008	3466
+E5_estados	ajuste	ETH		horas_medianas_con_el_mismo_lider	21.5	202.5	202.5
+E5_estados	ajuste	ETH		los dos	0.2741	0.1497	0.1731
+E5_estados	ajuste	ETH		n_nombra	1032	513	440
+E5_estados	ajuste	ETH		no se distingue	30.76	32.14	33.06
+E5_estados	ajuste	ETH		no se explica	0.137	0.1996	0.2308
+E5_estados	ajuste	ETH		sin empuje	57.05	54.72	53.84
+E5_estados	ajuste	ETH		sin_dato_horas	3	4751	5293
+E5_estados	ajuste	ETH		spot	0.09137	0.0499	0.0577
+E5_estados	seleccion	ETH		R2_mediano	0.528	0.528	0.528
+E5_estados	seleccion	ETH		acuerdo_pares_impares_%	83.81	83.81	83.81
+E5_estados	seleccion	ETH		futuros	14.81	14.81	14.81
+E5_estados	seleccion	ETH		horas	13127	13127	13127
+E5_estados	seleccion	ETH		horas_medianas_con_el_mismo_lider	18	18	18
+E5_estados	seleccion	ETH		los dos	1.333	1.333	1.333
+E5_estados	seleccion	ETH		n_nombra	1958	1958	1958
+E5_estados	seleccion	ETH		no se distingue	34.81	34.81	34.81
+E5_estados	seleccion	ETH		no se explica	0.05333	0.05333	0.05333
+E5_estados	seleccion	ETH		sin empuje	48.89	48.89	48.89
+E5_estados	seleccion	ETH		sin_dato_horas	0	0	0
+E5_estados	seleccion	ETH		spot	0.1067	0.1067	0.1067
+E5_estados	ajuste	SOL		R2_mediano	0.5271	0.5271	0.5271
+E5_estados	ajuste	SOL		acuerdo_pares_impares_%	91.84	92.1	92.1
+E5_estados	ajuste	SOL		futuros	17.04	16.74	16.74
+E5_estados	ajuste	SOL		horas	8756	8756	8756
+E5_estados	ajuste	SOL		horas_medianas_con_el_mismo_lider	745.5	745.5	745.5
+E5_estados	ajuste	SOL		los dos	0.3769	0.354	0.354
+E5_estados	ajuste	SOL		n_nombra	1495	1469	1469
+E5_estados	ajuste	SOL		no se distingue	31.92	32.24	32.24
+E5_estados	ajuste	SOL		no se explica	0.1028	0.1028	0.1028
+E5_estados	ajuste	SOL		sin empuje	50.53	50.53	50.53
+E5_estados	ajuste	SOL		sin_dato_horas	3	3	3
+E5_estados	ajuste	SOL		spot	0.03426	0.03426	0.03426
+E5_estados	seleccion	SOL		R2_mediano	0.4995	0.4995	0.4995
+E5_estados	seleccion	SOL		acuerdo_pares_impares_%	84.11	84.11	84.11
+E5_estados	seleccion	SOL		futuros	16.32	16.32	16.32
+E5_estados	seleccion	SOL		horas	13127	13127	13127
+E5_estados	seleccion	SOL		horas_medianas_con_el_mismo_lider	17	17	17
+E5_estados	seleccion	SOL		los dos	1.463	1.463	1.463
+E5_estados	seleccion	SOL		n_nombra	2159	2159	2159
+E5_estados	seleccion	SOL		no se distingue	35.75	35.75	35.75
+E5_estados	seleccion	SOL		no se explica	0.1524	0.1524	0.1524
+E5_estados	seleccion	SOL		sin empuje	46.19	46.19	46.19
+E5_estados	seleccion	SOL		sin_dato_horas	0	0	0
+E5_estados	seleccion	SOL		spot	0.1295	0.1295	0.1295
+E5_estados	usado	BTC		R2_mediano	0.5698	0.5698	0.5698
+E5_estados	usado	BTC		acuerdo_pares_impares_%	74.29	74.29	74.29
+E5_estados	usado	BTC		futuros	9.865	9.866	9.866
+E5_estados	usado	BTC		horas	11992	11991	11991
+E5_estados	usado	BTC		horas_medianas_con_el_mismo_lider	31	31	31
+E5_estados	usado	BTC		los dos	2.735	2.735	2.735
+E5_estados	usado	BTC		n_nombra	1229	1229	1229
+E5_estados	usado	BTC		no se distingue	35.79	35.79	35.79
+E5_estados	usado	BTC		no se explica	0.1501	0.1501	0.1501
+E5_estados	usado	BTC		sin empuje	51.08	51.07	51.07
+E5_estados	usado	BTC		sin_dato_horas	799	800	800
+E5_estados	usado	BTC		spot	0.3836	0.3836	0.3836
+E5_estados	usado	ETH		R2_mediano	0.528	0.528	0.528
+E5_estados	usado	ETH		acuerdo_pares_impares_%	81.07	81.05	81.05
+E5_estados	usado	ETH		futuros	12.52	12.56	12.56
+E5_estados	usado	ETH		horas	11992	11990	11990
+E5_estados	usado	ETH		horas_medianas_con_el_mismo_lider	21	12	12
+E5_estados	usado	ETH		los dos	1.401	1.41	1.41
+E5_estados	usado	ETH		n_nombra	1521	1525	1525
+E5_estados	usado	ETH		no se distingue	33.32	33.28	33.28
+E5_estados	usado	ETH		no se explica	0.1584	0.1585	0.1585
+E5_estados	usado	ETH		sin empuje	52.43	52.44	52.44
+E5_estados	usado	ETH		sin_dato_horas	799	801	801
+E5_estados	usado	ETH		spot	0.1668	0.1585	0.1585
+E5_estados	usado	SOL		R2_mediano	0.4634	0.4635	0.4635
+E5_estados	usado	SOL		acuerdo_pares_impares_%	82.57	82.53	82.53
+E5_estados	usado	SOL		futuros	14.73	14.98	14.98
+E5_estados	usado	SOL		horas	11992	11866	11866
+E5_estados	usado	SOL		horas_medianas_con_el_mismo_lider	22	15	15
+E5_estados	usado	SOL		los dos	1.126	1.062	1.062
+E5_estados	usado	SOL		n_nombra	1784	1792	1792
+E5_estados	usado	SOL		no se distingue	33.01	32.73	32.73
+E5_estados	usado	SOL		no se explica	0.4753	0.4551	0.4551
+E5_estados	usado	SOL		sin empuje	50.51	50.65	50.65
+E5_estados	usado	SOL		sin_dato_horas	799	925	925
+E5_estados	usado	SOL		spot	0.1501	0.118	0.118
+E5_normal	ajuste	BTC		A_p10	42.09	41.32	41.01
+E5_normal	ajuste	BTC		A_p25	49.25	48.3	48.15
+E5_normal	ajuste	BTC		A_p50	56.41	55.73	55.42
+E5_normal	ajuste	BTC		A_p75	64.48	64.21	63.84
+E5_normal	ajuste	BTC		A_p90	72.62	72.93	72.4
+E5_normal	ajuste	BTC		A_spot_mas_de_60_%	7.721	8.647	8.846
+E5_normal	ajuste	BTC		B_p50	83.46	79.97	80.12
+E5_normal	ajuste	BTC		B_spot_mas_de_60_%	5.671	6.635	6.678
+E5_normal	ajuste	BTC		X_p10	51.66	50	49.86
+E5_normal	ajuste	BTC		X_p50	69.32	67.92	67.83
+E5_normal	ajuste	BTC		X_p90	83.53	83.23	83.1
+E5_normal	ajuste	BTC		a_mas_de_20_puntos_%	65.34	62.46	62.94
+E5_normal	ajuste	BTC		los_dos_spot_mas_de_60_%	0.5591	0.6849	0.7077
+E5_normal	ajuste	BTC		n	3756	2336	2261
+E5_normal	seleccion	BTC		A_p10	43.29	43.29	43.29
+E5_normal	seleccion	BTC		A_p25	50.42	50.43	50.43
+E5_normal	seleccion	BTC		A_p50	58	58	58
+E5_normal	seleccion	BTC		A_p75	66.19	66.19	66.19
+E5_normal	seleccion	BTC		A_p90	73.97	73.97	73.97
+E5_normal	seleccion	BTC		A_spot_mas_de_60_%	5.929	5.929	5.929
+E5_normal	seleccion	BTC		B_p50	87	87	87
+E5_normal	seleccion	BTC		B_spot_mas_de_60_%	5.853	5.853	5.853
+E5_normal	seleccion	BTC		X_p10	55.46	55.46	55.46
+E5_normal	seleccion	BTC		X_p50	71.72	71.72	71.72
+E5_normal	seleccion	BTC		X_p90	85.84	85.84	85.84
+E5_normal	seleccion	BTC		a_mas_de_20_puntos_%	70.34	70.36	70.36
+E5_normal	seleccion	BTC		los_dos_spot_mas_de_60_%	0.3487	0.3487	0.3487
+E5_normal	seleccion	BTC		n	6595	6595	6595
+E5_normal	ajuste	ETH		A_p10	46.86	47.12	47.13
+E5_normal	ajuste	ETH		A_p25	54.92	55.43	55.29
+E5_normal	ajuste	ETH		A_p50	63.89	64.24	63.93
+E5_normal	ajuste	ETH		A_p75	73.94	73.99	73.53
+E5_normal	ajuste	ETH		A_p90	82.75	82.24	81.05
+E5_normal	ajuste	ETH		A_spot_mas_de_60_%	3.974	3.652	3.518
+E5_normal	ajuste	ETH		B_p50	92.86	92.79	93.07
+E5_normal	ajuste	ETH		B_spot_mas_de_60_%	3.148	2.158	2.198
+E5_normal	ajuste	ETH		X_p10	64.44	65.96	65.99
+E5_normal	ajuste	ETH		X_p50	77.49	77.91	77.83
+E5_normal	ajuste	ETH		X_p90	90.85	90.43	90.42
+E5_normal	ajuste	ETH		a_mas_de_20_puntos_%	70.15	69.78	70.54
+E5_normal	ajuste	ETH		los_dos_spot_mas_de_60_%	0.08002	0	0
+E5_normal	ajuste	ETH		n	3749	1807	1592
+E5_normal	seleccion	ETH		A_p10	46.31	46.31	46.31
+E5_normal	seleccion	ETH		A_p25	53.48	53.48	53.48
+E5_normal	seleccion	ETH		A_p50	61.59	61.59	61.59
+E5_normal	seleccion	ETH		A_p75	70.17	70.17	70.17
+E5_normal	seleccion	ETH		A_p90	77.89	77.89	77.89
+E5_normal	seleccion	ETH		A_spot_mas_de_60_%	3.775	3.775	3.775
+E5_normal	seleccion	ETH		B_p50	86.18	86.18	86.18
+E5_normal	seleccion	ETH		B_spot_mas_de_60_%	5.491	5.491	5.491
+E5_normal	seleccion	ETH		X_p10	57.46	57.46	57.46
+E5_normal	seleccion	ETH		X_p50	73.24	73.24	73.24
+E5_normal	seleccion	ETH		X_p90	87.8	87.8	87.8
+E5_normal	seleccion	ETH		a_mas_de_20_puntos_%	65.14	65.14	65.14
+E5_normal	seleccion	ETH		los_dos_spot_mas_de_60_%	0.1641	0.1641	0.1641
+E5_normal	seleccion	ETH		n	6702	6702	6702
+E5_normal	ajuste	SOL		A_p10	50.84	50.84	50.84
+E5_normal	ajuste	SOL		A_p25	59.29	59.29	59.29
+E5_normal	ajuste	SOL		A_p50	68.51	68.52	68.52
+E5_normal	ajuste	SOL		A_p75	77.7	77.7	77.7
+E5_normal	ajuste	SOL		A_p90	85.77	85.77	85.77
+E5_normal	ajuste	SOL		A_spot_mas_de_60_%	2.221	2.221	2.221
+E5_normal	ajuste	SOL		B_p50	93.67	93.94	93.94
+E5_normal	ajuste	SOL		B_spot_mas_de_60_%	3.03	2.753	2.753
+E5_normal	ajuste	SOL		X_p10	65.69	66.18	66.18
+E5_normal	ajuste	SOL		X_p50	80.07	80.33	80.33
+E5_normal	ajuste	SOL		X_p90	92.72	92.75	92.75
+E5_normal	ajuste	SOL		a_mas_de_20_puntos_%	62.43	63.08	63.08
+E5_normal	ajuste	SOL		los_dos_spot_mas_de_60_%	0.04626	0.04626	0.04626
+E5_normal	ajuste	SOL		n	4323	4323	4323
+E5_normal	seleccion	SOL		A_p10	46.55	46.55	46.55
+E5_normal	seleccion	SOL		A_p25	54.15	54.15	54.15
+E5_normal	seleccion	SOL		A_p50	63.15	63.15	63.15
+E5_normal	seleccion	SOL		A_p75	71.87	71.87	71.87
+E5_normal	seleccion	SOL		A_p90	80.4	80.4	80.4
+E5_normal	seleccion	SOL		A_spot_mas_de_60_%	3.478	3.478	3.478
+E5_normal	seleccion	SOL		B_p50	85.31	85.31	85.31
+E5_normal	seleccion	SOL		B_spot_mas_de_60_%	7.666	7.666	7.666
+E5_normal	seleccion	SOL		X_p10	54.04	54.04	54.04
+E5_normal	seleccion	SOL		X_p50	73.16	73.16	73.16
+E5_normal	seleccion	SOL		X_p90	89.46	89.46	89.46
+E5_normal	seleccion	SOL		a_mas_de_20_puntos_%	62.49	62.49	62.49
+E5_normal	seleccion	SOL		los_dos_spot_mas_de_60_%	0.2981	0.2981	0.2981
+E5_normal	seleccion	SOL		n	7044	7044	7044
+E5_normal	usado	BTC		A_p10	39.84	39.84	39.84
+E5_normal	usado	BTC		A_p25	47.61	47.61	47.61
+E5_normal	usado	BTC		A_p50	56.83	56.83	56.83
+E5_normal	usado	BTC		A_p75	66.37	66.37	66.37
+E5_normal	usado	BTC		A_p90	75.57	75.57	75.57
+E5_normal	usado	BTC		A_spot_mas_de_60_%	10.24	10.24	10.24
+E5_normal	usado	BTC		B_p50	80.31	80.31	80.31
+E5_normal	usado	BTC		B_spot_mas_de_60_%	11.73	11.73	11.73
+E5_normal	usado	BTC		X_p10	45.03	45.03	45.03
+E5_normal	usado	BTC		X_p50	67.61	67.61	67.61
+E5_normal	usado	BTC		X_p90	86.55	86.55	86.55
+E5_normal	usado	BTC		a_mas_de_20_puntos_%	66.92	66.92	66.92
+E5_normal	usado	BTC		los_dos_spot_mas_de_60_%	0.9403	0.9403	0.9403
+E5_normal	usado	BTC		n	5849	5849	5849
+E5_normal	usado	ETH		A_p10	44.85	44.86	44.86
+E5_normal	usado	ETH		A_p25	52.32	52.36	52.36
+E5_normal	usado	ETH		A_p50	60.53	60.54	60.54
+E5_normal	usado	ETH		A_p75	70.5	70.5	70.5
+E5_normal	usado	ETH		A_p90	79.66	79.65	79.65
+E5_normal	usado	ETH		A_spot_mas_de_60_%	5.154	5.137	5.137
+E5_normal	usado	ETH		B_p50	85.44	85.32	85.32
+E5_normal	usado	ETH		B_spot_mas_de_60_%	8.004	8.005	8.005
+E5_normal	usado	ETH		X_p10	52.66	52.72	52.72
+E5_normal	usado	ETH		X_p50	72.21	72.13	72.13
+E5_normal	usado	ETH		X_p90	89.56	89.7	89.7
+E5_normal	usado	ETH		a_mas_de_20_puntos_%	66.58	66.5	66.5
+E5_normal	usado	ETH		los_dos_spot_mas_de_60_%	0.3694	0.3695	0.3695
+E5_normal	usado	ETH		n	5685	5684	5684
+E5_normal	usado	SOL		A_p10	46.55	46.61	46.61
+E5_normal	usado	SOL		A_p25	54.52	54.62	54.62
+E5_normal	usado	SOL		A_p50	64.25	64.34	64.34
+E5_normal	usado	SOL		A_p75	74.67	74.76	74.76
+E5_normal	usado	SOL		A_p90	83.31	83.48	83.48
+E5_normal	usado	SOL		A_spot_mas_de_60_%	4.661	4.602	4.602
+E5_normal	usado	SOL		B_p50	87.43	87.5	87.5
+E5_normal	usado	SOL		B_spot_mas_de_60_%	7.4	6.618	6.618
+E5_normal	usado	SOL		X_p10	55.18	56.46	56.46
+E5_normal	usado	SOL		X_p50	74.7	74.87	74.87
+E5_normal	usado	SOL		X_p90	92.08	92.38	92.38
+E5_normal	usado	SOL		a_mas_de_20_puntos_%	63.3	62.82	62.82
+E5_normal	usado	SOL		los_dos_spot_mas_de_60_%	0.3232	0.2585	0.2585
+E5_normal	usado	SOL		n	5878	5802	5802
+T50Q3_sesiones	ajuste	BTC	cae-domingo	n	306	306	306
+T50Q3_sesiones	ajuste	BTC	cae-domingo	oi_baja_%	60.13	64.05	64.05
+T50Q3_sesiones	ajuste	BTC	cae-eeuu	n	712	714	714
+T50Q3_sesiones	ajuste	BTC	cae-eeuu	oi_baja_%	58.99	58.54	58.54
+T50Q3_sesiones	ajuste	BTC	cae-finde	n	169	171	171
+T50Q3_sesiones	ajuste	BTC	cae-finde	oi_baja_%	59.17	56.14	56.14
+T50Q3_sesiones	ajuste	BTC	cae-madrugada	n	372	375	375
+T50Q3_sesiones	ajuste	BTC	cae-madrugada	oi_baja_%	42.74	40.8	40.8
+T50Q3_sesiones	ajuste	BTC	cae-resto	n	991	991	991
+T50Q3_sesiones	ajuste	BTC	cae-resto	oi_baja_%	53.68	54.09	54.09
+T50Q3_sesiones	ajuste	BTC	quieta-domingo	n	3028	3027	3027
+T50Q3_sesiones	ajuste	BTC	quieta-domingo	oi_baja_%	44.09	44.4	44.4
+T50Q3_sesiones	ajuste	BTC	quieta-eeuu	n	3182	3182	3182
+T50Q3_sesiones	ajuste	BTC	quieta-eeuu	oi_baja_%	54.97	54.84	54.84
+T50Q3_sesiones	ajuste	BTC	quieta-finde	n	3268	3272	3272
+T50Q3_sesiones	ajuste	BTC	quieta-finde	oi_baja_%	46.42	46.06	46.06
+T50Q3_sesiones	ajuste	BTC	quieta-madrugada	n	3750	3749	3749
+T50Q3_sesiones	ajuste	BTC	quieta-madrugada	oi_baja_%	34.88	34.7	34.7
+T50Q3_sesiones	ajuste	BTC	quieta-resto	n	7133	7135	7135
+T50Q3_sesiones	ajuste	BTC	quieta-resto	oi_baja_%	44.74	44.72	44.72
+T50Q3_sesiones	ajuste	BTC	sube-domingo	n	336	335	335
+T50Q3_sesiones	ajuste	BTC	sube-domingo	oi_baja_%	54.76	56.42	56.42
+T50Q3_sesiones	ajuste	BTC	sube-eeuu	n	654	654	654
+T50Q3_sesiones	ajuste	BTC	sube-eeuu	oi_baja_%	59.33	57.03	57.03
+T50Q3_sesiones	ajuste	BTC	sube-finde	n	201	201	201
+T50Q3_sesiones	ajuste	BTC	sube-finde	oi_baja_%	60.2	59.2	59.2
+T50Q3_sesiones	ajuste	BTC	sube-madrugada	n	430	430	430
+T50Q3_sesiones	ajuste	BTC	sube-madrugada	oi_baja_%	40.23	42.09	42.09
+T50Q3_sesiones	ajuste	BTC	sube-resto	n	965	965	965
+T50Q3_sesiones	ajuste	BTC	sube-resto	oi_baja_%	55.44	55.96	55.96
+T50Q3_sesiones	ajuste	ETH	cae-domingo	n	247	246	246
+T50Q3_sesiones	ajuste	ETH	cae-domingo	oi_baja_%	64.37	63.82	63.82
+T50Q3_sesiones	ajuste	ETH	cae-eeuu	n	512	512	512
+T50Q3_sesiones	ajuste	ETH	cae-eeuu	oi_baja_%	66.02	66.6	66.6
+T50Q3_sesiones	ajuste	ETH	cae-finde	n	139	142	142
+T50Q3_sesiones	ajuste	ETH	cae-finde	oi_baja_%	61.87	58.45	58.45
+T50Q3_sesiones	ajuste	ETH	cae-madrugada	n	256	256	256
+T50Q3_sesiones	ajuste	ETH	cae-madrugada	oi_baja_%	51.56	47.27	47.27
+T50Q3_sesiones	ajuste	ETH	cae-resto	n	683	683	683
+T50Q3_sesiones	ajuste	ETH	cae-resto	oi_baja_%	57.39	59	59
+T50Q3_sesiones	ajuste	ETH	quieta-domingo	n	2153	2152	2152
+T50Q3_sesiones	ajuste	ETH	quieta-domingo	oi_baja_%	46.31	46.42	46.42
+T50Q3_sesiones	ajuste	ETH	quieta-eeuu	n	2253	2253	2253
+T50Q3_sesiones	ajuste	ETH	quieta-eeuu	oi_baja_%	54.11	53.97	53.97
+T50Q3_sesiones	ajuste	ETH	quieta-finde	n	2330	2331	2331
+T50Q3_sesiones	ajuste	ETH	quieta-finde	oi_baja_%	46.35	47.7	47.7
+T50Q3_sesiones	ajuste	ETH	quieta-madrugada	n	2723	2723	2723
+T50Q3_sesiones	ajuste	ETH	quieta-madrugada	oi_baja_%	37.05	37.94	37.94
+T50Q3_sesiones	ajuste	ETH	quieta-resto	n	5143	5143	5143
+T50Q3_sesiones	ajuste	ETH	quieta-resto	oi_baja_%	44.84	44.7	44.7
+T50Q3_sesiones	ajuste	ETH	sube-domingo	n	216	216	216
+T50Q3_sesiones	ajuste	ETH	sube-domingo	oi_baja_%	51.39	51.39	51.39
+T50Q3_sesiones	ajuste	ETH	sube-eeuu	n	487	487	487
+T50Q3_sesiones	ajuste	ETH	sube-eeuu	oi_baja_%	55.24	55.24	55.24
+T50Q3_sesiones	ajuste	ETH	sube-finde	n	143	143	143
+T50Q3_sesiones	ajuste	ETH	sube-finde	oi_baja_%	53.15	54.55	54.55
+T50Q3_sesiones	ajuste	ETH	sube-madrugada	n	279	279	279
+T50Q3_sesiones	ajuste	ETH	sube-madrugada	oi_baja_%	39.07	38.71	38.71
+T50Q3_sesiones	ajuste	ETH	sube-resto	n	683	682	682
+T50Q3_sesiones	ajuste	ETH	sube-resto	oi_baja_%	48.46	49.12	49.12
+T50Q3_sesiones	ajuste	SOL	cae-domingo	n	225	225	225
+T50Q3_sesiones	ajuste	SOL	cae-domingo	oi_baja_%	68.89	67.56	67.56
+T50Q3_sesiones	ajuste	SOL	cae-eeuu	n	429	429	429
+T50Q3_sesiones	ajuste	SOL	cae-eeuu	oi_baja_%	59.91	61.31	61.31
+T50Q3_sesiones	ajuste	SOL	cae-finde	n	167	167	167
+T50Q3_sesiones	ajuste	SOL	cae-finde	oi_baja_%	55.09	54.49	54.49
+T50Q3_sesiones	ajuste	SOL	cae-madrugada	n	259	259	259
+T50Q3_sesiones	ajuste	SOL	cae-madrugada	oi_baja_%	50.58	51.74	51.74
+T50Q3_sesiones	ajuste	SOL	cae-resto	n	717	717	717
+T50Q3_sesiones	ajuste	SOL	cae-resto	oi_baja_%	57.18	55.51	55.51
+T50Q3_sesiones	ajuste	SOL	quieta-domingo	n	1919	1917	1917
+T50Q3_sesiones	ajuste	SOL	quieta-domingo	oi_baja_%	49.35	50.34	50.34
+T50Q3_sesiones	ajuste	SOL	quieta-eeuu	n	2119	2119	2119
+T50Q3_sesiones	ajuste	SOL	quieta-eeuu	oi_baja_%	52.86	52.76	52.76
+T50Q3_sesiones	ajuste	SOL	quieta-finde	n	2033	2036	2036
+T50Q3_sesiones	ajuste	SOL	quieta-finde	oi_baja_%	49.14	49.12	49.12
+T50Q3_sesiones	ajuste	SOL	quieta-madrugada	n	2427	2427	2427
+T50Q3_sesiones	ajuste	SOL	quieta-madrugada	oi_baja_%	38.11	37.82	37.82
+T50Q3_sesiones	ajuste	SOL	quieta-resto	n	4557	4558	4558
+T50Q3_sesiones	ajuste	SOL	quieta-resto	oi_baja_%	49.18	49.39	49.39
+T50Q3_sesiones	ajuste	SOL	sube-domingo	n	232	232	232
+T50Q3_sesiones	ajuste	SOL	sube-domingo	oi_baja_%	43.97	47.84	47.84
+T50Q3_sesiones	ajuste	SOL	sube-eeuu	n	428	428	428
+T50Q3_sesiones	ajuste	SOL	sube-eeuu	oi_baja_%	49.07	51.17	51.17
+T50Q3_sesiones	ajuste	SOL	sube-finde	n	172	172	172
+T50Q3_sesiones	ajuste	SOL	sube-finde	oi_baja_%	43.6	45.93	45.93
+T50Q3_sesiones	ajuste	SOL	sube-madrugada	n	290	290	290
+T50Q3_sesiones	ajuste	SOL	sube-madrugada	oi_baja_%	32.07	35.52	35.52
+T50Q3_sesiones	ajuste	SOL	sube-resto	n	672	671	671
+T50Q3_sesiones	ajuste	SOL	sube-resto	oi_baja_%	50.3	49.48	49.48
+T50Q3_sesiones	seleccion	BTC	cae-domingo	n	196	199	199
+T50Q3_sesiones	seleccion	BTC	cae-domingo	oi_baja_%	58.67	50.75	50.75
+T50Q3_sesiones	seleccion	BTC	cae-eeuu	n	461	461	461
+T50Q3_sesiones	seleccion	BTC	cae-eeuu	oi_baja_%	63.56	62.47	62.47
+T50Q3_sesiones	seleccion	BTC	cae-finde	n	56	56	56
+T50Q3_sesiones	seleccion	BTC	cae-finde	oi_baja_%	69.64	64.29	64.29
+T50Q3_sesiones	seleccion	BTC	cae-madrugada	n	211	211	211
+T50Q3_sesiones	seleccion	BTC	cae-madrugada	oi_baja_%	48.34	51.18	51.18
+T50Q3_sesiones	seleccion	BTC	cae-resto	n	527	525	525
+T50Q3_sesiones	seleccion	BTC	cae-resto	oi_baja_%	57.31	55.24	55.24
+T50Q3_sesiones	seleccion	BTC	quieta-domingo	n	1475	1479	1479
+T50Q3_sesiones	seleccion	BTC	quieta-domingo	oi_baja_%	45.9	46.52	46.52
+T50Q3_sesiones	seleccion	BTC	quieta-eeuu	n	1400	1401	1401
+T50Q3_sesiones	seleccion	BTC	quieta-eeuu	oi_baja_%	55.93	54.25	54.25
+T50Q3_sesiones	seleccion	BTC	quieta-finde	n	1744	1741	1741
+T50Q3_sesiones	seleccion	BTC	quieta-finde	oi_baja_%	51.09	50.26	50.26
+T50Q3_sesiones	seleccion	BTC	quieta-madrugada	n	1903	1902	1902
+T50Q3_sesiones	seleccion	BTC	quieta-madrugada	oi_baja_%	36.78	36.91	36.91
+T50Q3_sesiones	seleccion	BTC	quieta-resto	n	3532	3534	3534
+T50Q3_sesiones	seleccion	BTC	quieta-resto	oi_baja_%	48.22	48.64	48.64
+T50Q3_sesiones	seleccion	BTC	sube-domingo	n	188	190	190
+T50Q3_sesiones	seleccion	BTC	sube-domingo	oi_baja_%	48.94	51.05	51.05
+T50Q3_sesiones	seleccion	BTC	sube-eeuu	n	473	474	474
+T50Q3_sesiones	seleccion	BTC	sube-eeuu	oi_baja_%	49.68	48.52	48.52
+T50Q3_sesiones	seleccion	BTC	sube-finde	n	63	63	63
+T50Q3_sesiones	seleccion	BTC	sube-finde	oi_baja_%	55.56	53.97	53.97
+T50Q3_sesiones	seleccion	BTC	sube-madrugada	n	225	223	223
+T50Q3_sesiones	seleccion	BTC	sube-madrugada	oi_baja_%	39.56	38.12	38.12
+T50Q3_sesiones	seleccion	BTC	sube-resto	n	612	611	611
+T50Q3_sesiones	seleccion	BTC	sube-resto	oi_baja_%	49.18	46.64	46.64
+T50Q3_sesiones	seleccion	ETH	cae-domingo	n	212	212	212
+T50Q3_sesiones	seleccion	ETH	cae-domingo	oi_baja_%	63.68	66.04	66.04
+T50Q3_sesiones	seleccion	ETH	cae-eeuu	n	428	428	428
+T50Q3_sesiones	seleccion	ETH	cae-eeuu	oi_baja_%	63.55	63.32	63.32
+T50Q3_sesiones	seleccion	ETH	cae-finde	n	86	86	86
+T50Q3_sesiones	seleccion	ETH	cae-finde	oi_baja_%	67.44	63.95	63.95
+T50Q3_sesiones	seleccion	ETH	cae-madrugada	n	226	226	226
+T50Q3_sesiones	seleccion	ETH	cae-madrugada	oi_baja_%	57.52	55.75	55.75
+T50Q3_sesiones	seleccion	ETH	cae-resto	n	556	556	556
+T50Q3_sesiones	seleccion	ETH	cae-resto	oi_baja_%	64.39	64.57	64.57
+T50Q3_sesiones	seleccion	ETH	quieta-domingo	n	1472	1476	1476
+T50Q3_sesiones	seleccion	ETH	quieta-domingo	oi_baja_%	47.42	47.9	47.9
+T50Q3_sesiones	seleccion	ETH	quieta-eeuu	n	1490	1490	1490
+T50Q3_sesiones	seleccion	ETH	quieta-eeuu	oi_baja_%	56.04	56.11	56.11
+T50Q3_sesiones	seleccion	ETH	quieta-finde	n	1695	1693	1693
+T50Q3_sesiones	seleccion	ETH	quieta-finde	oi_baja_%	48.67	49.26	49.26
+T50Q3_sesiones	seleccion	ETH	quieta-madrugada	n	1866	1866	1866
+T50Q3_sesiones	seleccion	ETH	quieta-madrugada	oi_baja_%	39.34	39.66	39.66
+T50Q3_sesiones	seleccion	ETH	quieta-resto	n	3538	3534	3534
+T50Q3_sesiones	seleccion	ETH	quieta-resto	oi_baja_%	45.17	45.33	45.33
+T50Q3_sesiones	seleccion	ETH	sube-domingo	n	184	184	184
+T50Q3_sesiones	seleccion	ETH	sube-domingo	oi_baja_%	49.46	46.2	46.2
+T50Q3_sesiones	seleccion	ETH	sube-eeuu	n	422	422	422
+T50Q3_sesiones	seleccion	ETH	sube-eeuu	oi_baja_%	52.84	55.69	55.69
+T50Q3_sesiones	seleccion	ETH	sube-finde	n	91	90	90
+T50Q3_sesiones	seleccion	ETH	sube-finde	oi_baja_%	48.35	47.78	47.78
+T50Q3_sesiones	seleccion	ETH	sube-madrugada	n	250	248	248
+T50Q3_sesiones	seleccion	ETH	sube-madrugada	oi_baja_%	32.4	31.45	31.45
+T50Q3_sesiones	seleccion	ETH	sube-resto	n	591	591	591
+T50Q3_sesiones	seleccion	ETH	sube-resto	oi_baja_%	41.12	41.96	41.96
+T50Q3_sesiones	seleccion	SOL	cae-domingo	n	238	238	238
+T50Q3_sesiones	seleccion	SOL	cae-domingo	oi_baja_%	56.3	57.98	57.98
+T50Q3_sesiones	seleccion	SOL	cae-eeuu	n	409	408	408
+T50Q3_sesiones	seleccion	SOL	cae-eeuu	oi_baja_%	57.95	58.33	58.33
+T50Q3_sesiones	seleccion	SOL	cae-finde	n	105	105	105
+T50Q3_sesiones	seleccion	SOL	cae-finde	oi_baja_%	60	58.1	58.1
+T50Q3_sesiones	seleccion	SOL	cae-madrugada	n	236	236	236
+T50Q3_sesiones	seleccion	SOL	cae-madrugada	oi_baja_%	50.42	50.42	50.42
+T50Q3_sesiones	seleccion	SOL	cae-resto	n	620	620	620
+T50Q3_sesiones	seleccion	SOL	cae-resto	oi_baja_%	52.1	52.9	52.9
+T50Q3_sesiones	seleccion	SOL	quieta-domingo	n	1405	1403	1403
+T50Q3_sesiones	seleccion	SOL	quieta-domingo	oi_baja_%	46.9	47.54	47.54
+T50Q3_sesiones	seleccion	SOL	quieta-eeuu	n	1556	1558	1558
+T50Q3_sesiones	seleccion	SOL	quieta-eeuu	oi_baja_%	56.49	55.97	55.97
+T50Q3_sesiones	seleccion	SOL	quieta-finde	n	1635	1634	1634
+T50Q3_sesiones	seleccion	SOL	quieta-finde	oi_baja_%	49.24	49.45	49.45
+T50Q3_sesiones	seleccion	SOL	quieta-madrugada	n	1854	1855	1855
+T50Q3_sesiones	seleccion	SOL	quieta-madrugada	oi_baja_%	42.02	42.26	42.26
+T50Q3_sesiones	seleccion	SOL	quieta-resto	n	3445	3445	3445
+T50Q3_sesiones	seleccion	SOL	quieta-resto	oi_baja_%	49.32	49.03	49.03
+T50Q3_sesiones	seleccion	SOL	sube-domingo	n	229	229	229
+T50Q3_sesiones	seleccion	SOL	sube-domingo	oi_baja_%	47.16	44.1	44.1
+T50Q3_sesiones	seleccion	SOL	sube-eeuu	n	372	372	372
+T50Q3_sesiones	seleccion	SOL	sube-eeuu	oi_baja_%	56.72	54.57	54.57
+T50Q3_sesiones	seleccion	SOL	sube-finde	n	132	132	132
+T50Q3_sesiones	seleccion	SOL	sube-finde	oi_baja_%	48.48	53.79	53.79
+T50Q3_sesiones	seleccion	SOL	sube-madrugada	n	252	250	250
+T50Q3_sesiones	seleccion	SOL	sube-madrugada	oi_baja_%	38.1	34.4	34.4
+T50Q3_sesiones	seleccion	SOL	sube-resto	n	620	621	621
+T50Q3_sesiones	seleccion	SOL	sube-resto	oi_baja_%	49.84	50.4	50.4
