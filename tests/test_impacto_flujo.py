@@ -552,6 +552,7 @@ def memoria_vacia(monkeypatch):
     monkeypatch.setattr(I, "_COMPARA_CACHE", {})
     monkeypatch.setattr(I, "_EN_CURSO", {})
     monkeypatch.setattr(I, "_TURNO_PESADO", asyncio.Lock())
+    monkeypatch.setattr(I, "_LECTURAS", set())
 
 
 def pozo(conn):
@@ -997,6 +998,116 @@ async def test_si_se_cancela_la_cuenta_misma_las_que_esperan_la_repiten(pool4, m
     assert isinstance(r[0], RuntimeError) and "se cancelo" in str(r[0])
     igual(r[1:])
     assert puerta.vistas["BTC", 30] == 2
+
+
+class Muda(Puerta):
+    """Un driver que no vuelve: la lectura de esos dias se queda parada y ni cancelarla la suelta, hasta que se abre."""
+
+    def __init__(self, monkeypatch, dias):
+        super().__init__(monkeypatch)
+        self.mudas = dias
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.abre.set()  # pase lo que pase: si la prueba falla con la lectura presa, el bucle no acabaria nunca
+
+    async def __call__(self, conn, activo, a, b, ahora):
+        dias = (b - a) // I.DIA
+        self.vistas[activo, dias] += 1
+        if dias == self.mudas and not self.abre.is_set():
+            self.dentro += 1
+            self.llega.set()
+            while not self.abre.is_set():
+                try:
+                    await self.abre.wait()
+                except asyncio.CancelledError:
+                    pass
+            self.dentro -= 1
+        return await self.de_verdad(conn, activo, a, b, ahora)
+
+
+def reloj_adelantable(monkeypatch):
+    """El reloj del bucle, con lo que se le sume: los 14 s de verdad, sin esperarlos."""
+    bucle, salto = asyncio.get_running_loop(), [0.0]
+    de_verdad = bucle.time
+    monkeypatch.setattr(bucle, "time", lambda: de_verdad() + salto[0])
+    return salto
+
+
+@pytest.mark.parametrize("dias", [1, 30])
+async def test_un_driver_que_no_vuelve_no_deja_la_moneda_muerta(pool4, monkeypatch, dias):
+    """La que arranco la cuenta tiene su error al vencer el limite; las que esperaban, a la segunda; y con la lectura todavia
+    presa, la moneda y las otras vuelven a contestar."""
+    with Muda(monkeypatch, dias) as puerta:
+        salto = reloj_adelantable(monkeypatch)
+        primera, resto = await seis(pool4, puerta)
+        salto[0] += I.LIMITE_S - 5
+        await asyncio.sleep(0.02)
+        assert not any(p.done() for p in (primera, *resto))
+        salto[0] += 5
+        async with asyncio.timeout(10):
+            with pytest.raises(TimeoutError):
+                await primera
+            while puerta.dentro < 2:  # las cinco la repiten juntas: una lectura mas, presa tambien
+                await asyncio.sleep(0.005)
+        assert puerta.vistas["BTC", dias] == 2 and not any(p.done() for p in resto)
+        puerta.mudas = None  # la base ha vuelto; las dos lecturas presas, no
+        salto[0] += I.LIMITE_S
+        async with asyncio.timeout(10):
+            assert [type(x) for x in await asyncio.gather(*resto, return_exceptions=True)] == [TimeoutError] * 5
+        assert not I._EN_CURSO and not I._COMPARA_CACHE and not I._TURNO_PESADO.locked() and puerta.dentro == 2 == len(I._LECTURAS)
+        async with asyncio.timeout(60):
+            r = [await I.impacto(pool4, symbol=m) for m in ("BTC", "ETH")]
+        assert [x["symbol"] for x in r] == ["BTC", "ETH"] and all(x["lambda"]["futuros"]["n_bloques"] == N for x in r)
+    # y cuando el driver vuelve, sus conexiones se devuelven
+    await hasta_que(lambda: not I._LECTURAS)
+    assert puerta.dentro == 0 and pool4.get_idle_size() == pool4.get_size()
+
+
+async def test_vencido_el_limite_la_ruta_da_su_error_de_siempre(pool4, monkeypatch):
+    with Muda(monkeypatch, 30):
+        monkeypatch.setattr(api.app.state, "pool", pool4, raising=False)
+        monkeypatch.setattr(api, "SETTINGS", SimpleNamespace(API_INTERNAL_TOKEN="t", API_INTERNAL_ALLOWED_CIDRS=("127.0.0.1/32",)))
+        transporte = httpx.ASGITransport(app=api.app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transporte, base_url="http://localhost", headers={"X-Internal-Token": "t"}) as cliente:
+            monkeypatch.setattr(I, "LIMITE_S", 1)
+            async with asyncio.timeout(20):
+                vencida = await cliente.get(RUTA, params={"symbol": "BTC"})
+            monkeypatch.setattr(I, "_calcula", lambda *_: _falla(asyncpg.QueryCanceledError("canceling statement due to statement timeout")))
+            de_siempre = await cliente.get(RUTA, params={"symbol": "BTC"})
+        assert vencida.status_code == 500 == de_siempre.status_code
+        assert vencida.content == de_siempre.content and vencida.headers["content-type"] == de_siempre.headers["content-type"]
+    await hasta_que(lambda: not I._LECTURAS)
+
+
+async def _falla(error):
+    raise error
+
+
+async def test_borde_del_limite(monkeypatch):
+    """Con el reloj del bucle parado: un milisegundo antes de los 14 s la cuenta sigue; a los 14, vence."""
+    memoria_vacia(monkeypatch)
+    bucle, ahora = asyncio.get_running_loop(), [1000.0]
+    monkeypatch.setattr(bucle, "time", lambda: ahora[0])
+
+    async def parada(*_):
+        await asyncio.Event().wait()
+
+    async def vueltas():
+        for _ in range(20):
+            await asyncio.sleep(0)
+    monkeypatch.setattr(I, "_ultimo_dia", parada)
+    p = asyncio.create_task(I.impacto(None, symbol="BTC"))
+    await vueltas()
+    ahora[0] += 13.999
+    await vueltas()
+    assert not p.done()
+    ahora[0] += 0.001
+    await vueltas()
+    assert p.done() and isinstance(p.exception(), TimeoutError) and not I._LECTURAS  # y la lectura, cancelada
+    assert I.LIMITE_S > 3 * 3.2 and 2 * I.LIMITE_S < 30
 
 
 async def test_dos_instantes_distintos_no_comparten_la_cuenta(pool4):

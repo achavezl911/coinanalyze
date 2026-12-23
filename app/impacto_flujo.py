@@ -39,6 +39,10 @@ MIN_DIAS = 20
 # perdidas la ventana ya no es «hoy».
 EDAD_MAX = timedelta(hours=3)
 COMPARA_TTL_S = 3600
+# Lo mas que dura una cuenta. Por encima de lo peor visto en produccion: 3,2 s la lectura de 30 dias, 9,6 s si la piden las tres
+# monedas a la vez, que la hacen por turno. Por debajo de lo que espera el cliente, 30 s (proxy_read_timeout de nginx), tambien
+# para quien esperaba la cuenta de otro y la repite una vez: 2 x 14 = 28 s.
+LIMITE_S = 14
 Z95 = 1.959964
 GRANDE_PCT = 25  # un bloque que cambia la pendiente mas que esto se avisa en la lectura
 SIN_CALIBRAR = "SIN CALIBRAR"
@@ -437,6 +441,29 @@ async def _compartida(clave: tuple[str, datetime | None], calcula: Callable[[], 
     raise AssertionError("inalcanzable")
 
 
+# Las lecturas en marcha, tambien las que ya no espera nadie: el bucle solo guarda una referencia debil de cada tarea.
+_LECTURAS: set[asyncio.Task[Any]] = set()
+
+
+def _leida(tarea: asyncio.Task[Any]) -> None:
+    _LECTURAS.discard(tarea)
+    if not tarea.cancelled():
+        tarea.exception()  # vista, como en _acabada
+
+
+async def _sin_atarse(lectura: Coroutine[Any, Any, Any]) -> Any:
+    """Espera una lectura sin depender de que acabe: si vence el limite o se cancela la cuenta, la cancela y no espera a que se
+    recoja. Con una conexion perdida sin cierre el driver no vuelve ni al cancelarlo, y tendria presos la moneda y el turno."""
+    tarea = asyncio.create_task(lectura, name="impacto-flujo-lectura")
+    _LECTURAS.add(tarea)
+    tarea.add_done_callback(_leida)
+    try:
+        await asyncio.wait((tarea,))
+    finally:
+        tarea.cancel()  # si ya acabo, no hace nada
+    return tarea.result()
+
+
 @asynccontextmanager
 async def _foto(pool: asyncpg.Pool) -> AsyncIterator[asyncpg.Connection]:
     async with pool.acquire() as conn, _instantanea(conn):
@@ -450,6 +477,11 @@ def _en_memoria(clave: tuple[str, datetime]) -> tuple[dict[str, list[float]], st
     return (hit[1], hit[2]) if hit and time.monotonic() - hit[0] < COMPARA_TTL_S else None
 
 
+async def _lee_previas(pool: asyncpg.Pool, activo: str, fin: datetime, ahora: datetime) -> dict[int, dict[str, Any]]:
+    async with _foto(pool) as conn:
+        return (await _lee(conn, activo, fin - (DIAS_COMPARA + 1) * DIA, fin - DIA, ahora))[0]
+
+
 async def _previas(pool: asyncpg.Pool, activo: str, fin: datetime, ahora: datetime) -> tuple[dict[str, list[float]], str]:
     """Las pendientes de los 30 tramos anteriores. Quien espera el turno no tiene conexion, y lo que ya esta en memoria no lo espera."""
     if hay := _en_memoria((activo, fin)):
@@ -458,8 +490,7 @@ async def _previas(pool: asyncpg.Pool, activo: str, fin: datetime, ahora: dateti
         if hay := _en_memoria((activo, fin)):  # la calculo otro mientras esta esperaba
             return hay
         reloj = time.monotonic()
-        async with _foto(pool) as conn:
-            validos, _ = await _lee(conn, activo, fin - (DIAS_COMPARA + 1) * DIA, fin - DIA, ahora)
+        validos = await _sin_atarse(_lee_previas(pool, activo, fin, ahora))
         previas, cuando = pendientes_por_dia(validos), iso(ahora)
         for clave in [k for k, v in _COMPARA_CACHE.items() if reloj - v[0] >= COMPARA_TTL_S]:
             del _COMPARA_CACHE[clave]
@@ -505,9 +536,20 @@ async def impacto(pool: asyncpg.Pool, *, symbol: str, ahora: datetime | None = N
     return {**sal, "edad_s": round((llegada - fin).total_seconds(), 3) if fin else None}
 
 
-async def _calcula(pool: asyncpg.Pool, activo: str, ahora: datetime) -> tuple[datetime | None, dict[str, Any]]:
+async def _ultimo_dia(pool: asyncpg.Pool, activo: str, ahora: datetime
+                      ) -> tuple[datetime | None, tuple[dict[int, dict[str, Any]], dict[str, Any]] | None]:
+    """El cierre de la ultima hora marcada y, si no es vieja, sus 24 h de bloques con su cobertura."""
     async with _foto(pool) as conn:
         fin = await conn.fetchval(FIN_SQL, activo, ahora)
+        if fin is None or ahora - fin > EDAD_MAX:
+            return fin, None
+        return fin, await _lee(conn, activo, fin - DIA, fin, ahora)
+
+
+async def _calcula(pool: asyncpg.Pool, activo: str, ahora: datetime) -> tuple[datetime | None, dict[str, Any]]:
+    """La cuenta entera, en LIMITE_S como mucho; si vence, TimeoutError: el mismo 500 que una consulta que pasa de su tope."""
+    async with asyncio.timeout(LIMITE_S):
+        fin, dia = await _sin_atarse(_ultimo_dia(pool, activo, ahora))
         sal: dict[str, Any] = {
             "symbol": activo, "desde": iso(fin - DIA) if fin else None, "hasta": iso(fin) if fin else None,
             "edad_s": None, "motivo": None, "cobertura": None,
@@ -515,13 +557,13 @@ async def _calcula(pool: asyncpg.Pool, activo: str, ahora: datetime) -> tuple[da
             "limitaciones": LIMITACIONES}
         if fin is None:
             return fin, {**sal, "motivo": "sin dato: ninguna hora de flujo por minuto marcada"}
-        if ahora - fin > EDAD_MAX:
+        if dia is None:
             return fin, {**sal, "motivo": f"sin dato: la ultima hora de flujo marcada acabo hace mas de {EDAD_MAX // HORA} h"}
-        validos, sal["cobertura"] = await _lee(conn, activo, fin - DIA, fin, ahora)
-    if not basta(len(validos), BLOQUES_DIA):
-        return fin, {**sal, "motivo": f"sin dato: {len(validos)} de {BLOQUES_DIA} bloques validos, menos del {MIN_PCT} %"}
-    # aqui ya no hay conexion: la de 30 dias coge la suya cuando le toca
-    previas, cuando = await _previas(pool, activo, fin, ahora)
+        validos, sal["cobertura"] = dia
+        if not basta(len(validos), BLOQUES_DIA):
+            return fin, {**sal, "motivo": f"sin dato: {len(validos)} de {BLOQUES_DIA} bloques validos, menos del {MIN_PCT} %"}
+        # aqui ya no hay conexion: la de 30 dias coge la suya cuando le toca
+        previas, cuando = await _previas(pool, activo, fin, ahora)
     servidas, ajustes = lambdas(validos)
     for nombre in NOMBRES:
         servidas[nombre]["comparacion"] = comparacion(servidas[nombre]["bp_por_musd"], previas[nombre])
