@@ -269,9 +269,20 @@ def q_cobertura(feed: str, a: int, b: int) -> tuple[str, str]:
             f"SELECT extract(epoch FROM min(ts))::bigint FROM {t}")
 
 
+def _ajenos(a: int, b: int) -> str:
+    """Los minutos repuestos cuya cuenta de operaciones no es la del vivo (app/orderflow.py, AJENOS): el historico de OKX trae cada
+    ejecucion suelta. `oidas`, las que se oyeron en vivo: esas, como antes de reponer, son las que se cuentan."""
+    return ("(SELECT DISTINCT g.exchange AS venue, g.symbol, m.ts, coalesce((x->>3)::bigint, 0) AS oidas FROM data_gap g, "
+            "jsonb_array_elements(g.recovery_metadata->$$repone$$->$$cuenta_ajena$$) AS x, generate_series((x->>0)::timestamptz, "
+            "(x->>1)::timestamptz - make_interval(mins => 1), make_interval(mins => 1)) AS m(ts) WHERE g.feed = $$orderflow$$ "
+            f"AND g.start_ts < to_timestamp({b}) AND g.end_ts > to_timestamp({a}))")
+
+
 def q_operaciones(a: int, b: int) -> str:
-    """Las operaciones de cada minuto (venue y symbol nulos) y las de cada serie en toda la ventana (t nulo)."""
-    return ("SELECT extract(epoch FROM ts)::bigint AS t, venue, symbol, sum(operaciones)::bigint AS n FROM orderflow_cobertura "
+    """Las operaciones de cada minuto (venue y symbol nulos) y las de cada serie en toda la ventana (t nulo). `ajenos`: cuantos minutos
+    repuestos van con lo que se oyo en vivo y no con la cuenta de su fuente."""
+    return ("SELECT extract(epoch FROM ts)::bigint AS t, venue, symbol, sum(coalesce(r.oidas, operaciones))::bigint AS n, "
+            f"count(r.ts) AS ajenos FROM orderflow_cobertura LEFT JOIN {_ajenos(a, b)} r USING (venue, symbol, ts) "
             f"WHERE symbol = ANY({_lista(ACTIVOS)}) AND {_ventana(a, b)} GROUP BY GROUPING SETS ((ts), (venue, symbol))")
 
 
@@ -282,7 +293,8 @@ def q_huecos(a: int, b: int) -> tuple[str, str]:
             "extract(epoch FROM end_ts)::bigint AS hasta, evidence_type AS prueba, left(detection_reason, 300) AS motivo, "
             "status = $$recovered$$ AS recuperado, recovery_metadata->$$repone$$ IS NOT NULL AS repone, "
             "CASE WHEN evidence_type = $$queue_full$$ AND end_ts - start_ts > make_interval(mins => 1) THEN "
-            "(SELECT sum(c.operaciones)::bigint FROM orderflow_cobertura c WHERE c.symbol = g.symbol AND "
+            f"(SELECT sum(coalesce(r.oidas, c.operaciones))::bigint FROM orderflow_cobertura c LEFT JOIN {_ajenos(a, b)} r "
+            "ON r.venue = c.venue AND r.symbol = c.symbol AND r.ts = c.ts WHERE c.symbol = g.symbol AND "
             "c.venue = g.exchange AND c.ts >= g.start_ts + make_interval(mins => 1) AND c.ts < g.end_ts) END AS cola "
             f"FROM data_gap g WHERE feed = ANY({f}) AND start_ts < to_timestamp({b}) AND end_ts > to_timestamp({a})",
             f"SELECT extract(epoch FROM min(start_ts))::bigint FROM data_gap WHERE feed = ANY({f})")
@@ -1156,6 +1168,7 @@ class Puerta:
     aparte: list
     avisos: list
     repuestos: int  # minutos de un venue-activo que se escribieron despues
+    ajenos: int = 0  # de esos, los que van con las operaciones que se oyeron en vivo, no con las de su fuente
 
     @property
     def veredicto(self) -> str:
@@ -1322,7 +1335,8 @@ def puerta(b: int, canal: Canal, estado: pathlib.Path, noche_root: pathlib.Path,
         f["datos"] for f in ajenos if f["clase"] == "cadence" and f["estado"] != "recovered")
     aparte = [f for f in ajenos or () if f["estado"] != "recovered"]
     return Puerta(a, b, cs, m if all(cob[f] is not None for f in FEEDS) else None, proveedor, aparte,
-                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()], sum(c.repuesto for c in cortes))
+                  [v if v.startswith(k) else f"{k}: {v}" for k, v in r.fallos.items()], sum(c.repuesto for c in cortes),
+                  sum(f.get("ajenos", 0) for f in ops or () if f["t"] is None))
 
 
 # ---- lo que se imprime ----
@@ -1421,6 +1435,9 @@ def detalle(p: Puerta) -> list[str]:
     for f in p.aparte:
         out.append(f"  aparte, {f['feed']}, {f['prueba']}, {f['estado']}: {f['n']} filas" + (
             f", {f['datos']} datos sin enviar" if f["clase"] == "cadence" else f", la mayor {dura(f['mayor'])}"))
+    if p.ajenos:
+        out.append(f"Minutos repuestos cuya cuenta de operaciones no es la del vivo: {p.ajenos}. De ellos solo se cuentan las que se "
+                   "oyeron en vivo.")
     c9, c5 = p.condiciones[8].datos, p.condiciones[4].datos
     if c9:
         out.append("Rojos con su tarea: " + (", ".join(f"{k} ({v})" for k, v in sorted(c9["con_tarea"].items())) or "ninguno")
