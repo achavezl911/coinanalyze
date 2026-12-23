@@ -102,6 +102,109 @@ def test_un_release_que_cambia_una_directiva_entra_si_el_vivo_lo_puso_este_verbo
     assert "proxy_read_timeout" in b.llama("--escribe", rc=2)
 
 
+# ------------------------------------------------------------------------------------------------ no se cierra el paso solo
+def _hasta(b, orden, marcada, cambiado):
+    """Mata `orden` en la primera operacion que la deja asi: con la marca puesta o sin ella, y con el fichero cambiado o no."""
+    antes, copias = b.vivo.read_bytes(), {f.name for f in b.copias.glob("*")}
+    for corte in range(1, 60):
+        b.llama(*orden, rc=None, preludio=_preludio("mata", corte))
+        assert b.rc == 137, b.dicho
+        nuevas = {f.name for f in b.copias.iterdir() if f.suffix == ".json"} - copias
+        if (_marcada(b), b.vivo.read_bytes() != antes) == (marcada, cambiado) and (nuevas or orden[0] == "--deshace"):
+            return
+        assert b.vivo.read_bytes() == antes, "se paso de largo"
+    raise AssertionError("ningun corte la deja asi")
+
+
+def _tras_un_rc_3(b):
+    (b.averias / "recarga").write_text("x\n")
+    b.llama("--escribe", rc=3)
+
+
+def _tras_dos_rc_3(b):
+    _tras_un_rc_3(b)
+    _tras_un_rc_3(b)
+
+
+def _tras_un_rc_4(b):
+    (b.averias / "recarga").write_text("x\nx\n")
+    b.llama("--escribe", rc=4)
+
+
+def _tras_deshacer(b):
+    b.llama("--escribe")
+    b.llama("--deshace", "--escribe")
+
+
+def _tras_una_muerte(*como, vuelve=True):
+    def hazlo(b):
+        _hasta(b, ("--escribe",), *como)
+        if vuelve:
+            b.llama("--deshace", "--escribe")
+    return hazlo
+
+
+def _tras_deshacer_a_medias(b):
+    b.llama("--escribe")
+    _hasta(b, ("--deshace", "--escribe"), True, True)
+    b.llama("--deshace", "--escribe")
+
+
+CAMINOS = {
+    "un rc 3": _tras_un_rc_3, "dos rc 3": _tras_dos_rc_3, "un rc 4": _tras_un_rc_4, "deshacer": _tras_deshacer,
+    "muerto antes de la marca": _tras_una_muerte(False, False), "muerto antes del cambio": _tras_una_muerte(True, False),
+    "muerto con el cambio hecho": _tras_una_muerte(True, True), "muerto antes de la marca, sin volver": _tras_una_muerte(False, False, vuelve=False),
+    "muerto al deshacer": _tras_deshacer_a_medias,
+}
+
+
+@pytest.mark.parametrize("cual", CAMINOS)
+def test_lo_que_el_verbo_puso_o_devolvio_no_es_un_cambio_a_mano(b, cual):
+    """El release nuevo cambia un valor (30s, 45s): el fichero que hay lo dejo este verbo, y la orden siguiente entra."""
+    b.llama("--escribe")
+    puesto = b.vivo.read_bytes()
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s"), "b" * 40)
+    CAMINOS[cual](b)
+    assert b.vivo.read_bytes() == puesto, b.dicho
+    assert "¿alguien lo cambió a mano?" not in b.llama() and "+        proxy_read_timeout 45s;" in b.dicho
+    # y un cambio a mano encima se sigue viendo, por poco que sea
+    for texto in (puesto + b"\n", puesto.replace(b"    server_tokens off;", b"    server_tokens on;")):
+        b.vivo.write_bytes(texto)
+        assert "¿alguien lo cambió a mano?" in b.llama("--escribe", rc=2) and b.vivo.read_bytes() == texto and b.llamadas == []
+    b.vivo.write_bytes(puesto)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.nuevo.count(b"45s") == 3
+    _sin_restos(b)
+    # el tercero, tambien
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 50s"), "c" * 40)
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.nuevo.count(b"50s") == 3
+
+
+@pytest.mark.parametrize("cual", ["un rc 3", "deshacer", "muerto antes del cambio", "muerto con el cambio hecho"])
+def test_lo_que_habia_antes_del_verbo_y_el_devolvio_tampoco(b, cual):
+    """La primera instalacion se volvio atras: el fichero de siempre lo ha dejado el verbo en su sitio, y otro release entra."""
+    CAMINOS[cual](b)
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s"), "b" * 40)
+    assert b.vivo.read_bytes() == b.viejo.encode()
+    b.vivo.write_bytes(b.viejo.encode() + b"\n")
+    assert "¿alguien lo cambió a mano?" in b.llama("--escribe", rc=2)
+    b.vivo.write_bytes(b.viejo.encode())
+    b.llama("--escribe")
+    assert b.vivo.read_bytes() == b.nuevo and b.nuevo.count(b"45s") == 3
+
+
+def test_un_apunte_estropeado_no_estorba_a_los_demas(b):
+    b.llama("--escribe")
+    b.release(REPO.replace("proxy_read_timeout 30s", "proxy_read_timeout 45s"), "b" * 40)
+    _tras_un_rc_3(b)
+    ultimo = max(b.copias.glob("*.json"))
+    for roto in ("", "[]", '{"copia": 1}', '{"antes'):
+        ultimo.write_text(roto)
+        assert "+        proxy_read_timeout 45s;" in b.llama()
+        assert "No hay ninguna copia" in b.llama("--deshace", rc=2)
+
+
 # ------------------------------------------------------------------------------------------------ otro release, otra forma
 LINEA = f"        proxy_set_header X-Internal-Token {HUECO};\n"
 FORMAS = {

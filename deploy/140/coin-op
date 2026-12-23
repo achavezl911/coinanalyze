@@ -804,12 +804,13 @@ def deja_json(ruta, dato):
     asienta(COPIAS)
 
 
-def ultima():
+def apuntes():
+    """Los de las copias, de la más vieja a la última; None si uno no se entiende."""
     try:
         nombres = sorted(x for x in os.listdir(COPIAS) if re.fullmatch(r"nginx-\d{8}T\d{12}Z\.json", x))
     except FileNotFoundError:
-        return None, 0
-    return (json_de(f"{COPIAS}/{nombres[-1]}") if nombres else None), len(nombres)
+        return []
+    return [json_de(f"{COPIAS}/{x}") for x in nombres]
 
 
 # ---------------------------------------------------------------- nginx
@@ -1038,7 +1039,7 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
     if vivo != nuevo:
         try:
             quita(NUEVO, VUELTA, COPIAS + "/.tmp")
-            copia = ultima()[0] if DESHACE else None
+            copia = apuntes()[-1] if DESHACE else None
             nombre = copia["copia"] if copia else time.strftime("nginx-%Y%m%dT%H%M%S", time.gmtime()) + f"{time.time_ns() // 1000 % 10**6:06d}Z.conf"
             dato = {"copia": nombre, "antes": huella(vivo), "nuevo": huella(nuevo), "hora": hora}
             if not DESHACE:
@@ -1085,7 +1086,8 @@ def principal():
     conoce(repo)
     conoce_los_demas()
     aprende(conf_vivo)
-    marca, (copia, cuantas) = json_de(MARCA), ultima()
+    marca, copias = json_de(MARCA), apuntes()
+    copia = copias[-1] if copias else None
     ahora = huella(vivo)
     if marca:
         cual = {marca["antes"]: "el de ANTES de ella", marca["nuevo"]: "el que ella puso"}.get(ahora)
@@ -1110,7 +1112,9 @@ def principal():
         conf_nueva = lee(nuevo, "la copia")
         aprende(conf_nueva)
     else:
-        nuevo = rellena(repo, conf_vivo, conocido=bool(copia) and ahora == copia["nuevo"])
+        # Lo que este verbo ha puesto o ha devuelto a su sitio, en cualquiera de sus corridas, no lo cambió nadie a mano, byte a
+        # byte. El «antes» de una que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
+        nuevo = rellena(repo, conf_vivo, conocido=any(ahora in (c["antes"], c["nuevo"]) for c in copias if c))
         conf_nueva = lee(nuevo, "el fichero nuevo")
     if vivo == nuevo:
         di("El fichero vivo ya es " + ("el de antes." if DESHACE else "el del release."))
@@ -1123,7 +1127,7 @@ def principal():
                                           n=2, lineterm="")))
         cuenta_usos(conf_vivo, conf_nueva, repo)
     if not ESCRIBE:
-        di(f"No se ha escrito nada; con --escribe se hace. Copias guardadas: {cuantas}.")
+        di(f"No se ha escrito nada; con --escribe se hace. Copias guardadas: {len(copias)}.")
         return
     aplica(vivo, nuevo, conf_vivo, conf_nueva, marca)
 
