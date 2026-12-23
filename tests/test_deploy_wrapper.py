@@ -104,7 +104,7 @@ sb, env, args = Path(os.environ["SB"]), os.environ, sys.argv[1:]
 ruta = args[-1].partition("/repos/achavezl911/coinanalyze/")[2]
 trae = sys.stdin.read() if "@-" in args else ""
 with (sb / "github.log").open("a") as f:
-    print(ruta, "con" if trae else "sin", *["EN EL ENTORNO" for k in env if k != "GH_PRIVADO" and env.get("GH_PRIVADO", "?") in env[k]][:1], file=f)
+    print(ruta, "con" if trae else "sin", *["EN EL ENTORNO" for k in env if env.get("GH_PRIVADO") and k != "GH_PRIVADO" and env["GH_PRIVADO"] in env[k]][:1], file=f)
 
 
 def sale(codigo, cuerpo=""):
