@@ -1530,7 +1530,7 @@ units_repara(){
       continue
     fi
     if tapada "$dst"; then
-      printf -v que 'systemctl unmask %q && install -m 0644 %q %q && systemctl daemon-reload && systemctl start %q' "$dst" "$rel/$src" "$f" "$dst"
+      printf -v que 'systemctl unmask %q && install -m 0644 %q %q && systemctl daemon-reload && systemctl restart %q' "$dst" "$rel/$src" "$f" "$dst"
       log "WARNING: units: $dst esta enmascarada a mano, y se deja asi${mal:+; y $mal}. Para que vuelva, como root: $que"
       units_dejada "$dst"
       continue
@@ -1618,10 +1618,18 @@ units_dejada(){
   fi
   case " ${UNITS_DEJADAS[*]} " in *" $1 "*) ;; *) UNITS_DEJADAS+=("$1") ;; esac
 }
+# La enmascarada mientras corria sigue con el codigo del release en el que arranco, y ninguna orden la reinicia: tambien se nombra.
 dejadas(){
-  local dst quedan=""
-  for dst in "${UNITS_DEJADAS[@]}"; do corre "${dst%.service}" || quedan+="${quedan:+, }${dst%.service}"; done
+  local dst u r aqui quedan="" viejas=""
+  aqui="$(active_sha)" || aqui=""
+  for dst in "${UNITS_DEJADAS[@]}"; do
+    u="${dst%.service}"
+    if ! corre "$u"; then quedan+="${quedan:+, }$u"; continue; fi
+    r="$(running_release "$u")" || r='?'
+    [ -z "$r" ] || [ "$r" = "$aqui" ] || viejas+="${viejas:+, }$u (de ${r/#\?/uno que no se sabe})"
+  done
   [ -z "$quedan" ] || printf '; siguen paradas: %s (por que y como arrancarlas, en el log)' "$quedan"
+  [ -z "$viejas" ] || printf '; siguen corriendo de otro release: %s; como traerlas, en el log' "$viejas"
 }
 
 # units_sin_salida <release> [vuelta]: rc 0 si a alguna de UNITS_SIN no la trae tampoco el release que entra; SIN_SALIDA dice cual y como
