@@ -1,4 +1,4 @@
-"""K127 · Configuración recargable y ajustes de reinicio de 140."""
+"""K127 · Configuración recargable, ajustes de reinicio y log del rol del bot en 140."""
 
 import os
 import re
@@ -8,7 +8,16 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 CONF = RAIZ / "deploy/140/postgresql/10-coinalyze-recarga.conf"
 REINICIO = CONF.with_name("20-coinalyze-reinicio.conf")
-KB = {"kB": 1, "8kB": 8, "MB": 1024, "GB": 1024**2, "TB": 1024**3}
+ROLES = RAIZ / "deploy/140/roles.sql"
+BOT = "coinalyze-ai"
+FILA_BOT = f"rol {BOT}"
+# LOG-1: los ajustes de un rol o de una base mandan sobre conf.d y pg_settings solo enseña los de la sesión que
+# pregunta. Se leen los que tocan al rol del bot y a todos (setrole 0): tiene que estar el suyo y ninguno más.
+BOT_SQL = f"""SELECT '{FILA_BOT}', coalesce(string_agg(c, ' ' ORDER BY c), ''), NULL, false
+FROM pg_db_role_setting s, unnest(s.setconfig) c
+WHERE s.setrole IN (0, (SELECT oid FROM pg_roles WHERE rolname = '{BOT}'))
+AND split_part(c, '=', 1) IN ('log_error_verbosity', 'log_parameter_max_length', 'log_parameter_max_length_on_error')"""
+KB = {"B": 1 / 1024, "kB": 1, "8kB": 8, "MB": 1024, "GB": 1024**2, "TB": 1024**3}
 MS = {"ms": 1, "s": 1000, "min": 60000, "h": 3600000, "d": 86400000}
 BOOL = {"on": True, "true": True, "off": False, "false": False}
 
@@ -39,6 +48,14 @@ def lee(fichero, cantidad):
     return ajustes
 
 
+def del_bot():
+    """El ajuste que roles.sql le pone al rol del bot, con la forma de setconfig."""
+    puestos = re.findall(rf'^\s*ALTER ROLE "{BOT}" SET (\w+) = (\w+);$', ROLES.read_text(), re.MULTILINE)
+    if len(puestos) != 1:
+        raise ValueError(f"se esperaba 1 ajuste de {BOT} en {ROLES.name}")
+    return f"'{puestos[0][0]}={puestos[0][1]}'"
+
+
 def instalado():
     # pg_settings no distingue un fichero sin recargar de uno ausente.
     if "K127_PRODSQL" in os.environ and "K127_PROD" not in os.environ:
@@ -63,12 +80,14 @@ def precargada(canal):
 
 
 def comprueba():
-    recarga = lee(CONF, 10)
+    recarga = lee(CONF, 12)
     reinicio = lee(REINICIO, 4)
     presente = instalado()
     canal = os.environ.get("K127_PRODSQL", RAIZ / "harness/bin/prodsql")
     nombres = ", ".join(f"'{n}'" for n in recarga | reinicio)
-    sql = f"SELECT name, setting, unit, pending_restart FROM pg_settings WHERE name IN ({nombres}) OR pending_restart"
+    sql = (f"SELECT name, setting, unit, pending_restart FROM pg_settings WHERE name IN ({nombres}) OR pending_restart"
+           f" UNION ALL {BOT_SQL}")
+    recarga[FILA_BOT] = del_bot()
     r = subprocess.run([canal, sql], capture_output=True, text=True)
     if r.returncode or not r.stdout.strip():
         raise ValueError(f"prodsql rc={r.returncode} sin medida de pg_settings")
@@ -116,7 +135,7 @@ def comprueba():
     elif pendientes:
         print(f"AMBAR: {REINICIO.name} pendiente de reinicio ({', '.join(sorted(pendientes))})")
     else:
-        print("VERDE: 10 ajustes recargables y 4 de reinicio iguales y ningun pending_restart")
+        print("VERDE: 12 ajustes recargables, 4 de reinicio y el log del rol del bot iguales y ningun pending_restart")
     return 0
 
 
