@@ -116,8 +116,11 @@ entonces y se instala el suyo. Un release que cambia de nombre la cabecera del t
 
 **El token en nginx.** `scripts/configure_secrets.sh` lo lleva de `/etc/coinalyze/coinalyze.env` al fichero vivo, que deja
 `0640` de `root:root`, lo prueba y recarga; ningún secreto va en los argumentos de una orden. No vuelve atrás si `nginx -t`
-falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Con `--solo-nginx` hace
-solo eso, sin preguntas y sin tocar nada más: `bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
+falla, porque el entorno ya lleva el token nuevo: dice el sitio del error y que no está en vigor. Solo dice «Hecho» después
+de mirar que el fichero que nginx tiene activado lleva ese token en todas sus cabeceras `X-Internal-Token`, estén escritas en
+una línea o en varias. Si no hay ninguna, o alguna no se sabe cambiar, lo dice, sale con 2 y el sitio sigue como estaba. Con
+`--solo-nginx` hace solo eso, sin preguntas y sin tocar nada más:
+`bash /opt/coinalyze/current/scripts/configure_secrets.sh --solo-nginx`. La
 página contesta con el token nuevo cuando se reinicia la API. Un corte de golpe (`kill -9`) puede dejar un
 `.coinalyze.secretos` o `.coinalyze.env.secretos` que solo lee quien ya podía leer el suyo; lo quita la siguiente corrida.
 Corre de una en una, con preguntas o con `--solo-nginx`: la segunda espera diez segundos y, si la otra no ha acabado, sale con 1

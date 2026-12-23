@@ -117,9 +117,11 @@ def _guion_entero(tmp: Path, cidr_nginx: str, sitio: bool = True, *, cidr_api: s
     raiz, falsos = tmp / "raiz", tmp / "falsos"
     (raiz / "nginx/snippets").mkdir(parents=True)
     (raiz / "nginx/sites-available").mkdir()
+    (raiz / "nginx/sites-enabled").mkdir()
     falsos.mkdir()
     if sitio:
         (raiz / "nginx/sites-available/coinalyze").write_text("proxy_set_header X-Internal-Token __API_INTERNAL_TOKEN__;\n")
+        (raiz / "nginx/sites-enabled/coinalyze").symlink_to("../sites-available/coinalyze")
     lista = raiz / "nginx/snippets/coinalyze-allowlist.conf"
     lista.write_text(ORIGINAL)
     for n, cuerpo in {"chown": "exit 0", "nginx": f'echo nginx >> "{tmp}/recarga"', "systemctl": "exit 0",

@@ -5,6 +5,7 @@ umask 077
 ENV_DIR="/etc/coinalyze"
 ENV_FILE="$ENV_DIR/coinalyze.env"
 NGINX_SITE="/etc/nginx/sites-available/coinalyze"
+NGINX_ACTIVO="/etc/nginx/sites-enabled/coinalyze"
 # --solo-nginx: sin preguntas; pone en el sitio de nginx el token que ya está en $ENV_FILE, lo prueba y recarga.
 case "$#:${1-}" in
   0:) solo_nginx= ;;
@@ -80,19 +81,101 @@ write_nginx_allowlist() {
 # entorno: por la entrada, y a un temporal 0600 de la misma carpeta que ocupa el sitio del vigente cuando está entero en el disco.
 nuevo_de() { printf '%s/.%s.secretos' "${1%/*}" "${1##*/}"; }
 
-reescribe() {  # $1 = el fichero; $2 = de quién queda (vacío: de quien era); por la entrada, lo que le hace sed. Nunca más de 0640
-  local nuevo modo dueno
+# $1 = el fichero; $2 = de quién queda (vacío: de quien era); lo demás, la orden que lo saca entero por su salida. Nunca más de
+# 0640. Sale con 2 si esa orden salió con 2.
+reescribe() {
+  local nuevo modo dueno rc=0
   nuevo=$(nuevo_de "$1")
   read -r modo dueno < <(stat -c '%a %u:%g' "$1")
   printf -v modo '%04o' "$(( 0$modo & 0640 ))"
   rm -f "$nuevo"
-  if sed -f /dev/stdin "$1" > "$nuevo" && chown "${2:-$dueno}" "$nuevo" && chmod "$modo" "$nuevo" && sync "$nuevo" \
-     && mv -f "$nuevo" "$1"; then
+  "${@:3}" > "$nuevo" || rc=$?
+  if (( rc == 0 )) && chown "${2:-$dueno}" "$nuevo" && chmod "$modo" "$nuevo" && sync "$nuevo" && mv -f "$nuevo" "$1"; then
     return 0
   fi
   rm -f "$nuevo"
   echo "No se ha podido escribir $1: sigue como estaba." >&2
-  return 1
+  return "$(( rc == 2 ? 2 : 1 ))"
+}
+
+en_el_entorno() { reescribe "$ENV_FILE" '' sed -f /dev/stdin "$ENV_FILE"; }  # por la entrada, lo que le hace sed
+
+# $1 = pon: saca por la salida el sitio de nginx con el token $2 en todas sus cabeceras X-Internal-Token; $1 = mira: solo dice si ya
+# lo llevan. Lo lee como nginx: el valor puede ir en otra línea, con otros espacios u otras comillas, y un comentario no cuenta. Si
+# no hay ninguna, o alguna no se sabe cambiar, sale con 2 y dice la línea, nunca el valor. El token le llega por el descriptor 4.
+cabeceras() {
+  python3 -I - "$1" "$NGINX_SITE" 4< <(printf '%s' "$2") <<'PY_CABECERAS'
+import re
+import sys
+
+HUECO = "__API_INTERNAL_TOKEN__"
+TROZO = re.compile(r"""[ \t\r\n]+|#[^\n]*|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[;{}]|(?!["'])(?:\\.|\$\{|[^ \t\r\n;{\\])+)""", re.S)
+
+
+def lee(cual):
+    with open(cual, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        return f.read()
+
+
+def alto(motivo):
+    print(f"{ruta}: {motivo}.", file=sys.stderr)
+    sys.exit(2)
+
+
+def limpio(m):
+    crudo = m[1][1:-1] if m[1][0] in "\"'" else m[1]
+    return re.sub(r"\\([\"'\\trn])", lambda e: {"t": "\t", "r": "\r", "n": "\n"}.get(e[1], e[1]), crudo)
+
+
+def linea(i):
+    return texto.count("\n", 0, i) + 1
+
+
+def valores():
+    """Lo que lleva cada cabecera, en su orden."""
+    i, orden, salen = 0, [], []
+    while i < len(texto):
+        m = TROZO.match(texto, i)
+        if m is None:
+            alto(f"no se entiende la línea {linea(i)}")
+        i = m.end()
+        if m[1] is None:
+            continue
+        if m[1] not in (";", "{", "}"):
+            orden.append(m)
+            continue
+        if len(orden) > 1 and limpio(orden[0]) == "proxy_set_header" and limpio(orden[1]).lower() == "x-internal-token":
+            if len(orden) != 3 or m[1] != ";":
+                alto(f"la cabecera X-Internal-Token de la línea {linea(orden[0].start())} está escrita de una forma que no se sabe cambiar")
+            salen.append(orden[2])
+        orden = []
+    return salen
+
+
+modo, ruta = sys.argv[1:]
+token, texto = lee(4), lee(ruta)
+if "$" in token:
+    alto("el token lleva un «$», y nginx lo tomaría por una variable")
+if modo == "pon":
+    citado = '"' + token.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    for m in reversed(valores()):
+        if limpio(m) != token:
+            solo = m[1] == HUECO and re.fullmatch(r"[\w-]+", token, re.A)
+            texto = texto[:m.start()] + (token if solo else citado) + texto[m.end():]
+    texto = texto.replace(HUECO, token)
+lleva = valores()
+if not lleva:
+    alto("no lleva la cabecera X-Internal-Token: no hay dónde poner el token")
+for m in lleva:
+    if limpio(m) != token:
+        alto(f"la cabecera X-Internal-Token de la línea {linea(m.start())} no lleva el token del entorno")
+if modo == "pon":
+    sys.stdout.buffer.write(texto.encode("utf-8", "surrogateescape"))
+PY_CABECERAS
+}
+
+activado() {
+  [[ "$NGINX_ACTIVO" -ef "$NGINX_SITE" ]] || { echo "$NGINX_SITE no es el sitio que nginx tiene activado en $NGINX_ACTIVO." >&2; return 2; }
 }
 
 para_sed() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
@@ -151,7 +234,7 @@ set_kv() {
   local key="$1"
   local value="$2"
   if grep -qE "^${key}=" "$ENV_FILE"; then
-    printf 's|^%s=.*|%s="%s"|\n' "$key" "$key" "$(para_sed "$value")" | reescribe "$ENV_FILE"
+    printf 's|^%s=.*|%s="%s"|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
   else
     printf '%s="%s"\n' "$key" "$value" >> "$ENV_FILE"
   fi
@@ -161,7 +244,7 @@ set_raw_kv() {
   local key="$1"
   local value="$2"
   if grep -qE "^${key}=" "$ENV_FILE"; then
-    printf 's|^%s=.*|%s=%s|\n' "$key" "$key" "$(para_sed "$value")" | reescribe "$ENV_FILE"
+    printf 's|^%s=.*|%s=%s|\n' "$key" "$key" "$(para_sed "$value")" | en_el_entorno
   else
     printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
   fi
@@ -169,7 +252,7 @@ set_raw_kv() {
 
 remove_key() {
   local key="$1"
-  printf '/^%s=/d\n' "$key" | reescribe "$ENV_FILE"
+  printf '/^%s=/d\n' "$key" | en_el_entorno
 }
 
 current_value() {
@@ -198,24 +281,24 @@ ask_value() {
   [[ -n "$value" ]] && set_kv "$key" "$value"
 }
 
-pon_token_en_nginx() {  # el de $ENV_FILE, en el sitio de nginx, que queda 0640 de root:root o más cerrado, aunque no cambie nada
-  local token guion=
+# El de $ENV_FILE, en el sitio de nginx, que queda 0640 de root:root o más cerrado, aunque no cambie nada. Si sale con otra cosa
+# que 0, el sitio está como estaba.
+pon_token_en_nginx() {
+  local token
   token=$(current_value API_INTERNAL_TOKEN) || token=
   [[ -n $token && $token != replace_* ]] || { echo "$ENV_FILE no tiene API_INTERNAL_TOKEN: el sitio de nginx sigue como estaba." >&2; return 1; }
-  if grep -q "__API_INTERNAL_TOKEN__" "$NGINX_SITE"; then
-    guion="s|__API_INTERNAL_TOKEN__|$(para_sed "$token")|g"
-  elif grep -q "proxy_set_header X-Internal-Token" "$NGINX_SITE"; then
-    token=${token//\\/\\\\} token=${token//\"/\\\"}  # como se escribe entre comillas en nginx
-    guion="s|proxy_set_header X-Internal-Token .*;|proxy_set_header X-Internal-Token \"$(para_sed "$token")\";|"
-  fi
-  printf '%s\n' "$guion" | reescribe "$NGINX_SITE" root:root
+  reescribe "$NGINX_SITE" root:root cabeceras pon "$token"
 }
+
+# Después de cargarlo, mirado otra vez en el disco: sin esto no se dice «Hecho».
+nginx_lleva_el_token() { activado && cabeceras mira "$(current_value API_INTERNAL_TOKEN)"; }
 
 if [[ -n $solo_nginx ]]; then
   [[ -f "$NGINX_SITE" ]] || { echo "nginx no tiene el sitio $NGINX_SITE." >&2; exit 1; }
-  pon_token_en_nginx
+  pon_token_en_nginx || { rc=$?; echo "ERROR: el token de $ENV_FILE NO está en nginx." >&2; exit "$rc"; }
   carga_nginx
   [[ -z $nginx_fallo ]] || { echo "ERROR: $nginx_fallo. El token de $ENV_FILE está escrito en $NGINX_SITE, pero NO está en vigor." >&2; exit 1; }
+  nginx_lleva_el_token || { echo "ERROR: el token de $ENV_FILE NO está en nginx." >&2; exit 2; }
   echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
   exit 0
 fi
@@ -288,11 +371,12 @@ for kv in \
 done
 
 # Si Nginx ya existe, actualiza el header usado por el proxy externo.
-nginx_fallo=
+nginx_fallo= sin_token=
 if [[ -f "$NGINX_SITE" ]]; then
   write_nginx_allowlist
-  pon_token_en_nginx
+  pon_token_en_nginx || sin_token=$?
   carga_nginx
+  if [[ -z $nginx_fallo$sin_token ]]; then nginx_lleva_el_token || sin_token=2; fi
 fi
 
 chown root:coinalyze "$ENV_DIR" "$ENV_FILE" 2>/dev/null || chown root:root "$ENV_DIR" "$ENV_FILE"
@@ -304,7 +388,10 @@ echo "Configuración escrita en $ENV_FILE"
 echo "API_INTERNAL_TOKEN actual:"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf %s\\n \"\$API_INTERNAL_TOKEN\"'"
 echo
-echo "Reinicia y valida:"
+if [[ -f "$NGINX_SITE" && -z $nginx_fallo$sin_token ]]; then
+  echo "Hecho: nginx tiene cargado el token de $ENV_FILE."
+fi
+echo "$([[ -z $nginx_fallo$sin_token ]] && echo 'Reinicia y valida' || echo 'Reinicia y valida cuando esté corregido el ERROR de abajo'):"
 echo "  sudo systemctl restart coinalyze-api coinalyze-ingest coinalyze-ws coinalyze-scalp coinalyze-daily$([[ -n "$nginx_fallo" ]] || echo ' nginx')"
 echo "  sudo bash -lc 'set -a; source $ENV_FILE; set +a; printf \"X-Internal-Token: %s\" \"\$API_INTERNAL_TOKEN\" | curl -fsS -H @- http://127.0.0.1:8000/api/healthz | python3 -m json.tool'"
 if [[ -n "$nginx_fallo" ]]; then
@@ -316,4 +403,12 @@ if [[ -n "$nginx_fallo" ]]; then
     echo "No reinicies nginx hasta que nginx -t pase: con la configuración rota no arranca."
   } >&2
   exit 1
+fi
+if [[ -n "$sin_token" ]]; then
+  {
+    echo
+    echo "ERROR: el token de $ENV_FILE NO está en nginx (el motivo, más arriba). Lo demás está escrito y cargado."
+    echo "No reinicies la API hasta que lo lleve: la página se quedaría sin ella."
+  } >&2
+  exit "$sin_token"
 fi

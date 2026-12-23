@@ -148,6 +148,7 @@ if [[ $orden == chown ]]; then echo "chown $*" >> "@TMP@/duenos"
 elif [[ $orden != python3 && -x @TMP@/bin/$orden ]]; then PATH=/usr/bin:/bin "@TMP@/bin/$orden" "$@"
 else "/usr/bin/$orden" "$@"; fi
 rc=$?
+if [[ "$orden $1" == "systemctl reload" ]]; then eval "${AL_RECARGAR-}"; fi
 corta despues
 exit "$rc"
 """
@@ -295,10 +296,11 @@ class Banco:
         entero.write_text(f'echo $$ > "{self.tmp}/guion.pid"\n{texto}')
         return entero, f"{espias}:/usr/bin:/bin"
 
-    def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None) -> str:
+    def guion(self, *args: str, rc: int | None = 0, corte: int = 0, senal: str = "KILL", cuando: str = "antes", con: dict | None = None,
+              al_recargar: str = ":") -> str:
         """El guion, con ENTER a todas sus preguntas. Mira /proc cada 5 ms mientras corre."""
         entero, ordenes = self.monta_guion()
-        entorno = {"PATH": ordenes, "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
+        entorno = {"PATH": ordenes, "AL_RECARGAR": al_recargar, "CORTE": str(corte), "SENAL": senal, "CUANDO": cuando, **(con or {})}
         visto: set[bytes] = set()  # lo de sus ordenes
         todo: set[bytes] = set()  # lo de cualquier proceso: las sumas de otros comparten trozos de seis con cualquier token
         fin = threading.Event()

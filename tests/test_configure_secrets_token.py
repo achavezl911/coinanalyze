@@ -64,22 +64,98 @@ def test_el_sitio_de_nginx_acaba_cerrado_aunque_no_cambie(b, modo, queda):
         assert (b.tmp / "duenos").read_text() == f"chown root:root {b.sitios}/.coinalyze.secretos\n"
 
 
-def test_con_el_hueco_sin_rellenar_o_sin_la_cabecera(b):
-    """El sitio puesto a mano por primera vez, y uno que no lleva el token: se cierra igual y no se le añade nada."""
+def test_con_el_hueco_sin_rellenar(b):
+    """El sitio puesto a mano por primera vez."""
     b.vivo.write_text(b.adapta(REPO))
-    b.guion("--solo-nginx")
-    assert b.vivo.read_text() == b.adapta(REPO).replace(HUECO, b.token)
-    sin = re.sub(r"(?m)^.*X-Internal-Token.*\n", "", b.adapta(REPO))
-    b.vivo.write_text(sin)
     b.vivo.chmod(0o644)
     b.guion("--solo-nginx")
-    assert b.vivo.read_text() == sin and b.vivo.stat().st_mode & 0o7777 == 0o640
+    assert b.vivo.read_text() == b.adapta(REPO).replace(HUECO, b.token) and b.vivo.stat().st_mode & 0o7777 == 0o640
+
+
+def _foto(b, args):
+    """Todo lo de la maquina menos el cerrojo; con el guion entero, que escribe lo demas a proposito, solo el sitio de nginx."""
+    return {f: x for f, x in b.foto().items() if not f.endswith(CERROJO) and (args or f.startswith("etc/nginx/sites-"))}
+
+
+LINEA = f"proxy_set_header X-Internal-Token {HUECO};"
+FORMAS = {
+    "en dos lineas": f"proxy_set_header X-Internal-Token\n            {HUECO};", "en cuatro": f"proxy_set_header\n X-Internal-Token\n {HUECO}\n ;",
+    "con mas espacios": f"proxy_set_header   X-Internal-Token \t {HUECO} ;", "en minusculas": f"proxy_set_header x-internal-token {HUECO};",
+    "el nombre entre comillas": f"proxy_set_header 'X-Internal-Token' {HUECO};", "comillas simples": f"proxy_set_header X-Internal-Token '{HUECO}';",
+    "con un comentario en medio": f"proxy_set_header X-Internal-Token # aqui va; el token\n {HUECO};",
+    "detras de otra": f"proxy_set_header X-Otra a; {LINEA} proxy_set_header X-Mas b;",
+}
+
+
+@pytest.mark.parametrize("args", [(), ("--solo-nginx",)], ids=["entero", "solo"])
+@pytest.mark.parametrize("cual", FORMAS)
+def test_la_cabecera_escrita_de_otra_forma_se_cambia_bien(b, cual, args):
+    """Antes, si no era `proxy_set_header X-Internal-Token algo;` en una linea, no cambiaba nada y decia que si."""
+    forma = b.adapta(REPO).replace(LINEA, FORMAS[cual])
+    assert forma.count(FORMAS[cual]) == 4
+    b.vivo.write_text(forma.replace(HUECO, "un-token-de-antes"))
+    assert "Hecho: nginx tiene cargado el token de " in b.guion(*args)
+    quiere = forma.replace(f"'{HUECO}'", HUECO).replace(HUECO, f'"{b.token}"')
+    assert b.vivo.read_text() == quiere
+
+
+NO_SE_SABE = {
+    "no esta": ("", "no lleva la cabecera X-Internal-Token"), "de mas": (LINEA[:-1] + " always;", "no se sabe cambiar"),
+    "sin valor": ("proxy_set_header X-Internal-Token;", "no se sabe cambiar"), "un comentario": ("# " + LINEA, "no lleva la cabecera"),
+    "comillas sin cerrar": (f'proxy_set_header X-Internal-Token "{HUECO};', "no se sabe cambiar"),
+    "una comilla suelta al final": (LINEA, "no se entiende la línea"),
+}
+
+
+@pytest.mark.parametrize("args", [(), ("--solo-nginx",)], ids=["entero", "solo"])
+@pytest.mark.parametrize("cual", NO_SE_SABE)
+def test_si_no_se_sabe_poner_el_token_se_dice_y_el_sitio_no_se_toca(b, cual, args):
+    linea, dice = NO_SE_SABE[cual]
+    b.vivo.write_text(b.adapta(REPO).replace(LINEA, linea).replace(HUECO, "un-token-de-antes") + ('"' if "suelta" in cual else ""))
+    b.vivo.chmod(0o644)
+    foto = _foto(b, args)
+    dicho = b.guion(*args, rc=2)
+    assert dice in dicho and "NO está en nginx" in dicho
+    assert "Hecho" not in dicho and "un-token" not in dicho
+    assert _foto(b, args) == foto and b.vivo.stat().st_mode & 0o7777 == 0o644
+    assert b.recargas == (0 if args else 1)  # entero, la lista de acceso nueva si entra
+    assert args or ("No reinicies la API" in dicho and f'API_INTERNAL_TOKEN="{b.token}"\n' in b.env.read_text())
+
+
+@pytest.mark.parametrize("args", [(), ("--solo-nginx",)], ids=["entero", "solo"])
+def test_un_token_con_dolar_no_se_puede_poner(b, args):
+    b.env.write_text(b.env.read_text().replace(b.token, "abc$defghi"))
+    foto = _foto(b, args)
+    dicho = b.guion(*args, rc=2)
+    assert "nginx lo tomaría por una variable" in dicho
+    assert "$def" not in dicho and "Hecho" not in dicho and _foto(b, args) == foto
+
+
+@pytest.mark.parametrize("args", [(), ("--solo-nginx",)], ids=["entero", "solo"])
+def test_si_nginx_no_tiene_activado_ese_fichero_no_se_dice_hecho(b, args):
+    activo = b.raiz / "etc/nginx/sites-enabled/coinalyze"
+    activo.unlink()
+    activo.write_bytes(b.vivo.read_bytes())
+    activo.chmod(0o600)
+    antes = activo.read_bytes()
+    dicho = b.guion(*args, rc=2)
+    assert "no es el sitio que nginx tiene activado" in dicho
+    assert "Hecho" not in dicho and activo.read_bytes() == antes
+
+
+@pytest.mark.parametrize("args", [(), ("--solo-nginx",)], ids=["entero", "solo"])
+def test_hecho_solo_se_dice_mirando_el_fichero_despues_de_cargarlo(b, args):
+    """Escribirlo bien no basta: aqui alguien pone el de antes mientras nginx recarga."""
+    antes = b.vivo.read_bytes()
+    (b.tmp / "de antes").write_bytes(antes)
+    dicho = b.guion(*args, rc=2, al_recargar=f'/usr/bin/cp "{b.tmp}/de antes" "{b.vivo}"')
+    assert "no lleva el token del entorno" in dicho and "Hecho" not in dicho and b.vivo.read_bytes() == antes
 
 
 def test_solo_nginx_no_toca_nada_mas(b):
     env, lista = b.env.read_bytes(), b.raiz / "etc/nginx/snippets/coinalyze-allowlist.conf"
     acceso = lista.read_bytes()
-    assert b.guion("--solo-nginx").endswith("Hecho: nginx tiene cargado el token de " + str(b.env) + ".\n")
+    assert f"Hecho: nginx tiene cargado el token de {b.env}.\n" in b.guion("--solo-nginx")
     assert b.env.read_bytes() == env and lista.read_bytes() == acceso and b.recargas == 1
 
 
