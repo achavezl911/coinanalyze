@@ -105,7 +105,20 @@ Un rollback deja también las unidades del release anterior, aunque entre medias
   dice: `vuelve como estaba al retirarla un rollback: habilitada y en marcha`. Si no se puede habilitar o arrancar, el deploy
   falla con rc 18 y se deshace; el estado anotado sigue ahí para el siguiente.
 - Una unidad que ningún release tenía antes se instala sin habilitar ni arrancar.
+- **Al empezar cualquier orden** se comparan las instaladas con las del release activo. La que falta, está vacía (para systemd,
+  enmascarada: su servicio no arranca) o es distinta se repone de ese release, y el log y el `motivo` lo dicen (`unidades repuestas`).
+  Si por eso había un servicio parado, se nombra y se arranca. Una distinta y con algo dentro, también si la cambió alguien a mano, no
+  se borra: queda en `<unidad>.apartada`.
 - Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
+
+## Si se va la luz a mitad de un deploy o de un rollback
+
+1. Esperar a que la máquina arranque. No hay que borrar ni editar ningún fichero.
+2. Como root en 140: `/usr/local/sbin/deploy-coinalyze status`. Dice qué release está puesto y si quedó algo a medias.
+3. Lanzar otra vez lo que se estaba haciendo, `deploy` o `rollback`. Antes de nada cierra lo que quedó a medias.
+4. Si sale con rc 11 y nombra una orden, lanzar esa, que es `/usr/local/sbin/deploy-coinalyze rollback`. Si nombra dos, es que no se
+   puede saber que release estaba activo: se pega la del que tenga que quedar.
+5. Mirar el `motivo` de `/var/lib/coinalyze/ultimo-despliegue.json`: si alguna unidad sigue parada, la nombra con la orden que la arranca.
 
 ## Si el deploy o el rollback muere a mitad (kill -9, reinicio de la máquina)
 
@@ -145,31 +158,18 @@ desenlace: `critico`, con `una senal corto el smoke: sin juzgar`. El release ant
 señales se ignoran mientras se vuelve atrás. Si la que llega es a una orden que está cerrando la anterior, termina de cerrarla y sale
 con rc 143 sin empezar lo que se le pidió. Un intento de smoke que no contesta en 600 s se corta y cuenta como fallido.
 
-### `transicion-en-curso.txt` vacío o cortado
+### `transicion-en-curso.txt` vacío, cortado o ilegible
 
-Si la máquina cae justo al escribirlo, el fichero puede quedar vacío o a medias. Entonces **toda orden, `deploy` o `rollback`, sale
-con rc 11 sin tocar nada, y no se borra solo**: borrarlo sin más puede dejar el enlace de un release con las unidades de otro. El log
-dice qué fichero es, qué contiene, qué le falta y la orden exacta que lo rehace. En 140, como root:
+Lo pudo dejar un envoltorio anterior a DSYNC, o el disco. `deploy` no toca nada y sale con rc 11: dice en una frase qué tiene el
+fichero, de qué release corre cada unidad y la orden que lo repara, que es `deploy-coinalyze rollback`. Ese `rollback` vuelve al
+release activo, entero, **y ahí se queda**: para volver además al anterior hay que repetirlo. Cuál es el activo no se supone:
 
-1. Copiar del log (`tail -20 /var/log/coinalyze/deploy.log`) la línea que empieza por `printf 'candidato` y ejecutarla. Es esta,
-   con los dos valores ya puestos:
-
-   ```bash
-   printf 'candidato %s\nanterior %s\norigen a-mano\ncamino completo\nestado -\nconmuta\n' <candidato> <anterior> > /var/lib/coinalyze/transicion-en-curso.txt
-   ```
-
-2. Repetir la orden que se pidió. Primero cierra la que quedó a medias (si no estaba confirmada, vuelve al release anterior y
-   reinicia los servicios) y después hace lo pedido.
-
-De dónde salen los dos valores, por si hubiera que ponerlos a mano (`readlink /opt/coinalyze/current` y `deployment.json`):
-
-| caso | `<candidato>` | `<anterior>` | qué hará la siguiente orden |
-|---|---|---|---|
-| `current` no está en el `commit` de `deployment.json` | el de `current` | ese `commit` | volver a él |
-| coinciden, y `deployment.json` es más nuevo que la transición | el de `current` | su `previous_commit` | darlo por bueno |
-| coinciden, y no es más nuevo | `desconocido` | el de `current` | devolver las unidades y arrancar |
-
-Si el log dice que no se leen `current` o `deployment.json`, hay que arreglar eso antes: sin ellos no se sabe a dónde volver.
+| lo que se lee | el activo |
+|---|---|
+| `deployment.json` | su `commit`: solo se escribe tras el smoke |
+| `deployment.json` no, y `current` está en el `anterior` de `ultimo-despliegue.json` | ese: la orden no llegó a cambiarlo |
+| `deployment.json` no, y `current` está en el `candidato` de un desenlace `ok` | ese: la orden acabó |
+| nada de eso | `no se puede saber que release estaba activo`: sale con rc 11 sin tocar nada y deja en el log dos órdenes, una por release. Se elige una y se pega entera, como root |
 
 Si `current` no se deja devolver, enlace y unidades se quedan en el candidato, `deployment.json` lo nombra (es lo
 que corre) y el desenlace es `critico`. La siguiente orden lo reintenta; si sigue sin poder, sale con rc 11 sin
