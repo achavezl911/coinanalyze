@@ -88,6 +88,16 @@ El mismo m1.py con un solo cambio: el cierre de un minuto sin dato es el de la v
 
 G empieza el 2025-07-01 en las dos; la primera acababa el 2026-10-26 y la segunda, el 2026-11-12. HAR sigue por debajo de «ayer» y de EWMA en los tres activos, con el intervalo de la diferencia entero bajo cero. Las 405 filas `vela` de M1, que no leen la cinta, son idénticas en las dos. Con la cinta reparada y sin las velas publicadas, SOL se quedaba en 403 días.
 
+Cuánto se mueve la σ al cambiar los pesos, con los mismos cierres y la regla de días cortos que rige, en los 90 últimos días de la cinta (2026-08-15 a 2026-11-12, n = 90 por activo):
+
+| cambio de σ, % | 1 día, mediana / peor | 3 días | 9 días |
+|---|---|---|---|
+| BTC | 0,35 / +1,44 (2026-08-22) | 0,35 / +1,20 | 0,38 / +1,05 |
+| ETH | 0,31 / +1,07 (2026-08-24) | 0,36 / +1,43 | 0,49 / +1,90 |
+| SOL | 0,63 / +3,96 (2026-08-23) | 0,85 / +4,46 | 1,19 / +5,28 |
+
+La mediana es la del valor absoluto; el peor, el mayor en valor absoluto, con su signo.
+
 ## M2 · Primer toque y corrección de σ
 
 **3 y 9 días son horizontes.** En los insumos, `m2.py:3` define las duraciones, `m2.py:20–27` construye el segmento futuro y evalúa `sqrt(exp(P[d])*hs/86400)`, y `m2.py:33–34` prioriza SL. Véanse también `CONSULTAS-32-a-35.md:76` y `PARAMETROS-TRADING.md:65`. Las ventanas retrospectivas son 1, 7 y 30 días.
