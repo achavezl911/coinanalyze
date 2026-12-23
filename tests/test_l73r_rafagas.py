@@ -246,3 +246,109 @@ async def test_lo_que_se_espera_no_es_silencio_del_venue(monkeypatch):
         del alm.cinta[:]
         await asyncio.sleep(0.1)
         assert ws.i >= 151 and salud["caidas"][V] == 0
+
+
+# ------------------------------------------------------------------------------------------- (3) el COMMIT sin respuesta
+def _oye(alm: of.Almacen, desde: float, hasta: float) -> None:
+    """La conexion de V entrega de `desde` a `hasta`, y se oye a sus tres activos cada 5 s."""
+    if not alm.coberturas[V].abierta():
+        alm.coberturas[V].abre(desde)
+    for x in range(int(desde), int(hasta) + 1, 5):
+        for a in of.ACTIVOS:
+            alm._oye(V, a, x)
+
+
+async def _huecos(c) -> list[tuple]:
+    return [(int((f["start_ts"] - of._ts(T0)) / timedelta(minutes=1)), int((f["end_ts"] - of._ts(T0)) / timedelta(minutes=1)), f["symbol"],
+             f["evidence_type"], json.loads(f["recovery_metadata"])["method"], f["detection_reason"])
+            for f in await c.fetch("SELECT * FROM data_gap WHERE exchange=$1 ORDER BY start_ts, symbol, id", V)]
+
+
+DUDA = "orderflow: {} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: pueden estar o no); celdas enteras"
+
+
+@pytest.mark.parametrize("corta", ["antes", "despues"])
+async def test_el_commit_sin_respuesta_declara_sus_minutos_con_su_cuenta(esquema, k04, corta):  # noqa: F811
+    """El primer lote (2.000 filas de dos minutos y dos activos) se queda en un COMMIT sin respuesta. Ni se repite ni se calla."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 200)
+    alm.anade(V, [_op(T0 + 59, f"a{i}") for i in range(1_200)] + [_op(T0 + 61, f"b{i}", "ETH") for i in range(800)]
+              + [_op(T0 + 62, f"c{i}", "ETH") for i in range(300)], T0 + 100)
+    pool = _Pool(c, corta=lambda n: corta if n == 1 else None)
+    assert await of.vuelca(pool, None, alm, T0 + 100, T0)
+    assert await _huecos(c) == []  # sus minutos no se han cerrado: aun no se sabe si tienen sus 60 s
+    _oye(alm, T0 + 200, T0 + 260)
+    assert await of.vuelca(pool, None, alm, T0 + 200, T0)
+    assert await _huecos(c) == [(0, 1, "BTC", "queue_full", "orderflow_tope", DUDA.format(1_200)),
+                                (1, 2, "ETH", "queue_full", "orderflow_tope", DUDA.format(800))]
+    ids = [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY ctid")]
+    assert len(ids) == len(set(ids)) == (300 if corta == "antes" else 2_300)  # nunca dos veces
+    assert not alm.cinta.dudosas and pool.lotes == [2_000, 300]
+    assert await of.vuelca(pool, None, alm, T0 + 210, T0)
+    assert len(await _huecos(c)) == 2
+    rc, texto = k04()
+    assert rc == 0, texto
+
+
+async def test_el_commit_sin_respuesta_de_un_minuto_ya_cerrado_o_incompleto(esquema, k04):  # noqa: F811
+    """La cinta de un minuto se escribe despues de cerrarlo: se declara en esa misma vuelta. Al de 40 s, con el otro metodo."""
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 100)
+    alm.cierra(V, T0 + 100)  # el minuto 1, con 40 s
+    alm.anade(V, [_op(T0 + 5, "a"), _op(T0 + 70, "b")], T0 + 100)
+    pool = _Pool(c, corta=lambda n: "despues" if n == 1 else None)
+    assert await of.vuelca(pool, None, alm, T0 + 191, T0)
+    h = await _huecos(c)
+    assert [x[:5] for x in h if x[3] == "queue_full"] == [(0, 1, "BTC", "queue_full", "orderflow_tope"), (1, 2, "BTC", "queue_full", "orderflow_sin_cobertura")]
+    assert {x[5] for x in h if x[3] == "queue_full"} == {DUDA.format(1)}
+    rc, texto = k04()
+    assert rc == 0, texto
+
+
+async def test_si_declararlo_falla_se_vuelve_a_intentar(esquema):  # noqa: F811
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 130)
+    alm.cinta.dudosas[V, "BTC", T0] = 7
+    alm.anade(V, [_op(T0 + 5, "a")], T0 + 100)
+    malo = _Pool(c)
+
+    async def fetchval(sql, *a, **k):
+        if "segundos = 60" in sql:
+            raise asyncpg.LockNotAvailableError("canceling statement due to lock timeout")
+        return await c.fetchval(sql, *a, **k)
+    malo.conn.fetchval = fetchval
+    assert not await of.vuelca(malo, None, alm, T0 + 131, T0)
+    assert alm.cinta.dudosas == {(V, "BTC", T0): 7} and await _huecos(c) == []
+    assert await of.vuelca(_Pool(c), None, alm, T0 + 132, T0)
+    assert [x[5] for x in await _huecos(c)] == [DUDA.format(7)] and not alm.cinta.dudosas
+
+
+async def test_la_parada_a_mitad_del_commit_tambien_lo_declara(esquema, monkeypatch):  # noqa: F811
+    """El escritor se cancela con el COMMIT mandado: el lote no se repite, y la parada declara sus minutos, el que esta en curso
+    tambien (el proceso que siga no lo sabe)."""
+    _, c = esquema
+    alm, en_ello = _alm(), asyncio.Event()
+    _oye(alm, T0, T0 + 90)
+    alm.anade(V, [_op(T0 + 5, "a"), _op(T0 + 65, "b"), _op(T0 + 66, "c")], T0 + 90)
+    real = of.fenced_transaction
+
+    @contextlib.asynccontextmanager
+    async def lenta(conn, own):
+        async with real(conn, own):
+            yield
+        if pool.lotes and not en_ello.is_set():
+            en_ello.set()
+            await asyncio.sleep(3600)
+    monkeypatch.setattr(of, "fenced_transaction", lenta)
+    pool = _Pool(c)
+    escritor = asyncio.create_task(of.vuelca(pool, None, alm, T0 + 90, T0))
+    await en_ello.wait()
+    escritor.cancel()
+    await asyncio.gather(escritor, return_exceptions=True)
+    assert await of.vuelca(pool, None, alm, T0 + 90, T0, apagando=True)
+    assert [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY id")] == ["a", "b", "c"]
+    assert [(x[0], x[1], x[4], x[5]) for x in await _huecos(c) if x[3] == "queue_full"] == [
+        (0, 1, "orderflow_tope", DUDA.format(1)), (1, 2, "orderflow_sin_cobertura", DUDA.format(2))]

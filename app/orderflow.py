@@ -75,9 +75,11 @@ from app.orderflow_cobertura import (
     Minuto,
     Op,
     _escritos,
+    _grupos,
     es_pong,
     estado,
     hora_de_vida,
+    senal_de_vida,
     sobran,
     sondea,
 )
@@ -612,15 +614,6 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     return out
 
 
-def senal_de_vida(m: Mercado, raw: str | bytes) -> tuple[str, Decimal] | None:
-    """(activo, precio de su ultima operacion segun el venue) si el mensaje es del canal `vida`; None si no."""
-    if not isinstance(raw, str) or raw.find('"channel":"ticker.', 0, 120) < 0:
-        return None
-    x = json.loads(raw, parse_float=Decimal)["params"]["data"]
-    activo = next((a for a, i in m.instrumentos.items() if i == x.get("instrument_name")), None)
-    return None if activo is None or x.get("last_price") is None else (activo, _d(x["last_price"]))
-
-
 def nivel_de(precio: Decimal, paso: Decimal) -> Decimal:
     """Borde inferior del nivel que contiene `precio`: floor(precio/paso)*paso, exacto en Decimal."""
     return (precio / paso).to_integral_value(rounding=ROUND_FLOOR) * paso
@@ -916,6 +909,18 @@ async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minut
     return True
 
 
+async def declara_dudosas(conn: asyncpg.Connection, dudosas: Mapping[tuple[str, str, int], int]) -> None:
+    """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
+    ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
+    los 60 s, con su propio motivo."""
+    for (venue, activo, minuto), n in dudosas.items():
+        entero = await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
+                                     activo, _ts(minuto), venue)
+        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full",
+                            f"orderflow: {n} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: pueden "
+                            "estar o no); celdas enteras", TOPE if entero else SIN_COBERTURA)
+
+
 def _trozos(filas: list) -> list[list]:
     return [filas[i:i + LOTE_FILAS] for i in range(0, len(filas), LOTE_FILAS)]
 
@@ -958,8 +963,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
         if nada:
             async with _conexion(pool) as conn:
                 await conn.fetchval("SELECT 1")
-        for grupo, final in [*((g, True) for g in _grupos(alm, finales)),
-                             *((g, False) for g in _grupos(alm, solo_primera))]:
+        for grupo, final in [*((g, True) for g in _grupos(alm, finales, len(ACTIVOS), LOTE_FILAS)),
+                             *((g, False) for g in _grupos(alm, solo_primera, len(ACTIVOS), LOTE_FILAS))]:
             if final and grupo[0] > alm.proximo_final:
                 continue  # el grupo anterior se quedo en un minuto que cambio: los cierres van en orden
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
@@ -987,6 +992,11 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
         if apagando and en_curso >= alm.proximo_final:  # si el reloj retrocedio, ese minuto ya esta cerrado
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await escribe_minutos(conn, alm, [en_curso], ahora, final=False, inicio=inicio, parcial=True)
+        if dudosas := {k: n for k, n in alm.cinta.dudosas.items() if apagando or k[2] < alm.proximo_final}:
+            async with _conexion(pool) as conn, fenced_transaction(conn, own):
+                await declara_dudosas(conn, dudosas)
+            for k in dudosas:
+                del alm.cinta.dudosas[k]
     except ServiceOwnershipLost:
         raise
     except Exception as exc:
@@ -1068,32 +1078,13 @@ async def deshace_minutos(conn: asyncpg.Connection, venue: str, dia: datetime, m
     return int(quitadas.split()[-1])
 
 
-def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
-    """Minutos enteros, seguidos, hasta ~LOTE_FILAS filas (celdas + cobertura) por grupo."""
-    celdas: dict[int, int] = defaultdict(int)
-    for (_v, _a, m), mi in alm.minutos.items():
-        celdas[m] += len(mi.celdas)
-    fijas = len(alm.coberturas) * len(ACTIVOS)
-    grupos: list[list[int]] = []
-    filas = 0
-    for m in minutos:
-        n = fijas + celdas.get(m, 0)
-        if grupos and filas + n <= LOTE_FILAS:
-            grupos[-1].append(m)
-            filas += n
-        else:
-            grupos.append([m])
-            filas = n
-    return grupos
-
-
 async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta | list[tuple[Any, ...]], sql: str, *,
                  reintenta_ambiguo: bool) -> None:
     """Saca `cola` por delante en lotes de LOTE_FILAS, cada uno en su transaccion; un lote sale de la cola cuando la
     base lo confirma. Se escribe lo que habia al empezar, no lo que siga llegando: en plena rafaga no acabaria nunca y ningun
     minuto se cerraria (L73-R). Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
-    si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y se cuenta;
-    las grandes (ON CONFLICT DO NOTHING) si."""
+    si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y sus minutos se
+    declaran (declara_dudosas, L73-R); las grandes (ON CONFLICT DO NOTHING) si."""
     quedan = len(cola)
     while cola and quedan > 0:
         lote = cola[:LOTE_CINTA if isinstance(cola, Cinta) and not cola.fallo and len(cola) >= LOTE_CINTA else LOTE_FILAS]
@@ -1107,12 +1098,14 @@ async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta |
             raise
         except asyncio.CancelledError:  # L73: la parada corto al escritor con el COMMIT ya mandado; volver a mandarlo repetia el lote
             if pasada and not reintenta_ambiguo:
+                cola.duda(lote)  # type: ignore[union-attr]
                 del cola[:len(lote)]
             raise
         except Exception:
             if not pasada or reintenta_ambiguo:
                 raise
             cola.fallo = True  # type: ignore[union-attr]  # solo la cinta llega aqui
+            cola.duda(lote)  # type: ignore[union-attr]
             LOGGER.exception("orderflow_commit_ambiguo filas=%d: no se reintenta (podria duplicar)", len(lote))
         del cola[:len(lote)]
 
