@@ -382,6 +382,19 @@ def test_lo_que_la_tabla_ya_no_guarda_no_se_escribe():
     assert {k: list(x) for k, x in plan.pone.items()} == {("BTC", "binance"): [ini + 6000], ("BTC", "bybit"): [ini + 6000]}
 
 
+@pytest.mark.parametrize(("mayor", "menor"), [(4.1e7, 0.44), (1.4e7, 0.044), (2.3e7, 0.14), (7.5e6, 0.014), (8.6e6, 0.056), (2.8e6, 0.0056)])
+def test_la_operacion_mas_pequena_no_cabe_en_el_redondeo_del_minuto_mas_cargado(mayor, menor):
+    """Por moneda y mercado, medido en los ficheros publicos: el mayor importe de un minuto y la operacion mas pequena, en USD."""
+    def cubo(importe: float, n: int = 9) -> Bucket:
+        return Bucket(buy_vol_usd=importe, retail_buy_usd=importe, trade_count=n)
+
+    assert mayor * ps.REDONDEO < menor / 100
+    assert S.juzga(cubo(mayor * (1 + 4e-15)), cubo(mayor)) == "igual"
+    for vivo_, fichero_ in ((cubo(mayor + menor), cubo(mayor)), (cubo(mayor + menor, 8), cubo(mayor)), (cubo(mayor), cubo(mayor + menor))):
+        assert S.juzga(vivo_, fichero_) == "el vivo tiene operaciones que el fichero no trae"
+    assert S.juzga(cubo(mayor, 8), cubo(mayor + menor)) == "corto"
+
+
 # ------------------------------------------------------------------------------------------------- ficheros que no valen
 def _malos(dia: date) -> dict[str, tuple[str, bytes | None, bool]]:
     ops = {v: ops_de(v, dia) for v in ps.VENUES}
