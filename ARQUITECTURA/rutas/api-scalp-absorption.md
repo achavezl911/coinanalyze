@@ -32,7 +32,7 @@ LEE:
 - `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
   - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:972`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1184`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1224`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):

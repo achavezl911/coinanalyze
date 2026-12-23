@@ -2,7 +2,7 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-22 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+23 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
@@ -11,13 +11,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`apply_retention`](#apply-retention) | 1025 | 0 | **57** | 58 ↑ | **57** |
 | [`retencion_o_aplazar`](#retencion-o-aplazar) | 1055 | 0 | **0** | 58 ↑ | **0** |
 | [`_cierre_por_corregir`](#-cierre-por-corregir) | 483 | 0 | **0** | 54 ↑ | **0** |
-| [`_store_baseline`](#-store-baseline) | 1128 | 0 | **15** | 54 ↑ | **15** |
+| [`_store_baseline`](#-store-baseline) | 1171 | 0 | **15** | 54 ↑ | **15** |
 | [`backfill`](#backfill) | 505 | 0 | **0** | 54 ↑ | **0** |
 | [`compute_session`](#compute-session) | 202 | 0 | **28** | 54 ↑ | **28** |
 | [`latest_closed_session_date`](#latest-closed-session-date) | 63 | 0 | **0** | 54 ↑ | **0** |
 | [`refresh_baselines`](#refresh-baselines) | 1114 | 0 | **0** | 54 ↑ | **0** |
 | [`vela_de_cierre`](#vela-de-cierre) | 123 | 0 | **0** | 54 ↑ | **0** |
-| [`cycle`](#cycle) | 1203 | 0 | **0** | 51 ↑ | **0** |
+| [`cycle`](#cycle) | 1243 | 0 | **0** | 51 ↑ | **0** |
 | [`fotos_distintas_del_cierre`](#fotos-distintas-del-cierre) | 735 | 0 | **0** | 51 ↑ | **0** |
 | [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 771 | 0 | **3** | 51 ↑ | **3** |
 | [`persist_verdicts`](#persist-verdicts) | 567 | 0 | **3** | 51 ↑ | **3** |
@@ -28,6 +28,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`_expected_session_samples`](#-expected-session-samples) | 110 | 1 | **0** | 28 ↑ | **1** |
 | [`pon_spot_de_sesion`](#pon-spot-de-sesion) | 445 | 0 | **28** | 28 | **28** |
 | [`rehace_spot_de_sesion`](#rehace-spot-de-sesion) | 456 | 0 | **0** | 28 ↑ | **0** |
+| [`_basal_1min`](#-basal-1min) | 1128 | 0 | **0** | 15 ↑ | **0** |
 | [`sesiones_por_version`](#sesiones-por-version) | 105 | 3 | **0** | 0 | **3** |
 | [`versiones_de_veredicto`](#versiones-de-veredicto) | 96 | 3 | **0** | 0 | **3** |
 
@@ -575,7 +576,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _store_baseline
 
-`app/daily_agg.py:1128` · clave completa `app.daily_agg._store_baseline`
+`app/daily_agg.py:1171` · clave completa `app.daily_agg._store_baseline`
 
 **Radio exacto: 15 rutas** de 105 · **cota superior: 54** (mas ancha)
 
@@ -1524,7 +1525,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## cycle
 
-`app/daily_agg.py:1203` · clave completa `app.daily_agg.cycle`
+`app/daily_agg.py:1243` · clave completa `app.daily_agg.cycle`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 51** (mas ancha)
 
@@ -2934,6 +2935,72 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
+## _basal_1min
+
+`app/daily_agg.py:1128` · clave completa `app.daily_agg._basal_1min`
+
+**Radio exacto: 0 rutas** de 105 · **cota superior: 15** (mas ancha)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 15 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (15 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `metric_baseline` — la escribe `app.daily_agg._store_baseline`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/baselines`](../rutas/api-baselines.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
+- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+
+**15 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/baselines`](../rutas/api-baselines.md)
+- [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/market-impact`](../rutas/api-market-impact.md)
+- [`/api/mesa/decide`](../rutas/api-mesa-decide.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/absorption`](../rutas/api-scalp-absorption.md)
+- [`/api/scalp/alerts`](../rutas/api-scalp-alerts.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
+- [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 2 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## sesiones_por_version
 
