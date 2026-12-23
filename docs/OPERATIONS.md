@@ -102,6 +102,7 @@ comprobación desde la propia máquina; si algo falla, vuelve lo de antes. `coin
 a la última copia y `--deshace --escribe` la hace, salvo que alguien haya cambiado el vivo a mano después. Si lo que cambió
 es el token, la copia vuelve con el de hoy en la cabecera y lo demás como estaba; si no se sabe hacer (el release que puso el
 vivo ya no está en la máquina, o la copia lleva el token en otro sitio), rc 2 y la orden que lo arregla, para pegarla tal cual.
+Con cualquier rc 2 el fichero se queda como está: se dice su modo y, si alguien más puede leerlo, la orden que lo cierra.
 
 Lo que no sabe hacer. Volver dos versiones atrás: tras un rc 3, `--deshace` dice «ya es el de antes»; se activa el release de
 entonces y se instala el suyo. Un release que cambia de nombre la cabecera del token: rc 2.

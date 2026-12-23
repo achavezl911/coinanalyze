@@ -386,6 +386,18 @@ como_coinalyze() {
     return "$rc"
 }
 
+deja_el_vivo() {  # con rc 2 se queda como está: se dice su modo y, si alguien más puede leerlo, la orden que lo cierra
+    local modo dueno
+    read -r modo dueno < <(stat -c '%a %u:%g' "$1") || return 0
+    if (( 0$modo & 07137 )) || [[ -z $raiz && $dueno != 0:0 ]]; then
+        printf 'El fichero vivo (%s) se queda como está: es %04o de %s' "$1" "0$modo" "$dueno"
+        if (( 0$modo & 04 )); then printf '; lo puede leer cualquier usuario de la máquina, y lleva el token'; fi
+        printf '.\nPara cerrarlo: chown root:root %s && chmod %04o %s\n' "$1" "$(( 0$modo & 0640 ))" "$1"
+    else
+        printf 'El fichero vivo (%s) se queda como está, cerrado a los demás: %04o de %s.\n' "$1" "0$modo" "$dueno"
+    fi
+}
+
 # La configuración de nginx del release en su sitio, con los valores de la máquina (el token interno) tomados del fichero vivo.
 # Sin --escribe solo mira; --deshace vuelve a la copia de antes, con la misma regla. Un valor del vivo o de una copia solo se
 # enseña si esa misma directiva está, letra por letra, en un release. Salidas: 0 hecho o nada que hacer; 1 no se pudo empezar
@@ -402,10 +414,10 @@ nginx_instala() {
         '2:--deshace --escribe') modo=escribe-deshace ;;
         *) rechaza 'opciones inválidas' ;;
     esac
-    regular "$src" || rechaza 'el release no trae deploy/nginx/coinalyze.conf'
     vivo=$(readlink -f "$nginx/sites-enabled/coinalyze") || rechaza 'nginx no tiene el sitio coinalyze'
     [[ $vivo == "$nginx/sites-available/coinalyze" || $vivo == "$nginx/sites-enabled/coinalyze" ]] && regular "$vivo" ||
         rechaza 'sites-enabled/coinalyze no lleva a un fichero regular de su sitio'
+    regular "$src" || { deja_el_vivo "$vivo"; rechaza 'el release no trae deploy/nginx/coinalyze.conf'; }
     if [[ $modo == escribe* ]]; then
         bloquea_despliegue
         # A medio cambiar no lo cortan ni un cuelgue de la sesión ni un Ctrl-C: cada paso de dentro tiene su tope.
@@ -414,7 +426,7 @@ nginx_instala() {
     fi
     if [[ -e $copias || -L $copias ]]; then
         [[ -d $copias && ! -L $copias && $(readlink -f "$copias") == "$copias" && $(stat -c %u:%a "$copias") == "$EUID:700" ]] ||
-            rechaza "$copias no es una carpeta de root cerrada a los demás"
+            { deja_el_vivo "$vivo"; rechaza "$copias no es una carpeta de root cerrada a los demás"; }
         exec 8<"$copias"
         if [[ $modo == escribe* ]]; then flock -n 8; else flock -ns 8; fi || { echo 'Otra corrida en marcha' >&2; exit 1; }
     fi
@@ -1169,10 +1181,6 @@ def principal():
            + f" Para acabar:\n{ORDENES}")
     elif os.path.lexists(NUEVO) or os.path.lexists(VUELTA):
         di("Una corrida anterior se cortó antes de cambiar nada; sus restos se quitan con la próxima que escriba.")
-    if mas := de_mas():
-        di(f"El fichero vivo ({VIVO}) es {mas[0]:04o} de {mas[1]}:{mas[2]}"
-           + ("; lo puede leer cualquier usuario de la máquina" if mas[0] & 0o004 else "")
-           + ". Con --escribe queda 0640 de root:root, o más cerrado, aunque no cambie nada más.")
     if DESHACE:
         if copia is None:
             raise Alto(2, "No hay ninguna copia a la que volver.")
@@ -1202,6 +1210,10 @@ def principal():
         # que falló también vale: para copiarlo tuvo que pasar entonces por esta misma cuenta.
         nuevo = rellena(repo, conf_vivo, conocido=reconoce(vivo, conf_vivo, copias))
         conf_nueva = lee(nuevo, "el fichero nuevo")
+    if mas := de_mas():
+        di(f"El fichero vivo ({VIVO}) es {mas[0]:04o} de {mas[1]}:{mas[2]}"
+           + ("; lo puede leer cualquier usuario de la máquina" if mas[0] & 0o004 else "")
+           + ". Con --escribe queda 0640 de root:root, o más cerrado, aunque no cambie nada más.")
     if vivo == nuevo:
         di("El fichero vivo ya es " + ("el de antes." if DESHACE else "el del release."))
         if not marca:
@@ -1224,6 +1236,7 @@ except Alto as alto:
     di("coin-op: " + alto.args[1])
     sys.exit(alto.args[0])
 PY
+    if (( rc == 2 )); then deja_el_vivo "$vivo"; fi
     return "$rc"
 }
 
