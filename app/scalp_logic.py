@@ -3080,6 +3080,10 @@ async def cvd_matrix(
             peor, base, muestras = fut_huecos.get(lab, (None, None, 0))
             if _gap_too_large(peor, base, muestras):
                 return None, None, "internal_gap"
+            # SLA-N6: y la cola con la regla de delta_matrix y del spot (_realtime_flow, _flow_windows): sin un cubo en los
+            # ultimos 30 s la ventana no llega al corte. Hasta aqui publicaba la suma sin su final y la otra matriz, null.
+            if (cutoff - rtf_hi).total_seconds() > REALTIME_STALE_SECONDS:
+                return None, None, "data_gap" if f"{lab}:combined" in blocked_futures else "missing_recent_bucket"
             return gap(rtf_hi), "realtime", None
         spliced = (fut_flows.get(lab) or {}).get("combined") or {}
         if spliced.get("complete"):
@@ -3131,11 +3135,7 @@ async def cvd_matrix(
         if fsource is not None:
             fd, futures_gross, fn = get("combined", lab, from_agg)
             f = fd if fn > 0 and f"{lab}:combined" not in blocked_futures else None
-            freason = (
-                "data_gap"
-                if f"{lab}:combined" in blocked_futures
-                else ("missing_recent_bucket" if fn == 0 else None)
-            )
+            freason = "data_gap" if f"{lab}:combined" in blocked_futures else ("missing_recent_bucket" if fn == 0 else None)
         if spot_complete and spot_combined.get("source_rows"):
             s = as_float(spot_combined.get("delta"))
             spot_gross = as_float(spot_combined.get("volume"))
