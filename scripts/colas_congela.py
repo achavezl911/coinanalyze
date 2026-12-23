@@ -339,54 +339,19 @@ def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str,
 
 
 def una_moneda(cinta: Mapping[str, np.ndarray], fijos: Sequence[float], filas: list[dict[str, Any]] | None = None,
-               de_la_tabla: Sequence[float] | None = None) -> dict[str, Any]:
-    """Todo lo de una moneda. `fijos`: los pesos de har-1, que solo ponen los límites de los terciles (la σ que se sirve es la suya).
-    `de_la_tabla`: si se da, la σ con que se juzga sale de esos pesos y no de los de cada mes (investigacion/2026-12-colas/extras.py)."""
-    filas = [] if filas is None else filas
-    fin = len(cinta["c"])
-    var, n, horas = varianzas(cinta["c"])
-    sig, perfil = sigmas(var, n), perfiles(horas)
-    ter = terciles(sig)
-    juez = sig if de_la_tabla is None else sigmas(var, n, de_la_tabla)
-    mov, cel, fuera = {}, {}, {}
-    for m in C.MINUTOS:
-        e, sube, baja = recorridos(cinta, m)
-        x, tr = np.maximum(sube, baja), tramo(e, m)
-        f = np.sqrt(m / DIA * factores(perfil, e, m))
-        s, sj = sig[e // DIA] * f, juez[e // DIA] * f
-        vale = np.isfinite(x) & np.isfinite(s)
-        fuera[str(m)] = {"sin_precio": int((~np.isfinite(x) & (tr != "")).sum()), "sin_sigma": int((np.isfinite(x) & ~np.isfinite(s) & (tr != "")).sum())}
-        aj = vale & (tr == "ajuste")
-        d = distribucion(x[aj] / s[aj], C.NIVELES, int(aj.sum())) | {"desde": G.texto(e[aj][0])[:10], "hasta": G.texto(e[aj][-1])[:10]}
-        por = {t: vale & np.isfinite(sj) & (tr == t) for t in ("seleccion", "usado")}
-        d["q"] = {}
-        for q in C.CUANTILES:
-            d["q"][str(q)], f_ = cuantil(d, C.NIVELES, q, {t: x[k] / sj[k] for t, k in por.items()}, {t: e[k] for t, k in por.items()}, fin)
-            filas.append({"que": "movimiento", "minutos": m, **f_})
-        mov[str(m)] = d
-        if m in C.PLAZOS:
-            cel[str(m)], ff = celdas(casos_probabilidad(x, e, sj, np.where(vale & np.isfinite(sj), tr, ""), d), fin)
-            filas += [{"que": "celda", "minutos": m, **f_} for f_ in ff]
-    contra = {}
-    for lado in C.LADOS:
-        contra[lado] = {t: {} for t in C.TERCILES}
-        for h in C.EDADES_H:
-            m = h * 60
-            e, sube, baja = recorridos(cinta, m, cada=CADA)
-            hoy = (e + m) // DIA  # el día en que se cumple la edad: el que se conoce al preguntar
-            x = baja if lado == "largo" else sube
-            de = {t: x / (sig if t == "ajuste" else juez)[hoy] for t in TRAMOS}
-            te = ter[hoy]
-            tr = tramo(e, m)
-            for i, t in enumerate(C.TERCILES):
-                k = {nom: np.isfinite(de[nom]) & (te == i) & (tr == nom) for nom in TRAMOS}
-                d = distribucion(de["ajuste"][k["ajuste"]], C.NIVELES_EDAD, G.T.sin_solape(e[k["ajuste"]].tolist(), m)) | {"q": {}}
-                for q in (20, *C.CUANTILES_EDAD):
-                    d["q"][str(q)], f_ = cuantil(d, C.NIVELES_EDAD, q, {a: de[a][b] for a, b in k.items()}, {a: e[b] for a, b in k.items()}, fin)
-                    filas.append({"que": f"contra {lado} {t}", "minutos": m, **f_})
-                contra[lado][t][str(h)] = d
-    suyas = sigmas(var, n, fijos)
-    ultimo = len(var)
+               avisa: dict[str, set[int]] | None = None) -> dict[str, Any]:
+    """Todo lo de una moneda. `fijos`: los pesos de har-1, los de la σ que se sirve: ponen los límites de los terciles y juzgan cada
+    etiqueta por segunda vez. En `avisa`, los plazos a los que tiene que llegar el aviso de que hoy se mueve más de lo previsto."""
+    filas, avisa = [] if filas is None else filas, avisos() if avisa is None else avisa
+    z = Moneda(cinta, fijos)
+    mov, cel, fuera = movimientos(z, filas, avisa)
+    contra: dict[str, Any] = {p: {s: {t: {} for t in C.TERCILES} for s in C.LADOS} for p in C.PREGUNTAS}
+    for p in C.PREGUNTAS:
+        for s in C.LADOS:
+            for h in C.EDADES_H:
+                for t, d in en_contra(z, p, s, h, filas, avisa).items():
+                    contra[p][s][t][str(h)] = d
+    ultimo, suyas = len(z.var), z.sigma["har"]
     lim = limites(suyas, ultimo)
     if lim is None:
         raise SystemExit("no hay historia para los límites de los terciles")

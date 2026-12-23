@@ -955,6 +955,15 @@
     "tipo": "float"
    },
    {
+    "alias": "pregunta",
+    "defecto": null,
+    "en": "query",
+    "nombre": "pregunta",
+    "obligatorio": false,
+    "restricciones": [],
+    "tipo": "str | None"
+   },
+   {
     "alias": "contra_pct",
     "defecto": null,
     "en": "query",

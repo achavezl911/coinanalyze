@@ -9,7 +9,7 @@ from rutas_banco import Caso, pruebas, respuestas  # noqa: F401
 
 CASOS = {
     "colas": Caso({"symbol": "BTC"}, malo={"symbol": "NOPE"}, estado_malo=404),
-    "excursion": Caso({"symbol": "BTC", "lado": "largo", "horas": "30", "contra_pct": "2"}, malo={"lado": "arriba"}),
+    "excursion": Caso({"symbol": "BTC", "lado": "largo", "horas": "30", "pregunta": "entro", "contra_pct": "2"}, malo={"lado": "arriba"}),
 }
 
 test_con_dato, test_base_vacia, test_invalido, test_corte = pruebas(CASOS)

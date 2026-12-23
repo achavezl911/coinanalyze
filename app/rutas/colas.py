@@ -1,15 +1,19 @@
-"""T53-B · GET /api/colas y GET /api/excursion: cuánto se mueve el precio con la volatilidad de hoy, y cuánto suele ir en contra una
-entrada a su edad. La cuenta, en app/colas.py (pura); aquí, el pronóstico de hoy, el perfil horario y el tercil.
+"""T53-B y T53-C · GET /api/colas y GET /api/excursion: cuánto se mueve el precio con la volatilidad prevista, y cuánto suele ir en
+contra una entrada. La cuenta, en app/colas.py (pura); aquí, el pronóstico de hoy, el perfil horario, el tercil y las 3 últimas horas.
 
 El pronóstico es el de GET /api/volatilidad, y sin él no hay cifra: se da su mismo motivo. Nunca se usa el de ayer. Todo sale de datos
-cerrados: el pronóstico, de los días anteriores a hoy; el perfil, de los 90 anteriores; la tabla, de 2021-2023."""
+cerrados: el pronóstico, de los días anteriores a hoy; el perfil, de los 90 anteriores; las 3 horas, hasta la última en punto; la
+tabla, de 2021-2023.
+
+/api/excursion contesta a dos preguntas distintas -una entrada que hoy cumple una edad, o una que se abre ahora- y quien pregunta dice
+cuál: sin eso no se elige por él."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 
-import asyncpg
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from app import colas as c
@@ -103,22 +107,26 @@ async def colas(request: Request, symbol: str) -> dict[str, Any]:
 
 @router.get("/api/excursion")
 async def excursion(
-    request: Request, symbol: str, lado: str, horas: Annotated[float, Query(gt=0, allow_inf_nan=False)],
+    request: Request, symbol: str, lado: str, horas: Annotated[float, Query(gt=0, allow_inf_nan=False)], pregunta: str | None = None,
     contra_pct: Annotated[float | None, Query(gt=0, le=100, allow_inf_nan=False)] = None,
 ) -> dict[str, Any]:
-    rechaza_parametros_desconocidos(request, ("symbol", "lado", "horas", "contra_pct"))
+    rechaza_parametros_desconocidos(request, ("symbol", "lado", "horas", "pregunta", "contra_pct"))
     symbol, ahora = validate_symbol(symbol), datetime.now(UTC)
     if lado not in c.LADOS:
         raise HTTPException(status_code=422, detail=f"lado: uno de {', '.join(c.LADOS)}")
-    async with request.app.state.pool.acquire() as conn:
-        cabeza, a, sigma = await _hoy(conn, symbol, ahora)
+    if pregunta not in c.PREGUNTAS:
+        raise HTTPException(status_code=422, detail="pregunta: son dos cuentas distintas, hay que decir cuál. " + "; ".join(
+            f"{k} = {que}" for k, que in c.PREGUNTAS.items()))
+    cabeza, a, hoy = await _hoy(request.app.state.pool, symbol, ahora)
     cuales, fuera = c.edades(horas)
-    if sigma is None or a is None:
+    if hoy.sigma_d is None or a is None:
         cuales = ()
     elif fuera is not None:
         cabeza |= {"estado": "sin dato", "motivo": fuera}
     aviso = None if len(cuales) < 2 else (f"a {horas:g} horas no se ha medido: van las dos edades de alrededor, {cuales[0]} y {cuales[1]} horas, sin interpolar"
                                           ).replace(".", ",")
-    return {**cabeza, "lado": lado, "horas": horas, "contra_pct": contra_pct, "edades_medidas_h": list(c.EDADES_H), "aviso": aviso,
-            "edades": [c.a_su_edad(a, cabeza["activo"], lado, h, sigma, contra_pct) for h in cuales] if a is not None and sigma is not None else [],
-            "nota": c.SIMULADAS}
+    desde = c.entrada(pregunta, ahora, horas) if cuales else hoy.hora
+    filas = [c.a_su_edad(a, hoy, pregunta, lado, h, desde, contra_pct) for h in cuales] if a is not None else []
+    return {**cabeza, "medido": None if a is None else c.que_es_medido(c.tabla()["medidas"], {"contra": "del recorrido en contra"}),
+            "pregunta": pregunta, "que_pregunta": c.PREGUNTAS[pregunta], "lado": lado, "horas": horas, "contra_pct": contra_pct,
+            "edades_medidas_h": list(c.EDADES_H), "aviso": aviso, "edades": [{**f, "entrada": _utc_iso(f["entrada"])} for f in filas], "nota": c.SIMULADAS}

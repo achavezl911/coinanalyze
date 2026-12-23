@@ -34,6 +34,7 @@ MINUTOS = (5, 15, 60, 240, 1440)
 GRUPOS = (0, 5, 10, 15, 20, 40, 60, 80, 100)  # bordes, en %: cada grupo incluye el de abajo
 EDADES_H = (1, 4, 12, 24, 72)
 EDADES_PERFIL = (1, 4)  # a estas, la σ es la de las horas que cubre; a las demás, la del día
+PREGUNTAS = {"cumple": "una entrada ya abierta que hoy cumple esas horas", "entro": "una entrada que se abre ahora, a esas horas vista"}
 GRUPOS_HORA = ((0, 7), (8, 12), (13, 15), (16, 23))  # horas UTC de entrada: cada grupo lleva su etiqueta
 TERCILES = ("tranquilo", "medio", "movido")
 LADOS = ("largo", "corto")
@@ -264,12 +265,16 @@ def edades(horas: float) -> tuple[tuple[int, ...], str | None]:
     return (max(h for h in EDADES_H if h < horas), min(h for h in EDADES_H if h > horas)), None
 
 
-def _etiqueta_parte(d: Mapping[str, Any], p: float) -> tuple[str, str | None]:
-    """Una parte es MEDIDO si lo son los cuantiles medidos entre los que cae."""
-    arriba = [q for q in (20, *CUANTILES_EDAD) if 100 - q >= 100 * p]
-    abajo = [q for q in (20, *CUANTILES_EDAD) if 100 - q <= 100 * p]
-    malos = [d["q"][str(q)][0] for q in sorted({*arriba[-1:], *abajo[:1]}) if d["q"][str(q)][0] != MEDIDO]
-    return (SIN_CALIBRAR, MOTIVOS[malos[0]]) if malos else (MEDIDO, None)
+def entrada(pregunta: str, ahora: datetime, horas: float) -> datetime:
+    """La hora en que se abrió la entrada; si se pregunta por una de ahora, la hora en curso."""
+    return (ahora if pregunta == "entro" else ahora - timedelta(hours=horas)).replace(minute=0, second=0, microsecond=0)
+
+
+def _etiqueta_parte(filas: Sequence[Mapping[str, Any]], p: float) -> tuple[str, str | None]:
+    """Una parte es MEDIDO si lo son los cuantiles medidos entre los que cae. `filas`: del p20 al p99."""
+    arriba, abajo = [f for f in filas if 100 - f["p"] >= 100 * p], [f for f in filas if 100 - f["p"] <= 100 * p]
+    malos = [f["motivo"] for f in (*arriba[-1:], *abajo[:1]) if f["etiqueta"] != MEDIDO]
+    return (SIN_CALIBRAR, malos[0]) if malos else (MEDIDO, None)
 
 
 def a_su_edad(a: Mapping[str, Any], hoy: Hoy, pregunta: str, lado: str, h: int, desde: datetime, contra_pct: float | None) -> dict[str, Any]:
