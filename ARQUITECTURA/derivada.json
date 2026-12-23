@@ -45,6 +45,7 @@
     "bot_sombra": "`sql/schema.sql:4099`, 15 columnas",
     "bot_sombra_candidata": "`sql/schema.sql:4089`, 6 columnas",
     "cambio": "`sql/schema.sql:4262`, 12 columnas",
+    "cambio_estado": "`sql/schema.sql:4290`, 6 columnas",
     "daily_session_agg": "`sql/schema.sql:1237`, 37 columnas",
     "daily_verdict": "`sql/schema.sql:1278`, 17 columnas",
     "daily_verdict_outcome": "`sql/schema.sql:2631`, 10 columnas",
@@ -172,6 +173,13 @@
       "por_alter": []
     },
     "cambio": {
+      "columnas_de_cobertura": [],
+      "cuantitativas": [],
+      "distingue_corto_de_ausente": false,
+      "es_serie": false,
+      "por_alter": []
+    },
+    "cambio_estado": {
       "columnas_de_cobertura": [],
       "cuantitativas": [],
       "distingue_corto_de_ausente": false,
@@ -1058,55 +1066,95 @@
       "linea": 49,
       "sitio": "`app/breakout.py:49`"
     },
+    "app.cambios.bolsas": {
+      "fichero": "app/cambios.py",
+      "linea": 985,
+      "sitio": "`app/cambios.py:985`"
+    },
     "app.cambios.contradicciones": {
       "fichero": "app/cambios.py",
-      "linea": 886,
-      "sitio": "`app/cambios.py:886`"
+      "linea": 1112,
+      "sitio": "`app/cambios.py:1112`"
+    },
+    "app.cambios.cuanto": {
+      "fichero": "app/cambios.py",
+      "linea": 970,
+      "sitio": "`app/cambios.py:970`"
+    },
+    "app.cambios.el_dia": {
+      "fichero": "app/cambios.py",
+      "linea": 977,
+      "sitio": "`app/cambios.py:977`"
     },
     "app.cambios.en_contra": {
       "fichero": "app/cambios.py",
-      "linea": 873,
-      "sitio": "`app/cambios.py:873`"
+      "linea": 1099,
+      "sitio": "`app/cambios.py:1099`"
+    },
+    "app.cambios.epoch": {
+      "fichero": "app/cambios.py",
+      "linea": 288,
+      "sitio": "`app/cambios.py:288`"
     },
     "app.cambios.hhmm": {
       "fichero": "app/cambios.py",
-      "linea": 798,
-      "sitio": "`app/cambios.py:798`"
+      "linea": 957,
+      "sitio": "`app/cambios.py:957`"
+    },
+    "app.cambios.horas": {
+      "fichero": "app/cambios.py",
+      "linea": 1061,
+      "sitio": "`app/cambios.py:1061`"
     },
     "app.cambios.iso": {
       "fichero": "app/cambios.py",
-      "linea": 236,
-      "sitio": "`app/cambios.py:236`"
+      "linea": 284,
+      "sitio": "`app/cambios.py:284`"
+    },
+    "app.cambios.junta_silencios": {
+      "fichero": "app/cambios.py",
+      "linea": 1140,
+      "sitio": "`app/cambios.py:1140`"
+    },
+    "app.cambios.lista": {
+      "fichero": "app/cambios.py",
+      "linea": 981,
+      "sitio": "`app/cambios.py:981`"
     },
     "app.cambios.medido": {
       "fichero": "app/cambios.py",
-      "linea": 865,
-      "sitio": "`app/cambios.py:865`"
+      "linea": 1091,
+      "sitio": "`app/cambios.py:1091`"
     },
     "app.cambios.numero": {
       "fichero": "app/cambios.py",
-      "linea": 802,
-      "sitio": "`app/cambios.py:802`"
+      "linea": 961,
+      "sitio": "`app/cambios.py:961`"
+    },
+    "app.cambios.periodo": {
+      "fichero": "app/cambios.py",
+      "linea": 992,
+      "sitio": "`app/cambios.py:992`"
     },
     "app.cambios.precio": {
       "fichero": "app/cambios.py",
-      "linea": 807,
-      "sitio": "`app/cambios.py:807`"
+      "linea": 966,
+      "sitio": "`app/cambios.py:966`"
+    },
+    "app.cambios.que_paso_despues": {
+      "fichero": "app/cambios.py",
+      "linea": 1065,
+      "sitio": "`app/cambios.py:1065`"
     },
     "app.cambios.reparte": {
       "fichero": "app/cambios.py",
-      "linea": 897,
-      "sitio": "`app/cambios.py:897`"
+      "linea": 1123,
+      "sitio": "`app/cambios.py:1123`"
     },
     "app.cambios.texto": {
       "fichero": "app/cambios.py",
-      "linea": 811,
-      "sitio": "`app/cambios.py:811`"
-    },
-    "app.cambios_pasada.lee_detalle": {
-      "fichero": "app/cambios_pasada.py",
-      "linea": 209,
-      "sitio": "`app/cambios_pasada.py:209`"
+      "linea": 997,
+      "sitio": "`app/cambios.py:997`"
     },
     "app.carry._iso": {
       "fichero": "app/carry.py",
@@ -2035,28 +2083,33 @@
     },
     "app.rutas.cambios._hora": {
       "fichero": "app/rutas/cambios.py",
-      "linea": 32,
-      "sitio": "`app/rutas/cambios.py:32`"
+      "linea": 48,
+      "sitio": "`app/rutas/cambios.py:48`"
     },
     "app.rutas.cambios.cambios_endpoint": {
       "fichero": "app/rutas/cambios.py",
-      "linea": 92,
-      "sitio": "`app/rutas/cambios.py:92`"
+      "linea": 132,
+      "sitio": "`app/rutas/cambios.py:132`"
     },
     "app.rutas.cambios.clases_pedidas": {
       "fichero": "app/rutas/cambios.py",
-      "linea": 36,
-      "sitio": "`app/rutas/cambios.py:36`"
+      "linea": 52,
+      "sitio": "`app/rutas/cambios.py:52`"
+    },
+    "app.rutas.cambios.despues": {
+      "fichero": "app/rutas/cambios.py",
+      "linea": 81,
+      "sitio": "`app/rutas/cambios.py:81`"
     },
     "app.rutas.cambios.leer": {
       "fichero": "app/rutas/cambios.py",
-      "linea": 61,
-      "sitio": "`app/rutas/cambios.py:61`"
+      "linea": 100,
+      "sitio": "`app/rutas/cambios.py:100`"
     },
     "app.rutas.cambios.sin_mirar": {
       "fichero": "app/rutas/cambios.py",
-      "linea": 49,
-      "sitio": "`app/rutas/cambios.py:49`"
+      "linea": 65,
+      "sitio": "`app/rutas/cambios.py:65`"
     },
     "app.rutas.comun._orderflow": {
       "fichero": "app/rutas/comun.py",
@@ -4346,7 +4399,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4365,7 +4417,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4385,7 +4436,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.api._asienta_resultados": {
@@ -4397,7 +4448,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4416,7 +4466,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4436,7 +4485,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.api._para": {
@@ -4448,7 +4497,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4467,7 +4515,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4487,7 +4534,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.api.lifespan": {
@@ -4497,7 +4544,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4516,7 +4562,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -4536,7 +4581,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.bot.bybit.aperturas": {
@@ -6319,167 +6364,80 @@
         "total": 1,
         "total_exacto": 1
       },
-      "app.cambios.arranque": {
+      "app.cambios.Estado.rehaz": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa",
+          "app.cambios_pasada.abre_guardado"
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:764",
+        "sitio": "app/cambios.py:190",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
         "total_exacto": 0
       },
       "app.cambios.avanza": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa"
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:193",
+        "sitio": "app/cambios.py:233",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
         "total_exacto": 0
       },
-      "app.cambios.compara": {
-        "cota_mas_ancha_que_k0": true,
+      "app.cambios.bolsas": {
+        "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
+          "app.cambios.que_paso_despues",
+          "app.cambios.texto",
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer"
         ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+        "por_llamada": [
+          "/api/cambios"
         ],
+        "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:776",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "tablas_escritas": {
-          "cambio": [
-            "app.cambios_pasada.Pasada._moneda"
-          ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
-          ]
-        },
+        "sitio": "app/cambios.py:985",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
         "tablas_k0": [],
-        "total": 15,
-        "total_exacto": 0
+        "total": 1,
+        "total_exacto": 1
       },
       "app.cambios.contradicciones": {
         "cota_mas_ancha_que_k0": false,
@@ -6492,7 +6450,45 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:886",
+        "sitio": "app/cambios.py:1112",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.cuanto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.cambios.que_paso_despues",
+          "app.cambios.texto",
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:970",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.el_dia": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.cambios.texto",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:977",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6510,7 +6506,28 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:873",
+        "sitio": "app/cambios.py:1099",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.epoch": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.cambios._corte",
+          "app.cambios.caso_hueco",
+          "app.cambios.lee_hueco",
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:288",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6520,7 +6537,28 @@
       "app.cambios.hhmm": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
+          "app.cambios.el_dia",
           "app.cambios.en_contra",
+          "app.cambios.que_paso_despues",
+          "app.cambios.texto",
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:957",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.horas": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
           "app.cambios.texto",
           "app.rutas.cambios.leer"
         ],
@@ -6529,7 +6567,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:798",
+        "sitio": "app/cambios.py:1061",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6542,9 +6580,41 @@
           "app.cambios.avanza",
           "app.cambios.caso_extremo",
           "app.cambios.caso_hueco",
+          "app.cambios.caso_intervalo",
           "app.cambios.caso_signo",
           "app.cambios.en_contra",
+          "app.cambios.que_paso_despues",
           "app.cambios.reparte",
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa",
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer",
+          "app.rutas.cambios.sin_mirar"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:284",
+        "solo_por_tabla": [],
+        "tablas_escritas": {
+          "cambio": [
+            "app.cambios_pasada.Pasada._moneda"
+          ],
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.junta_silencios": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
           "app.cambios_pasada.Pasada._moneda",
           "app.rutas.cambios.leer",
           "app.rutas.cambios.sin_mirar"
@@ -6553,104 +6623,68 @@
           "/api/cambios"
         ],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:236",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
+        "sitio": "app/cambios.py:1140",
+        "solo_por_tabla": [],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.lista": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.cambios.bolsas",
+          "app.cambios.que_paso_despues",
+          "app.cambios.texto",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:981",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 1
       },
       "app.cambios.marcas": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa"
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:744",
+        "sitio": "app/cambios.py:891",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
         "total_exacto": 0
       },
       "app.cambios.medido": {
@@ -6664,7 +6698,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:865",
+        "sitio": "app/cambios.py:1091",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6683,7 +6717,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:802",
+        "sitio": "app/cambios.py:961",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.periodo": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.cambios.texto",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:992",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6701,7 +6753,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:807",
+        "sitio": "app/cambios.py:966",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.cambios.que_paso_despues": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.cambios.despues",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios.py:1065",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6719,7 +6789,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:897",
+        "sitio": "app/cambios.py:1123",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6737,7 +6807,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/cambios.py:811",
+        "sitio": "app/cambios.py:997",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -6745,342 +6815,163 @@
         "total_exacto": 1
       },
       "app.cambios_pasada.Pasada._moneda": {
-        "cota_mas_ancha_que_k0": true,
+        "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [
           "/api/cambios"
         ],
-        "sitio": "app/cambios_pasada.py:239",
+        "sitio": "app/cambios_pasada.py:362",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [
-          "cambio"
+          "cambio",
+          "cambio_estado"
         ],
-        "total": 15,
+        "total": 1,
         "total_exacto": 1
       },
       "app.cambios_pasada.Pasada.vuelta_segura": {
-        "cota_mas_ancha_que_k0": true,
+        "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:281",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "tablas_escritas": {
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 15,
-        "total_exacto": 0
-      },
-      "app.cambios_pasada.carga": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:134",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "tablas_escritas": {
-          "cambio": [
-            "app.cambios_pasada.Pasada._moneda"
-          ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 15,
-        "total_exacto": 0
-      },
-      "app.cambios_pasada.detalle": {
-        "cota_mas_ancha_que_k0": true,
-        "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
-        ],
-        "por_llamada": [],
-        "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:198",
-        "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
-        ],
-        "tablas_escritas": {
-          "cambio": [
-            "app.cambios_pasada.Pasada._moneda"
-          ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
-          ]
-        },
-        "tablas_k0": [],
-        "total": 15,
-        "total_exacto": 0
-      },
-      "app.cambios_pasada.lee_detalle": {
-        "cota_mas_ancha_que_k0": false,
-        "llamadores_hasta_k": [
-          "app.rutas.cambios.leer",
-          "app.rutas.cambios.sin_mirar"
-        ],
-        "por_llamada": [
           "/api/cambios"
         ],
-        "por_tabla": [],
-        "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:209",
-        "solo_por_tabla": [],
-        "tablas_escritas": {},
-        "tablas_k0": [],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/cambios_pasada.py:499",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada.vuelta_segura"
+          ]
+        },
+        "tablas_k0": [
+          "cambio_estado"
+        ],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.cambios_pasada._hasta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios_pasada.py:526",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "cambio": [
+            "app.cambios_pasada.Pasada._moneda"
+          ],
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.cambios_pasada.abre_guardado": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.cambios_pasada.Pasada._moneda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/cambios_pasada.py:176",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "cambio": [
+            "app.cambios_pasada.Pasada._moneda"
+          ],
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
       },
       "app.cambios_pasada.motivo": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada._moneda"
+          "app.cambios_pasada.Pasada._moneda",
+          "app.cambios_pasada.Pasada._repasa"
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:192",
+        "sitio": "app/cambios_pasada.py:252",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
         "total_exacto": 0
       },
-      "app.cambios_pasada.primero": {
+      "app.cambios_pasada.silencios": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.cambios_pasada.Pasada._moneda"
         ],
         "por_llamada": [],
         "por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/cambios_pasada.py:178",
+        "sitio": "app/cambios_pasada.py:258",
         "solo_por_tabla": [
-          "/api/ai/context",
-          "/api/ai/context/bundle",
-          "/api/cambios",
-          "/api/cvd",
-          "/api/cvd/spot",
-          "/api/data-confidence",
-          "/api/desk/state",
-          "/api/healthz",
-          "/api/liquidations",
-          "/api/mesa/decide",
-          "/api/ohlcv",
-          "/api/oi",
-          "/api/quality/feeds",
-          "/api/whale/delta",
-          "/metrics"
+          "/api/cambios"
         ],
         "tablas_escritas": {
           "cambio": [
             "app.cambios_pasada.Pasada._moneda"
           ],
-          "pipeline_heartbeat": [
-            "app.db.heartbeat"
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada._moneda"
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 1,
         "total_exacto": 0
       },
       "app.carry._iso": {
@@ -7184,7 +7075,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -7203,7 +7093,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -7226,7 +7115,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.config.activo_pedido": {
@@ -7588,7 +7477,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7647,7 +7535,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -7742,7 +7629,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg._cierre_por_corregir": {
@@ -7755,7 +7642,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -7814,7 +7700,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -7893,7 +7778,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg._coverage_complete": {
@@ -8069,7 +7954,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8143,7 +8027,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8222,7 +8105,7 @@
         "tablas_k0": [
           "metric_baseline"
         ],
-        "total": 54,
+        "total": 53,
         "total_exacto": 15
       },
       "app.daily_agg.apply_retention": {
@@ -8235,7 +8118,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8356,7 +8238,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8486,7 +8367,7 @@
           "predicted_funding_rate",
           "spot_trades_agg"
         ],
-        "total": 59,
+        "total": 58,
         "total_exacto": 57
       },
       "app.daily_agg.backfill": {
@@ -8499,7 +8380,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8558,7 +8438,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8640,7 +8519,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.compute_session": {
@@ -8653,7 +8532,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8741,7 +8619,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -8822,7 +8699,7 @@
         "tablas_k0": [
           "daily_session_agg"
         ],
-        "total": 55,
+        "total": 54,
         "total_exacto": 28
       },
       "app.daily_agg.cycle": {
@@ -8835,7 +8712,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8890,7 +8766,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -8965,7 +8840,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.daily_agg.fotos_distintas_del_cierre": {
@@ -8978,7 +8853,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9033,7 +8907,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9108,7 +8981,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.daily_agg.latest_closed_session_date": {
@@ -9123,7 +8996,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -9182,7 +9054,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -9261,7 +9132,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.materialize_daily_verdict_outcomes": {
@@ -9274,7 +9145,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9333,7 +9203,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9410,7 +9279,7 @@
         "tablas_k0": [
           "daily_verdict_outcome"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 3
       },
       "app.daily_agg.persist_verdicts": {
@@ -9423,7 +9292,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9482,7 +9350,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9560,7 +9427,7 @@
           "daily_verdict",
           "daily_verdict_snapshot"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 3
       },
       "app.daily_agg.refresh_baselines": {
@@ -9574,7 +9441,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9632,7 +9498,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/baselines",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9712,7 +9577,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 53,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_o_aplazar": {
@@ -9725,7 +9590,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -9788,7 +9652,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -9900,7 +9763,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 58,
         "total_exacto": 0
       },
       "app.daily_agg.retencion_senales": {
@@ -9913,7 +9776,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -9968,7 +9830,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -10043,7 +9904,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.daily_agg.rollup_open_interest_daily": {
@@ -10056,7 +9917,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -10111,7 +9971,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -10188,7 +10047,7 @@
         "tablas_k0": [
           "open_interest_daily"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.daily_agg.sesiones_por_version": {
@@ -10224,7 +10083,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -10283,7 +10141,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -10362,7 +10219,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.daily_agg.ventana_barrido_5m": {
@@ -10375,7 +10232,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -10430,7 +10286,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -10505,7 +10360,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.daily_agg.versiones_de_veredicto": {
@@ -12799,7 +12654,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -12877,7 +12731,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -12975,7 +12828,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 54,
+        "total": 53,
         "total_exacto": 19
       },
       "app.data_gaps.record_data_gap": {
@@ -13379,7 +13232,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -13417,7 +13269,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -13485,7 +13336,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.data_gaps.validate_recovery": {
@@ -14202,7 +14053,7 @@
         "total_exacto": 19
       },
       "app.datos.data_gap.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.libro.declara_hueco",
           "app.libro.declara_parada_anterior",
@@ -14216,6 +14067,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -14259,6 +14111,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -14300,7 +14153,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 20,
         "total_exacto": 19
       },
       "app.datos.data_gap.declara_hueco_derivados": {
@@ -15437,7 +15290,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -15483,7 +15335,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -15553,7 +15404,7 @@
         "tablas_k0": [
           "funding_rate"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 7
       },
       "app.datos.liquidations.retencion": {
@@ -15749,7 +15600,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -15793,7 +15643,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -15860,7 +15709,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 5
       },
       "app.datos.liquidations_realtime.inserta": {
@@ -16217,7 +16066,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -16259,7 +16107,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -16326,7 +16173,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.datos.market_feed_health.agregado": {
@@ -17313,7 +17160,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17411,7 +17257,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17487,7 +17332,7 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 42
       },
       "app.datos.ohlcv.tabla_finales": {
@@ -17550,7 +17395,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17648,7 +17492,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -17724,7 +17567,7 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 42
       },
       "app.datos.oi_bybit.retencion": {
@@ -17918,7 +17761,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -17960,7 +17802,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -18030,7 +17871,7 @@
         "tablas_k0": [
           "oi_bybit"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.datos.open_interest.retencion": {
@@ -18241,7 +18082,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -18300,7 +18140,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -18370,7 +18209,7 @@
         "tablas_k0": [
           "open_interest"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 20
       },
       "app.datos.predicted_funding_rate.retencion": {
@@ -18564,7 +18403,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -18606,7 +18444,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -18676,7 +18513,7 @@
         "tablas_k0": [
           "predicted_funding_rate"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.datos.spot_trades_agg.escribe_minuto": {
@@ -19089,7 +18926,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -19106,7 +18942,6 @@
         "por_tabla_k0": [],
         "sitio": "app/db.py:48",
         "solo_por_tabla": [
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/desk/state",
@@ -19123,7 +18958,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 5
       },
       "app.db._mark_feed_shard_health": {
@@ -19464,7 +19299,7 @@
       "app.db.assert_service_ownership": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada.vuelta",
+          "app.cambios_pasada.Pasada.una",
           "app.cambios_pasada.Pasada.vuelta_segura",
           "app.coinalyze.PostgresSlidingWindowRateLimiter.acquire",
           "app.daily_agg.cycle",
@@ -19663,6 +19498,9 @@
           "/metrics"
         ],
         "tablas_escritas": {
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada.vuelta_segura"
+          ],
           "daily_verdict": [
             "app.daily_agg.persist_verdicts"
           ],
@@ -20009,7 +19847,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20028,7 +19865,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20047,13 +19883,13 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 1
       },
       "app.db.fenced_transaction": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
-          "app.cambios_pasada.Pasada.vuelta",
+          "app.cambios_pasada.Pasada.una",
           "app.cambios_pasada.Pasada.vuelta_segura",
           "app.daily_agg._corre",
           "app.daily_agg.cycle",
@@ -20281,6 +20117,9 @@
           "/metrics"
         ],
         "tablas_escritas": {
+          "cambio_estado": [
+            "app.cambios_pasada.Pasada.vuelta_segura"
+          ],
           "daily_verdict": [
             "app.daily_agg.persist_verdicts"
           ],
@@ -20474,7 +20313,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20493,7 +20331,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20512,15 +20349,13 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 1
       },
       "app.db.heartbeat": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.api.lifespan",
-          "app.cambios_pasada.Pasada._moneda",
-          "app.cambios_pasada.Pasada.vuelta_segura",
           "app.daily_agg._corre",
           "app.daily_agg.cycle",
           "app.db.heartbeat_component",
@@ -20546,7 +20381,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20604,7 +20438,6 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20622,7 +20455,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20677,9 +20509,6 @@
           "/metrics"
         ],
         "tablas_escritas": {
-          "cambio": [
-            "app.cambios_pasada.Pasada._moneda"
-          ],
           "daily_verdict": [
             "app.daily_agg.persist_verdicts"
           ],
@@ -20735,8 +20564,8 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 56,
-        "total_exacto": 15
+        "total": 55,
+        "total_exacto": 14
       },
       "app.db.heartbeat_component": {
         "cota_mas_ancha_que_k0": true,
@@ -20752,7 +20581,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20807,7 +20635,6 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20825,7 +20652,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -20917,8 +20743,8 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 53,
-        "total_exacto": 15
+        "total": 52,
+        "total_exacto": 14
       },
       "app.db.heartbeat_max_age": {
         "cota_mas_ancha_que_k0": true,
@@ -20933,7 +20759,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20952,7 +20777,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -20971,7 +20795,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 1
       },
       "app.db.heartbeat_owned": {
@@ -21168,7 +20992,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -21199,7 +21022,6 @@
         "por_tabla_k0": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -21218,7 +21040,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -21270,8 +21091,8 @@
         "tablas_k0": [
           "pipeline_heartbeat"
         ],
-        "total": 30,
-        "total_exacto": 15
+        "total": 29,
+        "total_exacto": 14
       },
       "app.db.mark_feed_connected": {
         "cota_mas_ancha_que_k0": false,
@@ -21968,7 +21789,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -21985,7 +21805,6 @@
         "por_tabla_k0": [],
         "sitio": "app/db.py:167",
         "solo_por_tabla": [
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/desk/state",
@@ -22002,7 +21821,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 5
       },
       "app.db.sync_market_catalog": {
@@ -24961,7 +24780,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -24982,7 +24800,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25011,7 +24828,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 2
       },
       "app.entradas.reglamento.celdas": {
@@ -25401,7 +25218,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25422,7 +25238,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25454,7 +25269,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 2
       },
       "app.entradas.reglamento.version": {
@@ -25529,7 +25344,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25550,7 +25364,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25582,7 +25395,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 2
       },
       "app.entradas.resolutor._cero": {
@@ -25959,7 +25772,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25978,7 +25790,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -25998,7 +25809,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.entradas.resultados.barrido": {
@@ -26303,7 +26114,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26324,7 +26134,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26352,7 +26161,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 0
       },
       "app.entradas.servicio._pasada_async": {
@@ -26365,7 +26174,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26386,7 +26194,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26417,7 +26224,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 0
       },
       "app.entradas.servicio._pendientes": {
@@ -26491,7 +26298,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26510,7 +26316,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26533,7 +26338,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.entradas.servicio.plan_de_marcha": {
@@ -26548,7 +26353,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26569,7 +26373,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -26600,7 +26403,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 17,
+        "total": 16,
         "total_exacto": 0
       },
       "app.entradas.vista._ancla_no_puede": {
@@ -27214,7 +27017,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27250,7 +27052,6 @@
         "por_tabla_k0": [],
         "sitio": "app/external_macro.py:444",
         "solo_por_tabla": [
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27313,7 +27114,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.external_macro._anio_ny": {
@@ -27328,7 +27129,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27366,7 +27166,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27430,7 +27229,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro._anios_fomc": {
@@ -27533,7 +27332,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27569,7 +27367,6 @@
         "por_tabla_k0": [],
         "sitio": "app/external_macro.py:433",
         "solo_por_tabla": [
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27632,7 +27429,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.external_macro._direction": {
@@ -27666,7 +27463,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27704,7 +27500,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27768,7 +27563,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro._instante_ics": {
@@ -27896,7 +27691,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27934,7 +27728,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -27998,7 +27791,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro._pct_change": {
@@ -28160,7 +27953,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28198,7 +27990,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28262,7 +28053,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.build_external_macro_context": {
@@ -28297,7 +28088,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28335,7 +28125,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28402,7 +28191,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.external_macro_context": {
@@ -28436,7 +28225,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28474,7 +28262,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28538,7 +28325,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_bls_calendar": {
@@ -28551,7 +28338,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28589,7 +28375,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28653,7 +28438,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_bls_pagina": {
@@ -28666,7 +28451,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28704,7 +28488,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28768,7 +28551,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_coinglass_etf": {
@@ -28781,7 +28564,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28819,7 +28601,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28883,7 +28664,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_fomc_calendar": {
@@ -28896,7 +28677,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28934,7 +28714,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -28998,7 +28777,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_fred_csv": {
@@ -29011,7 +28790,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29049,7 +28827,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29113,7 +28890,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.parse_stablecoin_history": {
@@ -29126,7 +28903,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29164,7 +28940,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29228,7 +29003,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.refresh_external_macro": {
@@ -29242,7 +29017,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29284,7 +29058,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29354,7 +29127,7 @@
           "external_macro_observation",
           "macro_event"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.external_macro.retira_fomc": {
@@ -29367,7 +29140,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29405,7 +29177,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29469,7 +29240,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.external_macro.une_bls": {
@@ -29482,7 +29253,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29520,7 +29290,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29584,7 +29353,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.field_disambiguation.build": {
@@ -29746,7 +29515,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29784,7 +29552,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -29851,7 +29618,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest._corre": {
@@ -29863,7 +29630,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -29882,7 +29648,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -29905,7 +29670,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ingest._coverage_heartbeat_detail": {
@@ -29920,7 +29685,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -29977,7 +29741,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30067,7 +29830,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._guardados_en_ventana": {
@@ -30081,7 +29844,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -30119,7 +29881,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -30186,7 +29947,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest._junta_el_detalle": {
@@ -30200,7 +29961,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30257,7 +30017,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30344,7 +30103,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._liquidation_history_observation": {
@@ -30358,7 +30117,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -30396,7 +30154,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -30463,7 +30220,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest._lo_que_hay": {
@@ -30479,7 +30236,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30536,7 +30292,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30626,7 +30381,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._no_llega": {
@@ -30640,7 +30395,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30697,7 +30451,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -30784,7 +30537,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._reconcile_persisted_cadence": {
@@ -30800,7 +30553,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30857,7 +30609,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -30938,7 +30689,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._reconcile_response_cadence": {
@@ -30953,7 +30704,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -31011,7 +30761,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd-matrix",
@@ -31105,7 +30854,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest._respuestas_cortas": {
@@ -31119,7 +30868,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31176,7 +30924,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31263,7 +31010,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest._series_de_liquidaciones": {
@@ -31277,7 +31024,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -31315,7 +31061,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -31382,7 +31127,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest.barrido_cadencia_persistido": {
@@ -31395,7 +31140,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31450,7 +31194,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31525,7 +31268,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.ingest.finite": {
@@ -31543,7 +31286,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31601,7 +31343,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31708,7 +31449,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.ingest_metrics_cycle": {
@@ -31722,7 +31463,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -31760,7 +31500,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -31827,7 +31566,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest.ingest_ohlcv_cycle": {
@@ -31841,7 +31580,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31895,7 +31633,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -31957,7 +31694,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 50,
+        "total": 49,
         "total_exacto": 0
       },
       "app.ingest.marca_error": {
@@ -31970,7 +31707,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -31989,7 +31725,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -32012,7 +31747,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ingest.publish_snapshot": {
@@ -32027,7 +31762,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32084,7 +31818,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32174,7 +31907,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.ingest.rollup_ohlcv_5m": {
@@ -32190,7 +31923,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32288,7 +32020,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32367,7 +32098,7 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 42
       },
       "app.ingest.rows_for": {
@@ -32386,7 +32117,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32444,7 +32174,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -32551,7 +32280,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.run_aligned_feed": {
@@ -32566,7 +32295,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -32585,7 +32313,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -32608,7 +32335,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ingest.seconds_until_aligned_run": {
@@ -32623,7 +32350,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -32642,7 +32368,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -32665,7 +32390,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ingest.source_response_buckets": {
@@ -32679,7 +32404,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -32717,7 +32441,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -32784,7 +32507,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.ingest.upsert_liquidations": {
@@ -32798,7 +32521,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -32842,7 +32564,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -32912,7 +32633,7 @@
         "tablas_k0": [
           "liquidations"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 5
       },
       "app.ingest.upsert_long_short": {
@@ -32926,7 +32647,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -32968,7 +32688,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -33038,7 +32757,7 @@
         "tablas_k0": [
           "long_short_ratio"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 3
       },
       "app.ingest.upsert_ohlc_metric": {
@@ -33052,7 +32771,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -33115,7 +32833,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -33191,7 +32908,7 @@
           "open_interest",
           "predicted_funding_rate"
         ],
-        "total": 34,
+        "total": 33,
         "total_exacto": 24
       },
       "app.ingest.upsert_ohlcv": {
@@ -33207,7 +32924,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33305,7 +33021,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33384,7 +33099,7 @@
         "tablas_k0": [
           "ohlcv"
         ],
-        "total": 51,
+        "total": 50,
         "total_exacto": 42
       },
       "app.ingest.valid_ts": {
@@ -33403,7 +33118,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33461,7 +33175,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33568,7 +33281,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 54,
+        "total": 53,
         "total_exacto": 0
       },
       "app.ingest.ventana_barrido_cadencia": {
@@ -33581,7 +33294,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33636,7 +33348,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -33708,7 +33419,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 0
       },
       "app.interpretation._barrier_candidates": {
@@ -33991,7 +33702,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34044,7 +33754,6 @@
         "por_tabla_k0": [],
         "sitio": "app/interpretation.py:141",
         "solo_por_tabla": [
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -34115,7 +33824,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 52,
+        "total": 51,
         "total_exacto": 4
       },
       "app.interpretation.market_memory_read": {
@@ -35001,7 +34710,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -35020,7 +34728,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -35040,7 +34747,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.liq_escucha._lectura": {
@@ -35196,7 +34903,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35253,7 +34959,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35340,7 +35045,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 53,
+        "total": 52,
         "total_exacto": 0
       },
       "app.metrics.cobertura_suficiente": {
@@ -35407,7 +35112,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35466,7 +35170,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -35558,7 +35261,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 0
       },
       "app.metrics.compute_regime": {
@@ -35986,7 +35689,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -36045,7 +35747,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -36123,7 +35824,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 55,
+        "total": 54,
         "total_exacto": 1
       },
       "app.metrics.whale_classification": {
@@ -36176,7 +35877,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -36195,7 +35895,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -36218,7 +35917,483 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
+        "total_exacto": 0
+      },
+      "app.orderflow._acota": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._cierra",
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1953",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._ahora": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._poda_vuelta",
+          "app.orderflow._poda_vuelta.cinta",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1431",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._cierra": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1964",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._conexion": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow._lotes",
+          "app.orderflow.escritor",
+          "app.orderflow.latido",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:920",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._corre": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1888",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._dias_tamano": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_tamanos",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1666",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._grupos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1057",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._lotes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1076",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._particion_hora": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_horas",
+          "app.orderflow.suma_minutos",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1381",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._pinga": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1175",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow._poda_vuelta": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/orderflow.py:1436",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_cobertura",
+          "orderflow_grande",
+          "orderflow_hora_hecha",
+          "orderflow_minuto_hecha",
+          "orderflow_orden_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow._tamano_dia": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.suma_tamanos",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1758",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.orderflow._trozos": {
@@ -36231,6 +36406,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36254,6 +36430,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36285,7 +36462,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
         "total_exacto": 0
       },
       "app.orderflow._ts": {
@@ -36303,6 +36480,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36326,6 +36504,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36362,11 +36541,95 @@
           ]
         },
         "tablas_k0": [],
-        "total": 19,
+        "total": 20,
+        "total_exacto": 0
+      },
+      "app.orderflow._umbrales_activo": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1833",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_umbral"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.carga_config": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.flujo_neto.neto",
+          "app.orderflow._corre",
+          "app.orderflow.run",
+          "app.orderflow_lectura.grandes",
+          "app.orderflow_lectura.referencia"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:612",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.orderflow.declara_hueco": {
-        "cota_mas_ancha_que_k0": false,
+        "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
           "app.orderflow._corre",
           "app.orderflow.declara_parada_anterior",
@@ -36377,6 +36640,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36420,6 +36684,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36458,7 +36723,7 @@
         "tablas_k0": [
           "data_gap"
         ],
-        "total": 19,
+        "total": 20,
         "total_exacto": 19
       },
       "app.orderflow.declara_parada_anterior": {
@@ -36471,6 +36736,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36489,11 +36755,14 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
         "sitio": "app/orderflow.py:1098",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36527,8 +36796,41 @@
         "tablas_k0": [
           "orderflow_cobertura"
         ],
-        "total": 19,
-        "total_exacto": 0
+        "total": 20,
+        "total_exacto": 1
+      },
+      "app.orderflow.deshace_minutos": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/orderflow.py:1024",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.deshace_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.deshace_minutos"
+          ],
+          "orderflow_grande": [
+            "app.orderflow.deshace_minutos"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda",
+          "orderflow_cobertura",
+          "orderflow_grande"
+        ],
+        "total": 1,
+        "total_exacto": 1
       },
       "app.orderflow.escribe_minutos": {
         "cota_mas_ancha_que_k0": true,
@@ -36541,6 +36843,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36559,11 +36862,14 @@
           "/api/swing-score",
           "/api/trend-matrix"
         ],
-        "por_tabla_k0": [],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
         "sitio": "app/orderflow.py:841",
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -36602,7 +36908,175 @@
           "orderflow_celda",
           "orderflow_cobertura"
         ],
-        "total": 19,
+        "total": 20,
+        "total_exacto": 1
+      },
+      "app.orderflow.escritor": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1255",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.escucha": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1182",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.estado": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.latido"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1270",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.hereda_minuto": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1134",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.interpreta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:524",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.latido": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1288",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
         "total_exacto": 0
       },
       "app.orderflow.nivel_de": {
@@ -36629,6 +37103,637 @@
         "tablas_k0": [],
         "total": 1,
         "total_exacto": 1
+      },
+      "app.orderflow.poda": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1301",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.recalcula_umbrales": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1799",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.repone_minuto": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/orderflow.py:1008",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.repone_minuto"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.repone_minuto"
+          ],
+          "orderflow_grande": [
+            "app.orderflow.repone_minuto"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda",
+          "orderflow_cobertura",
+          "orderflow_grande"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow.senal_de_vida": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escucha"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:598",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suelos_efectivos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.recalcula_umbrales.suelos",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1593",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_horas": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1495",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_celda_hora",
+          "orderflow_hora_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_minutos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1519",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_minuto",
+          "orderflow_minuto_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_ordenes": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1543",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_orden",
+          "orderflow_orden_hecha"
+        ],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.suma_tamanos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow.poda",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1714",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.tipo_venue": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._tamano_dia",
+          "app.orderflow._umbrales_activo",
+          "app.orderflow.juzga_dia",
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.suma_ordenes",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:393",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_tamano": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_tamano_hecha": [
+            "app.orderflow._guarda_tamano"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow.vuelca": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.run"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [
+          "/api/cambios"
+        ],
+        "sitio": "app/orderflow.py:934",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [
+          "orderflow_cobertura"
+        ],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.orderflow.vuelta_horaria": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.poda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow.py:1318",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_cobertura._escritos": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.escritor",
+          "app.orderflow.vuelca"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_cobertura.py:88",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda": [
+            "app.orderflow.escribe_minutos"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.escribe_minutos",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_juicio.borde_usd": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._umbrales_activo",
+          "app.orderflow.poda",
+          "app.orderflow.recalcula_umbrales",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_juicio.py:27",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_umbral": [
+            "app.orderflow._umbrales_activo"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
       },
       "app.orderflow_lectura._barrido_liquidaciones": {
         "cota_mas_ancha_que_k0": false,
@@ -36791,6 +37896,83 @@
         "total": 1,
         "total_exacto": 1
       },
+      "app.orderflow_poda._poda_cinta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._poda_vuelta",
+          "app.orderflow._poda_vuelta.cinta",
+          "app.orderflow.vuelta_horaria"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_poda.py:55",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_celda_hora": [
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_cobertura": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_grande": [
+            "app.orderflow._poda_vuelta"
+          ],
+          "orderflow_hora_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_horas"
+          ],
+          "orderflow_minuto": [
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_minuto_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_minutos"
+          ],
+          "orderflow_orden": [
+            "app.orderflow.suma_ordenes"
+          ],
+          "orderflow_orden_hecha": [
+            "app.orderflow._poda_vuelta",
+            "app.orderflow.suma_ordenes"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
+      "app.orderflow_poda.espera_vuelta": {
+        "cota_mas_ancha_que_k0": true,
+        "llamadores_hasta_k": [
+          "app.orderflow._corre",
+          "app.orderflow.poda"
+        ],
+        "por_llamada": [],
+        "por_tabla": [
+          "/api/cambios"
+        ],
+        "por_tabla_k0": [],
+        "sitio": "app/orderflow_poda.py:117",
+        "solo_por_tabla": [
+          "/api/cambios"
+        ],
+        "tablas_escritas": {
+          "orderflow_cobertura": [
+            "app.orderflow.declara_parada_anterior",
+            "app.orderflow.vuelca"
+          ],
+          "service_ownership": [
+            "app.db.acquire_service_lock"
+          ]
+        },
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 0
+      },
       "app.partitioning.apply_temporal_retention": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
@@ -36811,6 +37993,7 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -36874,6 +38057,7 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
+          "/api/cambios",
           "/api/carry/matriz",
           "/api/cross-asset",
           "/api/cvd",
@@ -37023,7 +38207,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 59,
+        "total": 60,
         "total_exacto": 0
       },
       "app.partitioning.ensure_temporal_partitions": {
@@ -37453,7 +38637,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -37472,7 +38655,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -37500,7 +38682,7 @@
         "tablas_k0": [
           "ratio_posiciones_grandes"
         ],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.ratio_posiciones.vuelta_segura": {
@@ -37513,7 +38695,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -37532,7 +38713,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -37558,7 +38738,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.relevo._declara": {
@@ -37884,15 +39064,14 @@
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
           "app.rutas.cambios.cambios_endpoint",
-          "app.rutas.cambios.leer",
-          "app.rutas.cambios.sin_mirar"
+          "app.rutas.cambios.leer"
         ],
         "por_llamada": [
           "/api/cambios"
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/cambios.py:32",
+        "sitio": "app/rutas/cambios.py:48",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37907,7 +39086,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/cambios.py:92",
+        "sitio": "app/rutas/cambios.py:132",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37924,7 +39103,25 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/cambios.py:36",
+        "sitio": "app/rutas/cambios.py:52",
+        "solo_por_tabla": [],
+        "tablas_escritas": {},
+        "tablas_k0": [],
+        "total": 1,
+        "total_exacto": 1
+      },
+      "app.rutas.cambios.despues": {
+        "cota_mas_ancha_que_k0": false,
+        "llamadores_hasta_k": [
+          "app.rutas.cambios.cambios_endpoint",
+          "app.rutas.cambios.leer"
+        ],
+        "por_llamada": [
+          "/api/cambios"
+        ],
+        "por_tabla": [],
+        "por_tabla_k0": [],
+        "sitio": "app/rutas/cambios.py:81",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37941,7 +39138,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/cambios.py:61",
+        "sitio": "app/rutas/cambios.py:100",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -37959,7 +39156,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/rutas/cambios.py:49",
+        "sitio": "app/rutas/cambios.py:65",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -38355,7 +39552,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -38374,7 +39570,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/data-confidence",
           "/api/desk/state",
           "/api/mesa/decide",
@@ -38387,7 +39582,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 30,
+        "total": 29,
         "total_exacto": 22
       },
       "app.rutas.comun.scalp_persistence": {
@@ -39558,7 +40753,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -39577,7 +40771,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -39596,7 +40789,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 1
       },
       "app.rutas.operacion.latido_vigia": {
@@ -39610,7 +40803,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -39629,7 +40821,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -39648,7 +40839,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 1
       },
       "app.rutas.operacion.mesa_decide": {
@@ -41016,7 +42207,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41035,7 +42225,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41058,7 +42247,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.rutas_marcadas._termina": {
@@ -41071,7 +42260,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41090,7 +42278,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41113,7 +42300,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.rutas_marcadas.vigila": {
@@ -41125,7 +42312,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41144,7 +42330,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41167,7 +42352,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.rutas_marcadas.vuelca": {
@@ -41180,7 +42365,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41199,7 +42383,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -41224,7 +42407,7 @@
         "tablas_k0": [
           "rutas_marcadas_uso"
         ],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.scalp_collector._corre": {
@@ -41814,7 +42997,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -41844,7 +43026,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd-matrix",
           "/api/cvd/divergence",
@@ -41878,7 +43059,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 26,
+        "total": 25,
         "total_exacto": 0
       },
       "app.scalp_collector._write_trade_rows": {
@@ -41976,7 +43157,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -42009,7 +43189,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -42054,7 +43233,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 29,
+        "total": 28,
         "total_exacto": 0
       },
       "app.scalp_collector.binance_loop": {
@@ -43153,7 +44332,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43186,7 +44364,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43231,7 +44408,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 29,
+        "total": 28,
         "total_exacto": 0
       },
       "app.scalp_collector.owns_global_cleanup": {
@@ -43247,7 +44424,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43285,7 +44461,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43338,7 +44513,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 34,
+        "total": 33,
         "total_exacto": 0
       },
       "app.scalp_collector.persist_liquidation_event_loss": {
@@ -43351,7 +44526,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -43370,7 +44544,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -43390,7 +44563,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.scalp_collector.persist_liquidation_feed_state": {
@@ -43478,7 +44651,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43511,7 +44683,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43556,7 +44727,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 29,
+        "total": 28,
         "total_exacto": 0
       },
       "app.scalp_collector.persist_scalp_signals": {
@@ -43663,7 +44834,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -43682,7 +44852,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/data-confidence",
@@ -43702,7 +44871,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 15,
+        "total": 14,
         "total_exacto": 0
       },
       "app.scalp_collector.reset_liquidation_feed_health": {
@@ -43888,7 +45057,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43921,7 +45089,6 @@
           "/api/ai/context",
           "/api/ai/context/bundle",
           "/api/ai/context/liq-burst",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -43966,7 +45133,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 29,
+        "total": 28,
         "total_exacto": 0
       },
       "app.scalp_logic._acuerdo": {
@@ -47824,7 +48991,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -47879,7 +49045,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cross-asset",
           "/api/cvd",
           "/api/cvd/divergence",
@@ -47949,7 +49114,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 51,
+        "total": 50,
         "total_exacto": 2
       },
       "app.scalp_logic.trend_matrix": {
@@ -51330,7 +52495,6 @@
         "por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -51356,7 +52520,6 @@
         "solo_por_tabla": [
           "/api/ai/context",
           "/api/ai/context/bundle",
-          "/api/cambios",
           "/api/cvd",
           "/api/cvd/spot",
           "/api/dashboard/state",
@@ -51390,7 +52553,7 @@
           ]
         },
         "tablas_k0": [],
-        "total": 22,
+        "total": 21,
         "total_exacto": 0
       },
       "app.ws_collector.segundos_cubiertos": {
@@ -52098,7 +53261,7 @@
   "resumen": {
     "declaradas_completas": 68,
     "declaradas_incompletas": 0,
-    "funciones_alcanzables": 565,
+    "funciones_alcanzables": 574,
     "rutas": 106,
     "rutas_con_campos": 96,
     "rutas_sin_campos": 10,
@@ -52107,8 +53270,8 @@
     "sin_declarar": 38,
     "sin_llamada": 13,
     "solo_mencion": 8,
-    "tablas_alcanzadas": 38,
-    "tablas_catalogo": 77
+    "tablas_alcanzadas": 40,
+    "tablas_catalogo": 78
   },
   "rutas": [
     {
@@ -53528,8 +54691,8 @@
             "tests/test_bot_avliq.py:144",
             "tests/test_bot_avliq.py:264",
             "tests/test_bot_avliq.py:290",
-            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_duenos_tabla_2_r1.py:50",
+            "tests/test_duenos_tabla_2_r1.py:51",
             "tests/test_l76b_k31.py:15"
           ],
           "menciones": [
@@ -53838,38 +55001,48 @@
     {
       "camino": "/api/cambios",
       "campos": {
-        "ahora": "literal en app/rutas/cambios.py:83",
-        "cambios": "literal en app/rutas/cambios.py:83",
-        "clases": "literal en app/rutas/cambios.py:83",
-        "desde": "literal en app/rutas/cambios.py:83",
-        "mas": "literal en app/rutas/cambios.py:84",
-        "retirados": "literal en app/rutas/cambios.py:85",
-        "retirados.clase": "literal en app/rutas/cambios.py:85",
-        "retirados.escrito_en": "literal en app/rutas/cambios.py:85",
-        "retirados.hora": "literal en app/rutas/cambios.py:85",
-        "retirados.id": "literal en app/rutas/cambios.py:85",
-        "retirados.motivo": "literal en app/rutas/cambios.py:86",
-        "sin_mirar": "literal en app/rutas/cambios.py:87",
-        "sin_mirar.clase": "literal en app/rutas/cambios.py:57",
-        "sin_mirar.desde": "literal en app/rutas/cambios.py:57",
-        "sin_mirar.motivo": "literal en app/rutas/cambios.py:57",
-        "symbol": "literal en app/rutas/cambios.py:83",
-        "tope_por_hora": "literal en app/rutas/cambios.py:83"
+        "ahora": "literal en app/rutas/cambios.py:123",
+        "cambios": "literal en app/rutas/cambios.py:123",
+        "clases": "literal en app/rutas/cambios.py:123",
+        "desde": "literal en app/rutas/cambios.py:123",
+        "mas": "literal en app/rutas/cambios.py:124",
+        "retirados": "literal en app/rutas/cambios.py:125",
+        "retirados.clase": "literal en app/rutas/cambios.py:125",
+        "retirados.escrito_en": "literal en app/rutas/cambios.py:125",
+        "retirados.hora": "literal en app/rutas/cambios.py:125",
+        "retirados.id": "literal en app/rutas/cambios.py:125",
+        "retirados.motivo": "literal en app/rutas/cambios.py:126",
+        "sin_mirar": "literal en app/rutas/cambios.py:127",
+        "sin_mirar.clase": "literal en app/rutas/cambios.py:77",
+        "sin_mirar.desde": "literal en app/rutas/cambios.py:77",
+        "sin_mirar.hasta": "literal en app/rutas/cambios.py:77",
+        "sin_mirar.motivo": "literal en app/rutas/cambios.py:78",
+        "symbol": "literal en app/rutas/cambios.py:123",
+        "tope_por_hora": "literal en app/rutas/cambios.py:123"
       },
       "campos_pendientes": [],
       "cierre": [
+        "app.cambios.bolsas",
         "app.cambios.contradicciones",
+        "app.cambios.cuanto",
+        "app.cambios.el_dia",
         "app.cambios.en_contra",
+        "app.cambios.epoch",
         "app.cambios.hhmm",
+        "app.cambios.horas",
         "app.cambios.iso",
+        "app.cambios.junta_silencios",
+        "app.cambios.lista",
         "app.cambios.medido",
         "app.cambios.numero",
+        "app.cambios.periodo",
         "app.cambios.precio",
+        "app.cambios.que_paso_despues",
         "app.cambios.reparte",
         "app.cambios.texto",
-        "app.cambios_pasada.lee_detalle",
         "app.rutas.cambios._hora",
         "app.rutas.cambios.clases_pedidas",
+        "app.rutas.cambios.despues",
         "app.rutas.cambios.leer",
         "app.rutas.cambios.sin_mirar",
         "app.rutas.comun.rechaza_parametros_desconocidos",
@@ -53878,17 +55051,26 @@
         "app.scalp_logic.resolve_matrix_as_of"
       ],
       "cierre_indirecto": [
+        "app.cambios.bolsas",
         "app.cambios.contradicciones",
+        "app.cambios.cuanto",
+        "app.cambios.el_dia",
         "app.cambios.en_contra",
+        "app.cambios.epoch",
         "app.cambios.hhmm",
+        "app.cambios.horas",
         "app.cambios.iso",
+        "app.cambios.junta_silencios",
+        "app.cambios.lista",
         "app.cambios.medido",
         "app.cambios.numero",
+        "app.cambios.periodo",
         "app.cambios.precio",
+        "app.cambios.que_paso_despues",
         "app.cambios.reparte",
         "app.cambios.texto",
-        "app.cambios_pasada.lee_detalle",
         "app.rutas.cambios._hora",
+        "app.rutas.cambios.despues",
         "app.rutas.cambios.sin_mirar",
         "app.scalp_logic._explicit_as_of"
       ],
@@ -53902,21 +55084,21 @@
         },
         {
           "codigo": 422,
-          "detalle": null,
-          "donde": "app/rutas/cambios.py:101",
-          "propio": true
-        },
-        {
-          "codigo": 422,
-          "detalle": null,
-          "donde": "app/rutas/cambios.py:44",
-          "propio": false
-        },
-        {
-          "codigo": 422,
           "detalle": "desde: falta la zona horaria (por ejemplo, 2026-12-22T00:00:00Z)",
-          "donde": "app/rutas/cambios.py:96",
+          "donde": "app/rutas/cambios.py:136",
           "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/cambios.py:141",
+          "propio": true
+        },
+        {
+          "codigo": 422,
+          "detalle": null,
+          "donde": "app/rutas/cambios.py:60",
+          "propio": false
         },
         {
           "codigo": 422,
@@ -53928,17 +55110,20 @@
       "consumidores": {
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:53"
+            "tests/test_duenos_tabla_2_r1.py:52",
+            "tests/test_duenos_tabla_2_r1.py:142"
           ],
           "menciones": [
-            "tests/test_cambios_pasada.py:1"
+            "tests/test_cambios_pasada.py:1",
+            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:140"
           ]
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 1,
-        "n_menciones": 1,
+        "n_llamadas": 2,
+        "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
       },
@@ -53954,19 +55139,19 @@
         "fichero": "declarada/api-cambios.md",
         "secciones": []
       },
-      "decorador_linea": 91,
+      "decorador_linea": 131,
       "familia_ventana": {
         "candidata": null,
         "por": "parametros ['clases', 'desde', 'symbol']: no encaja en 1/2/3 sin leerla"
       },
       "fichero": "app/rutas/cambios.py",
-      "fin": 104,
+      "fin": 144,
       "forma": [
         "objeto"
       ],
       "handler": "app.rutas.cambios.cambios_endpoint",
       "impacto_del_handler": 1,
-      "linea": 92,
+      "linea": 132,
       "llama_directo": [
         "app.rutas.cambios.clases_pedidas",
         "app.rutas.cambios.leer",
@@ -54015,11 +55200,15 @@
           "tipo": "str | None"
         }
       ],
-      "tablas_dudosas": [],
+      "tablas_dudosas": [
+        "g.desde",
+        "g.hasta"
+      ],
       "tablas_escribe": [],
       "tablas_lee": [
         "cambio",
-        "pipeline_heartbeat"
+        "cambio_estado",
+        "orderflow_cobertura"
       ],
       "tipo_retorno": "dict[str, Any]"
     },
@@ -54505,7 +55694,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -55054,7 +56243,7 @@
         "tests": {
           "llamadas": [
             "tests/test_duenos_tabla_2.py:255",
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42",
             "tests/test_whale_delta_minutes_postgres.py:294"
           ],
@@ -55253,11 +56442,11 @@
             "tests/test_compara_rutas.py:123",
             "tests/test_compara_rutas.py:163",
             "tests/test_dashboard_presentation.py:87",
-            "tests/test_duenos_tabla_2_r1.py:56"
+            "tests/test_duenos_tabla_2_r1.py:55"
           ],
           "menciones": [
             "tests/test_data_gaps.py:129",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l35_diario_mascara.py:1",
             "tests/test_l35m_diario_oi_funding.py:1",
             "tests/test_l35m_texto_cobertura.py:1",
@@ -55724,7 +56913,7 @@
         "tests": {
           "llamadas": [
             "tests/test_deploy_wrapper.py:310",
-            "tests/test_duenos_tabla_2_r1.py:51",
+            "tests/test_duenos_tabla_2_r1.py:52",
             "tests/test_l8_estado_dashboard.py:128",
             "tests/test_metrics_endpoint.py:260",
             "tests/test_rutas_mercado.py:307",
@@ -58178,7 +59367,7 @@
         "objeto"
       ],
       "handler": "app.rutas.operacion.health",
-      "impacto_del_handler": 15,
+      "impacto_del_handler": 14,
       "linea": 322,
       "llama_directo": [
         "app.db.db_identity",
@@ -60144,13 +61333,13 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
-            "tests/test_duenos_tabla_2_r1.py:56",
+            "tests/test_duenos_tabla_2_r1.py:49",
+            "tests/test_duenos_tabla_2_r1.py:55",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
             "tests/test_duenos_tabla_2_r1.py:46",
-            "tests/test_duenos_tabla_2_r1.py:54",
+            "tests/test_duenos_tabla_2_r1.py:53",
             "tests/test_l34_series.py:497",
             "tests/test_l34c_series.py:267",
             "tests/test_lr3_liquidaciones.py:3",
@@ -61320,7 +62509,7 @@
           "llamadas": [
             "tests/test_compara_rutas.py:61",
             "tests/test_compara_rutas.py:63",
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_l35p_parada.py:216",
             "tests/test_rutas_mercado.py:42",
             "tests/test_rutas_mercado.py:259",
@@ -61558,7 +62747,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:42"
           ],
           "menciones": [
@@ -70160,7 +71349,7 @@
         },
         "tests": {
           "llamadas": [
-            "tests/test_duenos_tabla_2_r1.py:48",
+            "tests/test_duenos_tabla_2_r1.py:49",
             "tests/test_rutas_mercado.py:43"
           ],
           "menciones": [
@@ -71558,7 +72747,7 @@
         {
           "funcion": "app.cambios_pasada.Pasada._moneda",
           "origen": "constante INSERTA_SQL",
-          "sitio": "app/cambios_pasada.py:118",
+          "sitio": "app/cambios_pasada.py:132",
           "verbo": "INSERT"
         }
       ],
@@ -71567,6 +72756,38 @@
           "funcion": "app.rutas.cambios.leer",
           "origen": "constante FILAS_SQL",
           "sitio": "app/rutas/cambios.py:24"
+        }
+      ],
+      "leida_por": [
+        "/api/cambios"
+      ]
+    },
+    "cambio_estado": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.cambios_pasada.Pasada._moneda",
+          "origen": "constante GUARDA_SQL",
+          "sitio": "app/cambios_pasada.py:140",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.cambios_pasada.Pasada.vuelta_segura",
+          "origen": "constante FALLA_SQL",
+          "sitio": "app/cambios_pasada.py:145",
+          "verbo": "INSERT"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.cambios_pasada.Pasada._moneda",
+          "origen": "constante ESTADO_SQL",
+          "sitio": "app/cambios_pasada.py:138"
+        },
+        {
+          "funcion": "app.rutas.cambios.leer",
+          "origen": "constante ESTADO_SQL",
+          "sitio": "app/rutas/cambios.py:29"
         }
       ],
       "leida_por": [
@@ -73735,6 +74956,103 @@
         "/metrics"
       ]
     },
+    "orderflow_cobertura": {
+      "escrita_por": [],
+      "escritores_del_arbol": [
+        {
+          "funcion": "app.orderflow.repone_minuto",
+          "origen": "constante REPONE_COBERTURA_SQL",
+          "sitio": "app/orderflow.py:1003",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1040",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1047",
+          "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1110",
+          "verbo": "UPDATE"
+        },
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1470",
+          "verbo": "DELETE"
+        },
+        {
+          "funcion": "app.orderflow.escribe_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:899",
+          "verbo": "INSERT"
+        },
+        {
+          "funcion": "app.orderflow.vuelca",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:970",
+          "verbo": "UPDATE"
+        }
+      ],
+      "lectores_del_arbol": [
+        {
+          "funcion": "app.orderflow.deshace_minutos",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1047"
+        },
+        {
+          "funcion": "app.orderflow.declara_parada_anterior",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1121"
+        },
+        {
+          "funcion": "app.orderflow.hereda_minuto",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1143"
+        },
+        {
+          "funcion": "app.orderflow._poda_vuelta",
+          "origen": "literal",
+          "sitio": "app/orderflow.py:1470"
+        },
+        {
+          "funcion": "app.orderflow._dias_tamano",
+          "origen": "constante PENDIENTES_TAMANO_SQL",
+          "sitio": "app/orderflow.py:298"
+        },
+        {
+          "funcion": "app.orderflow._tamano_dia",
+          "origen": "constante JUICIO_TAMANO_SQL",
+          "sitio": "app/orderflow.py:340"
+        },
+        {
+          "funcion": "app.orderflow_lectura.cobertura",
+          "origen": "literal",
+          "sitio": "app/orderflow_lectura.py:531"
+        },
+        {
+          "funcion": "app.rutas.cambios.despues",
+          "origen": "constante COBERTURA_SQL",
+          "sitio": "app/rutas/cambios.py:32"
+        },
+        {
+          "funcion": "app.rutas.cambios.despues",
+          "origen": "constante PODA_SQL",
+          "sitio": "app/rutas/cambios.py:45"
+        }
+      ],
+      "leida_por": [
+        "/api/cambios"
+      ]
+    },
     "orderflow_paso": {
       "escrita_por": [],
       "escritores_del_arbol": [],
@@ -73830,11 +75148,6 @@
           "sitio": "app/relevo.py:69"
         },
         {
-          "funcion": "app.rutas.cambios.leer",
-          "origen": "constante LATIDO_SQL",
-          "sitio": "app/rutas/cambios.py:29"
-        },
-        {
           "funcion": "app.rutas.operacion.prometheus_metrics",
           "origen": "literal",
           "sitio": "app/rutas/operacion.py:213"
@@ -73858,7 +75171,6 @@
       "leida_por": [
         "/api/ai/context",
         "/api/ai/context/bundle",
-        "/api/cambios",
         "/api/cvd",
         "/api/cvd/spot",
         "/api/data-confidence",
@@ -75358,89 +76670,6 @@
           "funcion": "app.orderflow.suma_horas",
           "origen": "literal",
           "sitio": "app/orderflow.py:1512"
-        }
-      ]
-    },
-    "orderflow_cobertura": {
-      "escritores": [
-        {
-          "funcion": "app.orderflow.repone_minuto",
-          "origen": "constante REPONE_COBERTURA_SQL",
-          "sitio": "app/orderflow.py:1003",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1040",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1047",
-          "verbo": "DELETE"
-        },
-        {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1110",
-          "verbo": "UPDATE"
-        },
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1470",
-          "verbo": "DELETE"
-        },
-        {
-          "funcion": "app.orderflow.escribe_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:899",
-          "verbo": "INSERT"
-        },
-        {
-          "funcion": "app.orderflow.vuelca",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:970",
-          "verbo": "UPDATE"
-        }
-      ],
-      "lectores": [
-        {
-          "funcion": "app.orderflow.deshace_minutos",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1047"
-        },
-        {
-          "funcion": "app.orderflow.declara_parada_anterior",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1121"
-        },
-        {
-          "funcion": "app.orderflow.hereda_minuto",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1143"
-        },
-        {
-          "funcion": "app.orderflow._poda_vuelta",
-          "origen": "literal",
-          "sitio": "app/orderflow.py:1470"
-        },
-        {
-          "funcion": "app.orderflow._dias_tamano",
-          "origen": "constante PENDIENTES_TAMANO_SQL",
-          "sitio": "app/orderflow.py:298"
-        },
-        {
-          "funcion": "app.orderflow._tamano_dia",
-          "origen": "constante JUICIO_TAMANO_SQL",
-          "sitio": "app/orderflow.py:340"
-        },
-        {
-          "funcion": "app.orderflow_lectura.cobertura",
-          "origen": "literal",
-          "sitio": "app/orderflow_lectura.py:531"
         }
       ]
     },

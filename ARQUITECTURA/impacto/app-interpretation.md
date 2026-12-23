@@ -8,7 +8,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`evaluate_setups`](#evaluate-setups) | 141 | 4 | **0** | 51 ↑ | **4** |
+| [`evaluate_setups`](#evaluate-setups) | 141 | 4 | **0** | 50 ↑ | **4** |
 | [`number`](#number) | 12 | 14 | **0** | 3 ↑ | **14** |
 | [`_barrier_candidates`](#-barrier-candidates) | 768 | 7 | **0** | 0 | **7** |
 | [`_barrier_zones`](#-barrier-zones) | 863 | 7 | **0** | 0 | **7** |
@@ -29,7 +29,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/interpretation.py:141` · clave completa `app.interpretation.evaluate_setups`
 
-**Radio exacto: 4 rutas** de 106 · **cota superior: 52** (mas ancha)
+**Radio exacto: 4 rutas** de 106 · **cota superior: 51** (mas ancha)
 
 ### Por llamada — 4 rutas
 
@@ -45,9 +45,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 50 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (50 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -64,7 +64,6 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
@@ -114,10 +113,9 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**48 rutas se enteran SOLO por el dato**, sin
+**47 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cross-asset`](../rutas/api-cross-asset.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)

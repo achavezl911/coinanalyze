@@ -254,8 +254,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.score_component` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups.classify_oi` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
 | `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
-| `app.db._ingest_required_max_ages` | 5 | **0** | 15 ↑ | **5** | [impacto](../impacto/app-db.md) |
-| `app.db.required_heartbeat_failures` | 5 | **0** | 15 ↑ | **5** | [impacto](../impacto/app-db.md) |
+| `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
+| `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | _… y 38 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

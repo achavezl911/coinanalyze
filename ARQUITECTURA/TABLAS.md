@@ -19,6 +19,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 |---|---|---|---|
 | [`bot_estado`](#bot-estado) | 2 | 2 | 0 |
 | [`cambio`](#cambio) | 1 | 1 | 0 |
+| [`cambio_estado`](#cambio-estado) | 2 | 1 | 0 |
 | [`daily_session_agg`](#daily-session-agg) | 2 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
@@ -44,8 +45,9 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
 | [`orderbook_snapshot`](#orderbook-snapshot) | 2 | 15 | 0 |
+| [`orderflow_cobertura`](#orderflow-cobertura) | 7 | 1 | 0 |
 | [`orderflow_paso`](#orderflow-paso) | **0 · PENDIENTE** | 1 | 0 |
-| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 15 | 1 |
+| [`pipeline_heartbeat`](#pipeline-heartbeat) | 3 | 14 | 1 |
 | [`predicted_funding_rate`](#predicted-funding-rate) | 2 | 3 | 0 |
 | [`scalp_signal_snapshot`](#scalp-signal-snapshot) | 1 | 5 | 0 |
 | [`signal_execution_snapshot`](#signal-execution-snapshot) | 1 | 2 | 0 |
@@ -70,7 +72,7 @@ Definiciones, escritas antes del recuento:
 - **cuantitativa**: esa columna es un numero, no un booleano. Solo asi se separa
   *"periodo medido a medias"* de *"periodo no medido"*.
 
-| | de 77 tablas del esquema |
+| | de 78 tablas del esquema |
 |---|---|
 | de SERIE | **47** |
 | de serie que DECLARAN cobertura cuantitativa | **7** |
@@ -233,9 +235,22 @@ La escriben:
 
 La escriben:
 
-- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:118`
+- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:132`
 
 **Si cambia el contenido o el esquema de `cambio`, estas 1 rutas lo notan:**
+
+- [`/api/cambios`](rutas/api-cambios.md)
+
+### cambio_estado
+
+`sql/schema.sql:4290`, 6 columnas.
+
+La escriben:
+
+- `app.cambios_pasada.Pasada._moneda` — **INSERT** en `app/cambios_pasada.py:140`
+- `app.cambios_pasada.Pasada.vuelta_segura` — **INSERT** en `app/cambios_pasada.py:145`
+
+**Si cambia el contenido o el esquema de `cambio_estado`, estas 1 rutas lo notan:**
 
 - [`/api/cambios`](rutas/api-cambios.md)
 
@@ -795,6 +810,24 @@ La escriben:
 - [`/api/stream`](rutas/api-stream.md)
 - [`/metrics`](rutas/metrics.md)
 
+### orderflow_cobertura
+
+`sql/schema.sql:3341`, 10 columnas.
+
+La escriben:
+
+- `app.orderflow.repone_minuto` — **INSERT** en `app/orderflow.py:1003`
+- `app.orderflow.deshace_minutos` — **UPDATE** en `app/orderflow.py:1040`
+- `app.orderflow.deshace_minutos` — **DELETE** en `app/orderflow.py:1047`
+- `app.orderflow.declara_parada_anterior` — **UPDATE** en `app/orderflow.py:1110`
+- `app.orderflow._poda_vuelta` — **DELETE** en `app/orderflow.py:1470`
+- `app.orderflow.escribe_minutos` — **INSERT** en `app/orderflow.py:899`
+- `app.orderflow.vuelca` — **UPDATE** en `app/orderflow.py:970`
+
+**Si cambia el contenido o el esquema de `orderflow_cobertura`, estas 1 rutas lo notan:**
+
+- [`/api/cambios`](rutas/api-cambios.md)
+
 ### orderflow_paso
 
 `sql/schema.sql:3282`, 2 columnas.
@@ -816,11 +849,10 @@ La escriben:
 - `app.db.heartbeat_component` — **INSERT** en `app/db.py:582`
 - `app.db.heartbeat_shard` — **INSERT** en `app/db.py:655`
 
-**Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 15 rutas lo notan:**
+**Si cambia el contenido o el esquema de `pipeline_heartbeat`, estas 14 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](rutas/api-cambios.md)
 - [`/api/cvd`](rutas/api-cvd.md)
 - [`/api/cvd/spot`](rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](rutas/api-data-confidence.md)
@@ -1016,7 +1048,6 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `open_interest_daily` — la escriben 2: `app/daily_agg.py:835`, `app/daily_agg.py:835`
 - `orderflow_celda` — la escriben 6: `app/orderflow.py:1032`, `app/orderflow.py:1037`, `app/orderflow.py:889`, `app/orderflow.py:892`
 - `orderflow_celda_hora` — la escriben 2: `app/orderflow.py:140`, `app/orderflow.py:1512`
-- `orderflow_cobertura` — la escriben 7: `app/orderflow.py:1003`, `app/orderflow.py:1040`, `app/orderflow.py:1047`, `app/orderflow.py:1110`
 - `orderflow_grande` — la escriben 3: `app/orderflow.py:1051`, `app/orderflow.py:1467`, `app/orderflow.py:989`
 - `orderflow_hora_hecha` — la escriben 2: `app/orderflow.py:147`, `app/orderflow.py:1475`
 - `orderflow_minuto` — la escriben 1: `app/orderflow.py:1535`

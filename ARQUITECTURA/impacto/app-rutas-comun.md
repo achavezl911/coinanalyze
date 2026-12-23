@@ -11,7 +11,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`validate_symbol`](#validate-symbol) | 26 | 69 | **0** | 0 | **69** |
 | [`rechaza_parametros_desconocidos`](#rechaza-parametros-desconocidos) | 150 | 35 | **0** | 0 | **35** |
 | [`_utc_iso`](#-utc-iso) | 143 | 32 | **0** | 0 | **32** |
-| [`records`](#records) | 35 | 22 | **0** | 15 ↑ | **22** |
+| [`records`](#records) | 35 | 22 | **0** | 14 ↑ | **22** |
 | [`_orderflow`](#-orderflow) | 167 | 22 | **0** | 0 | **22** |
 | [`ventana_por_defecto`](#ventana-por-defecto) | 184 | 13 | **0** | 0 | **13** |
 | [`mask_gapped_series_rows`](#mask-gapped-series-rows) | 39 | 4 | **0** | 0 | **4** |
@@ -228,7 +228,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 `app/rutas/comun.py:35` · clave completa `app.rutas.comun.records`
 
-**Radio exacto: 22 rutas** de 106 · **cota superior: 30** (mas ancha)
+**Radio exacto: 22 rutas** de 106 · **cota superior: 29** (mas ancha)
 
 ### Por llamada — 22 rutas
 
@@ -262,9 +262,9 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 15 rutas · **cota superior**
+### Por tabla · k<=2 — 14 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (15 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (14 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -276,7 +276,6 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
@@ -290,12 +289,11 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**8 rutas se enteran SOLO por el dato**, sin
+**7 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/data-confidence`](../rutas/api-data-confidence.md)
 - [`/api/desk/state`](../rutas/api-desk-state.md)
 - [`/api/mesa/decide`](../rutas/api-mesa-decide.md)

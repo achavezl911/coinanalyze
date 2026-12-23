@@ -9,7 +9,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
 | [`retencion`](#retencion) | 30 | 0 | **5** | 57 ↑ | **5** |
-| [`upsert`](#upsert) | 26 | 0 | **5** | 34 ↑ | **5** |
+| [`upsert`](#upsert) | 26 | 0 | **5** | 33 ↑ | **5** |
 
 ## retencion
 
@@ -182,7 +182,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/datos/liquidations.py:26` · clave completa `app.datos.liquidations.upsert`
 
-**Radio exacto: 5 rutas** de 106 · **cota superior: 34** (mas ancha)
+**Radio exacto: 5 rutas** de 106 · **cota superior: 33** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -202,9 +202,9 @@ Y esas tablas las leen:
 - [`/api/rango/estructura`](../rutas/api-rango-estructura.md)
 - [`/api/structure`](../rutas/api-structure.md)
 
-### Por tabla · k<=2 — 34 rutas · **cota superior**
+### Por tabla · k<=2 — 33 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (34 contra 5). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (33 contra 5). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -224,7 +224,6 @@ Y esas tablas las leen:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)
@@ -257,12 +256,11 @@ Y esas tablas las leen:
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**34 rutas se enteran SOLO por el dato**, sin
+**33 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cambios`](../rutas/api-cambios.md)
 - [`/api/cvd`](../rutas/api-cvd.md)
 - [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
 - [`/api/dashboard/state`](../rutas/api-dashboard-state.md)

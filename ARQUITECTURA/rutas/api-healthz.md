@@ -149,15 +149,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
-| `app.db.heartbeat` | 1 | **15** | 56 ↑ | **15** | [impacto](../impacto/app-db.md) |
-| `app.rutas.comun.records` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.db._ingest_required_max_ages` | 5 | **0** | 15 ↑ | **5** | [impacto](../impacto/app-db.md) |
-| `app.db.db_identity` | 1 | **0** | 15 ↑ | **1** | [impacto](../impacto/app-db.md) |
-| `app.db.healthz_required_max_ages` | 1 | **0** | 15 ↑ | **1** | [impacto](../impacto/app-db.md) |
-| `app.db.heartbeat_max_age` | 1 | **0** | 15 ↑ | **1** | [impacto](../impacto/app-db.md) |
-| `app.db.required_heartbeat_failures` | 5 | **0** | 15 ↑ | **5** | [impacto](../impacto/app-db.md) |
-| `app.rutas.operacion.health` | 1 | **0** | 15 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
-| `app.rutas.operacion.latido_vigia` | 1 | **0** | 15 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
+| `app.db.heartbeat` | 1 | **14** | 55 ↑ | **14** | [impacto](../impacto/app-db.md) |
+| `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
+| `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
+| `app.db.healthz_required_max_ages` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
+| `app.db.heartbeat_max_age` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
+| `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
+| `app.rutas.operacion.health` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
+| `app.rutas.operacion.latido_vigia` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-rutas-operacion.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

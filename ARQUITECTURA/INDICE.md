@@ -13,7 +13,7 @@
 | `/api/ai/context/liq-burst` | GET | 4 | 2 | 11 | [ficha](rutas/api-ai-context-liq-burst.md) |
 | `/api/ai/profiles` | GET | 14 | 0 | 0 | [ficha](rutas/api-ai-profiles.md) |
 | `/api/baselines` | GET | 5 | 1 | 3 | [ficha](rutas/api-baselines.md) |
-| `/api/cambios` | GET | 17 | 2 | 18 | [ficha](rutas/api-cambios.md) |
+| `/api/cambios` | GET | 18 | 3 | 27 | [ficha](rutas/api-cambios.md) |
 | `/api/carry/matriz` | GET | 18 | 1 | 12 | [ficha](rutas/api-carry-matriz.md) |
 | `/api/context-metadata` | GET | 6 | 0 | 2 | [ficha](rutas/api-context-metadata.md) |
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
@@ -135,6 +135,7 @@
 |---|---|---|
 | `bot_estado` | 2 | 0 |
 | `cambio` | 1 | 0 |
+| `cambio_estado` | 1 | 0 |
 | `daily_session_agg` | 28 | 0 |
 | `daily_verdict_outcome` | 3 | 0 |
 | `daily_verdict_snapshot` | 3 | 0 |
@@ -160,8 +161,9 @@
 | `open_interest` | 20 | 0 |
 | `orderbook_depth` | 2 | 0 |
 | `orderbook_snapshot` | 15 | 0 |
+| `orderflow_cobertura` | 1 | 0 |
 | `orderflow_paso` | 1 | 0 |
-| `pipeline_heartbeat` | 15 | 1 |
+| `pipeline_heartbeat` | 14 | 1 |
 | `predicted_funding_rate` | 3 | 0 |
 | `scalp_signal_snapshot` | 5 | 0 |
 | `signal_execution_snapshot` | 2 | 0 |
