@@ -1,0 +1,27 @@
+familia	hipotesis	celda	tramo	n_antes	n_ef_antes	efecto_antes	li_antes	ls_antes	p_holm_antes	clase_antes	n_ahora	n_ef_ahora	efecto_ahora	li_ahora	ls_ahora	p_holm_ahora	clase_ahora	n_mes90	n_ef_mes90	efecto_mes90	li_mes90	ls_mes90	p_holm_mes90	clase_mes90
+E1	parte de futuros menos 50	ETH 15m precio=medio	ajuste	3.503e+04	53	22.96	19.8	26.24	0.0018	DESCRIPTOR	2.069e+04	53	20.54	18	23.83	0.0016	DESCRIPTOR	1.44e+04	23	16.93	15.11	18.67	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 15m precio=medio	seleccion	5.251e+04	79	14.22	12.8	15.63	0.0018	DESCRIPTOR	5.251e+04	79	14.22	12.8	15.63	0.0018	DESCRIPTOR	5.251e+04	79	14.22	12.8	15.63	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1d precio=medio	ajuste	364	53	23.37	18.44	28.75	0.0018	DESCRIPTOR	164	29					SIN CALIBRAR	148	23	20.89	12.68	31.34	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1d precio=medio	seleccion	547	79	17.53	13.25	21.89	0.0018	DESCRIPTOR	547	79	17.53	13.25	21.89	0.0018	SIN CALIBRAR	547	79	17.53	13.25	21.89	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1h precio=medio	ajuste	8756	53	21.45	17.67	25.29	0.0018	DESCRIPTOR	4647	53	16.34	13.41	19.99	0.0016	DESCRIPTOR	3592	23	13.75	11.28	16.82	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1h precio=medio	seleccion	1.313e+04	79	13.51	11.73	15.28	0.0018	DESCRIPTOR	1.313e+04	79	13.51	11.73	15.28	0.0018	DESCRIPTOR	1.313e+04	79	13.51	11.73	15.28	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1m precio=medio	ajuste	5.255e+05	53	20.78	18.77	22.64	0.0018	DESCRIPTOR	4.311e+05	53	19.44	17.61	21.14	0.0016	DESCRIPTOR	2.171e+05	23	19.14	17.11	20.94	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 1m precio=medio	seleccion	7.877e+05	79	15.89	14.61	17.2	0.0018	DESCRIPTOR	7.877e+05	79	15.89	14.61	17.2	0.0018	DESCRIPTOR	7.877e+05	79	15.89	14.61	17.2	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 4h precio=medio	ajuste	2188	53	20.81	17.06	24.52	0.0018	DESCRIPTOR	1043	41					SIN CALIBRAR	892	23	11.82	8.153	15.34	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 4h precio=medio	seleccion	3282	79	15.72	13.32	18.09	0.0018	DESCRIPTOR	3282	79	15.72	13.32	18.09	0.0018	SIN CALIBRAR	3282	79	15.72	13.32	18.09	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 5m precio=medio	ajuste	1.051e+05	53	23.47	20.79	25.97	0.0018	DESCRIPTOR	7.314e+04	53	23.36	21.35	25.79	0.0016	DESCRIPTOR	4.334e+04	23	20.26	18.7	21.72	0.0018	SIN CALIBRAR
+E1	parte de futuros menos 50	ETH 5m precio=medio	seleccion	1.575e+05	79	15.49	14.42	16.56	0.0018	DESCRIPTOR	1.575e+05	79	15.49	14.42	16.56	0.0018	DESCRIPTOR	1.575e+05	79	15.49	14.42	16.56	0.0018	SIN CALIBRAR
+E3	finde menos eeuu	ETH 1h	ajuste	2520	53	7.401	-0.5188	15.4	0.5559	RUIDO	1449	51	5.698	-2.578	14.59	1	RUIDO	1056	23	5.908	-2.93	16.32	1	SIN CALIBRAR
+E3	finde menos eeuu	ETH 1h	seleccion	3744	78	-0.03421	-4.294	4.304	1	RUIDO	3744	78	-0.03421	-4.294	4.304	1	RUIDO	3744	78	-0.03421	-4.294	4.304	1	SIN CALIBRAR
+E3	finde menos eeuu	ETH 5m	ajuste	3.024e+04	53	-0.8186	-5.33	4.036	1	RUIDO	2.242e+04	53	-1.035	-6.505	4.177	1	RUIDO	1.267e+04	23	0.4716	-5.658	6.693	1	SIN CALIBRAR
+E3	finde menos eeuu	ETH 5m	seleccion	4.493e+04	78	-1.145	-3.401	1.033	1	RUIDO	4.493e+04	78	-1.145	-3.401	1.033	1	RUIDO	4.493e+04	78	-1.145	-3.401	1.033	1	SIN CALIBRAR
+E3	vela grande menos resto	ETH 1h	ajuste	444	52	-12.55	-17.77	-7.118	0.0018	RUIDO	241	32	-11.2	-17.1	-5.133	0.0042	RUIDO	208	22	-10.35	-16.74	-3.474	0.0442	SIN CALIBRAR
+E3	vela grande menos resto	ETH 1h	seleccion	869	79	-12.13	-14.37	-9.808	0.0018	RUIDO	869	79	-12.13	-14.37	-9.808	0.0018	RUIDO	869	79	-12.13	-14.37	-9.808	0.0018	SIN CALIBRAR
+E3	vela grande menos resto	ETH 5m	ajuste	4736	53	-13.55	-17.53	-9.997	0.0018	RUIDO	2822	53	-13.05	-16.36	-9.56	0.0018	RUIDO	2152	23	-14.12	-17.9	-10.4	0.0018	SIN CALIBRAR
+E3	vela grande menos resto	ETH 5m	seleccion	9222	79	-13.42	-14.74	-12.12	0.0018	RUIDO	9222	79	-13.42	-14.74	-12.12	0.0018	RUIDO	9222	79	-13.42	-14.74	-12.12	0.0018	SIN CALIBRAR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 5m	ajuste	5327	53	1.611	-1.121	4.039	1	RUIDO	3635	53	3.913	2.023	5.652	0.0005999	DESCRIPTOR	3304	41	3.119	1.029	4.986	0.0162	DESCRIPTOR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	BTC 5m	seleccion	9871	79	5.562	4.005	7.147	0.0005999	RUIDO	9871	79	5.664	4.106	7.249	0.0005999	DESCRIPTOR	9871	79	5.582	4.024	7.167	0.0005999	DESCRIPTOR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 1h	ajuste	440	52	2.339	-2.802	7.736	1	RUIDO	238	32	2.315	-3.351	8.315	1	RUIDO	205	22	1.504	-4.691	8.191	1	SIN CALIBRAR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 1h	seleccion	876	79	-1.046	-3.338	1.304	1	RUIDO	876	79	-1.142	-3.434	1.209	1	RUIDO	876	79	-0.9491	-3.241	1.401	1	SIN CALIBRAR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 5m	ajuste	4728	53	2.595	-1.38	6.14	1	RUIDO	2814	53	4.519	1.242	7.995	0.0485	RUIDO	2145	23	4.219	0.5023	7.913	0.1405	SIN CALIBRAR
+R4	R4 parte de futuros, vela grande menos resto, descontado lo que da quedarse con las grandes	ETH 5m	seleccion	9221	79	0.2794	-1.018	1.561	1	RUIDO	9221	79	0.112	-1.186	1.394	1	RUIDO	9221	79	0.195	-1.103	1.477	1	SIN CALIBRAR

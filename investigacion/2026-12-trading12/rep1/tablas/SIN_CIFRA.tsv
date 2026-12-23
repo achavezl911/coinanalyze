@@ -1,0 +1,13 @@
+celda	cuenta	meses_de_una_vela	n	semanas	parte	efecto	li	ls	p
+BTC 1h	como el programa		6102	53	65.137	15.137	12.891	17.544	9.999e-05
+BTC 1h	sin los meses de una sola vela		6102	53	65.137	15.137	12.891	17.544	9.999e-05
+BTC 4h	como el programa		1421	51	66.436	16.436	12.861	19.922	9.999e-05
+BTC 4h	sin los meses de una sola vela		1421	51	66.436	16.436	12.861	19.922	9.999e-05
+BTC 1d	como el programa		221	43	67.203	17.203	9.5325	24.813	9.999e-05
+BTC 1d	sin los meses de una sola vela		221	43	67.203	17.203	9.5325	24.813	9.999e-05
+ETH 1h	como el programa		4647	53	66.341	16.341	13.411	19.989	9.999e-05
+ETH 1h	sin los meses de una sola vela		4647	53	66.341	16.341	13.411	19.989	9.999e-05
+ETH 4h	como el programa	2023-05	1043	41					
+ETH 4h	sin los meses de una sola vela	2023-05	1042	40	64.69	14.69	10.341	19.482	9.999e-05
+ETH 1d	como el programa	2023-07	164	29					
+ETH 1d	sin los meses de una sola vela	2023-07	163	28	72.503	22.503	14.291	32.054	9.999e-05

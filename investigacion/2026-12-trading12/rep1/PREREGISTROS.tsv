@@ -15,3 +15,7 @@ utc	fichero	sha256	nota
 2026-12-23T08:45:56Z	scripts/COMANDOS.sh	67ad93269812565327a058aea1c41f5558fc49ab7133a18709cb633e63c2ec1e	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
 2026-12-23T08:45:56Z	tests/test_no_mira_adelante.py	a702f28fe9b1d6d4d284506b3df87d477d5f082515eff5e63248f76d5eb8dad6	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
 2026-12-23T08:45:56Z	tests/test_piezas.py	37efc33272ec74b303f39ecab181649fdc7e302504b1f3549e4128aca1dfd5fe	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:54:16Z	preregistro/ENMIENDA-1.md	8e355b7e3235c9e29526b34af8a10abbf2a156477baf06ef292db9af2e48bf81	Enmienda escrita DESPUES de ver ajuste y seleccion y antes del tramo usado; contra.py solo arregla la zona horaria
+2026-12-23T08:54:16Z	scripts/compara.py	2a9d08f4870fc389ad9446b9f69ff1b37b95504fe212f12de0d1580dccd2f89d	Enmienda escrita DESPUES de ver ajuste y seleccion y antes del tramo usado; contra.py solo arregla la zona horaria
+2026-12-23T08:54:16Z	scripts/contra.py	84b80a9d7d3f9f2c576763ab1c8e4956a480110ff92e055bfe56d5104d847ffa	Enmienda escrita DESPUES de ver ajuste y seleccion y antes del tramo usado; contra.py solo arregla la zona horaria
+2026-12-23T08:54:16Z	scripts/exploratorio.py	eafccad00f9c415cd44a0108eacecde9d48e1c0212e004502724a002c920e819	Enmienda escrita DESPUES de ver ajuste y seleccion y antes del tramo usado; contra.py solo arregla la zona horaria

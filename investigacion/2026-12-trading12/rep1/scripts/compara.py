@@ -18,6 +18,7 @@ import hipotesis as H
 
 CLAVE = ["familia", "hipotesis", "celda"]
 CIFRAS = ["n", "n_ef", "valor", "control", "efecto", "li", "ls", "p", "p_holm", "neto", "neto_li", "neto_ls", "clase", "nota"]
+SIN_HOLM = [k for k in CIFRAS[:-2] if k != "p_holm"]
 ENTERAS = ["E1", "E3", "E4", "E5", "T50Q"]
 PARTE = {"R": lambda d: d["familia"] == "R4", "T55Q": lambda d: d["hipotesis"].str.startswith(("Q1", "Q4"))}
 SUELTAS = {"E5_estados": ["moneda", "tramo"], "E5_normal": ["moneda", "tramo"], "T50Q3_sesiones": ["tramo", "moneda", "grupo"]}
@@ -46,7 +47,20 @@ def junta(brazo: str) -> pd.DataFrame:
         v, n = pd.read_csv(d / f"{t}.tsv", sep="\t"), pd.read_csv(mio / f"{t}.tsv", sep="\t")
         pd.concat([v[~q(v)], n], ignore_index=True).to_csv(d / f"{t}.tsv", sep="\t", index=False)
     H.TABLAS = Path(d)
-    return H.junta()
+    return sin_cifra(H.junta())
+
+
+def sin_cifra(d: pd.DataFrame) -> pd.DataFrame:
+    """Enmienda 1: una celda que sale SIN CIFRA en ajuste o seleccion es SIN CALIBRAR («sin ajuste/seleccion», 00-comun.md). `clase_de` la llama
+    RUIDO porque una p vacia no es < 0,05; no se habia visto porque la cinta de antes no dejaba ninguna asi. Lo que dice el programa queda en `clase_programa`."""
+    d["clase_programa"] = d["clase"]
+    q = d["estado"].isin(H.CUENTAN) & d["tramo"].isin(["ajuste", "seleccion"]) & d["efecto"].isna()
+    vacias = set(d.loc[q, CLAVE].itertuples(index=False, name=None))
+    es = np.array([tuple(r) in vacias for r in d[CLAVE].itertuples(index=False)]) & (d["clase"] != "").to_numpy()
+    d.loc[es, "clase"], d.loc[es, "motivo"] = "SIN CALIBRAR", "sin cifra: un mes con una sola vela valida no se puede tipificar"
+    r4 = (d["familia"] == "R4") & (d["clase"] == "DESCRIPTOR")
+    d.loc[r4, "motivo"] = "prueba de robustez: no crea clase ni se congela; signo contrario al de E3"
+    return d
 
 
 def se_repite(d: pd.DataFrame) -> np.ndarray:
@@ -63,7 +77,7 @@ def tabla() -> pd.DataFrame:
     d = d.merge(m[c + CIFRAS[:-1]].rename(columns={k: f"{k}_mes90" for k in CIFRAS}), on=c, how="left")
     rep_ = se_repite(d)
     d["repetida"] = np.where(rep_, "si", "no: " + d["familia"].map(MOTIVO).fillna("no se midio"))
-    x, y = (d.loc[:, [f"{k}_{t}" for k in CIFRAS[:-2]]].to_numpy(float) for t in ("antes", "ahora"))
+    x, y = (d.loc[:, [f"{k}_{t}" for k in SIN_HOLM]].to_numpy(float) for t in ("antes", "ahora"))
     igual = np.isclose(x, y, rtol=2e-5, atol=1e-9, equal_nan=True).all(1)
     d["cambia"] = np.where(igual, "no", "si")
     for t in ("antes", "ahora", "mes90"):
@@ -114,7 +128,8 @@ def main() -> None:
     cambian[c].to_csv(rep.REP / "tablas/CAMBIAN.tsv", sep="\t", index=False, float_format="%.4g")
     print(len(d), "filas;", int((d["repetida"] == "si").sum()), "repetidas;", int((d["cambia"] == "si").sum()), "con alguna cifra distinta")
     print("no repetidas con otra cifra (tiene que ser 0):", int(((d["repetida"] != "si") & (d["cambia"] == "si")).sum()))
-    print(cambian[c].to_string())
+    for r in cambian[cambian["tramo"] == "ajuste"].itertuples():
+        print(f"{r.familia} | {r.hipotesis[:40]} | {r.celda} | {r.clase_antes} -> {r.clase_ahora} (mes90: {r.clase_mes90})")
     if sys.argv[1:] == ["congela"]:
         congela(d)
 

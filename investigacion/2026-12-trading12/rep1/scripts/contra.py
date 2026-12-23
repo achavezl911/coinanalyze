@@ -77,7 +77,7 @@ def parte_de_futuros(d: pd.DataFrame) -> float:
 
 def sigma_dia(c: pd.Series) -> pd.Series:
     """Prevision HAR de la volatilidad de cada dia: ln de la varianza de 5 min contra ayer, 7 y 30 dias; se reajusta el primer dia util de cada mes."""
-    c = c.reindex(pd.date_range("2020-01-01", c.index.max(), freq="1min", tz=UTC))
+    c = c.reindex(pd.date_range(pd.Timestamp("2020-01-01", tz=c.index.tz), c.index.max(), freq="1min"))
     r = np.log(c[c.index.minute % 5 == 4]).diff()
     dia = (r ** 2).groupby(r.index.floor("D")).agg(["sum", "count"])
     lv = np.log(dia["sum"].where((dia["count"] == 288) & (dia["sum"] > 0)))
