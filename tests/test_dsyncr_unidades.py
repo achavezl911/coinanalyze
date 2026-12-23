@@ -28,11 +28,12 @@ from test_deploy_transicion import (
     _instaladas,
     _orden,
     _parada,
+    _sin_lista,
 )
 from test_deploy_unidades import _banco_u
-from test_deploy_wrapper import NUEVO, _current, _log, _resultado, _x
+from test_deploy_wrapper import NUEVO, _current, _entrega, _log, _resultado, _x
 
-LISTA = "releases/.{}.en-disco"
+LISTA, MARCA = "releases/.{}.en-disco", "releases/.{}.sin-comprobar"
 FUENTE = {d: f"deploy/140/u{i}" for i, d in enumerate(MANIF[C])}  # donde tiene C la de cada destino
 DANOS = {"vacia": lambda t: "", "falta": lambda t: None, "mitad": lambda t: t[:len(t) // 2], "un-byte": lambda t: t[:-1],
          "otra": lambda t: t.replace("orderflow", "0rderfl0w").replace("timer", "t1mer")}  # lo mismo de largo
@@ -44,7 +45,7 @@ def _banco(raiz: Path, lista: str = "con") -> dict:
     r = _despliega(b, C)
     assert r.returncode == 0, r.stderr[-2000:]
     if lista == "sin":
-        (b["app"] / LISTA.format(C)).unlink(missing_ok=True)
+        _sin_lista(b, C)
     for viejo, nuevo in (
         ('  show) n=0;', '  show) case "$*" in *ActiveEnter*) [ -z "${SYSTEMD_MUDO:-}" ] || exit 1\n'
          '    [ ! -f "$SB/arranco-${!#}" ] || { cat "$SB/arranco-${!#}"; exit 0; } ;; esac; n=0;'),
@@ -105,6 +106,12 @@ def _salida(r: subprocess.CompletedProcess) -> str:
 
 
 def _ejecuta(b: dict, orden: str) -> None:
+    if m := re.match(r"S=([0-9a-f]{40}); ", orden):  # para 143. Letra por letra, en test_dsynct_entrega; aqui, lo que hace en 140
+        shutil.rmtree(b["sb"] / "fuente")
+        shutil.copytree(b["sb"] / "github" / m[1], b["sb"] / "fuente", ignore=shutil.ignore_patterns(".venv"))
+        r = _orden(b, "deploy", *_entrega(b, m[1]), m[1], GH_MAIN=E)
+        assert r.returncode in (16, 17) and "rehecho con la entrega" in r.stderr, r.stderr[-1500:]
+        return
     r = subprocess.run(["bash", "-c", orden], env=b["env"], text=True, capture_output=True, check=False)
     assert r.returncode == 0, (orden, r.stderr)
 
@@ -216,7 +223,7 @@ def test_si_no_la_trae_nadie_se_niega_y_la_orden_que_da_basta(tmp_path, como, li
         assert r.returncode == 18 and f"{NT}: no vale la instalada" in r.stderr, r.stderr[-2000:]
         if (lista, vez) == ("sin", 0):  # hacer la lista del release activo si es tocar algo, y se dice
             assert f"no se ha cambiado mas que esto: apuntado lo que mide el release {C}" in r.stderr
-            assert _foto(b, f"opt/{LISTA.format(C)}") == antes
+            assert _foto(b, f"opt/{LISTA.format(C)}", f"opt/{MARCA.format(C)}") == antes
         else:
             assert "nada se ha tocado" in r.stderr and _foto(b) == antes
     _ejecuta(b, _salida(r))
@@ -311,7 +318,7 @@ def test_lo_que_falta_en_los_dos_releases_dice_como_se_sale(tmp_path):
     shutil.copytree(b["sb"], otra, symlinks=True)
     r = _orden(b, "rollback")
     assert r.returncode == 12 and "app/comun.py" in r.stderr and "nada se ha tocado" in r.stderr
-    assert _salida(r) == f"rm -f {b['app']}/{LISTA.format(B)}"
+    assert _salida(r) == f"mv -- {b['app']}/{LISTA.format(B)} {b['app']}/{MARCA.format(B)}"
     _ejecuta(b, _salida(r))
     r = _orden(b, "rollback")
     assert r.returncode == 0 and _current(b) == B, r.stderr[-2000:]
@@ -319,7 +326,7 @@ def test_lo_que_falta_en_los_dos_releases_dice_como_se_sale(tmp_path):
     shutil.copytree(otra, b["sb"], symlinks=True)
     r = _despliega(b, E)
     assert r.returncode == 11 and f"para salir, como root: {b['wrapper']} rollback\n" in r.stderr, r.stderr[-2000:]
-    assert _salida(r) == f"rm -f {b['app']}/{LISTA.format(C)}"
+    assert _salida(r) == f"mv -- {b['app']}/{LISTA.format(C)} {b['app']}/{MARCA.format(C)}"
     _ejecuta(b, _salida(r))
     assert _despliega(b, E).returncode == 0 and _current(b) == E
 
