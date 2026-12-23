@@ -247,7 +247,7 @@ def test_e_arquitectura_controles():
     c = derivada["controles"]
     spot = c["spot_trades_agg"]
     assert spot["cuadra"] is True
-    assert len(set(spot["escritores"])) == 6  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia), en el mismo modulo
+    assert len(set(spot["escritores"])) == 8  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia) + las dos de LR10-R
     assert all(" app/datos/spot_trades_agg.py:" in e for e in spot["escritores"]), spot
     k0 = c["write_minute_k0"]
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]

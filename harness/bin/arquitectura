@@ -1768,8 +1768,9 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         "escritores": [f"{e['verbo']} {e['sitio']}" for e in esc],
         # 2 INSERT y 1 DELETE -> 4 y 2 (LR10): reponer un minuto, y quitar y devolver filas al deshacer un lote. Lo que da
         # poder al control sigue igual: todos en el modulo dueno. Se cuentan sitios: la combinada la lanzan dos funciones.
-        "esperado": "4 INSERT y 2 DELETE, los seis en app/datos/spot_trades_agg.py",
-        "cuadra": (sorted(v for v, _ in {(e["verbo"], e["sitio"]) for e in esc}) == ["DELETE"] * 2 + ["INSERT"] * 4
+        # Y 2 UPDATE (LR10-R): el minuto que decia 60 y era corto, y el que no decia cuantos segundos cubre.
+        "esperado": "4 INSERT, 2 UPDATE y 2 DELETE, los ocho en app/datos/spot_trades_agg.py",
+        "cuadra": (sorted(v for v, _ in {(e["verbo"], e["sitio"]) for e in esc}) == ["DELETE"] * 2 + ["INSERT"] * 4 + ["UPDATE"] * 2
                    and all(e["sitio"].startswith("app/datos/spot_trades_agg.py:") for e in esc)),
     }
 
