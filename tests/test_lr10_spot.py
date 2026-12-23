@@ -272,6 +272,74 @@ def test_los_cinco_enteros_de_cada_lado_tienen_que_cuadrar(tmp_path, minuto, esc
     asyncio.run(corre())
 
 
+async def _acorta(b, venue: str, minuto: int) -> None:
+    """Ese minuto sigue diciendo 60 y ha perdido su ultima operacion, como el ultimo antes de un corte."""
+    await quita(b.c, b.dia, [minuto], (venue,))
+    await vivo(b.c, b.dia, [minuto], parte=0.7, venues=(venue,))
+    assert 0 < await b.c.fetchval("SELECT trade_count FROM spot_trades_agg WHERE exchange=$1 AND ts=$2", venue,
+                                  _hora_de(b.dia, minuto)) < cuantas(venue, b.dia, minuto)
+
+
+def _hora_de(dia: date, minuto: int) -> datetime:
+    return S._hora(ps._inicio_ms(dia) // 1000 + minuto * 60)
+
+
+def _con_varias(venue: str, dia: date, minutos) -> int:
+    """El primero de esos minutos con mas de una operacion: al que se le puede quitar una."""
+    return next(m for m in minutos if cuantas(venue, dia, m) > 1)
+
+
+@pytest.mark.parametrize("paso", [-1, 1])
+def test_un_vecino_que_el_fichero_prueba_corto_se_salta_y_no_se_toca(tmp_path, paso):
+    async def corre():
+        async with banco(tmp_path) as b:
+            corto = _con_varias("bybit", b.dia, range(400, 600))
+            await quita(b.c, b.dia, range(corto + 1, corto + 41) if paso < 0 else range(corto - 40, corto))
+            await _acorta(b, "bybit", corto)
+            suya = "SELECT row_to_json(s)::text FROM spot_trades_agg s WHERE exchange='bybit' AND ts=$1"
+            antes = await b.c.fetchval(suya, _hora_de(b.dia, corto))
+            assert await b.repone() == 0 and "faltaban=80 cortos=0 minutos=40 " in b.log[0]
+            assert await b.c.fetchval(suya, _hora_de(b.dia, corto)) == antes                         # dice 60: sigue como estaba
+            await b.deshace()
+            # en su lugar cuenta el sexto: si ese tiene algo de mas, no se escribe
+            await b.c.execute("UPDATE spot_trades_agg SET trade_count = trade_count + 1 WHERE exchange='bybit' AND ts=$1",
+                              _hora_de(b.dia, corto + 5 * paso))
+            assert await b.repone() == 2 and b.log[1] == f"{b.dia} sin reponer BTC bybit 40: un minuto entero de al lado no cuadra"
+    asyncio.run(corre())
+
+
+@pytest.mark.parametrize("de_mas", ["trade_count = trade_count + 9",
+                                    *(f"{lado}_vol_usd = {lado}_vol_usd + 1e6, {talla}_{lado}_usd = {talla}_{lado}_usd + 1e6"
+                                      for lado in ("buy", "sell") for talla in ("inst", "mid", "retail"))])
+def test_un_vecino_con_algo_que_el_fichero_no_trae_no_se_salta_aunque_le_falte_otra_cosa(tmp_path, de_mas):
+    async def corre():
+        async with banco(tmp_path) as b:
+            corto = _con_varias("bybit", b.dia, range(400, 600))
+            await quita(b.c, b.dia, range(corto + 1, corto + 41))
+            await _acorta(b, "bybit", corto)
+            await b.c.execute(f"UPDATE spot_trades_agg SET {de_mas} WHERE exchange='bybit' AND ts=$1",  # noqa: S608 -- los de arriba
+                              _hora_de(b.dia, corto))
+            assert await b.repone() == 2 and b.log[1] == f"{b.dia} sin reponer BTC bybit 40: un minuto entero de al lado no cuadra"
+    asyncio.run(corre())
+
+
+@pytest.mark.parametrize(("quedan", "sale"), [(5, True), (4, False)])
+def test_saltado_el_corto_siguen_haciendo_falta_cinco_a_ese_lado(tmp_path, monkeypatch, quedan, sale):
+    monkeypatch.setattr(S, "VENTANA", timedelta(0))                 # sin salir del dia: a la izquierda hay lo que se deje aqui
+
+    async def corre():
+        async with banco(tmp_path, dias=(0,)) as b:
+            corto = _con_varias("bybit", b.dia, range(400, 600))
+            await quita(b.c, b.dia, [*range(corto - quedan), *range(corto + 1, corto + 41)], ("bybit", "combined"))
+            await _acorta(b, "bybit", corto)
+            assert await b.repone() == 2                            # el principio del dia no tiene a nadie a su izquierda
+            sin = corto - quedan + (0 if sale else 40)
+            assert b.log[1:] == [f"{b.dia} sin reponer BTC bybit {sin}: no hay {S.CERCA} minutos enteros a cada lado"]
+            hay = "SELECT count(*) FROM spot_trades_agg WHERE exchange='bybit' AND ts > $1 AND ts <= $2"
+            assert await b.c.fetchval(hay, _hora_de(b.dia, corto), _hora_de(b.dia, corto + 40)) == (40 if sale else 0)
+    asyncio.run(corre())
+
+
 def test_en_el_borde_del_dia_el_contraste_sale_del_de_al_lado_y_lo_repuesto_no_vale(tmp_path):
     async def corre():
         async with banco(tmp_path) as b:

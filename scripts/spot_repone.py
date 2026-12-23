@@ -21,8 +21,10 @@ el vivo escucho entero no se toca nunca. Tampoco uno mas viejo que lo que guarda
 
 EL CONTRASTE, hueco a hueco. A cada lado, los CERCA minutos enteros del vivo mas cercanos (en otro dia si hace falta, hasta
 VENTANA) tienen que salir iguales del fichero: la misma cuenta y los mismos importes, salvo el ultimo digito de la suma
-(publico_spot.REDONDEO). Uno que no cuadre, o que no haya cinco, y ese hueco no se escribe. Los repuestos no sirven de contraste. Las
-filas de antes de que existiera covered_seconds (NULL) no dicen si estan enteras: sirven las que el fichero confirma.
+(publico_spot.REDONDEO). Uno que tenga algo que el fichero no trae, o que no haya cinco, y ese hueco no se escribe. Uno que el fichero
+prueba corto (el ultimo antes de un corte dice 60 y a veces lo es) ni cuenta ni estorba: se salta, no se toca, y se busca mas lejos. Los
+repuestos no sirven de contraste. Las filas de antes de que existiera covered_seconds (NULL) no dicen si estan enteras: sirven las que
+el fichero confirma.
 
 LA MARCA. Cada tramo repuesto deja una fila en data_gap (feed spot_trades, del mercado y la moneda), ya cerrada, con el lote, el
 fichero y su sha256 en recovery_metadata.repone. Un hueco que ya estuviera declarado se cierra cuando todos sus minutos estan.
@@ -287,7 +289,8 @@ def juzga(m: Bucket, p: Bucket | None) -> str:
 
 def _contraste(filas: dict[int, Fila], repuestos: set[int], fichero: Callable[[date], Dia | str], desde: int, paso: int,
                tope: int) -> str | None:
-    """None si los CERCA minutos enteros del vivo mas cercanos a ese lado cuadran; si no, por que. `desde` ya es de fuera del hueco."""
+    """None si los CERCA minutos enteros del vivo mas cercanos a ese lado cuadran; si no, por que. `desde` ya es de fuera del hueco.
+    Al que el fichero prueba corto se le salta."""
     vistos, t = 0, desde
     while vistos < CERCA:
         if (t - tope) * paso >= 0:
@@ -297,10 +300,10 @@ def _contraste(filas: dict[int, Fila], repuestos: set[int], fichero: Callable[[d
             d = fichero(_dia_de(t))
             if isinstance(d, str):
                 return f"contraste: {d}"
-            igual = juzga(m.cubo, d.minutos.get(t)) == "igual"
-            if not igual and m.cubiertos == 60:
+            dice = juzga(m.cubo, d.minutos.get(t))
+            if dice not in ("igual", "corto") and m.cubiertos == 60:
                 return "un minuto entero de al lado no cuadra"
-            vistos += igual
+            vistos += dice == "igual"
         t += 60 * paso
     return None
 
