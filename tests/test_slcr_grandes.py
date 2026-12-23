@@ -75,9 +75,12 @@ async def test_la_ultima_hora_es_la_de_la_ventana(conn):  # noqa: F811
     await marca(conn, h[5], perdida=True)
     casos = {(0, 2): None, (0, 3): 2, (0, 4): 3, (2, 5): 4, (4, 5): 4, (3, 6): 4, (5, 7): None, (5, 8): 7, (6, 9): 7, (0, 12): 9,
              (10, 12): None}
+    # HAL-2 (SLCR-N3): sin ninguna en la ventana, la edad es la de la ultima de antes y sigue creciendo
+    antes = {(5, 7): 4, (10, 12): 9}
     for (x, y), k in casos.items():
         d = await zona(conn, h[x], h[0] + y * HORA)
         assert d["ultima_hora"] == (None if k is None else lec.iso(h[k])), (x, y)
+        k = antes.get((x, y), k)
         assert d["edad_s"] == (None if k is None else (AHORA - h[k] - HORA).total_seconds())
     quietas = {xy: await zona(conn, h[xy[0]], h[0] + xy[1] * HORA) for xy in casos if xy[1] < 10}
     await marca(conn, h[10], h[11])  # tarde: una marca de despues del corte
