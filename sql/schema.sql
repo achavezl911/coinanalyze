@@ -4264,8 +4264,7 @@ COMMIT;
 --   operacion_cierre    como acabo. NULL es «no se sabe», con su motivo en detalle->'sin'; nunca un 0. Si closed-pnl corrige
 --                       despues la cifra, la correccion esta en bot_evaluacion y app/registro/analitica.py la aplica al leer.
 -- Permisos: el bot ("coinalyze-ai") anade y lee; el rol de lectura del arnes no lee NADA de ellas (bloque ROL LECTURA); no
--- van en el archivo horario (tools/archivo/archiva.sh solo saca su lista). Los SELECT son las fuentes del contexto que el
--- bot no leia hasta ahora; por el padre, las particiones no piden permiso.
+-- van en el archivo horario (tools/archivo/archiva.sh solo saca su lista).
 -- =========================================================================================
 BEGIN;
 
@@ -4309,8 +4308,15 @@ DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'coinalyze-ai') THEN
         GRANT SELECT, INSERT ON operacion_contexto, operacion_cierre TO "coinalyze-ai";
-        GRANT SELECT ON derivados_vivo, orderflow_celda, orderflow_cobertura, orderflow_minuto, orderflow_minuto_hecha,
-            libro_minuto, libro_cobertura TO "coinalyze-ai";
+        -- Las NUEVE tablas de mercado de las que sale el contexto y que el bot no leia (hasta aqui, solo velas y la cinta fina).
+        -- Leer y nada mas: ninguna guarda datos de la cuenta. Sin una sola, ese campo sale sin_dato en TODAS las operaciones y
+        -- para siempre, porque la fila no se rehace. Por el padre: las particiones no piden permiso. tests/test_t51r_roles.py
+        GRANT SELECT ON
+            spot_trades_agg, futures_trades_agg,                                              -- contado, futuros
+            derivados_vivo,                                                                   -- oi_*, funding_*
+            orderflow_celda, orderflow_cobertura, orderflow_minuto, orderflow_minuto_hecha,   -- flujo, empuja
+            libro_minuto, libro_cobertura                                                     -- libro
+            TO "coinalyze-ai";
     END IF;
 END
 $$;
