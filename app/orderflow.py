@@ -1083,11 +1083,14 @@ def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
 async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta | list[tuple[Any, ...]], sql: str, *,
                  reintenta_ambiguo: bool) -> None:
     """Saca `cola` por delante en lotes de LOTE_FILAS, cada uno en su transaccion; un lote sale de la cola cuando la
-    base lo confirma. Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
+    base lo confirma. Se escribe lo que habia al empezar, no lo que siga llegando: en plena rafaga no acabaria nunca y ningun
+    minuto se cerraria (L73-R). Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
     si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y se cuenta;
     las grandes (ON CONFLICT DO NOTHING) si."""
-    while cola:
+    quedan = len(cola)
+    while cola and quedan > 0:
         lote = cola[:LOTE_CINTA if isinstance(cola, Cinta) and not cola.fallo and len(cola) >= LOTE_CINTA else LOTE_FILAS]
+        quedan -= len(lote)
         pasada = False
         try:
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
