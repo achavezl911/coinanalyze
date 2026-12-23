@@ -67,6 +67,9 @@ def genera() -> dict[str, Any]:
     huecos = filas("T52_huecos")
     clases["hueco"] = {"clase_medida": "HECHO", "periodo": "2026-11-19..2026-12-15", "n": sum(int(f["huecos"]) for f in huecos if f["moneda"] == "BTC"),
                        "por_semana_y_bolsa": {f["bolsa"]: round(float(f["por_semana"]), 2) for f in huecos if f["moneda"] == "BTC"}}
+    clases["funding_intervalo"] = {"clase_medida": "SIN CALIBRAR", "periodo": PERIODO, "n": 0, "n_efectivo": 0, "por_semana": {},
+                                   "recorrido_24h_sigmas": None, "direccion_24h_sigmas": None,
+                                   "nota": "Es un hecho de la bolsa: en el periodo del estudio no cambió ni una vez en estas monedas y no se midió nada detrás."}
     q5 = next(f for f in filas("T52_Q5") if f["tramo"] == TRAMO and f["que"] == "los tres marcos")
     q4 = [f for f in filas("T52_Q4") if f["tramo"] == TRAMO and f["estado_nuevo"] == "los dos"]
     sigma = filas("SIGMA4H")

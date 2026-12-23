@@ -6,8 +6,8 @@ mira lo cerrado hasta esa marca. Su `lee` lo convierte en un estado; la linea pa
 
 UNA SOLA HISTERESIS (`avanza`) para todas: un estado nuevo tiene que repetirse `veces` marcas seguidas y, donde hay rearme, no se
 sale antes de `calla`. Una marca sin dato no cambia nada: el estado bueno se queda, la cuenta de repeticiones empieza de nuevo y,
-si al volver el valor es otro, el cambio lleva en su `caso` el tramo que no se vio. Pasar a un estado callado (rearmar) no es un
-cambio que se cuente.
+dure lo que dure el silencio, lo primero que se lee se compara con lo ultimo bueno: si es otro, un cambio, con el tramo en el que pudo
+pasar en su `caso`. Pasar a un estado callado (rearmar) no es un cambio que se cuente.
 
 Las definiciones son las del estudio T52 (investigacion/2026-12-trading12/tdisc, scripts/cambios.py), sobre velas de 5 min en vez
 de 1 min. Lo que se midio de cada clase, y los pesos de la sigma del dia, estan en cambios_medido.json. Ninguna dijo hacia donde
@@ -22,16 +22,18 @@ from __future__ import annotations
 
 import json
 import math
+import zlib
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 MEDIDO = json.loads(Path(__file__).with_name("cambios_medido.json").read_text(encoding="utf-8"))
-LOGICA = "cambios-v1"  # sube con cualquier cambio de las definiciones de este fichero
+LOGICA = "cambios-v2"  # sube con cualquier cambio de las definiciones de este fichero
 
 NAN = math.nan
 VELA, HORA, DIA = 300, 3600, 86400
@@ -42,7 +44,7 @@ BOLSA = {"binance_spot": "Binance (spot)", "binance_usdm": "Binance (futuros)", 
          "bybit_linear": "Bybit (futuros)", "okx_spot": "OKX (spot)", "okx_swap": "OKX (futuros)", "coinbase_spot": "Coinbase",
          "bitget_usdt": "Bitget", "deribit_perp": "Deribit"}
 MARCOS = {"1h": (HORA, "1 hora"), "4h": (4 * HORA, "4 horas"), "8h": (8 * HORA, "8 horas"), "1d": (DIA, "1 día")}
-MOTIVOS = {  # por que no se pudo mirar una marca; la letra es la del latido (app/cambios_pasada.py)
+MOTIVOS = {  # por que no se pudo mirar una marca
     "l": "no ha llegado la última lectura de su fuente",
     "h": "falta historia para saber qué es lo normal",
     "g": "hay un hueco en los datos que usa",
@@ -132,15 +134,11 @@ def normales(d: Sequence[float], ventana: int, minimo: int) -> list[tuple[float,
     ac, an = _acumula(d)
     a2, _ = _acumula([y * y for y in d])
     out = []
-    for i, y in enumerate(d):
+    for i in range(len(d)):
         a = max(i - ventana, 0)
         n = an[i] - an[a]
-        z = NAN
-        if n >= minimo and y == y:
-            var = ((a2[i] - a2[a]) - (ac[i] - ac[a]) ** 2 / n) / (n - 1)
-            if var > 0:
-                z = y / math.sqrt(var)
-        out.append((z, n))
+        var = ((a2[i] - a2[a]) - (ac[i] - ac[a]) ** 2 / n) / (n - 1) if n >= minimo else NAN
+        out.append((math.sqrt(var) if var > 0 else NAN, n))
     return out
 
 
@@ -169,7 +167,9 @@ class Estado:
     desde: int = 0
     caso: dict[str, Any] = field(default_factory=dict)  # lo medido al entrar (la caja del rango, la mediana del extremo)
     vista: int = 0  # ultima marca juzgada
+    buena: int | None = None  # ultima marca que se pudo leer
     candidato: str | None = None
+    visto: int = 0  # la primera marca seguida en que se leyo el candidato
     veces: int = 0
     mudo: tuple[int | None, int, int] | None = None  # desde que se vio el estado bueno: ultima leida, primera y ultima sin dato
     sin: tuple[int, str] | None = None  # sin dato AHORA: desde que marca y por que
@@ -226,6 +226,8 @@ class Clase:
     lados: Mapping[str, int] = field(default_factory=dict)
     gracia: int = 600  # lo que se espera a un dato que falta antes de dar la marca por no vista
     historia: int = 7 * DIA  # lo que mira hacia atras
+    hondo: bool = True  # mira velas, contado, contratos u ordenes de atras: lo que se lee por dias si no cabe de una vez
+    corta: bool = False  # su estado se deshace solo en horas: el de un cambio de hace mas de una semana ya no dura
 
 
 def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora: int | None = None) -> list[Cambio]:
@@ -246,6 +248,7 @@ def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora:
             est.mudo = (*est.mudo[:2], e) if est.mudo else (est.buena, e, e)
             est.mudas.add(e)
             est.candidato, est.veces = None, 0
+            est.firma(e, None)
             continue
         est.firma(e, valor)
         if est.sin:
@@ -259,8 +262,9 @@ def avanza(c: Clase, est: Estado, marcas: Iterator[tuple[int, Any, str]], ahora:
         if leido == c.inicial and e - est.desde < c.calla:
             est.candidato, est.veces = None, 0
             continue
-        est.veces = est.veces + 1 if leido == est.candidato else 1
-        est.candidato = leido
+        if leido != est.candidato:
+            est.candidato, est.visto, est.veces = leido, e, 0
+        est.veces += 1
         if est.veces < c.veces.get(leido, 1):
             continue
         antes, mudo = est.a, est.mudo
@@ -301,20 +305,28 @@ def lee_salto(valor: tuple[float, ...], est: Estado, arriba: str, abajo: str) ->
 
 
 def salto_oi(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
-    """El cambio de los contratos abiertos en 60 minutos, EN MONEDAS, en desviaciones de los 30 dias anteriores."""
+    """El cambio de los contratos abiertos en 60 minutos, EN MONEDAS, en desviaciones de los 30 dias anteriores.
+
+    Si la lectura de hace 60 minutos falta, se compara con la ultima buena de antes de ella y la linea se lleva a ese plazo como el
+    estudio lleva su sigma: por la raiz del tiempo. Asi lo que paso mientras nadie miraba sale en la primera lectura que vuelve. Tras
+    mas de una hora callada, si el plazo pasa de lo medido o falta historia, el cambio sale igual, sin clasificar."""
     x, es = s.col["oi"], cubos(a, z, VELA)
     if not es:
         return
 
-    def hace() -> tuple[list[float], list[tuple[float, int]]]:
+    def hace() -> tuple[list[float], list[tuple[float, int]], list[int]]:
         lx = [math.log(y) if y > 0 else NAN for y in x]  # un OI de 0 es un fallo de la fuente; NaN > 0 es falso
-        d = [NAN] * min(12, len(lx)) + [lx[i] - lx[i - 12] for i in range(12, len(lx))]
-        return d, desviaciones(d, 8640, 4320)
+        d = [NAN] * min(OI_VELAS, len(lx)) + [lx[i] - lx[i - OI_VELAS] for i in range(OI_VELAS, len(lx))]
+        ultima, buenas = -1, []
+        for i, y in enumerate(lx):
+            ultima = i if y == y else ultima
+            buenas.append(ultima)
+        return lx, normales(d, 8640, 4320), buenas
 
-    d, zz = s.de("salto_oi", hace)
+    lx, normal, buenas = s.de("salto_oi", hace)
     for e in es:
         i = e // VELA - 1 - s.i0
-        if not (0 <= i < len(d)) or not x[i] > 0:
+        if not (0 <= i < len(lx)) or lx[i] != lx[i]:
             yield e, None, "l"
             continue
         j = buenas[i - OI_VELAS] if i >= OI_VELAS else -1
@@ -328,15 +340,19 @@ def salto_oi(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
         elif velas_ >= 2 * OI_VELAS or (velas_ > OI_VELAS and buenas[i - 1] == j):  # callo una hora o mas
             yield e, (None, math.expm1(d), n, velas_ * VELA), ""
         else:
-            yield e, (zz[i][0], math.expm1(d[i]), zz[i][1]), ""
+            yield e, None, "h"
+
 
 def lee_salto_oi(v: tuple[Any, ...], est: Estado) -> str:
     if v[0] is None:
         return SIN_CLASE if abs(v[1]) >= 5e-5 else REARMA  # menos de 0,01 % se dice 0,00 %: son los mismos contratos
     return lee_salto(v, est, "sube", "baja")
 
-def caso_salto_oi(v: tuple[float, float, int], est: Estado) -> dict[str, Any]:
-    return {"z": round(v[0], 2), "cambio_pct": round(100 * v[1], 2), "n": v[2]}
+
+def caso_salto_oi(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    z, cambio, n, lapso = v
+    return {**({} if z is None else {"z": round(z, 2)}), "cambio_pct": round(100 * cambio, 2),
+            **({} if lapso == HORA else {"en_minutos": lapso // 60}), "n": n}
 
 
 def umbral_ballena(tamanos: Mapping[int, Mapping[int, float]], dia: int, dias: int = 7, minimo: int = 5, parte: float = 0.001) -> int | None:
@@ -671,7 +687,7 @@ def caso_rango(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------------------------------------- funding
-PAGO, SABIDO = 8 * HORA, HORA + VELA  # la serie de la fuente trae la tasa ya pagada en el cubo de una hora despues del pago
+PAGO, SABIDO = 8 * HORA, HORA + VELA  # la tasa ya pagada se da por firme en la serie a la hora del pago
 NEUTRO, NORMAL_F = 1e-5, 1e-4
 EXTREMO_DIAS, EXTREMO_MIN = 90, 45  # los del estudio: 270 pagos cada 8 h, y al menos la mitad
 
@@ -764,6 +780,7 @@ def caso_extremo(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
 
 # ----------------------------------------------------------------------------------------- huecos por bolsa y registro de T32
 SEGUIDOS = 5
+CON_DATOS = "con datos"
 
 
 def cubierta(s: Serie, venue: str, a: int, z: int) -> bool:
@@ -846,21 +863,21 @@ _PERP = "velas de 5 min del perpetuo de Binance"
 
 CLASES: dict[str, Clase] = {c.nombre: c for c in (
     *(Clase(f"tendencia_{m}", partial(tendencia, marco=m), lee_tendencia, lambda v, est: {"n": 4}, "registro de tendencias (T32), definición E",
-            lados={"sube": 1, "baja": -1}, gracia=0) for m in ("1h", "4h", "1d")),
+            lados={"sube": 1, "baja": -1}, gracia=0, hondo=False) for m in ("1h", "4h", "1d")),
     Clase("ballena", ballena, partial(lee_salto, arriba="compran", abajo="venden"), caso_ballena,
           "órdenes de futuros de Binance (orderflow_orden)", REARMA, calla=SALTO_CALLA, lados={"compran": 1, "venden": -1},
-          gracia=2 * HORA, historia=31 * DIA),
+          gracia=2 * HORA, historia=31 * DIA, corta=True),
     *(Clase(f"pasivo_{m}", partial(pasivo, paso=MARCOS[m][0]), lee_pasivo, caso_pasivo, f"{_PERP} y spot de Binance", "neutral",
-            {"neutral": 2}, lados={"acumulacion": 1, "distribucion": -1}) for m in ("1h", "4h", "8h")),
+            {"neutral": 2}, lados={"acumulacion": 1, "distribucion": -1}, corta=True) for m in ("1h", "4h", "8h")),
     *(Clase(f"divergencia_{m}", partial(divergencia, paso=MARCOS[m][0]), lee_divergencia, caso_divergencia, _PERP, "ninguna",
-            lados={"alcista": 1, "bajista": -1}, historia=66 * MARCOS[m][0]) for m in ("1h", "4h")),
+            lados={"alcista": 1, "bajista": -1}, historia=66 * MARCOS[m][0], corta=True) for m in ("1h", "4h")),
     Clase("rango", partial(rango, pesos=()), lee_rango, caso_rango, f"{_PERP} y de 4 h", "fuera",
           lados={"sale por arriba": 1, "sale por abajo": -1}, historia=DIA),
     Clase("regimen_vol", partial(regimen, pesos=()), lee_regimen, caso_regimen, "velas de 4 h del perpetuo de Binance",
-          gracia=6 * HORA, historia=30 * DIA),
-    Clase("salto_oi", salto_oi, partial(lee_salto, arriba="sube", abajo="baja"), caso_salto_oi,
-          "contratos abiertos de Binance, en monedas (derivados_vivo)", REARMA, calla=SALTO_CALLA, historia=31 * DIA),
-    Clase("funding_signo", funding, lee_signo, caso_signo, "funding de Binance (funding_rate)", gracia=3 * HORA, historia=DIA),
+          gracia=6 * HORA, historia=30 * DIA, hondo=False),
+    Clase("salto_oi", salto_oi, lee_salto_oi, caso_salto_oi,
+          "contratos abiertos de Binance, en monedas (derivados_vivo)", REARMA, calla=SALTO_CALLA, historia=31 * DIA, corta=True),
+    Clase("funding_signo", funding, lee_signo, caso_signo, "funding de Binance (funding_rate)", gracia=3 * HORA, historia=DIA, hondo=False),
     Clase("funding_extremo", funding_extremo, lee_extremo, caso_extremo, "funding de Binance (funding_rate)", "normal",
           gracia=3 * HORA, historia=EXTREMO_DIAS * DIA, hondo=False),
     Clase("funding_intervalo", funding, lee_intervalo, caso_intervalo, "horas de pago de Binance (derivados_vivo y funding_rate)",
@@ -988,8 +1005,9 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice = (f"Órdenes grandes {a} más de lo habitual en la última hora en {activo}. No se sabe quién es ni si sigue. "
                 "Dirección: no demostrada.")
     elif familia == "salto":
-        quien = "Entra gente nueva" if a == "sube" else "Se cierran posiciones"
-        dice = (f"Los contratos abiertos {'suben' if a == 'sube' else 'bajan'} de golpe un {numero(abs(caso['cambio_pct']))} % en {activo} "
+        cambio = caso["cambio_pct"]
+        quien = "Se abren contratos nuevos" if cambio > 0 else "Se cierran contratos"
+        dice = (f"Los contratos abiertos {'suben' if cambio > 0 else 'bajan'} de golpe un {numero(abs(cambio))} % en {activo} "
                 f"(contados en monedas). {quien}, no se sabe de qué lado.")
         if "en_minutos" in caso:
             dice = (f"Hay un {numero(abs(cambio))} % {'más' if cambio > 0 else 'menos'} de contratos abiertos en {activo} (contados en monedas) que "
@@ -1001,14 +1019,14 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice = f"{que}, en {MARCOS[resto][1]}."
         if a == "acumulacion":
             q = cifras["pasivo_largo_en_rango"]
-            dice += (f" Entrar largo con este aviso en un rango perdió {numero(abs(q['neto_pb']) / 100)} % por operación en la simulación"
-                     f" ({q['n']} casos, los tres marcos juntos).")
+            dice += (f" Medido dentro de un rango: la operación al alza simulada tras este aviso dio de media {'−' if q['neto_pb'] < 0 else ''}"
+                     f"{numero(abs(q['neto_pb']) / 100)} %, con costes y hasta 24 horas ({q['n']} casos, {periodo(q['periodo'])}, los tres marcos juntos).")
         else:
             dice += " Medido, no adelanta hacia dónde va."
     elif familia == "divergencia":
         que = {"bajista": "bajista de {}: máximo más alto con menos compra agresiva", "alcista": "alcista de {}: mínimo más bajo con menos venta agresiva",
                "ambas": "de {} por los dos lados: máximo más alto con menos compra agresiva y mínimo más bajo con menos venta agresiva"}[a]
-        dice = f"Divergencia {que.format(MARCOS[resto][1])}. Sale a menudo contra la tendencia de 1 hora; no elige por ti."
+        dice = f"Divergencia {que.format(MARCOS[resto][1])}. Sale a menudo contra la tendencia de 1 hora. Medido, no adelanta hacia dónde va."
     elif familia == "empuja":
         dice = f"Ahora {'empuja spot' if a == 'spot' else 'empujan los futuros'} (antes, {'futuros' if a == 'spot' else 'spot'}). " \
                f"Este cambio dura unas {cifras['empuja_horas_mediana']['valor']} horas de mediana."
@@ -1036,8 +1054,7 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice += f"Lo que dependa de {'esa bolsa' if len(nuevas) == 1 else 'esas bolsas'} sale como sin dato, no como cero."
     if "silencio" in caso:
         x = caso["silencio"]
-        dice += (f" Entre el {x['desde'][:10]} a las {hhmm(x['desde'])} y el {x['hasta'][:10]} a las {hhmm(x['hasta'])} no hubo dato: "
-                 "el cambio pudo ser antes.")
+        dice += (f" No se pudo mirar durante {cuanto(x['minutos'])}: ocurrió en algún momento entre {el_dia(x['desde'])} y {el_dia(x['hasta'])}.")
     return dice
 
 
@@ -1110,7 +1127,7 @@ def reparte(filas: Sequence[Mapping[str, Any]], tope: int = TOPE_HORA) -> tuple[
     por: dict[int, list[Mapping[str, Any]]] = {}
     for f in sorted((f for f in filas if f["clase"] != "hueco"), key=lambda f: f["id"]):
         por.setdefault(f["e"] // HORA * HORA, []).append(f)
-    caben = [f for g in por.values() for f in g[:tope]]
+    caben = nuestros + [f for g in por.values() for f in g[:tope]]
     mas = [{"hora": iso(h), "n": len(g) - tope, "ids": [f["id"] for f in g[tope:]], "clases": sorted({f["clase"] for f in g[tope:]}),
             "texto": f"y {len(g) - tope} cambio{'s' if len(g) - tope > 1 else ''} más"} for h, g in sorted(por.items()) if len(g) > tope]
     return sorted(caben, key=lambda f: (f["e"], f["id"])), mas

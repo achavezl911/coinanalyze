@@ -7,7 +7,7 @@ juzga toda fila de esa tabla, y tambien la que deje aqui un release mas nuevo. U
 al volver atras el release viejo se quedaria en degraded. Lo suyo va en `cambio_estado`, una fila por moneda, y lo dice
 `sin_mirar` de GET /api/cambios.
 
-LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer, y una sola lectura (LECTURA_SQL):
+LA VUELTA. Una transaccion por moneda, con su cerrojo pedido ANTES de leer. La que falla no toca a las otras.
   cada minuto    las dos ultimas horas de velas; se juzgan solo las marcas nuevas, con el estado que se lleva en memoria;
   el repaso      al arrancar, tras un fallo y una vez por hora: se lee toda la historia que hace falta y se vuelve a recorrer desde la
                  memoria guardada: como estaba cada clase hace JUICIO. Lo que la tabla no dice de los ultimos tres dias se añade.
@@ -25,11 +25,13 @@ DOS VUELTAS A LA VEZ. La que no tiene el cerrojo no hace nada, y la clave unica 
 
 from __future__ import annotations
 
+import importlib
 import json
 import logging
+import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
@@ -37,12 +39,12 @@ import asyncpg
 from app import cambios as k
 from app.config import WS_SYMBOL_MAP, Settings
 from app.datos.ohlcv import tabla_finales
-from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction, heartbeat
+from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction
 
 LOGGER = logging.getLogger(__name__)
+_reloj = time.monotonic
 
 CADENCIA_S, DESFASE_S = 60, 40
-LATIDO = "cambios:"  # y la moneda
 HISTORIA = timedelta(days=38)  # 30 dias de «lo normal», 7 de repaso y las horas que suma la primera marca
 REPASO, JUICIO = 7 * k.DIA, 3 * k.DIA  # lo que se recorre si no hay memoria, para asentar el estado; y lo que se compara con la tabla
 PAGOS_DE, VELAS4H_DE = timedelta(days=100), timedelta(days=410)  # los 90 y los 395 que mira la primera marca, y el repaso
@@ -57,7 +59,7 @@ _AHORA = "SELECT clock_timestamp() AS ahora, to_regclass('tendencia_giro') IS NO
 _CERROJO = "SELECT pg_try_advisory_xact_lock(hashtext('cambio:' || $1))"
 
 # $1 simbolo, $2 activo, $3 ahora; desde cuando: $4 velas de 5 min, contado y OI, $5 ordenes grandes, $6 cobertura, $7 pagos,
-# $8 velas de 4 h; $9 los cambios ya escritos (NULL: no se leen), $10 el registro de tendencias.
+# $8 velas de 4 h; $9 los cambios ya escritos (NULL: no se leen), $10 el registro de tendencias, $11 tamanos de orden (dia).
 LECTURA_SQL = f"""
 SELECT 'vela' AS que, extract(epoch FROM ts)::bigint AS t, NULL::text AS k, ARRAY[high, low, close, volume, delta] AS x
   FROM ohlcv
@@ -78,7 +80,7 @@ SELECT 'oi', extract(epoch FROM m.ts)::bigint - 300, NULL, ARRAY[d.oi_base::floa
 UNION ALL
 SELECT 'tamano', extract(epoch FROM dia::timestamp AT TIME ZONE 'UTC')::bigint, escalon::text, ARRAY[sum(n)::float8]
   FROM orderflow_tamano
- WHERE symbol = $2 AND venue = 'binance_usdm' AND dia >= ($5::timestamptz AT TIME ZONE 'UTC')::date - 9
+ WHERE symbol = $2 AND venue = 'binance_usdm' AND dia >= $11::date AND dia <= ($3::timestamptz AT TIME ZONE 'UTC')::date
  GROUP BY 2, 3
 UNION ALL
 SELECT 'orden', extract(epoch FROM h.ts)::bigint, o.escalon::text, ARRAY[o.neto]
@@ -97,10 +99,10 @@ SELECT 'tramo', extract(epoch FROM min(ts))::bigint, venue, ARRAY[extract(epoch 
          WHERE symbol = $2 AND ts >= $6 AND ts < $3 AND segundos >= 30) q
  GROUP BY venue, isla
 UNION ALL
-SELECT 'pago', extract(epoch FROM p.ts)::bigint, NULL, ARRAY[f.fr_close / 100]
-  FROM generate_series(date_bin('8 hours', $7::timestamptz, 'epoch'), $3::timestamptz - interval '65 minutes', interval '8 hours') AS p(ts)
+SELECT 'tasa', extract(epoch FROM p.ts)::bigint, NULL, ARRAY[f.fr_close / 100]
+  FROM generate_series(date_bin('1 hour', $7::timestamptz, 'epoch'), $3::timestamptz - interval '35 minutes', interval '1 hour') AS p(ts)
  CROSS JOIN LATERAL (SELECT r.fr_close FROM funding_rate r
-                      WHERE r.symbol = $1 AND r.interval = '5min' AND r.ts >= p.ts + interval '1 hour' AND r.ts < p.ts + interval '4 hours'
+                      WHERE r.symbol = $1 AND r.interval = '5min' AND r.ts >= p.ts + interval '30 minutes' AND r.ts < p.ts + interval '1 hour'
                         AND r.ts <= $3::timestamptz - interval '5 minutes'
                       ORDER BY r.ts LIMIT 1) f
 UNION ALL
@@ -183,8 +185,10 @@ def abre_guardado(f: Any) -> Guardado:
         g.leido = {c: k.Estado(None, huella={int(d): y for d, y in x.items()}) for c, x in m["leido"].items()}
     return g
 
-def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
-    """Las filas de LECTURA_SQL, a la serie; devuelve los cambios ya escritos por clase."""
+
+def carga(s: k.Serie, filas: Iterable[Any], cobertura: bool = True) -> dict[str, dict[int, k.Fila]]:
+    """Las filas de LECTURA_SQL, a la serie; devuelve los cambios ya escritos por clase. Un dia suelto de velas viene sin `cobertura` ni
+    registro de tendencias: los que hay se quedan."""
     escritos: dict[str, dict[int, k.Fila]] = {}
     tramos: dict[str, list[tuple[int, int]]] = {}
     giros: dict[str, list[tuple[int, str, str]]] = {}
@@ -251,19 +255,8 @@ def motivo(c: k.Clase, cambio: k.Cambio, version: int, t: int, vieja: k.Estado |
     return "a_su_hora" if t - cambio.e <= max(c.gracia, 600) + 300 else "tarde"
 
 
-def detalle(estados: Mapping[str, k.Estado]) -> str:
-    """Lo que no se pudo mirar, para el latido: minuto desde el que falta, la letra de su motivo (cambios.MOTIVOS) y sus clases. Si no
-    cabe en los 500 de la columna dice todas (*): de mas, nunca de menos."""
-    por: dict[str, list[str]] = {}
-    for c, e in estados.items():
-        if e.sin:
-            por.setdefault(f"{e.sin[0] // 60}{e.sin[1]}", []).append(c)
-    texto = " ".join(f"{cuando}:{','.join(clases)}" for cuando, clases in por.items())
-    return texto if len(texto) <= 500 else f"{min(por)}:*"
-
-
-def lee_detalle(texto: str | None) -> list[tuple[str, int, str]]:
-    """Lo contrario de `detalle`: (clase, desde, letra)."""
+def silencios(estados: Mapping[str, k.Estado]) -> list[dict[str, Any]]:
+    """Lo que no se ha podido mirar: lo de ahora y lo que ya acabo. La lista de la base: segundos y motivo en palabras."""
     out = []
     for c, est in estados.items():
         for a, z, letra in est.callados:
@@ -367,7 +360,7 @@ class Pasada:
 
     # --------------------------------------------------------------------------------------------------------------- juzgar
     async def _moneda(self, conn: asyncpg.Connection, symbol: str, ahora: datetime, turno: int) -> int:
-        activo, t = WS_SYMBOL_MAP[symbol], int(ahora.timestamp())
+        t = int(ahora.timestamp())
         hora = (t - (20 + 5 * turno) * 60) // k.HORA  # el repaso, lejos de la hora en punto y cada moneda en su minuto
         m, guardado = self.monedas.get(symbol), abre_guardado(await conn.fetchrow(ESTADO_SQL, symbol))
         faltan: list[tuple[k.Clase, k.Cambio, int, str]] = []
@@ -509,9 +502,8 @@ class Pasada:
         n = 0
         for i, symbol in enumerate(settings.SYMBOLS):
             try:
-                async with pool.acquire() as conn, fenced_transaction(conn, ownership):
-                    for symbol in settings.SYMBOLS:
-                        await heartbeat(conn, LATIDO + WS_SYMBOL_MAP[symbol], status="error", detail=type(exc).__name__)
+                async with pool.acquire() as conn:
+                    n += await self.una(conn, symbol, i, ownership)
             except ServiceOwnershipLost:
                 raise
             except Exception as exc:

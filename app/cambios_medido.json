@@ -333,6 +333,16 @@
     "okx_spot": 1.35,
     "okx_swap": 1.35
    }
+  },
+  "funding_intervalo": {
+   "clase_medida": "SIN CALIBRAR",
+   "periodo": "2024-01-01..2025-06-30",
+   "n": 0,
+   "n_efectivo": 0,
+   "por_semana": {},
+   "recorrido_24h_sigmas": null,
+   "direccion_24h_sigmas": null,
+   "nota": "Es un hecho de la bolsa: en el periodo del estudio no cambió ni una vez en estas monedas y no se midió nada detrás."
   }
  },
  "cifras": {

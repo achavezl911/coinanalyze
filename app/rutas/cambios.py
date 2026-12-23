@@ -1,5 +1,6 @@
 """T52-A · GET /api/cambios: los cambios de estado de una moneda (tabla `cambio`, app/cambios_pasada.py), con lo que se midio de cada
-clase. Solo lee; la tabla lo guarda todo y el tope de tres por hora es de lo que se ENSEÑA: lo que no cabe va en `mas`."""
+clase. Solo lee; la tabla lo guarda todo y el tope de tres por hora es de lo que se ENSEÑA: lo que no cabe va en `mas`. Un corte de
+captura no gasta sitio, y lo que paso despues con el (volvio, se repuso) se lee de la cobertura al servirlo."""
 
 from __future__ import annotations
 
@@ -10,7 +11,6 @@ import asyncpg
 from fastapi import APIRouter, HTTPException, Request
 
 from app import cambios as k
-from app.cambios_pasada import LATIDO, lee_detalle
 from app.config import WS_SYMBOL_MAP
 from app.rutas.comun import rechaza_parametros_desconocidos, validate_symbol
 from app.scalp_logic import resolve_matrix_as_of
@@ -101,7 +101,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
     activo = WS_SYMBOL_MAP[symbol]
     # una hora antes: el primero de la lista puede contradecir a uno que ya no sale
     crudas = await conn.fetch(FILAS_SQL, symbol, desde - timedelta(seconds=k.CONTRA_S), ahora)
-    filas = [{**dict(f), "e": int(f["conocido_en"].timestamp())} for f in crudas]
+    filas = [{**dict(f), "e": int(f["conocido_en"].timestamp()), "caso": k.json.loads(f["caso"])} for f in crudas]
     valen = [f for f in filas if f["de"] != f["a"]]
     contra, horas = k.contradicciones(valen), {f["id"]: f["e"] for f in valen}
     dentro = [f for f in filas if f["conocido_en"] >= desde and f["clase"] in clases]
@@ -109,8 +109,8 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
     cobertura = await despues(conn, symbol, [f for f in caben if f["clase"] == "hueco"], ahora)
     cambios = []
     for f in caben:
-        caso, medido = k.json.loads(f["caso"]), k.medido(f["clase"], f["a"])
-        otros = contra.get(f["id"], [])
+        caso, medido, otros = f["caso"], k.medido(f["clase"], f["a"]), contra.get(f["id"], [])
+        sigue, hoy = cobertura.get(f["id"], ("", None))
         cambios.append({
             "id": f["id"], "hora": _hora(f["conocido_en"]), "escrito_en": _hora(f["escrito_en"]), "symbol": symbol, "clase": f["clase"],
             "de": f["de"], "a": f["a"], "lado": f["lado"], "fuente": f["fuente"], "n": f["n"], "version": f["version"],
@@ -124,7 +124,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
         "mas": mas,
         "retirados": [{"id": f["id"], "hora": _hora(f["conocido_en"]), "clase": f["clase"], "escrito_en": _hora(f["escrito_en"]),
                        "motivo": "con los datos corregidos después, ese cambio ya no sale"} for f in dentro if f["de"] == f["a"]],
-        "sin_mirar": sin_mirar(latido, clases, ahora),
+        "sin_mirar": sin_mirar(estado, clases, ahora),
     }
 
 

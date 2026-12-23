@@ -2,6 +2,7 @@
 
     python cinta.py sigma       ajusta los pesos (SIGMA4H.tsv)
     python cinta.py frecuencia  cuenta los avisos de cada clase con el codigo de la app (FRECUENCIA.tsv), junto a los del estudio
+    python cinta.py lapso       cuanto crece con el tiempo el cambio del OI, en desviaciones de una hora por raiz de horas (LAPSO_OI.tsv)
 
 Los datos son los del estudio (TDISC_SALIDA/base, minuto a minuto desde 2020-01-01), llevados a velas de 5 min como las que guarda
 el sistema. Se corre con el python de la investigacion (numpy, pandas, duckdb); la app no los usa."""
@@ -145,13 +146,11 @@ def frecuencia() -> None:
     for s in ACTIVOS:
         x = serie(s)
         variantes = [(n, n, None) for n in k.CLASES if not n.startswith(("hueco", "tendencia", "ballena"))]
-        variantes += [("rango", "rango, con la sigma del estudio", "sigma"), ("regimen_vol", "regimen_vol, con la sigma del estudio", "sigma"),
-                      ("funding_extremo", "funding_extremo, con 270 pagos como el estudio", 270)]
+        variantes += [("rango", "rango, con la sigma del estudio", "sigma"), ("regimen_vol", "regimen_vol, con la sigma del estudio", "sigma")]
         variantes += [("ballena", "ballena, ejecuciones como el estudio", ("ejecucion", False)), ("ballena", "ballena, orden de 1 ms", ("grupo_1ms", False)),
                       ("ballena", "ballena, orden de 1 ms en medios log2 (la app)", ("grupo_1ms", True))]
         for clase, nombre, carga in variantes:
             x.memoria.clear()
-            k.PAGOS = carga if carga == 270 else 240
             if carga == "sigma":
                 x.memoria["sigmas"] = sigma_del_estudio(s)
             elif isinstance(carga, tuple):
@@ -179,5 +178,26 @@ def frecuencia() -> None:
     print(t.round(2).to_string())
 
 
+def lapso() -> None:
+    """Hasta que silencio vale comparar con la misma linea: si el cambio crece con la raiz del tiempo, su desviacion se queda en 1."""
+    filas = []
+    for s in ACTIVOS:
+        x = np.log(np.asarray(minutos(s, "oi"))[4::5].astype(float))
+        x[~np.isfinite(x)] = np.nan
+        e = ORIGEN + 300 * (np.arange(len(x)) + 1)
+        hora = np.full(len(x), np.nan)
+        hora[12:] = x[12:] - x[:-12]
+        sd = pd.Series(hora).shift().rolling(8640, min_periods=4320).std().to_numpy()
+        for t, (a, z) in TRAMOS.items():
+            for h in (1, 3, 6, 12, 24, 48, 72, 168):
+                d = np.full(len(x), np.nan)
+                d[12 * h:] = x[12 * h:] - x[:-12 * h]
+                r = (d / (sd * np.sqrt(h)))[(e >= segundo(a)) & (e < segundo(z))]
+                r = r[np.isfinite(r)]
+                filas.append({"moneda": s, "tramo": t, "horas": h, "n": len(r), "n_efectivo": len(r) // (12 * h), "desviacion": r.std(),
+                              "pct_mas_de_4": 100 * (abs(r) >= 4).mean()})
+    pd.DataFrame(filas).to_csv(AQUI / "tablas" / "LAPSO_OI.tsv", sep="\t", index=False, float_format="%.4g")
+
+
 if __name__ == "__main__":
-    {"sigma": sigma, "frecuencia": frecuencia}[sys.argv[1]]()
+    {"sigma": sigma, "frecuencia": frecuencia, "lapso": lapso}[sys.argv[1]]()
