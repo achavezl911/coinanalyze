@@ -5,3 +5,13 @@ utc	fichero	sha256	nota
 2026-12-23T08:06:04Z	scripts/mide.py	984f6499370537713de8fc86e49da70e1d6e96864f457bec8c2041589870e3e1	Antes de ver ninguna cifra nueva; la cinta de antes ya devuelve 298 de 298 filas
 2026-12-23T08:06:04Z	scripts/iguales.py	44b7be8ee335a5503ff31aeb03e62fd9ac7f5fd4ed2d89fa3255c3cc8bdcdf85	Antes de ver ninguna cifra nueva; la cinta de antes ya devuelve 298 de 298 filas
 2026-12-23T08:06:04Z	scripts/repro.py	b76157be773bc11636b52a79588169d010ca728c2b8680629b82ceeb52a7e230	Antes de ver ninguna cifra nueva; la cinta de antes ya devuelve 298 de 298 filas
+2026-12-23T08:45:56Z	scripts/contra.py	ed4e69a3914b03a4129e81d6c58d7a5ed86a8f263e74e85dd1e62e97a7946385	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/compara.py	9665bb1e60881ec0971b9c4efb1b31a0f26a809455fd2bd394bc660c8ee05346	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/compara_oi.py	5e10fdc4df9bc4e52bf53cc0989b01a0087d68976b00db11c76d2f41fa94f425	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/fuera.py	ebdb785fd321c3f9ee066691fa7675821e87754907198751534e2fbdceb67db2	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/frases.py	d998d225b2f025ab4e4624bba18c3864a03dd4caccb3738e50cc6fab457186a3	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/zonas_cambian.py	1b4d996c77691eefa09996d028afc8c86868827e46284736cb77cc92103c7839	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/bytes.py	6bcf3ee3941c15f203b4feeab2e125d281cc748dc0f8c7235f9a038f5e852d87	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	scripts/COMANDOS.sh	67ad93269812565327a058aea1c41f5558fc49ab7133a18709cb633e63c2ec1e	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	tests/test_no_mira_adelante.py	a702f28fe9b1d6d4d284506b3df87d477d5f082515eff5e63248f76d5eb8dad6	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
+2026-12-23T08:45:56Z	tests/test_piezas.py	37efc33272ec74b303f39ecab181649fdc7e302504b1f3549e4128aca1dfd5fe	Antes de correr la cinta nueva: recuento aparte, comparacion, congelado, lo que queda fuera y pruebas
