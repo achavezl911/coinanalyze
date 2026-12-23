@@ -8,6 +8,7 @@ fixtures/bls_ics_20261222.ics los eventos de los cuatro nombres, mas los de «Em
 from __future__ import annotations
 
 import re
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -127,5 +128,41 @@ def test_a_una_fila_sin_fecha_no_se_le_pone_la_de_la_siguiente():
     sin_fecha = re.sub(r'(January</strong></div>\n)<div class="fomc-meeting__date[^\n]*</div></div>', r"\1</div>", un_anio("January 26-27", despues="March 16-17"))
     assert sin_fecha.count("__month") == 2 and sin_fecha.count("__date") == 1
     assert dias(sin_fecha) == ["2027-03-17"]
+
+
+# ----------------------------------------------------------------------------------------------- BLS: la hora
+VETERANOS, EMPLEO = "Employment Situation of Veterans", "Employment Situation"
+
+
+def a_las(dia: date, hora: int, minuto: int) -> datetime:
+    return datetime(dia.year, dia.month, dia.day, hora, minuto, tzinfo=em.EASTERN)
+
+
+@pytest.mark.parametrize("dia", [date(2027, 1, 19), date(2027, 7, 20)])  # con y sin horario de verano
+@pytest.mark.parametrize(("nombre", "hora", "titulo"), [
+    (EMPLEO, (8, 30), NFP), (EMPLEO, (10, 0), NFP), ("employment  situation", (8, 30), NFP), ("EMPLOYMENT SITUATION", (10, 0), None),
+    ("consumer price index", (8, 29), None), ("consumer price index", (8, 31), None), ("consumer price index", (8, 30), CPI),
+    ("Job openings and labor turnover survey", (10, 0), JOLTS), ("Job openings and labor turnover survey", (8, 30), None),
+    ("Job Openings and Labor Turnover Survey", (8, 30), JOLTS), (VETERANOS, (8, 30), None), (VETERANOS, (10, 0), None),
+])
+def test_a_otra_hora_solo_vale_el_nombre_letra_por_letra(caplog, dia, nombre, hora, titulo):
+    t = a_las(dia, *hora)
+    texto = ics((nombre, t), ("Producer Price Index", a_las(dia, 8, 30)))
+    eventos = em.parse_bls_calendar(texto)
+    assert [e[2] for e in eventos if e[2] != "PPI EE.UU."] == ([titulo] if titulo else [])
+    ajeno = titulo is None and nombre != VETERANOS
+    assert [r.getMessage().split(" nombre")[0] for r in caplog.records] == ["bls_calendar_evento_descartado motivo=otra_hora"] * ajeno
+    assert em.falta_en_el_ics(texto, eventos) is None  # lo que no es nuestro no le falta
+    # la misma fila en la pagina anual: el mismo juicio, y sigue entera
+    pagina = PAGINA.replace("</tbody></table>\n", FILA.format(f"{t:%A, %B %d, %Y}", f"{t:%I:%M %p}", nombre) + "</tbody></table>\n", 1)
+    de_pagina, falta = em.parse_bls_pagina(pagina, 2027)
+    assert falta is None and len(de_pagina) == 48 + bool(titulo)
+
+
+def test_el_ics_de_verdad_trae_los_de_los_veteranos_y_no_se_guardan():
+    eventos = em.parse_bls_calendar(ICS)
+    assert ICS.count("SUMMARY:Employment Situation of Veterans\n") == 2 and len(eventos) == 92
+    assert {e[1].astimezone(em.EASTERN).time() for e in eventos if e[2] == NFP} == {em.time(8, 30)}
+    assert em.falta_en_el_ics(ICS, eventos) is None
 
 

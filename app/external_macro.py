@@ -6,7 +6,7 @@ import json
 import logging
 import re
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
 from io import StringIO
@@ -58,6 +58,14 @@ EVENTOS_BLS = {
     "consumer price index": "CPI EE.UU.",
     "producer price index": "PPI EE.UU.",
     "job openings and labor turnover survey": "JOLTS EE.UU.",
+}
+# MAC-1: la hora de Nueva York a la que sale cada una y su nombre tal cual lo escribe BLS. Es una segunda guarda: a otra hora solo
+# se guarda con ese nombre letra por letra.
+PUBLICACION_BLS = {
+    "NFP / Empleo EE.UU.": (time(8, 30), "Employment Situation"),
+    "CPI EE.UU.": (time(8, 30), "Consumer Price Index"),
+    "PPI EE.UU.": (time(8, 30), "Producer Price Index"),
+    "JOLTS EE.UU.": (time(10, 0), "Job Openings and Labor Turnover Survey"),
 }
 EASTERN = ZoneInfo("America/New_York")
 # El .ics de BLS declara su zona con un nombre propio que no es de la base IANA; US/Eastern es un
@@ -169,34 +177,60 @@ def _nombre_bls(summary: str) -> str | None:
     return EVENTOS_BLS.get(" ".join(unescape(summary).replace("\\,", ",").split()).lower())
 
 
-def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
-    events: list[tuple[str, datetime, str, int, str]] = []
+def _es_la_publicacion(label: str, nombre: str, event_at: datetime) -> bool:
+    hora, exacto = PUBLICACION_BLS[label]
+    return event_at.astimezone(EASTERN).time() == hora or nombre.strip() == exacto
+
+
+def _bloques_ics(text: str) -> Iterator[dict[str, str]]:
     block: dict[str, str] | None = None
     for line in _unfold_ics(text):
         if line == "BEGIN:VEVENT":
             block = {}
         elif line == "END:VEVENT" and block is not None:
-            label = _nombre_bls(block.get("SUMMARY", ""))
-            raw = block.get("DTSTART")
-            if label and raw:
-                try:
-                    event_at = _instante_ics(block["DTSTART_PARAMS"], raw)
-                    key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
-                    events.append((key, event_at, label, 3, "BLS calendar"))
-                except ZonaDesconocida as exc:
-                    LOGGER.warning(
-                        "bls_calendar_evento_descartado motivo=tzid_desconocido tzid=%r evento=%r dtstart=%s",
-                        str(exc), label, raw,
-                    )
-                except ValueError:
-                    pass
+            yield block
             block = None
         elif block is not None and ":" in line:
             key, value = line.split(":", 1)
             name, _, parametros = key.partition(";")
             block[name] = value
             block[f"{name}_PARAMS"] = parametros
+
+
+def parse_bls_calendar(text: str) -> list[tuple[str, datetime, str, int, str]]:
+    events: list[tuple[str, datetime, str, int, str]] = []
+    for block in _bloques_ics(text):
+        label = _nombre_bls(block.get("SUMMARY", ""))
+        raw = block.get("DTSTART")
+        if not label or not raw:
+            continue
+        try:
+            event_at = _instante_ics(block["DTSTART_PARAMS"], raw)
+        except ZonaDesconocida as exc:
+            LOGGER.warning(
+                "bls_calendar_evento_descartado motivo=tzid_desconocido tzid=%r evento=%r dtstart=%s",
+                str(exc), label, raw,
+            )
+            continue
+        except ValueError:
+            continue
+        if not _es_la_publicacion(label, block["SUMMARY"], event_at):
+            LOGGER.warning(
+                "bls_calendar_evento_descartado motivo=otra_hora nombre=%r evento=%r dtstart=%s", block["SUMMARY"], label, raw
+            )
+            continue
+        events.append((f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}", event_at, label, 3, "BLS calendar"))
     return events
+
+
+def _es_ajeno(block: Mapping[str, str]) -> bool:
+    """Un evento con hora legible que parse_bls_calendar descarta por su hora: no es nuestro, y no le falta al .ics."""
+    label = _nombre_bls(block.get("SUMMARY", ""))
+    try:
+        return bool(label) and not _es_la_publicacion(
+            label, block["SUMMARY"], _instante_ics(block["DTSTART_PARAMS"], block["DTSTART"]))
+    except (KeyError, ValueError):
+        return False
 
 
 def falta_en_el_ics(text: str, events: Sequence[EventoMacro]) -> str | None:
@@ -206,8 +240,8 @@ def falta_en_el_ics(text: str, events: Sequence[EventoMacro]) -> str | None:
     if not events:
         faltan.append("ningun evento")
     suyos = [line for line in lines if line.startswith(("SUMMARY:", "SUMMARY;")) and _nombre_bls(line.partition(":")[2])]
-    if len(suyos) != len(events):
-        faltan.append(f"{len(suyos) - len(events)} eventos sin hora legible")
+    if sin_hora := len(suyos) - len(events) - sum(map(_es_ajeno, _bloques_ics(text))):
+        faltan.append(f"{sin_hora} eventos sin hora legible")
     return ", ".join(faltan) or None
 
 
@@ -245,7 +279,7 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
     filas = _FILA_BLS.findall(text)
     meses = {" ".join(_plain_html(h).lower().split()) for h in re.findall(r"<h1[^>]*>(.*?)</h1>", text, re.S)}
     events: list[EventoMacro] = []
-    ilegibles = 0
+    ilegibles = ajenos = 0
     for fecha, hora, nombre in filas:
         label = BLS_NOMBRES.get(" ".join(unescape(nombre).lower().split()))
         if label is None:
@@ -259,6 +293,10 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
             ilegibles += 1
             continue
         event_at = local.replace(tzinfo=EASTERN).astimezone(UTC)
+        if not _es_la_publicacion(label, unescape(nombre), event_at):
+            LOGGER.warning("bls_pagina_evento_descartado motivo=otra_hora nombre=%r evento=%r fecha=%s", nombre, label, event_at.isoformat())
+            ajenos += 1
+            continue
         key = f"bls-{label.split()[0].lower()}-{event_at:%Y%m%d%H%M}"
         events.append((key, event_at, label, 3, FUENTE_BLS_PAGINA))
     if not events:
@@ -277,7 +315,7 @@ def parse_bls_pagina(text: str, anio: int) -> tuple[list[EventoMacro], str | Non
     nombrados = sum(
         " ".join(unescape(n).lower().split()) in BLS_NOMBRES for n in re.findall(r"<strong[^>]*>([^<]*)</strong>", text)
     )
-    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles:
+    if text.count('class="desc-cell"') != len(filas) or nombrados != len(events) + ilegibles + ajenos:
         faltan.append("filas con otra forma")
     return events, ", ".join(faltan) or None
 
