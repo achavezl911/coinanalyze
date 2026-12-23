@@ -37,7 +37,8 @@ enc=$(printf '%s' "$cmd" | base64 | tr -d '\n')
 huella_recibe= verbo_recibe=
 case $cmd in
   "coin-op repara-diario --recibe --sha256 "*|"coin-op repone-oi --recibe --sha256 "*|\
-  "coin-op repone-oi-historia --recibe --sha256 "*)
+  "coin-op repone-oi-historia --recibe --sha256 "*|\
+  "coin-op bordes-cinta --recibe --sha256 "*|"coin-op repone-cinta --recibe --sha256 "*)
     verbo_recibe=${cmd#"coin-op "} verbo_recibe=${verbo_recibe%%" "*}
     huella_recibe=${cmd#"coin-op $verbo_recibe --recibe --sha256 "}
     case $huella_recibe in

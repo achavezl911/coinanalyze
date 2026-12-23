@@ -96,9 +96,33 @@ hasta otra corrida. Se compara el volumen de cada celda, no la cuenta de operaci
 Antes de reponer van los minutos que dicen 60 s y tienen menos que su fuente: `coin-op bordes-cinta`, con las mismas opciones que
 `repone-cinta`, los lista y, con `--escribe`, baja sus segundos y declara su hueco. En vez del tramo acepta `--dia AAAA-MM-DD`, la
 única forma de escribir en el 2026-11-23, que dentro de un tramo solo se lista. Sale 0 si pudo comparar todo, 1 si algo guardado no
-está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Solo en OKX guarda copia**: sale en la
+está en su fuente o no hay con qué contrastar, y 2 si la fuente aún no da algún minuto. **Con un tramo o un día, solo en OKX guarda copia**: sale en la
 lista de `coin-op repone-cinta` y se deshace igual, `coin-op repone-cinta --deshace COPIA --escribe`, después de deshacer lo que se
 repuso encima. En las demás bolsas no hay vuelta, y la orden lo dice antes de empezar: el minuto solo sale del hueco reponiéndolo.
+
+Los minutos cortos que no tienen un corte cerca se buscan de dos maneras, y las dos guardan copia en las nueve bolsas (se deshacen
+como los de OKX):
+
+- **Una lista.** Un fichero con la cabecera `venue<tab>minuto` y una línea por minuto (`binance_usdm<tab>2026-12-04T18:01`, en UTC). Se
+  manda con `--recibe`, que lo deja en `/var/tmp/lista-cinta/filas.tsv`, y después se nombra por su sha256. `bordes-cinta` juzga esos
+  minutos y ninguno más, y `repone-cinta` repone esos y ninguno más: ni los vecinos de su hora. Con una sola línea que no se entienda no
+  se hace nada. La misma lista sirve para los dos.
+- **Un tramo entero.** `bordes-cinta --todo --desde D --hasta D --venue V` compara todos los minutos de 60 s con el fichero de su día. Solo
+  en Binance, Bybit y OKX, que publican uno.
+
+Las dos miran también los minutos sin fila de cobertura (hasta el 2026-11-21 18:00Z el servicio solo escribía la de los cortos): si es
+corto le ponen la fila y el hueco; si está entero lo dejan como está. `repone-cinta --grandes --desde D --hasta D --venue V` pone solo las
+operaciones grandes que faltan en minutos que tienen todo su volumen; en Binance y Bybit.
+
+```bash
+sha256sum lista.tsv
+coin-op bordes-cinta --recibe --sha256 HUELLA < lista.tsv
+coin-op bordes-cinta --lista HUELLA
+coin-op bordes-cinta --lista HUELLA --escribe
+coin-op repone-cinta --lista HUELLA
+coin-op repone-cinta --lista HUELLA --escribe
+coin-op repone-cinta --grandes --desde 2026-11-25T13 --hasta 2026-11-25T14 --venue binance_usdm
+```
 
 Cada orden, primero así y, si lo que lista es lo que se espera, otra vez con `--escribe`. Una orden por bolsa, y en este orden. Las
 del 2026-12-22, cuando haya salido el fichero del 23. Si una reposición dice que el contraste no cuadra, antes va su `bordes-cinta`:
@@ -119,7 +143,7 @@ coin-op repone-cinta --desde 2026-12-22 --hasta 2026-12-23 --venue okx_swap
 Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan un núcleo más de una hora: las dos órdenes corren con
 `Nice=10`, por detrás de la captura en vivo. Si se corta la sesión, la corrida sigue en su unidad (`coinop-<orden>-<hora>`).
 
-Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
+Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
 
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.

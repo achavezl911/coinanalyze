@@ -16,7 +16,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 BIN = RAIZ / "harness/bin"
-VERBOS = ("repara-diario", "repone-oi", "repone-oi-historia")
+VERBOS = ("repara-diario", "repone-oi", "repone-oi-historia", "bordes-cinta", "repone-cinta")
 H = "ab" * 32
 
 SSH = """#!/bin/bash
@@ -69,6 +69,9 @@ def test_los_verbos_que_reciben_un_fichero_en_coin_op_son_estos():
     """Un verbo nuevo con --recibe tiene que entrar tambien en prod, o en produccion no le llega nada."""
     puerta = (RAIZ / "deploy/140/coin-op").read_text()
     ramas = re.findall(r'^ *(\S+)\) diario "\$@"', puerta, re.M)  # «[3-5]:repara-diario|[34]:repone-oi|...) diario "$@" ;;»
+    # CIN-1: repone_cinta sirve a dos verbos, y los dos reciben su lista.
+    assert "recibe_diario lista-cinta" in puerta
+    ramas += re.findall(r'^ *(\S+)\) repone_cinta "\$@"', puerta, re.M)
     assert sorted(v.partition(":")[2] for r in ramas for v in r.split("|")) == sorted(VERBOS), ramas
 
 
