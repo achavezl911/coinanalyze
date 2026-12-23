@@ -1,11 +1,16 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
+import logging
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 
 import asyncpg
 
 from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction
+
+LOGGER = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # PR25: research knowledge-time visibility certification.
@@ -145,6 +150,14 @@ _CERTIFICATION_SCAN_MULTIPLIER = 4
 
 
 @dataclass(frozen=True, slots=True)
+class _Tramo:
+    certificadas: int
+    lleno: bool  # quedaron candidatas sin mirar dentro del tramo: la pasada acaba aqui
+    queda: bool  # hay filas despues del tramo
+    cursor: int = 0  # hasta donde puede ir el cursor cuando esta transaccion confirme
+
+
+@dataclass(frozen=True, slots=True)
 class CertificationCycleResult:
     bundles_certified: int
     final_outcomes_certified: int
@@ -161,23 +174,96 @@ class CertificationCycleResult:
 # _CURSOR_MARGEN_SEGUNDOS: los ids se reparten al insertar y se hacen visibles al confirmar, en otro orden. Una fila x < r
 # que aun no se ve tendria su transaccion abierta desde antes de crearse r, hace mas del margen (la piscina de la
 # app corta a 20 s por sentencia y a 30 s ociosa en transaccion), asi que no existe; una x > r queda >= cursor.
-# "Abierta" es la primera fila que aun puede certificarse: la primera pendiente de la ventana (bundles) o la
-# primera salida certificable que sigue en 'pending' o la primera candidata (salidas finales).
-# Vive en memoria del proceso que certifica (un recolector, una base): al arrancar vale 0 y la primera pasada
-# recorre todo una vez, como antes.
+# "Abierta" es la primera fila que aun puede certificarse cuando la transaccion confirme: la primera de la ventana que
+# la pasada no certifica (bundles) o la primera salida certificable que sigue en 'pending' (salidas finales).
+# Vive en memoria del proceso que certifica (un recolector, una base). Al arrancar vale 0 y se busca UNA vez en los
+# certificados ya escritos (CERT1, abajo); si de ellos no sale, se recorre todo por tramos.
 _CURSOR_MARGEN_SEGUNDOS = 3600
+
+# CERT1 · EL ARRANQUE. La primera pasada de cada proceso recorria toda la historia (5,9 a 19,6 s en 140 contra un
+# statement_timeout de 20 s: cuatro cancelaciones tras el despliegue del 2026-12-22) y crece cada dia. El cursor de
+# salida se LEE de los certificados, sin guardar nada nuevo:
+#
+#   Una pasada certifica las candidatas de id MAS BAJO, en orden. Asi que si dejo un certificado de la fila M a la hora
+#   V, ninguna fila de id < M era candidata y quedo sin certificado: todo lo que hoy siga abierto por debajo de M
+#   (a) seguia pendiente, y hoy sigue (se busca en signal_outcome_due_idx) o paso a final despues de V (se busca por
+#   finalized_at en signal_outcome_status_finalized_idx), o (b) no era visible a la hora V, y entonces se creo despues de
+#   V menos el margen: su id es mayor que el de cualquier fila creada antes. El margen, el del cursor, cubre tambien lo
+#   que va de poner finalized_at a confirmarlo y lo que dura una pasada de varios tramos (quien termina las salidas es
+#   el mismo bucle que certifica, y antes de certificar), y un reloj que salte atras hasta eso. Un certificado con la
+#   hora por venir no se usa.
+#
+# No depende del tamaño del lote ni de que la ultima pasada acabara: vale con cualquier certificado. Solo cuentan los de
+# RESEARCH_VISIBILITY_VERSION, porque los escribio un codigo con ESTE contrato (cambiarlo obliga a subir la version, ver
+# la cabecera); uno anterior no miraba los resultados de la version 2 y no dice nada de ellos.
+# De las observaciones basta (b): observacion, marco, libros y resultados entran en la misma transaccion
+# (app/signal_ledger.py), asi que una incompleta no se completa despues.
+_ARRANQUE_CERTIFICADOS = 2_000
+# Salidas terminadas desde V: unas 1.400 por hora en 140. Con mas que esto (la certificacion llevaba dias parada) no se
+# buscan una a una: se recorre todo por tramos.
+_ARRANQUE_FINALES = 50_000
+
+# CERT1 · LOS TRAMOS. Cada pasada va del cursor al final en trozos de ids, cada uno en su transaccion, y el cursor se
+# mueve cuando confirma: una consulta que se corta no deshace los anteriores ni deja el cursor por delante de lo leido. El
+# trozo se encoge si se corta o si pasa de la mitad de un tercio del statement_timeout, y vuelve a crecer. Por debajo de la primera abierta lo recorrido queda en el
+# cursor, y ahi la vuelta se corta a los _VUELTA_SEGUNDOS para no parar el bucle de las señales; por encima no se corta,
+# porque la siguiente tendria que empezar otra vez.
+_TERCIO_DEL_TOPE_SEGUNDOS = 20 / 3  # statement_timeout de app/db.py (create_pool)
+_VUELTA_SEGUNDOS = 2.0
+_TRAMO_MINIMO = 1_000
+_TRAMO_OBSERVACIONES = 15_000
+_TRAMO_SALIDAS = 120_000  # ocho por observacion
+_SIN_TECHO = 2**63 - 1
+
+# CERT1 · lo que puede llevar sin acabar una pasada entera antes de que se diga (log y latido de scalp).
+CERTIFICACION_ATRASADA_SEGUNDOS = 900
+
+
+@dataclass(slots=True)
+class _Tramos:
+    maximo: int
+    tamano: int = 0
+    buscado: bool = False  # el arranque se busca una vez por proceso
+    entera: bool = False  # la ultima pasada llego al final
+
+    def __post_init__(self) -> None:
+        self.tamano = self.tamano or self.maximo
+
+    def cortado(self) -> None:
+        # el tope baja a la mitad del que se corto: creciendo otra vez hasta el, se cortaria otra vez
+        self.maximo = max(_TRAMO_MINIMO, self.tamano // 2)
+        self.tamano = max(_TRAMO_MINIMO, self.tamano // 4)
+
+    def tardo(self, segundos: float) -> None:
+        if segundos > _TERCIO_DEL_TOPE_SEGUNDOS / 2:
+            self.tamano = max(_TRAMO_MINIMO, self.tamano // 2)
+        elif segundos < 1:
+            self.tamano = min(self.maximo, self.tamano * 2)
 
 
 @dataclass(slots=True)
 class CertificationCursor:
     observation_id: int = 0
     outcome_id: int = 0
+    observaciones: _Tramos = field(default_factory=lambda: _Tramos(_TRAMO_OBSERVACIONES))
+    salidas: _Tramos = field(default_factory=lambda: _Tramos(_TRAMO_SALIDAS))
+    ultima_entera: float = field(default_factory=time.monotonic)
 
 
-def _avanza(cursor: int, primera_abierta: int | None, ultima_vieja: int | None) -> int:
+def aviso_de_atraso(cursor: CertificationCursor, ahora: float) -> str | None:
+    """Lo que hay que decir si no se acaba una pasada entera desde hace CERTIFICACION_ATRASADA_SEGUNDOS; None si va bien.
+    Sin «:» ni «;»: va en el detalle del latido, que se parte por ellos."""
+    segundos = ahora - cursor.ultima_entera
+    if segundos < CERTIFICACION_ATRASADA_SEGUNDOS:
+        return None
+    return f"certificacion de señales sin una pasada entera desde hace {int(segundos // 60)} min"
+
+
+def _avanza(cursor: int, primera_abierta: int | None, ultima_vieja: int | None, hasta: int = _SIN_TECHO) -> int:
+    """`hasta`: el final (sin incluir) del tramo leido."""
     if ultima_vieja is None:
         return cursor
-    tope = ultima_vieja + 1
+    tope = min(ultima_vieja + 1, hasta)
     if primera_abierta is not None:
         tope = min(tope, primera_abierta)
     return max(cursor, tope)
@@ -201,12 +287,194 @@ async def _ultima_vieja(conn: asyncpg.Connection, sql: str, desde: int) -> int |
     return None if valor is None else int(valor)
 
 
+async def _queda(conn: asyncpg.Connection, sql: str, hasta: int) -> bool:
+    return await conn.fetchval(sql, hasta) is not None
+
+
+async def _primera_pendiente(conn: asyncpg.Connection, desde: int, hasta: int) -> int | None:
+    """La primera salida certificable de [desde, hasta) que sigue en 'pending'. Por el indice de las pendientes (unos
+    miles): con ORDER BY outcome_id LIMIT 1 se recorria la tabla por la pk hasta dar con una. La evidencia va en la
+    lista de salida, una busqueda por pk de cada una, para que no sea un cruce contra signal_observation entera."""
+    return await conn.fetchval(
+        """
+        WITH pendientes AS MATERIALIZED (
+          SELECT p.outcome_id, (
+            SELECT obs.evidence_version FROM signal_observation AS obs
+            WHERE obs.observation_id=p.observation_id
+          ) AS evidence_version
+          FROM signal_outcome AS p
+          WHERE p.status='pending'
+            AND p.outcome_id >= $3 AND p.outcome_id < $4
+            AND p.outcome_version=ANY($1::smallint[])
+        )
+        SELECT min(outcome_id) FROM pendientes WHERE evidence_version=$2
+        """,
+        list(_VISIBILITY_BY_OUTCOME_VERSION),
+        _CERTIFIED_EVIDENCE_VERSION,
+        desde,
+        hasta,
+    )
+
+
+async def _arranque_observaciones(conn: asyncpg.Connection) -> int:
+    """El cursor de salida de las observaciones, sacado de los ultimos certificados (ver EL ARRANQUE); 0 si no sale."""
+    ultimo = await conn.fetchrow(
+        """
+        WITH ultimos AS MATERIALIZED (
+          SELECT observation_id,visibility_version,verified_visible_at
+          FROM signal_research_bundle_visibility
+          ORDER BY bundle_visibility_id DESC
+          LIMIT $2
+        )
+        SELECT observation_id AS id,verified_visible_at FROM ultimos
+        WHERE visibility_version=$1 AND verified_visible_at <= clock_timestamp()
+        ORDER BY observation_id DESC
+        LIMIT 1
+        """,
+        RESEARCH_VISIBILITY_VERSION,
+        _ARRANQUE_CERTIFICADOS,
+    )
+    if ultimo is None:
+        return 0
+    vieja = await conn.fetchval(
+        """
+        SELECT observation_id FROM signal_observation
+        WHERE observation_id <= $1 AND created_at <= $2
+        ORDER BY observation_id DESC
+        LIMIT 1
+        """,
+        ultimo["id"],
+        ultimo["verified_visible_at"] - timedelta(seconds=_CURSOR_MARGEN_SEGUNDOS),
+    )
+    return 0 if vieja is None else int(vieja) + 1
+
+
+async def _arranque_salidas(conn: asyncpg.Connection) -> int:
+    """El cursor de salida de las salidas finales, sacado de los ultimos certificados (ver EL ARRANQUE); 0 si no sale."""
+    ultimo = await conn.fetchrow(
+        """
+        WITH ultimos AS MATERIALIZED (
+          SELECT outcome_id,visibility_version,verified_visible_at
+          FROM signal_outcome_final_visibility
+          ORDER BY final_visibility_id DESC
+          LIMIT $2
+        )
+        SELECT outcome_id AS id,verified_visible_at FROM ultimos
+        WHERE visibility_version=$1 AND verified_visible_at <= clock_timestamp()
+        ORDER BY outcome_id DESC
+        LIMIT 1
+        """,
+        RESEARCH_VISIBILITY_VERSION,
+        _ARRANQUE_CERTIFICADOS,
+    )
+    if ultimo is None:
+        return 0
+    desde = ultimo["verified_visible_at"] - timedelta(seconds=_CURSOR_MARGEN_SEGUNDOS)
+    vieja = await conn.fetchval(
+        """
+        SELECT outcome_id FROM signal_outcome
+        WHERE outcome_id <= $1 AND created_at <= $2
+        ORDER BY outcome_id DESC
+        LIMIT 1
+        """,
+        ultimo["id"],
+        desde,
+    )
+    if vieja is None:
+        return 0
+    # ANTES que las finales: una que pase a final entre las dos lecturas sale en la segunda.
+    pendiente = await _primera_pendiente(conn, 0, int(vieja) + 1)
+    # Las dos busquedas de cada fila van en la lista de salida, por indice: son pocas filas contra tablas enormes.
+    finales = await conn.fetchrow(
+        """
+        WITH finales AS MATERIALIZED (
+          (SELECT outcome_id,observation_id,outcome_version FROM signal_outcome
+           WHERE status='evaluated' AND finalized_at >= $1
+           ORDER BY finalized_at DESC LIMIT $5)
+          UNION ALL
+          (SELECT outcome_id,observation_id,outcome_version FROM signal_outcome
+           WHERE status='not_evaluable' AND finalized_at >= $1
+           ORDER BY finalized_at DESC LIMIT $5)
+        ), miradas AS MATERIALIZED (
+          SELECT fin.outcome_id, (
+            SELECT obs.evidence_version FROM signal_observation AS obs
+            WHERE obs.observation_id=fin.observation_id
+          ) AS evidence_version, (
+            SELECT v.outcome_id FROM signal_outcome_final_visibility AS v
+            WHERE v.outcome_id=fin.outcome_id
+              AND v.visibility_version=ANY($4::smallint[])
+            LIMIT 1
+          ) AS certificada
+          FROM finales AS fin
+          WHERE fin.outcome_version=ANY($2::smallint[])
+        )
+        SELECT (SELECT count(*) FROM finales) AS leidas,
+          min(outcome_id) FILTER (WHERE evidence_version=$3 AND certificada IS NULL) AS primera
+        FROM miradas
+        """,
+        desde,
+        list(_VISIBILITY_BY_OUTCOME_VERSION),
+        _CERTIFIED_EVIDENCE_VERSION,
+        list(_VISIBILITY_BY_OUTCOME_VERSION.values()),
+        _ARRANQUE_FINALES,
+    )
+    if finales["leidas"] >= _ARRANQUE_FINALES:
+        return 0
+    return min(int(v) for v in (vieja + 1, pendiente, finales["primera"]) if v is not None)
+
+
+async def _por_tramos(
+    conn: asyncpg.Connection,
+    ownership: ServiceOwnership | None,
+    *,
+    batch_size: int,
+    cursor: CertificationCursor,
+    campo: str,
+    tramos: _Tramos,
+    arranque: Callable[[asyncpg.Connection], Awaitable[int]],
+    una: Callable[..., Awaitable[_Tramo]],
+) -> int:
+    """Una pasada del cursor al final, por tramos (ver LOS TRAMOS): las candidatas de id mas bajo, hasta batch_size."""
+    tramos.entera = False
+    if not getattr(cursor, campo) and not tramos.buscado:
+        tramos.buscado = True  # antes de leer: si se corta, la siguiente recorre por tramos
+        async with fenced_transaction(conn, ownership):
+            setattr(cursor, campo, await arranque(conn))
+        LOGGER.info("certificacion_arranque %s=%d", campo, getattr(cursor, campo))
+    desde, certificadas, inicio = getattr(cursor, campo), 0, time.monotonic()
+    while True:
+        hasta, antes = desde + tramos.tamano, time.monotonic()
+        try:
+            async with fenced_transaction(conn, ownership):
+                tramo = await una(
+                    conn, batch_size=batch_size - certificadas, desde=desde, hasta=hasta,
+                    mueve=getattr(cursor, campo) == desde,
+                )
+        except (asyncpg.QueryCanceledError, TimeoutError):
+            tramos.cortado()
+            raise
+        ahora = time.monotonic()
+        tramos.tardo(ahora - antes)
+        setattr(cursor, campo, max(getattr(cursor, campo), tramo.cursor))
+        certificadas += tramo.certificadas
+        if tramo.lleno:
+            return certificadas
+        if not tramo.queda:
+            tramos.entera = True
+            return certificadas
+        desde = hasta
+        if getattr(cursor, campo) >= hasta and ahora - inicio >= _VUELTA_SEGUNDOS:
+            return certificadas
+
+
 async def _certify_research_bundles_once(
     conn: asyncpg.Connection,
     *,
     batch_size: int,
-    cursor: CertificationCursor | None = None,
-) -> int:
+    desde: int = 0,
+    hasta: int = _SIN_TECHO,
+    mueve: bool = False,
+) -> _Tramo:
     """One bounded, idempotent pass. Caller must already hold a NEW transaction.
 
     Selects complete v6 research bundles (observation + replay frame + every
@@ -217,9 +485,10 @@ async def _certify_research_bundles_once(
 
     La version de sus ocho resultados decide el certificado (_VISIBILITY_BY_OUTCOME_VERSION); una mezcla de
     versiones no completa ninguno.
+
+    Lee solo [desde, hasta); con `mueve` (el tramo empieza en el cursor) da el cursor siguiente (CERT1).
     """
 
-    desde = cursor.observation_id if cursor is not None else 0
     # PR 17: la ventana empieza en el cursor, y la completitud va en la lista de salida (una subconsulta por
     # pendiente, por indice) en vez de en el WHERE: alli el EXISTS se convertia en un bucle anidado contra un
     # recorrido entero de signal_replay_frame por cada pendiente. Mismas filas: las completas de la ventana,
@@ -229,7 +498,7 @@ async def _certify_research_bundles_once(
         WITH pendientes AS MATERIALIZED (
           SELECT obs.observation_id
           FROM signal_observation AS obs
-          WHERE obs.observation_id >= $11
+          WHERE obs.observation_id >= $11 AND obs.observation_id < $12
             AND obs.signal_family='scalp'
             AND obs.is_periodic
             AND obs.evidence_version=$1
@@ -277,8 +546,13 @@ async def _certify_research_bundles_once(
         len(_CERTIFIED_EXECUTION_EXCHANGES),
         batch_size * _CERTIFICATION_SCAN_MULTIPLIER,
         desde,
+        hasta,
     )
-    if cursor is not None:
+    candidates = [row for row in pendientes if row["completo"] and row["outcome_version"] is not None][:batch_size]
+    ventana_llena = len(pendientes) == batch_size * _CERTIFICATION_SCAN_MULTIPLIER
+    lleno = len(candidates) == batch_size or ventana_llena
+    siguiente = 0  # este tramo no mueve el cursor
+    if mueve:
         ultima_vieja = await _ultima_vieja(
             conn,
             """
@@ -290,11 +564,18 @@ async def _certify_research_bundles_once(
             """,
             desde,
         )
-        primera = int(pendientes[0]["observation_id"]) if pendientes else None
-        cursor.observation_id = _avanza(desde, primera, ultima_vieja)
-    candidates = [row for row in pendientes if row["completo"] and row["outcome_version"] is not None][:batch_size]
+        # abiertas al confirmar: las pendientes de la ventana que esta pasada no certifica
+        van = {int(row["observation_id"]) for row in candidates}
+        abiertas = [i for row in pendientes if (i := int(row["observation_id"])) not in van]
+        leido = int(pendientes[-1]["observation_id"]) + 1 if ventana_llena else hasta
+        siguiente = _avanza(desde, min(abiertas, default=None), ultima_vieja, leido)
+    queda = hasta != _SIN_TECHO and await _queda(
+        conn,
+        "SELECT observation_id FROM signal_observation WHERE observation_id >= $1 ORDER BY observation_id DESC LIMIT 1",
+        hasta,
+    )
     if not candidates:
-        return 0
+        return _Tramo(0, lleno, queda, siguiente)
     observation_ids = [int(row["observation_id"]) for row in candidates]
     outcome_versions = [int(row["outcome_version"]) for row in candidates]
 
@@ -323,42 +604,26 @@ async def _certify_research_bundles_once(
         _CERTIFIED_EXECUTION_SNAPSHOT_VERSION,
         verified_visible_at,
     )
-    return len(inserted)
+    return _Tramo(len(inserted), lleno, queda, siguiente)
 
 
 async def _certify_final_outcomes_once(
     conn: asyncpg.Connection,
     *,
     batch_size: int,
-    cursor: CertificationCursor | None = None,
-) -> int:
+    desde: int = 0,
+    hasta: int = _SIN_TECHO,
+    mueve: bool = False,
+) -> _Tramo:
     """One bounded, idempotent pass. Caller must already hold a NEW transaction.
 
     Only certifies final state (evaluated/not_evaluable) for outcomes owned
     by an evidence_version=6 observation. Never certifies v1-v5 outcomes.
+    Lee solo [desde, hasta); con `mueve` (el tramo empieza en el cursor) da el cursor siguiente (CERT1).
     """
 
-    desde = cursor.outcome_id if cursor is not None else 0
-    barrera = None
-    if cursor is not None:
-        # ANTES que las candidatas: una certificable que pase a final entre las dos lecturas sale en la segunda.
-        barrera = await conn.fetchval(
-            """
-            SELECT p.outcome_id
-            FROM signal_outcome AS p
-            JOIN signal_observation AS obs
-              ON obs.observation_id=p.observation_id
-            WHERE p.outcome_id >= $3
-              AND p.status='pending'
-              AND p.outcome_version=ANY($1::smallint[])
-              AND obs.evidence_version=$2
-            ORDER BY p.outcome_id
-            LIMIT 1
-            """,
-            list(_VISIBILITY_BY_OUTCOME_VERSION),
-            _CERTIFIED_EVIDENCE_VERSION,
-            desde,
-        )
+    # ANTES que las candidatas: una certificable que pase a final entre las dos lecturas sale en la segunda.
+    barrera = await _primera_pendiente(conn, desde, hasta) if mueve else None
 
     # The id search touches only signal_outcome_final_certify_idx and the
     # visibility unique index (index-only anti-join); the heap is read for the
@@ -376,7 +641,7 @@ async def _certify_final_outcomes_once(
           FROM signal_outcome AS fin
           JOIN signal_observation AS obs
             ON obs.observation_id=fin.observation_id
-          WHERE fin.outcome_id >= $5
+          WHERE fin.outcome_id >= $5 AND fin.outcome_id < $6
             AND fin.outcome_version=ANY($1::smallint[])
             AND fin.status IN ('evaluated','not_evaluable')
             AND obs.evidence_version=$2
@@ -395,8 +660,10 @@ async def _certify_final_outcomes_once(
         list(_VISIBILITY_BY_OUTCOME_VERSION.values()),
         batch_size,
         desde,
+        hasta,
     )
-    if cursor is not None:
+    lleno, siguiente = len(candidates) == batch_size, 0  # 0: este tramo no mueve el cursor
+    if mueve:
         ultima_vieja = await _ultima_vieja(
             conn,
             """
@@ -408,10 +675,15 @@ async def _certify_final_outcomes_once(
             """,
             desde,
         )
-        abiertas = [int(v) for v in (barrera, candidates[0]["outcome_id"] if candidates else None) if v is not None]
-        cursor.outcome_id = _avanza(desde, min(abiertas, default=None), ultima_vieja)
+        leido = int(candidates[-1]["outcome_id"]) + 1 if lleno else hasta
+        siguiente = _avanza(desde, barrera, ultima_vieja, leido)
+    queda = hasta != _SIN_TECHO and await _queda(
+        conn,
+        "SELECT outcome_id FROM signal_outcome WHERE outcome_id >= $1 ORDER BY outcome_id DESC LIMIT 1",
+        hasta,
+    )
     if not candidates:
-        return 0
+        return _Tramo(0, lleno, queda, siguiente)
 
     outcome_ids: list[int] = []
     outcome_versions: list[int] = []
@@ -423,13 +695,14 @@ async def _certify_final_outcomes_once(
             # The signal_outcome CHECK constraint guarantees evaluated/
             # not_evaluable rows always carry finalized_at. Never certify on
             # an assumption if that ever fails to hold -- skip, retry later.
+            siguiente = min(siguiente, int(row["outcome_id"]))
             continue
         outcome_ids.append(int(row["outcome_id"]))
         outcome_versions.append(int(row["outcome_version"]))
         statuses.append(str(row["status"]))
         finalized_ats.append(_aware_utc(finalized_at))
     if not outcome_ids:
-        return 0
+        return _Tramo(0, lleno, queda, siguiente)
 
     verified_visible_at = await conn.fetchval("SELECT clock_timestamp()")
     if not isinstance(verified_visible_at, datetime):
@@ -456,7 +729,7 @@ async def _certify_final_outcomes_once(
         statuses,
         finalized_ats,
     )
-    return len(inserted)
+    return _Tramo(len(inserted), lleno, queda, siguiente)
 
 
 async def certify_research_bundles(
@@ -472,13 +745,17 @@ async def certify_research_bundles(
     only after any source-writing transaction has already exited/committed.
     Safe to retry: unqualified/incomplete bundles are simply skipped, and
     ON CONFLICT DO NOTHING makes a repeated pass over the same rows a no-op.
+    With a cursor it goes in pieces of ids, each in its own transaction (CERT1).
     """
 
     _validate_batch_size(batch_size)
-    async with fenced_transaction(conn, ownership):
-        return await _certify_research_bundles_once(
-            conn, batch_size=batch_size, cursor=cursor
+    if cursor is not None:
+        return await _por_tramos(
+            conn, ownership, batch_size=batch_size, cursor=cursor, campo="observation_id",
+            tramos=cursor.observaciones, arranque=_arranque_observaciones, una=_certify_research_bundles_once,
         )
+    async with fenced_transaction(conn, ownership):
+        return (await _certify_research_bundles_once(conn, batch_size=batch_size)).certificadas
 
 
 async def certify_final_outcomes(
@@ -494,10 +771,13 @@ async def certify_final_outcomes(
     """
 
     _validate_batch_size(batch_size)
-    async with fenced_transaction(conn, ownership):
-        return await _certify_final_outcomes_once(
-            conn, batch_size=batch_size, cursor=cursor
+    if cursor is not None:
+        return await _por_tramos(
+            conn, ownership, batch_size=batch_size, cursor=cursor, campo="outcome_id",
+            tramos=cursor.salidas, arranque=_arranque_salidas, una=_certify_final_outcomes_once,
         )
+    async with fenced_transaction(conn, ownership):
+        return (await _certify_final_outcomes_once(conn, batch_size=batch_size)).certificadas
 
 
 async def run_certification_cycle(
@@ -509,8 +789,8 @@ async def run_certification_cycle(
 ) -> CertificationCycleResult:
     """Run one bundle-certification pass and one final-outcome-certification pass.
 
-    Each pass is its own distinct transaction (see certify_research_bundles /
-    certify_final_outcomes). A failure in one pass does not roll back the
+    Each pass is its own distinct transaction, or several with a cursor (see
+    certify_research_bundles / certify_final_outcomes). A failure in one pass does not roll back the
     other, and neither pass ever touches already-committed source evidence --
     only this module's own append-only certificate tables.
     """
@@ -538,6 +818,8 @@ async def run_certification_cycle(
 
     if bundles_error is not None:
         raise bundles_error
+    if cursor is not None and cursor.observaciones.entera and cursor.salidas.entera:
+        cursor.ultima_entera = time.monotonic()
 
     return CertificationCycleResult(
         bundles_certified=bundles,
