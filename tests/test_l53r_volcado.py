@@ -117,11 +117,22 @@ async def test_4_la_respuesta_perdida_de_cualquier_commit_acaba_como_sin_perderl
     buena = await _foto(c)
     assert total >= 20 and all(buena.values())
     assert {f[:3] for f in buena["huecos"]} >= {(v, a, "disconnect") for v in of.MERCADOS for a in of.ACTIVOS}
-    assert len(buena["huecos"]) == 27
+    # L73-R (4): y ETH en el minuto 0, al que le llego una con el minuto ya cerrado
+    assert len(buena["huecos"]) == 28 and [f[2:4] for f in buena["huecos"] if f[:2] == (V, "ETH")][0] == (D_, datetime.fromtimestamp(INICIO, UTC))
+    dudas: list[tuple] = []
     for k in range(1, total + 1):
         await c.execute(f"TRUNCATE {TABLAS} RESTART IDENTITY")
         await _vida(pool, k, veces)
-        assert await _foto(c) == buena, f"COMMIT {k} de {total}"
+        foto = await _foto(c)
+        # L73-R (3): si el COMMIT sin respuesta es el de un lote de cinta, quien lo mando no sabe que entro y declara sus minutos
+        dudas += (suyas := [f for f in foto["huecos"] if f[2] == Q_])
+        foto["huecos"] = [f for f in foto["huecos"] if f not in suyas]
+        espera, cero = buena, datetime.fromtimestamp(INICIO, UTC)
+        if any(f[1] == "ETH" and f[3] == cero for f in suyas):  # ese minuto ya tiene su hueco: la que llega tarde no abre otro
+            espera = {**buena, "huecos": [f for f in buena["huecos"] if f[:4] != (V, "ETH", D_, cero)],
+                      "cobertura": [(*f[:3], 60, *f[4:]) if f[:3] == (cero, V, "ETH") else f for f in buena["cobertura"]]}
+        assert foto == espera, f"COMMIT {k} de {total}"
+    assert dudas and {f[0] for f in dudas} == {V}
     await pool.c.close()
 
 

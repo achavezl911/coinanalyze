@@ -194,6 +194,8 @@ class Base:
             return 1
         activo, ts, venue, antes, seg = a
         clave = (venue, activo, int(ts.timestamp()))
+        if (antes, seg) == (60, 59) and self.cob[clave][0] < 60:  # L73-R (4): la que llego tarde; el minuto ya decia menos
+            return None
         assert self.cob[clave][0] == antes > seg >= 0 and self.cob[clave][2]
         self.cob[clave] = (seg, *self.cob[clave][1:])
         self.rebajas.append((*clave, antes, seg))

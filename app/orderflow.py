@@ -22,8 +22,8 @@ a 400 de los 1000 precios de ETH entre 2400.0 y 2499.9 a paso 0.1, y a 3 de los 
 a paso 0.01 (109.32). Por eso el JSON se lee con parse_float=Decimal: Deribit manda los precios como numero.
 
 UN MINUTO SE ESCRIBE a los ESCRIBE_S de cerrarse y se REESCRIBE (DELETE + INSERT: sustituye, no suma) a los
-REESCRIBE_S si llegaron tardias; despues, una tardia solo se cuenta (`fuera`) y no entra ni en las celdas ni en la
-cinta. Asi, las celdas de un minuto COMPLETO (60 s cubiertos) son exactamente la agregacion de su cinta. En el
+REESCRIBE_S si llegaron tardias; despues, una tardia solo se cuenta (`fuera`), no entra ni en las celdas ni en la
+cinta y su minuto se declara (L73-R). Asi, las celdas de un minuto COMPLETO (60 s cubiertos) son exactamente la agregacion de su cinta. En el
 minuto de una parada ordenada tampoco falta nada de lo oido (LG1): el proceso que se va lo escribe con sus segundos de
 verdad, sin cerrar, y el que arranca en ese mismo minuto sigue sobre el; sale incompleto y declarado. Si el proceso muere
 sin despedirse, la cinta -que va a la base cada segundo- puede guardar operaciones cuyas celdas se perdieron con el.
@@ -740,7 +740,10 @@ class Almacen(Lectura):
                 self.descartadas += 1  # es de antes de este proceso: su minuto lo declara el arranque
                 continue
             if minuto < self.proximo_final or ahora >= minuto + 60 + REESCRIBE_S or minuto in self.perdidos:
-                # Su minuto ya se cerro: no entra en las celdas ni en la cinta, solo se cuenta.
+                # Su minuto ya se cerro: no entra en las celdas ni en la cinta; se cuenta y, al volcar, se declara (L73-R).
+                if self.se_tiene(venue, op):  # el minuto sigue en memoria y ya la tiene: repetida, no falta
+                    self.duplicadas += 1
+                    continue
                 self.fuera[clave] += 1
                 if minuto >= self.proximo_final and minuto not in self.perdidos:
                     self.fuera_de_plazo(venue, op, minuto)
@@ -888,16 +891,16 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
 REBAJA_SQL = """
 UPDATE orderflow_cobertura c SET segundos = $5, escrito = now()
  WHERE symbol = $1 AND ts = $2 AND venue = $3 AND definitivo AND segundos = $4 AND segundos > $5
-   AND NOT EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3 AND g.symbol = $1
-                      AND g.start_ts <= $2 AND g.end_ts > $2 AND g.recovery_metadata->>'method' = 'orderflow_tope')
+   AND NOT (segundos = 60 AND EXISTS (SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = $3
+                      AND g.symbol = $1 AND g.start_ts <= $2 AND g.end_ts > $2))
 RETURNING true"""
 
 
 async def rebaja_minuto(conn: asyncpg.Connection, venue: str, activo: str, minuto: int, antes: int, segundos: int,
                         evidencia: str, motivo: str) -> bool:
     """LR6: un minuto ya cerrado del que se supo despues que se oyo menos: bajan sus segundos y se declara su hueco. Nunca al
-    reves, y solo si sigue con los `antes` que se le escribieron (repuesto desde el historico ya no es el que se juzgo). Con un
-    hueco orderflow_tope encima no se toca: ese metodo afirma que tiene sus 60 s, y el minuto ya esta declarado."""
+    reves, y solo si sigue con los `antes` que se le escribieron. Con 60 s y un hueco encima no se toca: o es orderflow_tope, que
+    afirma esos 60 y ya lo declara, o el minuto se repuso desde el historico, que la tiene (L73-R)."""
     if not await conn.fetchval(REBAJA_SQL, activo, _ts(minuto), venue, antes, segundos):
         return False
     await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, motivo)
@@ -953,7 +956,7 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
     primeras = list(range(alm.proximo_primera, limite_primera + 60, 60))
     finales = list(range(alm.proximo_final, limite_final + 60, 60))
     solo_primera = sorted(set(primeras) - set(finales))
-    nada = not (primeras or finales or alm.cinta or alm.grandes or alm.fuera)
+    nada = not (primeras or finales or alm.cinta or alm.grandes or any(k[2] < alm.proximo_final for k in alm.fuera))
     try:
         if nada:
             async with _conexion(pool) as conn:
@@ -973,13 +976,19 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
-        while alm.fuera:
-            trozo = list(alm.fuera.items())[:LOTE_FILAS]
+        # L73-R: la que llega con su minuto ya cerrado no esta ni en sus celdas ni en su cinta: el minuto no esta entero. Las de uno
+        # por cerrar esperan a que se cierre: su cierre le volveria a poner los segundos.
+        while trozo := [x for x in alm.fuera.items() if apagando or x[0][2] < alm.proximo_final][:LOTE_FILAS]:
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await conn.executemany(
                     "UPDATE orderflow_cobertura SET fuera=fuera+$4 WHERE symbol=$2 AND ts=$3 AND venue=$1",
                     [(v, a, _ts(m), n) for (v, a, m), n in trozo])
+                for (v, a, m), n in trozo:
+                    await rebaja_minuto(conn, v, a, m, 60, 59, "collector_outage" if m < inicio else "disconnect",
+                                        f"orderflow: {n} operaciones llegaron con su minuto ya cerrado y no estan en el")
             for clave, n in trozo:
+                if alm.firmes.get(clave) == 60:
+                    alm.firmes[clave] = 59
                 alm.fuera[clave] -= n
                 if alm.fuera[clave] <= 0:
                     del alm.fuera[clave]
