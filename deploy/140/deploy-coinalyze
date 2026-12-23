@@ -25,10 +25,13 @@ LOG="$LOGDIR/deploy.log"
 ENV_FILE=/etc/coinalyze/coinalyze.env
 BACKUPDIR=/var/backups/coinalyze
 LOCKFILE=/run/lock/deploy-coinalyze.lock
-# Solo se despliega lo que es origin/main en GitHub en ese momento (API publica, solo lectura, sin credenciales). Con el repositorio
-# privado GitHub no contesta a 140: el release lo entrega 143, que si lo ve y mira alli que sea main (DSYNC-T; recibe).
+# Solo se despliega lo que es origin/main en GitHub en ese momento, y con el arbol que GitHub dice que tiene: se lo pregunta 140, tambien
+# si el release lo entrega 143 (DSYNC-U; mira_arbol). La API es publica mientras lo sea el repositorio; si no, con LECTURA_FICHERO.
 GITHUB_API=https://api.github.com
 GITHUB_REPO=achavezl911/coinanalyze
+# La credencial de solo lectura para el dia en que el repositorio sea privado: una linea, 0600, de root. La pone el dueno, si quiere.
+LECTURA_FICHERO=/etc/coinalyze/github-lectura
+LECTURA_DUENO=0
 # El venv del release lo construye el usuario del servicio, no root: pip ejecuta codigo de los paquetes al instalar.
 SERVICE_USER=coinalyze
 
@@ -574,30 +577,91 @@ smoke(){
   done
 }
 
-# Las dos preguntas a GitHub dejan en GITHUB_DICE el codigo HTTP si no fue un 200. curl -f no da el cuerpo de un error, y -w si el codigo.
+# LO QUE DICE GITHUB (DSYNC-U). github <ruta> [opciones de curl]: una pregunta a la API. rc 0 si es un 200, y lo que da, en GITHUB_DA; si no,
+# en GITHUB_DICE el codigo, si lo hubo, y GITHUB_TOPE si es que se le ha preguntado demasiado: un 403 tambien dice eso, y lo cuentan sus
+# cabeceras. La credencial, si hace falta, entra por la entrada de curl: ni argumentos, ni entorno, ni fichero. curl no lleva una cabecera
+# Authorization a otra maquina cuando sigue una redireccion.
 GITHUB_DICE=""
-MAIN_SHA=""
-github_main_sha(){
-  local r rc=0
-  MAIN_SHA="" GITHUB_DICE=""
-  r="$(curl -fsS --proto '=https' -m 20 -H 'Accept: application/vnd.github.sha' -w '%{http_code}' \
-    "$GITHUB_API/repos/$GITHUB_REPO/commits/main" | tr -d '[:space:]')" || rc=$?
-  if [ "$rc" = 0 ] && [[ "$r" =~ ^([0-9a-f]{40})(200)?$ ]]; then MAIN_SHA="${BASH_REMATCH[1]}"; return 0; fi
-  [[ ! "$r" =~ ^([0-9]{3})$ ]] || GITHUB_DICE="$r"
+GITHUB_DA=""
+GITHUB_TOPE=""
+LECTURA=""
+export -n LECTURA  # si quien llama la trae exportada, lo seguiria estando
+LECTURA_MAL=""
+github(){
+  local r rc=0 con=() codigo quedan espera
+  GITHUB_DICE="" GITHUB_DA="" GITHUB_TOPE=""
+  [ -z "$LECTURA" ] || con=(-H @-)
+  r="$(printf '%s' "${LECTURA:+Authorization: Bearer $LECTURA}" | curl -q -fsS --proto '=https' "${con[@]}" "${@:2}" \
+    -w '\n%{http_code}|%header{x-ratelimit-remaining}|%header{retry-after}' "$GITHUB_API/repos/$GITHUB_REPO/$1")" || rc=$?
+  IFS='|' read -r codigo quedan espera <<< "${r##*$'\n'}" || true
+  if [ "$rc" = 0 ] && [ "$codigo" = 200 ]; then GITHUB_DA="${r%$'\n'*}"; return 0; fi
+  [[ ! "$codigo" =~ ^[1-5][0-9][0-9]$ ]] || GITHUB_DICE="$codigo"
+  case "$codigo" in 429) GITHUB_TOPE=1 ;; 403) [ "$quedan" != 0 ] && [ -z "$espera" ] || GITHUB_TOPE=1 ;; esac
   return 1
 }
 
-# El arbol de ese commit tal como lo sirve GitHub (una carpeta de cabeza <dueno>-<repo>-<sha7>/; la acepta cmd_deploy).
-github_tarball(){
-  GITHUB_DICE="$(curl -fsSL --proto '=https' --proto-redir '=https' -m 300 -w '%{http_code}' -o "$2" \
-    "$GITHUB_API/repos/$GITHUB_REPO/tarball/$1")"
+# privado: GitHub contesto, y lo que dijo es que no se lo ensena a quien pregunta. No contestar, un 5xx o un limite no es eso.
+privado(){ [ -z "$GITHUB_TOPE" ] || return 1; case "$GITHUB_DICE" in 401|403|404) ;; *) return 1 ;; esac; }
+
+# pregunta: lo mismo, y si es privado, otra vez con la credencial. Sin ella, o si su fichero no es como tiene que ser, LECTURA_MAL lo dice.
+pregunta(){
+  github "$@" && return 0
+  privado && [ -z "$LECTURA$LECTURA_MAL" ] && lee_lectura || return 1
+  github "$@"
+}
+lee_lectura(){
+  local f="$LECTURA_FICHERO" mide hay="" re=$'^([A-Za-z0-9_.-]+)\n?$'
+  LECTURA_MAL="no se pudo leer"
+  if [ -L "$f" ]; then LECTURA_MAL="es un enlace"; return 1; fi
+  if [ ! -e "$f" ]; then LECTURA_MAL="no esta"; return 1; fi
+  if [ ! -f "$f" ]; then LECTURA_MAL="no es un fichero"; return 1; fi
+  mide="$(stat -c '%u %a %h %s' -- "$f")" || return 1
+  if [ "${mide%% *}" != "$LECTURA_DUENO" ]; then LECTURA_MAL="no es de root"; return 1; fi
+  case "$mide" in *' 600 1 '*) ;; *' 600 '*) LECTURA_MAL="tiene mas de un nombre"; return 1 ;; *) LECTURA_MAL="no tiene permisos 0600"; return 1 ;; esac
+  { IFS= read -r -d '' hay || true; } < "$f" || return 1
+  LECTURA_MAL="no tiene dentro una credencial y nada mas, en una sola linea"
+  [ "${#hay}" = "${mide##* }" ] && [[ "$hay" =~ $re ]] || return 1
+  LECTURA="${BASH_REMATCH[1]}" LECTURA_MAL=""
 }
 
-# privado: GitHub contesto, y lo que dijo es que a 140 no se lo ensena. No es lo mismo que no contestar, que sigue negando.
-privado(){ case "$GITHUB_DICE" in 401|403|404) ;; *) return 1 ;; esac; }
+di_tope(){ [ -z "$GITHUB_TOPE" ] || log "GitHub contesta $GITHUB_DICE: se le ha preguntado demasiado; se quita solo, y entonces se repite la orden"; }
+# niega_privado <commit> <rc>
+niega_privado(){
+  local x="140 necesita una credencial de solo lectura en $LECTURA_FICHERO, y ese fichero $LECTURA_MAL"
+  [ -z "$LECTURA" ] || x="lo contesta tambien con la credencial de $LECTURA_FICHERO: caduco, se retiro o no puede leer este repositorio"
+  die "repositorio privado o commit inexistente (GitHub contesta $GITHUB_DICE): 140 no puede comprobar que $1 es main ni que codigo tiene; $x; $(intacto)" "$2"
+}
+
+# github_main_sha: el commit que es main ahora, en MAIN_SHA. Se pregunta una vez por orden.
+MAIN_SHA=""
+MAIN_PREGUNTADO=""
+github_main_sha(){
+  if [ -z "$MAIN_PREGUNTADO" ]; then
+    MAIN_PREGUNTADO=1
+    pregunta commits/main -m 20 -H 'Accept: application/vnd.github.sha' && [[ "$GITHUB_DA" =~ ^[[:space:]]*([0-9a-f]{40})[[:space:]]*$ ]] \
+      && MAIN_SHA="${BASH_REMATCH[1]}"
+  fi
+  [ -n "$MAIN_SHA" ]
+}
+
+# github_arbol <commit>: el arbol de ese commit, el que da «git rev-parse <commit>^{tree}», en ARBOL. Sabido, no se vuelve a preguntar.
+ARBOL=""
+ARBOL_DE=""
+github_arbol(){
+  [ "$ARBOL_DE" != "$1" ] || return 0
+  ARBOL=""
+  pregunta "git/commits/$1" -m 20 -H 'Accept: application/vnd.github+json' && ARBOL="$(python3 -c '
+import json, re, sys
+d = json.load(sys.stdin)
+a = d["tree"]["sha"]
+sys.exit(1) if d["sha"] != sys.argv[1] or not re.fullmatch("[0-9a-f]{40}", a) else print(a)' "$1" 2>/dev/null <<< "$GITHUB_DA")" && ARBOL_DE="$1"
+}
+
+# El arbol de ese commit tal como lo sirve GitHub: una carpeta de cabeza <dueno>-<repo>-<sha7>/.
+github_tarball(){ pregunta "tarball/$1" -L --proto-redir '=https' -m 300 -o "$2"; }
 
 # entrega_143 <commit>: la linea que, pegada en 143 como devops, hace el paquete de ese commit, lo copia y lanza aqui el deploy con el. Es
-# lo mismo que hace el workflow, a mano: tambien para un commit que no es main.
+# lo mismo que hace el workflow, a mano; la da di_salida, para rehacer las unidades de un release que 140 ya acepto.
 entrega_143(){
   local x="S=$1; "'. /srv/coinanalyze/harness/env; F="coinalyze-$S.tar"; R=/srv/coinanalyze/repo; A="coinalyze-deploy@$PROD_HOST"; '
   x+='K="$HOME/.ssh/coinalyze_deploy_ed25519"; git -C "$R" fetch -q origin; '
@@ -607,15 +671,12 @@ entrega_143(){
   x+='/home/coinalyze-deploy/incoming/$F $(sha256sum < "/tmp/$F" | cut -c1-64) $S"'
   printf '%s' "$x"
 }
-niega_privado(){  # <commit> <rc>
-  log "para entregarlo, en 143, como devops: $(entrega_143 "$1")"
-  die "repositorio privado o commit inexistente: entregalo desde 143 (GitHub contesta $GITHUB_DICE); $(intacto)" "$2"
-}
 
 # LA ENTREGA (DSYNC-T). recibe <fichero> <sha256> <commit> <destino>: copia lo que trae quien llama a una carpeta de root y mira LA COPIA,
 # que ya nadie mas puede cambiar: la suma, el commit que git archive escribe en la cabecera (lo que lee git get-tar-commit-id), que este
 # entero y que no haya dentro mas que ficheros y carpetas, todos bajo una sola. Si algo no cuadra, rc 3 y lo dice en una linea.
-# El commit de la cabecera caza una equivocacion, no a quien lo falsifique: de quien puede entregar hay que fiarse.
+# Eso caza una equivocacion, no a quien lo falsifique: la suma y el commit los da el mismo que entrega. Que sea el codigo de ese commit lo
+# dice su arbol, y ese no lo da el (mira_arbol).
 ENTREGA_MAX=$((1024 * 1024 * 1024))
 recibe(){
   python3 - "$@" "$ENTREGA_MAX" <<'PY'
@@ -697,17 +758,148 @@ guarda_paquete(){  # <tgz> <release>
 STAGE=""
 abre_stage(){ rm -rf "$RELEASES"/.stage.*; STAGE="$(mktemp -d "$RELEASES/.stage.XXXXXX")"; }
 cierra_stage(){ [ -z "$STAGE" ] || rm -rf "$STAGE" "$STAGE.tar" "$STAGE.tgz" || true; STAGE=""; }
+
+# EL ARBOL (DSYNC-U). mira_arbol: lo que hay en $STAGE, ya abierto, que es lo que se va a instalar: en ARBOL_ES, el arbol que git le
+# daria, hecho aqui de los nombres, los bytes y el permiso de ejecucion, y en CABEZA, su carpeta. rc 1 y ARBOL_MAL si no es un arbol de git: un
+# enlace, una carpeta vacia o algo al lado de la carpeta. Con <listado>, el que da GitHub, dice en que ruta empieza a ser otro.
+ARBOL_ES=""
+ARBOL_MAL=""
+CABEZA=""
+arbol_de(){  # <carpeta> [<listado>]
+  python3 - "$@" <<'PY'
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+
+donde, *listado = sys.argv[1:]
+tiene = {}
+cabe = 1 << 30  # un fichero con huecos ocupa poco en el tar y mide lo que quiera: leerlo entero no acabaria nunca
+
+
+def no(texto):
+    print(texto)
+    sys.exit(3)
+
+
+def di(ruta):
+    return ascii(os.fsdecode(ruta))[:200]
+
+
+def suma(tipo, mide, trozos):
+    h = hashlib.sha1(b"%s %d\0" % (tipo, mide), usedforsecurity=False)
+    for trozo in trozos:
+        h.update(trozo)
+    return h.digest()
+
+
+def arbol(carpeta, ruta=b""):
+    global cabe
+    filas = []
+    for e in os.scandir(carpeta):
+        st, r = e.stat(follow_symlinks=False), ruta + e.name
+        if stat.S_ISDIR(st.st_mode):
+            modo, orden, s = b"40000", e.name + b"/", arbol(e.path, r + b"/")  # git ordena una carpeta como si acabara en «/»
+        elif stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
+            cabe -= st.st_size
+            if cabe < 0:
+                no("ocupa demasiado")
+            modo, orden = b"100755" if st.st_mode & 0o100 else b"100644", e.name
+            with open(e.path, "rb") as f:
+                s = suma(b"blob", st.st_size, iter(lambda: f.read(1 << 20), b""))
+            tiene[r] = (modo.decode(), s.hex())
+        else:
+            no(f"trae algo que no es un fichero ni una carpeta: {di(r)}")
+        filas.append((orden, b"%s %s\0%s" % (modo, e.name, s)))
+    if not filas:
+        no(f"trae una carpeta vacia: {di(ruta)}")
+    cuerpo = b"".join(fila for _, fila in sorted(filas))
+    return suma(b"tree", len(cuerpo), [cuerpo])
+
+
+try:
+    cabezas = os.listdir(donde)
+    if len(cabezas) != 1 or not re.fullmatch(r"\w[\w.-]*", cabezas[0], re.ASCII) or not os.path.isdir(f"{donde}/{cabezas[0]}"):
+        no("no lo trae todo bajo una carpeta (--prefix)")
+    es = arbol(os.fsencode(f"{donde}/{cabezas[0]}")).hex()
+except (OSError, RecursionError):
+    no("no se pudo leer entera")
+if not listado:
+    print(es, cabezas[0])
+    sys.exit()
+with open(listado[0], encoding="utf-8") as f:
+    d = json.load(f)
+quiere = {os.fsencode(x["path"]): (x["mode"], x["sha"]) for x in d["tree"] if x["type"] != "tree"}
+for r in sorted(quiere.keys() | tiene.keys()) if not d["truncated"] else ():
+    if r not in tiene:
+        no(f"le falta {di(r)}")
+    if r not in quiere:
+        no(f"trae de mas {di(r)}")
+    if quiere[r][1] != tiene[r][1]:
+        no(f"no es igual {di(r)}")
+    if quiere[r][0] != tiene[r][0]:
+        no(f"cambia el permiso de ejecucion de {di(r)}")
+PY
+}
+mira_arbol(){
+  local x
+  ARBOL_ES="" CABEZA=""
+  x="$(arbol_de "$STAGE")" || { ARBOL_MAL="${x:-no se pudo mirar su arbol}"; return 1; }
+  ARBOL_ES="${x%% *}" CABEZA="$STAGE/${x#* }"
+}
+# es_su_arbol <commit>: lo que hay en $STAGE es lo que tiene que ser, ARBOL. La primera ruta distinta, si GitHub da el listado.
+es_su_arbol(){
+  local x=""
+  [ -z "$ARBOL" ] || [ "$ARBOL_ES" != "$ARBOL" ] || return 0
+  if [ -n "$ARBOL" ] && pregunta "git/trees/$ARBOL?recursive=1" -m 60 -H 'Accept: application/vnd.github+json'; then
+    x="$(arbol_de "$STAGE" <(printf '%s' "$GITHUB_DA") 2>/dev/null)" || true
+  fi
+  ARBOL_MAL="su arbol no es el de $1${x:+: $x}"
+  return 1
+}
+
+# El arbol que 140 comprobo al aceptar un release, a su lado: con el se juzga otra entrega suya sin preguntar a nadie. No caduca: un commit
+# no cambia de arbol. arbol_sabido <commit>: cual tiene que ser, en ARBOL, antes de tocar nada: ese; si no consta, el que diga GitHub, si el
+# commit es main o de un release que ya esta. rc 1 si no se sabe.
+guardado_de(){ printf '%s/.%s.arbol' "${1%/*}" "${1##*/}"; }
+guarda_arbol(){  # <release>
+  local f
+  f="$(guardado_de "$1")"
+  printf '%s\n' "$ARBOL" > "$f.nuevo" && pon "$f.nuevo" "$f" && return 0
+  rm -f "$f.nuevo"
+  log "WARNING: no se pudo guardar el arbol del release ${1##*/}: otra entrega suya se comparara con GitHub"
+}
+arbol_sabido(){
+  local rel="$RELEASES/$1"
+  ARBOL=""
+  if [ -d "$rel" ]; then
+    ARBOL="$(sed -nE '1s/^([0-9a-f]{40})$/\1/p' "$(guardado_de "$rel")" 2>/dev/null)" && [ -n "$ARBOL" ] || github_arbol "$1"
+  else
+    github_main_sha && [ "$MAIN_SHA" = "$1" ] && github_arbol "$1"
+  fi
+}
+
 abre_paquete(){ tar --no-same-owner --no-same-permissions -xzf "$STAGE.tgz" -C "$STAGE"; }
 
 # recibe_y_abre <fichero> <sha256> <commit>: la entrega, mirada, en $STAGE y, comprimida, en $STAGE.tgz. rc 1 y ENTREGA_MAL si no vale.
+# El paquete que se guarda se hace de lo que se ha abierto y mirado, no del fichero: uno que traiga dos veces la misma ruta se abre con la
+# ultima, y despues, al sacar esa del paquete (rehace), saldrian las dos.
 ENTREGA_MAL=""
 recibe_y_abre(){
   ENTREGA_MAL="no se pudo escribir en $RELEASES"
   abre_stage || return 1
   ENTREGA_MAL="$(recibe "$@" "$STAGE.tar")" || { ENTREGA_MAL="${ENTREGA_MAL:-no se pudo mirar}"; return 1; }
   ENTREGA_MAL="no se pudo abrir en $RELEASES"
-  gzip -1 < "$STAGE.tar" > "$STAGE.tgz" && rm -f "$STAGE.tar" && abre_paquete || return 1
+  tar --no-same-owner --no-same-permissions -xf "$STAGE.tar" -C "$STAGE" && rm -f "$STAGE.tar" || return 1
+  mira_arbol || { ENTREGA_MAL="$ARBOL_MAL"; return 1; }
+  tar -C "$STAGE" -cf - -- "${CABEZA##*/}" | gzip -1 > "$STAGE.tgz" || return 1
   log "entrega recibida: el release $3, con su suma y su commit comprobados"
+}
+niega_entrega(){
+  [ ! -e "$TRANS" ] || ENTREGA_MAL+="; hay una orden sin acabar, y rollback la cierra sin entrega"
+  die "la entrega no vale: $ENTREGA_MAL; nada se ha tocado" 3
 }
 
 as_service(){
@@ -889,20 +1081,23 @@ rehace(){
 # di_salida <release> <orden> [despues]: por donde se sale, al final de su linea, para pegarla. Sin orden (alguna unidad no esta entera en
 # ninguna parte de esta maquina) la salida es entregar ese release desde 143, que rehace las que falten (repara_con_entrega).
 di_salida(){
+  local nota=""
+  [ -s "$(guardado_de "$1")" ] || nota=" (140 no guardo el arbol de ese release: hace falta que GitHub conteste)"
   if [ -n "$2" ]; then log "para salir, como root${3-, esto y repetir la orden}: $2"
   elif [[ "${1##*/}" =~ ^[0-9a-f]{40}$ ]]; then
-    log "aqui no queda una copia entera; para salir, en 143, como devops, esto; si acaba en DEPLOY_OK ya esta puesto, y si no, quedan las unidades rehechas, y repetir la orden: $(entrega_143 "${1##*/}")"
+    log "aqui no queda una copia entera; para salir, en 143, como devops, esto$nota; si acaba en DEPLOY_OK ya esta puesto, y si no, quedan las unidades rehechas, y repetir la orden: $(entrega_143 "${1##*/}")"
   else log "aqui no queda una copia entera, y ${1##*/} no es un commit que 143 pueda entregar"; fi
 }
 
-# repara_con_entrega <release>: la entrega es de un release que ya esta. Las unidades suyas que no sean las que se pusieron vuelven a serlo;
-# de la que no consta cual era, vale la de la entrega. El paquete del activo, si no lo tiene o no esta entero, pasa a ser este.
+# repara_con_entrega <release>: la entrega es de un release que ya esta, y su arbol, el de ese commit. Las unidades suyas que no sean las que
+# se pusieron vuelven a serlo; de la que no consta cual era, vale la de la entrega. El paquete del activo, si no lo tiene o no esta entero,
+# pasa a ser este.
 repara_con_entrega(){
   local rel="$1" lista de linea suma src dst lines marca
   local -A era=()
   lista="$(lista_de "$rel")" marca="$(marca_de "$rel")"
   [ -d "$rel" ] && [ "$(head -c 8 "$lista" 2>/dev/null)" != 'a medias' ] || return 0
-  for de in "$STAGE"/*/; do de="${de%/}"; done
+  de="$CABEZA"
   [ -f "$de/$MANIFEST" ] && lines="$(units_manifest "$de")" && mira_unidades "$rel" || return 0
   for linea in "${FUENTES[@]}"; do read -r suma src dst <<< "$linea"; era[$src]="$suma"; done
   while read -r src dst; do
@@ -1216,7 +1411,7 @@ prune_releases(){
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
     rm -rf "$d"
-    rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")" "$(marca_de "${d%/}")"
+    rm -f "$(lista_de "${d%/}")" "$(paquete_de "${d%/}")" "$(marca_de "${d%/}")" "$(guardado_de "${d%/}")"
   done
   return 0
 }
@@ -2529,28 +2724,35 @@ cmd_deploy(){
   local commit="$1" fichero="${2:-}"
 
   echo "$commit" | grep -Eq '^[0-9a-f]{40}$' || die "bad commit sha (want the full 40-hex sha): $commit" 2
-  # La entrega se mira entera antes de tocar nada, tambien antes de cerrar una orden a medias.
-  if [ -n "$fichero" ] && ! recibe_y_abre "$fichero" "$3" "$commit"; then
-    [ ! -e "$TRANS" ] || ENTREGA_MAL+="; hay una orden sin acabar, y rollback la cierra sin entrega"
-    die "la entrega no vale: $ENTREGA_MAL; nada se ha tocado" 3
+  # La entrega se mira entera antes de tocar nada, tambien antes de cerrar una orden a medias. Si no se sabe que arbol tendria que tener, no
+  # se usa: ni rehace nada de un release que ya esta ni, mas abajo, se instala.
+  local rel="$RELEASES/$commit"
+  if [ -n "$fichero" ]; then
+    recibe_y_abre "$fichero" "$3" "$commit" || niega_entrega
+    if arbol_sabido "$commit"; then
+      es_su_arbol "$commit" || { ENTREGA_MAL="$ARBOL_MAL"; niega_entrega; }
+      repara_con_entrega "$rel"
+    elif [ -d "$rel" ]; then
+      log "WARNING: la entrega no se usa para rehacer nada: 140 no guardo el arbol del release $commit y GitHub no lo dice${GITHUB_DICE:+ (contesta $GITHUB_DICE)}"
+    fi
   fi
-  [ -z "$fichero" ] || repara_con_entrega "$RELEASES/$commit"
   close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   local activo
   activo="$(active_sha)" || die "no se pudo leer $CURRENT; $(intacto)" 11
   [ "$commit" != "$activo" ] || niega "commit $commit is already the active release" 17
 
-  # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza). Si contesta que no lo ensena
-  # (repositorio privado) y hay entrega, que sea main lo miro 143 antes de entregarla.
+  # Falla cerrado, con entrega y sin ella: GitHub que no contesta, que no lo ensena o un main que ya se movio niegan el despliegue.
   github_main_sha || true
-  if privado; then
-    [ -n "$fichero" ] || niega_privado "$commit" 16
-    log "WARNING: GitHub contesta $GITHUB_DICE y no dice cual es main: que $commit lo sea lo dice quien lo entrega"
-  else
-    [ "$MAIN_SHA" = "$commit" ] \
-      || die "commit $commit is not origin/main on GitHub (main=${MAIN_SHA:-unreachable})" 16
-    log "commit is origin/main on GitHub"
+  ! privado || niega_privado "$commit" 16
+  [ -n "$MAIN_SHA" ] || di_tope
+  [ "$MAIN_SHA" = "$commit" ] \
+    || die "commit $commit is not origin/main on GitHub (main=${MAIN_SHA:-unreachable})" 16
+  log "commit is origin/main on GitHub"
+  if ! github_arbol "$commit"; then
+    ! privado || niega_privado "$commit" 16
+    di_tope
+    die "GitHub no dice que arbol tiene $commit${GITHUB_DICE:+ (contesta $GITHUB_DICE)}; $(intacto)" 16
   fi
   # Antes de construir nada; se vuelve a mirar, ya con todo en el disco, justo antes de parar.
   if [ -n "$activo" ] && [ -d "$RELEASES/$activo" ]; then
@@ -2565,15 +2767,13 @@ cmd_deploy(){
       die "could not fetch $commit from GitHub" 3
     fi
     log "source fetched from GitHub ($commit)"
+    mira_arbol || die "lo bajado de GitHub no vale: $ARBOL_MAL; $(intacto)" 3
   fi
+  # Venga de donde venga, se instala si es el arbol que GitHub dice que tiene main, y solo entonces.
+  es_su_arbol "$commit" || die "no se instala: $ARBOL_MAL; $(intacto)" 3
+  log "arbol comprobado: lo que se va a instalar es lo que GitHub tiene en $commit"
 
-  local src="$STAGE"
-  if [ ! -f "$STAGE/pyproject.toml" ]; then
-    local only
-    only="$(find "$STAGE" -maxdepth 1 -mindepth 1 | head -1)"
-    [ -f "$only/pyproject.toml" ] && src="$only"
-  fi
-
+  local src="$CABEZA"
   local p
   for p in pyproject.toml requirements.lock sql/schema.sql app static scripts/smoke_test.sh; do
     [ -e "$src/$p" ] || die "incomplete source tree, missing $p" 4
@@ -2581,7 +2781,6 @@ cmd_deploy(){
 
   if units_sin_salida "$src" "" "$activo"; then die "$SIN_SALIDA" 18; fi
 
-  local rel="$RELEASES/$commit"
   SMOKE_PREFER="$rel/scripts/smoke_test.sh"
   # Puede ser uno que ya estuvo, y hasta el que un rollback pediria: desde aqui, y hasta tenerlo en el disco, no vale.
   { echo 'a medias' > "$(lista_de "$rel").nuevo" && pon "$(lista_de "$rel").nuevo" "$(lista_de "$rel")"; } \
@@ -2591,6 +2790,7 @@ cmd_deploy(){
   mkdir -p "$rel"
   cp -a "$src/." "$rel/"
   guarda_paquete "$STAGE.tgz" "$rel"
+  guarda_arbol "$rel"
   cierra_stage
 
   # Construido por SERVICE_USER, sin cache ni HOME de root; despues, el release pasa a root:coinalyze de solo lectura.
@@ -2832,10 +3032,11 @@ case "$ORDEN" in
   deploy)
     shift
     # Dos firmas: `deploy <commit>`, que baja el codigo de GitHub, y `deploy <artifact> <sha256> <commit>`, la del workflow, que lo trae
-    # hecho en 143 con git archive. Hasta DSYNC-T el fichero se ignoraba (D-01): con el repositorio privado es la unica fuente.
+    # hecho en 143 con git archive. Las dos instalan lo mismo: el arbol que GitHub dice que tiene main (DSYNC-U).
     case $# in
       1) cmd_deploy "$1" ;;
-      3) [ -n "$1" ] || die "usage: deploy <commit> | deploy <artifact> <sha256> <commit>" 2; cmd_deploy "$3" "$1" "$2" ;;
+      3) [ -n "$1" ] || die "usage: deploy <commit> | deploy <artifact> <sha256> <commit>" 2
+         cmd_deploy "$3" "$1" "$2" ;;
       *) die "usage: deploy <commit> | deploy <artifact> <sha256> <commit>" 2 ;;
     esac
     ;;
