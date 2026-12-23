@@ -114,7 +114,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
             "id": f["id"], "hora": _hora(f["conocido_en"]), "escrito_en": _hora(f["escrito_en"]), "symbol": symbol, "clase": f["clase"],
             "de": f["de"], "a": f["a"], "lado": f["lado"], "fuente": f["fuente"], "n": f["n"], "version": f["version"],
             "clase_medida": medido["clase_medida"], "medido": medido, "caso": caso,
-            "texto": k.texto(activo, f["clase"], f["de"], f["a"], caso), "contradice": otros,
+            "texto": f"{k.texto(activo, f['clase'], f['de'], f['a'], caso)} {sigue}".strip(), "cobertura_ahora": hoy, "contradice": otros,
             "aviso_en_contra": k.en_contra([horas[i] for i in otros]),
         })
     estado = await conn.fetchrow(ESTADO_SQL, symbol)
