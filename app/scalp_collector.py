@@ -534,6 +534,10 @@ LIQ_HEALTH_LOCK = asyncio.Lock()
 # Fase 2 PR 1 (C2): el websocket que trae las liquidaciones de cada venue, para cerrarlo si el canal esta mudo (el
 # bucle reconecta solo). Cada 10 min: la hora recien cerrada se juzga en cuanto la ingesta certifica su agregado.
 LIQ_WS: dict[str, Any] = {}
+# La conexion de operaciones y libro de Binance y, por moneda y canal, cuando trajo algo por ultima vez (corta_binance_mudo).
+BINANCE_WS: dict[str, Any] = {}
+BINANCE_OIDO: dict[tuple[str, str], float] = {}
+BINANCE_MUDO_S = 300
 CANAL_MUDO_CADA_S = 600.0
 CANAL_MUDO = {"ultima": 0.0}
 
@@ -1213,11 +1217,13 @@ async def binance_loop() -> None:
             # kernel retransmite el SYN a 1, 3, 7, 15 y 31 s: con 10 s la reconexion se rinde
             # ANTES que el kernel. Una conexion medida desde el host Proxmox entro a los 4.2 s,
             # o sea que la retransmision SI recupera. El coste es que un intento sin esperanza
-            # tarda 30 s en soltar, y con el reciclado en 3600 s los intentos son raros.
+            # tarda 30 s en soltar, y con el reciclado en 23 h los intentos son raros.
             async with websockets.connect(
                 url, open_timeout=30, ping_interval=20, ping_timeout=20, max_size=2_000_000
             ) as ws:
                 LOGGER.info("binance_futures_connected streams=%d", len(streams))
+                BINANCE_WS["ws"] = ws
+                BINANCE_OIDO.update({(s, canal): time.monotonic() for s in ACTIVE_SYMBOLS for canal in ("operaciones", "libro")})
                 async for raw in ws:
                     ESCUCHA["binance"].mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
@@ -1243,6 +1249,7 @@ async def binance_loop() -> None:
             )
         except Exception:
             LOGGER.exception("binance_futures_ws_error retry=%.1fs", backoff)
+        BINANCE_WS.clear()
         await BOOK_STORE.drop_exchange("binance")
         ESCUCHA["binance"].corte()
         mark_exchange_disconnected("binance")
@@ -1259,6 +1266,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
     if not symbol or symbol not in ACTIVE_SYMBOL_SET:
         return
     if event_type in {"aggTrade", "trade"}:
+        BINANCE_OIDO[(symbol, "operaciones")] = time.monotonic()
         parsed = valid_trade(data.get("p"), data.get("q"), data.get("T") or data.get("E"))
         if parsed is None:
             ESCUCHA["binance"].tira(symbol, data.get("p"), data.get("q"), data.get("T") or data.get("E"))
@@ -1271,6 +1279,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
         LAST_TRADE_EVENT[(symbol, "binance")] = time.monotonic()
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
+        BINANCE_OIDO[(symbol, "libro")] = time.monotonic()
         bids = data.get("b") or []
         asks = data.get("a") or []
         reception_ms = now_ms()
@@ -1698,6 +1707,7 @@ async def monitor(
 ) -> None:
     while True:
         await asyncio.sleep(30)
+        await corta_binance_mudo()
         now = time.monotonic()
         feed_lags = {key: (int(now - value) if value else -1) for key, value in LAST_TRADE_EVENT.items()}
         flush_lags = {k: (int(now - v) if v else -1) for k, v in LAST_FLUSH.items()}
@@ -1765,6 +1775,23 @@ async def monitor(
         if ACTIVE_SYMBOLS and time.monotonic() - CANAL_MUDO["ultima"] >= CANAL_MUDO_CADA_S:
             CANAL_MUDO["ultima"] = time.monotonic()
             await vigila_canal_mudo(pool, ownership)
+
+
+async def corta_binance_mudo() -> bool:
+    """Cierra la conexion de futuros de Binance si uno de sus canales lleva BINANCE_MUDO_S callado; su bucle reconecta solo.
+
+    El plazo del pong solo ve una conexion muerta. Con ella viva, las operaciones o el libro de una moneda podian callar, y lo curaba de
+    paso el corte de cada hora. Lo normal son cientos de mensajes por minuto en cada uno."""
+    ws = BINANCE_WS.get("ws")
+    callados = sorted(f"{s}:{canal}" for (s, canal), t in BINANCE_OIDO.items() if time.monotonic() - t > BINANCE_MUDO_S)
+    if ws is None or not callados:
+        return False
+    LOGGER.warning("binance_futures_canal_mudo canales=%s", ",".join(callados))
+    try:
+        await asyncio.wait_for(ws.close(), timeout=15)
+    except Exception:
+        LOGGER.exception("binance_futures_canal_mudo_no_cierra")
+    return True
 
 
 async def vigila_canal_mudo(

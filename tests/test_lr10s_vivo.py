@@ -10,7 +10,9 @@ import logging
 import math
 import os
 import random
+import re
 import time
+from pathlib import Path
 
 import asyncpg
 import pytest
@@ -21,6 +23,7 @@ from websockets.frames import Close
 import app.scalp_collector as sc
 import app.ws_collector as ws
 from app import escucha as oido
+from app.config import Settings
 from app.escucha import Escucha
 
 M = 1_798_000_020 // 60 * 60  # un minuto en punto
@@ -440,6 +443,81 @@ async def test_un_cierre_en_orden_tambien_se_dice(via, monkeypatch, caplog):
     r = await bolsa.corre()
     assert "_disconnected error=- code=1001 cerro=bolsa motivo='mantenimiento'" in caplog.text
     assert _dice(via, r)[1] == 50
+
+
+# --- sin el corte de cada hora
+def test_el_corte_por_reloj_es_de_23_h_y_dice_lo_mismo_en_los_tres_sitios():
+    campo = "BINANCE_BOOK_FORCE_RECONNECT_SECONDS"
+    raiz = Path(__file__).parents[1]
+    assert Settings.model_fields[campo].default == 82_800
+    for fichero in (".env.example", "scripts/configure_secrets.sh"):
+        assert re.findall(rf"{campo}=(\d+)", (raiz / fichero).read_text(encoding="utf-8")) == ["82800"], fichero
+    limites = {type(x).__name__: x for x in Settings.model_fields[campo].metadata}
+    assert limites["Ge"].ge <= 3600 and limites["Le"].le == 86_400  # con el 3600 que ya este escrito en una maquina, arranca
+
+
+class _Conexion:
+    cerrada = 0
+
+    async def close(self) -> None:
+        self.cerrada += 1
+
+
+@pytest.mark.parametrize(("callan", "hace", "corta"), [
+    ([("SOLUSDT_PERP.A", "operaciones")], 301, "SOLUSDT_PERP.A:operaciones"),  # las otras dos y los tres libros siguen
+    ([("BTCUSDT_PERP.A", "libro")], 301, "BTCUSDT_PERP.A:libro"),
+    ([("SOLUSDT_PERP.A", "operaciones")], 300, None),
+    ([], 0, None)])
+async def test_un_canal_callado_en_una_conexion_viva_se_corta(callan, hace, corta, monkeypatch, caplog):
+    reloj = [5000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: reloj[0])
+    ws_ = _Conexion()
+    monkeypatch.setattr(sc, "BINANCE_WS", {"ws": ws_})
+    monkeypatch.setattr(sc, "BINANCE_OIDO", {(m, c): 5000.0 for m in sc.ACTIVE_SYMBOLS for c in ("operaciones", "libro")})
+    reloj[0] += hace
+    for m in sc.ACTIVE_SYMBOLS:
+        par = sc.FUTURES_PAIR_MAP[m]
+        if (m, "operaciones") not in callan:
+            await sc.handle_binance({"stream": f"{par.lower()}@trade", "data": {"e": "trade", "s": par, "p": "x", "q": "1", "T": 1}})
+        if (m, "libro") not in callan:
+            await sc.handle_binance({"stream": f"{par.lower()}@depth10@100ms", "data": {
+                "e": "depthUpdate", "s": par, "E": sc.now_ms(), "b": [["99", "1"]], "a": [["101", "1"]]}})
+    assert await sc.corta_binance_mudo() is (corta is not None)
+    assert ws_.cerrada == (corta is not None)
+    assert [r.getMessage() for r in caplog.records if "canal_mudo" in r.getMessage()] == (
+        [f"binance_futures_canal_mudo canales={corta}"] if corta else [])
+
+
+async def test_monitor_mira_los_canales_en_cada_vuelta_aunque_no_haya_base(monkeypatch):
+    miradas, vueltas = [], iter(range(2))
+
+    async def duerme(_s: float) -> None:
+        if next(vueltas, None) is None:
+            raise asyncio.CancelledError
+
+    async def mira() -> None:
+        miradas.append(1)
+
+    async def nada(*_a) -> None: ...
+
+    monkeypatch.setattr(asyncio, "sleep", duerme)
+    monkeypatch.setattr(sc, "corta_binance_mudo", mira)
+    monkeypatch.setattr(sc, "vigila_canal_mudo", nada)
+    with pytest.raises(asyncio.CancelledError):
+        await sc.monitor(None)
+    assert len(miradas) == 2
+
+
+async def test_los_seis_canales_se_miran_desde_que_se_conecta_y_ninguno_tras_el_corte(monkeypatch):
+    visto = {}
+    vuelve = sc.mark_exchange_disconnected
+    monkeypatch.setattr(sc, "BINANCE_WS", {})
+    monkeypatch.setattr(sc, "BINANCE_OIDO", {})
+    monkeypatch.setattr(sc, "mark_exchange_disconnected", lambda v: (visto.setdefault("al cortar", dict(sc.BINANCE_WS)), vuelve(v)))
+    await _corre(monkeypatch, "futuros-binance", [_op(M - 60 + s) for s in range(200)], [
+        Tramo(M - 61, M - 60, M), Tramo(M + 1, M + 10, M + 100, para=True)])
+    assert visto == {"al cortar": {}} and "ws" in sc.BINANCE_WS
+    assert set(sc.BINANCE_OIDO) == {(m, c) for m in sc.ACTIVE_SYMBOLS for c in ("operaciones", "libro")}
 
 
 # --- el log que lee K52: la caida acaba cuando vuelve el dato

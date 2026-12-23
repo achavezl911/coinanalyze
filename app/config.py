@@ -288,7 +288,9 @@ class Settings(BaseSettings):
     # tenga que reparar, y el libro rancio ya lo cubren las dos variables de arriba, que
     # miran EVIDENCIA. El 300 heredado costaba 7577 handshakes en 30 dias contra una red
     # que desde el 2026-09-02 pierde el 35-50 % de ellos. Ver harness/checks/K85.
-    BINANCE_BOOK_FORCE_RECONNECT_SECONDS: int = Field(default=3600, ge=60, le=3600)
+    # Y 82800 (23 h) y no 3600: cada corte deja corto un minuto, y con uno por hora ninguna hora de futuros estaba entera. Binance cierra
+    # a las 24 h. Lo que el corte curaba de paso, un canal callado, lo mira corta_binance_mudo (app/scalp_collector.py).
+    BINANCE_BOOK_FORCE_RECONNECT_SECONDS: int = Field(default=82_800, ge=60, le=86_400)
 
     HARD_DATA_RETENTION_DAYS: int = Field(default=14, ge=2, le=365)
     HTF_DATA_RETENTION_DAYS: int = Field(default=1500, ge=30, le=3650)
