@@ -2,12 +2,13 @@
 
 Otra forma de hacerlo todo: velas con pandas.resample, rangos con un bucle vela a vela, control propio con otra semilla y pocas copias, barreras minuto a minuto.
 Compara: numero de alertas, su hora, r12 y neto de cada celda de F1, y la mejora sobre el azar (que solo puede casar hasta el sorteo del control).
-Escribe tablas/replica.tsv. Uso: replica.py
+Escribe tablas/replica.tsv. Uso: replica.py [--otro-orden]  (con la opcion, la vela que es suelo y techo cuenta como techo antes: tablas/replica_otro_orden.tsv)
 """
 from __future__ import annotations
 
 import io
 import re
+import sys
 import zipfile
 from multiprocessing import get_context
 from pathlib import Path
@@ -20,6 +21,7 @@ KL = [Path("/datos/externo/binance-vision/klines"), Path("/datos/externo/wyckoff
 FUND = Path("/datos/externo/binance-vision/funding")
 CORTES = {"ajuste": (pd.Timestamp("2020-01-01", tz="UTC"), pd.Timestamp("2024-01-01", tz="UTC")), "seleccion": (pd.Timestamp("2024-01-01", tz="UTC"), pd.Timestamp("2025-07-01", tz="UTC"))}
 COPIAS = 40
+AL_REVES = "--otro-orden" in sys.argv[1:]
 
 
 def lee(f: Path) -> pd.DataFrame:
@@ -135,6 +137,8 @@ def trabajo(x: tuple[str, str]) -> list[dict]:
             piv.append((p, "S"))
         if h[p] > h[p - 3: p].max() and h[p] >= h[p + 1: p + 4].max():
             piv.append((p, "T"))
+            if AL_REVES and len(piv) > 1 and piv[-2] == (p, "S"):
+                piv[-2:] = [(p, "T"), (p, "S")]
     rng = np.random.default_rng(99)
     cierre = v.index + pd.Timedelta(regla)
     ter = np.where(np.isnan(pr), 0, np.where(pr <= 1 / 3, 1, np.where(pr <= 2 / 3, 2, 3)))
@@ -188,7 +192,7 @@ def main() -> None:
                           "r12_estudio": r[f"x_{tr}"] + r[f"control_{tr}"], "r12_replica": real["r12"].mean(), "neto_estudio": r[f"neto_{tr}"], "neto_replica": real["neto"].mean(),
                           "mejora_estudio": r[f"x_{tr}"], "mejora_replica": y.mean()})
     o = pd.DataFrame(filas)
-    o.to_csv(TABLAS / "replica.tsv", sep="\t", index=False, float_format="%.6g")
+    o.to_csv(TABLAS / f"replica{'_otro_orden' if AL_REVES else ''}.tsv", sep="\t", index=False, float_format="%.6g")
     print(o.round(3).to_string(index=False))
 
 
