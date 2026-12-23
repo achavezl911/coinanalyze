@@ -64,7 +64,7 @@ from app.db import (
 )
 from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
 from app.logging_setup import configure_logging
-from app.orderflow_cobertura import Cobertura, _escritos
+from app.orderflow_cobertura import Cinta, Cobertura, _escritos, estado
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
 from app.orderflow_poda import _disco_libre_gb, _poda_cinta, espera_vuelta, horas_archivadas  # noqa: F401
 from app.partitioning import apply_temporal_retention, hijas_diarias, tira_hija  # noqa: F401 (app/orderflow_poda.py)
@@ -80,12 +80,12 @@ SILENCIO_S = 60.0  # sin una sola operacion en la conexion (3 activos) durante e
 FUTURO_MAX_S = 3600  # una operacion fechada mas alla de esto es basura, no un reloj adelantado
 # OF-1 ROBUSTO (140, 2026-12-04 17:07-17:20 CST): con la base atascada la cinta llego a 300000 filas y 162 minutos,
 # vuelca() lo mandaba TODO en una transaccion, el statement_timeout de 20 s la cancelaba y se reencolaba entera
-# (espiral), el OOM a 256M la reinicio y Pool.close() la dejo 16 h 30 min callada. Los topes, medidos en el repo
-# (c903dcc, tracemalloc): 517 B por fila de cinta y 111 B por operacion en las celdas del minuto. Una grande es la
-# fila de cinta con un campo mas (comparte sus objetos): se cuenta como una fila entera, ~600 B, no medido aparte.
-LOTE_FILAS = 2000  # filas por sentencia y por transaccion: ninguna crece con el atasco
-CINTA_TOPE = 60_000  # ~31 MB; lo que no cabe se cuenta (perdidas_cinta) y su minuto se declara queue_full
+# (espiral), el OOM a 256M la reinicio y Pool.close() la dejo 16 h 30 min callada. Los topes, medidos en el repo: 133 B
+# por fila de cinta (Cinta; 517 hasta L73) y ~90 por operacion de un minuto abierto (sus ids y sus celdas); una grande, ~600.
+LOTE_FILAS, LOTE_CINTA = 2000, 10_000  # filas por sentencia y transaccion, tambien con atasco; la 2a, si hay tanta cinta y la base va bien (L73)
+CINTA_TOPE = 200_000  # ~27 MB, como los 60.000 de antes de L73; lo que no cabe se cuenta y su minuto se declara queue_full
 GRANDES_TOPE = 10_000  # ~6 MB; idem (perdidas_grandes)
+CEDE_CADA, CEDE_DESDE = 128, 60_000  # L73: con tantas filas esperando, cada conexion suelta el bucle cada tantos mensajes
 # El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
 SIN_COBERTURA, TOPE = "orderflow_sin_cobertura", "orderflow_tope"
 MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
@@ -98,6 +98,7 @@ APAGA_VUELCA_S = 12.0
 APAGA_POOL_S = 8.0
 APAGA_CERROJO_S = 2.0
 ZERO = Decimal(0)
+DESCODIFICA = json.JSONDecoder(parse_float=Decimal).decode  # json.loads lo rehace en cada mensaje: 5 us de 50 (L73)
 BASE_INVERSO = Decimal("1e-12")  # base derivada de un inverso (amount en USD / precio)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -529,7 +530,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
     if raw in ("pong", b"pong"):
         return []
     m = MERCADOS[venue]
-    msg = json.loads(raw, parse_float=Decimal)
+    msg = DESCODIFICA(raw if isinstance(raw, str) else raw.decode())
     if not isinstance(msg, dict):
         return []
     activo_de = {inst: a for a, inst in m.instrumentos.items()}
@@ -640,7 +641,7 @@ class Almacen:
         self.pasos = pasos
         self.umbral = umbral
         self.minutos: dict[tuple[str, str, int], Minuto] = {}
-        self.cinta: list[tuple[Any, ...]] = []
+        self.cinta = Cinta()
         self.grandes: list[tuple[Any, ...]] = []
         self.fuera: dict[tuple[str, str, int], int] = defaultdict(int)
         self.coberturas = {v: Cobertura() for v in MERCADOS}
@@ -797,16 +798,15 @@ class Almacen:
             if mi.escrito:
                 mi.tardias += 1
                 mi.sucio = True
-            fila = (EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base, op.usd,
-                    op.compra, op.id)
             if len(self.cinta) < CINTA_TOPE:
-                self.cinta.append(fila)
+                self.cinta.encola(op.ts_ms, venue, op)
             else:
                 self.perdidas_cinta += 1
                 self.rota[clave] += 1
             if op.usd >= self.umbral[op.activo]:
                 if len(self.grandes) < GRANDES_TOPE:
-                    self.grandes.append((*fila, self.umbral[op.activo]))
+                    self.grandes.append((EPOCH + timedelta(milliseconds=op.ts_ms), venue, op.activo, op.precio, op.base,
+                                         op.usd, op.compra, op.id, self.umbral[op.activo]))
                 else:
                     self.perdidas_grandes += 1
                     self.rota[clave] += 1
@@ -983,6 +983,7 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
     except ServiceOwnershipLost:
         raise
     except Exception:
+        alm.cinta.fallo = True
         LOGGER.exception("orderflow_flush_failed cinta=%d grandes=%d minutos=%d", len(alm.cinta), len(alm.grandes),
                          len(alm.minutos))
         return False
@@ -993,9 +994,11 @@ GRANDES_SQL = """INSERT INTO orderflow_grande(ts,venue,symbol,precio,base,usd,co
    SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
                         $5::numeric[],$6::numeric[],$7::bool[],$8::text[],$9::numeric[])
    ON CONFLICT DO NOTHING"""
+# L73: cada fila es UN texto (Cinta) y la parte el servidor. El id, el ultimo, puede traer lo que sea, tambien el separador.
 CINTA_SQL = """INSERT INTO orderflow_cinta(ts,venue,symbol,precio,base,usd,compra,id)
-   SELECT * FROM unnest($1::timestamptz[],$2::text[],$3::text[],$4::numeric[],
-                        $5::numeric[],$6::numeric[],$7::bool[],$8::text[])"""
+   SELECT timestamptz 'epoch' + f[1]::bigint * interval '1 millisecond', f[2], f[3], f[4]::numeric, f[5]::numeric,
+          f[6]::numeric, f[7]::bool, array_to_string(f[8:], E'\\x1f')
+     FROM (SELECT string_to_array(l, E'\\x1f') AS f FROM unnest($1::text[]) AS l OFFSET 0) x"""
 # scripts/orderflow_repone.py: el minuto repuesto desde el historico publico del venue (repone_minuto)
 REPONE_BORRA_SQL = "DELETE FROM orderflow_celda WHERE symbol = $1 AND ts = $2 AND venue = $3"
 REPONE_CELDAS_SQL = """INSERT INTO orderflow_celda(ts,venue,symbol,nivel,compra_base,venta_base,compra_usd,venta_usd,
@@ -1076,24 +1079,25 @@ def _grupos(alm: Almacen, minutos: list[int]) -> list[list[int]]:
     return grupos
 
 
-async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: list[tuple[Any, ...]], sql: str, *,
+async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta | list[tuple[Any, ...]], sql: str, *,
                  reintenta_ambiguo: bool) -> None:
     """Saca `cola` por delante en lotes de LOTE_FILAS, cada uno en su transaccion; un lote sale de la cola cuando la
     base lo confirma. Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
     si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y se cuenta;
     las grandes (ON CONFLICT DO NOTHING) si."""
     while cola:
-        lote = cola[:LOTE_FILAS]
+        lote = cola[:LOTE_CINTA if isinstance(cola, Cinta) and not cola.fallo and len(cola) >= LOTE_CINTA else LOTE_FILAS]
         pasada = False
         try:
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                await conn.execute(sql, *map(list, zip(*lote, strict=True)))
+                await conn.execute(sql, *([lote] if isinstance(cola, Cinta) else map(list, zip(*lote, strict=True))))
                 pasada = True
         except ServiceOwnershipLost:
             raise
         except Exception:
             if not pasada or reintenta_ambiguo:
                 raise
+            cola.fallo = True  # type: ignore[union-attr]  # solo la cinta llega aqui
             LOGGER.exception("orderflow_commit_ambiguo filas=%d: no se reintenta (podria duplicar)", len(lote))
         del cola[:len(lote)]
 
@@ -1203,6 +1207,7 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                 precios: dict[str, Decimal] = {}  # activo -> el de su ultima operacion en esta conexion
                 pinger = asyncio.create_task(_pinga(ws, m.ping, m.cada)) if m.ping else None
                 LOGGER.info("orderflow_connected venue=%s", venue)
+                seguidos = 0
                 try:
                     while True:
                         try:
@@ -1236,6 +1241,9 @@ async def escucha(venue: str, alm: Almacen, salud: dict[str, Any]) -> None:
                                 salud["ultimo"][venue] = ahora
                         if ahora - ultimo > SILENCIO_S:
                             raise Silencio(f"{venue} sin una operacion en {SILENCIO_S:.0f} s")
+                        seguidos += 1  # con mensajes en cola, recv() no suelta el bucle y el escritor lo pide seis veces por lote
+                        if seguidos % CEDE_CADA == 0 and len(alm.cinta) >= CEDE_DESDE:
+                            await asyncio.sleep(0)
                 finally:
                     if pinger is not None:
                         pinger.cancel()
@@ -1268,24 +1276,6 @@ async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almace
 
 def _salir(codigo: int) -> None:
     os._exit(codigo)
-
-
-def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
-    abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
-    viejo = ahora - salud.get("escrito", 0.0) > 30
-    vencida = salud.get("cinta_vencida", 0)  # PR 6b: un dia pasado CINTA_VENCE sin archivar degrada el latido
-    status = "ok" if not abajo and not viejo and not vencida else "degraded"
-    detail = (
-        f"venues={len(MERCADOS) - len(abajo)}/{len(MERCADOS)}"
-        f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
-        f"{f'cinta_vencida={vencida} ' if vencida else ''}"
-        f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
-        f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
-        f"perdidos_minutos={alm.perdidos_minutos} "
-        f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
-        f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
-    )
-    return status, detail[:500]
 
 
 async def latido(pool: asyncpg.Pool, own: ServiceOwnership, alm: Almacen, salud: dict[str, Any]) -> None:
