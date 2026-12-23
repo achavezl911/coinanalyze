@@ -19,7 +19,7 @@ Handler `external_macro_endpoint` · `app/rutas/contexto.py:355` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | asignado en app/external_macro.py:1027 |
+| `alignment` | asignado en app/external_macro.py:1130 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -65,11 +65,11 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `external_macro_observation` — `sql/schema.sql:1434`, 5 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1200`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1221`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1305`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1326`
 - `macro_event` — `sql/schema.sql:1445`, 6 columnas
-  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1211`
-  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1224`
+  - la llena `app.external_macro.refresh_external_macro` (INSERT) — `app/external_macro.py:1316`
+  - la llena `app.external_macro.refresh_external_macro` (DELETE) — `app/external_macro.py:1329`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
@@ -108,8 +108,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.external_macro.align_with_internal` — `app/external_macro.py:1004`
-- `app.external_macro.external_macro_context` — `app/external_macro.py:1031`
+- `app.external_macro.align_with_internal` — `app/external_macro.py:1107`
+- `app.external_macro.external_macro_context` — `app/external_macro.py:1134`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 - `app.scalp_logic.swing_score` — `app/scalp_logic.py:6660`
 
@@ -120,15 +120,15 @@ Llamadas directas del handler:
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
-- `app.external_macro._acaban_antes` — `app/external_macro.py:648`
-- `app.external_macro._btc_return_5d` — `app/external_macro.py:681`
-- `app.external_macro._calendario_hasta` — `app/external_macro.py:637`
-- `app.external_macro._direction` — `app/external_macro.py:695`
-- `app.external_macro._metric` — `app/external_macro.py:713`
-- `app.external_macro._pct_change` — `app/external_macro.py:675`
-- `app.external_macro._pillar` — `app/external_macro.py:760`
-- `app.external_macro._state` — `app/external_macro.py:702`
-- `app.external_macro.build_external_macro_context` — `app/external_macro.py:769`
+- `app.external_macro._acaban_antes` — `app/external_macro.py:751`
+- `app.external_macro._btc_return_5d` — `app/external_macro.py:784`
+- `app.external_macro._calendario_hasta` — `app/external_macro.py:740`
+- `app.external_macro._direction` — `app/external_macro.py:798`
+- `app.external_macro._metric` — `app/external_macro.py:816`
+- `app.external_macro._pct_change` — `app/external_macro.py:778`
+- `app.external_macro._pillar` — `app/external_macro.py:863`
+- `app.external_macro._state` — `app/external_macro.py:805`
+- `app.external_macro.build_external_macro_context` — `app/external_macro.py:872`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:93`
