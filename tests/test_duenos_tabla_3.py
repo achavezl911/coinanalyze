@@ -279,6 +279,8 @@ def test_d_cierre_de_imports(tmp_path):
     for modulo in ("app.bot", "app.bot.vigia"):  # L67: lo importa app.libro; escribe solo libro_reposicion
         ganan[modulo] |= {"app/libro_reposicion.py"}
         ganan[modulo] |= {"app/bot/errores.py"}  # LOG-1-R: el texto de un error; no toca la base
+    for modulo in ganan:  # POOL-1: app.db abre el pool por aqui; no escribe nada
+        ganan[modulo] |= {"app/conexiones.py"}
     # Lote 4: lo que esos cierres ya ganaban en main (lote 3, sin esta rama) no es de esta rama
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)

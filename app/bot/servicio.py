@@ -34,6 +34,7 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import httpx
 
+from app import conexiones
 from app.bot import auditor, calc, calidad, historial, llm, vidas
 from app.bot import bybit as bb
 from app.bot import centinela as cen
@@ -171,7 +172,7 @@ def js(x) -> str:
 
 def causa(e: BaseException) -> str:
     """El nombre de la causa de un error, para el journal y /estado."""
-    if isinstance(e, (asyncpg.PostgresError, asyncpg.InterfaceError)):
+    if isinstance(e, (asyncpg.PostgresError, asyncpg.InterfaceError, conexiones.SinConexion)):
         return "BASE"
     if isinstance(e, httpx.HTTPError):
         try:
@@ -1966,7 +1967,8 @@ class Bot:
 async def principal():
     dsn = os.environ.get("BOT_PG_DSN") or "postgresql:///coinalyze?host=/var/run/postgresql&user=coinalyze-ai"
     # 4: tres bucles y las tareas de Opus y de cada mensaje (remate 3, bug 6) comparten la base; el pool las pone en fila
-    db = await asyncpg.create_pool(dsn, min_size=1, max_size=4, server_settings={"application_name": "coinalyze-bot"})
+    db = await conexiones.abre(dsn, espera_s=conexiones.ESPERA_BOT_S, command_timeout=conexiones.CONSULTA_BOT_S,
+                               min_size=1, max_size=4, server_settings={"application_name": "coinalyze-bot"})
     async with httpx.AsyncClient() as http:
         await Bot(dict(os.environ), db, http).corre()
 

@@ -43,6 +43,7 @@ sys.path.insert(0, str(RAIZ))
 
 import asyncpg  # noqa: E402
 
+from app import conexiones  # noqa: E402
 from app import orderflow as of  # noqa: E402
 
 TANDA = 500  # filas por vuelta del lector antes de ceder el bucle al escritor
@@ -129,7 +130,7 @@ class Cluster:
     async def conecta(self, base: str = BD) -> asyncpg.Connection:
         return await asyncpg.connect(host=str(self.raiz), port=self.puerto, user=BD, database=base)
 
-    async def prepara(self) -> asyncpg.Pool:
+    async def prepara(self) -> conexiones.Pool:
         adm = await self.conecta("postgres")
         try:
             await adm.execute(f"CREATE DATABASE {BD} TEMPLATE template0")
@@ -142,7 +143,8 @@ class Cluster:
         finally:
             await c.close()
         # Lo mismo que app.db.create_pool le da al colector (sin su identidad ni su catalogo, que escriben).
-        return await asyncpg.create_pool(
+        return await conexiones.abre(
+            espera_s=conexiones.ESPERA_COLECTOR_S,
             host=str(self.raiz), port=self.puerto, user=BD, database=BD, min_size=1, max_size=4,
             max_inactive_connection_lifetime=300, command_timeout=30,
             server_settings={"timezone": "UTC", "statement_timeout": "20s", "lock_timeout": "3s",

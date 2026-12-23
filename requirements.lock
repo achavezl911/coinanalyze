@@ -1,7 +1,10 @@
 annotated-doc==0.0.4
 annotated-types==0.7.0
 anyio==4.14.1
-asyncpg==0.31.0
+# asyncpg 0.32.0 devuelve la plaza del pool cuando Postgres corta (POOL-1); con 0.31.0 se perdia. Rueda cp313 x86_64:
+# sha256:4cec40b66a36b14921c155db78631cd96ed00e225fdf38dd5532e9aef350a498 (aqui y no con --hash: con un solo --hash, pip
+# exige el de todas las lineas y la instalacion del release falla)
+asyncpg==0.32.0
 certifi==2026.6.17
 charset-normalizer==3.4.9
 click==8.4.2

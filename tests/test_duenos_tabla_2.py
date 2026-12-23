@@ -222,6 +222,9 @@ def _arbol(commit: str, destino: Path) -> Path:
     return destino
 
 
+POOL1 = {"app/conexiones.py"}  # POOL-1: app.db abre el pool por aqui; no escribe nada
+
+
 def test_d_cierre_de_imports(tmp_path):
     base_arbol = _arbol(BASE, tmp_path / "base")
     # Lote 3: lo que esos cierres ya ganaban en main con los lotes 1 y 2 (sin PR 22) no es de esta rama.
@@ -235,10 +238,10 @@ def test_d_cierre_de_imports(tmp_path):
             l61 = {"app/relevo.py", "app/data_gaps.py", "app/datos/data_gap.py"}
             assert l61 <= ganados
             ganados -= l61
-        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO, (modulo, ganados)
+        assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)

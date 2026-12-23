@@ -9,6 +9,7 @@ from pathlib import Path
 
 import asyncpg
 
+from app import conexiones
 from app.config import MARKET_SYMBOL_CATALOG, MarketSymbol, Settings
 from app.datos import market_feed_health as MFH
 from app.partitioning import ensure_temporal_partitions
@@ -160,6 +161,10 @@ def heartbeat_max_age(service: str, required: Mapping[str, float]) -> float:
     return DEFAULT_HEARTBEAT_MAX_AGE
 
 
+# Lo que se espera a que la base despida la conexion del cerrojo al parar: es lo ultimo que hace un colector.
+CIERRE_CERROJO_S = 3.0
+
+
 class ServiceOwnershipLost(RuntimeError):
     """The process no longer owns the persistent fencing generation for its shard."""
 
@@ -210,7 +215,10 @@ class ServiceOwnership:
         )
 
     async def close(self) -> None:
-        await self.connection.close()
+        try:
+            await asyncio.wait_for(self.connection.close(), CIERRE_CERROJO_S)
+        except TimeoutError:  # la base no contesta: el cerrojo cae con la conexion
+            self.connection.terminate()
 
     def is_closed(self) -> bool:
         return self.connection.is_closed()
@@ -221,7 +229,8 @@ async def create_pool(
     *,
     application_name: str,
     ownership: ServiceOwnership | None = None,
-) -> asyncpg.Pool:
+    espera_s: float = conexiones.ESPERA_COLECTOR_S,
+) -> conexiones.Pool:
     # ESTO VA EN server_settings Y NO EN init=, Y NO ES UNA PREFERENCIA DE ESTILO.
     #
     # Hasta el 2026-08-31 estas cinco cosas se ponian con SET dentro de un init=. asyncpg
@@ -248,8 +257,9 @@ async def create_pool(
     # SI ALGUIEN VUELVE A MOVER ESTO A UN SET, K77 se pone ROJO. Que sea un init= con
     # setup= tambien funcionaria (setup si corre en cada acquire, pool.py:174-176), pero
     # cuesta cinco viajes de ida y vuelta por adquisicion en vez de cero.
-    pool = await asyncpg.create_pool(
-        dsn=settings.pg_dsn,
+    pool = await conexiones.abre(
+        settings.pg_dsn,
+        espera_s=espera_s,
         min_size=settings.PG_POOL_MIN,
         max_size=settings.PG_POOL_MAX,
         max_inactive_connection_lifetime=300,
