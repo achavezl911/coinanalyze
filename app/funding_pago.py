@@ -61,7 +61,8 @@ REINTENTO_S = 300.0
 GRACIA = timedelta(minutes=10)  # un pago que tocaba hace menos de esto aun no falta
 ADELANTO = timedelta(seconds=30)  # el reloj de la bolsa puede ir por delante del nuestro; un pago mas alla no es un pago
 TICK_S = 60.0
-TIMEOUT_S = 10.0
+TIMEOUT_S = 10.0  # cada lectura
+PLAZO_S = 10.0  # la llamada entera, aunque la respuesta gotee
 FRENO_S = 60.0
 PLAZO_BASE_S = 20.0
 PAGINA = {"binance_usdm": 1000, "bybit_linear": 200, "okx_swap": 100}
@@ -72,6 +73,10 @@ EPOCA = datetime(2019, 9, 1, tzinfo=UTC)  # antes de los tres primeros perpetuos
 
 class Rota(ValueError):
     """Una respuesta que no se entiende: no da ningun pago."""
+
+
+class SinAcabar(ValueError):
+    """La bolsa no acabo de contestar en PLAZO_S: no da ningun pago."""
 
 
 class Frenada(Exception):
@@ -205,7 +210,11 @@ class Historia:
         else:  # de la mas nueva a la mas vieja; `after`, los anteriores a esa hora, sin ella
             camino, q = "/api/v5/public/funding-rate-history", {"instId": f"{activo}-USDT-SWAP", "limit": limite,
                                                                 "after": str(_ms(hasta) + 1)}
-        r = await self.cliente.get(self.urls[venue] + camino, params=q, timeout=TIMEOUT_S)
+        try:
+            async with asyncio.timeout(PLAZO_S):
+                r = await self.cliente.get(self.urls[venue] + camino, params=q, timeout=TIMEOUT_S)
+        except TimeoutError as exc:
+            raise SinAcabar(f"no acabo de contestar en {PLAZO_S:.0f} s") from exc
         if r.status_code in (418, 429):
             espera = r.headers.get("Retry-After", "")
             raise Frenada(float(espera) if espera.isdigit() else FRENO_S)
@@ -339,7 +348,7 @@ class Pagos:
             except Frenada as exc:
                 self.historia.frena[venue] = reloj() + exc.segundos
                 motivo = str(exc)
-            except (httpx.HTTPError, ValueError) as exc:  # Rota y el JSON roto son ValueError
+            except (httpx.HTTPError, ValueError) as exc:  # Rota, SinAcabar y el JSON roto son ValueError
                 motivo = f"{type(exc).__name__}: {exc}"[:160]
         async with asyncio.timeout(PLAZO_BASE_S), pool.acquire() as conn, fenced_transaction(conn, own):
             r = await guarda(conn, venue, activo, pagos, desde, ahora)

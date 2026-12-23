@@ -6,15 +6,21 @@ cuenta de casos en memoria; (f) las respuestas grabadas; (g) el latido `derivado
 
 from __future__ import annotations
 
+import asyncio
 import json
+import time
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import asyncpg
+import httpx
 import pytest
-from t57_bolsas import H, Pool, base_que_se_deshace, planta, serie
+from t57_bolsas import Bolsas, H, Pool, base_que_se_deshace, planta, serie
 from test_t57_funding_pago import Banco
 
+from app import derivados as d
 from app import funding_bolsas as fb
 from app import funding_pago as fp
 
@@ -108,14 +114,16 @@ async def test_a_las_rutas_lo_dicen_hoy_a_las_72_h_y_a_los_30_dias(banco):
         r["frase"] = r["frase"].replace(dicho, "")
         assert json.dumps(r) == json.dumps(antes[que]), que  # las cifras, las de antes
     await banco.pasa(T0 + 2 * DIA)
-    for d, salen in ((3 * DIA - S, "funding base carry"), (3 * DIA, "funding carry"), (3 * DIA + H, "funding carry"),
-                     (30 * DIA, "funding carry"), (90 * DIA - S, "funding carry"), (90 * DIA, "carry")):
-        ahora = T0 + d
+    for pasado, salen in ((3 * DIA - S, "funding base carry"), (3 * DIA, "funding carry"), (3 * DIA + H, "funding carry"),
+                          (30 * DIA, "funding carry"), (90 * DIA - S, "funding carry"), (90 * DIA, "carry")):
+        ahora = T0 + pasado
         r = await las_tres(conn, "BTC", ahora)
-        assert [q for q in r if "corregidos" in r[q]] == salen.split(), d
-        if d in (3 * DIA + H, 30 * DIA):  # la pasada ya no lo pide y el latido no lo sabe
+        assert [q for q in r if "corregidos" in r[q]] == salen.split(), pasado
+        if pasado <= 3 * DIA:  # un segundo antes de las 72 h aun entra en la media; a las 72 h justas, ya no
+            assert ("media_3d_8h_pct" in r["funding"]["corregidos"]["pagos"][0]["ventanas"]) is (pasado < 3 * DIA)
+        if pasado in (3 * DIA + H, 30 * DIA):  # la pasada ya no lo pide y el latido no lo sabe
             assert "corregido" not in (await banco.pasa(ahora + 90 * S))[1]
-        if d >= 7 * DIA:  # el carry de 7 dias: ya solo entra en la cuenta de casos, y la frase no lo repite
+        if pasado >= 7 * DIA:  # el carry de 7 dias: ya solo entra en la cuenta de casos, y la frase no lo repite
             assert r["carry"]["corregidos"]["pagos"][0]["ventanas"] == ["casos"] and "ha cambiado" not in r["carry"]["frase"]
     r = (await las_tres(conn, "BTC", T0 + 30 * DIA, 90))["carry"]
     assert r["corregidos"]["pagos"][0]["ventanas"] == ["cobrado_pct", "casos"] and "ha cambiado" in r["frase"]
@@ -207,3 +215,111 @@ async def test_b_espera_desde_la_hora_exacta_y_falta_desde_la_gracia(conn, ahora
     pagos = [(T0 - k * 4 * H, Decimal("0.0001")) for k in range(5)]
     r = await fp.guarda(conn, BI, "BTC", pagos, T0 - 72 * H, T0 + 4 * H + ahora_s * S)
     assert (r.espera, len(r.faltan)) == (espera, faltan)
+
+
+# --------------------------------------------------------------------------------------------- (c)
+@asynccontextmanager
+async def gotea(cada_s: float, durante_s: float):
+    """Una bolsa de verdad por TCP: contesta 200 y suelta el cuerpo byte a byte. Da su URL y cuantas llamadas recibio."""
+    llamadas = []
+
+    async def atiende(lector, escritor):
+        llamadas.append(1)
+        try:
+            await lector.readuntil(b"\r\n\r\n")
+            escritor.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n[")
+            for _ in range(int(durante_s / cada_s)):
+                escritor.write(b" ")
+                await escritor.drain()
+                await asyncio.sleep(cada_s)
+        except (ConnectionError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            escritor.close()
+
+    servidor = await asyncio.start_server(atiende, "127.0.0.1", 0)
+    try:
+        yield f"http://127.0.0.1:{servidor.sockets[0].getsockname()[1]}", llamadas
+    finally:
+        servidor.close()
+
+
+async def test_c_una_bolsa_que_gotea_5_minutos_no_retiene_la_pasada(conn, monkeypatch):
+    """Cada byte llega a tiempo para el plazo de lectura; el de la llamada entera la corta y las otras dos bolsas entran."""
+    assert fp.PLAZO_S * len(fp.VENUES) * len(fp.ACTIVOS) < fp.REINTENTO_S  # con las nueve goteando, la siguiente es a su hora
+    monkeypatch.setattr(fp, "PLAZO_S", 0.4)
+    bolsas = Bolsas()
+    for v in fp.VENUES:
+        for a in fp.ACTIVOS:
+            bolsas.pagos[v, a] = serie(T0, 12)
+    async with gotea(0.05, 300) as (url, llamadas), httpx.AsyncClient() as real, bolsas.cliente() as cliente:
+        historia = fp.Historia(cliente, urls={BI: url})
+
+        async def get(u, **k):
+            return await (real if u.startswith(url) else cliente).get(u, **k)
+
+        historia.cliente = SimpleNamespace(get=get)
+        pagos = fp.Pagos(historia)
+        t = time.monotonic()
+        await pagos.vuelta(Pool(conn), None, lambda: (T0 + 90 * S).timestamp())
+        assert 1.2 <= time.monotonic() - t < 10 and len(llamadas) == 3
+    estado, detalle = pagos.estado()
+    assert estado == "degraded" and "binance_usdm BTC: SinAcabar: no acabo de contestar" in detalle and "series=6/9" in detalle
+    assert await conn.fetchval("SELECT count(DISTINCT (venue, symbol)) FROM funding_pago WHERE venue <> $1", BI) == 6
+    assert pagos.proxima == (T0 + 390 * S).timestamp()
+    dichas = []  # y la primera carga lo dice en vez de reventar
+    async with gotea(0.05, 300) as (url, _), httpx.AsyncClient() as real:
+        assert await fp.carga(fp.Historia(real, urls={BI: url}), None, fp.EPOCA, [(BI, "BTC")], T0, dichas.append) == 1
+    assert "NO LEIDA" in dichas[0] and "SinAcabar" in dichas[0]
+
+
+async def test_c_frenada_por_otro_colector_no_se_le_pide_nada(banco):
+    ahora = T0 + 90 * S
+    banco.pagos.historia.frenos = lambda: [{BI: ahora.timestamp() + 5}]
+    estado, detalle = await banco.pasa(ahora)
+    assert estado == "degraded" and "binance_usdm BTC: venue frenado (418/429), 5 s" in detalle
+    assert {p[0] for p in banco.bolsas.pedidas} == {BY, OK} and await banco.filas(BI) == []
+
+
+@pytest.mark.parametrize("okx", [False, True])
+async def test_c_el_servicio_da_a_los_pagos_los_frenos_de_todos(monkeypatch, okx):
+    """_corre de verdad: un 429 a los perpetuos, a los trimestrales o al previsto de OKX frena los pagos de esa casa."""
+    from test_l68_trimestrales import servicio
+
+    vistos: dict[str, object] = {}
+
+    def espia(clase):
+        real = clase.__init__
+
+        def init(self, *a, **k):
+            real(self, *a, **k)
+            vistos[clase.__name__] = self
+
+        monkeypatch.setattr(clase, "__init__", init)
+
+    espia(d.Trimestrales)
+    espia(d.OkxPrevisto)
+
+    async def vuelta(self, pool, own, reloj=None):
+        self.proxima = float("inf")
+        vistos["historia"] = self.historia
+
+    async def nada(*_):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(d.get_settings(), "DERIVADOS_OKX_PREVISTO", okx)
+    monkeypatch.setattr(fp.Pagos, "vuelta", vuelta)
+    monkeypatch.setattr(d, "okx_previsto", nada)
+    async with servicio(monkeypatch), asyncio.timeout(30):
+        while "historia" not in vistos:
+            await asyncio.sleep(0.02)
+        h, tri = vistos["historia"], vistos["Trimestrales"]
+        casos = [(tri.perpetuos.frena, BI, BI), (tri.perpetuos.frena, BY, BY), (tri.frena, BI, BI), (tri.frena, "bybit_inverse", BY)]
+        if okx:
+            casos.append((vistos["OkxPrevisto"].frena, OK, OK))
+        assert ("OkxPrevisto" in vistos) is okx
+        for frena, de, casa in casos:
+            assert {v: h.frenada(v, 1000.0) for v in fp.VENUES} == {v: h.frena[v] - 1000.0 for v in fp.VENUES}
+            frena[de] = 1070.0
+            assert h.frenada(casa, 1000.0) == 70.0 and all(h.frenada(v, 1000.0) <= 0 for v in fp.VENUES if v != casa)
+            frena[de] = 0.0

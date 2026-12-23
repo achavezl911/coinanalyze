@@ -925,11 +925,14 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
     ]
     # No criticas (T57 las dos ultimas), con otro cliente: un fallo suyo no toca a los perpetuos.
     cliente_t57 = httpx.AsyncClient(headers={"User-Agent": "coinalyze-derivados"})
-    pagos = funding_pago.Pagos(funding_pago.Historia(cliente_t57, lambda: [col.frena, tri.frena]))
+    otros = [col.frena, tri.frena]  # el freno va por IP y casa: los pagos respetan los de todos
+    pagos = funding_pago.Pagos(funding_pago.Historia(cliente_t57, lambda: otros))
     aparte = [asyncio.create_task(trimestrales(pool, own, tri), name="trimestrales"),
               asyncio.create_task(funding_pago.tarea(pool, own, pagos), name="funding")]
     if get_settings().DERIVADOS_OKX_PREVISTO:
-        aparte.append(asyncio.create_task(okx_previsto(pool, own, OkxPrevisto(cliente_t57, inicio)), name="okx"))
+        previsto = OkxPrevisto(cliente_t57, inicio)
+        otros.append(previsto.frena)
+        aparte.append(asyncio.create_task(okx_previsto(pool, own, previsto), name="okx"))
     try:
         await wait_for_stop_or_lock_loss(stop, lock_monitor, critical_tasks=tuple(tareas))
     finally:
