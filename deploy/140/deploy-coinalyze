@@ -10,6 +10,7 @@
 #   * A rollback is successful only when its smoke test succeeds.
 #   * deployment.json is written after the fact, by rename, and only if current really points there (L24).
 #   * A failed candidate never replaces the unit files kept for a rollback (L24).
+#   * A power cut at any instant leaves something the next order can finish: see AL DISCO (DSYNC).
 # =============================================================================
 set -Eeuo pipefail
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -109,6 +110,29 @@ sordo_a_senales(){
   [ "$SALIDA" = 2 ] || return 0
   if exec 8>&2; then SALIDA=8; fi
   exec 2>>"$LOG" || exec 2>/dev/null || true
+}
+
+# AL DISCO (DSYNC). La maquina de 140 pierde la corriente, y lo que no se ha sincronizado puede volver vacio, cortado o como estaba, y
+# un cambio de nombre, sin hacer. Todo lo que hace falta para volver se escribe aparte, se sincroniza, se renombra y se sincroniza la
+# carpeta: antes del renombrado esta el de antes, entero, y despues, el nuevo, entero. Y en este orden, cada paso en el disco antes
+# de empezar el siguiente:
+#   1. el release del que se sale, sus unidades y current      cortar aqui no cambia nada: aun no se ha tocado nada
+#   2. transicion-en-curso.txt y el desenlace «en-curso»       desde aqui la siguiente orden sabe a donde volver
+#   3. se para, si el esquema cambia; por cada unidad, su .prev, su linea en la lista y, solo entonces, la unidad nueva
+#   4. la linea «conmuta», y despues current                   antes de deployment.json, un corte vuelve entero al de antes
+#   5. el release que entra, unidades y current, enteros; y entonces deployment.json: desde su renombrado, un corte se queda en el nuevo
+#   6. las copias que ya no hacen falta, la lista de unidades, y lo ultimo, quitar la transicion
+# Se sincroniza fichero a fichero, no la maquina entera: con la base escribiendo al lado eso no tiene tope de tiempo.
+# pon <nuevo> <destino>: el unico modo de poner un fichero (el mismo en coin-op).
+pon(){ sync -- "$1" && mv -fT -- "$1" "$2" && sync -- "${2%/*}"; }
+
+# anota <fichero> <linea>: el fichero con una linea mas, entero o como estaba. Con el disco lleno, donde esta: puede caber.
+anota(){
+  local hay=""
+  { IFS= read -r -d '' hay || true; } < "$1" || return 1
+  printf '%s%s\n' "$hay" "$2" > "$1.nuevo" && pon "$1.nuevo" "$1" && return 0
+  rm -f "$1.nuevo"
+  printf '%s\n' "$2" >> "$1" && sync -- "$1"
 }
 
 # UN FALLO NO ES UN «NO» (L24-R). Donde de la respuesta depende borrar, mover o decir que todo fue bien, «no se pudo
@@ -296,7 +320,7 @@ load_env(){
 
 # put_state <commit> <anterior> <origen>: deployment.json entero o el de antes, nunca a medias (rename).
 put_state(){
-  cat > "$STATE.nuevo" <<JSON && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE" && return 0
+  cat > "$STATE.nuevo" <<JSON && chmod 644 "$STATE.nuevo" && pon "$STATE.nuevo" "$STATE" && return 0
 {
   "commit": "$1",
   "branch": "main",
@@ -362,7 +386,7 @@ result_llano(){
 }
 
 # LLANO encima del que hay, sin fichero nuevo. El de antes podia ser mas largo; acortar tampoco pide disco.
-result_en_sitio(){ printf '%s\n' "$LLANO" 1<> "$RESULT" && { truncate -s 4096 "$RESULT" || true; }; }
+result_en_sitio(){ printf '%s\n' "$LLANO" 1<> "$RESULT" && { truncate -s 4096 "$RESULT" || true; sync -- "$RESULT" || true; }; }
 
 # Antes de tocar nada, el desenlace de la orden anterior deja de ser el ultimo: si esta muere sin poder escribir el suyo (kill -9,
 # la maquina), lo que se lee es que no acabo y que puede haber quedado parado, y no un «ok» que no es suyo. Se repite cuando ya se
@@ -375,7 +399,7 @@ open_result(){
   done
   if [ "${#vivas[@]}" -gt 0 ]; then a_mano "${vivas[@]}"; dice+=" y lo que corria puede estar PARADO: $A_MANO"; fi
   result_llano "$1" "$2" en-curso "$dice; la siguiente orden, deploy o rollback, lo arregla antes de nada"
-  printf '%s\n' "$LLANO" > "$RESULT.nuevo" && mv -f "$RESULT.nuevo" "$RESULT" && RESULT_MIO=1 && return 0
+  printf '%s\n' "$LLANO" > "$RESULT.nuevo" && pon "$RESULT.nuevo" "$RESULT" && RESULT_MIO=1 && return 0
   rm -f "$RESULT.nuevo"
   result_en_sitio && RESULT_MIO=1 && return 0
   log "no se pudo escribir $RESULT"
@@ -387,7 +411,7 @@ open_result(){
 write_result(){
   local tmp
   rm -f "$RESULT".??????  # el que dejo a medias una orden cortada aqui mismo
-  if tmp="$(mktemp "$RESULT.XXXXXX")" && python3 - "$tmp" "$@" "$DEPLOY_PARTIAL" "${REINICIADAS[*]}" "${SMOKE_TOLERATED[@]}" <<'PY' && chmod 644 "$tmp" && mv -f "$tmp" "$RESULT"; then
+  if tmp="$(mktemp "$RESULT.XXXXXX")" && python3 - "$tmp" "$@" "$DEPLOY_PARTIAL" "${REINICIADAS[*]}" "${SMOKE_TOLERATED[@]}" <<'PY' && chmod 644 "$tmp" && pon "$tmp" "$RESULT"; then
 import datetime
 import json
 import sys
@@ -658,6 +682,57 @@ running_release(){
   return 0
 }
 
+# release_al_disco <release>: sus ficheros y carpetas, uno a uno, y despues la lista de lo que miden: con ella se sabe luego, sin
+# volver a sincronizar nada, si alguno se vacio. La lista va fuera del release. «a medias» es uno a medio construir.
+lista_de(){ printf '%s/.%s.en-disco' "${1%/*}" "${1##*/}"; }
+medidas(){ find "$1" -type f -printf '%s %P\n' | sort; }
+release_al_disco(){
+  local lista
+  lista="$(lista_de "$1")"
+  find "$1" \( -type f -o -type d \) -print0 | xargs -0 -n 200 -P 8 sync -- || return 1
+  medidas "$1" > "$lista.nuevo" && [ -s "$lista.nuevo" ] && pon "$lista.nuevo" "$lista" && return 0
+  rm -f "$lista.nuevo"
+  return 1
+}
+
+# release_entero <release>: releido, tiene todo lo que tenia al ponerlo en el disco. Si no, rc 1 y RELEASE_MAL dice que le pasa.
+# El que construyo un envoltorio de antes no tiene lista: se sincroniza aqui, una sola vez.
+RELEASE_MAL=""
+release_entero(){
+  local lista difiere mide f falta=""
+  lista="$(lista_de "$1")"
+  if [ ! -s "$lista" ]; then
+    log "release ${1##*/} sin lista de lo que tiene: se pone en el disco ahora, una sola vez"
+    release_al_disco "$1" && return 0
+    RELEASE_MAL="no se pudo poner en el disco"
+    return 1
+  fi
+  if [ "$(head -n 1 "$lista")" = 'a medias' ]; then RELEASE_MAL="se quedo a medio construir; desplegarlo otra vez lo rehace"; return 1; fi
+  difiere="$(medidas "$1" | comm -23 "$lista" -)" || { RELEASE_MAL="no se pudo releer"; return 1; }
+  [ -n "$difiere" ] || return 0
+  while read -r mide f; do  # el que crecio no lo corto nadie: lo edito alguien
+    [ -f "$1/$f" ] && [ "$(stat -c %s "$1/$f")" -ge "$mide" ] || falta+=" $f"
+  done <<< "$difiere"
+  [ -n "$falta" ] || return 0
+  RELEASE_MAL="no esta entero; falta o mide menos de lo que media:${falta:0:300}"
+  return 1
+}
+
+# Lo que hace falta para volver a <release>, el activo, en el disco y releido. Se llama antes de parar o cambiar nada.
+VUELTA_MAL=""
+vuelta_en_disco(){
+  local lines="" src dst en=("$APP_ROOT" "$RELEASES" "${STATE%/*}")
+  VUELTA_MAL="el release activo $1"
+  release_entero "$RELEASES/$1" || { VUELTA_MAL+=" $RELEASE_MAL"; return 1; }
+  [ ! -f "$STATE" ] || en+=("$STATE")
+  if [ -f "$RELEASES/$1/$MANIFEST" ]; then
+    lines="$(units_manifest "$RELEASES/$1")" || { VUELTA_MAL+=": su manifiesto de unidades no vale"; return 1; }
+    while read -r src dst; do [ ! -f "$UNIT_DIR/$dst" ] || en+=("$UNIT_DIR/$dst"); done <<< "$lines"
+  fi
+  sync -- "${en[@]}" && unidades_al_disco || { VUELTA_MAL+=": no se pudo sincronizar con sus unidades"; return 1; }
+  [ ! -L "$CURRENT" ] || [ "$(active_sha)" = "$1" ] || { VUELTA_MAL+=": current ya no esta en el"; return 1; }
+}
+
 # Ninguna release de la que corra una unidad viva se borra, este donde este en el orden; si de una unidad viva no se
 # sabe de que release corre, no se poda nada (no se sabe cual protege).
 prune_releases(){
@@ -676,6 +751,7 @@ prune_releases(){
     r="${d%/}"; r="${r##*/}"
     case "$vivos" in *" $r "*) log "prune: keeping $r (a running service executes it)"; continue ;; esac
     rm -rf "$d"
+    rm -f "$(lista_de "${d%/}")"
   done
   return 0
 }
@@ -803,7 +879,14 @@ units_confirmed(){
   done < "$UNITS_CHANGED_FILE"
 }
 
-# Abre el juego en curso y aparta el confirmado.
+# La carpeta de las unidades y las suyas (.wants, .d): lo que se renombra, se quita o systemd enlaza ahi.
+unidades_al_disco(){
+  local d en=("$UNIT_DIR")
+  for d in "$UNIT_DIR"/*/; do [ ! -d "$d" ] || en+=("$d"); done
+  sync -- "${en[@]}"
+}
+
+# Abre el juego en curso y aparta el confirmado: con la lista ya en el disco, que sin ella nadie sabria que hay algo apartado.
 units_open(){
   local linea dst juego=()
   ! existe "$UNITS_WIP" || { units_fail "hay un cambio de unidades sin cerrar ($UNITS_WIP)"; return 1; }
@@ -811,25 +894,27 @@ units_open(){
     units_fail "$UNITS_CHANGED_FILE no es un fichero"; return 1
   fi
   lee_lista juego units_confirmed || { units_fail "no se pudo leer $UNITS_CHANGED_FILE"; return 1; }
-  : > "$UNITS_WIP" || { units_fail "no se pudo escribir $UNITS_WIP"; return 1; }
+  { : > "$UNITS_WIP" && sync -- "${UNITS_WIP%/*}"; } || { units_fail "no se pudo escribir $UNITS_WIP"; return 1; }
   for linea in "${juego[@]}"; do
     dst="${linea%% *}"
     ! existe "$UNIT_DIR/$dst.prev" || mv -f "$UNIT_DIR/$dst.prev" "$UNIT_DIR/$dst.prev-confirmada" \
       || { units_fail "no se pudo apartar $dst.prev"; return 1; }
   done
+  # Apartadas en el disco antes de copiar ninguna: si no, tras un corte la confirmada pareceria una copia a medias, y units_undo la quita.
+  [ "${#juego[@]}" = 0 ] || unidades_al_disco || { units_fail "no se pudieron apartar los .prev"; return 1; }
 }
 
 # units_record <destino> <estado>
 units_record(){
-  printf '%s %s\n' "$1" "$2" >> "$UNITS_WIP" || { units_fail "no se pudo anotar $1 en $UNITS_WIP"; return 1; }
+  anota "$UNITS_WIP" "$1 $2" || { units_fail "no se pudo anotar $1 en $UNITS_WIP"; return 1; }
 }
 
 # units_save <destino> <estado>: la copia previa, comparada, y SOLO entonces la anotacion. Si la copia falla, la activa
 # sigue donde estaba y no consta como cambiada. UNITS_WIP.copia nombra la que se esta copiando, por si el corte cae ahi.
 units_save(){
   local f="$UNIT_DIR/$1"
-  printf '%s\n' "$1" > "$UNITS_WIP.copia" || { units_fail "no se pudo escribir $UNITS_WIP.copia"; return 1; }
-  if ! cp -a "$f" "$f.prev" || ! cmp -s "$f" "$f.prev"; then
+  { printf '%s\n' "$1" > "$UNITS_WIP.copia" && sync -- "$UNITS_WIP.copia" "${UNITS_WIP%/*}"; } || { units_fail "no se pudo escribir $UNITS_WIP.copia"; return 1; }
+  if ! cp -a "$f" "$f.prev" || ! sync -- "$f.prev" "${f%/*}" || ! cmp -s "$f" "$f.prev"; then
     rm -f "$f.prev"
     units_fail "no se pudo respaldar $1: la instalada sigue como estaba"
     return 1
@@ -841,7 +926,7 @@ units_save(){
 units_put(){
   local f="$UNIT_DIR/$2"
   if [ -n "${3:-}" ]; then cp "$1" "$f.new" && chmod "$3" "$f.new"; else cp -a "$1" "$f.new"; fi \
-    && cmp -s "$1" "$f.new" && mv -f "$f.new" "$f" && return 0
+    && cmp -s "$1" "$f.new" && pon "$f.new" "$f" && return 0
   rm -f "$f.new"
   units_fail "no se pudo instalar $2"
 }
@@ -893,7 +978,7 @@ units_start(){
 # «parada <unidad>» en la transicion: volvio parada, y arrancar «todas las habilitadas» no la incluye.
 units_parada(){
   [ -f "$TRANS" ] || return 0
-  printf 'parada %s\n' "${1%.service}" >> "$TRANS" || { units_fail "no se pudo anotar $1 en $TRANS"; return 1; }
+  anota "$TRANS" "parada ${1%.service}" || { units_fail "no se pudo anotar $1 en $TRANS"; return 1; }
 }
 queda_parada(){
   local l
@@ -916,10 +1001,11 @@ units_remember(){
   done
   [ "${quedan[*]}" != "${habia[*]}" ] || return 0
   if [ "${#quedan[@]}" = 0 ]; then rm -f "$UNITS_GONE"; return; fi
-  printf '%s\n' "${quedan[@]}" > "$UNITS_GONE.nuevo" && mv -f "$UNITS_GONE.nuevo" "$UNITS_GONE"
+  printf '%s\n' "${quedan[@]}" > "$UNITS_GONE.nuevo" && pon "$UNITS_GONE.nuevo" "$UNITS_GONE"
 }
 
-# Deshace el juego en curso y devuelve el confirmado a sus .prev. Solo renames: vale con el disco lleno.
+# Deshace el juego en curso y devuelve el confirmado a sus .prev. Solo renames: vale con el disco lleno. Cada fase esta en el disco
+# antes de la siguiente: las unidades en su sitio, la lista vacia y los .prev repuestos.
 units_undo(){
   local linea dst est f rc=0 juego=() curso=() arranca=()
   existe "$UNITS_WIP" || return 0
@@ -939,7 +1025,6 @@ units_undo(){
       *) units_fail "no se sabe si $dst llego a anotarse (awk rc=$rc): su .prev no se toca"; return 1 ;;
     esac
   fi
-  rm -f "$UNITS_WIP.copia" || rc=1
   for linea in "${curso[@]}"; do
     read -r dst est <<< "$linea"
     f="$UNIT_DIR/$dst"
@@ -963,17 +1048,20 @@ units_undo(){
       fi
     fi
   done
+  unidades_al_disco || rc=1
   [ "$rc" = 0 ] || { units_fail "hay unidades sin devolver ($UNITS_WIP)"; return 1; }
   # Con todos los ficheros en su sitio y antes de vaciar la lista: un corte aqui lo repite.
   if [ "${#arranca[@]}" -gt 0 ]; then
     { systemctl daemon-reload && systemctl start "${arranca[@]}" && arrancadas "${arranca[@]%.service}"; } || { a_mano "${arranca[@]%.service}"; units_avisa "no se pudieron arrancar, y corrian; a mano: $A_MANO"; }
   fi
   # Vaciar la lista ANTES de reponer los .prev: repetido tras un corte, no los confundiria con los del candidato.
-  : > "$UNITS_WIP" || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
+  { rm -f "$UNITS_WIP.copia" && : > "$UNITS_WIP" && sync -- "$UNITS_WIP" "${UNITS_WIP%/*}"; } \
+    || { units_fail "no se pudo vaciar $UNITS_WIP"; return 1; }
   for linea in "${juego[@]}"; do
     dst="${linea%% *}"
     ! existe "$UNIT_DIR/$dst.prev-confirmada" || mv -f "$UNIT_DIR/$dst.prev-confirmada" "$UNIT_DIR/$dst.prev" || rc=1
   done
+  unidades_al_disco || rc=1
   systemctl daemon-reload || rc=1
   [ "$rc" = 0 ] && rm -f "$UNITS_WIP" && return 0
   units_fail "el juego confirmado no volvio entero a sus .prev"
@@ -987,6 +1075,8 @@ units_confirm(){
   for linea in "${juego[@]}"; do
     rm -f "$UNIT_DIR/${linea%% *}.prev-confirmada" || rc=1
   done
+  # Con la lista en curso todavia puesta: si se pierden estos borrados, la siguiente orden los repite.
+  [ "${#juego[@]}" = 0 ] || unidades_al_disco || rc=1
   rm -f "$UNITS_WIP.copia" || rc=1
   units_remember || { units_fail "no se pudo escribir $UNITS_GONE"; return 1; }
   [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
@@ -1051,6 +1141,7 @@ install_units(){
   systemctl daemon-reload || die "unidades: daemon-reload fallo" 18
   log "units: $n changed, daemon-reload done"
   for l in "${vuelven[@]}"; do units_return "${l%% *}" "${l#* }" || die "unidades: $UNITS_FAIL" 18; done
+  unidades_al_disco || die "unidades: no se pudieron poner en el disco" 18
 }
 
 # Vuelve a las unidades del release anterior (el juego confirmado) como otra transicion mas: las de ahora quedan en .prev
@@ -1101,6 +1192,7 @@ restore_units(){
     log "units: $dst swapped with $dst.prev"
   done
   systemctl daemon-reload || { units_fail "daemon-reload fallo"; return 1; }
+  unidades_al_disco || { units_fail "no se pudieron poner en el disco"; return 1; }
 }
 
 do_backup(){
@@ -1231,12 +1323,13 @@ switch_to(){
     "$RELEASES"/*) ;;
     *) log "refusing to switch current outside releases: $target"; return 1 ;;
   esac
-  [ ! -L "$CURRENT" ] || [ "$(readlink -f "$CURRENT")" != "$real" ] || return 0
+  [ ! -L "$CURRENT" ] || [ "$(readlink -f "$CURRENT")" != "$real" ] || { sync -- "$APP_ROOT" || return 1; return 0; }  # con su rc: sin el, en la guarda da otro
   if ! ln -sfn "$target" "$CURRENT.new" || ! mv -Tf "$CURRENT.new" "$CURRENT"; then
     rm -f "$CURRENT.new"
     log "current no se pudo cambiar a $target: sigue en $(active_sha)"
     return 1
   fi
+  sync -- "$APP_ROOT" || { log "current esta en $target, pero no se pudo poner en el disco"; return 1; }
   [ "$(readlink -f "$CURRENT")" = "$real" ] || { log "current no apunta a $target tras el cambio"; return 1; }
 }
 
@@ -1244,16 +1337,16 @@ switch_to(){
 # nada, a donde hay que volver y que corria, y despues que la orden esta en curso (open_result); una linea «conmuta <unidades>»
 # precede al cambio de current. close_transition lo retira.
 open_transition(){
-  local antes=-
+  local antes=- texto
   if [ -f "$STATE" ]; then antes="$(base64 -w0 < "$STATE")" || return 1; fi
-  printf 'candidato %s\nanterior %s\norigen %s\ncamino %s\ncorrian %s\nestado %s\n' "$1" "$2" "$3" "$4" "${CORRIAN[*]}" "$antes" \
-    > "$TRANS.nuevo" \
-    && mv -f "$TRANS.nuevo" "$TRANS" && open_result "$1" "$2" && return 0
+  printf -v texto 'candidato %s\nanterior %s\norigen %s\ncamino %s\ncorrian %s\nestado %s' "$1" "$2" "$3" "$4" "${CORRIAN[*]}" "$antes"
+  printf '%s\n' "$texto" > "$TRANS.nuevo" && pon "$TRANS.nuevo" "$TRANS" \
+    && [ "$(< "$TRANS")" = "$texto" ] && open_result "$1" "$2" && return 0
   rm -f "$TRANS.nuevo"
   return 1
 }
 
-mark_switch(){ printf 'conmuta %s\n' "$*" >> "$TRANS"; }
+mark_switch(){ anota "$TRANS" "conmuta $*"; }
 
 # trans <clave>: su valor en la transicion en curso, leido sin procesos. rc 1 si no esta esa linea, 2 si no se pudo leer.
 trans(){
@@ -1281,7 +1374,7 @@ transition_confirmed(){
   [ "$ahora" != "$antes" ]
 }
 
-close_transition(){ units_confirm && rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo"; }
+close_transition(){ units_confirm && rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" && sync -- "${TRANS%/*}"; }
 
 # Vuelve al release anterior: enlace, unidades y procesos, en ese orden. rc 0 solo si enlace Y unidades volvieron; si no,
 # UNDO_FAIL dice que falta, la transicion queda abierta y la siguiente orden lo reintenta. UNDO_AVISO: volvieron, pero alguna
@@ -1320,7 +1413,7 @@ undo_transition(){
   if [ -n "$UNDO_FAIL" ]; then
     # deployment.json dice lo que hay de verdad, tambien si es el candidato que no paso; el de antes vuelve al cerrar.
     if [ -f "$TRANS" ] && [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ]; then
-      echo fallida >> "$TRANS" && put_state "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" "$(trans origen)" \
+      anota "$TRANS" fallida && put_state "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" "$(trans origen)" \
         && log "current -> $RELEASES/$DEPLOY_CANDIDATE sigue puesto sin haber pasado; deployment.json lo dice"
     fi
     return 1
@@ -1333,12 +1426,12 @@ undo_transition(){
     elif [ "$estado" = - ]; then
       rm -f "$STATE"
     else
-      base64 -d <<< "$estado" > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && mv -f "$STATE.nuevo" "$STATE"
+      base64 -d <<< "$estado" > "$STATE.nuevo" && chmod 644 "$STATE.nuevo" && pon "$STATE.nuevo" "$STATE"
     fi || { UNDO_FAIL="deployment.json no se pudo devolver"; return 1; }
   fi
   [ "$rc" = 0 ] || return 0
   open_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" || true
-  rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" || UNDO_FAIL="no se pudo cerrar $TRANS"
+  { rm -f "$TRANS" "$TRANS.nuevo" "$STATE.nuevo" && sync -- "${TRANS%/*}"; } || UNDO_FAIL="no se pudo cerrar $TRANS"
   [ -z "$UNDO_FAIL" ]
 }
 
@@ -1452,6 +1545,15 @@ recover_interrupted(){
     DEPLOY_SWITCHED=1
   elif [ "$CURRENT" -ef "$RELEASES/$DEPLOY_CANDIDATE" ]; then
     DEPLOY_SWITCHED=1 DEPLOY_PARTIAL=0  # la linea se perdio en el corte: no se sabe cuales reinicio, y van todas
+  fi
+  # Si la maquina arranco con current en el candidato, corren de el tambien las que la orden no reinicio: vuelven todas.
+  if [ "$DEPLOY_PARTIAL" = 1 ]; then
+    local vivas=()
+    lee_lista vivas deploy_units || true
+    for u in "${vivas[@]}"; do
+      case " ${DEPLOY_RESTARTED[*]} " in *" $u "*) continue ;; esac
+      [ "$(running_release "$u")" != "$DEPLOY_CANDIDATE" ] || { DEPLOY_RESTARTED+=("$u"); DEPLOY_SWITCHED=1; }
+    done
   fi
   SMOKE_PREFER="$RELEASES/$DEPLOY_CANDIDATE/scripts/smoke_test.sh"
   [ ! -f "$BASELINE" ] || SMOKE_BASELINE_FILE="$BASELINE"
@@ -1654,6 +1756,9 @@ cmd_deploy(){
 
   local rel="$RELEASES/$commit"
   SMOKE_PREFER="$rel/scripts/smoke_test.sh"
+  # Puede ser uno que ya estuvo, y hasta el que un rollback pediria: desde aqui, y hasta tenerlo en el disco, no vale.
+  { echo 'a medias' > "$(lista_de "$rel").nuevo" && pon "$(lista_de "$rel").nuevo" "$(lista_de "$rel")"; } \
+    || { rm -rf "$stage"; die "no se pudo escribir en $RELEASES; nada se ha tocado" 12; }
   rm -rf "$rel"
   mkdir -p "$rel"
   cp -a "$src/." "$rel/"
@@ -1677,6 +1782,12 @@ cmd_deploy(){
   if [ -f "$rel/$MANIFEST" ]; then
     units_manifest "$rel" >/dev/null || die "bad unit manifest in $rel" 4
   fi
+
+  # El release que entra tiene que estar en el disco antes de confirmarlo, no antes de ponerlo: se sincroniza a la vez que todo lo
+  # demas (el smoke solo ya tarda mas). Sin el candado: si a la orden la matan, esto acaba por su cuenta.
+  local al_disco
+  release_al_disco "$rel" >/dev/null 2>&1 9>&- &
+  al_disco=$!
 
   # RESPALDO SOLO CON ESQUEMA: el volcado previo (~13 min) es la red de un esquema aplicado; el rollback no lo usa. El
   # camino se decide aqui, UNA vez y antes de mutar nada, y es el mismo que se ejecuta abajo. Primera corrida (sin
@@ -1709,6 +1820,8 @@ cmd_deploy(){
 
   [ -n "$prev" ] && [ -d "$RELEASES/$prev" ] \
     || die "no valid previous release available before production mutation" 11
+
+  vuelta_en_disco "$prev" || die "$VUELTA_MAL: sin el no habria a donde volver; nada se ha tocado" 11
 
   # Ultimo momento con todo en marcha: lo siguiente para o reinicia.
   capture_baseline
@@ -1771,6 +1884,9 @@ cmd_deploy(){
     die "smoke test failed for $commit" 10
   fi
 
+  # Si no acabo bien a la primera, se repite aqui; hasta tenerlo no se confirma.
+  wait "$al_disco" || release_al_disco "$rel" || die "el release $commit no se pudo poner en el disco" 12
+
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
   quedan_paradas enteras || true
@@ -1799,6 +1915,10 @@ cmd_rollback(){
     echo "ROLLBACK_OK to $target"
     return 0
   fi
+  # Uno que ya no esta lo dice do_rollback_to. Que el activo no este entero no lo niega: volver es lo que lo arregla.
+  [ ! -d "$RELEASES/$target" ] || release_entero "$RELEASES/$target" || die "el release $target $RELEASE_MAL; nada se ha tocado" 12
+  vuelta_en_disco "$cur" || log "WARNING: $VUELTA_MAL: si el rollback falla, puede no haber a donde volver"
+
   # El smoke del release del que se sale (el mas nuevo): el del destino puede ser de antes del contrato 2.
   SMOKE_PREFER="$RELEASES/$cur/scripts/smoke_test.sh"
   capture_baseline
