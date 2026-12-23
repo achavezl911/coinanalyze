@@ -20,6 +20,7 @@ from test_colas import (  # noqa: F401 - las fixtures
     ESTUDIO,
     LLANO,
     LUNES_14,
+    PESOS,
     TRAMOS,
     K,
     _hoy,
@@ -153,6 +154,41 @@ def test_ocho_justos_de_cada_cien_no_quitan_y_uno_mas_si():
     assert np.flatnonzero(K.ocho(pasa, hora, np.where(np.arange(200) < 50, 3, -1)[:, None])[1]).tolist() == [3]  # sin cociente, no cuenta
 
 
+def test_el_tope_de_cada_etiqueta_va_despues_del_de_las_horas_y_este_otra_vez_detras(inventada, monkeypatch):  # noqa: F811
+    """Puesto antes no solo quitaba: sin la que se pasa, su hora bajaba de 8 y otras se quedaban con MEDIDO (tres en colas-2). Aquí las 10Z se
+    pasan mientras sus tres terciles lleven MEDIDO, y las 14Z en cuanto falte alguno; y «tranquilo» se pasa él solo de 00 a 12Z."""
+    z, cuentas, llenas = K.Moneda(inventada[0], PESOS), [], []
+    monkeypatch.setattr(K, "decide", lambda casos, hasta, *_: (None, K.columnas({
+        w: {t: K.mira(*x, t, hasta, K.semana, 1) for t, x in de.items()} for w, de in casos.items()})))
+
+    def ocho(pasa, hora, g):
+        cuentas.append(int(((hora >= 8) & (hora <= 12)).sum()))
+        mal = np.zeros(24, bool)
+        if llenas:
+            mal[10] = cuentas[-1] == llenas[(len(cuentas) - 1) % 4]
+            mal[14] = not mal[10]
+        return mal, np.zeros(4, bool)
+
+    def quedan():
+        cuentas.clear()
+        return {(t, g) for t, d in K.en_contra(z, "entro", "largo", 1, [], K.avisos()).items() for g, x in enumerate(d["q"]["95"]) if x[0] == c.MEDIDO}
+    sola = K.se_pasa_sola
+    monkeypatch.setattr(K, "ocho", ocho)
+    monkeypatch.setattr(K, "se_pasa_sola", lambda fila: False)
+    assert quedan() == {(t, g) for t in c.TERCILES for g in range(4)} and min(cuentas[:4]) > 0
+    llenas += cuentas[:4]
+    monkeypatch.setattr(K, "se_pasa_sola", lambda fila: "tranquilo" in fila["que"] and fila["horas"] in ("00-07", "08-12"))
+    assert quedan() == {("medio", 0), ("movido", 0), *((t, 3) for t in c.TERCILES)}
+    fila = {"sel_visto": 0.08, "usa_visto": None, "har_sel_visto": 0.08, "har_usa_visto": 0.03}
+    assert not sola(fila) and all(sola({**fila, k: 0.0801}) for k in fila)
+
+
+def test_lo_visto_en_calma_sale_solo_de_las_horas_a_menos_de_la_mitad():
+    y, p, g = np.array([1.0, 0.0, 1.0]), np.array([0.5, 0.1, 0.3]), np.array([[0, 0, 1], [0, 2, 3], [1, 1, 0]])
+    assert K.calma(y, g) == [0.75, 4] and K.calma(y, g, p) == [0.35, 0.75, 4] and K.deprisa(y, g) == [[0.0, 1], [0.0, 1]]
+    assert K.calma(y, np.where(g == 0, 1, g)) == [None, 0]
+
+
 # --------------------------------------------------------------------------------------------- 2 · dos preguntas
 def test_cada_pregunta_tiene_su_cuenta_y_dice_para_quien_no_vale(tabla):  # noqa: F811
     a = tabla["activos"]["ETH"]
@@ -188,11 +224,11 @@ def test_por_encima_del_doble_no_hay_medido_a_plazo_corto_y_se_dice_lo_que_se_vi
     a = copy.deepcopy(tabla["activos"]["BTC"])
     for k in a["celdas"].values():
         for x in k:
-            k[x] = [c.MEDIDO, 0.3, 0.3, 99, [[0.311, 0.506, 80], [0.317, 0.711, 40]]]
+            k[x] = [c.MEDIDO, 0.3, 0.3, 99, [[0.311, 0.506, 80], [0.317, 0.711, 40]], [0.3, 0.2, 70]]
     for d in a["movimientos"].values():
         d["q"], d["deprisa"] = {q: [c.MEDIDO, 0.05, 99] for q in d["q"]}, {q: [[0.14, 300], [0.2, 50]] for q in d["deprisa"]}
     en_dos = [c.horizontes(a, _hoy(cociente=r)) for r in (1.0, 2.0)]
-    assert en_dos[0] == en_dos[1] and c.maximo(a, _hoy(cociente=0.1)) == c.maximo(a, _hoy(cociente=2.0))  # hasta el doble no cambia nada
+    assert en_dos[0] == en_dos[1] and c.maximo(a, _hoy(cociente=0.5)) == c.maximo(a, _hoy(cociente=2.0))  # de la mitad al doble no cambia nada
     for r, visto in ((2.0000001, 0.506), (4.0, 0.506), (4.0000001, 0.711)):
         h, m = c.horizontes(a, _hoy(cociente=r)), c.maximo(a, _hoy(cociente=r))
         con = [f for f in h if f["seleccion"]["n"]]
@@ -201,6 +237,58 @@ def test_por_encima_del_doble_no_hay_medido_a_plazo_corto_y_se_dice_lo_que_se_vi
         assert {(f["motivo"], f["deprisa"]["visto"]) for f in cortas} == {("hoy se mueve más de lo previsto: pasa más a menudo", visto)}
         assert all(f["texto"].count("Hoy se mueve más de lo previsto: pasa más a menudo.") == 1 and f"pasó {100 * visto:.1f}".replace(".", ",") in f["texto"] for f in cortas)
         assert [f["cuantiles"][1]["etiqueta"] for f in m] == [c.SIN_CALIBRAR] * 4 + [c.MEDIDO] and "con las 3 horas anteriores así, se pasaron 14,0" in m[2]["texto"].replace("20,0", "14,0")
+
+
+def _medido_todo(a):
+    """Una moneda con MEDIDO en todas partes: lo que quite el ritmo se ve."""
+    a = copy.deepcopy(a)
+    for k in a["celdas"].values():
+        for x in k:
+            k[x][0] = c.MEDIDO
+    for d in a["movimientos"].values():
+        for q in d["q"].values():
+            q[0] = c.MEDIDO
+    for p, s, h in P95:
+        for t in c.TERCILES:
+            for q in a["contra"][p][s][t][str(h)]["q"].values():
+                for x in q:
+                    x[0] = c.MEDIDO
+    return a
+
+
+def test_por_debajo_de_la_mitad_tampoco_hay_medido_donde_se_aparta_mas_de_cinco_puntos(tabla):  # noqa: F811
+    """La mitad justa no cambia nada; por debajo, SIN CALIBRAR en los plazos de EN_CALMA y con lo que se vio así. Los demás, como estaban."""
+    a = _medido_todo(tabla["activos"]["BTC"])
+    normal, calma = (_hoy(cociente=r) for r in (0.5, 0.4999999))
+    for x, y in zip(c.horizontes(a, normal), c.horizontes(a, calma), strict=True):
+        assert y["probabilidad"] == x["probabilidad"] and x["calma"] is None and y["deprisa"] is None
+        if x["seleccion"]["n"]:
+            suya = a["celdas"][str(60 * x["h"])][f"{c.grupo(x['probabilidad'])}:{x['x_pct']:g}"][5]
+            assert (x["etiqueta"], y["etiqueta"], y["motivo"]) == (c.MEDIDO, c.SIN_CALIBRAR, c.CALMA) and list(y["calma"].values()) == suya
+            assert y["texto"].count("Hoy se mueve menos de lo previsto: pasa menos a menudo.") == 1 and "con las 3 horas anteriores así" in y["texto"]
+    for x, y in zip(c.maximo(a, normal), c.maximo(a, calma), strict=True):
+        calla = x["minutos"] in c.EN_CALMA["movimientos"]
+        assert (y == x) != calla and {q["etiqueta"] for q in y["cuantiles"]} == {c.SIN_CALIBRAR if calla else c.MEDIDO}
+        assert calla == all(q["calma"] == dict(zip(("visto", "n"), a["movimientos"][str(x["minutos"])]["calma"][str(q["p"])], strict=True)) for q in y["cuantiles"])
+    for p, s, h in P95:
+        x, y = (c.a_su_edad(a, z, p, s, h, LUNES_14, 2.0) for z in (normal, calma))
+        calla = h in c.EN_CALMA[p]
+        assert (y == x) != calla and {q["etiqueta"] for q in (*y["cuantiles"], y["parte"])} == {c.SIN_CALIBRAR if calla else c.MEDIDO}
+        assert calla == ("Hoy se mueve menos de lo previsto: pasa menos a menudo" in y["texto"]) == (y["parte"]["motivo"] == c.CALMA)
+
+
+def test_en_calma_ninguna_etiqueta_medido_que_se_sirve_se_aparta_mas_de_cinco_puntos(tabla):  # noqa: F811
+    """Con lo que dice la propia tabla de los casos en calma: los plazos de EN_CALMA son justo los que tienen alguna que se aparta más."""
+    lejos = {k: set() for k in c.EN_CALMA}
+    for a in tabla["activos"].values():
+        for m in c.PLAZOS:
+            lejos["movimientos"] |= {m for x in a["celdas"][str(m)].values() if x[0] == c.MEDIDO and x[5][2] >= 30 and abs(x[5][1] - x[5][0]) > 0.05}
+        filas = [("movimientos", m, q, [x], d["calma"][q]) for m in c.MINUTOS for d in (a["movimientos"][str(m)],) for q, x in d["q"].items()]
+        filas += [(p, h, q, x, d["calma"][q]) for p, s, h in P95 for t in c.TERCILES for d in (a["contra"][p][s][t][str(h)],) for q, x in d["q"].items() if q != "20"]
+        for que, plazo, q, etiquetas, (visto, n) in filas:
+            if any(e[0] == c.MEDIDO for e in etiquetas) and n >= 30 and round(abs(visto - (1 - int(q) / 100)), 6) > 0.05:  # sin redondear, 1 - 0,95 pasa de 0,05 y un p95 con 0 vistos contaría
+                lejos[que].add(plazo)
+    assert lejos == {k: set(v) for k, v in c.EN_CALMA.items()}
 
 
 @pytest.mark.parametrize(("h", "calla"), [(1, True), (4, True), (24, False)])
@@ -492,10 +580,10 @@ def test_los_cuantiles_medidos_delante_y_cada_motivo_una_vez():
 
 
 def test_ningun_texto_aconseja_ni_dice_hacia_donde_ni_nunca(tabla):  # noqa: F811
-    textos = [*c.MOTIVOS.values(), *c.PREGUNTAS.values(), c.SIMULADAS, c.MEDICION, c.DEPRISA, c.SIN_RITMO, ruta.NOTA, c.que_es_medido(tabla["medidas"], ruta.NOMBRES)]
+    textos = [*c.MOTIVOS.values(), *c.PREGUNTAS.values(), c.SIMULADAS, c.MEDICION, c.DEPRISA, c.CALMA, c.SIN_RITMO, ruta.NOTA, c.que_es_medido(tabla["medidas"], ruta.NOMBRES)]
     for activo, a in tabla["activos"].items():
         for sigma in (0.01, 0.03, 0.08):
-            for r in (1.0, 3.0, 9.0, None):
+            for r in (0.3, 1.0, 3.0, 9.0, None):
                 h, m = _pide(tabla, activo, sigma=sigma, cociente=r)
                 textos += [f["texto"] for f in (*h, *m)]
                 textos += [t for p, s, e in P95 for x in (c.a_su_edad(a, _hoy(activo, sigma=sigma, cociente=r), p, s, e, LUNES_14, 2.0),)

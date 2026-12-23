@@ -133,3 +133,13 @@ ninguno de los cuatro grupos de lo que se ha movido hoy en los que se sirve como
 El tope de 8 miraba cada hora juntando los tres terciles. La primera medida dejó con MEDIDO algún p95 que, él solo, se había pasado hasta
 8,5 de cada 100 veces en un tramo. Desde ahora el tope vale también para cada etiqueta por separado: moneda, lado, tercil, edad, pregunta y
 grupo de hora (o moneda y plazo), en cualquiera de los dos tramos y con cualquiera de las dos σ.
+
+## Añadido después de la auditoría de T53-C (solo quita)
+Escrito el 2026-12-23, después de mirar otra vez los dos tramos. Con las 3 últimas horas a menos de la mitad de lo previsto, las etiquetas MEDIDO
+decían de más por más de 5 puntos: a 1 h, 31 dicho y 18 visto en BTC; en contra a 4 h, el p80 dice 20 y se pasa 3. Desde ahora, en ese grupo son SIN
+CALIBRAR, con el aviso de que hoy se mueve menos de lo previsto y lo que se vio en selección, los plazos en los que alguna etiqueta MEDIDO se
+aparta más de 5 puntos: 60, 240 y 1.440 minutos; «cumple» a 1, 4, 12 y 24 h; «entro» a todas. En la mitad justa no cambia nada.
+
+El tope de 8 de cada etiqueta por separado, añadido arriba, no solo quitaba: se miraba antes que el de las horas y, quitada una que se pasaba, su hora
+bajaba de 8 y otras tres se quedaban con MEDIDO (BTC «cumple» largo movido 24 h y ETH «cumple» corto tranquilo 72 h, de 16 a 23Z; ETH «entro» largo
+movido 24 h, de 13 a 15Z). Ahora se mira después, y el de las horas otra vez detrás: de 542 en contra quedan 539.

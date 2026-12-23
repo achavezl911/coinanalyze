@@ -2613,7 +2613,7 @@
    "activo,as_of,dia,estado,fuente,hora,medicion,medido,nota,sigma_escrita,sigma_prevista,sigma_version,symbol,tercil,tercil_desde,version": "texto",
    "horizontes": {
     "[]": {
-     "deprisa": "null",
+     "calma,deprisa": "null",
      "desde,hasta,motivo": "texto",
      "etiqueta,texto": "null|texto",
      "h,n,n_efectivo,x_pct": "num",
@@ -2625,7 +2625,7 @@
     "[]": {
      "cuantiles": {
       "(o)": "null",
-      "[]": {"deprisa": "null", "etiqueta,motivo": "texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}
+      "[]": {"calma,deprisa": "null", "etiqueta,motivo": "texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}
      },
      "minutos,n,n_efectivo": "num",
      "motivo,texto": "null|texto",
@@ -2643,7 +2643,7 @@
    "activo,as_of,dia,estado,fuente,hora,medicion,medido,motivo,nota,sigma_version,symbol,version": "texto",
    "horizontes": {
     "[]": {
-     "deprisa,etiqueta,probabilidad,seleccion,texto": "null",
+     "calma,deprisa,etiqueta,probabilidad,seleccion,texto": "null",
      "desde,hasta,motivo": "texto",
      "h,n,n_efectivo,x_pct": "num"
     }
@@ -3974,7 +3974,7 @@
    "contra_pct,horas,sigma_d_pct": "num",
    "edades": {
     "[]": {
-     "cuantiles": {"[]": {"deprisa": "null", "etiqueta,motivo": "texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}},
+     "cuantiles": {"[]": {"calma,deprisa": "null", "etiqueta,motivo": "texto", "p,pct": "num", "seleccion": {"dicho,n,visto": "num"}}},
      "entrada,grupo_de_entrada,texto": "texto",
      "horas,n,n_efectivo,p50_pct,p80_pct,p95_pct,p99_pct": "num",
      "motivo": "null",

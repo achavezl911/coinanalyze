@@ -10,7 +10,8 @@ versión para la que se hizo la tabla: con otra, la cola saldría mal sin que se
   etiqueta       MEDIDO o SIN CALIBRAR, por moneda, plazo, grupo de probabilidad dicha y X (en contra: por lado, tercil, edad y grupo de
                  la hora de entrada): lo que se dijo contra lo que pasó en 2024-01..2025-06, que la tabla no había visto. La regla,
                  en investigacion/2026-12-colas/PREREGISTRO.md y su apéndice.
-  cociente       lo que se han movido las 3 últimas horas entre lo previsto. Por encima del doble no llevan MEDIDO los plazos de «avisa».
+  cociente       lo que se han movido las 3 últimas horas entre lo previsto. Por encima del doble no llevan MEDIDO los plazos de «avisa»; por
+                 debajo de la mitad, los de EN_CALMA.
 
 Nadie la ha comprobado en vivo todavía, y cada respuesta lo dice."""
 
@@ -53,8 +54,9 @@ NIVELES = (*(k / 200 for k in range(180)), *(k / 1000 for k in range(900, 990, 2
 ENTERA = 1000  # y con tantos casos o menos (los de 1 día), todos: con uno de cada cinco, la parte se iba 4 décimas de punto
 NIVELES_EDAD = (*(k / 50 for k in range(45)), *(k / 100 for k in range(90, 100)), 0.995, 1.0)
 # Cómo va cada etiqueta en la tabla: MEDIDO o, si no lo es, su motivo; lo dicho, solo en las celdas (en un cuantil es él mismo).
-# «deprisa»: lo mismo solo en los casos con las 3 horas anteriores a más del doble, y a más de 4 veces, de lo previsto
-COLUMNAS = {"celdas": ["etiqueta", "dicho", "visto", "n", "deprisa"], "q": ["etiqueta", "visto", "n"], "deprisa": ["visto", "n"]}
+# «deprisa»: lo mismo solo en los casos con las 3 horas anteriores a más del doble, y a más de 4 veces, de lo previsto; «calma», a menos de la mitad
+COLUMNAS = {"celdas": ["etiqueta", "dicho", "visto", "n", "deprisa", "calma"], "q": ["etiqueta", "visto", "n"],
+            "deprisa": ["visto", "n"], "calma": ["visto", "n"]}
 MOTIVOS = {
     "ic": "se aparta más de lo que explica el azar",
     "ancho": "hay pocos casos para asegurarlo",
@@ -68,6 +70,10 @@ MOTIVOS = {
 }
 SIN_CASOS = "en 2024-25 no hubo ningún caso como este"
 DEPRISA = "hoy se mueve más de lo previsto: pasa más a menudo"
+CALMA = "hoy se mueve menos de lo previsto: pasa menos a menudo"
+# Los plazos en los que, con las 3 horas anteriores a menos de la mitad de lo previsto, alguna etiqueta MEDIDO se aparta más de 5 puntos de lo
+# que pasó: ahí tampoco hay MEDIDO. En los demás solo llevan MEDIDO un p95 o un p99, que no pueden fallar de más en más de lo que dicen
+EN_CALMA = {"movimientos": (60, 240, 1440), "cumple": (1, 4, 12, 24), "entro": (1, 4, 12, 24, 72)}
 SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve más de lo previsto"
 MEDICION = "medido en historia, no en vivo"
 FRECUENCIA = "Es una frecuencia, no un aviso de dirección."
@@ -93,8 +99,8 @@ def tabla(version: str = VERSION, carpeta: Path = CONFIG) -> dict[str, Any]:
             filas += [(a["contra"][p][s][t][str(h)], NIVELES_EDAD, (20, *CUANTILES_EDAD))
                       for p in PREGUNTAS for s in LADOS for t in TERCILES for h in EDADES_H]
             if not 0 < lo < hi or any(len(f["v"]) != len(nodos(f["n"], niv)) or sorted(f["v"]) != f["v"] or f["v"][0] < 0
-                                      or not 0 < f["n_efectivo"] <= f["n"] or not set(f["q"]) == set(f["deprisa"]) == set(map(str, qs))
-                                      or any(len(x) != 2 for x in f["deprisa"].values()) for f, niv, qs in filas):
+                                      or not 0 < f["n_efectivo"] <= f["n"] or not set(f["q"]) == set(f["deprisa"]) == set(f["calma"]) == set(map(str, qs))
+                                      or any(len(x) != 2 for k in ("deprisa", "calma") for x in f[k].values()) for f, niv, qs in filas):
                 raise ValueError(f"{version}.json: una distribución de {m} no está entera")
             por_hora = [c for f, _, _ in filas[len(MINUTOS):] for c in f["q"].values()]
             etiquetas = [c for f, _, _ in filas[:len(MINUTOS)] for c in f["q"].values()] + [c for k in PLAZOS for c in a["celdas"][str(k)].values()]
@@ -252,8 +258,8 @@ def texto_probabilidad(activo: str, minutos: int, x: float, p: float, c: Mapping
     if c["etiqueta"] == MEDIDO:
         return f"{cuando}, {_veces(p)} veces {activo} se mueve un {_x(x)} % o más {_plazo(minutos)}."
     da = f"{activo}, un {_x(x)} % o más {_plazo(minutos)}. Sin calibrar: da {_veces(p)}."
-    if c["deprisa"] is not None:
-        asi = f"En 2024-25, con las 3 horas anteriores así, {_dijo_y_paso(c['deprisa'])}" if c["deprisa"]["n"] else "En 2024-25 no hubo ninguno así"
+    if ritmo := c["deprisa"] or c.get("calma"):
+        asi = f"En 2024-25, con las 3 horas anteriores así, {_dijo_y_paso(ritmo)}" if ritmo["n"] else "En 2024-25 no hubo ninguno así"
         return f"{da} {_mayuscula(c['motivo'])}. {asi}."
     if not c["seleccion"]["n"]:
         return f"{da} {_mayuscula(c['motivo'])}."
@@ -280,8 +286,8 @@ def texto_cuantiles(sujeto: str, filas: Sequence[Mapping[str, Any]], van: str | 
     if not no:
         return texto
     texto = f"{sujeto}, sin calibrar: " if van and not medidos else f"{texto} Sin calibrar: "
-    if no[0]["deprisa"] is not None:  # el mismo motivo para todos, y lo que se vio así
-        asi, n = [_cien(f["deprisa"]["visto"]) for f in no if f["deprisa"]["n"]], no[0]["deprisa"]["n"]
+    if ritmo := [f["deprisa"] or f.get("calma") for f in no if f["deprisa"] or f.get("calma")]:  # el mismo motivo para todos, y lo que se vio así
+        asi, n = [_cien(f["visto"]) for f in ritmo if f["n"]], ritmo[0]["n"]
         visto = f" En 2024-25, con las 3 horas anteriores así, se pasaron {_y(asi)} de cada 100 (n {_n(n)})." if asi else " En 2024-25 no hubo ninguno así."
         return f"{texto}{frases(no)}. {_mayuscula(no[0]['motivo'])}.{visto}"
     partes = [f"{frases([f for f in no if f['motivo'] == m], k == 0)} ({m})" for k, m in enumerate(dict.fromkeys(f["motivo"] for f in no))]
@@ -320,6 +326,11 @@ class Hoy(NamedTuple):
         assert self.perfil is not None
         return sigma_plazo(self.sigma_d, minutos, factor(self.perfil, desde, minutos))
 
+    def mira_ritmo(self, que: str, plazo: int) -> bool:
+        """Si a ese plazo cuenta para la etiqueta lo que se han movido las 3 últimas horas: en calma, los de EN_CALMA; si no, los de «avisa»."""
+        en_calma = self.cociente is not None and grupo_cociente(self.cociente) == 0
+        return plazo in (EN_CALMA if en_calma else self.avisa)[que]
+
     def por_que_no(self, minutos: int) -> str | None:
         return self.motivo or (None if minutos >= 1440 or self.perfil is not None else self.motivo_perfil)
 
@@ -328,25 +339,27 @@ def _etiqueta(x: str) -> dict[str, Any]:
     return {"etiqueta": MEDIDO, "motivo": None} if x == MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": MOTIVOS[x]}
 
 
-def _con_ritmo(e: dict[str, Any], avisa: bool, r: float | None, vistos: Sequence[Sequence[Any]]) -> dict[str, Any]:
-    """La etiqueta después de mirar las 3 últimas horas. Por encima del doble no hay MEDIDO, y va lo que se vio en ese grupo; si no se
-    pueden mirar, tampoco lo hay. Hasta el doble no cambia nada."""
-    if not avisa or (r is not None and grupo_cociente(r) < 2):
-        return {**e, "deprisa": None}
+def _con_ritmo(e: dict[str, Any], avisa: bool, r: float | None, deprisa: Sequence[Sequence[Any]], calma: Sequence[Any]) -> dict[str, Any]:
+    """La etiqueta después de mirar las 3 últimas horas. Por encima del doble, o por debajo de la mitad, no hay MEDIDO y va lo que se vio en
+    ese grupo; si no se pueden mirar, tampoco lo hay. De la mitad al doble no cambia nada."""
+    nada = {"deprisa": None, "calma": None}
+    if not avisa or (r is not None and grupo_cociente(r) == 1):
+        return {**e, **nada}
     if r is None:
-        return {**(e if e["etiqueta"] != MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": SIN_RITMO}), "deprisa": None}
-    visto = vistos[grupo_cociente(r) - 2]
-    return {"etiqueta": SIN_CALIBRAR, "motivo": DEPRISA, "deprisa": dict(zip(("dicho", "visto", "n")[-len(visto):], visto, strict=True))}
+        return {**(e if e["etiqueta"] != MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": SIN_RITMO}), **nada}
+    g = grupo_cociente(r)
+    que, motivo, visto = ("calma", CALMA, calma) if g == 0 else ("deprisa", DEPRISA, deprisa[g - 2])
+    return {"etiqueta": SIN_CALIBRAR, "motivo": motivo, **nada, que: dict(zip(("dicho", "visto", "n")[-len(visto):], visto, strict=True))}
 
 
 def _celda(a: Mapping[str, Any], minutos: int, p: float, x: float, avisa: bool, r: float | None) -> dict[str, Any]:
     """La etiqueta de lo que se va a decir, con lo que se dijo y lo que pasó en selección."""
     c = a["celdas"][str(minutos)].get(f"{grupo(p)}:{x:g}")
     if c is None:
-        c, e = [None, None, None, 0, [[None, None, 0]] * 2], {"etiqueta": SIN_CALIBRAR, "motivo": SIN_CASOS}
+        c, e = [None, None, None, 0, [[None, None, 0]] * 2, [None, None, 0]], {"etiqueta": SIN_CALIBRAR, "motivo": SIN_CASOS}
     else:
         e = _etiqueta(c[0])
-    return {**_con_ritmo(e, avisa, r, c[4]), "seleccion": dict(zip(("dicho", "visto", "n"), c[1:4], strict=True))}
+    return {**_con_ritmo(e, avisa, r, c[4], c[5]), "seleccion": dict(zip(("dicho", "visto", "n"), c[1:4], strict=True))}
 
 
 def _cuantiles(d: Mapping[str, Any], niveles: tuple[float, ...], cuales: Sequence[int], sigma: float, avisa: bool, r: float | None,
@@ -355,7 +368,7 @@ def _cuantiles(d: Mapping[str, Any], niveles: tuple[float, ...], cuales: Sequenc
     filas = []
     for q in cuales:
         e, visto, n = d["q"][str(q)] if g is None else d["q"][str(q)][g]
-        filas.append({"p": q, "pct": 100 * sigma * valor(d, niveles, q), **_con_ritmo(_etiqueta(e), avisa, r, d["deprisa"][str(q)]),
+        filas.append({"p": q, "pct": 100 * sigma * valor(d, niveles, q), **_con_ritmo(_etiqueta(e), avisa, r, d["deprisa"][str(q)], d["calma"][str(q)]),
                       "seleccion": {"dicho": (100 - q) / 100, "visto": visto, "n": n}})
     return filas
 
@@ -371,10 +384,10 @@ def horizontes(a: Mapping[str, Any], hoy: Hoy) -> list[dict[str, Any]]:
         for x in X_PCT:
             fila: dict[str, Any] = {"h": m // 60, "desde": desde, "hasta": desde + timedelta(minutes=m), "x_pct": x, "probabilidad": None,
                                     "n": d["n"], "n_efectivo": d["n_efectivo"], "etiqueta": None, "motivo": por_que, "seleccion": None,
-                                    "deprisa": None, "texto": None}
+                                    "deprisa": None, "calma": None, "texto": None}
             if s is not None:
                 pr = parte(d["v"], d["n"], NIVELES, x / 100 / s)
-                c = _celda(a, m, pr, x, m in hoy.avisa["movimientos"], hoy.cociente)
+                c = _celda(a, m, pr, x, hoy.mira_ritmo("movimientos", m), hoy.cociente)
                 fila |= {"probabilidad": pr, **c, "texto": texto_probabilidad(hoy.activo, m, x, pr, c, hoy.cuando)}
             filas.append(fila)
     return filas
@@ -388,7 +401,7 @@ def maximo(a: Mapping[str, Any], hoy: Hoy) -> list[dict[str, Any]]:
         fila: dict[str, Any] = {"minutos": m, "p50_pct": None, "p95_pct": None, "p99_pct": None, "n": d["n"], "n_efectivo": d["n_efectivo"],
                                 "motivo": por_que, "cuantiles": None, "texto": None}
         if not por_que and hoy.sigma_d is not None:
-            q = _cuantiles(d, NIVELES, CUANTILES, hoy.sigma(m, hoy.hora), m in hoy.avisa["movimientos"], hoy.cociente)
+            q = _cuantiles(d, NIVELES, CUANTILES, hoy.sigma(m, hoy.hora), hoy.mira_ritmo("movimientos", m), hoy.cociente)
             fila |= {f"p{f['p']}_pct": f["pct"] for f in q} | {"cuantiles": q}
             fila["texto"] = texto_cuantiles(f"{hoy.cuando}, lo más que se aleja {hoy.activo} del precio de partida {_plazo(m)}", q)
         filas.append(fila)
@@ -430,7 +443,7 @@ def a_su_edad(a: Mapping[str, Any], hoy: Hoy, pregunta: str, lado: str, h: int, 
     if h in EDADES_PERFIL and hoy.perfil is None:
         return fila | {"motivo": hoy.motivo_perfil}
     s = hoy.sigma(60 * h, desde) if h in EDADES_PERFIL else hoy.sigma_d
-    todos = _cuantiles(d, NIVELES_EDAD, (20, *CUANTILES_EDAD), s, h in hoy.avisa[pregunta], hoy.cociente, g)
+    todos = _cuantiles(d, NIVELES_EDAD, (20, *CUANTILES_EDAD), s, hoy.mira_ritmo(pregunta, h), hoy.cociente, g)
     q = todos[1:]  # el p20 no se sirve: solo hace falta para la etiqueta de una parte
     cumple, entradas = pregunta == "cumple", "largas" if lado == "largo" else "cortas"
     quien = f"entradas {entradas} en {hoy.activo} " + (f"que HOY cumplen {h} h" if cumple else f"que se abren ahora, a {h} h vista")

@@ -159,13 +159,13 @@ def test_la_tabla_cortada_en_T_es_la_de_quien_solo_tiene_datos_hasta_T(inventada
     fs: list = []
     cortada = K.una_moneda({k: v[:T] for k, v in cinta.items()}, PESOS, fs)
     for m, d in entera["movimientos"].items():
-        del_ajuste = [k for k in d if k not in ("q", "deprisa")] + ["deprisa"] * (corte == "2022-10-31")
+        del_ajuste = [k for k in d if k not in ("q", "deprisa", "calma")] + ["deprisa", "calma"] * (corte == "2022-10-31")
         assert {k: d[k] for k in del_ajuste} == {k: cortada["movimientos"][m][k] for k in del_ajuste}
     for p, s, t, h in itertools.product(c.PREGUNTAS, c.LADOS, c.TERCILES, map(str, c.EDADES_H)):
         d, otra = entera["contra"][p][s][t][h], cortada["contra"][p][s][t][h]
         assert d["v"] == otra["v"] and d["n_efectivo"] == otra["n_efectivo"]
         if corte == "2022-10-31":  # lo que se vio con prisa sale solo de selección
-            assert d["deprisa"] == otra["deprisa"]
+            assert d["deprisa"] == otra["deprisa"] and d["calma"] == otra["calma"]
     if corte == "2022-10-31":
         clave = [k for k in filas[0] if k.startswith("sel_") and k[4:] not in ("li_max", "ls_min", "semi_max")]  # si «usado» la tira antes, no se miran
         assert [[f[k] for k in clave] for f in filas] == [[f[k] for k in clave] for f in fs if f["sel_n"] or f["que"] != "celda"]
@@ -384,7 +384,9 @@ def _con(tmp_path, cambia) -> None:
     lambda d: d.update(cocientes=[0.5, 3, 4]), lambda d: d["medidas"].pop("contra"), lambda d: d["activos"]["SOL"]["contra"].pop("entro"),
     lambda d: d["activos"]["SOL"]["contra"]["cumple"]["corto"]["medio"]["1"]["q"]["95"].pop(),
     lambda d: d["activos"]["SOL"]["contra"]["entro"]["largo"]["movido"]["4"]["q"]["95"][2].__setitem__(0, "BIEN"),
-    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"].pop("99"), lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"]["99"].pop(), lambda d: d.update(sigma_version=""), lambda d: d.pop("activos"), lambda d: d.update(x_pct=[1]),
+    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"].pop("99"), lambda d: d["activos"]["BTC"]["movimientos"]["60"]["deprisa"]["99"].pop(),
+    lambda d: d["activos"]["BTC"]["movimientos"]["60"]["calma"].pop("99"), lambda d: d["activos"]["SOL"]["contra"]["entro"]["largo"]["medio"]["4"]["calma"]["95"].pop(),
+    lambda d: d.update(sigma_version=""), lambda d: d.pop("activos"), lambda d: d.update(x_pct=[1]),
     lambda d: d["activos"]["BTC"]["movimientos"]["60"]["v"].pop(), lambda d: d["activos"]["SOL"]["contra"]["cumple"]["largo"]["medio"].pop("72"),
     lambda d: d["activos"]["ETH"]["celdas"]["60"]["2:1"].__setitem__(0, "BIEN"), lambda d: d["activos"]["BTC"]["terciles"].update(limites=[2, 1]),
     lambda d: d["activos"]["BTC"]["movimientos"]["5"]["v"].reverse(), lambda d: d["activos"]["BTC"]["movimientos"]["5"].update(n_efectivo=0)])
@@ -464,11 +466,11 @@ def test_la_etiqueta_que_se_sirve_es_la_de_su_moneda_plazo_grupo_y_X(tabla):
     a = copy.deepcopy(tabla["activos"]["BTC"])
     for k in a["celdas"].values():
         for x in k:
-            k[x] = [c.MEDIDO, 0.5, 0.5, 99, [[0.5, 0.6, 9], [0.5, 0.7, 5]]]
+            k[x] = [c.MEDIDO, 0.5, 0.5, 99, [[0.5, 0.6, 9], [0.5, 0.7, 5]], [0.5, 0.4, 7]]
     p = c.horizontes(a, _hoy())
     f = p[1]
     assert {x["etiqueta"] for x in p if x["seleccion"]["n"]} == {c.MEDIDO}
-    a["celdas"]["60"][f"{c.grupo(f['probabilidad'])}:1"] = ["ic", 0.5, 0.7, 40, [[None, None, 0]] * 2]
+    a["celdas"]["60"][f"{c.grupo(f['probabilidad'])}:1"] = ["ic", 0.5, 0.7, 40, [[None, None, 0]] * 2, [None, None, 0]]
     q = c.horizontes(a, _hoy())
     assert [x["etiqueta"] == y["etiqueta"] for x, y in zip(p, q, strict=True)] == [i != 1 for i in range(18)]
     assert q[1]["seleccion"] == {"dicho": 0.5, "visto": 0.7, "n": 40} and q[1]["motivo"] == c.MOTIVOS["ic"]

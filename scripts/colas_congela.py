@@ -261,14 +261,19 @@ def grupos_de(e: np.ndarray, m: int, coc: np.ndarray) -> np.ndarray:
     return np.where(np.isfinite(r), (r >= a).astype(int) + (r > b) + (r > c), -1)
 
 
-def deprisa(y: np.ndarray, g: np.ndarray, p: np.ndarray | None = None) -> list[list[Any]]:
+def deprisa(y: np.ndarray, g: np.ndarray, p: np.ndarray | None = None, grupos: Sequence[int] = (2, 3)) -> list[list[Any]]:
     """Lo visto (y lo dicho, si va caso a caso) con las 3 horas anteriores a más del doble, y a más de 4 veces, de lo previsto."""
     sale = []
-    for k in (2, 3):
+    for k in grupos:
         n = (g == k).sum(1)
         total = int(n.sum())
         sale.append([*(redondo(float(v @ n) / total) if total else None for v in ([] if p is None else [p]) + [y]), total])
     return sale
+
+
+def calma(y: np.ndarray, g: np.ndarray, p: np.ndarray | None = None) -> list[Any]:
+    """Lo mismo, a menos de la mitad de lo previsto."""
+    return deprisa(y, g, p, (0,))[0]
 
 
 def ocho(pasa: np.ndarray, hora: np.ndarray, g: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -299,9 +304,12 @@ def cuantil(d: Mapping[str, Any], niveles: tuple[float, ...], q: int, casos: Cas
     motivo, fila = decide(y, hasta, min(ANCHO, nominal / 2 if nominal < BAJA else dicho))
     if d["n_efectivo"] * dicho < COLA_MIN:
         motivo = "cola"
-    if q == 95 and motivo is None and any(fila[k] is not None and fila[k] > TOPE_P95 for k in ("sel_visto", "usa_visto", "har_sel_visto", "har_usa_visto")):
-        motivo = "ocho"
     return [motivo or C.MEDIDO, redondo(fila["sel_visto"]), fila["sel_n"]], {"cuantil": q, "sigmas": corte, "motivo": motivo, **fila}
+
+
+def se_pasa_sola(fila: Mapping[str, Any]) -> bool:
+    """Si una etiqueta de p95, ella sola, se ha pasado más de 8 de cada 100 veces en un tramo con una de las dos σ."""
+    return any(fila[k] is not None and fila[k] > TOPE_P95 for k in ("sel_visto", "usa_visto", "har_sel_visto", "har_usa_visto"))
 
 
 def redondo(x: float | None) -> float | None:
@@ -347,8 +355,8 @@ def celdas(casos: Mapping[str, Mapping[str, Mapping[str, np.ndarray]]], hasta: i
             filas.append(f)
             c = casos["mes"]["seleccion"]
             k = suyos(c, g, i)
-            tabla[f"{g}:{x:g}"] = [f["motivo"] or C.MEDIDO, redondo(f["sel_dicho"]), redondo(f["sel_visto"]), f["sel_n"],
-                                   deprisa(c["y"][k], grupos_de(c["e"][k], m, coc), c["p"][k])]
+            asi = c["y"][k], grupos_de(c["e"][k], m, coc), c["p"][k]
+            tabla[f"{g}:{x:g}"] = [f["motivo"] or C.MEDIDO, redondo(f["sel_dicho"]), redondo(f["sel_visto"]), f["sel_n"], deprisa(*asi), calma(*asi)]
     return tabla, filas
 
 
@@ -388,11 +396,12 @@ def movimientos(z: Moneda, filas: list[dict[str, Any]], avisa: dict[str, set[int
         aj = vale & (tr == "ajuste")
         d = distribucion(x[aj] / s["mes"][aj], C.NIVELES, int(aj.sum())) | {"desde": G.texto(e[aj][0])[:10], "hasta": G.texto(e[aj][-1])[:10]}
         por = {w: {t: (x[k] / s[w][k], e[k]) for t in FUERA for k in [vale & np.isfinite(s[w]) & (tr == t)]} for w in s}
-        d["q"], d["deprisa"], suyas = {}, {}, {}
+        d["q"], d["deprisa"], d["calma"], suyas = {}, {}, {}, {}
         xs, es = por["mes"]["seleccion"]
         for q in C.CUANTILES:
             d["q"][str(q)], fila = cuantil(d, C.NIVELES, q, por, z.fin)
-            d["deprisa"][str(q)] = deprisa((xs >= C.valor(d, C.NIVELES, q)).astype(float), grupos_de(es, m, z.cociente["mes"]))
+            asi = (xs >= C.valor(d, C.NIVELES, q)).astype(float), grupos_de(es, m, z.cociente["mes"])
+            d["deprisa"][str(q)], d["calma"][str(q)] = deprisa(*asi), calma(*asi)
             suyas[q] = {"que": "movimiento", "minutos": m, "horas": "todas", **fila}  # la misma fila que se publica: si cae después, cae en los dos
             filas.append(suyas[q])
         if d["q"]["95"][0] == C.MEDIDO:
@@ -408,6 +417,8 @@ def movimientos(z: Moneda, filas: list[dict[str, Any]], avisa: dict[str, set[int
                 d["q"]["95"][0] = suyas[95]["motivo"] = "ocho"
             elif any(g[2:].any() for _, g in malas):
                 avisa["movimientos"].add(m)
+            if d["q"]["95"][0] == C.MEDIDO and se_pasa_sola(suyas[95]):
+                d["q"]["95"][0] = suyas[95]["motivo"] = "ocho"
         mov[str(m)] = d
         if m in C.PLAZOS:
             casos = {w: casos_probabilidad(x, e, s[w], np.where(vale & np.isfinite(s[w]), tr, ""), d) for w in s}
@@ -429,7 +440,7 @@ def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str,
     for i, t in enumerate(C.TERCILES):
         k = {w: {nom: np.isfinite(en_s[w]) & (z.tercil[w][dia] == i) & (tr == nom) for nom in TRAMOS} for w in en_s}
         aj, se = k["mes"]["ajuste"], k["mes"]["seleccion"]
-        d = distribucion(en_s["mes"][aj], C.NIVELES_EDAD, G.T.sin_solape(e[aj].tolist(), 60 * h)) | {"q": {}, "deprisa": {}}
+        d = distribucion(en_s["mes"][aj], C.NIVELES_EDAD, G.T.sin_solape(e[aj].tolist(), 60 * h)) | {"q": {}, "deprisa": {}, "calma": {}}
         for q in (20, *C.CUANTILES_EDAD):
             d["q"][str(q)] = []
             for g in range(len(C.GRUPOS_HORA)):
@@ -438,7 +449,8 @@ def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str,
                 d["q"][str(q)].append(va)
                 suyas[t, q, g] = {"que": f"{pregunta} {lado} {t}", "minutos": 60 * h, "horas": "{:02d}-{:02d}".format(*C.GRUPOS_HORA[g]), **fila}
                 filas.append(suyas[t, q, g])
-            d["deprisa"][str(q)] = deprisa((en_s["mes"][se] >= C.valor(d, C.NIVELES_EDAD, q)).astype(float), ritmo["mes"][se])
+            asi = (en_s["mes"][se] >= C.valor(d, C.NIVELES_EDAD, q)).astype(float), ritmo["mes"][se]
+            d["deprisa"][str(q)], d["calma"][str(q)] = deprisa(*asi), calma(*asi)
         sale[t] = d
 
     def malas() -> list[tuple[np.ndarray, np.ndarray]]:
@@ -457,11 +469,19 @@ def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str,
             for g in grupos:
                 if sale[t]["q"]["95"][g][0] == C.MEDIDO:
                     sale[t]["q"]["95"][g][0] = suyas[t, 95, g]["motivo"] = "ocho"
-    quita(sorted({C.grupo_hora(int(j)) for por_hora, _ in malas() for j in np.flatnonzero(por_hora)}))
-    if any(g[:2].any() for _, g in malas()):
-        quita(range(len(C.GRUPOS_HORA)))
-    if any(g[2:].any() for _, g in malas()):
-        avisa[pregunta].add(h)
+
+    def revisa() -> None:
+        quita(sorted({C.grupo_hora(int(j)) for por_hora, _ in malas() for j in np.flatnonzero(por_hora)}))
+        if any(g[:2].any() for _, g in malas()):
+            quita(range(len(C.GRUPOS_HORA)))
+        if any(g[2:].any() for _, g in malas()):
+            avisa[pregunta].add(h)
+    revisa()
+    # Una a una, después: quitada antes, su hora podía bajar de 8 y dejar con MEDIDO a otras que sin esto la perdían. Y se vuelve a mirar sin ella
+    for (t, q, g), fila in suyas.items():
+        if q == 95 and sale[t]["q"]["95"][g][0] == C.MEDIDO and se_pasa_sola(fila):
+            sale[t]["q"]["95"][g][0] = fila["motivo"] = "ocho"
+    revisa()
     return sale
 
 
