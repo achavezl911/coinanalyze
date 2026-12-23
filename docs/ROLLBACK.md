@@ -107,9 +107,31 @@ Un rollback deja también las unidades del release anterior, aunque entre medias
 - Una unidad que ningún release tenía antes se instala sin habilitar ni arrancar.
 - **Al empezar cualquier orden** se comparan las instaladas con las del release activo. La que falta, está vacía (para systemd,
   enmascarada: su servicio no arranca) o es distinta se repone de ese release, y el log y el `motivo` lo dicen (`unidades repuestas`).
-  Si por eso había un servicio parado, se nombra y se arranca. Una distinta y con algo dentro, también si la cambió alguien a mano, no
-  se borra: queda en `<unidad>.apartada`.
+  Una distinta y con algo dentro, también si la cambió alguien a mano, no se borra: queda en `<unidad>.apartada`.
+- **Antes de copiar una unidad de un release se mira que ese fichero sea el que se puso**, con la lista que el wrapper guarda al
+  construirlo (`/opt/coinalyze/releases/.<sha>.en-disco`: lo que mide cada fichero y la suma de cada unidad). Uno dañado no sustituye a
+  ninguna instalada, y el log lo nombra. Si la instalada está bien, `deploy` y `rollback` siguen. Un release sin lista solo da por
+  dañada la unidad vacía o sin su sección (`[Service]`, `[Timer]`).
+- El servicio que estaba parado por una unidad que no valía se arranca solo si está habilitado y no ha arrancado desde que arrancó la
+  máquina. El que arrancó y después se paró, se nombra con la orden que lo arranca y esa reparación no lo toca. Un `rollback` y un
+  `deploy` con cambio de esquema sí arrancan todas las unidades habilitadas: para que una siga parada, `systemctl disable`.
 - Una unidad que el candidato deja de nombrar en `deploy/140/unidades.txt` se queda instalada como estaba.
+
+### Cuando sale con rc 18
+
+Es un problema con las unidades. El mensaje dice cuál, y qué se ha cambiado: `nada se ha tocado`, o `no se ha cambiado mas que esto`
+y la lista.
+
+| el mensaje dice | qué pasa | qué hacer, como root |
+|---|---|---|
+| `no vale la instalada, ni la del release activo ..., ni la trae el que entra` | no queda ninguna copia buena de esa unidad | pegar la orden que da: baja ese fichero de GitHub, del commit del release activo. Después, repetir `deploy` o `rollback`, que la instala |
+| `no son las del release activo y no se pudieron reponer` | hay copia buena y no se pudo escribir | mirar el disco (`df -h /etc /var`) y repetir la orden |
+| `no se pudo respaldar`, `no se pudo instalar`, `daemon-reload fallo`, `no se pudo arrancar` | falló a mitad del despliegue, que ya se ha deshecho | mirar el `motivo` de `ultimo-despliegue.json`, arreglarlo y repetir |
+| `systemd no dice` | systemd no contesta | `systemctl status`; cuando conteste, repetir |
+
+Si lo dañado no es una unidad, `deploy` sale con rc 11 y `rollback` con rc 12, y el mensaje también da la salida. Con el release activo
+dañado es `rollback`. Si al anterior también le falta un fichero, se borra la lista que nombra el mensaje
+(`rm -f /opt/coinalyze/releases/.<sha>.en-disco`) y se repite la orden: eso da por bueno ese release **tal como está**.
 
 ## Si se va la luz a mitad de un deploy o de un rollback
 
