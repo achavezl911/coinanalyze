@@ -21,7 +21,8 @@ oyo hasta la primera, en el orden de la fuente, que ya no cabe en las celdas gua
 guardado que la fuente no trae, no se toca y se dice. UN MINUTO HUECO no tiene nada guardado que comparar: si el de antes ya esta
 repuesto desde el historico no puede hacer de testigo, y lo hace el propio minuto que publica la bolsa: con volumen, no se oyo, y
 baja; con volumen 0 no opero nadie, y se queda como esta. Un minuto sin celdas (podadas) se compara solo por su numero de operaciones: se lista y no
-se escribe. Un minuto repuesto desde el historico no se mira.
+se escribe. Un minuto repuesto desde el historico no se mira. Uno que la fuente no prueba que haya dado entero (LR8-D: le falta un numero de
+operacion, o no suma lo que publica su vela) queda sin comparar, con su motivo: no es corto, ni hueco, ni testigo.
 
 OKX NO SE ESCRIBE (orderflow_repone.SIN_CUENTA): su historico no cuenta las operaciones como el vivo. Se compara el volumen y se dice
 aparte: ni es un fallo ni cuenta en la salida, salvo que haya guardado un volumen que su historico no trae.
@@ -109,9 +110,9 @@ def _de_la_fuente(red: Any, dias: R.DiasUsdm, venue: str, activo: str, minutos: 
     for grupo in [[m] for m in minutos] if api else R._por_dias(minutos):
         suyas: dict[int, list[OF.Op]] = {int(m.timestamp()): [] for m in grupo}
 
-        def anota(ops: Iterable[OF.Op], suyas: dict[int, list[OF.Op]] = suyas) -> Iterator[OF.Op]:
+        def anota(ops: Iterable[OF.Op | R.Nota], suyas: dict[int, list[OF.Op]] = suyas) -> Iterator[OF.Op | R.Nota]:
             for op in ops:
-                if (de := suyas.get(op.ts_ms // 60_000 * 60)) is not None:
+                if not isinstance(op, R.Nota) and (de := suyas.get(op.ts_ms // 60_000 * 60)) is not None:
                     de.append(op)
                 yield op
 
@@ -216,7 +217,8 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
         if guardado:
             for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora):
                 filas = await db.fetch(R.CELDAS_LEE_SQL, activo, m, venue)
-                hechos[m] = juzga(acc, ops, filas, guardado[m], paso, m)
+                hechos[m] = Juicio("pendiente", texto=f"sin probar que la fuente lo de entero: {acc.sin_probar}") if acc.sin_probar \
+                    else juzga(acc, ops, filas, guardado[m], paso, m)
                 if venue in R.SIN_CUENTA and hechos[m].que in ("corto", "distinto"):
                     hechos[m] = _solo_volumen(acc, filas, guardado[m])
     except R.Pendiente as p:
