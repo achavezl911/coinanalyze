@@ -6,6 +6,8 @@ Medido con BTC, ETH y SOL en Binance, en velas de 1 hora, 4 horas y 1 día. Se m
 
 Un spring es una mecha por debajo del soporte que vuelve a cerrar dentro del rango. Un upthrust es lo mismo por arriba.
 
+Esa es la forma corta, la que se puede comprobar sin discutir: la primera mecha que rompe y vuelve. La teoría pide además tres cosas que aquí **no** se exigieron: que el precio venga de caer, que el rango sea largo (en 1 hora se reconoce desde 15 velas) y que después haya una prueba con menos volumen. Las definiciones se escribieron de memoria, sin los libros delante.
+
 ## Qué le daría la razón a la teoría y qué se la quitaría
 
 Esto se escribió antes de ver ningún resultado.
@@ -14,13 +16,13 @@ Esto se escribió antes de ver ningún resultado.
 - **Se la quitaría:** que la línea al azar haga lo mismo. Entonces lo que se ve es el rebote normal después de una mecha, y el rango no añade nada.
 - **Se quedaría en duda:** que haya tan pocos casos que quepan las dos cosas.
 
-**Qué salió:** los springs, muy cerca de «no añade nada». Los upthrusts, en duda. La secuencia completa de fases, sin casos suficientes para saberlo.
+**Qué salió:** los springs, como el azar, pero con estos casos solo se habría visto una ventaja grande. En 1 hora, una de menos de unas tres veces lo que cuestan las comisiones se habría escapado. Los upthrusts, en duda. Ninguna variante ganó dinero de forma demostrable después de comisiones. La secuencia completa de fases, sin casos suficientes para saberlo.
 
 ## Las preguntas
 
 **1. ¿El spring sirve para entrar en largo o es una ruptura falsa más?**
 
-Por lo medido, es una ruptura falsa más: doce velas después el precio estaba más arriba el 54 % de las veces (n 1.184), igual que con rangos puestos al azar. Entrando siempre, con objetivo y stop, se perdía de media un 0,13 % o un 0,14 % por operación después de comisiones. Entre mitad de 2025 y 2026 salió mejor que el azar (n 334), pero tampoco pagó las comisiones.
+Con lo medido no se distingue de una ruptura falsa cualquiera, aunque una ventaja pequeña no se habría visto. Doce velas después el precio estaba más arriba el 54 % de las veces (n 1.184), igual que con rangos puestos al azar. Entrando siempre, con objetivo y stop, se perdía de media un 0,13 % o un 0,14 % por operación después de comisiones. Entre mitad de 2025 y 2026 salió mejor que el azar (n 334), pero tampoco pagó las comisiones.
 
 **2. ¿Y el upthrust para corto?**
 
@@ -36,7 +38,7 @@ En ninguna se ve una ventaja. En 1 hora se perdía siempre, entre un 0,05 % y un
 
 **5. ¿Cuántas veces la fase que se ve hoy cambia de nombre después?**
 
-Muchas. En 1 hora, de cada 100 velas marcadas como fase A, 66 ya habían perdido ese nombre 40 velas después, y 99 lo pierden al final (n 1.617 estructuras). La ficha de Wyckoff que hoy enseña la aplicación mantiene la misma fase 20 días después solo el 39 % de los días (n 4.930).
+Muchas. En 1 hora, de cada 100 velas marcadas como fase A, 75 ya no tenían ese nombre 40 velas después, 66 de ellas porque el rango había quedado anulado; al final se anulan 99 (n 1.617 estructuras). La ficha de Wyckoff que hoy enseña la aplicación mantiene la misma fase 20 días después solo el 39 % de los días (n 4.930).
 
 **6. ¿El rango completo se puede operar o solo reconocer cuando ya acabó?**
 
@@ -76,6 +78,6 @@ Porque casi nunca se completa. En 1 hora hubo 1.617 arranques en cinco años y m
 
 ## Lo demás que salió, en corto
 
-- **La ficha de Wyckoff de la aplicación casi nunca puede decir «acumulación».** Reconstruida día a día, lo dijo 2 días y «distribución» 1.626 (n 4.930). La causa es que más de la mitad de su nota sale de flujos que casi siempre son de venta. Conviene arreglarla, o avisarlo en la propia ficha.
+- **La ficha de Wyckoff de la aplicación casi nunca puede decir «acumulación».** Reconstruida día a día, lo dijo 2 días y «distribución» 1.626 (n 4.930). La causa es que más de la mitad de su nota sale de flujos en los que gana la venta tres de cada cuatro días. En producción, los últimos 30 días dijo «equilibrio» las 90 veces. Hay que avisarlo en la propia ficha; el primer arreglo que se pensó la inclinaba hacia el otro lado, así que necesita su propio diseño.
 - **Después de un clímax en 1 hora, el precio tendió a seguir, no a girar** (n 1.531). Es lo contrario de lo que dice la teoría. Se vio después de mirar los datos, así que falta comprobarlo con datos nuevos, y seguirlo con objetivo y stop no pagó las comisiones.
 - **Lo que quedó en duda se volverá a mirar una sola vez, el 1 de julio de 2029,** con datos que hoy no existen. Las reglas ya están cerradas para no poder cambiarlas después.

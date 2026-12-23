@@ -6,7 +6,7 @@
 4. **Costs decide.** Net per alert with stop and target: springs −13.9 and −13.0 bp; upthrusts −8.5 and −13.3 bp. At 1h the cost alone (12.5 bp) is 0.19σ.
 5. **The full A–E sequence is too rare to measure.** 14 complete cases at 1h in five and a half years over three coins, 1 at 4h, 0 at 1d. Random mirrored series give about 11 at 1h. Seeing half a σ would take about 243 years at 1h.
 6. **The phase name does not last.** At 1h, 66 % of candles labelled phase A belong to a structure that is withdrawn within 40 candles, and 99 % in the end. In phase D it is 47 %.
-7. **The card the app shows today changes too.** Its phase is the same 20 days later 39 % of the time. In 4,930 days with a card it said «accumulation» on 2 and «distribution» on 1,626, because 55 of its 100 points come from flows that are nearly always net selling.
+7. **The card the app shows today changes too.** Its phase is the same 20 days later 39 % of the time. In 4,930 days with a card it said «accumulation» on 2 and «distribution» on 1,626, because 55 of its 100 points come from flows that are net selling on 75 % and 73 % of days. In production the last 30 days gave «equilibrio» 90 times of 90 (audit, 2026-12-23).
 8. **A range is recognised late but not over.** At 1h, 15 candles (D1) or 40 (D2) pass before it can be named, and 9 to 24 are left. Trading from border to border then loses 7.6 and 8.4 bp per trade (n 1,354 and 674), and reaches the other side as often as chance.
 9. **From a spring to the top of the range:** 50 % and 46 % get there within 60 candles, against 52 % and 53 % from random ranges. Before losing the low of the wick, only 24 % do, against 26 %.
 10. **Low volume on the break has the sign the theory gives, without proof:** +0.33σ and +0.52σ, both intervals contain zero; about 1 alert in 6 has it.
@@ -44,7 +44,9 @@ By that rule, pooled springs are at the edge of «wrong»: the top of the interv
 | D1, pivots | Last 4 confirmed pivots (3 candles each side) alternate; the 2 lows within 1σ, the 2 highs within 1σ; no close outside since the first. Exists 3 candles after the fourth pivot | «Two lows at the same height and two highs at the same height, one after the other, and no close outside» | The classic texts ask for support and resistance to be tested. The 3+3 pivots are the project's; the 1σ tolerance is mine |
 | D2, width | The last 40 candles fit within 1.2 × σ × √40, with the σ from before them | «Forty candles in a row inside a box that is narrow for how the price was moving» | 1.2 from the project's query #41; 40 is the shortest window in `app/wyckoff.py:20` |
 
-Borders are fixed when the range is recognised. A spring is a wick more than 0.2σ below support and the first close back inside within 3 candles; an upthrust is its mirror. The alert exists at that close and the entry is the open of the next minute. The texts give neither depth nor deadline: 0.2 comes from `app/wyckoff.py:233` and the 3 candles are mine. They are cited from memory, because this task had no web access.
+Borders are fixed when the range is recognised. A spring is a wick more than 0.2σ below support and the first close back inside within 3 candles; an upthrust is its mirror. The alert exists at that close and the entry is the open of the next minute. The texts give neither depth nor deadline: 0.2 comes from `app/wyckoff.py:233` and the 3 candles are mine. They are cited from memory, because this task had no web access. **What this spring leaves out of the classic one:** a previous fall as a condition, a long range, and the later test on less volume.
+
+**Smallest effect these samples could see** 80 % of the time, 12 candles after, in σ, fit / selection (audit, 2026-12-23): springs pooled 0.40 / 0.52; upthrusts pooled 0.42 / 0.68; 1 h cells from 0.50 to 1.05; 4 h cells from 1.1 to 2.9. A true effect of 0.2σ would have been missed.
 
 ## Task 1 · Springs and upthrusts against random ranges (F1, F2, F3)
 
