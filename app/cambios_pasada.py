@@ -233,7 +233,7 @@ def carga(s: k.Serie, filas: Iterable[Any]) -> dict[str, dict[int, k.Fila]]:
 
 def primero(s: k.Serie, clase: str) -> float:
     """Desde cuando hay datos de lo que usa esa clase; infinito si no hay ninguno."""
-    if clase.startswith(("tendencia", "hueco")):
+    if clase == "hueco" or clase.startswith("tendencia"):
         return 0
     if clase.startswith("funding"):
         return min(s.tasas, default=k.math.inf)

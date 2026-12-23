@@ -106,6 +106,7 @@ async def leer(conn: asyncpg.Connection, symbol: str, desde: datetime, clases: l
     contra, horas = k.contradicciones(valen), {f["id"]: f["e"] for f in valen}
     dentro = [f for f in filas if f["conocido_en"] >= desde and f["clase"] in clases]
     caben, mas = k.reparte([f for f in dentro if f["de"] != f["a"]])
+    cobertura = await despues(conn, symbol, [f for f in caben if f["clase"] == "hueco"], ahora)
     cambios = []
     for f in caben:
         caso, medido = k.json.loads(f["caso"]), k.medido(f["clase"], f["a"])

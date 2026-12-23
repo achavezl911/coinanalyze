@@ -772,28 +772,57 @@ def cubierta(s: Serie, venue: str, a: int, z: int) -> bool:
     return buenos >= MINIMO * (z - a)
 
 
-def hueco(s: Serie, a: int, z: int, venue: str) -> Iterator[tuple[int, Any, str]]:
-    """Cada minuto cerrado: si esa bolsa se escucho al menos 30 s. Un minuto sin fila, tras el primero bueno, no se escucho."""
-    tramos, i, oida = s.tramos.get(venue, []), 0, s.oidas.get(venue)
+def hueco(s: Serie, a: int, z: int) -> Iterator[tuple[int, Any, str]]:
+    """Cada minuto cerrado: (e, las bolsas que callan con sus minutos seguidos -15 como mucho-, las que llevan cinco buenos). Un minuto
+    sin fila, o con menos de 30 s, tras el primero bueno de esa bolsa, no se escucho."""
+    oidas, punta = {v: s.oidas[v] for v in VENUES if v in s.oidas}, dict.fromkeys(VENUES, 0)
     for e in cubos(a, z, 60):
-        if oida is None or e <= oida:
-            yield e, None, "l"
-            continue
-        while i < len(tramos) and tramos[i][1] < e:
-            i += 1
-        yield e, (i < len(tramos) and tramos[i][0] < e, e), ""
+        callan, hablan = [], []
+        for v, oida in oidas.items():
+            if e <= oida:
+                continue
+            tramos, i = s.tramos.get(v, []), punta[v]
+            while i < len(tramos) and tramos[i][1] < e:
+                i += 1
+            punta[v] = i
+            if i < len(tramos) and tramos[i][0] < e:
+                if e - tramos[i][0] >= SEGUIDOS * 60:
+                    hablan.append(v)
+            else:
+                callan.append((v, min((e - (tramos[i - 1][1] if i else oida)) // 60, 3 * SEGUIDOS)))
+        yield (e, (e, tuple(callan), tuple(hablan)), "") if any(e > x for x in oidas.values()) else (e, None, "l")
 
 
-def lee_hueco(v: tuple[bool, int], est: Estado) -> str:
-    return "con datos" if v[0] else "sin datos"
+def _corte(v: tuple[Any, ...], est: Estado) -> tuple[set[str], dict[str, int], bool]:
+    """(las que ya se dijeron y siguen calladas, las demas que callan ahora -> desde cuando, si con ellas empieza otro corte)."""
+    e, callan, hablan = v
+    dichas = set(est.caso["bolsas"]) - set(hablan) if est.a != CON_DATOS else set()
+    otras = {b: e - 60 * m for b, m in callan if b not in dichas and m >= SEGUIDOS - 2}
+    largas = [t for t in otras.values() if e - t >= SEGUIDOS * 60]
+    return dichas, otras, bool(largas) and (not dichas or max(largas) - epoch(est.caso["inicio"]) > SEGUIDOS * 60)
 
 
-def caso_hueco(v: tuple[bool, int], est: Estado) -> dict[str, Any]:
-    """`inicio`: el primer minuto del tramo nuevo; al volver, cuanto falto."""
-    inicio = v[1] - SEGUIDOS * 60
-    if v[0] and est.a == "sin datos" and "inicio" in est.caso:
-        return {"inicio": iso(inicio), "minutos_sin_dato": (inicio - epoch(est.caso["inicio"])) // 60, "n": SEGUIDOS}
-    return {"inicio": iso(inicio), "n": SEGUIDOS}
+def lee_hueco(v: tuple[Any, ...], est: Estado) -> str:
+    """Una linea por corte: la escribe la primera bolsa que lleva cinco minutos callada, con todas las que callan entonces. La que cae
+    en los cinco minutos siguientes es del mismo corte y no dice nada mas; una que cae mas tarde es otro. Volver no se escribe."""
+    dichas, otras, nuevo = _corte(v, est)
+    if nuevo:
+        n = len(dichas) + len(otras)
+        dice = f"sin datos de {n} de {len(VENUES)}"
+        return dice if dice != est.a else f"sin datos de otras: {n} de {len(VENUES)}"
+    if not dichas:
+        return CON_DATOS
+    est.caso = {**est.caso, "bolsas": [b for b in VENUES if b in dichas or v[0] - otras.get(b, v[0]) >= SEGUIDOS * 60]}
+    return str(est.a)
+
+
+def caso_hueco(v: tuple[Any, ...], est: Estado) -> dict[str, Any]:
+    """`inicio`: el primer minuto sin escuchar de este corte; `ya_callaban`, las de un corte anterior que no han vuelto."""
+    dichas, otras, nuevo = _corte(v, est)
+    if not nuevo:
+        return {"n": SEGUIDOS}
+    ya = {"ya_callaban": [b for b in VENUES if b in dichas]} if dichas else {}
+    return {"inicio": iso(min(otras.values())), "bolsas": [b for b in VENUES if b in dichas or b in otras], **ya, "n": SEGUIDOS}
 
 
 def tendencia(s: Serie, a: int, z: int, marco: str) -> Iterator[tuple[int, Any, str]]:
@@ -838,8 +867,7 @@ CLASES: dict[str, Clase] = {c.nombre: c for c in (
           gracia=3 * HORA, historia=DIA, hondo=False),
     Clase("empuja", empuja, lee_empuja, caso_empuja, f"{_PERP} y spot de Binance", veces={"spot": 2, "futuros": 2},
           historia=31 * DIA),
-    *(Clase(f"hueco_{v}", partial(hueco, venue=v), lee_hueco, caso_hueco, "cobertura de la captura (orderflow_cobertura)",
-            veces={"con datos": SEGUIDOS, "sin datos": SEGUIDOS}, historia=HORA) for v in VENUES),
+    Clase("hueco", hueco, lee_hueco, caso_hueco, "cobertura de la captura (orderflow_cobertura)", CON_DATOS, historia=HORA, hondo=False),
 )}
 
 
@@ -922,6 +950,33 @@ def precio(x: float) -> str:
     return numero(x, 0 if x >= 10_000 else 2)
 
 
+def cuanto(minutos: int) -> str:
+    """95 -> «1 h 35 min»."""
+    dias, resto = divmod(minutos, 1440)
+    trozos = [f"{n} {u}" for n, u in ((dias, "día" if dias == 1 else "días"), (resto // 60, "h"), (resto % 60, "min")) if n]
+    return " ".join(trozos) or "menos de 1 min"
+
+
+def el_dia(texto: str) -> str:
+    return f"el {texto[:10]} a las {hhmm(texto)}"
+
+
+def lista(nombres: Sequence[str]) -> str:
+    return " y ".join([", ".join(nombres[:-1]), nombres[-1]] if len(nombres) > 1 else nombres)
+
+
+def bolsas(cuales: Sequence[str]) -> str:
+    return "ninguna bolsa" if len(cuales) == len(VENUES) else lista([BOLSA[b] for b in cuales])
+
+
+MES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def periodo(texto: str) -> str:
+    """2024-01-01..2025-06-30 -> «enero de 2024 a junio de 2025»."""
+    return " a ".join(f"{MES[int(x[5:7]) - 1]} de {x[:4]}" for x in texto.split(".."))
+
+
 def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> str:
     """Los textos del diseño (T52, seccion 4). Las cifras medidas salen de cambios_medido.json; ninguno aconseja."""
     familia, _, resto = clase.partition("_")
@@ -973,9 +1028,13 @@ def texto(activo: str, clase: str, de: str, a: str, caso: Mapping[str, Any]) -> 
         dice = (f"Binance pasa a cobrar el funding de {activo} cada {horas(caso['cada_h'])} (antes, {de.replace(' h', ' horas')}). "
                 "Aquí la tasa se sigue dando por 8 horas.")
     else:
-        dice = f"Vuelven los datos de {BOLSA[resto]} a las {hhmm(caso['inicio'])}"
-        dice += f", tras {caso['minutos_sin_dato']} minutos sin ellos." if "minutos_sin_dato" in caso else "."
-    if "silencio" in caso and familia != "hueco":
+        ya = caso.get("ya_callaban", [])
+        nuevas = [b for b in caso["bolsas"] if b not in ya]
+        dice = f"Sin datos de {bolsas(nuevas)} desde las {hhmm(caso['inicio'])}. "
+        if ya:
+            dice += f"{lista([BOLSA[b] for b in ya])} ya no {'daba' if len(ya) == 1 else 'daban'} datos. "
+        dice += f"Lo que dependa de {'esa bolsa' if len(nuevas) == 1 else 'esas bolsas'} sale como sin dato, no como cero."
+    if "silencio" in caso:
         x = caso["silencio"]
         dice += (f" Entre el {x['desde'][:10]} a las {hhmm(x['desde'])} y el {x['hasta'][:10]} a las {hhmm(x['hasta'])} no hubo dato: "
                  "el cambio pudo ser antes.")
@@ -1017,7 +1076,7 @@ def medido(clase: str, a: str) -> dict[str, Any]:
     dos medidas."""
     if clase == "rango":
         clase = "rango_entra" if a == "en rango" else "rango_sale"
-    return MEDIDO["clases"]["hueco" if clase.startswith("hueco_") else clase]
+    return MEDIDO["clases"][clase]
 
 
 def en_contra(horas: Sequence[int]) -> str | None:
@@ -1046,9 +1105,10 @@ def contradicciones(filas: Sequence[Mapping[str, Any]]) -> dict[int, list[int]]:
 
 def reparte(filas: Sequence[Mapping[str, Any]], tope: int = TOPE_HORA) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]]]:
     """(lo que se enseña, una linea por hora con lo que no cabe). Hora de reloj UTC; dentro de ella, por orden de escritura: lo que ya
-    se enseño no lo quita uno que llega despues."""
+    se enseño no lo quita uno que llega despues. El tope es de lo que le pasa al mercado: un corte nuestro sale siempre y no gasta sitio."""
+    nuestros = [f for f in filas if f["clase"] == "hueco"]
     por: dict[int, list[Mapping[str, Any]]] = {}
-    for f in sorted(filas, key=lambda f: f["id"]):
+    for f in sorted((f for f in filas if f["clase"] != "hueco"), key=lambda f: f["id"]):
         por.setdefault(f["e"] // HORA * HORA, []).append(f)
     caben = [f for g in por.values() for f in g[:tope]]
     mas = [{"hora": iso(h), "n": len(g) - tope, "ids": [f["id"] for f in g[tope:]], "clases": sorted({f["clase"] for f in g[tope:]}),
