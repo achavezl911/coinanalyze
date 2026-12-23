@@ -58,8 +58,8 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1002`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:267`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1003`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -97,7 +97,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1141`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1142`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
@@ -112,9 +112,9 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`

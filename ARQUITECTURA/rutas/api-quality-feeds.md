@@ -73,7 +73,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1141`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1142`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
@@ -88,9 +88,9 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:1046`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:1110`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:526`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:582`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:655`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:429`
   - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:449`
