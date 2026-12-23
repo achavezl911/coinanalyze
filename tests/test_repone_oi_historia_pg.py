@@ -1,6 +1,6 @@
 """L77 · tools/archivo/repone_oi.py repone-historia contra una base con la forma de la de 140, a escala: la tabla de 5 min empieza
-a las 00:05 de D0; antes, seis dias con su resumen medido y sus barras podadas, uno con 10 muestras de 288, y nada mas atras.
-Las sesiones viejas tienen OI menos dos. Las fechas van contra hoy: la herramienta mide desde el now() de la base.
+a las 00:05 de D0; antes, cinco dias con su resumen medido y sus barras podadas (las que guardamos en otro sitio), y nada mas
+atras: de ahi sale lo publico. Las sesiones viejas tienen OI menos dos. Las fechas van contra hoy: la herramienta mide desde el now() de la base.
 """
 from __future__ import annotations
 
@@ -72,15 +72,23 @@ def del_dia(tabla: str, s: str, dia: date) -> dict[datetime, tuple]:
     return {ts: barra(tabla, s, ts) for ts in (m(dia) + i * CINCO for i in range(288))}
 
 
-def historia(ruta: Path, desde: date, hasta: date, *, sin=(), tablas=TABLAS) -> tuple[list[r.Dia], str]:
-    """El fichero de extrae-historia de esos dias, escrito y leido. `sin`: instantes que la bolsa publico a cero."""
+def nuestras(tabla: str, s: str, dia: date) -> dict[datetime, tuple]:
+    """Las que medimos: con el recorrido de dentro, que lo publico no trae."""
+    return {ts: (v[0], v[1] * 1.001, v[2] * 0.999, v[3]) for ts, v in del_dia(tabla, s, dia).items()}
+
+
+def historia(ruta: Path, desde: date, hasta: date, *, sin=(), tablas=TABLAS, propias=5, vacios=()) -> tuple[list[r.Dia], str]:
+    """El fichero de extrae-historia de esos dias, escrito y leido. `sin`: instantes que la bolsa publico a cero. `propias`: hasta
+    cuantos dias antes de D0 van las que medimos. `vacios`: dias sin instante claro."""
+    d0 = datetime.now(UTC).date() - timedelta(days=100)
     lineas = ["\t".join(r.CABECERA_DIA)]
     for i in range((hasta - desde).days + 1):
         for t in tablas:
             for s in SERIES:
                 dia = hasta - i * UN_DIA
-                barras = {ts: v for ts, v in del_dia(t, s, dia).items() if ts not in sin}
-                lineas.append("\t".join((t, f"{s}/{dia}", r.escribe_barras(dia, barras), "publico", "a" * 64)))
+                de = nuestras if (d0 - dia).days <= propias else del_dia
+                barras = {ts: v for ts, v in de(t, s, dia).items() if ts not in sin and dia not in vacios}
+                lineas.append("\t".join((t, f"{s}/{dia}", r.escribe_barras(dia, barras), "no se escribe: motivo" if dia in vacios else de.__name__, "a" * 64)))
     ruta.write_text("\n".join(lineas) + "\n")
     sha = hashlib.sha256(ruta.read_bytes()).hexdigest()
     return r.lee(ruta, sha, r.dias_de), sha
@@ -106,19 +114,14 @@ async def c(nombre, d0):  # noqa: F811
         await conn.execute("INSERT INTO symbols(symbol, base_asset) SELECT $1, base_asset FROM market_assets LIMIT 1 ON CONFLICT DO NOTHING", SOL)
         for t in TABLAS:
             for s in SERIES:
-                vivas = [(ts, s, "5min", v[0], v[1] * 1.001, v[2] * 0.999, v[3]) for i in range(4)
-                         for ts, v in del_dia(t, s, d0 + i * UN_DIA).items() if ts > m(d0)]
+                vivas = [(ts, s, "5min", *v) for i in range(4) for ts, v in nuestras(t, s, d0 + i * UN_DIA).items() if ts > m(d0)]
                 await conn.copy_records_to_table(t, records=vivas)
         await d.rollup_open_interest_daily(conn)
         for t in TABLAS:
-            for s in SERIES:  # medidos con las barras del proveedor, que ya no estan: no valen lo mismo que lo publico
-                for i in range(7):
-                    vs = list(del_dia(t, s, d0 - i * UN_DIA).values())[-10 if i == 6 else 0:]
-                    await conn.execute(
-                        "INSERT INTO open_interest_daily VALUES($1,$2,$3,$4,$5,$6,$7,$8,288,$9) ON CONFLICT (symbol, source, day) DO UPDATE "
-                        "SET oi_high=EXCLUDED.oi_high, samples=288, oi_open=EXCLUDED.oi_open, oi_low=EXCLUDED.oi_low",
-                        d0 - i * UN_DIA, s, r.TABLAS[t][1], vs[0][0] * 0.9999, max(v[1] for v in vs) * 1.002, min(v[2] for v in vs) * 0.998,
-                        vs[-1][3] * 1.0001, len(vs), m(d0) + timedelta(seconds=i, microseconds=123457))
+            for s in SERIES:  # medidos con las nuestras, que la poda ya se llevo
+                for i in range(1, 6):
+                    await conn.execute("INSERT INTO open_interest_daily VALUES($1,$2,$3,$4,$5,$6,$7,$8,288,$9)", d0 - i * UN_DIA, s, r.TABLAS[t][1],
+                                       *r.resume(nuestras(t, s, d0 - i * UN_DIA)).values(), m(d0) + timedelta(seconds=i, microseconds=123457))
         for s in SERIES:
             for i in range(-14, 3):
                 await _sesion(conn, s, d0 + i * UN_DIA, vacia=i in (-10, -9), vieja=i < -9)
@@ -160,7 +163,9 @@ async def test_pone_lo_que_falta_y_no_toca_ningun_resumen_medido(c, d0, tmp_path
     dias, _ = historia(tmp_path / "h.tsv", d0 - 12 * UN_DIA, d0)
     antes = await _foto(c)
     vivas = {t: await c.fetch(f"SELECT xmin::text, * FROM {t} ORDER BY symbol, ts") for t in TABLAS}
-    medidos = await c.fetch("SELECT xmin::text, * FROM open_interest_daily WHERE samples = 288 ORDER BY 2, 3, 4")
+    cifras = "SELECT day, symbol, source, oi_open, oi_high, oi_low, oi_close, samples, expected_samples FROM open_interest_daily "
+    medidos = await c.fetch(cifras + "WHERE samples = 288 ORDER BY 2, 3, 1")
+    assert len(medidos) == 6 * 8  # cinco podados y los tres vivos enteros
     medidas = await c.fetch("SELECT xmin::text, * FROM daily_session_agg WHERE oi_close IS NOT NULL ORDER BY 2, 3")
 
     assert await _pone(c, dias, escribe=False) == 0
@@ -168,9 +173,9 @@ async def test_pone_lo_que_falta_y_no_toca_ningun_resumen_medido(c, d0, tmp_path
     assert await _foto(c) == antes and not await c.fetchval("SELECT count(*) FROM reparacion_diaria")
     assert await _pone(c, dias) == 0
     dicho = capsys.readouterr().out
-    # 12 dias enteros mas la barra de las 00:00 de D0, en seis series; seis dias medidos (D0 entre ellos) y siete por hacer
+    # 12 dias enteros mas la barra de las 00:00 de D0, en seis series: siete dias sin resumen, cinco medidos, y D0, que tenia 287
     resumen = (f"{(12 * 288 + 1) * 6} filas en 5 lotes; ya_estaban={287 * 6} sin_dato=0; resumenes diarios nuevos=42, "
-               "ya medidos que se dejan=36; sesiones sin OI que se llenan=6; huecos cerrados=0")
+               "identicos=30, completados=6; sesiones sin OI que se llenan=6; huecos cerrados=0")
     assert f"repuestas: {resumen}" in dicho and f"repondria: {resumen}" in mirado
     lineas = [x.replace("repuestas", "repondria").split(" lote=")[0] for x in dicho.splitlines() if x.startswith("lote ")]
     assert lineas == [x for x in mirado.splitlines() if x.startswith("lote ")]  # la simulacion dice lo mismo lote a lote
@@ -181,12 +186,14 @@ async def test_pone_lo_que_falta_y_no_toca_ningun_resumen_medido(c, d0, tmp_path
         for x in dias:
             if x.tabla == t and x.dia < d0:
                 assert all(tuple(filas[x.symbol, ts][k] for k in r.CAMPOS) == v for ts, v in x.barras.items())
-    assert await c.fetch("SELECT xmin::text, * FROM open_interest_daily WHERE (symbol, source, day) IN (SELECT symbol, source, day "
-                         "FROM unnest($1::text[], $2::text[], $3::date[]) AS u(symbol, source, day)) ORDER BY 2, 3, 4",
-                         *([f[k] for f in medidos] for k in ("symbol", "source", "day"))) == medidos
+    assert await c.fetch(cifras + "WHERE day >= $1 AND day <> $2 ORDER BY 2, 3, 1", d0 - 5 * UN_DIA, d0) == medidos
+    for t in TABLAS:  # D0 gana la barra que le faltaba: la de las 00:00, que es su apertura
+        for s in SERIES:
+            f = await c.fetchrow("SELECT * FROM open_interest_daily WHERE symbol=$1 AND source=$2 AND day=$3", s, r.TABLAS[t][1], d0)
+            assert {k: f[k] for k in r.RESUMEN_DIA} == r.resume(nuestras(t, s, d0)) and f["samples"] == 288
     for f in medidas:
         assert await c.fetchrow("SELECT xmin::text, * FROM daily_session_agg WHERE symbol=$1 AND session_date=$2", f["symbol"], f["session_date"]) == f
-    # el dia sin resumen y el de 10 muestras salen de las barras; la sesion, de las suyas y solo en su OI
+    # el dia sin resumen sale de las barras; la sesion, de las suyas y solo en su OI
     for t in TABLAS:
         for dia in (d0 - 6 * UN_DIA, d0 - 7 * UN_DIA, d0 - 12 * UN_DIA):
             vs = list(del_dia(t, ETH, dia).values())
@@ -201,23 +208,70 @@ async def test_pone_lo_que_falta_y_no_toca_ningun_resumen_medido(c, d0, tmp_path
     hecho = await _foto(c, *TABLAS, "daily_session_agg")
     await _hora(c)
     assert await _foto(c, *TABLAS, "daily_session_agg") == hecho and await _huecos_oi(c) == []
-    podados = "SELECT xmin::text, * FROM open_interest_daily WHERE day <= $1 AND day > $2 ORDER BY 2, 3, 4"
-    assert await c.fetch(podados, d0, d0 - 6 * UN_DIA) == [f for f in medidos if f["day"] <= d0]  # ni la fila ni su sello
+    assert await c.fetch(cifras + "WHERE day >= $1 AND day <> $2 ORDER BY 2, 3, 1", d0 - 5 * UN_DIA, d0) == medidos
 
     capsys.readouterr()
     assert await _pone(c, dias) == 0  # repetida
     assert "repuestas: 0 filas en 0 lotes" in capsys.readouterr().out and await c.fetchval("SELECT max(lote) FROM reparacion_diaria") == 5
 
 
-async def test_sin_la_marca_la_pasada_horaria_cambiaria_lo_medido(c, d0, tmp_path) -> None:
-    """Lo que evita la marca «medido»: 288 barras repuestas empatan con las 288 que se midieron."""
-    await _pone(c, historia(tmp_path / "h.tsv", d0 - 3 * UN_DIA, d0)[0])
-    antes = await _foto(c, "open_interest_daily")
-    await c.execute("DELETE FROM reparacion_diaria WHERE columna = 'medido' AND clave = $1 AND tabla = 'oi_bybit'", f"{BTC}/{d0 - UN_DIA}")
+async def test_el_dia_cuyo_resumen_no_es_el_de_sus_barras_no_se_escribe_y_se_dice(c, d0, tmp_path, capsys) -> None:
+    """Un resumen de los restos de un dia a medio podar (10 muestras), uno al que solo le baila una cifra, y uno de lo publico
+    donde habia uno medido: los tres se quedan como estan, sin barras. Los demas salen."""
+    await c.execute("UPDATE open_interest_daily SET samples=10 WHERE day=$1 AND symbol=$2 AND source='bybit'", d0 - UN_DIA, BTC)
+    await c.execute("UPDATE open_interest_daily SET oi_high=oi_high*(1+1e-15::float8) WHERE day=$1 AND symbol=$2 AND source='coinalyze'", d0 - 2 * UN_DIA, ETH)
+    cifras = "SELECT day, symbol, source, oi_open, oi_high, oi_low, oi_close, samples FROM open_interest_daily WHERE day <> $1 ORDER BY 1, 2, 3"
+    antes = await c.fetch(cifras, d0)
+    dias, _ = historia(tmp_path / "h.tsv", d0 - 5 * UN_DIA, d0, propias=4)
+    for escribe in (False, True):
+        assert await _pone(c, dias, escribe=escribe) == 3
+        dicho = capsys.readouterr().out
+        malos = [f"oi_bybit {BTC}/{d0 - UN_DIA}", f"open_interest {ETH}/{d0 - 2 * UN_DIA}", *(f"{t} {s}/{d0 - 5 * UN_DIA}" for t in TABLAS for s in SERIES)]
+        assert all(f"NO SE ESCRIBE {x}: el resumen guardado" in dicho for x in malos) and "8 dias sin escribir" in dicho
+    for x in malos:
+        t, clave = x.split(" ")
+        s, dia = clave.split("/")
+        assert not await c.fetchval(f"SELECT count(*) FROM {t} WHERE symbol=$1 AND ts >= $2 AND ts < $3", s, *(m(date.fromisoformat(dia)) + i * UN_DIA for i in (0, 1)))
+    assert await c.fetchval("SELECT count(*) FROM oi_bybit WHERE symbol=$1 AND ts < $2", BTC, m(d0)) == 3 * 288
     await d.rollup_open_interest_daily(c)
-    cambian = [(a, b) for a, b in zip(antes["open_interest_daily"], (await _foto(c, "open_interest_daily"))["open_interest_daily"], strict=True)
-               if a.split('"built_at"')[0] != b.split('"built_at"')[0]]
-    assert len(cambian) == 1 and all(str(d0 - UN_DIA) in x and "bybit" in x for x in cambian[0])
+    assert await c.fetch(cifras, d0) == antes
+
+
+async def test_un_dia_sin_instante_claro_se_queda_sin_escribir_y_los_demas_salen(c, d0, tmp_path, capsys) -> None:
+    dias, _ = historia(tmp_path / "h.tsv", d0 - 8 * UN_DIA, d0, vacios=(d0 - 7 * UN_DIA,))
+    assert await _pone(c, dias) == 3 and "6 dias sin escribir" in (dicho := capsys.readouterr().out)
+    assert f"NO SE ESCRIBE oi_bybit {SOL}/{d0 - 7 * UN_DIA}: no se escribe: motivo" in dicho
+    assert not await c.fetchval("SELECT count(*) FROM open_interest_daily WHERE day=$1", d0 - 7 * UN_DIA)
+    await _hora(c)  # y el barrido lo dice: es un hueco
+    assert {(x[2], x[3]) for x in await _huecos_oi(c)} == {(m(d0 - 7 * UN_DIA), m(d0 - 6 * UN_DIA))}
+
+
+async def test_la_sesion_del_dia_utc_se_llena_con_su_dia_y_nadie_la_rehace(c, d0, tmp_path, monkeypatch) -> None:
+    """Hasta la del 2026-06-28 las filas de daily_session_agg son del dia UTC. Se llenan asi, y ni la pasada diaria con su tope de
+    dias ni el modo corto sobre el mismo dia les ponen la ventana de Nueva York."""
+    borde = d0 - 9 * UN_DIA  # D0-10 y D0-9 son las vacias
+    monkeypatch.setattr(r, "ULTIMA_SESION_UTC", borde)
+    await _pone(c, historia(tmp_path / "h.tsv", d0 - 12 * UN_DIA, d0)[0])
+    async def llenas():
+        return {(f["symbol"], f["session_date"]): dict(f) for f in await c.fetch("SELECT * FROM daily_session_agg WHERE session_date=ANY($1::date[])", [borde, borde - UN_DIA])}
+    puestas = await llenas()
+    for (s, dia), f in puestas.items():
+        assert {k: f[k] for k in r.CAMPOS} | {"samples": f["oi_5m_samples"]} == r.resume(del_dia("open_interest", s, dia))
+        assert f["cvd_spot_usd"] == 1234.5
+    assert len(puestas) == 6
+    await d.backfill(c, SERIES, 60)  # el tope de DAILY_LOOKBACK_DAYS
+    assert await llenas() == puestas
+    antes_del_borde = borde - UN_DIA  # una fila vieja, sin la cuenta de lo que esperaba: el modo corto no la da por entera
+    ts = m(antes_del_borde) + 100 * CINCO  # al dia le falta una barra y la pone el modo corto
+    await c.execute("DELETE FROM open_interest WHERE ts=$1 AND symbol=$2", ts, BTC)
+    await c.execute("UPDATE open_interest_daily SET samples=287 WHERE day=$1 AND source='coinalyze' AND symbol=$2", antes_del_borde, BTC)
+    assert await r.repone(c, [r.Barra(2, "open_interest", BTC, ts, barra("open_interest", BTC, ts), "x", "a" * 64)], "c" * 64, escribe=True) == 0
+    assert await llenas() == puestas
+
+
+@pytest.mark.parametrize(("sesion", "utc"), [(date(2026, 6, 28), True), (date(2026, 6, 29), False)])
+def test_la_ventana_de_una_sesion_a_un_lado_y_al_otro(sesion, utc) -> None:
+    assert r.ventana_de(sesion) == ((m(sesion), m(sesion + UN_DIA)) if utc else d.session_bounds(sesion))
 
 
 async def test_un_dia_vivo_a_medias_se_completa_y_vuelve(c, d0, tmp_path) -> None:
@@ -225,7 +279,7 @@ async def test_un_dia_vivo_a_medias_se_completa_y_vuelve(c, d0, tmp_path) -> Non
     await c.execute("DELETE FROM open_interest WHERE ts < $1", m(d0) + timedelta(hours=12))
     await c.execute("DELETE FROM open_interest_daily WHERE day <= $1 AND source='coinalyze'", d0)
     await d.rollup_open_interest_daily(c)
-    dias, _ = historia(tmp_path / "h.tsv", d0 - UN_DIA, d0, tablas=("open_interest",))
+    dias, _ = historia(tmp_path / "h.tsv", d0 - UN_DIA, d0)
     antes = await _foto(c)
     assert await _pone(c, dias) == 0
     f = await c.fetchrow("SELECT * FROM open_interest_daily WHERE symbol=$1 AND source='coinalyze' AND day=$2", BTC, d0)
@@ -246,19 +300,9 @@ async def test_una_sesion_a_medias_espera_a_su_otro_dia(c, d0, tmp_path, capsys)
     assert [tuple(f) for f in vacias] == [(s, d0 - 10 * UN_DIA) for s in SERIES]
 
 
-@pytest.mark.parametrize(("muestras", "respetado"), [(274, True), (273, False)])
-async def test_medido_es_lo_que_el_job_da_por_medido(c, d0, tmp_path, muestras, respetado) -> None:
-    """El 95 % de 288 son 273,6."""
-    await c.execute("UPDATE open_interest_daily SET samples=$1 WHERE day=$2", muestras, d0 - UN_DIA)
-    antes = await c.fetch("SELECT * FROM open_interest_daily WHERE day=$1 ORDER BY symbol, source", d0 - UN_DIA)
-    await _pone(c, historia(tmp_path / "h.tsv", d0 - UN_DIA, d0)[0])
-    await d.rollup_open_interest_daily(c)
-    ahora = await c.fetch("SELECT * FROM open_interest_daily WHERE day=$1 ORDER BY symbol, source", d0 - UN_DIA)
-    assert (ahora == antes) is respetado and (respetado or all(f["samples"] == 288 for f in ahora))
-
-
 async def test_un_cero_de_la_bolsa_se_queda_en_hueco_declarado(c, d0, tmp_path, capsys) -> None:
     sin = {m(d0 - 2 * UN_DIA) + i * CINCO for i in (100, 101)}
+    await c.execute("DELETE FROM open_interest_daily WHERE day=$1", d0 - 2 * UN_DIA)  # sin resumen: el cero no choca con el medido
     dias, _ = historia(tmp_path / "h.tsv", d0 - 3 * UN_DIA, d0, sin=sin)
     assert await _pone(c, dias) == 0 and "sin_dato=12;" in capsys.readouterr().out
     for t in TABLAS:
@@ -269,15 +313,15 @@ async def test_un_cero_de_la_bolsa_se_queda_en_hueco_declarado(c, d0, tmp_path, 
 
 
 async def test_el_borde_de_la_poda(c, d0, tmp_path, capsys) -> None:
-    """Con la poda a 107 dias y 7 de margen entra D0 (hace 100) y no el dia de antes."""
+    """Con la poda a 114 dias y 14 de margen entra D0 (hace 100) y no el dia de antes. No es un fallo: el borde avanza cada dia."""
     dias, _ = historia(tmp_path / "h.tsv", d0 - 2 * UN_DIA, d0)
-    assert await _pone(c, dias, poda=107) == 3
+    assert await _pone(c, dias, poda=114) == 0
     dicho = capsys.readouterr().out
-    assert f"2 dias no entran, del {d0 - 2 * UN_DIA} al {d0 - UN_DIA}" in dicho and "repuestas: 6 filas en 1 lotes" in dicho
+    assert f"2 dias no entran, del {d0 - 2 * UN_DIA} al {d0 - UN_DIA}" in dicho and f"entra desde el {d0}, con 14 de margen" in dicho and "repuestas: 6 filas en 1 lotes" in dicho
     n = await c.fetchval("SELECT count(*) FROM open_interest")
-    await open_interest.retencion(c, 107)
+    await open_interest.retencion(c, 114)
     assert await c.fetchval("SELECT count(*) FROM open_interest") == n  # lo que se puso no se lo lleva la poda de hoy
-    assert await _pone(c, dias, poda=108) == 3 and "repuestas: 1728 filas" in capsys.readouterr().out
+    assert await _pone(c, dias, poda=115) == 0 and "repuestas: 1728 filas" in capsys.readouterr().out
 
 
 async def test_un_dia_que_aun_escriben_otros_no_entra(c, d0, tmp_path) -> None:
@@ -370,7 +414,9 @@ async def test_dos_a_la_vez_no_escriben_dos_veces(c, d0, tmp_path, poda_de_140) 
 
 
 async def test_un_lote_no_hace_esperar_al_job_ni_a_la_ingesta(c, d0, tmp_path, monkeypatch) -> None:
-    """Con el lote escrito y sin confirmar, otra conexion hace lo que hacen ellos y no espera por nada."""
+    """Con el lote escrito y sin confirmar, otra conexion hace lo que hacen ellos y no espera por nada. D0 va antes: su resumen es de
+    los que el job rehace, y ese lote si le haria esperar (menos de TOPE_LOTE_S, y el espera 3 s)."""
+    await _pone(c, historia(tmp_path / "h0.tsv", d0, d0)[0])
     otra = await asyncpg.connect(await dsn_de(c), server_settings={"lock_timeout": "300ms"})
     apunta, veces = r.rd._apunta_lote, []
 
@@ -387,16 +433,23 @@ async def test_un_lote_no_hace_esperar_al_job_ni_a_la_ingesta(c, d0, tmp_path, m
         assert await _pone(c, historia(tmp_path / "h.tsv", d0 - 12 * UN_DIA, d0)[0]) == 0
     finally:
         await otra.close()
-    assert veces == [1, 2, 3, 4, 5] and await _huecos_oi(c) == []
+    assert veces == [2, 3, 4, 5, 6] and await _huecos_oi(c) == []
 
 
 async def test_el_job_a_medias_no_para_un_lote(c, d0, tmp_path) -> None:
-    """La pasada diaria tiene sus filas cogidas varios minutos: el lote no las necesita."""
+    """La pasada diaria tiene sus filas cogidas varios minutos: el lote no las necesita, salvo la de D0, que se repite luego."""
     otra = await asyncpg.connect(await dsn_de(c))
+    antes = await _foto(c)
     try:
         async with otra.transaction():
             await d.rollup_open_interest_daily(otra)
             await c.execute("SET lock_timeout='300ms'")
+            with pytest.raises(asyncpg.LockNotAvailableError):
+                await _pone(c, historia(tmp_path / "h0.tsv", d0, d0)[0])
+        assert {t: v for t, v in (await _foto(c)).items() if t != "open_interest_daily"} == {t: v for t, v in antes.items() if t != "open_interest_daily"}
+        await _pone(c, historia(tmp_path / "h0.tsv", d0, d0)[0])
+        async with otra.transaction():
+            await d.rollup_open_interest_daily(otra)
             assert await _pone(c, historia(tmp_path / "h.tsv", d0 - 5 * UN_DIA, d0)[0]) == 0
     finally:
         await otra.close()
