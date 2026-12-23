@@ -48,7 +48,7 @@ market_feed_health_shard	app/datos/market_feed_health.py	2
 metric_baseline	app/daily_agg.py	1
 metric_baseline	tools/dato_sintetico.py	1
 metrics_snapshot	app/datos/metrics_snapshot.py	2
-ohlcv	app/datos/ohlcv.py	3
+ohlcv	app/datos/ohlcv.py	4
 ohlcv	tools/dato_sintetico.py	2
 oi_bybit	app/datos/oi_bybit.py	4
 opciones_oi	app/opciones_oi.py	2
