@@ -4540,6 +4540,7 @@
       "app.bot.servicio._sin_nul": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.bot.repara_cierres.Sello.execute",
           "app.bot.servicio.Bot._registra_cierres",
           "app.bot.servicio.Bot.cierre",
           "app.bot.servicio.Bot.correccion",
@@ -4651,6 +4652,7 @@
       "app.bot.servicio.js": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.bot.repara_cierres.Sello.execute",
           "app.bot.servicio.Bot._registra_cierres",
           "app.bot.servicio.Bot.cierre",
           "app.bot.servicio.Bot.correccion",
@@ -4708,6 +4710,7 @@
       "app.bot.servicio.limpia": {
         "cota_mas_ancha_que_k0": true,
         "llamadores_hasta_k": [
+          "app.bot.repara_cierres.Sello.execute",
           "app.bot.servicio.Bot._registra_cierres",
           "app.bot.servicio.Bot.anota",
           "app.bot.servicio.Bot.atiende",
@@ -73914,6 +73917,11 @@
       ],
       "lectores": [
         {
+          "funcion": "app.bot.repara_cierres.lee",
+          "origen": "literal",
+          "sitio": "app/bot/repara_cierres.py:109"
+        },
+        {
           "funcion": "app.bot.servicio.Bot.crudo_lectura",
           "origen": "literal",
           "sitio": "app/bot/servicio.py:1104"
@@ -73942,6 +73950,16 @@
         }
       ],
       "lectores": [
+        {
+          "funcion": "app.bot.repara_cierres.Reparador._reserva_cierre",
+          "origen": "literal",
+          "sitio": "app/bot/repara_cierres.py:220"
+        },
+        {
+          "funcion": "app.bot.repara_cierres.lee",
+          "origen": "literal",
+          "sitio": "app/bot/repara_cierres.py:98"
+        },
         {
           "funcion": "app.bot.servicio.Bot.cierre",
           "origen": "literal",
@@ -74119,6 +74137,11 @@
         }
       ],
       "lectores": [
+        {
+          "funcion": "app.bot.repara_cierres.lee",
+          "origen": "literal",
+          "sitio": "app/bot/repara_cierres.py:103"
+        },
         {
           "funcion": "app.bot.servicio.Bot.cifras_semana",
           "origen": "literal",
