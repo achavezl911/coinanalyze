@@ -397,15 +397,17 @@ SELECT v.venue, coalesce(sum((60 - coalesce(o.segundos, 0)) * w.usd), 0) AS con_
 PERDIDOS_TAMANO_SQL = """
 INSERT INTO orderflow_tamano_hecha(symbol, dia, filas, perdida) VALUES ($1, $2, NULL, true)
 ON CONFLICT (symbol, dia) DO NOTHING"""
+# NV-1: minuto a minuto, como SUMA_ORDEN_SQL: la hora de golpe se ordenaba en disco (~14 MB por llamada en 140).
 TAMANO_HORA_SQL = f"""
 SELECT o.venue, o.compra, CASE WHEN abs(x.x - round(x.x)) > 1e-9 THEN floor(x.x)::int
                                WHEN round(x.x) >= 0 THEN round(x.x)::int
                                     - (o.m * o.m < 2::numeric ^ round(x.x)::int)::int
                                ELSE round(x.x)::int - (o.m * o.m * 2::numeric ^ (-round(x.x))::int < 1)::int END AS k,
        count(*) AS n, sum(o.m) AS usd
-  FROM (SELECT c.venue, c.compra, sum(c.usd) AS m
+  FROM generate_series($2::timestamptz, $2::timestamptz + interval '59 minutes', interval '1 minute') AS g(desde),
+       LATERAL (SELECT c.venue, c.compra, sum(c.usd) AS m
           FROM orderflow_cinta c
-         WHERE c.symbol = $1 AND c.ts >= $2::timestamptz AND c.ts < $2::timestamptz + interval '1 hour'
+         WHERE c.symbol = $1 AND c.ts >= g.desde AND c.ts < g.desde + interval '1 minute'
          GROUP BY date_bin(interval '1 millisecond', c.ts, {HORA_ORIGEN}), c.venue, c.compra
         HAVING sum(c.usd) > 0) o,
        LATERAL (SELECT 2 * ln(o.m::float8) / ln(2::float8) AS x) x
