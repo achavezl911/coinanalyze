@@ -90,8 +90,11 @@ async def _pregunta(c, tmp_path):
     corre(canal)
     textos = {}
     for que, q in canal.consultas.items():
-        await c.execute(q.split("; ", 1)[0].replace("SET ", "SET LOCAL "))
-        textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(q.split("; ", 1)[1]))
+        *topes, pide = q.split("; ")
+        for x in topes:
+            await c.execute(x.replace("SET ", "SET LOCAL "))
+        assert await c.fetchval("SHOW jit") == "off"
+        textos[que] = "".join(f"{f[0]}\n" for f in await c.fetch(pide))
     return corre(Sin(textos)), textos, canal.consultas
 
 
@@ -296,7 +299,7 @@ async def test_todas_van_por_un_indice_de_tiempo(base, tmp_path):
     assert len(consultas) == 11
     await base.execute("SET LOCAL enable_seqscan = off")
     for que, q in consultas.items():
-        plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.split("; ", 1)[1]))
+        plan = "\n".join(f[0] for f in await base.fetch("EXPLAIN " + q.rsplit("; ", 1)[1]))
         assert "Seq Scan" not in plan, (que, plan)
         tope = {"data_gap": "end_ts", "data_gap_otros": "start_ts", "orderflow_tamano_hecha": "dia",
                 "daily_session_agg": "session_date"}.get(que, "ts")

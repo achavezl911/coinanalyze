@@ -1820,7 +1820,7 @@ def test_una_consulta_por_llamada_sin_comillas_ni_barras_y_con_su_tope(corre, ba
         assert not set("'\"|`\\&") & set(x), x
         assert x.startswith("SET ") or not set("<>;$") & set(x), x  # la orden de prod la lee una shell
     sqls = [x for n, x in ordenes if x.startswith("SET ")]
-    assert len(sqls) == 11 and all(n == 1 and x.count(";") == 1 and x.startswith("SET statement_timeout=9500; ")
+    assert len(sqls) == 11 and all(n == 1 and x.count(";") == 2 and x.startswith("SET statement_timeout=9500; SET jit=off; ")
                                    for n, x in ordenes if x.startswith("SET "))
     assert not any(re.search(r"\b(insert|update|delete|create|drop|truncate|alter|copy)\b", x, re.I) for x in sqls)
     otras = [x for _, x in ordenes if x not in sqls]

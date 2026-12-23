@@ -198,7 +198,8 @@ class Canal:
 
     def sql(self, nombre: str, consulta: str, desde: str = "NULL") -> tuple[list[dict], int | None]:
         """Las filas de UNA consulta y el epoch mas viejo que guarda la tabla (`desde`). Sin su fila fin, no vale."""
-        q = (f"SET statement_timeout={CONSULTA_MS}; /* puerta72:{nombre} */ WITH d AS MATERIALIZED ({consulta}) "
+        # sin JIT: compilar cada particion cuesta mas que leerla (AUD-LG2T: 0.8 s la de derivados, contra 2.4 a 5.0)
+        q = (f"SET statement_timeout={CONSULTA_MS}; SET jit=off; /* puerta72:{nombre} */ WITH d AS MATERIALIZED ({consulta}) "
              "SELECT row_to_json(d)::text FROM d UNION ALL SELECT json_build_object($$fin$$, "
              f"(SELECT count(*) FROM d), $$desde$$, ({desde}))::text")
         filas, fines = [], []
