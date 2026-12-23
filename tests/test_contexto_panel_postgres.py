@@ -9,6 +9,7 @@ import json
 import math
 import os
 import random
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -371,6 +372,35 @@ async def test_un_minuto_que_falta_en_la_hora_en_curso_no_se_compara(conn):
     await conn.execute("DELETE FROM ohlcv WHERE interval = '1min' AND ts >= $1", en(date(2026, 3, 11), 14))
     nada = (await esta(conn, t))["ahora"]
     assert (nada["valor"], nada["minutos_usados"], nada["faltan"], nada["motivo"]) == (None, 0, 23, "sin dato: faltan sus 23 minutos")
+
+
+# ------------------------------------------------------------------------------------------------------------------ los textos
+PROHIBIDAS = r"compr|vend|\blarg|\bcort[oa]|\bentr[ae]|\bsal(?:ir|ida|ga)|\bcerr|\bstop|alcista|bajista|\bsub[eai]|\bbaj[ae]|deber|conviene|acierto|gana|probab|espera|MEDIDO|señal"
+
+
+def _cadenas(x, clave=""):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield from _cadenas(v, k)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _cadenas(v, clave)
+    elif isinstance(x, str):
+        yield clave, x
+
+
+async def test_los_textos_describen_y_nada_mas(conn):
+    """Ni dirección, ni consejo, ni «MEDIDO», ni porcentaje de aciertos: con todo, a medias y sin dato."""
+    vistas = []
+    for t in (en(date(2026, 3, 10), 12), en(date(2026, 3, 14), 0, 30), en(date(2025, 12, 1), 0, 1), en(date(2027, 3, 1), 9, 30)):
+        for r in (await corr(conn, t), await esta(conn, t), await esta(conn, t, "volatilidad")):
+            vistas += [(k, x) for k, x in _cadenas(r)]
+            assert r["clase"] == "DESCRIPTOR" and r["corte"] and r["fuente"]
+    textos = {x for k, x in vistas if k in ("texto", "motivo", "que", "unidad", "nombre")}
+    assert not [x for x in textos if re.search(PROHIBIDAS, x, re.IGNORECASE)] and len(textos) > 20
+    assert {x for k, x in vistas if k == "clase"} == {"DESCRIPTOR", "SIN CALIBRAR", "sin dato"}
+    assert not [x for x in textos if "%" in x and "por cada 1 %" not in x] and max(len(x) for k, x in vistas if k == "texto") < 240
+    assert not [x for x in textos if re.search(r"\d\.\d{1,2}(?!\d)", x)]  # la coma decimal
 
 
 # ------------------------------------------------------------------------------------------------------------------ la pasada
