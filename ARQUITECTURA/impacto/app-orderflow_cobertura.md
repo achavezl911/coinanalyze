@@ -8,11 +8,11 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_ts`](#-ts) | 110 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 107 | 0 | **0** | 19 ↑ | **0** |
 
 ## _ts
 
-`app/orderflow_cobertura.py:110` · clave completa `app.orderflow_cobertura._ts`
+`app/orderflow_cobertura.py:107` · clave completa `app.orderflow_cobertura._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 

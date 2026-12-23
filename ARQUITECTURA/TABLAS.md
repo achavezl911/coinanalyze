@@ -1010,8 +1010,8 @@ completo, y no esta conectado a nada. Merece una mirada, no una conclusion.
 - `bot_sombra_candidata` — la escriben 2: `app/bot/sombra.py:273`, `app/bot/sombra.py:327`
 - `daily_verdict` — la escriben 2: `app/daily_agg.py:1049`, `app/daily_agg.py:691`
 - `external_api_rate_event` — la escriben 2: `app/coinalyze.py:75`, `app/coinalyze.py:94`
-- `libro_cobertura` — la escriben 2: `app/libro.py:1202`, `app/libro.py:1476`
-- `libro_foto` — la escriben 1: `app/libro.py:1198`
+- `libro_cobertura` — la escriben 2: `app/libro.py:1203`, `app/libro.py:1477`
+- `libro_foto` — la escriben 1: `app/libro.py:1199`
 - `libro_honda` — la escriben 1: `app/libro_honda.py:195`
 - `libro_minuto` — la escriben 1: `app/libro_minuto.py:19`
 - `libro_reposicion` — la escriben 1: `app/libro_reposicion.py:30`
