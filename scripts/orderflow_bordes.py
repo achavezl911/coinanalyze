@@ -189,6 +189,9 @@ async def _mira(db: Any, red: Any, dias: R.DiasUsdm, venue: str, activo: str, mi
             hechos[m] = Juicio("ya", texto="no tiene 60 s oidos en vivo")
         else:
             guardado[m] = f["operaciones"]
+        if m in guardado and (motivo_ya := R.aun_no(venue, m, ahora)):
+            del guardado[m]
+            hechos[m] = Juicio("pendiente", texto=motivo_ya)
     try:
         if guardado:
             for m, acc, ops in _de_la_fuente(red, dias, venue, activo, list(guardado), paso, ahora):
