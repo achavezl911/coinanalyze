@@ -8,22 +8,22 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_retention`](#apply-retention) | 959 | 0 | **58** | 59 ↑ | **58** |
-| [`retencion_o_aplazar`](#retencion-o-aplazar) | 989 | 0 | **0** | 59 ↑ | **0** |
-| [`_cierre_por_corregir`](#-cierre-por-corregir) | 441 | 0 | **0** | 55 ↑ | **0** |
-| [`backfill`](#backfill) | 463 | 0 | **0** | 55 ↑ | **0** |
-| [`compute_session`](#compute-session) | 202 | 0 | **28** | 55 ↑ | **28** |
-| [`latest_closed_session_date`](#latest-closed-session-date) | 63 | 0 | **0** | 55 ↑ | **0** |
-| [`vela_de_cierre`](#vela-de-cierre) | 123 | 0 | **0** | 55 ↑ | **0** |
-| [`_store_baseline`](#-store-baseline) | 1062 | 0 | **15** | 54 ↑ | **15** |
-| [`refresh_baselines`](#refresh-baselines) | 1048 | 0 | **0** | 54 ↑ | **0** |
-| [`cycle`](#cycle) | 1137 | 0 | **0** | 51 ↑ | **0** |
-| [`fotos_distintas_del_cierre`](#fotos-distintas-del-cierre) | 693 | 0 | **0** | 51 ↑ | **0** |
-| [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 729 | 0 | **3** | 51 ↑ | **3** |
-| [`persist_verdicts`](#persist-verdicts) | 525 | 0 | **3** | 51 ↑ | **3** |
-| [`retencion_senales`](#retencion-senales) | 909 | 0 | **0** | 51 ↑ | **0** |
-| [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 808 | 0 | **0** | 51 ↑ | **0** |
-| [`ventana_barrido_5m`](#ventana-barrido-5m) | 867 | 0 | **0** | 51 ↑ | **0** |
+| [`apply_retention`](#apply-retention) | 959 | 0 | **59** | 60 ↑ | **59** |
+| [`retencion_o_aplazar`](#retencion-o-aplazar) | 989 | 0 | **0** | 60 ↑ | **0** |
+| [`_cierre_por_corregir`](#-cierre-por-corregir) | 441 | 0 | **0** | 56 ↑ | **0** |
+| [`backfill`](#backfill) | 463 | 0 | **0** | 56 ↑ | **0** |
+| [`compute_session`](#compute-session) | 202 | 0 | **28** | 56 ↑ | **28** |
+| [`latest_closed_session_date`](#latest-closed-session-date) | 63 | 0 | **0** | 56 ↑ | **0** |
+| [`vela_de_cierre`](#vela-de-cierre) | 123 | 0 | **0** | 56 ↑ | **0** |
+| [`_store_baseline`](#-store-baseline) | 1062 | 0 | **15** | 55 ↑ | **15** |
+| [`refresh_baselines`](#refresh-baselines) | 1048 | 0 | **0** | 55 ↑ | **0** |
+| [`cycle`](#cycle) | 1137 | 0 | **0** | 52 ↑ | **0** |
+| [`fotos_distintas_del_cierre`](#fotos-distintas-del-cierre) | 693 | 0 | **0** | 52 ↑ | **0** |
+| [`materialize_daily_verdict_outcomes`](#materialize-daily-verdict-outcomes) | 729 | 0 | **3** | 52 ↑ | **3** |
+| [`persist_verdicts`](#persist-verdicts) | 525 | 0 | **3** | 52 ↑ | **3** |
+| [`retencion_senales`](#retencion-senales) | 909 | 0 | **0** | 52 ↑ | **0** |
+| [`rollup_open_interest_daily`](#rollup-open-interest-daily) | 808 | 0 | **0** | 52 ↑ | **0** |
+| [`ventana_barrido_5m`](#ventana-barrido-5m) | 867 | 0 | **0** | 52 ↑ | **0** |
 | [`_coverage_complete`](#-coverage-complete) | 119 | 1 | **0** | 28 ↑ | **1** |
 | [`_expected_session_samples`](#-expected-session-samples) | 110 | 1 | **0** | 28 ↑ | **1** |
 | [`sesiones_por_version`](#sesiones-por-version) | 105 | 3 | **0** | 0 | **3** |
@@ -33,7 +33,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 `app/daily_agg.py:959` · clave completa `app.daily_agg.apply_retention`
 
-**Radio exacto: 58 rutas** de 108 · **cota superior: 59** (mas ancha)
+**Radio exacto: 59 rutas** de 108 · **cota superior: 60** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -41,7 +41,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 _ninguna ruta la ejecuta._
 
-### Por tabla · k=0 — 58 rutas · **exacto**
+### Por tabla · k=0 — 59 rutas · **exacto**
 
 Escribe **ella misma**: `daily_session_agg`, `daily_verdict`, `funding_rate`, `liquidations`, `long_short_ratio`, `metrics_snapshot`, `ohlcv`, `oi_bybit`, `open_interest`, `predicted_funding_rate`, `spot_trades_agg`
 
@@ -63,6 +63,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -106,9 +107,9 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-### Por tabla · k<=2 — 59 rutas · **cota superior**
+### Por tabla · k<=2 — 60 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (59 contra 58). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (60 contra 59). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -148,6 +149,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -192,7 +194,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**59 rutas se enteran SOLO por el dato**, sin
+**60 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -211,6 +213,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -261,7 +264,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:989` · clave completa `app.daily_agg.retencion_o_aplazar`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 59** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 60** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -274,9 +277,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 59 rutas · **cota superior**
+### Por tabla · k<=2 — 60 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (59 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (60 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -317,6 +320,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -361,7 +365,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**59 rutas se enteran SOLO por el dato**, sin
+**60 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -380,6 +384,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -430,7 +435,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:441` · clave completa `app.daily_agg._cierre_por_corregir`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -443,9 +448,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -477,6 +482,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -517,7 +523,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -536,6 +542,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -582,7 +589,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:463` · clave completa `app.daily_agg.backfill`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -595,9 +602,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -630,6 +637,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -670,7 +678,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -689,6 +697,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -735,7 +744,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:202` · clave completa `app.daily_agg.compute_session`
 
-**Radio exacto: 28 rutas** de 108 · **cota superior: 55** (mas ancha)
+**Radio exacto: 28 rutas** de 108 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -778,9 +787,9 @@ Y esas tablas las leen:
 - [`/api/wyckoff`](../rutas/api-wyckoff.md)
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 28). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 28). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -812,6 +821,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -852,7 +862,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -871,6 +881,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -917,7 +928,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:63` · clave completa `app.daily_agg.latest_closed_session_date`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -930,9 +941,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -964,6 +975,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1004,7 +1016,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1023,6 +1035,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1069,7 +1082,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:123` · clave completa `app.daily_agg.vela_de_cierre`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 55** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 56** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1082,9 +1095,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 55 rutas · **cota superior**
+### Por tabla · k<=2 — 56 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (56 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1116,6 +1129,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1156,7 +1170,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**55 rutas se enteran SOLO por el dato**, sin
+**56 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1175,6 +1189,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1221,7 +1236,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:1062` · clave completa `app.daily_agg._store_baseline`
 
-**Radio exacto: 15 rutas** de 108 · **cota superior: 54** (mas ancha)
+**Radio exacto: 15 rutas** de 108 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1251,9 +1266,9 @@ Y esas tablas las leen:
 - [`/api/scalp/execution-cost`](../rutas/api-scalp-execution-cost.md)
 - [`/api/scalp/summary`](../rutas/api-scalp-summary.md)
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 15). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 15). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1284,6 +1299,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1324,7 +1340,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1342,6 +1358,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1388,7 +1405,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:1048` · clave completa `app.daily_agg.refresh_baselines`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 54** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 55** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1401,9 +1418,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 54 rutas · **cota superior**
+### Por tabla · k<=2 — 55 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (54 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (55 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1435,6 +1452,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1475,7 +1493,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**54 rutas se enteran SOLO por el dato**, sin
+**55 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1493,6 +1511,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1539,7 +1558,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:1137` · clave completa `app.daily_agg.cycle`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1552,9 +1571,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1584,6 +1603,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1622,7 +1642,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1639,6 +1659,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1683,7 +1704,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:693` · clave completa `app.daily_agg.fotos_distintas_del_cierre`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1696,9 +1717,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1728,6 +1749,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1766,7 +1788,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1783,6 +1805,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1827,7 +1850,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:729` · clave completa `app.daily_agg.materialize_daily_verdict_outcomes`
 
-**Radio exacto: 3 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1845,9 +1868,9 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 3). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -1877,6 +1900,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1915,7 +1939,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -1932,6 +1956,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -1976,7 +2001,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:525` · clave completa `app.daily_agg.persist_verdicts`
 
-**Radio exacto: 3 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 3 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -1994,9 +2019,9 @@ Y esas tablas las leen:
 - [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
 - [`/api/verdicts`](../rutas/api-verdicts.md)
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 3). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 3). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2026,6 +2051,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2064,7 +2090,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2081,6 +2107,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2125,7 +2152,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:909` · clave completa `app.daily_agg.retencion_senales`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2138,9 +2165,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2170,6 +2197,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2208,7 +2236,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2225,6 +2253,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2269,7 +2298,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:808` · clave completa `app.daily_agg.rollup_open_interest_daily`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2285,9 +2314,9 @@ Y esas tablas las leen:
 
 
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2317,6 +2346,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2355,7 +2385,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2372,6 +2402,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2416,7 +2447,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/daily_agg.py:867` · clave completa `app.daily_agg.ventana_barrido_5m`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 51** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 52** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -2429,9 +2460,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 51 rutas · **cota superior**
+### Por tabla · k<=2 — 52 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (51 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (52 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -2461,6 +2492,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)
@@ -2499,7 +2531,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**51 rutas se enteran SOLO por el dato**, sin
+**52 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -2516,6 +2548,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/healthz`](../rutas/api-healthz.md)

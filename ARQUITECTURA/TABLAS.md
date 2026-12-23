@@ -38,7 +38,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 4 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 4 | 44 | 0 |
 | [`oi_bybit`](#oi-bybit) | 2 | 3 | 0 |
 | [`open_interest`](#open-interest) | 2 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -652,7 +652,7 @@ La escriben:
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:181`
 - `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:182`
 
-**Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
+**Si cambia el contenido o el esquema de `ohlcv`, estas 44 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -666,6 +666,7 @@ La escriben:
 - [`/api/divergences`](rutas/api-divergences.md)
 - [`/api/entradas`](rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](rutas/api-excursion.md)
 - [`/api/external-macro`](rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](rutas/api-flow-spot-vs-perp.md)
 - [`/api/hypothesis`](rutas/api-hypothesis.md)

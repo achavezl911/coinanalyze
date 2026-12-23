@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `excursion` · `app/rutas/colas.py:105` (cuerpo hasta la 124) · decorador en la linea 104.
+Handler `excursion` · `app/rutas/colas.py:162` (cuerpo hasta la 188) · decorador en la linea 161.
 
 ## Parametros de entrada
 
@@ -14,22 +14,26 @@ Handler `excursion` · `app/rutas/colas.py:105` (cuerpo hasta la 124) · decorad
 | `symbol` | `str` | — | si |
 | `lado` | `str` | — | si |
 | `horas` | `Annotated[float, Query(gt=0, allow_inf_nan=False)]` | — | si |
+| `pregunta` | `str | None` | `None` | no |
 | `contra_pct` | `Annotated[float | None, Query(gt=0, le=100, allow_inf_nan=False)]` | `None` | no |
 
 ## Campos que publica
 
-8 campos derivados. La procedencia dice de donde sale cada uno.
+11 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `aviso` | literal en app/rutas/colas.py:122 |
-| `contra_pct` | literal en app/rutas/colas.py:122 |
-| `edades` | literal en app/rutas/colas.py:123 |
-| `edades.parte` | asignado en app/colas.py:285 |
-| `edades_medidas_h` | literal en app/rutas/colas.py:122 |
-| `horas` | literal en app/rutas/colas.py:122 |
-| `lado` | literal en app/rutas/colas.py:122 |
-| `nota` | literal en app/rutas/colas.py:124 |
+| `aviso` | literal en app/rutas/colas.py:188 |
+| `contra_pct` | literal en app/rutas/colas.py:187 |
+| `edades` | literal en app/rutas/colas.py:188 |
+| `edades.entrada` | literal en app/rutas/colas.py:188 |
+| `edades_medidas_h` | literal en app/rutas/colas.py:188 |
+| `horas` | literal en app/rutas/colas.py:187 |
+| `lado` | literal en app/rutas/colas.py:187 |
+| `medido` | literal en app/rutas/colas.py:186 |
+| `nota` | literal en app/rutas/colas.py:188 |
+| `pregunta` | literal en app/rutas/colas.py:187 |
+| `que_pregunta` | literal en app/rutas/colas.py:187 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,6 +47,11 @@ Tipo declarado en la firma: `dict[str, Any]`.
 
 LEE:
 
+- `ohlcv` — `sql/schema.sql:156`, 13 columnas
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:103`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:17`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:181`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:182`
 - `volatilidad_dia` — `sql/schema.sql:4240`, 5 columnas
   - la llena `app.datos.volatilidad.guarda_dias` (INSERT) — `app/datos/volatilidad.py:35`
 - `volatilidad_pronostico` — `sql/schema.sql:4249`, 10 columnas
@@ -50,39 +59,56 @@ LEE:
 
 ## Funciones que la componen
 
-34 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+51 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.colas.a_su_edad` — `app/colas.py:272`
-- `app.colas.edades` — `app/colas.py:253`
-- `app.rutas.colas._hoy` — `app/rutas/colas.py:53`
+- `app.colas.a_su_edad` — `app/colas.py:421`
+- `app.colas.edades` — `app/colas.py:398`
+- `app.colas.entrada` — `app/colas.py:409`
+- `app.colas.que_es_medido` — `app/colas.py:291`
+- `app.colas.tabla` — `app/colas.py:79`
+- `app.rutas.colas._hoy` — `app/rutas/colas.py:105`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:150`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
 
-<details><summary>Alcanzables de forma indirecta (29)</summary>
+<details><summary>Alcanzables de forma indirecta (42)</summary>
 
-- `app.colas._cuantiles` — `app/colas.py:207`
-- `app.colas._de_cada_100` — `app/colas.py:166`
-- `app.colas._es` — `app/colas.py:158`
-- `app.colas._etiqueta` — `app/colas.py:195`
-- `app.colas._etiqueta_parte` — `app/colas.py:264`
-- `app.colas._x` — `app/colas.py:162`
-- `app.colas.nodos` — `app/colas.py:88`
-- `app.colas.parte` — `app/colas.py:100`
-- `app.colas.puesto` — `app/colas.py:95`
-- `app.colas.tabla` — `app/colas.py:64`
-- `app.colas.tercil` — `app/colas.py:125`
-- `app.colas.texto_cuantiles` — `app/colas.py:186`
-- `app.colas.valor` — `app/colas.py:115`
-- `app.datos.colas.sigmas` — `app/datos/colas.py:37`
+- `app.colas._cien` — `app/colas.py:229`
+- `app.colas._con_ritmo` — `app/colas.py:331`
+- `app.colas._cuantiles` — `app/colas.py:352`
+- `app.colas._es` — `app/colas.py:204`
+- `app.colas._etiqueta` — `app/colas.py:327`
+- `app.colas._etiqueta_parte` — `app/colas.py:414`
+- `app.colas._mayuscula` — `app/colas.py:216`
+- `app.colas._n` — `app/colas.py:212`
+- `app.colas._veces` — `app/colas.py:220`
+- `app.colas._x` — `app/colas.py:208`
+- `app.colas._y` — `app/colas.py:263`
+- `app.colas.cociente` — `app/colas.py:185`
+- `app.colas.factor` — `app/colas.py:168`
+- `app.colas.grupo_cociente` — `app/colas.py:180`
+- `app.colas.grupo_hora` — `app/colas.py:198`
+- `app.colas.nodos` — `app/colas.py:110`
+- `app.colas.parte` — `app/colas.py:122`
+- `app.colas.perfil` — `app/colas.py:156`
+- `app.colas.prevista` — `app/colas.py:243`
+- `app.colas.puesto` — `app/colas.py:117`
+- `app.colas.sigma_plazo` — `app/colas.py:175`
+- `app.colas.tercil` — `app/colas.py:147`
+- `app.colas.texto_cuantiles` — `app/colas.py:267`
+- `app.colas.valor` — `app/colas.py:137`
+- `app.colas.varianza` — `app/colas.py:191`
+- `app.datos.colas.cierres` — `app/datos/colas.py:42`
+- `app.datos.colas.sigmas` — `app/datos/colas.py:47`
 - `app.datos.volatilidad.del_dia` — `app/datos/volatilidad.py:99`
 - `app.datos.volatilidad.entrada` — `app/datos/volatilidad.py:86`
 - `app.datos.volatilidad.puntuables` — `app/datos/volatilidad.py:103`
-- `app.rutas.colas._desde` — `app/rutas/colas.py:39`
-- `app.rutas.colas._tabla` — `app/rutas/colas.py:28`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
+- `app.rutas.colas._desde` — `app/rutas/colas.py:75`
+- `app.rutas.colas._ritmo` — `app/rutas/colas.py:89`
+- `app.rutas.colas._tabla` — `app/rutas/colas.py:64`
 - `app.rutas.volatilidad._activo` — `app/rutas/volatilidad.py:61`
 - `app.rutas.volatilidad._en_vivo` — `app/rutas/volatilidad.py:54`
 - `app.rutas.volatilidad._entrada` — `app/rutas/volatilidad.py:26`
@@ -102,10 +128,10 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 - `<llamada dinamica>`
 - `HTTPException`
 - `Query`
+- `c.PREGUNTAS.items`
 - `datetime.now`
 - `len`
 - `list`
-- `request.app.state.pool.acquire`
 
 </details>
 
@@ -114,7 +140,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
-| 422 | — | `app/rutas/colas.py:112` | el propio handler |
+| 422 | — | `app/rutas/colas.py:169` | el propio handler |
 | 422 | — | `app/rutas/comun.py:159` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
@@ -125,7 +151,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 
 | donde | llamadas | menciones |
 |---|---|---|
-| **checks** | `harness/checks/K20-cincoxx.sh:120` | — |
+| **checks** | `harness/checks/K20-cincoxx.sh:120` | `harness/checks/K20-cincoxx.sh:174` |
 | **herramientas** | `tools/compara_rutas.py:114` | — |
 | **tests** | — | `tests/test_colas_postgres.py:1` |
 
@@ -134,7 +160,7 @@ Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie reti
 
 ## Ventana · con que clave la declara (derivado)
 
-Familia **candidata** de K43: **sin decidir** — parametros ['contra_pct', 'horas', 'lado', 'symbol']: no encaja en 1/2/3 sin leerla.
+Familia **candidata** de K43: **sin decidir** — parametros ['contra_pct', 'horas', 'lado', 'pregunta', 'symbol']: no encaja en 1/2/3 sin leerla.
 
 K43 · (1) ventana de construccion de la foto · (2) coverage de su propia serie ·
 (3) su propio `as_of` bajo demanda · (4) exenta con cita.
@@ -180,17 +206,17 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.volatilidad.medianoche` | 3 | **0** | 3 ↑ | **3** | [impacto](../impacto/app-volatilidad.md) |
 | `app.volatilidad.qlike` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-volatilidad.md) |
 | `app.volatilidad.sigma` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-volatilidad.md) |
+| `app.colas._cien` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
+| `app.colas._con_ritmo` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
 | `app.colas._cuantiles` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas._de_cada_100` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
 | `app.colas._es` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
 | `app.colas._etiqueta` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
+| `app.colas._mayuscula` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
+| `app.colas._n` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
+| `app.colas._veces` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
 | `app.colas._x` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas.nodos` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas.parte` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas.puesto` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas.tabla` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| `app.colas.tercil` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
-| _… y 10 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| `app.colas._y` | 2 | **0** | 0 | **2** | [impacto](../impacto/app-colas.md) |
+| _… y 27 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

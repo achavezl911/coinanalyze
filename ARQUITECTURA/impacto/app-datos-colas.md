@@ -8,12 +8,12 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`sigmas`](#sigmas) | 37 | 2 | **0** | 0 | **2** |
-| [`horas`](#horas) | 32 | 1 | **0** | 0 | **1** |
+| [`cierres`](#cierres) | 42 | 2 | **0** | 0 | **2** |
+| [`sigmas`](#sigmas) | 47 | 2 | **0** | 0 | **2** |
 
-## sigmas
+## cierres
 
-`app/datos/colas.py:37` · clave completa `app.datos.colas.sigmas`
+`app/datos/colas.py:42` · clave completa `app.datos.colas.cierres`
 
 **Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
@@ -35,17 +35,18 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 <sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
-## horas
+## sigmas
 
-`app/datos/colas.py:32` · clave completa `app.datos.colas.horas`
+`app/datos/colas.py:47` · clave completa `app.datos.colas.sigmas`
 
-**Radio exacto: 1 rutas** de 108 · **cota superior: 1** (igual al exacto)
+**Radio exacto: 2 rutas** de 108 · **cota superior: 2** (igual al exacto)
 
-### Por llamada — 1 rutas
+### Por llamada — 2 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
 - [`/api/colas`](../rutas/api-colas.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
 
@@ -56,5 +57,5 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 1 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 3 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

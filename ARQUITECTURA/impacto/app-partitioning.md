@@ -8,14 +8,14 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`apply_temporal_retention`](#apply-temporal-retention) | 94 | 0 | **0** | 60 ↑ | **0** |
+| [`apply_temporal_retention`](#apply-temporal-retention) | 94 | 0 | **0** | 61 ↑ | **0** |
 | [`ensure_temporal_partitions`](#ensure-temporal-partitions) | 89 | 0 | **0** | 40 ↑ | **0** |
 
 ## apply_temporal_retention
 
 `app/partitioning.py:94` · clave completa `app.partitioning.apply_temporal_retention`
 
-**Radio exacto: 0 rutas** de 108 · **cota superior: 60** (mas ancha)
+**Radio exacto: 0 rutas** de 108 · **cota superior: 61** (mas ancha)
 
 ### Por llamada — 0 rutas
 
@@ -28,9 +28,9 @@ _ninguna ruta la ejecuta._
 _no escribe ninguna tabla ella misma._ Si es una funcion pura, su
 impacto por dato viaja por quien la llama: mira la cota de abajo.
 
-### Por tabla · k<=2 — 60 rutas · **cota superior**
+### Por tabla · k<=2 — 61 rutas · **cota superior**
 
-**Esta cota es MAS ANCHA que el dato exacto** (60 contra 0). Parte de la diferencia puede entrar por un bucle
+**Esta cota es MAS ANCHA que el dato exacto** (61 contra 0). Parte de la diferencia puede entrar por un bucle
 de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
 **de afectadas.**
 
@@ -82,6 +82,7 @@ Y esas tablas las leen:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
@@ -125,7 +126,7 @@ Y esas tablas las leen:
 - [`/api/zone/analysis`](../rutas/api-zone-analysis.md)
 - [`/metrics`](../rutas/metrics.md)
 
-**60 rutas se enteran SOLO por el dato**, sin
+**61 rutas se enteran SOLO por el dato**, sin
 ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 - [`/api/ai/context`](../rutas/api-ai-context.md)
@@ -146,6 +147,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/divergences`](../rutas/api-divergences.md)
 - [`/api/entradas`](../rutas/api-entradas.md)
 - [`/api/estructura/cerrada`](../rutas/api-estructura-cerrada.md)
+- [`/api/excursion`](../rutas/api-excursion.md)
 - [`/api/external-macro`](../rutas/api-external-macro.md)
 - [`/api/flow/spot-vs-perp`](../rutas/api-flow-spot-vs-perp.md)
 - [`/api/funding-context`](../rutas/api-funding-context.md)
