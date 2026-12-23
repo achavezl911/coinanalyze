@@ -588,7 +588,7 @@ def conoce_los_demas():
         ruta = f"{RELEASES}/{r}/deploy/nginx/coinalyze.conf"
         if re.fullmatch(r"[0-9a-f]{40}", r) and ruta != REPO and os.path.isfile(ruta) and os.path.realpath(ruta) == ruta:
             try:
-                conoce(lee(bytes_de(ruta), "un release"))
+                conoce(lee(bytes_de(ruta) or b"", "un release"))  # un despliegue puede podarlo entre mirar y leer
             except (Alto, OSError):
                 continue  # el que no se entiende no enseña nada
 
@@ -1153,6 +1153,8 @@ def aplica(vivo, nuevo, conf_vivo, conf_nueva, marca):
 
 def principal():
     vivo, crudo = bytes_de(VIVO), bytes_de(REPO)
+    if vivo is None or crudo is None:
+        raise Alto(1, f"El fichero {'vivo' if vivo is None else 'del release'} ha desaparecido mientras se miraba. No se ha cambiado nada.")
     conf_vivo, repo = lee(vivo, "el fichero vivo"), lee(crudo, "el fichero del release")
     conoce(repo)
     conoce_los_demas()
