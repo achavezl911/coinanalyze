@@ -20,6 +20,8 @@ from test_l79_archivo_tardio import H1, de, iso, pasa, ruta
 
 from app import orderflow as of
 
+pytestmark = pytest.mark.usefixtures("reloj")  # t79.dia_cerrado() y las pasadas, con el mismo «ahora» toda la prueba
+
 MINUTO = timedelta(minutes=1)
 
 

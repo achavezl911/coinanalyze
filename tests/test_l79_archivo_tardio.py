@@ -25,6 +25,8 @@ from test_archivo_libro_honda import base  # noqa: F401
 from app import orderflow as of
 from tools.archivo.repone_oi import clave_de
 
+pytestmark = pytest.mark.usefixtures("reloj")  # dia_cerrado() y las pasadas, con el mismo «ahora» toda la prueba
+
 ROOT = Path(__file__).resolve().parents[1]
 H1 = timedelta(hours=1)
 iso = ta.iso
@@ -109,6 +111,21 @@ async def poda(conn, r: Path, dia: datetime) -> tuple[list, bool]:
 
 
 # ------------------------------------------------------------------------------------------------------ el archivador
+@pytest.mark.parametrize("a_las, cerradas_hace", [((9, 58), 2), ((10, 1), 1)])
+async def test_el_ahora_de_las_pasadas_es_el_de_la_prueba(base, tmp_path, reloj, a_las, cerradas_hace):  # noqa: F811
+    """A los dos lados de las HH:10: la ultima hora que se archiva la dice ese instante y no el reloj, y otra pasada no anade nada."""
+    hora = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - H1
+    reloj.instante = hora + timedelta(minutes=a_las[0], seconds=a_las[1])
+    conn, schema = base
+    await dia_de_cinta(conn, dia_cerrado(), 23)
+    corre, r = ta.archivador(tmp_path, schema)
+    pasa(corre)
+    lineas = ta.manifiesto(r)
+    assert max(li[1] for li in lineas) == iso(hora - cerradas_hace * H1)
+    pasa(corre)
+    assert ta.manifiesto(r) == lineas
+
+
 async def test_una_hora_con_una_fila_mas_se_archiva_otra_vez_vuelve_entera_y_la_poda_tira_el_dia(base, tmp_path):  # noqa: F811
     conn, schema = base
     dia = dia_cerrado()

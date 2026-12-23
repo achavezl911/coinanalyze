@@ -103,6 +103,15 @@ printf '%s' "$sql" | psql -X -A -t -q -v ON_ERROR_STOP=1 "$FALSO_PG" -f -
 """
 
 
+# «Hace 10 min» se cuenta desde INSTANTE en todas las pasadas de la prueba: si no, entre dos que caen a los lados de las HH:10 se
+# cierra una hora mas y sobran lineas. El resto de la hora corre: la de cada linea se compara con la de lo que se escribe.
+DATE = r"""#!/bin/bash
+a=("$@")
+for i in "${!a[@]}"; do [[ ${a[i]} == -d && ${a[i+1]} =~ ^[-+][0-9] ]] && a[i+1]+=' INSTANTE'; done
+exec /usr/bin/date "${a[@]}"
+"""
+
+
 def archivador(tmp: Path, schema: str, texto: str | None = None):
     """archiva.sh (o `texto`) contra un disco de prueba y la base de prueba por un pct de mentira."""
     raiz = tmp / "disco"
@@ -114,6 +123,8 @@ def archivador(tmp: Path, schema: str, texto: str | None = None):
     falsos.mkdir()
     (falsos / "pct").write_text(PCT)
     (falsos / "pct").chmod(0o755)
+    (falsos / "date").write_text(DATE.replace("INSTANTE", f"{datetime.now(UTC):%Y-%m-%d %H:%M:%S}Z"))
+    (falsos / "date").chmod(0o755)
     sync = DobleSync(falsos, raiz / "coinalyze" / "MANIFIESTO.tsv")
     env = {**os.environ, **sync.env, "PATH": f"{falsos}:{os.environ['PATH']}", "FALSO_PG": os.environ["TEST_DATABASE_URL"],
            # las opciones que sql140 pone dentro de 140 (el sh -c no corre aqui): la sesion en UTC, como alli
