@@ -409,14 +409,14 @@ async def test_si_difieren_vale_la_del_ics_y_se_dice(banco, caplog):
     assert await banco.conn.fetchval("SELECT fetched_at FROM macro_event WHERE event_at = $1", filas[0][0]) == leida
 
 
-async def test_lo_que_ya_paso_y_lo_que_no_es_de_bls_no_se_retira(banco):
+async def test_lo_que_no_es_de_bls_no_se_retira(banco):
     pone = "INSERT INTO macro_event(event_key, event_at, title, importance, source) VALUES($1,$2,$3,3,$4)"
     await banco.conn.execute(pone, "pasado", AHORA - timedelta(microseconds=1), CPI, "BLS schedule")
     await banco.conn.execute(pone, "ahora", AHORA, CPI, "BLS schedule")
     await banco.conn.execute(pone, "ajeno", utc(2027, 1, 20), CPI, "Federal Reserve")
     await banco.refresca()
     quedan = {f["event_key"] for f in await banco.conn.fetch("SELECT event_key FROM macro_event")}
-    assert {"pasado", "ajeno"} <= quedan and "ahora" not in quedan
+    assert "ajeno" in quedan and not {"ahora", "pasado"} & quedan  # la pasada, por MAC-1: su pagina trae entero 2026
 
 
 @pytest.mark.parametrize(("ahora", "anios"), [
