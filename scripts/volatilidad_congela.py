@@ -2,12 +2,18 @@
 
 Se corre A MANO en el servidor de investigación, nunca en producción: necesita la cinta pública (duckdb, pandas) y al menos
 365 filas válidas; producción solo lee el fichero (app/volatilidad.py). Un reajuste es un fichero NUEVO con su versión
-(har-2.json): este no se reescribe con otros datos.
+(har-2.json): este no se reescribe con otros datos. La única excepción es la del 2026-12-23: se reparó la cinta cuando
+ninguna entrega había servido aún har-1, así que conservó el nombre. `cinta` dice de qué ficheros salió.
+
+EL MINUTO SIN DATO: su cierre es el de la vela que publicó Binance (<cinta>/precio_vela/datos.parquet), nunca el de un vecino.
+Lo lee `lee_cinta` de toques_tabla.py, así que la σ y la tabla de toques salen de los mismos precios, y m1.py usa esta misma
+función. El minuto en que la bolsa no cruzó ninguna operación no está en ese fichero: sigue sin cierre, y su día, corto.
 
 El ajuste es el de investigacion/2026-12-revision/scripts/m1.py (`modelo`), con todas las filas hasta HASTA en vez de
 mes a mes: mínimos cuadrados del log de la varianza del día sobre [1, la de ayer, la media de 7 días, la media de 30
 días], todas en log, y solo días con sus 288 retornos y 30 días completos detrás. Las cifras fuera de muestra no se
-recalculan: se copian de M1.tsv, y se exige que el periodo dé el mismo número de días que allí.
+recalculan: se copian de M1_REPARADA.tsv (m1.py sobre esta cinta; M1.tsv es la de la cinta vieja), y se exige que el
+periodo dé el mismo número de días que allí y que el pronóstico gane a «ayer» y a la EWMA.
 
   python scripts/volatilidad_congela.py             escribe el fichero si no existe
   python scripts/volatilidad_congela.py --comprueba lo rehace en memoria y compara byte a byte (rc 1 si difiere)
@@ -16,37 +22,54 @@ recalculan: se copian de M1.tsv, y se exige que el periodo dé el mismo número 
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import sys
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import duckdb
 import numpy as np
-import pandas as pd
+import toques_tabla as G
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 VERSION = "har-1"
 ACTIVOS = ("BTC", "ETH", "SOL")
-CINTA = Path("/datos/derivados/v2")
+CINTA = G.CINTA
 HASTA = "2026-11-12"  # último día UTC que entra en el ajuste, el del estudio
 FUERA_DE_MUESTRA = "2025-07-01"  # tramo G del estudio: ningún coeficiente de M1 lo había visto al pronosticar
 CIFRAS = 12  # cifras significativas de cada peso: el último bit de lstsq depende de la máquina, y el fichero no debe
 RAIZ = Path(__file__).resolve().parents[1]
-M1 = RAIZ / "investigacion/2026-12-revision/M1.tsv"
+M1 = RAIZ / "investigacion/2026-12-revision/M1_REPARADA.tsv"
 SALIDA = RAIZ / f"config/volatilidad/{VERSION}.json"
 
 
-def cierres(activo: str, cinta: Path = CINTA) -> pd.Series:
+def _minutos(activo: str, cinta: Path, publicados: dict[str, int] | None) -> np.ndarray:
+    """El cierre de cada minuto desde G.ORIGEN hasta el fin de HASTA; NaN = sin precio. Sin las velas publicadas no sigue:
+    los minutos que faltan se llevarían días enteros, en silencio."""
+    if not (Path(cinta) / G.PUBLICADAS).exists():
+        raise SystemExit(f"{cinta} no trae {G.PUBLICADAS}: los minutos sin dato se quedarían sin su cierre")
+    fin = datetime.combine(date.fromisoformat(HASTA) + timedelta(days=1), time(), UTC)
+    return G.lee_cinta(cinta, activo, fin, publicados)["c"]
+
+
+def cierre_por_minuto(activo: str, cinta: Path = CINTA, publicados: dict[str, int] | None = None) -> pd.Series:
+    """El cierre de cada minuto UTC, por su apertura: el de la cinta y, donde no hay dato, el de la vela publicada. Es la
+    única lectura, aquí y en m1.py. En `publicados[activo]`, cuántos salen de la vela."""
+    import pandas as pd
+
+    c = _minutos(activo, cinta, publicados)
+    return pd.Series(c, index=pd.date_range(G.ORIGEN.replace(tzinfo=None), periods=len(c), freq="min"))
+
+
+def cierres(activo: str, cinta: Path = CINTA, publicados: dict[str, int] | None = None) -> pd.Series:
     """Cierre de cada bloque de 5 min, por su apertura (r5 de m1.py): el de su último minuto; sin él, NaN."""
-    ruta = f"{cinta}/velas_1m/bolsa=binance/mercado=perpetuo/simbolo={activo}/*/*.parquet"
-    con = duckdb.connect(config={"threads": 4, "memory_limit": "4GB"})
-    con.execute("SET TimeZone='UTC'")
-    fin = f"{(pd.Timestamp(HASTA) + pd.Timedelta('1D')).date()} 00:00:00+00"
-    filas = con.execute(
-        f"SELECT epoch(ts)::bigint AS s, cierre AS c FROM '{ruta}' WHERE cobertura=1"  # noqa: S608 - ruta propia
-        f" AND conocido_ts=ts+interval '1 minute' AND ts < '{fin}'::timestamptz ORDER BY ts").df()  # un nulo es NaN
-    minuto = pd.Series(filas.c.to_numpy(float), index=pd.to_datetime(filas.s.to_numpy(), unit="s")).asfreq("min")
-    c5 = minuto.iloc[4::5].copy()
+    import pandas as pd
+
+    c5 = cierre_por_minuto(activo, cinta, publicados).iloc[4::5].copy()
     c5.index -= pd.Timedelta("4min")
     return c5
 
@@ -64,35 +87,47 @@ def filas_del_ajuste(rv: pd.Series) -> tuple[np.ndarray, np.ndarray, pd.Datetime
     return x[vale], z.values[vale], rv.index[vale]
 
 
-def _estudio(activo: str, dias: pd.DatetimeIndex) -> dict[str, object]:
-    t = pd.read_csv(M1, sep="\t")
-    t = t[(t.activo == activo) & (t.fuente == "cinta") & (t.tramo == "G") & (t.metrica == "QLIKE")].set_index("modelo")
-    fuera = dias[dias >= FUERA_DE_MUESTRA]
-    n = int(t.N["HAR"])
+def _estudio(activo: str, dias: list[str]) -> dict[str, object]:
+    """Lo medido fuera de muestra, copiado de M1. `dias`: los del ajuste, AAAA-MM-DD y en orden."""
+    with open(M1, encoding="utf-8") as fh:
+        t = {f["modelo"]: f for f in csv.DictReader(fh, delimiter="\t")
+             if (f["activo"], f["fuente"], f["tramo"], f["metrica"]) == (activo, "cinta", "G", "QLIKE")}
+    fuera = [d for d in dias if d >= FUERA_DE_MUESTRA]
+    n = int(t["HAR"]["N"])
     if len(fuera) != n:
-        raise SystemExit(f"{activo}: {len(fuera)} días fuera de muestra y M1.tsv dice {n}")
-    return {"desde": str(fuera[0].date()), "hasta": str(fuera[-1].date()), "n": n, "meses": int(t.meses["HAR"]),
-            "qlike": {"har": float(t.valor["HAR"]), "ayer": float(t.valor["ayer"]), "ewma": float(t.valor["EWMA"])}}
+        raise SystemExit(f"{activo}: {len(fuera)} días fuera de muestra y {M1.name} dice {n}")
+    q = {"har": float(t["HAR"]["valor"]), "ayer": float(t["ayer"]["valor"]), "ewma": float(t["EWMA"]["valor"])}
+    if not q["har"] < min(q["ayer"], q["ewma"]):
+        raise SystemExit(f"{activo}: el pronóstico no gana a «ayer» y a la EWMA ({q}): no se congela")
+    return {"desde": fuera[0], "hasta": fuera[-1], "n": n, "meses": int(t["HAR"]["meses"]), "qlike": q}
 
 
 def congela(cinta: Path = CINTA) -> bytes:
-    activos = {}
+    activos: dict[str, object] = {}
+    publicados: dict[str, int] = {}
+    lista = G.ficheros(cinta)
     for activo in ACTIVOS:
-        x, z, dias = filas_del_ajuste(varianza_diaria(cierres(activo, cinta)))
+        x, z, indice = filas_del_ajuste(varianza_diaria(cierres(activo, cinta, publicados)))
+        dias = [str(d.date()) for d in indice]
         w = np.linalg.lstsq(x, z, rcond=None)[0]
         activos[activo] = {
             "pesos": dict(zip(("constante", "ayer", "media_7", "media_30"),
                               (float(f"{v:.{CIFRAS}g}") for v in w), strict=True)),
-            "ajuste": {"desde": str(dias[0].date()), "hasta": str(dias[-1].date()), "filas": len(dias)},
+            "ajuste": {"desde": dias[0], "hasta": dias[-1], "filas": len(dias)},
             "estudio": _estudio(activo, dias),
         }
+    if G.ficheros(cinta) != lista:
+        raise SystemExit("la cinta ha cambiado mientras se leía: no se congela nada")
     doc = {
         "version": VERSION,
         "metodo": "HAR por mínimos cuadrados sobre el log de la varianza realizada diaria (retornos de 5 min, día UTC)",
         "programa": {"ruta": "scripts/volatilidad_congela.py",
                      "sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()},
-        "fuente_ajuste": "cinta pública v2, velas de 1 min del perpetuo de Binance",
-        "fuente_estudio": {"ruta": "investigacion/2026-12-revision/M1.tsv",
+        "fuente_ajuste": "cinta pública v2 reparada, velas de 1 min del perpetuo de Binance; el minuto sin dato, con el cierre de la vela publicada",
+        # la huella es la de la lista «ruta, bytes, sha256» de G.ficheros: la misma que lleva el sello de la tabla de toques
+        "cinta": {"ficheros": {"n": lista.count("\n"), "sha256": hashlib.sha256(lista.encode()).hexdigest()},
+                  "minutos_de_la_vela_publicada": publicados},
+        "fuente_estudio": {"ruta": M1.relative_to(RAIZ).as_posix(),
                            "sha256": hashlib.sha256(M1.read_bytes()).hexdigest()},
         "activos": activos,
     }

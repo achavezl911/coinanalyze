@@ -1,5 +1,9 @@
 from base import *
-import pickle
+import pickle, sys
+# Segunda medida (2026-12-23, cinta reparada): lo unico que cambia es de donde sale el cierre del minuto sin dato, la vela
+# publicada, con la misma lectura que congela los pesos. M1.tsv y RV.tsv son la primera; esta escribe las *_REPARADA.
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'scripts'))
+from volatilidad_congela import cierre_por_minuto
 def retornos(c):
     return np.log(c/c.shift())**2
 def dias(rv,hora=0):
@@ -48,6 +52,7 @@ def main():
         u=pd.read_parquet(P/f'min{s}.parquet').set_index('t').asfreq('min')
         assert u.index[0].minute==0 and u.index.is_unique
         u.to_parquet(P/(s+'.parquet'))
+        u['c']=cierre_por_minuto(s,D).reindex(u.index)
         t,b=pickle.load(open(P/f's5_{s}USDT.pkl','rb'))
         v=pd.Series([a[3] for a in b],index=fecha(t)).loc[:'2026-11-12'].asfreq('5min')
         x,y=dias(r5(u)),dias(retornos(v))
@@ -69,6 +74,6 @@ def main():
                         a,z=resumen(np.stack([v,d],1),mes(g.index))
                         lo,hi,p=intervalo(a[1],z[:,1])
                         rows.append(dict(activo=s,fuente=nom,tramo=tr,metrica=met,modelo=k,N=len(g),meses=mes(g.index).nunique(),valor=a[0],li=np.quantile(z[:,0],.025),ls=np.quantile(z[:,0],.975),HAR_menos=a[1],dif_li=lo,dif_ls=hi,p=p if tr=='G' and nom=='cinta' and k in ['ayer','EWMA'] and met!='MAElog' else np.nan))
-    write(rows,'M1')
-    write(datos,'RV')
+    write(rows,'M1_REPARADA')
+    write(datos,'RV_REPARADA')
 if __name__=='__main__': main()
