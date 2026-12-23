@@ -36,6 +36,10 @@ EDADES_H = (1, 4, 12, 24, 72)
 EDADES_PERFIL = (1, 4)  # a estas, la σ es la de las horas que cubre; a las demás, la del día
 PREGUNTAS = {"cumple": "una entrada ya abierta que hoy cumple esas horas", "entro": "una entrada que se abre ahora, a esas horas vista"}
 GRUPOS_HORA = ((0, 7), (8, 12), (13, 15), (16, 23))  # horas UTC de entrada: cada grupo lleva su etiqueta
+HORAS_RITMO = 3  # las horas cerradas que dicen si hoy se mueve más de lo previsto
+COCIENTES = (0.5, 2.0, 4.0)  # bordes de lo que se han movido entre lo previsto; por encima del segundo, el aviso
+RITMOS = ("menos de la mitad de lo previsto", "lo previsto, hasta el doble", "más del doble de lo previsto", "más de 4 veces lo previsto")
+CDMX = timezone(timedelta(hours=-6))  # sin horario de verano desde 2022
 TERCILES = ("tranquilo", "medio", "movido")
 LADOS = ("largo", "corto")
 CUANTILES = (50, 95, 99)  # los del movimiento máximo
@@ -59,6 +63,8 @@ MOTIVOS = {
     "cola": "hay menos de 5 casos sueltos más allá de este cuantil en 2021-2023",
 }
 SIN_CASOS = "en 2024-01..2025-06 no hubo ningún caso como este"
+DEPRISA = "hoy se mueve más de lo previsto: pasa más a menudo"
+SIN_RITMO = "faltan velas de las 3 últimas horas: no se sabe si hoy se mueve más de lo previsto"
 MEDICION = "medido en historia, no en vivo"
 FRECUENCIA = "Es una frecuencia, no un aviso de dirección."
 SIMULADAS = "Son entradas simuladas cada 4 horas, no tus operaciones, y no dice si el precio va a volver."
@@ -159,6 +165,25 @@ def sigma_plazo(sigma_d: float, minutos: int, f: float = 1.0) -> float:
     return sigma_d * math.sqrt(minutos / 1440 * f)
 
 
+# ------------------------------------------------------------------------------------- lo que se ha movido hoy
+def grupo_cociente(r: float) -> int:
+    """0: menos de la mitad de lo previsto; 1: hasta el doble, los dos bordes incluidos; 2: hasta 4 veces; 3: más."""
+    return (r >= COCIENTES[0]) + (r > COCIENTES[1]) + (r > COCIENTES[2])
+
+
+def cociente(varianza: float, sigma_d: float, p: Perfil, hora: datetime) -> float:
+    """La varianza de las 3 horas cerradas antes de `hora` contra la prevista para ellas con la σ y el perfil de hoy."""
+    minutos = 60 * HORAS_RITMO
+    return varianza / sigma_plazo(sigma_d, minutos, factor(p, hora - timedelta(minutes=minutos), minutos)) ** 2
+
+
+def varianza(cierres: Sequence[float]) -> float:
+    """De cierres de minuto seguidos, el primero el de justo antes de empezar: la suma de los cuadrados de los retornos de 5 min, la
+    misma medida que la σ."""
+    x = cierres[::5]
+    return math.fsum(math.log(b / a) ** 2 for a, b in zip(x, x[1:], strict=False))
+
+
 def grupo_hora(hora: int) -> int:
     """El grupo de una hora UTC de entrada."""
     return sum(hora > hasta for _, hasta in GRUPOS_HORA[:-1])
@@ -175,6 +200,14 @@ def _x(x: float) -> str:
 
 def _plazo(minutos: int) -> str:
     return {60: "en una hora", 240: "en 4 horas", 1440: "en el día (00:00 a 24:00 UTC)"}.get(minutos, f"en {minutos} minutos")
+
+
+def prevista(escrita: datetime, ahora: datetime) -> str:
+    """Cuándo se hizo el pronóstico, en la hora del lector: el de las 00:01Z es, casi todo el día, el de ayer a las 18:01."""
+    suya = escrita.astimezone(CDMX)
+    dias = (ahora.astimezone(CDMX).date() - suya.date()).days
+    dia = ("hoy", "ayer")[dias] if dias in (0, 1) else f"el {suya:%Y-%m-%d}"
+    return f"Con la volatilidad prevista {dia} a las {suya:%H:%M} (CDMX)"
 
 
 def texto_probabilidad(activo: str, minutos: int, x: float, p: float, c: Mapping[str, Any]) -> str:
@@ -196,60 +229,99 @@ def texto_cuantiles(de_que: str, filas: Sequence[Mapping[str, Any]], cola: str) 
 
 
 # ---------------------------------------------------------------------------------------------------- las respuestas
+class Hoy(NamedTuple):
+    """Lo que se sabe al preguntar. `cociente`: lo que se han movido las 3 últimas horas entre lo previsto, None si no se puede saber.
+    `cuando`: cuándo se hizo el pronóstico. `avisa`: a qué plazos llega el aviso de que hoy se mueve más de lo previsto."""
+    activo: str
+    sigma_d: float | None
+    perfil: Perfil | None
+    hora: datetime
+    cociente: float | None
+    cuando: str
+    avisa: Mapping[str, Sequence[int]]
+    motivo: str | None = None
+    motivo_perfil: str | None = None
+
+    def sigma(self, minutos: int, desde: datetime) -> float:
+        """La σ de un plazo; a menos de un día, la de las horas que cubre."""
+        assert self.sigma_d is not None
+        if minutos >= 1440:
+            return sigma_plazo(self.sigma_d, minutos)
+        assert self.perfil is not None
+        return sigma_plazo(self.sigma_d, minutos, factor(self.perfil, desde, minutos))
+
+    def por_que_no(self, minutos: int) -> str | None:
+        return self.motivo or (None if minutos >= 1440 or self.perfil is not None else self.motivo_perfil)
+
+
+# ---------------------------------------------------------------------------------------------------- las respuestas
 def _etiqueta(x: str) -> dict[str, Any]:
     return {"etiqueta": MEDIDO, "motivo": None} if x == MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": MOTIVOS[x]}
 
 
-def _celda(a: Mapping[str, Any], minutos: int, p: float, x: float) -> dict[str, Any]:
+def _con_ritmo(e: dict[str, Any], avisa: bool, r: float | None, vistos: Sequence[Sequence[Any]]) -> dict[str, Any]:
+    """La etiqueta después de mirar las 3 últimas horas. Por encima del doble no hay MEDIDO, y va lo que se vio en ese grupo; si no se
+    pueden mirar, tampoco lo hay. Hasta el doble no cambia nada."""
+    if not avisa or (r is not None and grupo_cociente(r) < 2):
+        return {**e, "deprisa": None}
+    if r is None:
+        return {**(e if e["etiqueta"] != MEDIDO else {"etiqueta": SIN_CALIBRAR, "motivo": SIN_RITMO}), "deprisa": None}
+    visto = vistos[grupo_cociente(r) - 2]
+    return {"etiqueta": SIN_CALIBRAR, "motivo": DEPRISA, "deprisa": dict(zip(("dicho", "visto", "n")[-len(visto):], visto, strict=True))}
+
+
+def _celda(a: Mapping[str, Any], minutos: int, p: float, x: float, avisa: bool, r: float | None) -> dict[str, Any]:
     """La etiqueta de lo que se va a decir, con lo que se dijo y lo que pasó en selección."""
     c = a["celdas"][str(minutos)].get(f"{grupo(p)}:{x:g}")
     if c is None:
-        return {"etiqueta": SIN_CALIBRAR, "motivo": SIN_CASOS, "seleccion": {"dicho": None, "visto": None, "n": 0}}
-    return {**_etiqueta(c[0]), "seleccion": dict(zip(("dicho", "visto", "n"), c[1:], strict=True))}
+        c, e = [None, None, None, 0, [[None, None, 0]] * 2], {"etiqueta": SIN_CALIBRAR, "motivo": SIN_CASOS}
+    else:
+        e = _etiqueta(c[0])
+    return {**_con_ritmo(e, avisa, r, c[4]), "seleccion": dict(zip(("dicho", "visto", "n"), c[1:4], strict=True))}
 
 
-def _cuantiles(d: Mapping[str, Any], niveles: tuple[float, ...], cuales: Sequence[int], sigma: float) -> list[dict[str, Any]]:
+def _cuantiles(d: Mapping[str, Any], niveles: tuple[float, ...], cuales: Sequence[int], sigma: float, avisa: bool, r: float | None,
+               g: int | None = None) -> list[dict[str, Any]]:
+    """`g`: el grupo de la hora de entrada, si la etiqueta va por grupos."""
     filas = []
     for q in cuales:
-        e, visto, n = d["q"][str(q)]
-        filas.append({"p": q, "pct": 100 * sigma * valor(d, niveles, q), **_etiqueta(e), "seleccion": {"dicho": (100 - q) / 100, "visto": visto, "n": n}})
+        e, visto, n = d["q"][str(q)] if g is None else d["q"][str(q)][g]
+        filas.append({"p": q, "pct": 100 * sigma * valor(d, niveles, q), **_con_ritmo(_etiqueta(e), avisa, r, d["deprisa"][str(q)]),
+                      "seleccion": {"dicho": (100 - q) / 100, "visto": visto, "n": n}})
     return filas
 
 
-def horizontes(a: Mapping[str, Any], activo: str, sigma_d: float | None, p: Perfil | None, hora: datetime, motivo: str | None,
-               motivo_perfil: str | None) -> list[dict[str, Any]]:
+def horizontes(a: Mapping[str, Any], hoy: Hoy) -> list[dict[str, Any]]:
     """Los tres plazos por los seis X. Lo que no se puede decir va con probabilidad None y su motivo."""
     filas = []
     for m in PLAZOS:
-        d, dia = a["movimientos"][str(m)], m == 1440
-        desde = hora.replace(hour=0) if dia else hora
-        por_que = motivo or (None if dia or p is not None else motivo_perfil)
-        s = None if por_que or sigma_d is None else sigma_plazo(sigma_d, m, 1.0 if dia else factor(p, hora, m))  # type: ignore[arg-type]
+        d = a["movimientos"][str(m)]
+        desde = hoy.hora.replace(hour=0) if m == 1440 else hoy.hora
+        por_que = hoy.por_que_no(m)
+        s = None if por_que or hoy.sigma_d is None else hoy.sigma(m, hoy.hora)
         for x in X_PCT:
             fila: dict[str, Any] = {"h": m // 60, "desde": desde, "hasta": desde + timedelta(minutes=m), "x_pct": x, "probabilidad": None,
-                                    "n": d["n"], "n_efectivo": d["n_efectivo"], "etiqueta": None, "motivo": por_que, "seleccion": None, "texto": None}
+                                    "n": d["n"], "n_efectivo": d["n_efectivo"], "etiqueta": None, "motivo": por_que, "seleccion": None,
+                                    "deprisa": None, "texto": None}
             if s is not None:
                 pr = parte(d["v"], d["n"], NIVELES, x / 100 / s)
-                c = _celda(a, m, pr, x)
-                fila |= {"probabilidad": pr, **c, "texto": texto_probabilidad(activo, m, x, pr, c)}
+                c = _celda(a, m, pr, x, m in hoy.avisa["movimientos"], hoy.cociente)
+                fila |= {"probabilidad": pr, **c, "texto": texto_probabilidad(hoy.activo, m, x, pr, c, hoy.cuando)}
             filas.append(fila)
     return filas
 
 
-def maximo(a: Mapping[str, Any], activo: str, sigma_d: float | None, p: Perfil | None, hora: datetime, motivo: str | None,
-           motivo_perfil: str | None) -> list[dict[str, Any]]:
+def maximo(a: Mapping[str, Any], hoy: Hoy) -> list[dict[str, Any]]:
     """Lo más que se aleja el precio de la apertura del plazo, hacia cualquier lado: p50, p95 y p99."""
     filas = []
     for m in MINUTOS:
-        d, dia = a["movimientos"][str(m)], m == 1440
-        por_que = motivo or (None if dia or p is not None else motivo_perfil)
+        d, por_que = a["movimientos"][str(m)], hoy.por_que_no(m)
         fila: dict[str, Any] = {"minutos": m, "p50_pct": None, "p95_pct": None, "p99_pct": None, "n": d["n"], "n_efectivo": d["n_efectivo"],
                                 "motivo": por_que, "cuantiles": None, "texto": None}
-        if not por_que and sigma_d is not None:
-            s = sigma_plazo(sigma_d, m, 1.0 if dia else factor(p, hora, m))  # type: ignore[arg-type]
-            q = _cuantiles(d, NIVELES, CUANTILES, s)
+        if not por_que and hoy.sigma_d is not None:
+            q = _cuantiles(d, NIVELES, CUANTILES, hoy.sigma(m, hoy.hora), m in hoy.avisa["movimientos"], hoy.cociente)
             fila |= {f"p{f['p']}_pct": f["pct"] for f in q} | {"cuantiles": q}
-            fila["texto"] = texto_cuantiles(f"Con la volatilidad de hoy, lo más que se aleja {activo} del precio de partida {_plazo(m)}", q, FRECUENCIA)
+            fila["texto"] = texto_cuantiles(f"{hoy.cuando}, lo más que se aleja {hoy.activo} del precio de partida {_plazo(m)}", q)
         filas.append(fila)
     return filas
 

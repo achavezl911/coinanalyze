@@ -208,6 +208,35 @@ def juzga(sel: Mapping[str, Any], usado: Mapping[str, Any], tope: float = ANCHO)
     return None
 
 
+# ------------------------------------------------------------------------------------- lo que se ha movido hoy
+def cocientes(horas: np.ndarray, sigma: np.ndarray, perfil: np.ndarray) -> np.ndarray:
+    """Por hora desde el origen: `cociente` de app/colas.py al empezar esa hora, con la σ y el perfil de su día. NaN si no se sabe."""
+    v, h = horas.ravel(), np.arange(len(perfil) * 24)
+    d, real, previsto = h // 24, np.full(len(h), np.nan), np.zeros(len(h))
+    real[C.HORAS_RITMO:len(v) + 1] = np.lib.stride_tricks.sliding_window_view(v, C.HORAS_RITMO).sum(1)
+    for k in range(1, C.HORAS_RITMO + 1):
+        previsto += perfil[d, finde((h - k) // 24).astype(int), (h - k) % 24]
+    return real / (sigma[d] ** 2 / 24 * previsto)
+
+
+def grupos_de(e: np.ndarray, m: int, coc: np.ndarray) -> np.ndarray:
+    """[caso, instante]: el grupo del cociente en cada hora en que se puede preguntar por ese caso; -1 sin cociente. A menos de un día,
+    la de la entrada; por el día UTC se pregunta a cualquiera de sus 24."""
+    r = coc[(e // 60)[:, None] + np.arange(24 if m == DIA else 1)]
+    a, b, c = C.COCIENTES
+    return np.where(np.isfinite(r), (r >= a).astype(int) + (r > b) + (r > c), -1)
+
+
+def deprisa(y: np.ndarray, g: np.ndarray, p: np.ndarray | None = None) -> list[list[Any]]:
+    """Lo visto (y lo dicho, si va caso a caso) con las 3 horas anteriores a más del doble, y a más de 4 veces, de lo previsto."""
+    sale = []
+    for k in (2, 3):
+        n = (g == k).sum(1)
+        total = int(n.sum())
+        sale.append([*(redondo(float(v @ n) / total) if total else None for v in ([] if p is None else [p]) + [y]), total])
+    return sale
+
+
 def ocho(pasa: np.ndarray, hora: np.ndarray, g: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """(las horas de entrada, 24, y los grupos del cociente, 4, en los que se pasa más de 8 de cada 100 veces)."""
     sale = []
@@ -289,6 +318,47 @@ def en_punto(cinta: Mapping[str, np.ndarray], horas: int) -> tuple[np.ndarray, n
     return e, np.where(malo, np.nan, np.maximum(sube, 0)), np.where(malo, np.nan, np.maximum(baja, 0))
 
 
+def movimientos(z: Moneda, filas: list[dict[str, Any]], avisa: dict[str, set[int]]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    mov, cel, fuera = {}, {}, {}
+    for m in C.MINUTOS:
+        e, sube, baja = recorridos(z.cinta, m)
+        x, tr = np.maximum(sube, baja), tramo(e, m)
+        f = np.sqrt(m / DIA * factores(z.perfil, e, m))
+        s = {w: v[e // DIA] * f for w, v in z.sigma.items()}
+        vale = np.isfinite(x) & np.isfinite(s["mes"])
+        fuera[str(m)] = {"sin_precio": int((~np.isfinite(x) & (tr != "")).sum()),
+                         "sin_sigma": int((np.isfinite(x) & ~np.isfinite(s["mes"]) & (tr != "")).sum())}
+        aj = vale & (tr == "ajuste")
+        d = distribucion(x[aj] / s["mes"][aj], C.NIVELES, int(aj.sum())) | {"desde": G.texto(e[aj][0])[:10], "hasta": G.texto(e[aj][-1])[:10]}
+        por = {w: {t: (x[k] / s[w][k], e[k]) for t in FUERA for k in [vale & np.isfinite(s[w]) & (tr == t)]} for w in s}
+        d["q"], d["deprisa"], suyas = {}, {}, {}
+        xs, es = por["mes"]["seleccion"]
+        for q in C.CUANTILES:
+            d["q"][str(q)], fila = cuantil(d, C.NIVELES, q, por, z.fin)
+            d["deprisa"][str(q)] = deprisa((xs >= C.valor(d, C.NIVELES, q)).astype(float), grupos_de(es, m, z.cociente["mes"]))
+            suyas[q] = {"que": "movimiento", "minutos": m, "horas": "todas", **fila}  # la misma fila que se publica: si cae después, cae en los dos
+            filas.append(suyas[q])
+        if d["q"]["95"][0] == C.MEDIDO:
+            todas = por
+            if m == 240:  # la tabla sale de la rejilla de 4 h; el tope de 8 se mira a todas las horas, que es cuando se pregunta
+                e4, sube, baja = en_punto(z.cinta, 4)
+                x4, f4 = np.maximum(sube, baja), np.sqrt(m / DIA * factores(z.perfil, e4, m))
+                todas = {w: {t: (y[k], e4[k]) for y in [x4 / (v[e4 // DIA] * f4)] for t in FUERA for k in [np.isfinite(y) & (tramo(e4, m) == t)]}
+                         for w, v in z.sigma.items()}
+            corte = C.valor(d, C.NIVELES, 95)
+            malas = [ocho((y >= corte).astype(float), i // 60 % 24, grupos_de(i, m, z.cociente[w])) for w, u in todas.items() for y, i in u.values()]
+            if any(h.any() or g[:2].any() for h, g in malas):
+                d["q"]["95"][0] = suyas[95]["motivo"] = "ocho"
+            elif any(g[2:].any() for _, g in malas):
+                avisa["movimientos"].add(m)
+        mov[str(m)] = d
+        if m in C.PLAZOS:
+            casos = {w: casos_probabilidad(x, e, s[w], np.where(vale & np.isfinite(s[w]), tr, ""), d) for w in s}
+            cel[str(m)], ff = celdas(casos, z.fin, m, z.cociente["mes"])
+            filas += [{"que": "celda", "minutos": m, **f_} for f_ in ff]
+    return mov, cel, fuera
+
+
 def en_contra(z: Moneda, pregunta: str, lado: str, h: int, filas: list[dict[str, Any]], avisa: dict[str, set[int]]) -> dict[str, dict[str, Any]]:
     """{tercil: la distribución a h horas, con la etiqueta de cada cuantil por grupo de hora de entrada}."""
     e, sube, baja = en_punto(z.cinta, h)
@@ -358,6 +428,11 @@ def una_moneda(cinta: Mapping[str, np.ndarray], fijos: Sequence[float], filas: l
     return {"terciles": {"limites": [float(f"{x:.6g}") for x in lim], "desde": G.texto((ultimo - TERCIL_DIAS) * DIA)[:10],
                          "hasta": G.texto((ultimo - 1) * DIA)[:10], "n": int(np.isfinite(suyas[ultimo - TERCIL_DIAS:ultimo]).sum())},
             "fuera": fuera, "movimientos": mov, "celdas": cel, "contra": contra}
+
+
+def avisos() -> dict[str, set[int]]:
+    """Los plazos en los que el aviso vale siempre; los demás, si la medida lo pide (PREREGISTRO.md, apéndice, 3)."""
+    return {"movimientos": {m for m in C.MINUTOS if m <= 240}, **{p: set(C.EDADES_PERFIL) for p in C.PREGUNTAS}}
 
 
 # -------------------------------------------------------------------------------------------------------- el fichero

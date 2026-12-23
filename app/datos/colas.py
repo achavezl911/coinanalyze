@@ -1,5 +1,5 @@
-"""T53-B · las dos lecturas del panel de colas: el perfil horario de los 90 días anteriores (velas de 5 min) y las σ que se han
-pronosticado, para saber desde cuándo está el mercado en su tercil. No escribe nada.
+"""T53-B y T53-C · las lecturas del panel de colas: el perfil horario de los 90 días anteriores (velas de 5 min), las σ que se han
+pronosticado, para saber desde cuándo está el mercado en su tercil, y las 3 últimas horas minuto a minuto. No escribe nada.
 
 El pronóstico de hoy y el motivo de que no lo haya los da app/rutas/volatilidad.py: aquí no se repiten."""
 
@@ -27,11 +27,19 @@ SIGMAS_SQL = """
 SELECT dia, sqrt(f[1]) AS sigma FROM volatilidad_pronostico
  WHERE symbol = $1 AND metodo = 'har' AND version = $2 AND dia <= $3 AND escrito <= $4
  ORDER BY dia DESC LIMIT 400"""
+CIERRES_SQL = """
+SELECT close::float8 AS cierre FROM ohlcv
+ WHERE symbol = $1 AND interval = '1min' AND close > 0 AND ts >= $2::timestamptz - $3 * interval '1 minute' AND ts < $2 ORDER BY ts"""
 
 
 async def horas(conn: asyncpg.Connection, symbol: str, hoy: date) -> dict[tuple[bool, int], tuple[int, float]]:
     """(fin de semana, hora UTC) -> (horas enteras, suma de sus varianzas) de los 90 días UTC anteriores a hoy."""
     return {(f["finde"], f["hora"]): (f["n"], f["suma"]) for f in await conn.fetch(PERFIL_SQL, symbol, hoy)}
+
+
+async def cierres(conn: asyncpg.Connection, symbol: str, hasta: datetime, minutos: int) -> list[float]:
+    """Los cierres de 1 min de los `minutos` anteriores a `hasta`, en orden; los que falten, faltan."""
+    return [f["cierre"] for f in await conn.fetch(CIERRES_SQL, symbol, hasta, minutos)]
 
 
 async def sigmas(conn: asyncpg.Connection, symbol: str, version: str, hoy: date, ahora: datetime) -> list[tuple[date, float]]:

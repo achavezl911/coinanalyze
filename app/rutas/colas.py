@@ -54,10 +54,30 @@ def _desde(sigmas: list[tuple[date, float]], limites: list[float], hoy: date) ->
     return dia, True
 
 
-async def _hoy(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> tuple[dict[str, Any], dict[str, Any] | None, float | None]:
-    """(la cabecera de la respuesta, la tabla de la moneda, la σ del día o None con su motivo en la cabecera)."""
-    p = await pronostico._activo(conn, symbol, ahora)
+def _ritmo(cierres: list[float], sigma: float | None, perfil: c.Perfil | None, hora: datetime) -> dict[str, Any]:
+    """Lo que se han movido las 3 últimas horas cerradas contra lo previsto para ellas, o por qué no se sabe."""
+    minutos = 60 * c.HORAS_RITMO
+    r, motivo = None, None
+    if sigma is None:
+        motivo = "sin dato: no hay volatilidad prevista con la que comparar"
+    elif len(cierres) != minutos + 1:
+        motivo = f"sin dato: hay {len(cierres)} de las {minutos + 1} velas de 1 min de las 3 últimas horas y la anterior"
+    elif perfil is None:
+        motivo = "sin dato: no hay perfil horario con el que comparar"
+    else:
+        r = c.cociente(c.varianza(cierres), sigma, perfil, hora)
+    return {"desde": _utc_iso(hora - timedelta(minutes=minutos)), "hasta": _utc_iso(hora), "cociente": r, "grupo": None if r is None else c.RITMOS[c.grupo_cociente(r)],
+            "velas": len(cierres), "motivo": motivo, "fuente": "velas de 1 min del perpetuo de Binance (ohlcv), en retornos de 5 min, contra la σ prevista"}
+
+
+async def _hoy(pool: Any, symbol: str, ahora: datetime) -> tuple[dict[str, Any], dict[str, Any] | None, c.Hoy]:
+    """(la cabecera de la respuesta, la tabla de la moneda, lo que se sabe hoy). Sin σ, su motivo va en los dos sitios."""
+    hora = ahora.replace(minute=0, second=0, microsecond=0)
     tabla, motivo = _tabla()
+    async with pool.acquire() as conn:
+        p = await pronostico._activo(conn, symbol, ahora)
+        sigmas = await datos.sigmas(conn, symbol, v.VERSION, ahora.date(), ahora)
+        cierres = await datos.cierres(conn, symbol, hora, 60 * c.HORAS_RITMO + 1)
     a = None if tabla is None else tabla["activos"].get(p["activo"])
     if tabla is not None and a is None:
         motivo = f"sin dato: {tabla['version']} no tiene {p['activo']}"
@@ -70,37 +90,38 @@ async def _hoy(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> tuple[
         "tercil": None, "tercil_desde": None, "tercil_desde_antes": None, "tercil_limites": None,
         "medicion": c.MEDICION, "version": tabla and tabla["version"], "fuente": FUENTE,
     }
+    horas = {} if sigma is None else await PERFILES.horas(pool, symbol, ahora.date())
+    perfil, enteras = c.perfil(horas), sum(n for n, _ in horas.values())
+    sin_perfil = None if perfil is not None or sigma is None else (
+        f"sin dato: el perfil horario pide {c.PERFIL_MIN[0]} horas enteras por hora laborable y {c.PERFIL_MIN[1]} por hora de fin de semana en los "
+        f"{c.PERFIL_DIAS} días anteriores; hay {enteras} de {24 * c.PERFIL_DIAS} en total")
+    ritmo = _ritmo(cierres, sigma, perfil, hora)
+    cabeza |= {
+        "sigma_prevista": None if sigma is None else c.prevista(datetime.fromisoformat(p["escrito"]), ahora),
+        "ultimas_horas": ritmo,
+        "perfil": None if sigma is None else {
+            "dias": c.PERFIL_DIAS, "desde": str(ahora.date() - timedelta(days=c.PERFIL_DIAS)), "hasta": str(ahora.date() - timedelta(days=1)),
+            "horas_enteras": enteras, "horas": 24 * c.PERFIL_DIAS, "motivo": sin_perfil, "fuente": "velas de 5 min del perpetuo de Binance (ohlcv)"}}
     if sigma is not None and a is not None:
         limites = a["terciles"]["limites"]
-        dia, antes = _desde(await datos.sigmas(conn, symbol, v.VERSION, ahora.date(), ahora), limites, ahora.date())
+        dia, antes = _desde(sigmas, limites, ahora.date())
         cabeza |= {"tercil": c.tercil(sigma, limites), "tercil_desde": None if dia is None else str(dia), "tercil_desde_antes": antes,
                    "tercil_limites": {"pct": [100 * x for x in limites], "desde": a["terciles"]["desde"], "hasta": a["terciles"]["hasta"], "n": a["terciles"]["n"]}}
-    return cabeza, a, sigma
+    return cabeza, a, c.Hoy(p["activo"], sigma, perfil, hora, ritmo["cociente"], cabeza["sigma_prevista"] or "",
+                            tabla["avisa"] if tabla else {}, motivo, sin_perfil)
 
 
 @router.get("/api/colas")
 async def colas(request: Request, symbol: str) -> dict[str, Any]:
     rechaza_parametros_desconocidos(request, ("symbol",))
     symbol, ahora = validate_symbol(symbol), datetime.now(UTC)
-    async with request.app.state.pool.acquire() as conn:
-        cabeza, a, sigma = await _hoy(conn, symbol, ahora)
-        horas = {} if sigma is None else await datos.horas(conn, symbol, ahora.date())
+    cabeza, a, hoy = await _hoy(request.app.state.pool, symbol, ahora)
     if a is None:
-        return {**cabeza, "perfil": None, "horizontes": [], "maximo": [], "nota": NOTA}
-    perfil = c.perfil(horas)
-    enteras = sum(n for n, _ in horas.values())
-    sin_perfil = None if perfil is not None else (
-        f"sin dato: el perfil horario pide {c.PERFIL_MIN[0]} horas enteras por hora laborable y {c.PERFIL_MIN[1]} por hora de fin de semana en los "
-        f"{c.PERFIL_DIAS} días anteriores; hay {enteras} de {24 * c.PERFIL_DIAS} en total")
-    hora = ahora.replace(minute=0, second=0, microsecond=0)
-    comunes = (a, cabeza["activo"], sigma, perfil, hora, cabeza["motivo"], sin_perfil)
+        return {**cabeza, "medido": None, "horizontes": [], "maximo": [], "nota": NOTA}
     return {
-        **cabeza,
-        "perfil": None if sigma is None else {
-            "dias": c.PERFIL_DIAS, "desde": str(ahora.date() - timedelta(days=c.PERFIL_DIAS)), "hasta": str(ahora.date() - timedelta(days=1)),
-            "horas_enteras": enteras, "horas": 24 * c.PERFIL_DIAS, "motivo": sin_perfil, "fuente": "velas de 5 min del perpetuo de Binance (ohlcv)"},
-        "horizontes": [{**f, "desde": _utc_iso(f["desde"]), "hasta": _utc_iso(f["hasta"])} for f in c.horizontes(*comunes)],
-        "maximo": c.maximo(*comunes),
+        **cabeza, "medido": c.que_es_medido(c.tabla()["medidas"], NOMBRES),
+        "horizontes": [{**f, "desde": _utc_iso(f["desde"]), "hasta": _utc_iso(f["hasta"])} for f in c.horizontes(a, hoy)],
+        "maximo": c.maximo(a, hoy),
         "nota": NOTA,
     }
 
