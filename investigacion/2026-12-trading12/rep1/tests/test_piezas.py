@@ -21,6 +21,7 @@ import empuje as E  # noqa: E402
 import eq  # noqa: E402
 import f as F  # noqa: E402
 import repro  # noqa: E402
+import tablas_dueno  # noqa: E402
 
 
 def test_mes_con_menos_del_90_por_ciento_sale_y_con_90_justo_se_queda():
@@ -115,3 +116,16 @@ def test_congelar_quita_solo_lo_que_deja_de_ser_descriptor(tmp_path, monkeypatch
                       for c, k in (("a", "DESCRIPTOR"), ("b", "RUIDO")) for t in ("ajuste", "seleccion")])
     compara.congela(d)
     assert f.read_text().splitlines()[1:] == ["C1\tE1\th\ta\t1\tL\te", "C3\tF1\th\tc\t1\tL\tf"]
+
+
+def test_las_tablas_del_dueno_salen_de_la_tabla_publicada():
+    texto = (rep.REP / "RESPUESTAS.md").read_text()
+    for nombre, lineas in tablas_dueno.tablas().items():
+        assert "\n".join(lineas) in texto, nombre
+
+
+def test_sin_cifra_se_dice_y_no_se_pinta_un_cero():
+    r = pd.Series({"n_ahora": 164, "valor_ahora": np.nan, "li_ahora": np.nan, "ls_ahora": np.nan})
+    assert tablas_dueno.parte(r, "ahora") == "sin dato"
+    assert tablas_dueno.parte(pd.Series({"n_ahora": np.nan}), "ahora") == "sin leer"
+    assert tablas_dueno.parte(None, "ahora") == "sin leer"
