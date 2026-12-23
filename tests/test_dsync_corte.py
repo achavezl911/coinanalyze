@@ -151,7 +151,9 @@ def test_si_sync_falla_no_se_da_por_puesto(tmp_path):
         assert r.returncode == rc, r.stderr[-1500:]
         if TRANS in casa:
             assert _log(b, "efecto.log") == efectos
-            assert "nada se ha tocado" in r.stderr
+            # El release que entraba ya esta construido, y la copia de la base, hecha: «nada» no seria verdad (DSYNC-R).
+            assert f"construido el release {C}, sin poner, hecha la copia previa de la base" in r.stderr
+            assert "nada se ha tocado" not in r.stderr
         else:
             assert "no se pudo poner en el disco" in r.stderr and _resultado(b)["resultado"] == "revertido"
         _coherente(b, B, A, fuera=(C,))
@@ -188,6 +190,7 @@ def test_la_que_no_arranca_ni_repuesta_queda_nombrada(tmp_path):
     b = _con_b(tmp_path / "sb", HUMO)
     (b["sb"] / "units" / LI).write_text("", encoding="utf-8")
     (b["sb"] / "parado-coinalyze-libro").touch()
+    (b["sb"] / "pid-coinalyze-libro").write_text("0\n", encoding="utf-8")  # no ha arrancado desde que volvio la luz
     r = _orden(b, "deploy", B, GH_MAIN=B, inyecta="falla casa systemctl restart coinalyze-libro")
     assert r.returncode == 17 and "coinalyze-libro sigue sin arrancar" in r.stderr and _instaladas(b) == PUESTO[B]
 
