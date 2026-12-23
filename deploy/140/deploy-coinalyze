@@ -225,6 +225,7 @@ arranca_pendientes(){
   local u q
   for u in "${PENDIENTES[@]}"; do
     instalada "$u" || continue
+    case " ${UNITS_SIN[*]} " in *" $u "*|*" $u.service "*) continue ;; esac  # su unidad no vale: cuando la traiga el que entra
     q=0; unidad_esta is-active "$u" || q=$?
     if [ "$q" = 0 ] && { [ -z "${1:-}" ] || [ "$(running_release "$u")" != "$1" ]; }; then continue; fi
     if systemctl restart "$u"; then
@@ -682,57 +683,159 @@ running_release(){
   return 0
 }
 
-# release_al_disco <release>: sus ficheros y carpetas, uno a uno, y despues la lista de lo que miden: con ella se sabe luego, sin
+# release_al_disco <release> [puesto]: sus ficheros y carpetas, uno a uno, y despues la lista de lo que miden: con ella se sabe luego, sin
 # volver a sincronizar nada, si alguno se vacio. La lista va fuera del release. «a medias» es uno a medio construir.
 lista_de(){ printf '%s/.%s.en-disco' "${1%/*}" "${1##*/}"; }
 medidas(){ find "$1" -type f -printf '%s %P\n' | sort; }
+
+# Las UNIDADES del release se miran una a una, porque de ahi se copian a systemd: en la lista, detras de las medidas, va una linea
+# «unidad <sha256> <origen> <destino>» por cada una y otra del manifiesto (destino «-»). Suma «-»: al hacer la lista (de un release que
+# no la tenia) ya no valia, o no hay lista; se juzga por lo que tiene dentro. Con «puesto», el release se acaba de construir: es lo que es.
+unidades_de(){
+  local lines src dst suma
+  [ -f "$1/$MANIFEST" ] || return 0
+  lines="$(units_manifest "$1" tolera)" || { printf 'unidad - %s -\n' "$MANIFEST"; return 0; }
+  while read -r src dst; do
+    suma=-
+    if [ "$dst" = - ] || [ "${2:-}" = puesto ] || fichero_vale "$1/$src" - "$dst"; then suma="$(sha256sum < "$1/$src")" || suma=-; fi
+    printf 'unidad %s %s %s\n' "${suma%% *}" "$src" "$dst"
+  done <<< "$MANIFEST -"$'\n'"$lines" | sort
+}
+
+# fichero_vale <fichero> <suma|-> <destino|->: rc 0 si es el que se puso; si no, FICHERO_MAL dice por que. Sin suma no vale el vacio ni
+# el que no tiene la seccion de lo suyo: es lo que deja un corte.
+FICHERO_MAL=""
+fichero_vale(){
+  local s re='^\[[A-Z][A-Za-z]+\][[:space:]]*$'
+  FICHERO_MAL=""
+  if [ ! -f "$1" ]; then FICHERO_MAL="no esta"
+  elif [ ! -s "$1" ]; then FICHERO_MAL="esta vacio"
+  elif [ "$2" != - ]; then
+    s="$(sha256sum < "$1")" || s=""
+    [ "${s%% *}" = "$2" ] || FICHERO_MAL="no es el que se puso: mide $(stat -c %s "$1") bytes"
+  elif [ "$3" = - ]; then
+    units_manifest "${1%/"$MANIFEST"}" tolera > /dev/null || FICHERO_MAL="no se entiende"
+  else
+    case "$3" in *.service) re='^\[Service\][[:space:]]*$' ;; *.timer) re='^\[Timer\][[:space:]]*$' ;; esac
+    grep -qE "$re" "$1" || FICHERO_MAL="no tiene su seccion"
+  fi
+  [ -z "$FICHERO_MAL" ]
+}
+
+# mira_unidades <release>: en FUENTES, una linea «suma origen destino» por unidad, de su lista; sin ella, o si el manifiesto no valia al
+# hacerla, de lo que hay. Vacio si el release no tiene manifiesto.
+FUENTES=()
+mira_unidades(){
+  local lista lines=""
+  FUENTES=()
+  lista="$(lista_de "$1")"
+  if [ -s "$lista" ]; then lines="$(sed -nE 's/^unidad (([0-9a-f]{64}|-) [^ ]+ [^ ]+)$/\1/p' "$lista")" || return 1; fi
+  case "$lines" in ''|*"- $MANIFEST -"*) lines="$(unidades_de "$1" | sed 's/^unidad //')" || return 1 ;; esac
+  [ -z "$lines" ] || mapfile -t FUENTES <<< "$lines"
+}
+
+# La orden que rehace <origen> en <release>: el fichero de ese commit, de donde salio el release entero.
+rehace(){
+  local ref="${1##*/}" x
+  [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || ref=main
+  printf -v x "curl -fsSL --proto '=https' -H 'Accept: application/vnd.github.raw+json' --create-dirs -o %q %q" \
+    "$1/$2" "$GITHUB_API/repos/$GITHUB_REPO/contents/$2?ref=$ref"
+  printf '%s' "$x"
+}
 release_al_disco(){
   local lista
   lista="$(lista_de "$1")"
   find "$1" \( -type f -o -type d \) -print0 | xargs -0 -n 200 -P 8 sync -- || return 1
-  medidas "$1" > "$lista.nuevo" && [ -s "$lista.nuevo" ] && pon "$lista.nuevo" "$lista" && return 0
+  medidas "$1" > "$lista.nuevo" && [ -s "$lista.nuevo" ] && unidades_de "$1" "${2:-}" >> "$lista.nuevo" && pon "$lista.nuevo" "$lista" && return 0
   rm -f "$lista.nuevo"
   return 1
 }
 
 # release_entero <release>: releido, tiene todo lo que tenia al ponerlo en el disco. Si no, rc 1 y RELEASE_MAL dice que le pasa.
-# El que construyo un envoltorio de antes no tiene lista: se sincroniza aqui, una sola vez.
+# El que construyo un envoltorio de antes no tiene lista: se sincroniza aqui, una sola vez. RELEASE_SALIDA es la orden para salir de
+# ahi, si la hay. rc 2: lo unico que no vale son ficheros de unidades (o el manifiesto), y con las instaladas bien se puede seguir.
 RELEASE_MAL=""
+RELEASE_SALIDA=""
 release_entero(){
-  local lista difiere mide f falta=""
+  local lista difiere mide f src dst falta=" " unidades="" salida=""
+  RELEASE_MAL="" RELEASE_SALIDA=""
   lista="$(lista_de "$1")"
   if [ ! -s "$lista" ]; then
     log "release ${1##*/} sin lista de lo que tiene: se pone en el disco ahora, una sola vez"
-    release_al_disco "$1" && return 0
-    RELEASE_MAL="no se pudo poner en el disco"
-    return 1
+    release_al_disco "$1" || { RELEASE_MAL="no se pudo poner en el disco"; return 1; }
+    TOCADO+="${TOCADO:+, }apuntado lo que mide el release ${1##*/}"
   fi
   if [ "$(head -n 1 "$lista")" = 'a medias' ]; then RELEASE_MAL="se quedo a medio construir; desplegarlo otra vez lo rehace"; return 1; fi
   difiere="$(medidas "$1" | comm -23 "$lista" -)" || { RELEASE_MAL="no se pudo releer"; return 1; }
   [ -n "$difiere" ] || return 0
-  while read -r mide f; do  # el que crecio no lo corto nadie: lo edito alguien
-    [ -f "$1/$f" ] && [ "$(stat -c %s "$1/$f")" -ge "$mide" ] || falta+=" $f"
+  while read -r mide f; do  # el que crecio no lo corto nadie: lo edito alguien. Las lineas «unidad» salen todas, y las ultimas
+    if [ "$mide" != unidad ]; then
+      [ -f "$1/$f" ] && [ "$(stat -c %s "$1/$f")" -ge "$mide" ] || falta+="$f "
+      continue
+    fi
+    read -r mide src dst <<< "$f"
+    ! fichero_vale "$1/$src" "$mide" "$dst" || continue
+    falta="${falta/" $src "/ }"
+    unidades+="${unidades:+, }$src ($FICHERO_MAL)"
+    salida+="${salida:+ && }$(rehace "$1" "$src")"
   done <<< "$difiere"
-  [ -n "$falta" ] || return 0
-  RELEASE_MAL="no esta entero; falta o mide menos de lo que media:${falta:0:300}"
-  return 1
+  [ -z "$unidades" ] || { RELEASE_MAL="no tiene bien: $unidades"; RELEASE_SALIDA="$salida"; }
+  if [ "$falta" != " " ]; then
+    falta="${falta% }"
+    RELEASE_MAL="no esta entero; falta o mide menos de lo que media:${falta:0:300}${RELEASE_MAL:+; y $RELEASE_MAL}"
+    printf -v salida 'rm -f %q' "$lista"  # se da por bueno como esta: la siguiente orden vuelve a apuntar lo que mide
+    RELEASE_SALIDA="${RELEASE_SALIDA:+$RELEASE_SALIDA && }$salida"
+    return 1
+  fi
+  [ -z "$unidades" ] || return 2
+}
+
+# «nada se ha tocado», solo si es verdad; si no, lo que esta orden si ha cambiado (DSYNC-R). TOCADO lo apunta quien lo cambia.
+TOCADO=""
+intacto(){
+  local x="$TOCADO${UNITS_REPUESTAS:+${TOCADO:+, }unidades repuestas: $UNITS_REPUESTAS}"
+  [ "${#REINICIADAS[@]}" = 0 ] || x+="${x:+, }arrancadas: ${REINICIADAS[*]}"
+  if [ -z "$x" ]; then printf 'nada se ha tocado'; else printf 'no se ha cambiado mas que esto: %s' "$x"; fi
 }
 
 # Lo que hace falta para volver a <release>, el activo, en el disco y releido. Se llama antes de parar o cambiar nada.
 VUELTA_MAL=""
+VUELTA_SALIDA=""
+activo_entero(){
+  local q=0
+  VUELTA_MAL="el release activo $1" VUELTA_SALIDA=""
+  release_entero "$RELEASES/$1" || q=$?
+  [ "$q" = 1 ] || return 0  # de las unidades de el que no valen ya ha hablado units_repara
+  VUELTA_MAL+=" $RELEASE_MAL"
+  VUELTA_SALIDA="$RELEASE_SALIDA"
+  return 1
+}
+# niega_sin_vuelta: rc 11. Las ordenes que sacan de ahi van cada una al final de su linea, para pegarlas.
+niega_sin_vuelta(){
+  local orden
+  printf -v orden '%q rollback' "$0"
+  log "para salir, como root: $orden"
+  [ -z "$VUELTA_SALIDA" ] || log "si el anterior tampoco esta entero, como root, esto y repetir la orden: $VUELTA_SALIDA"
+  die "$VUELTA_MAL: sin el no habria a donde volver; $(intacto)" 11
+}
 vuelta_en_disco(){
-  local lines="" src dst en=("$APP_ROOT" "$RELEASES" "${STATE%/*}")
-  VUELTA_MAL="el release activo $1"
-  release_entero "$RELEASES/$1" || { VUELTA_MAL+=" $RELEASE_MAL"; return 1; }
+  local linea suma src dst en=("$APP_ROOT" "$RELEASES" "${STATE%/*}")
+  activo_entero "$1" || return 1
   [ ! -f "$STATE" ] || en+=("$STATE")
-  if [ -f "$RELEASES/$1/$MANIFEST" ]; then
-    lines="$(units_manifest "$RELEASES/$1")" || { VUELTA_MAL+=": su manifiesto de unidades no vale"; return 1; }
-    while read -r src dst; do [ ! -f "$UNIT_DIR/$dst" ] || en+=("$UNIT_DIR/$dst"); done <<< "$lines"
-  fi
+  mira_unidades "$RELEASES/$1" || { VUELTA_MAL+=": no se pudieron mirar sus unidades"; return 1; }
+  for linea in "${FUENTES[@]}"; do
+    dst="${linea##* }"
+    [ "$dst" = - ] || [ ! -f "$UNIT_DIR/$dst" ] || en+=("$UNIT_DIR/$dst")
+  done
   sync -- "${en[@]}" && unidades_al_disco || { VUELTA_MAL+=": no se pudo sincronizar con sus unidades"; return 1; }
-  while read -r src dst; do
-    [ -z "$dst" ] || cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" || { VUELTA_MAL+=": $dst no es la suya"; return 1; }
-  done <<< "$lines"
+  for linea in "${FUENTES[@]}"; do
+    read -r suma src dst <<< "$linea"
+    [ "$dst" != - ] || continue
+    case " ${UNITS_SIN[*]} " in *" $dst "*) continue ;; esac  # no vale ni la instalada: la trae el que entra
+    cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" && continue
+    if ! fichero_vale "$RELEASES/$1/$src" "$suma" "$dst" && fichero_vale "$UNIT_DIR/$dst" "$suma" "$dst"; then continue; fi
+    VUELTA_MAL+=": $dst no es la suya"; return 1
+  done
   [ ! -L "$CURRENT" ] || [ "$(active_sha)" = "$1" ] || { VUELTA_MAL+=": current ya no esta en el"; return 1; }
 }
 
@@ -846,7 +949,8 @@ UNITS_ARRANCA=()  # de esas, las que corrian: units_start, con current ya en su 
 # Existe solo entre la primera mutacion de un deploy/rollback y su cierre: si una orden lo encuentra, la anterior murio.
 TRANS="${STATE%/*}/transicion-en-curso.txt"
 
-# Las lineas «origen destino» del manifiesto de un release, validadas; rc 1 (y al log) si alguna no vale.
+# Las lineas «origen destino» del manifiesto de un release, validadas; rc 1 (y al log) si alguna no vale o no hay ninguna. Con «tolera»
+# no se mira si estan los ficheros que nombra.
 units_manifest(){
   local rel="$1" src dst extra vistos=" " re='^[A-Za-z0-9@._-]+(\.d/[A-Za-z0-9@._-]+\.conf)?$'
   while read -r src dst extra; do
@@ -855,12 +959,13 @@ units_manifest(){
     then
       log "units: bad line in $MANIFEST: $src $dst $extra"; return 1
     fi
-    [ -f "$rel/$src" ] || { log "units: $MANIFEST names $src, missing in the release"; return 1; }
+    [ -n "${2:-}" ] || [ -f "$rel/$src" ] || { log "units: $MANIFEST names $src, missing in the release"; return 1; }
     # Dos origenes para un destino: el segundo se respaldaria sobre el .prev del primero.
     case "$vistos" in *" $dst "*) log "units: $MANIFEST repite $dst"; return 1 ;; esac
     vistos+="$dst "
     printf '%s %s\n' "$src" "$dst"
   done < "$rel/$MANIFEST"
+  [ "$vistos" != " " ] || { log "units: $MANIFEST no nombra ninguna unidad"; return 1; }
 }
 
 existe(){ [ -e "$1" ] || [ -L "$1" ]; }
@@ -1085,20 +1190,34 @@ units_confirm(){
   [ "$rc" = 0 ] && mv -f "$UNITS_WIP" "$UNITS_CHANGED_FILE"
 }
 
-# units_repara <release>: las unidades instaladas son las del manifiesto de <release>, o se reponen de el. Una vacia es, para systemd,
-# una enmascarada: su servicio no arranca, y nadie lo dice. La que se encuentra distinta y con algo dentro no se borra: queda en
-# <destino>.apartada. Lo que por eso no corre, y tendria que correr, entra en PENDIENTES: lo arranca arranca_pendientes, y si no
-# arranca lo nombra el desenlace. UNITS_REPUESTAS va al desenlace. rc 1 si alguna no se pudo reponer.
+# units_repara <release>: las unidades instaladas son las de <release>, o se reponen de el. Una vacia es, para systemd, una enmascarada:
+# su servicio no arranca, y nadie lo dice. La que se encuentra distinta y con algo dentro no se borra: queda en <destino>.apartada.
+# UNITS_REPUESTAS va al desenlace. Antes de copiar nada se mira si el fichero del release es el que se puso (DSYNC-R): uno danado no
+# sustituye a ninguna, y se nombra. Si la instalada es la buena, se sigue con ella. Si tampoco lo es, queda en UNITS_SIN y rc 2: la
+# trae el release que entra, o no se sigue (units_sin_salida). rc 1 si alguna no se pudo reponer.
 UNITS_REPUESTAS=""
+UNITS_SIN=()
 units_repara(){
-  local rel="$RELEASES/$1" lines src dst f u que rc=0 tocadas=()
-  [ -n "$1" ] && [ -f "$rel/$MANIFEST" ] || return 0
-  lines="$(units_manifest "$rel")" || return 1
-  while read -r src dst; do
-    f="$UNIT_DIR/$dst"
+  local rel="$RELEASES/$1" linea suma src dst f que mal rc=0 tocadas=()
+  UNITS_SIN=()
+  [ -n "$1" ] || return 0
+  mira_unidades "$rel" || { units_fail "no se pudieron mirar las del release $1"; return 1; }
+  for linea in "${FUENTES[@]}"; do
+    read -r suma src dst <<< "$linea"
+    f="$UNIT_DIR/$dst" mal=""
+    fichero_vale "$rel/$src" "$suma" "$dst" || mal="$src, en el release $1, $FICHERO_MAL"
+    if [ "$dst" = - ]; then
+      [ -z "$mal" ] || log "WARNING: units: $mal: no se copia nada de lo que diga"
+      continue
+    fi
+    if [ -n "$mal" ]; then
+      if fichero_vale "$f" "$suma" "$dst"; then log "WARNING: units: $mal: no se copia, y se sigue con la instalada, que esta bien"; continue; fi
+      UNITS_SIN+=("$dst")
+      units_fail "$mal, y la instalada $dst tampoco vale ($FICHERO_MAL)" || true
+      continue
+    fi
     ! cmp -s "$rel/$src" "$f" || continue
     if ! existe "$f"; then que="no estaba"; elif [ ! -s "$f" ]; then que="estaba vacia"; else que="no era la de su release"; fi
-    if [ ! -s "$rel/$src" ]; then units_fail "$dst $que, y en el release $1 tambien esta vacia"; rc=1; continue; fi
     if [ -s "$f" ] && ! { cp -a "$f" "$f.apartada.nuevo" && pon "$f.apartada.nuevo" "$f.apartada"; }; then
       rm -f "$f.apartada.nuevo"
       units_fail "$dst $que, y no se pudo guardar la que habia"; rc=1; continue
@@ -1107,18 +1226,60 @@ units_repara(){
     log "WARNING: units: $dst $que: repuesta la del release $1"
     UNITS_REPUESTAS+="${UNITS_REPUESTAS:+, }$dst ($que)"
     tocadas+=("$dst")
-  done <<< "$lines"
-  [ "${#tocadas[@]}" -gt 0 ] || return "$rc"
-  { unidades_al_disco && systemctl daemon-reload; } || { units_fail "repuestas, pero sin releer (${tocadas[*]})"; rc=1; }
-  for dst in "${tocadas[@]}"; do
+  done
+  if [ "${#tocadas[@]}" -gt 0 ]; then
+    { unidades_al_disco && systemctl daemon-reload; } || { units_fail "repuestas, pero sin releer (${tocadas[*]})"; rc=1; }
+  fi
+  units_paradas "${tocadas[@]}" "${UNITS_SIN[@]}"
+  [ "$rc" = 0 ] && [ "${#UNITS_SIN[@]}" -gt 0 ] && return 2
+  return "$rc"
+}
+
+# units_paradas <destino>...: de las que no valian, las que no corren entran en PENDIENTES: las arranca arranca_pendientes, y si no
+# arrancan las nombra el desenlace.
+units_paradas(){
+  local dst u
+  for dst in "$@"; do
     u="${dst%.service}"
-    units_propia "$dst" && [[ "$(< "$UNIT_DIR/$dst")" != *Type=oneshot* ]] || continue
+    units_propia "$dst" || continue
+    [ ! -f "$UNIT_DIR/$dst" ] || [[ "$(< "$UNIT_DIR/$dst")" != *Type=oneshot* ]] || continue
     case " ${SERVICES[*]} " in *" $u "*) ;; *) unidad_esta is-enabled --quiet "$dst" || continue ;; esac
     ! unidad_esta is-active --quiet "$u" || continue
     log "WARNING: units: $u estaba PARADA, y su unidad $dst no valia"
     case " ${PENDIENTES[*]} " in *" $u "*) ;; *) PENDIENTES+=("$u") ;; esac
   done
-  return "$rc"
+}
+
+# units_sin_salida <release> [vuelta]: rc 0 si a alguna de UNITS_SIN no la trae tampoco el release que entra; SIN_SALIDA dice cual y como
+# se sale. En una vuelta, la que el anterior no tenia se retira, y la que cambio vuelve de su .prev.
+SIN_SALIDA=""
+units_sin_salida(){
+  local dst est linea suma src hay cambiadas=() de=() no=() salida=""
+  SIN_SALIDA=""
+  [ "${#UNITS_SIN[@]}" -gt 0 ] || return 1
+  [ -z "${2:-}" ] || lee_lista cambiadas units_confirmed || cambiadas=()
+  mira_unidades "$RELEASES/$3" && de=("${FUENTES[@]}")
+  mira_unidades "$1" || FUENTES=()
+  for dst in "${UNITS_SIN[@]}"; do
+    hay=""
+    for linea in "${FUENTES[@]}"; do
+      read -r suma src est <<< "$linea"
+      [ "$est" != "$dst" ] || ! fichero_vale "$1/$src" "$suma" "$dst" || hay=1
+    done
+    for linea in "${cambiadas[@]}"; do
+      read -r src est <<< "$linea"
+      [ "$src" != "$dst" ] || { [ "$est" != nueva ] && ! fichero_vale "$UNIT_DIR/$dst.prev" - "$dst"; } || hay=1
+    done
+    [ -z "$hay" ] || continue
+    no+=("$dst")
+    for linea in "${de[@]}"; do
+      read -r suma src est <<< "$linea"
+      [ "$est" != "$dst" ] || salida+="${salida:+ && }$(rehace "$RELEASES/$3" "$src")"
+    done
+  done
+  [ "${#no[@]}" -gt 0 ] || return 1
+  SIN_SALIDA="unidades: ${no[*]}: no vale la instalada, ni la del release activo $3, ni la trae el que entra; $(intacto)"
+  log "para salir, como root, esto y repetir la orden: $salida"
 }
 
 # Una unidad cambiada del despliegue entra en PLAN (camino parcial). Parada y fuera de SERVICES: se deja.
@@ -1147,6 +1308,7 @@ install_units(){
     return 0
   fi
   lines="$(units_manifest "$rel")" || die "bad unit manifest in $rel" 4
+  UNITS_SIN=()  # las trae este
   if [ -f "$UNITS_GONE" ]; then mapfile -t retiradas < "$UNITS_GONE" || die "unidades: no se pudo leer $UNITS_GONE" 18; fi
   units_open || die "unidades: $UNITS_FAIL" 18
   while read -r src dst; do
@@ -1502,7 +1664,7 @@ no_se_sigue(){
   log "CRITICAL: $1"
   [ "${#CORRIAN[@]}" -gt 0 ] || lee_lista CORRIAN deploy_units start || true
   quedan_paradas
-  write_result "${DEPLOY_CANDIDATE:-desconocido}" "${DEPLOY_PREV:-none}" critico "${PARADAS:+$PARADAS; }$1; nada se ha tocado"
+  write_result "${DEPLOY_CANDIDATE:-desconocido}" "${DEPLOY_PREV:-none}" critico "${PARADAS:+$PARADAS; }$1; $(intacto)"
 }
 
 # TRANS vacio, cortado o ilegible (lo dejo un envoltorio de antes de DSYNC, o el disco; una linea sin su fin de linea no cuenta).
@@ -1570,9 +1732,11 @@ quien_es_el_activo(){
   elif [ "$ra" = "$cur" ]; then
     ACTIVO="$cur" ROTA_CAND="${rc:-desconocido}" ROTA_PREV="$cur"
     put_state "$cur" none a-mano || return 1
+    TOCADO="rehecho $STATE"
   elif [ "$rc $rr" = "$cur ok" ]; then
     ACTIVO="$cur" ROTA_CAND="$cur" ROTA_PREV="${ra:-none}"
     put_state "$cur" "$ROTA_PREV" a-mano || return 1
+    TOCADO="rehecho $STATE"
   else
     return 1
   fi
@@ -1678,6 +1842,7 @@ recover_interrupted(){
          write_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" ok \
            "smoke OK${PARADAS:+; $PARADAS}; la orden murio ya confirmada y sin cerrar"
        fi
+       TOCADO="lo que llego a cerrarse de ella"
        close_transition || { no_se_sigue "la transicion a $DEPLOY_CANDIDATE esta confirmada y no se pudo cerrar"; return 4; }
        return "$rota" ;;
     2) no_se_sigue "no se pudo saber si la transicion a $DEPLOY_CANDIDATE, donde sigue current, llego a confirmarse"; return 4 ;;
@@ -1728,8 +1893,9 @@ close_interrupted(){
     trap - HUP INT TERM
     lee_pendientes
     case "$RECOVERED" in
-      0|3) ;;
-      *) if [ "$RECOVERED" != 4 ]; then  # lo que se lee es de otra orden
+      0|3) TOCADO="cerrada la orden anterior, que quedo a medias" ;;
+      *) TOCADO="lo que llego a deshacerse de la orden anterior"
+         if [ "$RECOVERED" != 4 ]; then  # lo que se lee es de otra orden
            sordo_a_senales
            no_se_sigue "la orden anterior quedo a medias y no se pudo deshacer (rc=$RECOVERED)" || true
          fi
@@ -1739,7 +1905,9 @@ close_interrupted(){
   fi
   # Sin nada a medias, el activo es el de current: sus unidades son las que tienen que estar.
   activo="$(active_sha)" || activo=""
-  units_repara "$activo" || die "unidades: $UNITS_FAIL; no son las del release activo y no se pudieron reponer; nada nuevo se toca" 18
+  local q=0
+  units_repara "$activo" || q=$?
+  [ "$q" != 1 ] || die "unidades: $UNITS_FAIL; no son las del release activo y no se pudieron reponer; nada nuevo se toca" 18
   arranca_pendientes
   # En curso y sin transicion: murio ya de vuelta en el release anterior, mientras se juzgaba.
   if [[ "$DESENLACE" == *'"resultado": "en-curso"'* ]]; then
@@ -1867,7 +2035,7 @@ cmd_deploy(){
   close_interrupted
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   local activo
-  activo="$(active_sha)" || die "no se pudo leer $CURRENT; nada se ha tocado" 11
+  activo="$(active_sha)" || die "no se pudo leer $CURRENT; $(intacto)" 11
   [ "$commit" != "$activo" ] || die "commit $commit is already the active release" 17
 
   # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza).
@@ -1876,6 +2044,10 @@ cmd_deploy(){
   [ "$main_sha" = "$commit" ] \
     || die "commit $commit is not origin/main on GitHub (main=${main_sha:-unreachable})" 16
   log "commit is origin/main on GitHub"
+  # Antes de construir nada; se vuelve a mirar, ya con todo en el disco, justo antes de parar.
+  if [ -n "$activo" ] && [ -d "$RELEASES/$activo" ]; then
+    activo_entero "$activo" || niega_sin_vuelta
+  fi
 
   # D-01: el CONTENIDO lo baja root de GitHub para ese sha; quien llama dice una cadena y no entrega nada.
   local stage
@@ -1903,11 +2075,14 @@ cmd_deploy(){
     }
   done
 
+  if units_sin_salida "$src" "" "$activo"; then rm -rf "$stage"; die "$SIN_SALIDA" 18; fi
+
   local rel="$RELEASES/$commit"
   SMOKE_PREFER="$rel/scripts/smoke_test.sh"
   # Puede ser uno que ya estuvo, y hasta el que un rollback pediria: desde aqui, y hasta tenerlo en el disco, no vale.
   { echo 'a medias' > "$(lista_de "$rel").nuevo" && pon "$(lista_de "$rel").nuevo" "$(lista_de "$rel")"; } \
-    || { rm -rf "$stage"; die "no se pudo escribir en $RELEASES; nada se ha tocado" 12; }
+    || { rm -rf "$stage" "$(lista_de "$rel").nuevo"; die "no se pudo escribir en $RELEASES; $(intacto)" 12; }
+  TOCADO+="${TOCADO:+, }construido el release $commit, sin poner"
   rm -rf "$rel"
   mkdir -p "$rel"
   cp -a "$src/." "$rel/"
@@ -1935,20 +2110,21 @@ cmd_deploy(){
   # El release que entra tiene que estar en el disco antes de confirmarlo, no antes de ponerlo: se sincroniza a la vez que todo lo
   # demas (el smoke solo ya tarda mas). Sin el candado: si a la orden la matan, esto acaba por su cuenta.
   local al_disco
-  release_al_disco "$rel" >/dev/null 2>&1 9>&- &
+  release_al_disco "$rel" puesto >/dev/null 2>&1 9>&- &
   al_disco=$!
 
   # RESPALDO SOLO CON ESQUEMA: el volcado previo (~13 min) es la red de un esquema aplicado; el rollback no lo usa. El
   # camino se decide aqui, UNA vez y antes de mutar nada, y es el mismo que se ejecuta abajo. Primera corrida (sin
   # current) o un release activo que no esta: se vuelca y se decide despues, como antes.
   local prev planned=0 full=1
-  prev="$(active_sha)" || die "no se pudo leer $CURRENT; nada se ha tocado" 11
+  prev="$(active_sha)" || die "no se pudo leer $CURRENT; $(intacto)" 11
   if [ -L "$CURRENT" ] && [ -n "$prev" ] && [ -d "$RELEASES/$prev" ]; then
     planned=1
     plan_restarts "$rel" "$RELEASES/$prev" && full=0
   fi
   if [ "$full" = 1 ]; then
     do_backup "$commit"
+    TOCADO+=", hecha la copia previa de la base"
   else
     log "pre-deploy DB backup: skipped (no schema apply: sql/schema.sql identical to running release $prev)"
   fi
@@ -1970,7 +2146,7 @@ cmd_deploy(){
   [ -n "$prev" ] && [ -d "$RELEASES/$prev" ] \
     || die "no valid previous release available before production mutation" 11
 
-  vuelta_en_disco "$prev" || die "$VUELTA_MAL: sin el no habria a donde volver; nada se ha tocado" 11
+  vuelta_en_disco "$prev" || niega_sin_vuelta
 
   # Ultimo momento con todo en marcha: lo siguiente para o reinicia.
   capture_baseline
@@ -1985,7 +2161,7 @@ cmd_deploy(){
   fi
   if [ "$full" = 0 ]; then
     # R1: el esquema no cambia -> nada se para ni se aplica; se cambia current y se reinicia solo el PLAN.
-    open_transition "$commit" "$prev" github-actions parcial || die "no se pudo escribir $TRANS; nada se ha tocado" 12
+    open_transition "$commit" "$prev" github-actions parcial || die "no se pudo escribir $TRANS; $(intacto)" 12
     DEPLOY_PARTIAL=1
     DEPLOY_RESTARTED=("${PLAN[@]}")
     install_units "$rel" plan
@@ -2002,8 +2178,8 @@ cmd_deploy(){
   else
     # Quiesce application DB clients BEFORE DDL. Arm the service-recovery
     # flag BEFORE the stop call so even a partial stop is recovered by the EXIT guard.
-    mide_vivas || die "systemd no dice que unidades corren; nada se ha tocado" 18
-    open_transition "$commit" "$prev" github-actions completo || die "no se pudo escribir $TRANS; nada se ha tocado" 12
+    mide_vivas || die "systemd no dice que unidades corren; $(intacto)" 18
+    open_transition "$commit" "$prev" github-actions completo || die "no se pudo escribir $TRANS; $(intacto)" 12
     DEPLOY_SERVICES_QUIESCED=1
     DEPLOY_FULL=1
     stop_services
@@ -2034,7 +2210,7 @@ cmd_deploy(){
   fi
 
   # Si no acabo bien a la primera, se repite aqui; hasta tenerlo no se confirma.
-  wait "$al_disco" || release_al_disco "$rel" || die "el release $commit no se pudo poner en el disco" 12
+  wait "$al_disco" || release_al_disco "$rel" puesto || die "el release $commit no se pudo poner en el disco" 12
 
   # Desde aqui el candidato esta confirmado: un fallo de lo que sigue (registro, poda) ya no revierte nada.
   # La que corria sin estar habilitada no se arranca con el candidato, y la que arranco puede haber muerto: consta.
@@ -2074,7 +2250,11 @@ cmd_rollback(){
     return 0
   fi
   # Uno que ya no esta lo dice do_rollback_to. Que el activo no este entero no lo niega: volver es lo que lo arregla.
-  [ ! -d "$RELEASES/$target" ] || release_entero "$RELEASES/$target" || die "el release $target $RELEASE_MAL; nada se ha tocado" 12
+  [ ! -d "$RELEASES/$target" ] || release_entero "$RELEASES/$target" || {
+    [ -z "$RELEASE_SALIDA" ] || log "para salir, como root, esto y repetir la orden: $RELEASE_SALIDA"
+    die "el release $target $RELEASE_MAL; $(intacto)" 12
+  }
+  ! units_sin_salida "$RELEASES/$target" vuelta "$cur" || die "$SIN_SALIDA" 18
   vuelta_en_disco "$cur" || log "WARNING: $VUELTA_MAL: si el rollback falla, puede no haber a donde volver"
 
   # El smoke del release del que se sale (el mas nuevo): el del destino puede ser de antes del contrato 2.
@@ -2085,7 +2265,7 @@ cmd_rollback(){
   DEPLOY_CANDIDATE="$target"
   DEPLOY_GUARD_ARMED=1
   mide_vivas || true  # solo para el desenlace: el rollback no se niega por esto
-  open_transition "$target" "$cur" manual-rollback vuelta || die "no se pudo escribir $TRANS; nada se ha tocado" 12
+  open_transition "$target" "$cur" manual-rollback vuelta || die "no se pudo escribir $TRANS; $(intacto)" 12
   mark_switch || die "no se pudo escribir $TRANS" 12
 
   # Si algo cae, la guarda devuelve enlace, unidades y servicios a $cur, como en un deploy.

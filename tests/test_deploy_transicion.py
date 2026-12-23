@@ -30,8 +30,10 @@ MANIF = {
     C: {OF: "orderflow de C\n", LI: "libro de B\n", EX: "extra de B\n", NT: "timer de C\n", DI: "drop-in de C\n"},
 }
 MANIF[E] = {**MANIF[A], LI: "libro de E\n"}  # sin extra, como A
+# DSYNC-R: una unidad sin su seccion es, en un release sin lista, un fichero cortado. Estas la llevan, como las de verdad.
+MANIF = {r: {d: ("[Timer]\n" if d == NT else "[Service]\n") + texto for d, texto in m.items()} for r, m in MANIF.items()}
 # Lo instalado con cada release activo: lo que un manifiesto deja de nombrar se queda como estaba.
-PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: "quitada\n", **MANIF[C]}}
+PUESTO = {A: MANIF[A], B: MANIF[B], E: MANIF[E], C: {QU: MANIF[B][QU], **MANIF[C]}}
 NOMBRES = sorted({d for m in MANIF.values() for d in m})
 INYECTADAS = ("cp", "mv", "ln", "rm", "cmp", "mkdir", "chmod", "systemctl", "psql", "awk", "readlink", "base64")
 
