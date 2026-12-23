@@ -20,7 +20,7 @@ import pytest
 from l76a_base import ayer, esquema, nombre  # noqa: F401 -- las fixtures
 
 from app import orderflow as of
-from app.guardian import Guardian
+from app.guardian import SALIDA_SIN_PROGRESO, Guardian
 
 V = "binance_usdm"
 PASOS = {"BTC": D(1), "ETH": D("0.1"), "SOL": D("0.01")}
@@ -240,3 +240,160 @@ def test_el_borde_del_tope_de_la_cinta(monkeypatch, de_mas):
     alm.anade(V, [_op(T0 + 1, str(i)) for i in range(50 + de_mas)], T0 + 2)
     assert (len(alm.cinta), alm.perdidas_cinta) == (min(50, 50 + de_mas), max(0, de_mas))
     assert dict(alm.rota) == ({(V, "BTC", T0): 1} if de_mas > 0 else {})
+
+
+@pytest.mark.parametrize(("ops", "tirados"), [
+    ([40, 30, 30], 0), ([400, 300, 300], 0),  # los tres de un servicio al dia no se tocan, tengan lo que tengan
+    ([40, 20, 20, 20], 0), ([40, 20, 20, 21], 1), ([1, 60, 20, 21], 1), ([30, 30, 60, 20, 21], 2),
+    ([1] * 6, 0), ([1] * 7, 1),
+])
+def test_los_minutos_que_no_caben_por_sus_operaciones(monkeypatch, ops, tirados):
+    monkeypatch.setattr(of, "OPS_TOPE", 100)
+    alm = _alm(T0)
+    for i, n in enumerate(ops):
+        alm.anade(V, [_op(T0 + 60 * i + 1, f"{i}-{j}") for j in range(n)], T0 + 60 * i + 2)
+    alm.recorta()
+    assert alm.perdidos == {T0 + 60 * i for i in range(tirados)} and {k[2] for k in alm.minutos} == {T0 + 60 * i for i in range(tirados, len(ops))}
+
+
+# ------------------------------------------------------------------------------------------- la base atascada (decision 4)
+class _Reloj:
+    def __init__(self) -> None:
+        self.t = 0.0
+
+    def __call__(self) -> float:
+        return self.t
+
+
+class _Basta(Exception):
+    pass
+
+
+async def _un_intento(pool, alm, guardia: Guardian, ahora: float, monkeypatch) -> None:
+    """Una vuelta del escritor de verdad, con la hora que se le diga."""
+    vueltas = iter([None])
+
+    async def duerme(_s) -> None:
+        if next(vueltas, _Basta) is _Basta:
+            raise _Basta
+    with monkeypatch.context() as m:
+        m.setattr(of, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": duerme}))
+        m.setattr(of, "time", SimpleNamespace(time=lambda: ahora))
+        with pytest.raises(_Basta):
+            await of.escritor(pool, None, alm, T0, {}, guardia)
+
+
+def _guardia(salidas: list[int], monkeypatch) -> tuple[Guardian, _Reloj]:
+    """El guardian que se hace run(), con sus plazos, pero con reloj de mentira y sin salir de verdad."""
+    reloj, visto = _Reloj(), []
+
+    def apunta(*a, **k):
+        visto.append((a, k))
+        raise InterruptedError
+    with monkeypatch.context() as m:
+        m.setattr(of, "Guardian", apunta)
+        m.setattr(of, "configure_logging", lambda *_a: None)
+        with pytest.raises(InterruptedError):
+            of.run().send(None)
+    a, k = visto[0]
+    g = Guardian(*a, **{**k, "salir": salidas.append}, reloj=reloj, notify="")
+    g.progreso()
+    return g, reloj
+
+
+async def test_con_la_base_atascada_20_minutos_retiene_sigue_y_al_volver_escribe_lo_que_guardo_y_declara_el_resto(esquema, monkeypatch):  # noqa: F811
+    """La cinta y las celdas bloqueadas y SELECT 1 contestando. En la base salia con 70 a los 180 s y tiraba lo retenido."""
+    monkeypatch.setattr(of, "CINTA_TOPE", 1_500)
+    esq, c = esquema
+    pool, salidas = await _pool(esq, lock_timeout="60ms"), []
+    guardia, reloj = _guardia(salidas, monkeypatch)
+    alm = _alm(T0)
+    for venue in of.MERCADOS:
+        alm.coberturas[venue].abre(T0)
+    tr = c.transaction()
+    await tr.start()
+    await c.execute("LOCK TABLE orderflow_cinta, orderflow_celda, orderflow_cobertura IN ACCESS EXCLUSIVE MODE")
+    n = 0
+    for t in range(20, 1_201, 20):  # 100 operaciones cada 20 s
+        alm.anade(V, [_op(T0 + t - 20 + i / 10, f"{n + i:05d}") for i in range(100)], T0 + t)
+        n += 100
+        reloj.t = guardia.pulso = float(t)
+        await _un_intento(pool, alm, guardia, T0 + t, monkeypatch)
+        guardia.revisa()
+        assert salidas == [], f"sale con {salidas} a los {t} s"
+        assert len(alm.cinta) <= 1_500 and len({k[2] for k in alm.minutos}) <= of.MINUTOS_TOPE
+    await tr.rollback()
+    for t in range(1_220, 1_400, 20):  # vuelve la base y todo sigue, sin reiniciar nada
+        alm.anade(V, [_op(T0 + t - 20 + i / 10, f"{n + i:05d}") for i in range(100)], T0 + t)
+        n += 100
+        reloj.t = guardia.pulso = float(t)
+        await _un_intento(pool, alm, guardia, T0 + t, monkeypatch)
+        assert guardia.revisa().motivo == "ok"
+    ids = [f[0] for f in await c.fetch("SELECT id FROM orderflow_cinta ORDER BY ctid")]
+    assert ids == [f"{i:05d}" for i in (*range(1_500), *range(6_100, n))]  # lo guardado y lo de despues, una vez y en orden
+    # cada minuto al que le falta cinta esta declarado, y ninguno al que no
+    con_hueco = {int((f["start_ts"] + timedelta(minutes=k) - of._ts(T0)).total_seconds()) // 60 for f in await c.fetch(
+        "SELECT start_ts, end_ts FROM data_gap WHERE exchange=$1 AND symbol='BTC' AND evidence_type='queue_full'", V)
+        for k in range(int((f["end_ts"] - f["start_ts"]).total_seconds()) // 60)}
+    assert {i // 300 for i in range(1_500, 6_100)} <= con_hueco and 21 not in con_hueco
+    await pool.close()
+
+
+@pytest.mark.parametrize(("t", "sale"), [(1_800, []), (1_801, [SALIDA_SIN_PROGRESO])])
+async def test_el_borde_de_lo_que_se_espera_a_una_base_atascada(esquema, monkeypatch, t, sale):  # noqa: F811
+    esq, c = esquema
+    pool, salidas = await _pool(esq, lock_timeout="60ms"), []
+    guardia, reloj = _guardia(salidas, monkeypatch)
+    alm = _alm(T0)
+    alm.anade(V, [_op(T0 + 1, "a")], T0 + 2)
+    async with c.transaction():
+        await c.execute("LOCK TABLE orderflow_cinta IN ACCESS EXCLUSIVE MODE")
+        reloj.t = guardia.pulso = float(t)
+        await _un_intento(pool, alm, guardia, T0 + 5, monkeypatch)
+        guardia.revisa()
+    assert salidas == sale and len(alm.cinta) == 1
+    await pool.close()
+
+
+@pytest.mark.parametrize("averia", ["dato", "base"])
+@pytest.mark.parametrize(("t", "sale"), [(180, []), (181, [SALIDA_SIN_PROGRESO])])
+async def test_un_dato_que_la_base_rechaza_o_una_base_que_no_contesta_salen_a_los_180_s_como_antes(esquema, monkeypatch, averia, t, sale):  # noqa: F811
+    """Retener ahi no arregla nada: reiniciar si."""
+    esq, _c = esquema
+    pool, salidas = await _pool(esq), []
+    guardia, reloj = _guardia(salidas, monkeypatch)
+    alm = _alm(T0)
+    alm.anade(V, [_op(T0 + 1, "nulo\x00" if averia == "dato" else "a")], T0 + 2)
+    if averia == "base":
+        await pool.close()
+    reloj.t = guardia.pulso = float(t)
+    await _un_intento(pool, alm, guardia, T0 + 5, monkeypatch)
+    guardia.revisa()
+    assert salidas == sale
+    if averia == "dato":
+        await pool.close()
+
+
+@pytest.mark.parametrize(("atraso", "esperas"), [(119.9, 0), (120.0, 0), (120.1, 1), (131.0, 3)])
+async def test_la_vuelta_horaria_espera_a_que_la_cinta_retenida_este_escrita(monkeypatch, atraso, esperas):
+    """La hora cerrada hace HORA_MARGEN se suma una vez y se marca: con cinta suya aun en memoria, la suma saldria corta."""
+    hora, dormidas, vueltas = [T0 + atraso], [], []
+
+    async def duerme(s: float) -> None:
+        dormidas.append(s)
+        if vueltas:
+            raise _Basta
+        if s == 5 and len(dormidas) > esperas:  # al final el escritor se pone al dia
+            salud["escrito"] = hora[0]
+
+    async def vuelta(*_a) -> None:
+        vueltas.append(len(dormidas) - 1)
+    salud = {"escrito": T0}
+    with monkeypatch.context() as m:
+        m.setattr(of, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": duerme}))
+        m.setattr(of, "time", SimpleNamespace(time=lambda: hora[0]))
+        m.setattr(of, "vuelta_horaria", vuelta)
+        with pytest.raises(_Basta):
+            await of.poda(None, None, salud)
+    assert vueltas == [esperas]
+    assert of.HORA_MARGEN.total_seconds() > of.RETRASO_MAX_S

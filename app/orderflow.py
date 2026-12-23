@@ -64,7 +64,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.guardian import SALIDA_SIN_PROGRESO, Guardian, vivo_s
+from app.guardian import ERRORES_DE_BASE, SALIDA_SIN_PROGRESO, Guardian, base_contesta, vivo_s
 from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
     DESFASE_S,
@@ -76,6 +76,7 @@ from app.orderflow_cobertura import (
     es_pong,
     estado,
     hora_de_vida,
+    sobran,
 )
 from app.orderflow_cobertura import Cobertura as Cobertura
 from app.orderflow_juicio import Falta, _texto_falta, borde_usd, escalon, umbral_de  # noqa: F401
@@ -102,7 +103,10 @@ CEDE_CADA, CEDE_DESDE = 128, 60_000  # L73: con tantas filas esperando, cada con
 # El metodo de cada hueco (recovery_metadata.method; lo re-deriva K04): faltan segundos, o el minuto tiene sus 60 y falta cinta.
 SIN_COBERTURA, TOPE = "orderflow_sin_cobertura", "orderflow_tope"
 MINUTOS_TOPE = 6  # minutos distintos en memoria (lo normal son 3); el mas viejo se tira entero y se declara
+OPS_TOPE = 1_300_000  # operaciones en minutos abiertos (~117 MB): si se pasan, lo mismo con los que haya de mas de 3 (L73)
 VIVO_S = vivo_s(SERVICIO)  # 180 s sin una escritura confirmada: sale (70) y systemd lo rearranca (app/guardian.py)
+ATASCO_S = 1800.0  # salvo con la base contestando y sin dejar escribir: salir tiraria lo retenido y dejaria de escuchar (L73)
+RETRASO_MAX_S = 120.0  # sin una vuelta de escritura completa: la vuelta horaria espera (< HORA_MARGEN)
 VIGILA_CADA_S = 5.0
 SALIDA_VIGIA = SALIDA_SIN_PROGRESO
 # El apagado, acotado por pasos; la suma (25 s) cabe en el TimeoutStopSec=30s de la unidad.
@@ -633,6 +637,7 @@ class Almacen(Lectura):
         self.umbral = umbral
         self.minutos: dict[tuple[str, str, int], Minuto] = {}
         self.cinta = Cinta()
+        self.atasco = False  # lo ultimo que fallo al escribir fue la base, y no un dato
         self.grandes: list[tuple[Any, ...]] = []
         self.fuera: dict[tuple[str, str, int], int] = defaultdict(int)
         # El primer minuto con fila de cobertura es el del arranque (sale incompleto y se declara).
@@ -783,12 +788,9 @@ class Almacen(Lectura):
                     self.rota[clave] += 1
 
     def recorta(self) -> None:
-        """MINUTOS_TOPE: con la base caida ningun minuto se cierra y se acumulan. Los mas viejos se tiran enteros
+        """MINUTOS_TOPE y OPS_TOPE: con la base caida ningun minuto se cierra y se acumulan. Los mas viejos se tiran enteros
         (celdas e ids) y quedan en `perdidos`: se escriben con 0 segundos y data_gap queue_full. No se rellenan."""
-        distintos = sorted({k[2] for k in self.minutos})
-        if len(distintos) <= MINUTOS_TOPE:
-            return
-        tirados = set(distintos[:-MINUTOS_TOPE])
+        tirados = sobran(self, MINUTOS_TOPE, OPS_TOPE)
         for clave in [k for k in self.minutos if k[2] in tirados]:
             del self.minutos[clave]
             self.perdidos_minutos += 1
@@ -980,8 +982,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 await escribe_minutos(conn, alm, [en_curso], ahora, final=False, inicio=inicio, parcial=True)
     except ServiceOwnershipLost:
         raise
-    except Exception:
-        alm.cinta.fallo = True
+    except Exception as exc:
+        alm.atasco, alm.cinta.fallo = isinstance(exc, (*ERRORES_DE_BASE, TimeoutError)), True
         LOGGER.exception("orderflow_flush_failed cinta=%d grandes=%d minutos=%d", len(alm.cinta), len(alm.grandes),
                          len(alm.minutos))
         return False
@@ -1280,6 +1282,8 @@ async def escritor(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almace
         if await vuelca(pool, own, alm, time.time(), inicio):
             salud["escrito"] = time.time()
             guardia.progreso()
+        else:
+            guardia.intento(alm.atasco and await base_contesta(pool, "orderflow_flush"), True)
 
 
 def _salir(codigo: int) -> None:
@@ -1312,6 +1316,8 @@ async def poda(pool: asyncpg.Pool, own: ServiceOwnership, salud: dict[str, Any] 
     margen = get_settings().ORDERFLOW_VUELTA_MARGEN_S
     await asyncio.sleep(60)
     while True:
+        while salud and time.time() - salud["escrito"] > RETRASO_MAX_S:  # L73: sumaria horas a las que aun les falta cinta
+            await asyncio.sleep(5)
         await vuelta_horaria(pool, own, avisados, salud)
         await asyncio.sleep(espera_vuelta(time.time(), margen))
 
@@ -1879,7 +1885,7 @@ async def run() -> None:
                        "(ORDERFLOW_DIA_FALTA_TIPO_MAX, ORDERFLOW_DIA_FALTA_VENUE_MAX) y no por sus segundos (L3b)")
     # T4 B: el guardian comun, ANTES del cerrojo y del pool (un arranque colgado tambien se ve). El 2026-12-04 la unidad
     # siguio «running» 16 h 30 min sin escribir una fila; el guardian propio que nacio de eso es hoy app/guardian.py.
-    guardia = Guardian(SERVICIO, vivos={SERVICIO: VIVO_S}, cada=VIGILA_CADA_S, salir=_salir).arranca()
+    guardia = Guardian(SERVICIO, vivos={SERVICIO: VIVO_S}, cada=VIGILA_CADA_S, salir=_salir, topes={SERVICIO: ATASCO_S}).arranca()
     try:
         await _corre(settings, guardia)
     finally:
