@@ -1,0 +1,167 @@
+"""Las pruebas largas: cada escenario por confirma.py solo y por el envoltorio, contra las cuentas de a_mano.py. Escribe tablas/PRUEBAS.tsv.
+
+  larga.py ESCENARIO...   uno1: limpio cinta precio segundos todo (lectura de 2027). uno2: limpio2 oi ventana todo2 (lectura de 2028)
+
+Los escenarios dejan sus cajas en DATOS/pruebas; COMANDOS.sh las borra al final. Un FALLA en la columna `sale` es un fallo de la prueba.
+"""
+from __future__ import annotations
+
+import sys
+
+import a_mano as M
+import numpy as np
+import pandas as pd
+import pasos as P
+
+A = "2026-12-23"
+D1, D2, DS, DP = "2027-02-10", "2027-08-04", "2027-06-15", "2027-04-20"  # dias malos: dos de cinta, uno de segundos y uno de precio
+SALIDA = P.AQUI.parent / "tablas/PRUEBAS.tsv"
+
+
+def sig(d: str, n: int = 1) -> str:
+    return (pd.Timestamp(d) + pd.Timedelta(days=n)).strftime("%Y-%m-%d")
+
+
+def cambia(a: str, z: str, valor):
+    def f(x):
+        x = np.array(x)
+        x[M.m(a): M.m(z)] = valor(x) if callable(valor) else valor
+        return x
+    return f
+
+
+def segundos_a_medias(z: dict) -> dict:
+    """De 10:00 a 14:00 del dia DS no hay cinta: sin precio y, como los escribe la rejilla, compra menos venta y volumen a 0."""
+    i = (int(DS[-2:]) - 1) * 86400
+    z["p"][i + 36000: i + 50400] = np.nan
+    for k in "dv":
+        z[k][i + 36000: i + 50400] = 0
+    return z
+
+
+def quieto(x):  # vela repetida: el precio que habia al empezar el dia
+    return x[M.m(DP) - 1]
+
+
+# como llega el dato malo, la lista que lo dice y los huecos para la cuenta a mano
+CINTA = {"base/BTC_d_bin_perp.npy": lambda x: cambia(D2, sig(D2), 0)(cambia(D1, sig(D1), 0)(x))}
+PRECIO = {f"base/BTC_{k}.npy": cambia(DP, sig(DP), quieto) for k in "ohlc"}
+SEGUNDOS = {"base/BTC_d_bin_perp.npy": cambia(DS + " 10:00", DS + " 14:00", np.nan), "s1/s1_futuros_BTC_2027-06.npz": segundos_a_medias}
+L_CINTA = [("cinta", "BTC", "bin_perp", d, sig(d)) for d in (D1, D2)]
+L_PRECIO = [("precio", "BTC", "bin_perp", DP, sig(DP))]
+H_CINTA = {"cinta": [(d, sig(d)) for d in (D1, D2)]}
+H_PRECIO = {"precio": [(DP, sig(DP))]}
+UNO = {"limpio": ({}, [], {}, []), "cinta": (CINTA, L_CINTA, H_CINTA, []), "precio": (PRECIO, L_PRECIO, H_PRECIO, []),
+       "segundos": (SEGUNDOS, [], {}, [DS]),  # nadie lo dice en la lista: lo ve en la base
+       "todo": (CINTA | PRECIO | SEGUNDOS | {"base/BTC_d_bin_perp.npy": lambda x: SEGUNDOS["base/BTC_d_bin_perp.npy"](CINTA["base/BTC_d_bin_perp.npy"](x))}, L_CINTA + L_PRECIO, H_CINTA | H_PRECIO, [DS])}
+
+
+def fila(filas, esc, que, n, x, n_mano, x_mano, debe=True):
+    """debe=False: aqui confirma.py solo TIENE que apartarse de la cuenta a mano (rojo)."""
+    igual = int(n) == int(n_mano) and abs(x - x_mano) <= 1e-4 * max(abs(x_mano), 1e-3)
+    filas.append({"escenario": esc, "que": que, "n": int(n), "cifra": x, "n_a_mano": int(n_mano), "a_mano": x_mano, "igual": igual, "sale": "bien" if igual == debe else "FALLA"})
+    print(filas[-1], flush=True)
+
+
+def lee(c, base, lectura, hoy, cual):
+    r = P.corre(c, base, cual, "lee", lectura, hoy=hoy)
+    if r.returncode:
+        raise SystemExit(f"{cual} ha salido con {r.returncode}\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+    if cual == "envoltorio":
+        print("\n".join(x for x in r.stdout.split("\n") if x.startswith("OJO")), flush=True)
+        return P.envuelto(c, lectura).set_index("id")
+    return P.solo(c, lectura).set_index("id")
+
+
+def uno(esc: str, filas: list) -> None:
+    cambios, lista, h, malos = UNO[esc]
+    inv = P.DATOS / "inv1"
+    base = P.base_con(esc, inv, cambios) if cambios else inv
+    c = P.caja(esc, P.L1, lista)
+    env = lee(c, base, P.L1, "2027-09-24", "envoltorio")
+    todos = P.envuelto(c, P.L1, "TODOS-LOS-DIAS").set_index("id")
+    (c / "tfluc/preregistro/LEIDO.tsv").unlink()  # el sello del envoltorio cierra tambien confirma.py: se quita solo para comparar
+    solo = lee(c, base, P.L1, "2027-09-24", "confirma")
+    b = base / "base"
+    mano = {"C2": M.c2(b, h, A, P.L1), "C18": M.c18(base / "s1", malos), "C19": M.c19(base / "s1", malos), "C20": M.c20(b, h, A, P.L1), "C26": M.c26(b, h, A, P.L1)}
+    toca = {"limpio": [], "cinta": ["C2", "C20"], "precio": ["C2", "C20", "C26"], "segundos": ["C18", "C19"], "todo": list(mano)}[esc]
+    for k, (n, x) in mano.items():
+        fila(filas, esc, f"{k} envoltorio", env.loc[k, "n"], env.loc[k, "efecto"], n, x)
+        fila(filas, esc, f"{k} confirma.py solo", solo.loc[k, "n"], solo.loc[k, "efecto"], n, x, k not in toca)
+    iguales(filas, esc, "todos los dias (envoltorio) = confirma.py solo", todos, solo)
+    if esc == "limpio":
+        iguales(filas, esc, "envoltorio = confirma.py solo", env, solo)
+    perdidos = {k: f"{100 * (1 - env.loc[k, 'n'] / solo.loc[k, 'n']):.1f} %" for k in ("C2", "C6", "C18", "C21", "C24", "C25", "C28", "C32")}
+    print(esc, "casos que cuesta:", perdidos, flush=True)
+
+
+def iguales(filas, esc, que, a, b) -> None:
+    col = ["n", "n_ef", "valor", "control", "efecto", "li", "ls", "p", "p_holm"]
+    ok = np.isclose(a[col].to_numpy(float), b[col].to_numpy(float), rtol=0, atol=0, equal_nan=True).all(1) & (a["veredicto"] == b["veredicto"]).to_numpy()
+    filas.append({"escenario": esc, "que": que, "n": int(ok.sum()), "n_a_mano": len(ok), "igual": bool(ok.all()), "sale": "bien" if ok.all() else "FALLA"})
+    print(filas[-1], flush=True)
+
+
+# ------------------------------------------------------------------ lectura de 2028
+OI_A, OI_Z = "2027-05-11 08:00", "2027-05-11 08:40"  # ocho lecturas: 5 a cero (ya NaN tras base.py) y 3 a medias; a los 15 min del ultimo cero vuelve bien
+VP = "2027-10-06 09:00"  # 90 minutos sin velas
+
+
+def oi_a_medias(x):
+    x = np.array(x)
+    i = M.m(OI_A) + 4 + 5 * np.arange(8)
+    x[i[:5]] = np.nan
+    x[i[5:]] = 0.5 * x[M.m(OI_A) - 1]
+    return x
+
+
+def oi_limpio(x):
+    x = np.array(x)
+    x[M.m(OI_A): M.m(OI_Z)] = np.nan
+    return x
+
+
+OI = {f"base/{s}_oi.npy": oi_a_medias for s in ("BTC", "ETH", "SOL")}
+VENTANA = {f"base/BTC_{k}.npy": cambia(VP, "2027-10-06 10:30", np.nan) for k in "ohlc"}
+DOS = {"limpio2": {}, "oi": OI, "ventana": VENTANA, "todo2": OI | VENTANA}
+
+
+def dos(esc: str, filas: list) -> None:
+    inv = P.DATOS / "inv2"
+    base = P.base_con(esc, inv, DOS[esc]) if DOS[esc] else inv
+    c = P.caja(esc, P.L2)
+    env = lee(c, base, P.L2, "2028-12-24", "envoltorio")
+    (c / "tfluc/preregistro/LEIDO.tsv").unlink()
+    solo = lee(c, base, P.L2, "2028-12-24", "confirma")
+    con_oi_malo, con_ventana = esc in ("oi", "todo2"), esc in ("ventana", "todo2")
+    ref = c
+    if con_oi_malo:  # confirma.py solo con el OI limpiado a mano: de ahi salen los casos buenos
+        limpio = P.base_con(esc + "-mano", inv, DOS[esc] | {k: oi_limpio for k in OI})
+        ref = P.caja(esc + "-mano", P.L2)
+        lee(ref, limpio, P.L2, "2028-12-24", "confirma")
+    n, x = M.c35(base / "base", ref / f"solo/tfluc-futuro-{P.L2}/gq_casos.parquet", A, P.L2)
+    fila(filas, esc, "C35 envoltorio", env.loc["C35", "n"], env.loc["C35", "efecto"], n, x)
+    fila(filas, esc, "C35 confirma.py solo", solo.loc["C35", "n"], solo.loc["C35", "efecto"], n, x, not (con_oi_malo or con_ventana))
+    if con_oi_malo and not con_ventana:
+        iguales(filas, esc, "envoltorio = confirma.py solo con el OI limpiado a mano", env, P.solo(ref, P.L2).set_index("id"))
+    if esc == "limpio2":
+        iguales(filas, esc, "envoltorio = confirma.py solo", env, solo)
+    print(esc, "casos:", {k: (int(env.loc[k, "n"]), int(solo.loc[k, "n"])) for k in env.index}, flush=True)
+
+
+def main() -> None:
+    for esc in sys.argv[1:]:
+        filas: list[dict] = []
+        (uno if esc in UNO else dos)(esc, filas)
+        d = pd.DataFrame(filas)
+        if SALIDA.exists():
+            v = pd.read_csv(SALIDA, sep="\t")
+            d = pd.concat([v[v["escenario"] != esc], d], ignore_index=True)
+        SALIDA.parent.mkdir(exist_ok=True)
+        d.to_csv(SALIDA, sep="\t", index=False, float_format="%.8g")
+    if (d["sale"] != "bien").any():
+        raise SystemExit("hay pruebas que fallan")
+
+
+if __name__ == "__main__":
+    main()

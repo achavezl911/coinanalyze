@@ -1,0 +1,82 @@
+{
+ "estudio": "tfluc",
+ "carpeta": "../tfluc",
+ "desde": "2026-12-23",
+ "cobertura": 0.95,
+ "minimo": {
+  "n": 30,
+  "n_ef": 30,
+  "de": "preregistro/00-comun.md, clases: SIN CALIBRAR con n < 30 o n_ef < 30"
+ },
+ "mirada_atras_dias": 31,
+ "mirada_de": "30 dias de la prevision de volatilidad y de los percentiles del libro, 7 de las lambdas y del mapa de zonas, y uno de margen",
+ "lecturas": {
+  "2027-09-24": {
+   "hasta": "2027-09-24",
+   "segundos": [
+    "2027-03",
+    "2027-06"
+   ]
+  },
+  "2028-12-24": {
+   "hasta": "2028-12-24",
+   "segundos": []
+  }
+ },
+ "ficheros": {
+  "preregistro/CONGELADO.tsv": "19ca1453cca645228989bd52b4e55769e523d48e42bf3b2fc5aafd63afe6324a",
+  "scripts/base.py": "c1d2300f7efbe5b7e9c86dca63ab0441e506e9512cd1637b79699286873dc4b0",
+  "scripts/comun.py": "4b40790fab6d09727544f59699f9140a289e190dc92b4160009e79de81068309",
+  "scripts/vara.py": "93c12326e222f3018df65821da3fefe4fd7750d08706ddda03865863adc1ba04",
+  "scripts/empuje.py": "f01e8a837a4b93adfc97c3e79ad28cd6560f50eaca68b3b709c8a6dcc07b3282",
+  "scripts/e.py": "303ee2e742704dcd24605df64d0be7e181f137aef6d1f6e4e6290a8a8ac83853",
+  "scripts/e2.py": "6f0d011894e68d33e29aca09baa87534a4d4fbf14f3e4eaaae12eee775fc8070",
+  "scripts/eq.py": "27899e5929f23c9231407a417238b48016392dfa04a7ddcff75ea498b58cb832",
+  "scripts/f.py": "f18be17cb6cee06374bc5de45de86969f1cc3e15bf4e94e7ad9b760fb0084541",
+  "scripts/zonas.py": "233ac94e85074254f6c8004c763480c78abec2d6f0ef154381d4617200cdab7b",
+  "scripts/g.py": "c5f0a3c57ffeed6b0230523ca85b6b25fd4db033eb6286acf20d7847a92201a5",
+  "scripts/gq.py": "c2e5972b497b3dfb933a168d4ae241924d08d2c609e50588f946be6e93bc0ddf",
+  "scripts/r.py": "fb09a0fa5e2e89ce069c261216f03ace83dd95478f2817621a78eadbe2028b45",
+  "scripts/confirma.py": "8bd5cd475a9f0742ff7e56a11620f68a019160639307f81b72cbb48cda40f8a2",
+  "scripts/libro.py": "502fbdbd66c665799f493feeffecd5cc54e1f55014675ca86314dbda4a8fdd19",
+  "scripts/py.sh": "e349276457b527c3a223a0675141a829f8b79f3590536716f6a0558c3da33563"
+ },
+ "celdas": [
+  {"id": "C1", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 1m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C2", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 5m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C3", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 15m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C4", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 1h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C5", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 4h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C6", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "BTC 1d precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C7", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 1m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C8", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 5m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C9", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 15m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C10", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 1h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C11", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 4h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C12", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "ETH 1d precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C13", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 1m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C14", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 5m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C15", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 15m precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C16", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 1h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C17", "familia": "E1", "hipotesis": "parte de futuros menos 50", "celda": "SOL 4h precio=medio", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C18", "familia": "E2", "hipotesis": "corr(futuros t, contado t+1..5 s) menos la inversa", "celda": "BTC 1 s Binance", "signo": -1, "lectura": "2027-09-24", "guion": "e2", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C19", "familia": "R3", "hipotesis": "R3 contado se adelanta en flujo (1-5 s), descontada la persistencia de cada uno", "celda": "BTC 1 s Binance", "signo": 1, "lectura": "2027-09-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C20", "familia": "E4", "hipotesis": "ln(impacto contado / impacto futuros)", "celda": "BTC 5m", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C21", "familia": "E5", "hipotesis": "fraccion de horas con lider nombrado: real menos barajado", "celda": "BTC", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C22", "familia": "E5", "hipotesis": "fraccion de horas con lider nombrado: real menos barajado", "celda": "ETH", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C23", "familia": "E5", "hipotesis": "fraccion de horas con lider nombrado: real menos barajado", "celda": "SOL", "signo": 1, "lectura": "2027-09-24", "guion": "e", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C24", "familia": "T50-Q", "hipotesis": "Q1 subidas de 4 h que de verdad se apoyan en contado, menos barajado", "celda": "tres monedas", "signo": -1, "lectura": "2027-09-24", "guion": "eq", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C25", "familia": "F1", "hipotesis": "magnitud: |cambio| con el libro cargado menos su hora", "celda": "BTC 1 % a 5 min", "signo": 1, "lectura": "2027-09-24", "guion": "f", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C26", "familia": "F1", "hipotesis": "magnitud: |cambio| con el libro cargado menos su hora", "celda": "BTC 1 % a 1 h", "signo": 1, "lectura": "2027-09-24", "guion": "f", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C27", "familia": "F1", "hipotesis": "magnitud: |cambio| con el libro cargado menos su hora", "celda": "BTC 5 % a 5 min", "signo": 1, "lectura": "2027-09-24", "guion": "f", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C28", "familia": "F1", "hipotesis": "magnitud: |cambio| con el libro cargado menos su hora", "celda": "BTC 5 % a 1 h", "signo": 1, "lectura": "2027-09-24", "guion": "f", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C29", "familia": "R1", "hipotesis": "R1 magnitud con el libro cargado, a igual volatilidad de la hora previa", "celda": "BTC 1 % a 5 min", "signo": 1, "lectura": "2027-09-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C30", "familia": "R1", "hipotesis": "R1 magnitud con el libro cargado, a igual volatilidad de la hora previa", "celda": "BTC 1 % a 1 h", "signo": 1, "lectura": "2027-09-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C31", "familia": "R1", "hipotesis": "R1 magnitud con el libro cargado, a igual volatilidad de la hora previa", "celda": "BTC 5 % a 5 min", "signo": 1, "lectura": "2027-09-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C32", "familia": "R1", "hipotesis": "R1 magnitud con el libro cargado, a igual volatilidad de la hora previa", "celda": "BTC 5 % a 1 h", "signo": 1, "lectura": "2027-09-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C33", "familia": "F1", "hipotesis": "magnitud: |cambio| con el libro cargado menos su hora", "celda": "BTC 1 % a 4 h", "signo": 1, "lectura": "2028-12-24", "guion": "f", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C34", "familia": "R1", "hipotesis": "R1 magnitud con el libro cargado, a igual volatilidad de la hora previa", "celda": "BTC 1 % a 4 h", "signo": 1, "lectura": "2028-12-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C35", "familia": "T58-Q", "hipotesis": "Q4 la zona ya barrida se vuelve a tocar en 24 h, menos placebo", "celda": "tres monedas", "signo": -1, "lectura": "2028-12-24", "guion": "gq", "minimo_n": 30, "minimo_n_ef": 30},
+  {"id": "C36", "familia": "R2", "hipotesis": "R2 volver a la zona ya barrida, a igual tiempo sin visitarla y volatilidad previa", "celda": "tres monedas", "signo": -1, "lectura": "2028-12-24", "guion": "r", "minimo_n": 30, "minimo_n_ef": 30}
+ ]
+}

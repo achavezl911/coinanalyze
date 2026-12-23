@@ -1,0 +1,13 @@
+escenario	que	n	cifra	n_a_mano	a_mano	igual	sale
+limpio	C2 envoltorio	79200	13.2469	79200	13.24687	True	bien
+limpio	C2 confirma.py solo	79200	13.2469	79200	13.24687	True	bien
+limpio	C18 envoltorio	61	-0.0425151	61	-0.042515113	True	bien
+limpio	C18 confirma.py solo	61	-0.0425151	61	-0.042515113	True	bien
+limpio	C19 envoltorio	61	0.0182829	61	0.018282936	True	bien
+limpio	C19 confirma.py solo	61	0.0182829	61	0.018282936	True	bien
+limpio	C20 envoltorio	79200	0.546401	79200	0.54640062	True	bien
+limpio	C20 confirma.py solo	79200	0.546401	79200	0.54640062	True	bien
+limpio	C26 envoltorio	1747	0.114061	1747	0.11406129	True	bien
+limpio	C26 confirma.py solo	1747	0.114061	1747	0.11406129	True	bien
+limpio	todos los dias (envoltorio) = confirma.py solo	32		32		True	bien
+limpio	envoltorio = confirma.py solo	32		32		True	bien
