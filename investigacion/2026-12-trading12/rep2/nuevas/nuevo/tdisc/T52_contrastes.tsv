@@ -1,0 +1,75 @@
+tarea	familia	hipotesis	que	estado	tramo	n	n_control	n_ef	unidad	efecto	li	ls	control	p	neto	holm	clase
+T52	T52	MAG_tendencia_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	2458	66534	739	sigma_d	-0.014403	-0.059868	0.02662	1.3447	0.50945	False	1	RUIDO
+T52	T52	DIR_tendencia_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	2458	78907	739	sigma_d	-0.025602	-0.063453	0.012628	0.0015529	0.18838	False	1	RUIDO
+T52	T52	MAG_tendencia_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	604	41390	390	sigma_d	-0.061526	-0.11855	0.014728	1.3785	0.083292	False	1	RUIDO
+T52	T52	DIR_tendencia_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	604	19889	390	sigma_d	0.0042685	-0.08985	0.10233	-0.010291	0.93261	False	1	RUIDO
+T52	T52	MAG_tendencia_1d	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	95	7690	82	sigma_d	-0.13574	-0.30249	0.08839	1.383	0.18038	False	1	RUIDO
+T52	T52	DIR_tendencia_1d	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	95	3566	82	sigma_d	0.013757	-0.2358	0.22559	0.012033	0.90151	False	1	RUIDO
+T52	T52	MAG_ballena	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	680	21945	345	sigma_d	0.30305	0.18834	0.40642	1.5979	9.999e-05	False	0.0025997	RUIDO
+T52	T52	DIR_ballena	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	680	31498	345	sigma_d	0.11308	0.0093856	0.19083	0.0015451	0.019398	False	0.40736	RUIDO
+T52	T52	MAG_pasivo_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	954	42243	442	sigma_d	0.040618	-0.016851	0.10916	1.2971	0.19728	False	1	RUIDO
+T52	T52	DIR_pasivo_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	954	34291	442	sigma_d	0.020096	-0.064736	0.09188	-0.0043981	0.59474	False	1	RUIDO
+T52	T52	MAG_pasivo_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	56	6107	46	sigma_d	-0.056931	-0.21778	0.16686	1.2459	0.54815	False	1	RUIDO
+T52	T52	DIR_pasivo_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	56	2047	46	sigma_d	-0.099018	-0.31959	0.22002	0.0085186	0.46285	False	1	RUIDO
+T52	T52	MAG_pasivo_8h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	8	1270	5	sigma_d	0.02956	-0.61298	1.1234	1.2633	NA	False	NA	SIN CALIBRAR
+T52	T52	DIR_pasivo_8h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	8	290	5	sigma_d	-0.57799	-1.2898	-0.21365	-0.028632	NA	False	NA	SIN CALIBRAR
+T52	T52	MAG_divergencia_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	1577	59335	628	sigma_d	-0.040366	-0.084038	0.0023241	1.3967	0.067593	False	1	RUIDO
+T52	T52	DIR_divergencia_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	1577	53124	628	sigma_d	0.089081	0.037268	0.13869	-0.04449	0.0009999	False	0.023998	RUIDO
+T52	T52	MAG_divergencia_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	458	34648	317	sigma_d	-0.043853	-0.11472	0.031243	1.3532	0.23678	False	1	RUIDO
+T52	T52	DIR_divergencia_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	458	14285	317	sigma_d	0.043662	-0.047325	0.13117	-0.063056	0.33607	False	1	RUIDO
+T52	T52	MAG_rango_rompe	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	1530	45259	585	sigma_d	0.015231	-0.035531	0.077794	1.4963	0.60644	False	1	RUIDO
+T52	T52	DIR_rango_rompe	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	ajuste	1530	58633	585	sigma_d	0.0041001	-0.085985	0.073015	0.016615	0.92111	False	1	RUIDO
+T52	T52	MAG_regimen_vol	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	495	14026	329	sigma_d	-0.097935	-0.17824	-0.029883	1.3879	0.010599	False	0.23318	RUIDO
+T52	T52	MAG_salto_oi	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	763	21443	351	sigma_d	0.23051	0.14509	0.32212	1.5962	9.999e-05	False	0.0025997	RUIDO
+T52	T52	MAG_funding_signo_binance	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	1116	40275	416	sigma_d	-0.014858	-0.089461	0.067344	1.4009	0.71033	False	1	RUIDO
+T52	T52	MAG_funding_signo_bybit	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	1201	40278	429	sigma_d	-0.050284	-0.11293	0.013994	1.3964	0.11469	False	1	RUIDO
+T52	T52	MAG_funding_extremo_binance	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	195	16085	134	sigma_d	0.066351	-0.11929	0.24304	1.4498	0.46635	False	1	RUIDO
+T52	T52	MAG_funding_extremo_bybit	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	228	19828	175	sigma_d	0.042846	-0.07585	0.15728	1.414	0.47245	False	1	RUIDO
+T52	T52	MAG_empuja	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	2562	63648	731	sigma_d	0.038156	-0.0026086	0.078084	1.4537	0.064894	False	1	RUIDO
+T52	T52	MAG_rango_entra	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	ajuste	1533	58399	602	sigma_d	-0.067806	-0.10791	-0.0197	1.33	0.0030997	False	0.071293	RUIDO
+T52	T52	MAG_tendencia_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	1418	38822	400	sigma_d	0.026755	-0.02522	0.079124	1.3645	0.31747	False	1	RUIDO
+T52	T52	DIR_tendencia_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	1418	47018	400	sigma_d	-0.01451	-0.068809	0.040211	0.0018161	0.59804	False	1	RUIDO
+T52	T52	MAG_tendencia_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	372	24697	215	sigma_d	0.0016199	-0.12857	0.12229	1.3633	0.9825	False	1	RUIDO
+T52	T52	DIR_tendencia_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	372	12307	215	sigma_d	0.040543	-0.031958	0.12962	0.0015239	0.33057	False	1	RUIDO
+T52	T52	MAG_tendencia_1d	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	61	4821	54	sigma_d	-0.23991	-0.41467	0.003755	1.4082	0.031397	False	0.65933	RUIDO
+T52	T52	DIR_tendencia_1d	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	61	2268	54	sigma_d	-0.0060658	-0.31331	0.21178	-0.02097	0.9628	False	1	RUIDO
+T52	T52	MAG_ballena	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	370	12332	181	sigma_d	0.21301	0.043435	0.39479	1.6263	0.015998	False	0.38396	RUIDO
+T52	T52	DIR_ballena	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	370	17233	181	sigma_d	0.074839	-0.059113	0.16105	-0.00075402	0.18918	False	1	RUIDO
+T52	T52	MAG_pasivo_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	903	31035	325	sigma_d	0.060374	0.0069286	0.11852	1.2995	0.033597	False	0.65933	RUIDO
+T52	T52	DIR_pasivo_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	903	30874	325	sigma_d	0.04752	-0.048156	0.13783	0.010981	0.31617	False	1	RUIDO
+T52	T52	MAG_pasivo_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	79	6999	59	sigma_d	0.096281	-0.20762	0.45166	1.2101	0.57224	False	1	RUIDO
+T52	T52	DIR_pasivo_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	79	2977	59	sigma_d	0.11868	-0.17059	0.45079	0.018659	0.44276	False	1	RUIDO
+T52	T52	MAG_pasivo_8h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	14	1668	13	sigma_d	0.20712	-0.2426	1.0632	1.229	NA	False	NA	SIN CALIBRAR
+T52	T52	DIR_pasivo_8h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	14	404	13	sigma_d	0.58534	-0.27381	1.8578	-0.00078903	NA	False	NA	SIN CALIBRAR
+T52	T52	MAG_divergencia_1h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	1092	37225	366	sigma_d	-0.07297	-0.13443	-0.017255	1.4057	0.016198	False	0.38396	RUIDO
+T52	T52	DIR_divergencia_1h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	1092	35275	366	sigma_d	0.056014	-0.0095504	0.11832	-0.032962	0.084192	False	1	RUIDO
+T52	T52	MAG_divergencia_4h	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	278	19391	184	sigma_d	-0.095798	-0.21842	0.013534	1.3524	0.10939	False	1	RUIDO
+T52	T52	DIR_divergencia_4h	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	278	7834	184	sigma_d	-0.024327	-0.10488	0.087084	-0.040216	0.63174	False	1	RUIDO
+T52	T52	MAG_rango_rompe	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	930	29040	312	sigma_d	-0.036378	-0.079228	0.024745	1.5146	0.17968	False	1	RUIDO
+T52	T52	DIR_rango_rompe	retorno a 24 h desde el lado del aviso, contra la misma hora	preregistrada	seleccion	930	35398	312	sigma_d	0.022791	-0.068234	0.092383	0.010712	0.59124	False	1	RUIDO
+T52	T52	MAG_regimen_vol	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	414	9720	251	sigma_d	-0.0053599	-0.10285	0.09324	1.3904	0.91621	False	1	RUIDO
+T52	T52	MAG_salto_oi	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	530	17716	222	sigma_d	0.098318	0.0081892	0.19118	1.6165	0.032397	False	0.65933	RUIDO
+T52	T52	MAG_funding_signo_binance	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	564	18640	206	sigma_d	-0.11265	-0.2306	-0.0050064	1.4047	0.050895	False	0.91611	RUIDO
+T52	T52	MAG_funding_signo_bybit	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	698	22207	232	sigma_d	-0.14248	-0.22983	-0.075936	1.4209	0.0019998	False	0.049995	RUIDO
+T52	T52	MAG_funding_extremo_binance	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	70	6930	60	sigma_d	-0.10013	-0.3451	0.12351	1.4856	0.41536	False	1	RUIDO
+T52	T52	MAG_funding_extremo_bybit	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	132	10063	93	sigma_d	-0.16891	-0.30686	-0.0040307	1.4297	0.028697	False	0.63134	RUIDO
+T52	T52	MAG_empuja	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	1491	36638	392	sigma_d	0.0083184	-0.035177	0.053653	1.4776	0.72063	False	1	RUIDO
+T52	T52	MAG_rango_entra	recorrido de 24 h, contra marcas con el mismo movimiento previo	preregistrada	seleccion	930	35088	318	sigma_d	-0.13867	-0.17726	-0.087092	1.337	9.999e-05	False	0.0025997	RUIDO
+T52	T52-Q	Q1_fallos	fallos de la rafaga alcista contra largo a cualquier hora	exploratoria	ajuste	2869	68892	1708	fraccion	0.045309	0.028071	0.061375	0.24957	9.999e-05	False	NA	EXPLORATORIO
+T52	T52-Q	Q1_fallos	fallos de la rafaga alcista contra largo a cualquier hora	exploratoria	seleccion	1391	39375	799	fraccion	0.033536	0.0014215	0.068438	0.26265	0.050195	False	NA	EXPLORATORIO
+T52	T52-Q	Q2a_4h	avisos bajistas: corto contra corto a la misma hora	preregistrada	ajuste	4731	62505	4005	sigmas del plazo	0.010521	-0.023482	0.042069	-0.016696	0.51895	False	1	RUIDO
+T52	T52-Q	Q2b_24h	avisos bajistas: corto contra corto a la misma hora	preregistrada	ajuste	4728	62409	1205	sigmas del plazo	0.017553	-0.013372	0.046019	-0.034864	0.24718	False	0.9887	RUIDO
+T52	T52-Q	Q2a_4h	avisos bajistas: corto contra corto a la misma hora	preregistrada	seleccion	3176	37439	1627	sigmas del plazo	0.033641	0.0020201	0.064643	-0.021223	0.034597	False	0.20758	RUIDO
+T52	T52-Q	Q2b_24h	avisos bajistas: corto contra corto a la misma hora	preregistrada	seleccion	3172	37380	468	sigmas del plazo	0.03237	-0.0027678	0.062948	-0.044658	0.052295	False	0.26147	RUIDO
+T52	T52-Q	Q3_contradicciones	avisos de lado opuesto en 60 min, menos los del azar	preregistrada	ajuste	99	0	813	por mes y moneda	1.7286	1.1613	2.2991	6.4835	9.999e-05	False	0.00059994	DESCRIPTOR
+T52	T52-Q	Q3_contradicciones	avisos de lado opuesto en 60 min, menos los del azar	preregistrada	seleccion	54	0	554	por mes y moneda	1.5428	0.5798	2.5374	8.7165	0.00089991	False	0.0071993	DESCRIPTOR
+T52	T52-Q	Q4_segundo-primero	lo que dura el estado nuevo de quien empuja	preregistrada	ajuste	2554	1272	1211	horas	-0.50982	-2.8984	1.1971	23.473	0.62924	False	1	RUIDO
+T52	T52-Q	Q4_segundo-primero	lo que dura el estado nuevo de quien empuja	preregistrada	seleccion	973	512	444	horas	-1.486	-3.8612	1.2544	24.648	0.26147	False	0.83632	RUIDO
+T52	T52-Q	Q5a_neto	largo al aviso de acumulacion dentro de un rango, los tres marcos	preregistrada	ajuste	266	0	171	pb	-26.855	-57.153	2.69	NA	0.077992	True	0.38996	RUIDO
+T52	T52-Q	Q5b_contra	contra otra hora del mismo rango, los tres marcos	preregistrada	ajuste	266	7862	171	pb	4.3025	-11.851	20.256	-31.158	0.59824	False	1	RUIDO
+T52	T52-Q	Q5c_neto	largo al aviso de acumulacion dentro de un rango, solo 4h	preregistrada	ajuste	18	0	17	pb	-80.142	-141.14	-11.023	NA	NA	True	NA	SIN CALIBRAR
+T52	T52-Q	Q5d_contra	contra otra hora del mismo rango, solo 4h	preregistrada	ajuste	18	794	17	pb	-30.084	-77.269	19.196	-50.058	NA	False	NA	SIN CALIBRAR
+T52	T52-Q	Q5a_neto	largo al aviso de acumulacion dentro de un rango, los tres marcos	preregistrada	seleccion	255	0	140	pb	-24.318	-42.299	-5.7653	NA	0.0093991	True	0.065793	RUIDO
+T52	T52-Q	Q5b_contra	contra otra hora del mismo rango, los tres marcos	preregistrada	seleccion	255	5324	140	pb	-5.3877	-15.951	5.8257	-18.93	0.32087	False	0.83632	RUIDO
+T52	T52-Q	Q5c_neto	largo al aviso de acumulacion dentro de un rango, solo 4h	preregistrada	seleccion	36	0	30	pb	-26.642	-67.856	15.875	NA	0.20908	True	0.83632	SIN CALIBRAR
+T52	T52-Q	Q5d_contra	contra otra hora del mismo rango, solo 4h	preregistrada	seleccion	36	942	30	pb	-9.2889	-25.442	8.2269	-17.353	0.25987	False	0.83632	SIN CALIBRAR

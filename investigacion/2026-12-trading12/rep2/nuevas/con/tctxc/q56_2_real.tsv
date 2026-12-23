@@ -1,0 +1,5 @@
+fuente	activo	caidas_mucha_liquidacion	caidas_poca	z_btc_mucha	z_btc_poca	recorrido60_mucha_pb	recorrido60_poca_pb	razon_recorrido_sigmas	lo	hi	clase
+publica dia 1 (Binance)	ETH	58	58	3.25199	3.31262	148.54	115.652	1.13655	0.944725	1.3835	EXPLORATORIO
+publica dia 1 (Binance)	SOL	49	56	3.2407	3.32126	173.983	201.131	1.04367	0.863635	1.26098	EXPLORATORIO
+agregada 5 min (desde 2026-08-18)	ETH	107	107	3.32747	3.21334	136.126	111.785	1.00249	0.879977	1.14021	EXPLORATORIO
+agregada 5 min (desde 2026-08-18)	SOL	107	107	3.32747	3.21334	154.859	116.926	1.05008	0.929813	1.18665	EXPLORATORIO

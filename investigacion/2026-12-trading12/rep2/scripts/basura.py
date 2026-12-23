@@ -121,7 +121,7 @@ def t52() -> list[tuple]:
 
         C.carga = lambda s, series=None, hasta=None, T=T: {k: ensucia(x, T) for k, x in carga(s, series, hasta).items()}
         C.pagos_de = lambda s, b, T=T: (lambda p: p.assign(f8=p["tasa"] * 8 / p["horas"]))(ensucia_tabla(pagos(s, b), "tasa", pagos(s, b)["i"] >= T))
-        pd.read_parquet = lambda p, *a, T=T, **k: (lambda g: ensucia_tabla(g, "usd", (g["hora"] + 1) * 60 > T))(lee(p, *a, **k))
+        pd.read_parquet = lambda p, *a, T=T, **k: (lambda g: ensucia_tabla(g, "usd", (g["hora"] + 1) * 60 > T) if "hora" in g else g)(lee(p, *a, **k))
         try:
             ahora = cambios.todos(s, hasta)
         finally:
@@ -148,7 +148,8 @@ def tctx() -> list[tuple]:
 
     def vista(s: str, T: int):
         z = carga(s, "c", "pv", "oi_sabido", "oi_etiqueta")
-        z = {k: ensucia(x, T if k != "oi_etiqueta" else max(T - 4, 0)) for k, x in z.items()}  # la lectura con marca m se conoce en m + 5
+        desde = {"c": T, "pv": T, "oi_sabido": T + 1, "oi_etiqueta": T - 4}  # el minuto T acaba en T + 1; el OI sabido en T es la fila que cerro en T
+        z = {k: ensucia(x, min(desde[k], N)) for k, x in z.items()}  # la lectura con marca m se conoce en m + 5
         z["oi"] = z["oi_etiqueta"]
         return avisos.Vista(z)
 
@@ -162,11 +163,11 @@ def tctx() -> list[tuple]:
         da = oi[np.minimum(h[k], N - 1)] / oi[h[k] - 60]
         return [np.stack([i[q], z[q], e[q], dx[q], p10[q]]), np.stack([h[k], zy[k], junta[k], da])]
 
-    b, y, out = vista("BTC", N), vista("SOL", N), []
+    b, y, out = vista("BTC", N + 9), vista("SOL", N + 9), []
     for _ in range(VECES):
         T = int(RNG.integers(400 * 1440, N - 60 * 1440))
-        b2, y2 = vista("BTC", T), vista("SOL", T + 1)  # el OI sabido en T es la fila que cerro en T
-        b2.z["oi_sabido"], x, z = b2.z["oi_sabido"], saca(b, y, T), saca(b2, y2, T)
+        b2, y2 = vista("BTC", T), vista("SOL", T)
+        x, z = saca(b, y, T), saca(b2, y2, T)
         antes, ahora = saca(b, y, N), saca(b2, y2, N)
         out.append((f"minuto {T}: {x[0].shape[1]} caidas, {x[1].shape[1]} subidas", all(iguales(p, q) for p, q in zip(x, z, strict=True)),
                     any(p.shape != q.shape or not iguales(p, q) for p, q in zip(antes, ahora, strict=True))))

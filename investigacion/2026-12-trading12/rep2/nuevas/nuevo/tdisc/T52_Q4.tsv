@@ -1,0 +1,13 @@
+tramo	cambio	estado_nuevo	n	horas_media	horas_mediana	dura_menos_de_4h
+ajuste	segundo en 24 h	los dos	2554	22.96	15	0.08144
+ajuste	segundo en 24 h	empuja contado	1223	22.09	14	0.09321
+ajuste	segundo en 24 h	empujan futuros	1331	23.77	16	0.07062
+ajuste	primero	los dos	1272	22.1	15	0.06918
+ajuste	primero	empuja contado	689	20.78	14	0.06967
+ajuste	primero	empujan futuros	583	23.67	17	0.06861
+seleccion	segundo en 24 h	los dos	973	23.16	16	0.05344
+seleccion	segundo en 24 h	empuja contado	495	24	17	0.05253
+seleccion	segundo en 24 h	empujan futuros	478	22.29	14.5	0.05439
+seleccion	primero	los dos	512	24.93	17	0.04883
+seleccion	primero	empuja contado	248	24.33	15.5	0.06855
+seleccion	primero	empujan futuros	264	25.5	18	0.0303

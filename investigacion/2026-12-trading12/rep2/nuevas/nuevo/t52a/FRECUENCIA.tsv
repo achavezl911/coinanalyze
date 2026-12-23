@@ -1,0 +1,115 @@
+clase	moneda	tramo	app	estudio	diferencia_pct	segundos
+pasivo_1h	BTC	ajuste	813	808	0.6188	36.54
+pasivo_1h	BTC	seleccion	354	358	-1.117	36.54
+pasivo_4h	BTC	ajuste	121	120	0.8333	34.7
+pasivo_4h	BTC	seleccion	37	37	0	34.7
+pasivo_8h	BTC	ajuste	40	40	0	37.91
+pasivo_8h	BTC	seleccion	9	9	0	37.91
+divergencia_1h	BTC	ajuste	785	792	-0.8838	2.793
+divergencia_1h	BTC	seleccion	323	324	-0.3086	2.793
+divergencia_4h	BTC	ajuste	236	237	-0.4219	0.5964
+divergencia_4h	BTC	seleccion	67	67	0	0.5964
+rango · entra	BTC	ajuste	536	545	-1.651	5.087
+rango · entra	BTC	seleccion	269	293	-8.191	5.087
+rango · sale	BTC	ajuste	535	544	-1.654	5.087
+rango · sale	BTC	seleccion	269	294	-8.503	5.087
+regimen_vol	BTC	ajuste	199	190	4.737	0.8381
+regimen_vol	BTC	seleccion	153	138	10.87	0.8381
+salto_oi	BTC	ajuste	360	360	0	4.95
+salto_oi	BTC	seleccion	175	175	0	4.95
+funding_signo	BTC	ajuste	447	447	0	2.243
+funding_signo	BTC	seleccion	144	144	0	2.243
+funding_extremo	BTC	ajuste	98	96	2.083	2.172
+funding_extremo	BTC	seleccion	23	20	15	2.172
+empuja	BTC	ajuste	1300	1298	0.1541	1.716
+empuja	BTC	seleccion	465	465	0	1.716
+rango, con la sigma del estudio · entra	BTC	ajuste	545	545	0	9.641
+rango, con la sigma del estudio · entra	BTC	seleccion	293	293	0	9.641
+rango, con la sigma del estudio · sale	BTC	ajuste	544	544	0	9.641
+rango, con la sigma del estudio · sale	BTC	seleccion	294	294	0	9.641
+regimen_vol, con la sigma del estudio	BTC	ajuste	190	190	0	0.7053
+regimen_vol, con la sigma del estudio	BTC	seleccion	138	138	0	0.7053
+funding_extremo, con 270 pagos como el estudio	BTC	ajuste	96	96	0	1.932
+funding_extremo, con 270 pagos como el estudio	BTC	seleccion	20	20	0	1.932
+ballena, ejecuciones como el estudio	BTC	ajuste	364	364	0	3.182
+ballena, ejecuciones como el estudio	BTC	seleccion	140	141	-0.7092	3.182
+ballena, orden de 1 ms	BTC	ajuste	352	364	-3.297	2.556
+ballena, orden de 1 ms	BTC	seleccion	136	141	-3.546	2.556
+ballena, orden de 1 ms en medios log2 (la app)	BTC	ajuste	358	364	-1.648	2.456
+ballena, orden de 1 ms en medios log2 (la app)	BTC	seleccion	134	141	-4.965	2.456
+pasivo_1h	ETH	ajuste	854	843	1.305	36.04
+pasivo_1h	ETH	seleccion	350	340	2.941	36.04
+pasivo_4h	ETH	ajuste	116	117	-0.8547	36.88
+pasivo_4h	ETH	seleccion	27	27	0	36.88
+pasivo_8h	ETH	ajuste	29	29	0	43.15
+pasivo_8h	ETH	seleccion	5	5	0	43.15
+divergencia_1h	ETH	ajuste	876	880	-0.4545	2.343
+divergencia_1h	ETH	seleccion	357	357	0	2.343
+divergencia_4h	ETH	ajuste	244	244	0	0.8222
+divergencia_4h	ETH	seleccion	97	98	-1.02	0.8222
+rango · entra	ETH	ajuste	535	556	-3.777	5.153
+rango · entra	ETH	seleccion	287	286	0.3497	5.153
+rango · sale	ETH	ajuste	534	555	-3.784	5.153
+rango · sale	ETH	seleccion	287	287	0	5.153
+regimen_vol	ETH	ajuste	152	174	-12.64	0.5423
+regimen_vol	ETH	seleccion	121	115	5.217	0.5423
+salto_oi	ETH	ajuste	244	244	0	6.631
+salto_oi	ETH	seleccion	188	188	0	6.631
+funding_signo	ETH	ajuste	421	421	0	1.494
+funding_signo	ETH	seleccion	122	122	0	1.494
+funding_extremo	ETH	ajuste	107	102	4.902	1.382
+funding_extremo	ETH	seleccion	17	17	0	1.382
+empuja	ETH	ajuste	1315	1315	0	2.109
+empuja	ETH	seleccion	467	467	0	2.109
+rango, con la sigma del estudio · entra	ETH	ajuste	556	556	0	5.143
+rango, con la sigma del estudio · entra	ETH	seleccion	286	286	0	5.143
+rango, con la sigma del estudio · sale	ETH	ajuste	555	555	0	5.143
+rango, con la sigma del estudio · sale	ETH	seleccion	287	287	0	5.143
+regimen_vol, con la sigma del estudio	ETH	ajuste	174	174	0	0.5883
+regimen_vol, con la sigma del estudio	ETH	seleccion	115	115	0	0.5883
+funding_extremo, con 270 pagos como el estudio	ETH	ajuste	102	102	0	1.783
+funding_extremo, con 270 pagos como el estudio	ETH	seleccion	17	17	0	1.783
+ballena, ejecuciones como el estudio	ETH	ajuste	363	360	0.8333	3.973
+ballena, ejecuciones como el estudio	ETH	seleccion	124	124	0	3.973
+ballena, orden de 1 ms	ETH	ajuste	355	360	-1.389	2.485
+ballena, orden de 1 ms	ETH	seleccion	117	124	-5.645	2.485
+ballena, orden de 1 ms en medios log2 (la app)	ETH	ajuste	358	360	-0.5556	1.346
+ballena, orden de 1 ms en medios log2 (la app)	ETH	seleccion	126	124	1.613	1.346
+pasivo_1h	SOL	ajuste	837	827	1.209	37.07
+pasivo_1h	SOL	seleccion	209	208	0.4808	37.07
+pasivo_4h	SOL	ajuste	212	217	-2.304	35.29
+pasivo_4h	SOL	seleccion	15	15	0	35.29
+pasivo_8h	SOL	ajuste	101	104	-2.885	40.65
+pasivo_8h	SOL	seleccion	0	0		40.65
+divergencia_1h	SOL	ajuste	867	870	-0.3448	2.361
+divergencia_1h	SOL	seleccion	413	413	0	2.361
+divergencia_4h	SOL	ajuste	243	243	0	1.047
+divergencia_4h	SOL	seleccion	113	113	0	1.047
+rango · entra	SOL	ajuste	430	435	-1.149	7.048
+rango · entra	SOL	seleccion	337	352	-4.261	7.048
+rango · sale	SOL	ajuste	431	435	-0.9195	7.048
+rango · sale	SOL	seleccion	337	352	-4.261	7.048
+regimen_vol	SOL	ajuste	135	131	3.053	0.8824
+regimen_vol	SOL	seleccion	164	161	1.863	0.8824
+salto_oi	SOL	ajuste	232	232	0	7.309
+salto_oi	SOL	seleccion	169	169	0	7.309
+funding_signo	SOL	ajuste	474	484	-2.066	1.609
+funding_signo	SOL	seleccion	298	298	0	1.609
+funding_extremo	SOL	ajuste	89	77	15.58	2.744
+funding_extremo	SOL	seleccion	30	33	-9.091	2.744
+empuja	SOL	ajuste	1228	1220	0.6557	2.918
+empuja	SOL	seleccion	562	562	0	2.918
+rango, con la sigma del estudio · entra	SOL	ajuste	435	435	0	6.076
+rango, con la sigma del estudio · entra	SOL	seleccion	352	352	0	6.076
+rango, con la sigma del estudio · sale	SOL	ajuste	435	435	0	6.076
+rango, con la sigma del estudio · sale	SOL	seleccion	352	352	0	6.076
+regimen_vol, con la sigma del estudio	SOL	ajuste	131	131	0	0.9661
+regimen_vol, con la sigma del estudio	SOL	seleccion	161	161	0	0.9661
+funding_extremo, con 270 pagos como el estudio	SOL	ajuste	83	77	7.792	2.148
+funding_extremo, con 270 pagos como el estudio	SOL	seleccion	33	33	0	2.148
+ballena, ejecuciones como el estudio	SOL	ajuste	293	299	-2.007	4.03
+ballena, ejecuciones como el estudio	SOL	seleccion	107	107	0	4.03
+ballena, orden de 1 ms	SOL	ajuste	297	299	-0.6689	3.698
+ballena, orden de 1 ms	SOL	seleccion	120	107	12.15	3.698
+ballena, orden de 1 ms en medios log2 (la app)	SOL	ajuste	288	299	-3.679	1.851
+ballena, orden de 1 ms en medios log2 (la app)	SOL	seleccion	123	107	14.95	1.851

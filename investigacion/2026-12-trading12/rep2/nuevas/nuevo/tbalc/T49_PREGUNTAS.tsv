@@ -1,0 +1,51 @@
+pregunta	tramo	tipo	que	primario	n	nc	n_ef	bloques	media	control	efecto	lo	hi	p	p_holm	nota
+T49-Q1	ajuste	perpetuo	efecto a 4 h menos AZAR, tercil calma (sigmas)	0	1317	0	1050.98	79	-0.079481	nan	-0.079481	-0.173818	0.0157064	0.09969		bruto -2.1 pb [-14.6, +12.9]; neto -15.0 pb
+T49-Q1	ajuste	perpetuo	efecto a 4 h menos AZAR, tercil normal (sigmas)	0	918	0	377.72	78	-0.00294853	nan	-0.00294853	-0.133075	0.153015	0.967303		bruto +10.7 pb [-21.6, +55.0]; neto -2.8 pb
+T49-Q1	ajuste	perpetuo	efecto a 4 h menos AZAR, tercil movido (sigmas)	0	1062	0	1062	57	-0.0458017	nan	-0.0458017	-0.122586	0.0255294	0.219378		bruto -6.4 pb [-31.0, +16.4]; neto -21.0 pb
+T49-Q1	ajuste	perpetuo	efecto movido - calma (sigmas)	1	1062	1317	1043.21	57	-0.0458017	-0.079481	0.0336793	-0.086298	0.151079	0.580242	0.580242	
+T49-Q1	ajuste	spot	efecto a 4 h menos AZAR, tercil calma (sigmas)	0	1395	0	1395	79	-0.0213596	nan	-0.0213596	-0.093756	0.0559202	0.574043		bruto +2.2 pb [-9.0, +13.6]; neto -10.3 pb
+T49-Q1	ajuste	spot	efecto a 4 h menos AZAR, tercil normal (sigmas)	0	808	0	694.133	82	0.0139288	nan	0.0139288	-0.0899062	0.111766	0.783822		bruto +3.3 pb [-15.6, +22.3]; neto -9.2 pb
+T49-Q1	ajuste	spot	efecto a 4 h menos AZAR, tercil movido (sigmas)	0	936	0	936	60	0.00097575	nan	0.00097575	-0.0735455	0.0822695	0.980002		bruto +1.3 pb [-20.9, +27.4]; neto -11.2 pb
+T49-Q1	ajuste	spot	efecto movido - calma (sigmas)	0	936	1395	936	60	0.00097575	-0.0213596	0.0223354	-0.0843043	0.132498	0.679532		
+T49-Q1	seleccion	perpetuo	efecto a 4 h menos AZAR, tercil calma (sigmas)	0	356	0	356	34	-0.104108	nan	-0.104108	-0.249479	0.0435652	0.163584		bruto -8.6 pb [-22.2, +5.8]; neto -21.2 pb
+T49-Q1	seleccion	perpetuo	efecto a 4 h menos AZAR, tercil normal (sigmas)	0	418	0	418	38	-0.0316276	nan	-0.0316276	-0.16124	0.0888627	0.619438		bruto -2.6 pb [-21.0, +13.8]; neto -15.2 pb
+T49-Q1	seleccion	perpetuo	efecto a 4 h menos AZAR, tercil movido (sigmas)	0	484	0	484	39	0.113138	nan	0.113138	0.0132322	0.217144	0.0283972		bruto +16.4 pb [-3.3, +35.9]; neto +3.6 pb
+T49-Q1	seleccion	perpetuo	efecto movido - calma (sigmas)	1	484	356	484	39	0.113138	-0.104108	0.217246	0.0278323	0.409021	0.0258974	0.0776922	
+T49-Q1	seleccion	spot	efecto a 4 h menos AZAR, tercil calma (sigmas)	0	362	0	353.662	33	-0.190569	nan	-0.190569	-0.341954	-0.0436478	0.0139986		bruto -17.0 pb [-31.4, -2.1]; neto -29.5 pb
+T49-Q1	seleccion	spot	efecto a 4 h menos AZAR, tercil normal (sigmas)	0	484	0	484	39	-0.0902384	nan	-0.0902384	-0.226956	0.0328673	0.163584		bruto -12.1 pb [-30.1, +2.7]; neto -24.6 pb
+T49-Q1	seleccion	spot	efecto a 4 h menos AZAR, tercil movido (sigmas)	0	554	0	554	38	0.121972	nan	0.121972	0.00922184	0.224589	0.0264974		bruto +19.3 pb [+3.2, +34.7]; neto +6.8 pb
+T49-Q1	seleccion	spot	efecto movido - calma (sigmas)	0	554	362	554	38	0.121972	-0.190569	0.312541	0.125958	0.487223	0.00089991		
+T49-Q2	ajuste	perpetuo	puntos por dia y activo: reales - flujo barajado	1	3870	0	542.437	103	1.08191	12.7905	-11.7086	-12.4777	-10.9593	9.999e-05	0.00049995	
+T49-Q2	ajuste	perpetuo	puntos por dia y activo: reales - lados al azar	0	3870	0	550.103	103	1.08191	12.9513	-11.8694	-12.642	-11.1153	9.999e-05		
+T49-Q2	ajuste	perpetuo	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	0	4106	0	3132.13	100	-0.0429948	0.0166346	-0.0429948	-0.0946989	0.00747989	0.10199		
+T49-Q2	seleccion	perpetuo	puntos por dia y activo: reales - flujo barajado	1	1641	0	393.566	40	0.806216	12.4614	-11.6552	-12.4852	-10.835	9.999e-05	0.00049995	
+T49-Q2	seleccion	perpetuo	puntos por dia y activo: reales - lados al azar	0	1641	0	400.065	40	0.806216	12.6577	-11.8515	-12.6848	-11.0294	9.999e-05		
+T49-Q2	seleccion	perpetuo	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	0	1309	0	1309	39	0.00757736	0.0246772	0.00757736	-0.0624991	0.0781974	0.836516		
+T49-Q2	ajuste	spot	puntos por dia y activo: reales - flujo barajado	0	3553	0	568.057	105	1.03462	4.14426	-3.10964	-3.43129	-2.81189	9.999e-05		
+T49-Q2	ajuste	spot	puntos por dia y activo: reales - lados al azar	0	3553	0	561.901	105	1.03462	4.1914	-3.15678	-3.48412	-2.85271	9.999e-05		
+T49-Q2	ajuste	spot	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	0	3632	0	3632	102	0.00476997	0.0254716	0.00476997	-0.044354	0.0540527	0.845515		
+T49-Q2	seleccion	spot	puntos por dia y activo: reales - flujo barajado	0	1641	0	435.477	40	0.929921	5.62812	-4.6982	-5.13774	-4.26074	9.999e-05		
+T49-Q2	seleccion	spot	puntos por dia y activo: reales - lados al azar	0	1641	0	438.203	40	0.929921	5.7206	-4.79068	-5.2317	-4.35142	9.999e-05		
+T49-Q2	seleccion	spot	lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	0	1511	0	1500.8	39	-0.0295579	0.0149754	-0.0295579	-0.101628	0.0453583	0.440256		
+T49-Q3	ajuste	perpetuo	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	1	795	0	795	27	0.568553	0.609644	-0.0410901	-0.0554187	-0.0261902	9.999e-05	0.00049995	perdidos por bolsa: binance 72 %, bybit 52 %, okx 47 %; inventados por cada 100 reales: 3; repartidas de verdad a las 24 h 16.3 %, falsas «mitad repartida» 0.4 %, dejan de verse repartidas 6.8 % (n 974 zona-bolsa)
+T49-Q3	seleccion	perpetuo	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	1	1323	0	1323	40	0.588309	0.638196	-0.0498866	-0.0614102	-0.0386837	9.999e-05	0.00049995	perdidos por bolsa: binance 73 %, bybit 53 %, okx 50 %; inventados por cada 100 reales: 3; repartidas de verdad a las 24 h 15.3 %, falsas «mitad repartida» 0.8 %, dejan de verse repartidas 6.7 % (n 1588 zona-bolsa)
+T49-Q3	ajuste	spot	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	0	627	0	627	27	0.428495	0.473153	-0.0446571	-0.0575932	-0.0314665	9.999e-05		perdidos por bolsa: binance 88 %, bybit 12 %, okx 29 %; inventados por cada 100 reales: 7; repartidas de verdad a las 24 h 17.8 %, falsas «mitad repartida» 0.6 %, dejan de verse repartidas 2.3 % (n 955 zona-bolsa)
+T49-Q3	seleccion	spot	puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	0	1526	0	1330.32	40	0.463084	0.548493	-0.0854085	-0.0982525	-0.0724733	9.999e-05		perdidos por bolsa: binance 85 %, bybit 20 %, okx 33 %; inventados por cada 100 reales: 6; repartidas de verdad a las 24 h 19.2 %, falsas «mitad repartida» 0.9 %, dejan de verse repartidas 4.9 % (n 2271 zona-bolsa)
+T49-Q4	ajuste	perpetuo	P(mitad repartida antes de +1 sigma) - AZAR	1	2321	0	604.036	100	0.267126	0.232227	0.0348988	0.000938366	0.072347	0.0546945	0.109389	llega antes el precio 51 %; ninguna en 7 dias 22 %
+T49-Q4	ajuste	perpetuo	P(mitad repartida antes de +2 sigma) - AZAR	0	2321	0	509.697	100	0.463162	0.424041	0.0391211	-0.0044973	0.0824423	0.080092		llega antes el precio 23 %; ninguna en 7 dias 31 %
+T49-Q4	ajuste	spot	P(mitad repartida antes de +1 sigma) - AZAR	0	1767	0	752.64	102	0.279004	0.224307	0.0546972	0.0223144	0.0870707	0.00149985		llega antes el precio 48 %; ninguna en 7 dias 24 %
+T49-Q4	ajuste	spot	P(mitad repartida antes de +2 sigma) - AZAR	0	1767	0	618.496	102	0.496887	0.436191	0.0606961	0.0201824	0.100987	0.00359964		llega antes el precio 20 %; ninguna en 7 dias 31 %
+T49-Q4	seleccion	perpetuo	P(mitad repartida antes de +1 sigma) - AZAR	1	774	0	408.919	39	0.173127	0.174031	-0.000904393	-0.0385798	0.0350744	0.960104	0.960104	llega antes el precio 56 %; ninguna en 7 dias 27 %
+T49-Q4	seleccion	perpetuo	P(mitad repartida antes de +2 sigma) - AZAR	0	774	0	268.5	39	0.341085	0.346447	-0.00536176	-0.0635228	0.0518469	0.856914		llega antes el precio 28 %; ninguna en 7 dias 38 %
+T49-Q4	seleccion	spot	P(mitad repartida antes de +1 sigma) - AZAR	0	774	0	477.966	39	0.245478	0.22739	0.0180879	-0.0204071	0.0574107	0.371663		llega antes el precio 53 %; ninguna en 7 dias 22 %
+T49-Q4	seleccion	spot	P(mitad repartida antes de +2 sigma) - AZAR	0	774	0	295.383	39	0.458656	0.43863	0.0200258	-0.0373202	0.0758857	0.492451		llega antes el precio 24 %; ninguna en 7 dias 31 %
+T49-Q5	ajuste	spot	ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	0	9576	30801		105	4.08778	5.02487	-0.209297	-0.233194	-0.185654	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	ajuste	spot	ln(cuota de compra grande en minimos / fuera): fin de semana	0	5966	18918		105	4.06833	4.91808	-0.193466	-0.232074	-0.155394	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	ajuste	spot	ln(cuota de compra grande en minimos / fuera): madrugada CDMX	0	3610	11883		105	4.10927	5.15654	-0.228738	-0.264161	-0.192578	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	ajuste	spot	ln(cuota de compra grande en minimos / fuera): EE. UU.	0	3944	11542		105	3.97809	5.1581	-0.260152	-0.29897	-0.222891	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	ajuste	spot	fin de semana y madrugada - EE. UU. (diferencia de ln)	1	9576	30801		105			0.0508546	0.00520649	0.0982261	0.0319968	0.0959904	
+T49-Q5	seleccion	spot	ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	0	4326	13944		40	3.96959	5.29251	-0.28788	-0.32495	-0.24572	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	seleccion	spot	ln(cuota de compra grande en minimos / fuera): fin de semana	0	2924	8308		40	3.86202	5.16782	-0.290547	-0.337026	-0.237239	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	seleccion	spot	ln(cuota de compra grande en minimos / fuera): madrugada CDMX	0	1402	5636		40	4.11401	5.41015	-0.275739	-0.32305	-0.224926	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	seleccion	spot	ln(cuota de compra grande en minimos / fuera): EE. UU.	0	2106	4932		40	3.96724	5.13222	-0.259047	-0.30119	-0.217541	9.999e-05		media y control = cuota en % del volumen; n = horas
+T49-Q5	seleccion	spot	fin de semana y madrugada - EE. UU. (diferencia de ln)	1	4326	13944		40			-0.0288334	-0.0778573	0.0240029	0.272973	0.545945	

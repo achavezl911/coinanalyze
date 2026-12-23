@@ -1,0 +1,32 @@
+prueba	activo	medida	n	referencia	est	lo	hi
+R2 trampas, nivel a la misma distancia	BTC	tasa en evento menos tasa plantada	65	0.47619	0.0161172	-0.113431	0.150148
+R2 rupturas, nivel a la misma distancia	BTC	frecuencia en evento menos plantada	175	357	0.218034	0.146067	0.289102
+R2 distancia al nivel mas cercano	BTC	mediana en sigmas: evento (n) y control (referencia)	175	1.85142	1.90861	NA	NA
+R2 trampas, nivel a la misma distancia	ETH	tasa en evento menos tasa plantada	56	0.49375	-0.0651786	-0.201007	0.0781538
+R2 rupturas, nivel a la misma distancia	ETH	frecuencia en evento menos plantada	175	320	0.177812	0.106972	0.249484
+R2 distancia al nivel mas cercano	ETH	mediana en sigmas: evento (n) y control (referencia)	175	1.79179	1.7896	NA	NA
+R2 trampas, nivel a la misma distancia	SOL	tasa en evento menos tasa plantada	59	0.471204	-0.0474754	-0.181155	0.0872559
+R2 rupturas, nivel a la misma distancia	SOL	frecuencia en evento menos plantada	150	382	0.202359	0.117106	0.288055
+R2 distancia al nivel mas cercano	SOL	mediana en sigmas: evento (n) y control (referencia)	150	1.74108	1.68487	NA	NA
+R5 stop tocado en +-60 min de CPI, control sin repetir	BTC	diferencia	394	0.0318681	0.0848831	0.0382125	0.135686
+R5 fechas de control distintas en Q2	BTC	fechas	454	NA	0.116751	NA	NA
+R5 trampas, control sin repetir	BTC	diferencia	65	0.463576	0.0287315	-0.123789	0.182418
+R5 frecuencia de ruptura, control sin repetir	BTC	evento; referencia = control	175	0.149209	0.371429	NA	NA
+R5 stop tocado en +-60 min de CPI, control sin repetir	ETH	diferencia	378	0.0284738	0.0879283	0.0442723	0.137351
+R5 fechas de control distintas en Q2	ETH	fechas	445	NA	0.116402	NA	NA
+R5 trampas, control sin repetir	ETH	diferencia	56	0.472973	-0.0444015	-0.188021	0.101917
+R5 frecuencia de ruptura, control sin repetir	ETH	evento; referencia = control	175	0.146245	0.32	NA	NA
+R5 stop tocado en +-60 min de CPI, control sin repetir	SOL	diferencia	324	0.0342651	0.104624	0.0500863	0.162176
+R5 fechas de control distintas en Q2	SOL	fechas	375	NA	0.138889	NA	NA
+R5 trampas, control sin repetir	SOL	diferencia	59	0.457143	-0.033414	-0.172473	0.113639
+R5 frecuencia de ruptura, control sin repetir	SOL	evento; referencia = control	175	0.13834	0.337143	NA	NA
+R3 rafaga menos pareja en la misma franja de 4 h	BTC-ETH	z de Fisher, ajuste	2403	NA	-0.10985	-0.129546	-0.0908628
+R3 rafaga menos pareja en la misma franja de 4 h	BTC-ETH	z de Fisher, seleccion	986	NA	-0.14742	-0.183261	-0.108924
+R3 varianza que queda sin igualar	BTC	ln(varianza rafaga / varianza pareja)	3389	NA	0.0160898	0.0136656	0.0186626
+R3 varianza que queda sin igualar	ETH	ln(varianza rafaga / varianza pareja)	3389	NA	-0.0409102	-0.0808102	-0.00456596
+R4a Nasdaq baja: BTC con dolar bajando menos dolar subiendo, mismo dia (pb)	BTC	diferencia de medias	241	92	66.1093	-3.49439	135.086
+R4a Nasdaq sube: BTC con dolar bajando menos dolar subiendo, mismo dia (pb)	BTC	diferencia de medias	297	170	77.7596	21.559	142.349
+R4b BTC 7 dias despues contra el dolar publicado	BTC	correlacion, conocido el martes (publicado)	111	NA	-0.0281597	-0.204653	0.165421
+R4b BTC 24 h despues con los dos bajando menos resto (pb)	BTC	diferencia, conocido el martes (publicado)	529	116	44.2777	-16.8471	110.97
+R4b BTC 7 dias despues contra el dolar publicado	BTC	correlacion, conocido el miercoles	111	NA	0.0431351	-0.130975	0.223596
+R4b BTC 24 h despues con los dos bajando menos resto (pb)	BTC	diferencia, conocido el miercoles	528	120	19.7157	-43.5496	88.8692

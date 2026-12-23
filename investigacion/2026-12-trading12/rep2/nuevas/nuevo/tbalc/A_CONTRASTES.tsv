@@ -1,0 +1,23 @@
+familia	tramo	tipo	contraste	que	n	n_ef	bloques	media	control	efecto	lo	hi	p	p_holm	nota
+A	ajuste	perpetuo	A1	la zona aguanta - AZAR (proporcion)	3042	2480.74	100	0.623932	0.614738	0.00919316	-0.00958314	0.0288868	0.348465	1	
+A	ajuste	perpetuo	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	2405	2405	100	0.00823644	0.0251207	-0.0168843	-0.0633366	0.0296212	0.480052	1	aguante 0.620 con inventario (n 2405) y 0.637 sin el (n 637)
+A	ajuste	perpetuo	A3	magnitud 4 h - FLUJO igual (sigmas)	3815	1013.72	100	0.0809357	nan	0.0809357	0.00838431	0.153659	0.0277972	0.166783	
+A	ajuste	perpetuo	A4m	magnitud 4 h - AZAR (sigmas)	3815	910.273	100	0.198815	nan	0.198815	0.12677	0.272923	9.999e-05	0.00109989	
+A	ajuste	perpetuo	A5	cambio de OI en contratos en la ventana - FLUJO igual (%)	1886	1582.54	83	-0.0840089	nan	-0.0840089	-0.140306	-0.0273397	0.00479952	0.0335966	venta pasiva sobre un inventario vivo: OI +0.115 % (n 34), baja en el 41 %; sin inventario debajo: -0.137 % (n 837), baja en el 54 %
+A	ajuste	spot	A1	la zona aguanta - AZAR (proporcion)	2675	2350.59	102	0.619065	0.618276	0.000789074	-0.0194561	0.0206418	0.938006	1	
+A	ajuste	spot	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	2137	1686.37	102	0.0107254	-0.0543884	0.0651138	0.00148481	0.128312	0.0444956	0.222478	aguante 0.629 con inventario (n 2137) y 0.580 sin el (n 538)
+A	ajuste	spot	A3	magnitud 4 h - FLUJO igual (sigmas)	3367	971.396	102	0.0132926	nan	0.0132926	-0.0642977	0.0958042	0.752225	1	
+A	ajuste	spot	A4m	magnitud 4 h - AZAR (sigmas)	3367	815.405	102	0.219977	nan	0.219977	0.141963	0.302713	9.999e-05	0.00109989	
+A	seleccion	perpetuo	A1	la zona aguanta - AZAR (proporcion)	1001	863.179	39	0.632368	0.6256	0.00676744	-0.0274518	0.0393299	0.688031	1	
+A	seleccion	perpetuo	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	833	788.541	39	0.0115016	0.0196352	-0.00813363	-0.12289	0.0974885	0.887111	1	aguante 0.640 con inventario (n 833) y 0.595 sin el (n 168)
+A	seleccion	perpetuo	A3	magnitud 4 h - FLUJO igual (sigmas)	1258	643.635	39	0.0998921	nan	0.0998921	0.0183243	0.183882	0.0183982	0.128787	
+A	seleccion	perpetuo	A4m	magnitud 4 h - AZAR (sigmas)	1258	652.898	39	0.172156	nan	0.172156	0.0957683	0.251201	9.999e-05	0.00109989	
+A	seleccion	perpetuo	A5	cambio de OI en contratos en la ventana - FLUJO igual (%)	1256	1035.86	39	-0.0241268	nan	-0.0241268	-0.0685089	0.0208487	0.287371	1	venta pasiva sobre un inventario vivo: OI +0.212 % (n 27), baja en el 30 %; sin inventario debajo: +0.021 % (n 456), baja en el 48 %
+A	seleccion	spot	A1	la zona aguanta - AZAR (proporcion)	1115	1115	39	0.619731	0.613128	0.00660334	-0.0178943	0.0319556	0.60044	1	
+A	seleccion	spot	A2	aguante con inventario >=50 % - <50 %, neto de AZAR	897	590.495	39	-0.00112401	0.0511433	-0.0522673	-0.154073	0.0537277	0.323168	1	aguante 0.615 con inventario (n 897) y 0.638 sin el (n 218)
+A	seleccion	spot	A3	magnitud 4 h - FLUJO igual (sigmas)	1400	613.716	39	0.0457228	nan	0.0457228	-0.036633	0.132935	0.289671	1	
+A	seleccion	spot	A4m	magnitud 4 h - AZAR (sigmas)	1400	537.829	39	0.181307	nan	0.181307	0.0955605	0.271096	9.999e-05	0.00109989	
+A	ajuste	perpetuo	A6	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	4317	1949.56	54	0.139217	nan	0.139217	0.095747	0.182858	9.999e-05	0.00109989	aparece alguna vez: 93.9 % frente a 89.4 % el de control
+A	ajuste	spot	A6	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	776	191.737	36	0.284794	nan	0.284794	0.156249	0.409573	9.999e-05	0.00109989	aparece alguna vez: 79.3 % frente a 62.4 % el de control
+A	seleccion	perpetuo	A6	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	2142	1226.03	27	0.136321	nan	0.136321	0.0794183	0.188981	9.999e-05	0.00109989	aparece alguna vez: 99.4 % frente a 97.9 % el de control
+A	seleccion	spot	A6	BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	1160	516.167	27	0.143103	nan	0.143103	0.0660369	0.225056	0.00059994	0.00479952	aparece alguna vez: 69.4 % frente a 57.8 % el de control

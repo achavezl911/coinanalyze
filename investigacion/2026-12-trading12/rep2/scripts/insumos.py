@@ -7,6 +7,7 @@ HISTOGRAMA.tsv: dias en que cambia el histograma que lee D1, por moneda, mercado
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import duckdb
@@ -30,7 +31,7 @@ def compara(estudio: str, serie: str, a: np.ndarray, b: np.ndarray) -> list[list
     return out
 
 
-def main() -> None:
+def series() -> None:
     filas = []
     for p in sorted((DATOS / "nuevo" / "tbalc" / "min").glob("*.npy")):
         filas += compara("TBAL", p.stem, *(np.load(x, mmap_mode="r").astype(float) for x in (VIEJAS / "tbalc" / "min" / p.name, p)))
@@ -53,9 +54,16 @@ def main() -> None:
                                   f"{100 * (np.nansum(b[q]) / np.nansum(a[q]) - 1):.3g}" if fa.any() else "NA"])
     escribe("INSUMOS.tsv", ["estudio", "serie", "tramo", "con_dato_antes", "con_dato_ahora", "celdas_distintas", "dias_tocados"], filas)
     escribe("SUMAS_TCTX.tsv", ["moneda", "mercado", "mes", "minutos_con_las_tres_antes", "minutos_ahora", "usd_antes", "usd_ahora", "cambio_pct"], sumas)
-    # el histograma, tal como se lee (antes de quitar meses)
+
+
+def igual(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    return np.isclose(x, y, rtol=1e-9, atol=0)  # el orden en que se suma mueve la cifra 15
+
+
+def histograma() -> None:
+    """Tal como se lee, antes de quitar meses."""
     a, b, g = (np.load(x) for x in (DATOS / "viejo" / "tbalc" / "d1_hist.npz", DATOS / "nuevo" / "tbalc" / "d1_hist.npz", VIEJAS / "tbalc" / "d1_hist.npz"))
-    print("histograma viejo rehecho = el guardado:", all(np.array_equal(a[k], g[k]) for k in g.files), len(g.files))
+    print("histograma viejo rehecho = el guardado (salvo la cifra 15):", all(igual(a[k], g[k]).all() for k in g.files), len(g.files))
     hist = []
     for k in g.files:
         if not k.endswith("_0"):
@@ -65,7 +73,7 @@ def main() -> None:
         for t, (i, f) in TRAMOS.items():
             i, f = (int((np.datetime64(z) - DIA0).astype(int)) for z in (i, f))
             q = slice(i, f)
-            hist.append([s, m, t, int((x[q] > 0).sum()), int((y[q] > 0).sum()), int((a[k][q] != b[k][q]).any(1).sum()), f"{x[q].sum():.6g}", f"{y[q].sum():.6g}"])
+            hist.append([s, m, t, int((x[q] > 0).sum()), int((y[q] > 0).sum()), int((~igual(a[k][q], b[k][q])).any(1).sum()), f"{x[q].sum():.6g}", f"{y[q].sum():.6g}"])
     escribe("HISTOGRAMA.tsv", ["moneda", "mercado", "tramo", "dias_antes", "dias_ahora", "dias_distintos", "usd_antes", "usd_ahora"], hist)
     # ballena de T52: horas del perpetuo de Binance sin una sola ejecucion, fuera de los meses de la lista
     con = duckdb.connect()
@@ -75,4 +83,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] != ["histograma"]:
+        series()
+    histograma()

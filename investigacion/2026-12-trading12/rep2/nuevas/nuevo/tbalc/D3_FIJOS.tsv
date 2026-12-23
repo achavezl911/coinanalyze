@@ -1,0 +1,19 @@
+umbral	activo	tipo	usd	ordenes_dia	pct_volumen	veces_U
+whale_threshold_usd (spot, app/config.py:33-46)	BTC	spot	5e+06	1.65297	0.2361	15.4282
+whale_threshold_usd (spot, app/config.py:33-46)	ETH	spot	1e+06	26.8679	1.93179	5.66469
+whale_threshold_usd (spot, app/config.py:33-46)	SOL	spot	200000	207.774	7.74579	1.44408
+large_trade_threshold_usd (perpetuo, app/config.py:33-46)	BTC	perpetuo	1e+06	3366.56	20.4628	0.442888
+large_trade_threshold_usd (perpetuo, app/config.py:33-46)	ETH	perpetuo	400000	5888.75	26.971	0.297613
+large_trade_threshold_usd (perpetuo, app/config.py:33-46)	SOL	perpetuo	150000	4505.78	25.0546	0.325395
+GRANDE_100K (perpetuo, app/anatomia.py:50)	BTC	perpetuo	100000	65127.4	63.9971	0.0442888
+GRANDE_100K (perpetuo, app/anatomia.py:50)	ETH	perpetuo	100000	35235.9	53.1956	0.0744033
+GRANDE_100K (perpetuo, app/anatomia.py:50)	SOL	perpetuo	100000	7819.91	31.5439	0.21693
+GRANDE_100K (spot, app/anatomia.py:50)	BTC	spot	100000	4740.68	25.4448	0.308565
+GRANDE_100K (spot, app/anatomia.py:50)	ETH	spot	100000	1737.79	16.7379	0.566469
+GRANDE_100K (spot, app/anatomia.py:50)	SOL	spot	100000	659.184	13.3223	0.722038
+GRANDE_1M (perpetuo, app/anatomia.py:51)	BTC	perpetuo	1e+06	3366.56	20.4628	0.442888
+GRANDE_1M (perpetuo, app/anatomia.py:51)	ETH	perpetuo	1e+06	1576.69	14.1827	0.744033
+GRANDE_1M (perpetuo, app/anatomia.py:51)	SOL	perpetuo	1e+06	167.956	4.34063	2.1693
+GRANDE_1M (spot, app/anatomia.py:51)	BTC	spot	1e+06	83.3439	3.29199	3.08565
+GRANDE_1M (spot, app/anatomia.py:51)	ETH	spot	1e+06	26.8679	1.93179	5.66469
+GRANDE_1M (spot, app/anatomia.py:51)	SOL	spot	1e+06	9.46518	1.41753	7.22038

@@ -1,0 +1,13 @@
+activo	medida	n_cpi	n_control	cpi	control	dif	lo	hi	nota
+BTC	media_pb_largo	197	2108	9.25043	-10.0377	19.2881	-44.9258	87.2152	secundario
+BTC	media_pb_corto	197	2108	-10.4922	10.0377	-20.5299	-88.8854	43.6757	secundario
+BTC	exceso_sobre_el_stop_pb_mediana	46	134	16.8176	10.6333	NA	NA	NA	EXPLORATORIO
+BTC	exceso_sobre_el_stop_pb_percentil_90	46	134	76.8003	71.5026	NA	NA	NA	EXPLORATORIO
+ETH	media_pb_largo	189	2030	-25.4142	-8.63842	-16.7758	-97.9347	71.5556	secundario
+ETH	media_pb_corto	189	2030	25.4142	8.63842	16.7758	-71.5556	97.9347	secundario
+ETH	exceso_sobre_el_stop_pb_mediana	44	115	26.322	14.4389	NA	NA	NA	EXPLORATORIO
+ETH	exceso_sobre_el_stop_pb_percentil_90	44	115	73.717	40.5721	NA	NA	NA	EXPLORATORIO
+SOL	media_pb_largo	162	1819	-129.758	-41.6237	-88.1348	-230.832	53.8796	secundario
+SOL	media_pb_corto	162	1819	129.758	41.6237	88.1348	-53.8796	230.832	secundario
+SOL	exceso_sobre_el_stop_pb_mediana	45	109	27.9528	11.0903	NA	NA	NA	EXPLORATORIO
+SOL	exceso_sobre_el_stop_pb_percentil_90	45	109	73.3	44.4775	NA	NA	NA	EXPLORATORIO

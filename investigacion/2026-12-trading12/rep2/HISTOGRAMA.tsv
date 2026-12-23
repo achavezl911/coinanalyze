@@ -1,0 +1,19 @@
+moneda	mercado	tramo	dias_antes	dias_ahora	dias_distintos	usd_antes	usd_ahora
+BTC	perpetuo	ajuste	1461	1461	119	2.1176e+13	2.11466e+13
+BTC	perpetuo	seleccion	547	547	1	1.91567e+13	1.91553e+13
+BTC	perpetuo	tramo ya usado	500	500	1	1.27556e+13	1.27556e+13
+BTC	spot	ajuste	1461	1461	233	3.94515e+12	3.90827e+12
+BTC	spot	seleccion	547	547	0	2.39843e+12	2.39843e+12
+BTC	spot	tramo ya usado	500	500	1	1.44266e+12	1.44266e+12
+ETH	perpetuo	ajuste	1461	1461	91	1.20871e+13	1.20527e+13
+ETH	perpetuo	seleccion	547	547	0	1.10198e+13	1.10198e+13
+ETH	perpetuo	tramo ya usado	500	500	11	1.34042e+13	1.33712e+13
+ETH	spot	ajuste	1461	1461	228	1.84585e+12	1.82378e+12
+ETH	spot	seleccion	547	547	0	1.25975e+12	1.25975e+12
+ETH	spot	tramo ya usado	500	500	0	1.03428e+12	1.03428e+12
+SOL	perpetuo	ajuste	1204	1204	55	1.55459e+12	1.54765e+12
+SOL	perpetuo	seleccion	547	547	0	3.38402e+12	3.38402e+12
+SOL	perpetuo	tramo ya usado	500	500	33	2.78164e+12	2.72094e+12
+SOL	spot	ajuste	1238	1238	11	3.42376e+11	3.42362e+11
+SOL	spot	seleccion	547	547	0	5.9702e+11	5.9702e+11
+SOL	spot	tramo ya usado	500	500	0	3.30411e+11	3.30411e+11

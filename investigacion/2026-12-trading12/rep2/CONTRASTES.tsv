@@ -1,0 +1,432 @@
+estudio	contraste	tipo	tramo	n_vieja	efecto_vieja	lo_vieja	hi_vieja	holm_vieja	clase_vieja	n_nueva	efecto_nueva	lo_nueva	hi_nueva	holm_nueva	clase_nueva	n_nueva_con_OI_de_la_cinta	efecto_nueva_con_OI_de_la_cinta	lo_nueva_con_OI_de_la_cinta	hi_nueva_con_OI_de_la_cinta	holm_nueva_con_OI_de_la_cinta	clase_nueva_con_OI_de_la_cinta	cambia_de_clase
+tbalc	D1 V0-V1 · umbral de orden grande: V0-V1, error de la cuota	perpetuo	ajuste	4095	0.957822	0.625455	1.33849	0.0009999	DESCRIPTOR	3860	0.994358	0.651537	1.37903	0.0009999	DESCRIPTOR							no
+tbalc	D1 V2-V1 · umbral de orden grande: V2-V1, error de la cuota	perpetuo	ajuste	4095	-0.0222687	-0.032603	-0.011781	0.0009999	RUIDO	3860	-0.0231227	-0.0314214	-0.0155679	0.0009999	RUIDO							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	perpetuo	ajuste	4095	-0.106286	-0.123126	-0.0895778	0.0009999	DESCRIPTOR	3860	-0.111694	-0.125621	-0.0985849	0.0009999	DESCRIPTOR							no
+tbalc	D1 V4-V1 · umbral de orden grande: V4-V1, error de la cuota	perpetuo	ajuste	4042	-0.0694643	-0.0892968	-0.0490674	0.0009999	DESCRIPTOR	3744	-0.0801403	-0.0975666	-0.0625931	0.0009999	DESCRIPTOR							no
+tbalc	D1 V5-V3 · umbral de orden grande: V5-V3, error de la cuota	perpetuo	ajuste	4043	-0.00168338	-0.0037184	0.000397648	0.220378	RUIDO	3808	-0.00226242	-0.00448913	-5.05409e-05	0.138886	RUIDO							no
+tbalc	D1 V0-V1 · umbral de orden grande: V0-V1, error de la cuota	spot	ajuste	4123	2.22244	1.75812	2.7345	0.0009999	DESCRIPTOR	3681	2.27426	1.75597	2.83598	0.0009999	DESCRIPTOR							no
+tbalc	D1 V2-V1 · umbral de orden grande: V2-V1, error de la cuota	spot	ajuste	4123	-0.0213246	-0.0278245	-0.0149441	0.0009999	DESCRIPTOR	3681	-0.0229888	-0.0299881	-0.0162562	0.0009999	DESCRIPTOR							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	spot	ajuste	4123	-0.0500653	-0.0601049	-0.0396202	0.0009999	DESCRIPTOR	3681	-0.0504707	-0.0604853	-0.040254	0.0009999	DESCRIPTOR							no
+tbalc	D1 V4-V1 · umbral de orden grande: V4-V1, error de la cuota	spot	ajuste	4076	-0.017788	-0.0326355	-0.00160109	0.0731927	RUIDO	3592	-0.0167933	-0.0333305	0.00129201	0.138886	RUIDO							no
+tbalc	D1 V5-V3 · umbral de orden grande: V5-V3, error de la cuota	spot	ajuste	4043	-0.000255978	-0.00158303	0.000994993	0.690731	RUIDO	3601	-0.000115962	-0.00149406	0.00124131	0.864714	RUIDO							no
+tbalc	D1 V0-V1 · umbral de orden grande: V0-V1, error de la cuota	perpetuo	seleccion	1641	0.626164	0.568759	0.682243	0.0009999	DESCRIPTOR	1641	0.626198	0.568771	0.682245	0.0009999	DESCRIPTOR							no
+tbalc	D1 V2-V1 · umbral de orden grande: V2-V1, error de la cuota	perpetuo	seleccion	1641	-0.00831112	-0.0184302	7.46258e-05	0.228877	RUIDO	1641	-0.00830617	-0.0184255	7.68005e-05	0.229777	RUIDO							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	perpetuo	seleccion	1641	-0.0757877	-0.0915292	-0.0613616	0.0009999	DESCRIPTOR	1641	-0.0757966	-0.0915234	-0.0613781	0.0009999	DESCRIPTOR							no
+tbalc	D1 V4-V1 · umbral de orden grande: V4-V1, error de la cuota	perpetuo	seleccion	1641	-0.0634005	-0.079033	-0.0473219	0.0009999	DESCRIPTOR	1641	-0.0634351	-0.0790422	-0.0473973	0.0009999	DESCRIPTOR							no
+tbalc	D1 V5-V3 · umbral de orden grande: V5-V3, error de la cuota	perpetuo	seleccion	1641	0.000489142	-0.00220908	0.00317413	1	RUIDO	1641	0.000202084	-0.00224622	0.00263996	1	RUIDO							no
+tbalc	D1 V0-V1 · umbral de orden grande: V0-V1, error de la cuota	spot	seleccion	1641	0.53181	0.450268	0.613559	0.0009999	DESCRIPTOR	1641	0.53181	0.450268	0.613559	0.0009999	DESCRIPTOR							no
+tbalc	D1 V2-V1 · umbral de orden grande: V2-V1, error de la cuota	spot	seleccion	1641	-0.0171554	-0.0249656	-0.00962591	0.0009999	DESCRIPTOR	1641	-0.0171554	-0.0249656	-0.00962591	0.0009999	DESCRIPTOR							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	spot	seleccion	1641	-0.0534692	-0.0642328	-0.0431397	0.0009999	DESCRIPTOR	1641	-0.0534692	-0.0642328	-0.0431397	0.0009999	DESCRIPTOR							no
+tbalc	D1 V4-V1 · umbral de orden grande: V4-V1, error de la cuota	spot	seleccion	1641	-0.0412294	-0.0568973	-0.0248488	0.0009999	RUIDO	1641	-0.0412294	-0.0568973	-0.0248488	0.0009999	RUIDO							no
+tbalc	D1 V5-V3 · umbral de orden grande: V5-V3, error de la cuota	spot	seleccion	1641	0.000384463	-0.00170728	0.00242049	1	RUIDO	1641	0.000656284	-0.0015509	0.00282671	1	RUIDO							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	perpetuo	usado	1500	-0.0688085	-0.0830354	-0.0530402	0.00019998	DESCRIPTOR	1463	-0.0686399	-0.0842403	-0.0515899	0.00019998	DESCRIPTOR							no
+tbalc	D1 V3-V1 · umbral de orden grande: V3-V1, error de la cuota	spot	usado	1500	-0.0440519	-0.0598581	-0.0285969	0.00019998	DESCRIPTOR	1500	-0.0440523	-0.0598585	-0.0285981	0.00019998	DESCRIPTOR							no
+tbalc	A1 · la zona aguanta - AZAR (proporcion)	perpetuo	ajuste	3083	0.00813183	-0.011328	0.0280194	1	RUIDO	3042	0.00919316	-0.00958314	0.0288868	1	RUIDO							no
+tbalc	A2 · aguante con inventario >=50 % - <50 %, neto de AZAR	perpetuo	ajuste	2432	-0.0394569	-0.0858389	0.0042714	0.341166	RUIDO	2405	-0.0168843	-0.0633366	0.0296212	1	RUIDO							no
+tbalc	A3 · magnitud 4 h - FLUJO igual (sigmas)	perpetuo	ajuste	3879	0.0799801	0.0114062	0.150541	0.149985	RUIDO	3815	0.0809357	0.00838431	0.153659	0.166783	RUIDO							no
+tbalc	A4m · magnitud 4 h - AZAR (sigmas)	perpetuo	ajuste	3879	0.201995	0.13284	0.272753	0.00109989	DESCRIPTOR	3815	0.198815	0.12677	0.272923	0.00109989	DESCRIPTOR							no
+tbalc	A5 · cambio de OI en contratos en la ventana - FLUJO igual (%)	perpetuo	ajuste	1878	-0.0837496	-0.137753	-0.0324463	0.0132987	RUIDO	1886	-0.0840089	-0.140306	-0.0273397	0.0335966	RUIDO							no
+tbalc	A1 · la zona aguanta - AZAR (proporcion)	spot	ajuste	2908	0.00586021	-0.0130594	0.0246602	1	RUIDO	2675	0.000789074	-0.0194561	0.0206418	1	RUIDO							no
+tbalc	A2 · aguante con inventario >=50 % - <50 %, neto de AZAR	spot	ajuste	2326	0.0593942	-0.00106483	0.11959	0.266973	RUIDO	2137	0.0651138	0.00148481	0.128312	0.222478	RUIDO							no
+tbalc	A3 · magnitud 4 h - FLUJO igual (sigmas)	spot	ajuste	3674	0.00941719	-0.066394	0.0923111	1	RUIDO	3367	0.0132926	-0.0642977	0.0958042	1	RUIDO							no
+tbalc	A4m · magnitud 4 h - AZAR (sigmas)	spot	ajuste	3674	0.216238	0.138071	0.300387	0.00109989	DESCRIPTOR	3367	0.219977	0.141963	0.302713	0.00109989	DESCRIPTOR							no
+tbalc	A1 · la zona aguanta - AZAR (proporcion)	perpetuo	seleccion	1001	0.00249466	-0.032519	0.0356827	1	RUIDO	1001	0.00676744	-0.0274518	0.0393299	1	RUIDO							no
+tbalc	A2 · aguante con inventario >=50 % - <50 %, neto de AZAR	perpetuo	seleccion	833	-0.0132904	-0.129825	0.0934135	1	RUIDO	833	-0.00813363	-0.12289	0.0974885	1	RUIDO							no
+tbalc	A3 · magnitud 4 h - FLUJO igual (sigmas)	perpetuo	seleccion	1258	0.100622	0.0183367	0.185114	0.128087	RUIDO	1258	0.0998921	0.0183243	0.183882	0.128787	RUIDO							no
+tbalc	A4m · magnitud 4 h - AZAR (sigmas)	perpetuo	seleccion	1258	0.173219	0.0962517	0.253081	0.00109989	DESCRIPTOR	1258	0.172156	0.0957683	0.251201	0.00109989	DESCRIPTOR							no
+tbalc	A5 · cambio de OI en contratos en la ventana - FLUJO igual (%)	perpetuo	seleccion	1256	-0.0241268	-0.0685089	0.0208487	1	RUIDO	1256	-0.0241268	-0.0685089	0.0208487	1	RUIDO							no
+tbalc	A1 · la zona aguanta - AZAR (proporcion)	spot	seleccion	1115	0.00472475	-0.0201842	0.0306465	1	RUIDO	1115	0.00660334	-0.0178943	0.0319556	1	RUIDO							no
+tbalc	A2 · aguante con inventario >=50 % - <50 %, neto de AZAR	spot	seleccion	898	-0.0444154	-0.149833	0.0637823	1	RUIDO	897	-0.0522673	-0.154073	0.0537277	1	RUIDO							no
+tbalc	A3 · magnitud 4 h - FLUJO igual (sigmas)	spot	seleccion	1400	0.0459296	-0.0366447	0.133323	1	RUIDO	1400	0.0457228	-0.036633	0.132935	1	RUIDO							no
+tbalc	A4m · magnitud 4 h - AZAR (sigmas)	spot	seleccion	1400	0.182302	0.0961895	0.272429	0.00109989	DESCRIPTOR	1400	0.181307	0.0955605	0.271096	0.00109989	DESCRIPTOR							no
+tbalc	A6 · BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	perpetuo	ajuste	4236	0.139754	0.0955826	0.184309	0.00109989	DESCRIPTOR	4317	0.139217	0.095747	0.182858	0.00109989	DESCRIPTOR							no
+tbalc	A6 · BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	spot	ajuste	776	0.284794	0.156249	0.409573	0.00109989	DESCRIPTOR	776	0.284794	0.156249	0.409573	0.00109989	DESCRIPTOR							no
+tbalc	A6 · BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	perpetuo	seleccion	2142	0.136321	0.0794183	0.188981	0.00109989	DESCRIPTOR	2142	0.136321	0.0794183	0.188981	0.00109989	DESCRIPTOR							no
+tbalc	A6 · BTC: el tamano repetido en compras vuelve en ventas mas que el del dia anterior (signo medio)	spot	seleccion	1160	0.143103	0.0660369	0.225056	0.00479952	DESCRIPTOR	1160	0.143103	0.0660369	0.225056	0.00479952	DESCRIPTOR							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil calma (sigmas)	perpetuo	ajuste	1427	-0.0834131	-0.177116	0.00885222		EXPLORATORIO	1317	-0.079481	-0.173818	0.0157064		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil normal (sigmas)	perpetuo	ajuste	939	-0.0402155	-0.17275	0.108475		EXPLORATORIO	918	-0.00294853	-0.133075	0.153015		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil movido (sigmas)	perpetuo	ajuste	1009	-0.00242503	-0.0710276	0.0683822		EXPLORATORIO	1062	-0.0458017	-0.122586	0.0255294		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto movido - calma (sigmas)	perpetuo	ajuste	1009	0.080988	-0.0306109	0.195107	0.162984	RUIDO	1062	0.0336793	-0.086298	0.151079	0.580242	RUIDO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil calma (sigmas)	spot	ajuste	1611	-0.00994157	-0.0804645	0.0641881		EXPLORATORIO	1395	-0.0213596	-0.093756	0.0559202		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil normal (sigmas)	spot	ajuste	897	0.00250395	-0.0962049	0.0935456		EXPLORATORIO	808	0.0139288	-0.0899062	0.111766		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil movido (sigmas)	spot	ajuste	938	0.00375492	-0.0799219	0.0941775		EXPLORATORIO	936	0.00097575	-0.0735455	0.0822695		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto movido - calma (sigmas)	spot	ajuste	938	0.0136965	-0.0990622	0.12771		EXPLORATORIO	936	0.0223354	-0.0843043	0.132498		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil calma (sigmas)	perpetuo	seleccion	353	-0.107938	-0.259256	0.0394115		EXPLORATORIO	356	-0.104108	-0.249479	0.0435652		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil normal (sigmas)	perpetuo	seleccion	422	-0.0301177	-0.159318	0.0898391		EXPLORATORIO	418	-0.0316276	-0.16124	0.0888627		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil movido (sigmas)	perpetuo	seleccion	483	0.113948	0.0128196	0.219757		EXPLORATORIO	484	0.113138	0.0132322	0.217144		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto movido - calma (sigmas)	perpetuo	seleccion	483	0.221886	0.031073	0.415275	0.0725927	RUIDO	484	0.217246	0.0278323	0.409021	0.0776922	RUIDO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil calma (sigmas)	spot	seleccion	359	-0.193326	-0.346332	-0.0418342		EXPLORATORIO	362	-0.190569	-0.341954	-0.0436478		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil normal (sigmas)	spot	seleccion	490	-0.0891278	-0.225347	0.0335668		EXPLORATORIO	484	-0.0902384	-0.226956	0.0328673		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto a 4 h menos AZAR, tercil movido (sigmas)	spot	seleccion	551	0.123445	0.00975422	0.226871		EXPLORATORIO	554	0.121972	0.00922184	0.224589		EXPLORATORIO							no
+tbalc	T49-Q1 · efecto movido - calma (sigmas)	spot	seleccion	551	0.316771	0.129098	0.493629		EXPLORATORIO	554	0.312541	0.125958	0.487223		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - flujo barajado	perpetuo	ajuste	3918	-11.5612	-12.2891	-10.846	0.00049995	DESCRIPTOR	3870	-11.7086	-12.4777	-10.9593	0.00049995	DESCRIPTOR							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - lados al azar	perpetuo	ajuste	3918	-11.7566	-12.4905	-11.0367		EXPLORATORIO	3870	-11.8694	-12.642	-11.1153		EXPLORATORIO							no
+tbalc	T49-Q2 · lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	perpetuo	ajuste	4180	-0.0428963	-0.0956375	0.00859017		EXPLORATORIO	4106	-0.0429948	-0.0946989	0.00747989		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - flujo barajado	perpetuo	seleccion	1641	-11.6684	-12.5041	-10.8489	0.00049995	DESCRIPTOR	1641	-11.6552	-12.4852	-10.835	0.00049995	DESCRIPTOR							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - lados al azar	perpetuo	seleccion	1641	-11.8603	-12.6959	-11.0299		EXPLORATORIO	1641	-11.8515	-12.6848	-11.0294		EXPLORATORIO							no
+tbalc	T49-Q2 · lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	perpetuo	seleccion	1309	0.00749116	-0.0630278	0.0786693		EXPLORATORIO	1309	0.00757736	-0.0624991	0.0781974		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - flujo barajado	spot	ajuste	3993	-3.10168	-3.39788	-2.82832		EXPLORATORIO	3553	-3.10964	-3.43129	-2.81189		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - lados al azar	spot	ajuste	3993	-3.16023	-3.46243	-2.87809		EXPLORATORIO	3553	-3.15678	-3.48412	-2.85271		EXPLORATORIO							no
+tbalc	T49-Q2 · lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	spot	ajuste	3965	-0.000304636	-0.0489457	0.0481422		EXPLORATORIO	3632	0.00476997	-0.044354	0.0540527		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - flujo barajado	spot	seleccion	1641	-4.69875	-5.14161	-4.25925		EXPLORATORIO	1641	-4.6982	-5.13774	-4.26074		EXPLORATORIO							no
+tbalc	T49-Q2 · puntos por dia y activo: reales - lados al azar	spot	seleccion	1641	-4.78001	-5.22221	-4.34098		EXPLORATORIO	1641	-4.79068	-5.2317	-4.35142		EXPLORATORIO							no
+tbalc	T49-Q2 · lo que pasa a 4 h tras un punto real (sigmas; control = tras uno de mentira)	spot	seleccion	1511	-0.0295096	-0.101806	0.0456042		EXPLORATORIO	1511	-0.0295579	-0.101628	0.0453583		EXPLORATORIO							no
+tbalc	T49-Q3 · puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	perpetuo	ajuste	796	-0.040201	-0.0545769	-0.0252324	0.00049995	DESCRIPTOR	795	-0.0410901	-0.0554187	-0.0261902	0.00049995	DESCRIPTOR							no
+tbalc	T49-Q3 · puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	perpetuo	seleccion	1323	-0.0498866	-0.0614102	-0.0386837	0.00049995	DESCRIPTOR	1323	-0.0498866	-0.0614102	-0.0386837	0.00049995	DESCRIPTOR							no
+tbalc	T49-Q3 · puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	spot	ajuste	961	-0.0492542	-0.0621533	-0.0362171		EXPLORATORIO	627	-0.0446571	-0.0575932	-0.0314665		EXPLORATORIO							no
+tbalc	T49-Q3 · puntos perdidos al callar una bolsa - los perdidos al encoger el flujo igual	spot	seleccion	1526	-0.0854085	-0.0982525	-0.0724733		EXPLORATORIO	1526	-0.0854085	-0.0982525	-0.0724733		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +1 sigma) - AZAR	perpetuo	ajuste	2400	0.0352917	0.0025597	0.0722294	0.147585	RUIDO	2321	0.0348988	0.000938366	0.072347	0.109389	RUIDO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +2 sigma) - AZAR	perpetuo	ajuste	2400	0.0386875	-0.00229776	0.080815		EXPLORATORIO	2321	0.0391211	-0.0044973	0.0824423		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +1 sigma) - AZAR	spot	ajuste	1920	0.0552083	0.0248716	0.0849925		EXPLORATORIO	1767	0.0546972	0.0223144	0.0870707		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +2 sigma) - AZAR	spot	ajuste	1920	0.0633073	0.0228433	0.102953		EXPLORATORIO	1767	0.0606961	0.0201824	0.100987		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +1 sigma) - AZAR	perpetuo	seleccion	774	-0.000129199	-0.0362782	0.0346848	0.9951	RUIDO	774	-0.000904393	-0.0385798	0.0350744	0.960104	RUIDO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +2 sigma) - AZAR	perpetuo	seleccion	774	-0.00620155	-0.064288	0.0505622		EXPLORATORIO	774	-0.00536176	-0.0635228	0.0518469		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +1 sigma) - AZAR	spot	seleccion	774	0.0186693	-0.0196761	0.0578028		EXPLORATORIO	774	0.0180879	-0.0204071	0.0574107		EXPLORATORIO							no
+tbalc	T49-Q4 · P(mitad repartida antes de +2 sigma) - AZAR	spot	seleccion	774	0.019186	-0.0387596	0.0757289		EXPLORATORIO	774	0.0200258	-0.0373202	0.0758857		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	spot	ajuste	10747	-0.219807	-0.244381	-0.195588		EXPLORATORIO	9576	-0.209297	-0.233194	-0.185654		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): fin de semana	spot	ajuste	6772	-0.210705	-0.250948	-0.171845		EXPLORATORIO	5966	-0.193466	-0.232074	-0.155394		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): madrugada CDMX	spot	ajuste	3975	-0.23103	-0.265219	-0.195551		EXPLORATORIO	3610	-0.228738	-0.264161	-0.192578		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): EE. UU.	spot	ajuste	4476	-0.262823	-0.299746	-0.226766		EXPLORATORIO	3944	-0.260152	-0.29897	-0.222891		EXPLORATORIO							no
+tbalc	T49-Q5 · fin de semana y madrugada - EE. UU. (diferencia de ln)	spot	ajuste	10747	0.043016	-0.00108686	0.0875928	0.147585	RUIDO	9576	0.0508546	0.00520649	0.0982261	0.0959904	RUIDO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): fin de semana + madrugada	spot	seleccion	4327	-0.289049	-0.326801	-0.246684		EXPLORATORIO	4326	-0.28788	-0.32495	-0.24572		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): fin de semana	spot	seleccion	2925	-0.291458	-0.337524	-0.238338		EXPLORATORIO	2924	-0.290547	-0.337026	-0.237239		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): madrugada CDMX	spot	seleccion	1402	-0.277329	-0.325957	-0.22533		EXPLORATORIO	1402	-0.275739	-0.32305	-0.224926		EXPLORATORIO							no
+tbalc	T49-Q5 · ln(cuota de compra grande en minimos / fuera): EE. UU.	spot	seleccion	2104	-0.259653	-0.301945	-0.218076		EXPLORATORIO	2106	-0.259047	-0.30119	-0.217541		EXPLORATORIO							no
+tbalc	T49-Q5 · fin de semana y madrugada - EE. UU. (diferencia de ln)	spot	seleccion	4327	-0.029396	-0.0791992	0.024458	0.533147	RUIDO	4326	-0.0288334	-0.0778573	0.0240029	0.545945	RUIDO							no
+tbalc	C1 · la zona mas cargada aguanta - AZAR	perpetuo	ajuste	2688	0.0124537	-0.0126712	0.0369967	0.318368	RUIDO	2821	0.0140122	-0.00835616	0.0358057	0.215978	RUIDO							no
+tbalc	C2 · |retorno 4 h| desde el toque - AZAR (sigmas)	perpetuo	ajuste	2697	-0.106769	-0.16809	-0.0428459	0.00269973	RUIDO	2832	-0.0969491	-0.161725	-0.0302771	0.0131987	RUIDO							no
+tbalc	C3 · la zona fria PASA - AZAR	perpetuo	ajuste	2706	0.0211016	-0.00504436	0.0472036	0.225577	RUIDO	2828	0.026311	0.00194172	0.0511064	0.0769923	RUIDO							no
+tbalc	T48-Q1 · aguanta - AZAR, BTC	perpetuo	ajuste	944	0.0125191	-0.024267	0.0492628		EXPLORATORIO	1026	0.00645715	-0.0248003	0.0368506		EXPLORATORIO							no
+tbalc	T48-Q1 · aguanta - AZAR, ETH	perpetuo	ajuste	983	-0.00667749	-0.0494072	0.0368416		EXPLORATORIO	999	0.000748078	-0.0437927	0.0445515		EXPLORATORIO							no
+tbalc	T48-Q1 · aguanta - AZAR, SOL	perpetuo	ajuste	761	0.0370847	-0.00397334	0.0771496		EXPLORATORIO	796	0.0403972	0.00278434	0.077435		EXPLORATORIO							no
+tbalc	T48-Q1 · (ETH y SOL) - BTC	perpetuo	ajuste	1744	-0.000100865	-0.0482399	0.0475861	1	RUIDO	1795	0.0118735	-0.0327959	0.0564959	1	RUIDO							no
+tbalc	T48-Q2 · se llena la zona: el movimiento de 24 h sigue 4 h mas - volumen repartido (sigmas)	perpetuo	ajuste	2506	0.00341173	-0.0382695	0.0465503	1	RUIDO	2551	0.00203578	-0.0389684	0.0451059	1	RUIDO							no
+tbalc	T48-Q2 · magnitud de las 4 h siguientes - volumen repartido (sigmas)	perpetuo	ajuste	2506	-0.0612886	-0.0926989	-0.0279816		EXPLORATORIO	2551	-0.055062	-0.0874207	-0.0213128		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 0-24 h: aguanta - AZAR	perpetuo	ajuste	752	-0.0162289	-0.0525419	0.0197565		EXPLORATORIO	806	-0.00018103	-0.0321124	0.031739		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 1-3 d: aguanta - AZAR	perpetuo	ajuste	287	0.00333122	-0.0775806	0.0820517		EXPLORATORIO	291	-0.0112461	-0.0955511	0.0703672		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 3-7 d: aguanta - AZAR	perpetuo	ajuste	178	0.0285759	-0.0865136	0.142916		EXPLORATORIO	176	0.047734	-0.0566074	0.15656		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 7-14 d: aguanta - AZAR	perpetuo	ajuste	79	-0.00614828	-0.148762	0.14824		EXPLORATORIO	83	-0.0111015	-0.171066	0.147652		EXPLORATORIO							no
+tbalc	T48-Q3 · efecto con <= 24 h - efecto con 3-14 d	perpetuo	ajuste	752	-0.0341308	-0.131418	0.0654491	1	RUIDO	806	-0.0290604	-0.126501	0.0704402	1	RUIDO							no
+tbalc	T48-Q4 · resistencia: PASA - AZAR	perpetuo	ajuste	1392	-0.0288239	-0.0665331	0.00983709	0.541146	RUIDO	1465	-0.0242098	-0.0604109	0.0118339	0.759124	RUIDO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 1 min: parte de las 5 zonas que cambia	perpetuo	ajuste	4024	0.00125104	0.00100621	0.00151011		EXPLORATORIO	4064	0.00118397	0.000933935	0.00144831		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 5 min: parte de las 5 zonas que cambia	perpetuo	ajuste	4024	0.00527833	0.00472913	0.00582565		EXPLORATORIO	4064	0.00531455	0.00474418	0.00591082		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 30 min: parte de las 5 zonas que cambia	perpetuo	ajuste	4024	0.0278266	0.0263257	0.0293616		EXPLORATORIO	4064	0.0268924	0.0255838	0.0282202		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 120 min: parte de las 5 zonas que cambia	perpetuo	ajuste	4024	0.0840186	0.0814157	0.0865743		EXPLORATORIO	4064	0.0841211	0.0815044	0.0867203		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d: cambia por un hueco de 120 min - por envejecer 120 min	perpetuo	ajuste	3992	-0.0486657	-0.0548205	-0.0424699	0.00049995	DESCRIPTOR	4064	-0.0467064	-0.0528788	-0.0406265	0.00049995	DESCRIPTOR							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 1 min: parte de las 5 zonas que cambia	perpetuo	ajuste	3887	0.000383329	0.000296253	0.000481928		EXPLORATORIO	4059	0.000468096	0.000363217	0.00058432		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 5 min: parte de las 5 zonas que cambia	perpetuo	ajuste	3887	0.00202984	0.00178032	0.00229683		EXPLORATORIO	4059	0.00200542	0.00176644	0.00225254		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 30 min: parte de las 5 zonas que cambia	perpetuo	ajuste	3887	0.00972987	0.00901248	0.010452		EXPLORATORIO	4059	0.00977334	0.00906916	0.0104942		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 120 min: parte de las 5 zonas que cambia	perpetuo	ajuste	3887	0.030265	0.0287788	0.0317253		EXPLORATORIO	4059	0.0300887	0.0287231	0.0314776		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d: cambia por un hueco de 120 min - por envejecer 120 min	perpetuo	ajuste	3886	-0.00674215	-0.0104209	-0.00319093		EXPLORATORIO	4058	-0.00589207	-0.00903632	-0.00274108		EXPLORATORIO							no
+tbalc	C1 · la zona mas cargada aguanta - AZAR	perpetuo	seleccion	1107	0.00376688	-0.0361771	0.0437198	0.849415	RUIDO	1110	0.00550348	-0.03398	0.045279	0.785121	RUIDO							no
+tbalc	C2 · |retorno 4 h| desde el toque - AZAR (sigmas)	perpetuo	seleccion	1112	-0.0637177	-0.168588	0.0614061	0.556944	RUIDO	1115	-0.0613318	-0.161382	0.0595182	0.593041	RUIDO							no
+tbalc	C3 · la zona fria PASA - AZAR	perpetuo	seleccion	1152	0.0293167	-0.0109987	0.0733579	0.511449	RUIDO	1155	0.0262501	-0.0125186	0.0683864	0.593041	RUIDO							no
+tbalc	T48-Q1 · aguanta - AZAR, BTC	perpetuo	seleccion	393	-0.032163	-0.0844648	0.0183746		EXPLORATORIO	393	-0.0381961	-0.0959733	0.0167033		EXPLORATORIO							no
+tbalc	T48-Q1 · aguanta - AZAR, ETH	perpetuo	seleccion	377	0.00905073	-0.0531908	0.0703373		EXPLORATORIO	376	0.0159173	-0.0454011	0.074949		EXPLORATORIO							no
+tbalc	T48-Q1 · aguanta - AZAR, SOL	perpetuo	seleccion	337	0.0397562	-0.0405984	0.116909		EXPLORATORIO	341	0.0443841	-0.0347307	0.120494		EXPLORATORIO							no
+tbalc	T48-Q1 · (ETH y SOL) - BTC	perpetuo	seleccion	714	0.0557064	-0.0236683	0.131755	0.651135	RUIDO	717	0.067652	-0.0141415	0.146614	0.385161	RUIDO							no
+tbalc	T48-Q2 · se llena la zona: el movimiento de 24 h sigue 4 h mas - volumen repartido (sigmas)	perpetuo	seleccion	1033	0.0183948	-0.0733568	0.111553	0.942906	RUIDO	1035	0.0171098	-0.0755155	0.110857	1	RUIDO							no
+tbalc	T48-Q2 · magnitud de las 4 h siguientes - volumen repartido (sigmas)	perpetuo	seleccion	1033	-0.137852	-0.183506	-0.0906827		EXPLORATORIO	1035	-0.133995	-0.179756	-0.0876326		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 0-24 h: aguanta - AZAR	perpetuo	seleccion	301	0.0269382	-0.0283809	0.0842404		EXPLORATORIO	303	0.0219181	-0.0343534	0.0804211		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 1-3 d: aguanta - AZAR	perpetuo	seleccion	136	0.0600228	-0.0598257	0.173755		EXPLORATORIO	136	0.030541	-0.0914006	0.145971		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 3-7 d: aguanta - AZAR	perpetuo	seleccion	92	-0.0068323	-0.171718	0.136564		EXPLORATORIO	91	-0.00240712	-0.153101	0.133079		EXPLORATORIO							no
+tbalc	T48-Q3 · zona de compra, edad 7-14 d: aguanta - AZAR	perpetuo	seleccion	34	0.312255	0.113008	0.475807		EXPLORATORIO	35	0.310476	0.133935	0.453431		EXPLORATORIO							no
+tbalc	T48-Q3 · efecto con <= 24 h - efecto con 3-14 d	perpetuo	seleccion	301	-0.0523324	-0.188055	0.0913073	0.942906	RUIDO	303	-0.0625868	-0.192987	0.0736708	1	RUIDO							no
+tbalc	T48-Q4 · resistencia: PASA - AZAR	perpetuo	seleccion	544	0.040606	-0.022927	0.102217	0.651135	RUIDO	545	0.0281349	-0.0363049	0.0900846	1	RUIDO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 1 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.00113549	0.000768836	0.00156415		EXPLORATORIO	1641	0.00105931	0.000593588	0.00172474		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 5 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.00635639	0.0051461	0.00771087		EXPLORATORIO	1641	0.00609131	0.0049634	0.00740834		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 30 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.0290778	0.0264945	0.0317447		EXPLORATORIO	1641	0.0291017	0.0266111	0.0316133		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d, faltan 120 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.0921323	0.0874659	0.0965859		EXPLORATORIO	1641	0.0922039	0.0880096	0.0961471		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 1 d: cambia por un hueco de 120 min - por envejecer 120 min	perpetuo	seleccion	1641	-0.0421557	-0.0538338	-0.0308526	0.00049995	DESCRIPTOR	1641	-0.04247	-0.0528003	-0.0322698	0.00049995	DESCRIPTOR							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 1 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.000438757	0.000279762	0.000615478		EXPLORATORIO	1641	0.000505789	0.000325931	0.000715163		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 5 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.00232176	0.00187766	0.00282282		EXPLORATORIO	1641	0.00229129	0.00189091	0.00276572		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 30 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.00999391	0.00889082	0.0112297		EXPLORATORIO	1641	0.0102316	0.00911028	0.0114354		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d, faltan 120 min: parte de las 5 zonas que cambia	perpetuo	seleccion	1641	0.0314686	0.0291904	0.0338715		EXPLORATORIO	1641	0.0323339	0.0300909	0.0346953		EXPLORATORIO							no
+tbalc	T48-Q5 · mapa de 7 d: cambia por un hueco de 120 min - por envejecer 120 min	perpetuo	seleccion	1641	-0.00789762	-0.0141606	-0.00204069		EXPLORATORIO	1641	-0.00483851	-0.0104877	0.000511918		EXPLORATORIO							no
+tbalc	E1 · puntos que NO son absorcion de produccion: efecto con signo a 4 h - AZAR (sigmas)	perpetuo	ajuste	2246	-0.0343578	-0.0881807	0.0195395	1	RUIDO	2260	-0.0242147	-0.0808495	0.0320382	1	RUIDO							no
+tbalc	E2 · todos los puntos: efecto con signo a 24 h - AZAR (sigmas)	perpetuo	ajuste	3873	-0.0559936	-0.115302	-0.000920239	0.434357	RUIDO	3815	-0.0443179	-0.0974449	0.00960653	0.855114	RUIDO							no
+tbalc	E3 · BTC: el total de un grupo de 1 ms repetido en compras, en ventas despues - antes (signo medio)	perpetuo	ajuste	9485	-0.00864523	-0.0283667	0.0104898	1	RUIDO	9533	-0.0087066	-0.0284851	0.0104256	1	RUIDO							no
+tbalc	E4 · BTC: el total de un grupo de 1 ms repetido en compras, en ventas despues - antes (signo medio)	spot	ajuste	5619	-0.00284748	-0.0226301	0.0179213	1	RUIDO	5619	-0.00284748	-0.0226301	0.0179213	1	RUIDO							no
+tbalc	E5 · BTC: el tamano con su cadencia de las compras, en ventas despues - antes (signo medio)	perpetuo	ajuste	11591	0.010094	-0.00528113	0.0252229	1	RUIDO	11718	0.010582	-0.00458756	0.0253562	1	RUIDO							no
+tbalc	E6 · BTC: el tamano con su cadencia de las compras, en ventas despues - antes (signo medio)	spot	ajuste	2623	0.000381243	-0.0256413	0.0253864	1	RUIDO	2623	0.000381243	-0.0256413	0.0253864	1	RUIDO							no
+tbalc	E7 · la bolsa dominante del punto repite en el punto contrario de despues - en el de antes (proporcion)	perpetuo	ajuste	552	-0.0398551	-0.084063	0.00508496	0.576042	RUIDO	557	-0.0359066	-0.086468	0.0127505	1	RUIDO							no
+tbalc	E8 · la bolsa dominante del punto repite en el punto contrario de despues - en el de antes (proporcion)	spot	ajuste	389	-0.00771208	-0.0532221	0.0319767	1	RUIDO	269	0.00743494	-0.0526316	0.0617761	1	RUIDO							no
+tbalc	E1 · puntos que NO son absorcion de produccion: efecto con signo a 4 h - AZAR (sigmas)	perpetuo	seleccion	754	0.0163561	-0.0668509	0.100183	1	RUIDO	754	0.0164118	-0.0664528	0.100077	1	RUIDO							no
+tbalc	E2 · todos los puntos: efecto con signo a 24 h - AZAR (sigmas)	perpetuo	seleccion	1258	-0.0347952	-0.114519	0.0422636	1	RUIDO	1258	-0.0344991	-0.114022	0.0421657	1	RUIDO							no
+tbalc	E3 · BTC: el total de un grupo de 1 ms repetido en compras, en ventas despues - antes (signo medio)	perpetuo	seleccion	5096	-0.0196232	-0.0403886	0.00405521	0.50035	RUIDO	5096	-0.0196232	-0.0403886	0.00405521	0.50035	RUIDO							no
+tbalc	E4 · BTC: el total de un grupo de 1 ms repetido en compras, en ventas despues - antes (signo medio)	spot	seleccion	2610	0.0153257	-0.0273447	0.0598531	1	RUIDO	2610	0.0153257	-0.0273447	0.0598531	1	RUIDO							no
+tbalc	E5 · BTC: el tamano con su cadencia de las compras, en ventas despues - antes (signo medio)	perpetuo	seleccion	6122	0.0205815	0.00219178	0.0400416	0.235176	RUIDO	6122	0.0205815	0.00219178	0.0400416	0.235176	RUIDO							no
+tbalc	E6 · BTC: el tamano con su cadencia de las compras, en ventas despues - antes (signo medio)	spot	seleccion	2487	-0.0321673	-0.0535212	-0.00887012	0.0535946	RUIDO	2487	-0.0321673	-0.0535212	-0.00887012	0.0535946	RUIDO							no
+tbalc	E7 · la bolsa dominante del punto repite en el punto contrario de despues - en el de antes (proporcion)	perpetuo	seleccion	408	-0.00245098	-0.0716155	0.0633501	1	RUIDO	408	-0.00245098	-0.0716155	0.0633501	1	RUIDO							no
+tbalc	E8 · la bolsa dominante del punto repite en el punto contrario de despues - en el de antes (proporcion)	spot	seleccion	572	0.0262238	-0.0364686	0.0859508	1	RUIDO	572	0.0262238	-0.0364686	0.0859508	1	RUIDO							no
+tbalc	A exp. · reposicion: ln(golpe / profundidad previa a 10 pb), absorbidas - las que movieron el precio	perpetuo	libro propio 12-06..12-21	30	-0.00010215	-0.107401	0.0897663		SIN CALIBRAR	30	-0.00010215	-0.107401	0.0897663		SIN CALIBRAR							no
+tbalc	A exp. · reposicion: ln(profundidad despues / antes), absorbidas - las que movieron el precio	perpetuo	libro propio 12-06..12-21	30	0.0717663	-0.0394421	0.154074		SIN CALIBRAR	30	0.0717663	-0.0394421	0.154074		SIN CALIBRAR							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	perpetuo	ajuste	4236	0.139754	0.0955826	0.184309		EXPLORATORIO	4317	0.139217	0.095747	0.182858		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	perpetuo	ajuste	4236	0.110482	0.0698918	0.15352		EXPLORATORIO	4317	0.109104	0.0689852	0.151912		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	perpetuo	ajuste	4236	0.135977	0.0886747	0.182493		EXPLORATORIO	4317	0.136437	0.0900286	0.182578		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	perpetuo	ajuste	4236	0.131492	0.0933537	0.170335		EXPLORATORIO	4317	0.130878	0.0932133	0.169078		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	perpetuo	ajuste	4236	0.0292729	0.00496585	0.0528341		EXPLORATORIO	4317	0.0301135	0.00613518	0.0532403		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - compras despues	perpetuo	ajuste	4236	0.00377715	-0.0172105	0.0225185		EXPLORATORIO	4317	0.00277971	-0.017635	0.0207985		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	spot	ajuste	776	0.284794	0.156249	0.409573		EXPLORATORIO	776	0.284794	0.156249	0.409573		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	spot	ajuste	776	0.233247	0.0793301	0.366312		EXPLORATORIO	776	0.233247	0.0793301	0.366312		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	spot	ajuste	776	0.305412	0.179255	0.431104		EXPLORATORIO	776	0.305412	0.179255	0.431104		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	spot	ajuste	776	0.273196	0.136487	0.38354		EXPLORATORIO	776	0.273196	0.136487	0.38354		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	spot	ajuste	776	0.0515464	-0.00258004	0.150099		EXPLORATORIO	776	0.0515464	-0.00258004	0.150099		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - compras despues	spot	ajuste	776	-0.0206186	-0.0601217	0.0139638		EXPLORATORIO	776	-0.0206186	-0.0601217	0.0139638		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	perpetuo	seleccion	2142	0.136321	0.0794183	0.188981		EXPLORATORIO	2142	0.136321	0.0794183	0.188981		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	perpetuo	seleccion	2142	0.12605	0.0758469	0.174989		EXPLORATORIO	2142	0.12605	0.0758469	0.174989		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	perpetuo	seleccion	2142	0.141457	0.0856731	0.191647		EXPLORATORIO	2142	0.141457	0.0856731	0.191647		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	perpetuo	seleccion	2142	0.127451	0.072966	0.181856		EXPLORATORIO	2142	0.127451	0.072966	0.181856		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	perpetuo	seleccion	2142	0.0102708	-0.0105082	0.0258382		EXPLORATORIO	2142	0.0102708	-0.0105082	0.0258382		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - compras despues	perpetuo	seleccion	2142	-0.00513539	-0.0252103	0.0151221		EXPLORATORIO	2142	-0.00513539	-0.0252103	0.0151221		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas despues 6 h (signo medio)	spot	seleccion	1160	0.143103	0.0660369	0.225056		EXPLORATORIO	1160	0.143103	0.0660369	0.225056		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las ventas antes 6 h (signo medio)	spot	seleccion	1160	0.1	0.0245591	0.172535		EXPLORATORIO	1160	0.1	0.0245591	0.172535		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras despues 6 h (signo medio)	spot	seleccion	1160	0.166379	0.103751	0.233934		EXPLORATORIO	1160	0.166379	0.103751	0.233934		EXPLORATORIO							no
+tbalc	A exp. · huella: el tamano repetido en compras frente al de ayer, en las compras antes 6 h (signo medio)	spot	seleccion	1160	0.15	0.0884053	0.214116		EXPLORATORIO	1160	0.15	0.0884053	0.214116		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - ventas antes (lo que quedaria para una entidad que compra y luego vende)	spot	seleccion	1160	0.0431034	0.0124222	0.078535		EXPLORATORIO	1160	0.0431034	0.0124222	0.078535		EXPLORATORIO							no
+tbalc	A exp. · huella: ventas despues - compras despues	spot	seleccion	1160	-0.0232759	-0.0583097	0.0123256		EXPLORATORIO	1160	-0.0232759	-0.0583097	0.0123256		EXPLORATORIO							no
+tbalc	F2 · magnitud 4 h tras un punto - AZAR (sigmas)	perpetuo	usado	1109	0.099881	0.0283692	0.172704	0.0212979	DESCRIPTOR	1072	0.106014	0.0334782	0.181061	0.0146985	DESCRIPTOR							no
+tbalc	F2 · magnitud 4 h tras un punto - AZAR (sigmas)	spot	usado	1203	0.151713	0.0389352	0.299787	0.0246975	DESCRIPTOR	1203	0.153807	0.0408809	0.299129	0.0287971	DESCRIPTOR							no
+tbalc	F3 · micro rango: ln(horas hasta salir) - bandas al azar	perpetuo	usado	503	0.163008	0.0335265	0.289827	0.0245975	DESCRIPTOR	503	0.159414	0.0291549	0.287164	0.0287971	DESCRIPTOR							no
+tdisc	MAG_tendencia_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	2458	-0.014403	-0.059868	0.02662	1	RUIDO	2458	-0.014403	-0.059868	0.02662	1	RUIDO							no
+tdisc	DIR_tendencia_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	2458	-0.025602	-0.063453	0.012628	1	RUIDO	2458	-0.025602	-0.063453	0.012628	1	RUIDO							no
+tdisc	MAG_tendencia_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	604	-0.061526	-0.11855	0.014728	1	RUIDO	604	-0.061526	-0.11855	0.014728	1	RUIDO							no
+tdisc	DIR_tendencia_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	604	0.0042685	-0.08985	0.10233	1	RUIDO	604	0.0042685	-0.08985	0.10233	1	RUIDO							no
+tdisc	MAG_tendencia_1d · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	95	-0.13574	-0.30249	0.08839	1	RUIDO	95	-0.13574	-0.30249	0.08839	1	RUIDO							no
+tdisc	DIR_tendencia_1d · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	95	0.013757	-0.2358	0.22559	1	RUIDO	95	0.013757	-0.2358	0.22559	1	RUIDO							no
+tdisc	MAG_ballena · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	676	0.31855	0.20189	0.42268	0.0025997	RUIDO	680	0.30305	0.18834	0.40642	0.0025997	RUIDO							no
+tdisc	DIR_ballena · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	676	0.11976	0.014185	0.19906	0.33387	RUIDO	680	0.11308	0.0093856	0.19083	0.40736	RUIDO							no
+tdisc	MAG_pasivo_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	954	0.040618	-0.016851	0.10916	1	RUIDO	954	0.040618	-0.016851	0.10916	1	RUIDO							no
+tdisc	DIR_pasivo_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	954	0.020096	-0.064736	0.09188	1	RUIDO	954	0.020096	-0.064736	0.09188	1	RUIDO							no
+tdisc	MAG_pasivo_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	56	-0.056931	-0.21778	0.16686	1	RUIDO	56	-0.056931	-0.21778	0.16686	1	RUIDO							no
+tdisc	DIR_pasivo_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	56	-0.099018	-0.31959	0.22002	1	RUIDO	56	-0.099018	-0.31959	0.22002	1	RUIDO							no
+tdisc	MAG_pasivo_8h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	8	0.02956	-0.61298	1.1234	NA	SIN CALIBRAR	8	0.02956	-0.61298	1.1234	NA	SIN CALIBRAR							no
+tdisc	DIR_pasivo_8h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	8	-0.57799	-1.2898	-0.21365	NA	SIN CALIBRAR	8	-0.57799	-1.2898	-0.21365	NA	SIN CALIBRAR							no
+tdisc	MAG_divergencia_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	1577	-0.040366	-0.084038	0.0023241	1	RUIDO	1577	-0.040366	-0.084038	0.0023241	1	RUIDO							no
+tdisc	DIR_divergencia_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	1577	0.089081	0.037268	0.13869	0.023998	RUIDO	1577	0.089081	0.037268	0.13869	0.023998	RUIDO							no
+tdisc	MAG_divergencia_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	458	-0.043853	-0.11472	0.031243	1	RUIDO	458	-0.043853	-0.11472	0.031243	1	RUIDO							no
+tdisc	DIR_divergencia_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	458	0.043662	-0.047325	0.13117	1	RUIDO	458	0.043662	-0.047325	0.13117	1	RUIDO							no
+tdisc	MAG_rango_rompe · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	1530	0.015231	-0.035531	0.077794	1	RUIDO	1530	0.015231	-0.035531	0.077794	1	RUIDO							no
+tdisc	DIR_rango_rompe · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	ajuste	1530	0.0041001	-0.085985	0.073015	1	RUIDO	1530	0.0041001	-0.085985	0.073015	1	RUIDO							no
+tdisc	MAG_regimen_vol · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	495	-0.097935	-0.17824	-0.029883	0.23318	RUIDO	495	-0.097935	-0.17824	-0.029883	0.23318	RUIDO							no
+tdisc	MAG_salto_oi · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	758	0.23453	0.14809	0.32811	0.0025997	RUIDO	763	0.23051	0.14509	0.32212	0.0025997	RUIDO							no
+tdisc	MAG_funding_signo_binance · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	1116	-0.014858	-0.089461	0.067344	1	RUIDO	1116	-0.014858	-0.089461	0.067344	1	RUIDO							no
+tdisc	MAG_funding_signo_bybit · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	1201	-0.050284	-0.11293	0.013994	1	RUIDO	1201	-0.050284	-0.11293	0.013994	1	RUIDO							no
+tdisc	MAG_funding_extremo_binance · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	195	0.066351	-0.11929	0.24304	1	RUIDO	195	0.066351	-0.11929	0.24304	1	RUIDO							no
+tdisc	MAG_funding_extremo_bybit · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	228	0.042846	-0.07585	0.15728	1	RUIDO	228	0.042846	-0.07585	0.15728	1	RUIDO							no
+tdisc	MAG_empuja · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	2562	0.038156	-0.0026086	0.078084	1	RUIDO	2562	0.038156	-0.0026086	0.078084	1	RUIDO							no
+tdisc	MAG_rango_entra · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	ajuste	1533	-0.067806	-0.10791	-0.0197	0.071293	RUIDO	1533	-0.067806	-0.10791	-0.0197	0.071293	RUIDO							no
+tdisc	MAG_tendencia_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	1418	0.026755	-0.02522	0.079124	1	RUIDO	1418	0.026755	-0.02522	0.079124	1	RUIDO							no
+tdisc	DIR_tendencia_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	1418	-0.01451	-0.068809	0.040211	1	RUIDO	1418	-0.01451	-0.068809	0.040211	1	RUIDO							no
+tdisc	MAG_tendencia_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	372	0.0016199	-0.12857	0.12229	1	RUIDO	372	0.0016199	-0.12857	0.12229	1	RUIDO							no
+tdisc	DIR_tendencia_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	372	0.040543	-0.031958	0.12962	1	RUIDO	372	0.040543	-0.031958	0.12962	1	RUIDO							no
+tdisc	MAG_tendencia_1d · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	61	-0.23991	-0.41467	0.003755	0.65933	RUIDO	61	-0.23991	-0.41467	0.003755	0.65933	RUIDO							no
+tdisc	DIR_tendencia_1d · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	61	-0.0060658	-0.31331	0.21178	1	RUIDO	61	-0.0060658	-0.31331	0.21178	1	RUIDO							no
+tdisc	MAG_ballena · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	370	0.21301	0.043435	0.39479	0.38396	RUIDO	370	0.21301	0.043435	0.39479	0.38396	RUIDO							no
+tdisc	DIR_ballena · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	370	0.074839	-0.059113	0.16105	1	RUIDO	370	0.074839	-0.059113	0.16105	1	RUIDO							no
+tdisc	MAG_pasivo_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	903	0.060374	0.0069286	0.11852	0.65933	RUIDO	903	0.060374	0.0069286	0.11852	0.65933	RUIDO							no
+tdisc	DIR_pasivo_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	903	0.04752	-0.048156	0.13783	1	RUIDO	903	0.04752	-0.048156	0.13783	1	RUIDO							no
+tdisc	MAG_pasivo_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	79	0.096281	-0.20762	0.45166	1	RUIDO	79	0.096281	-0.20762	0.45166	1	RUIDO							no
+tdisc	DIR_pasivo_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	79	0.11868	-0.17059	0.45079	1	RUIDO	79	0.11868	-0.17059	0.45079	1	RUIDO							no
+tdisc	MAG_pasivo_8h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	14	0.20712	-0.2426	1.0632	NA	SIN CALIBRAR	14	0.20712	-0.2426	1.0632	NA	SIN CALIBRAR							no
+tdisc	DIR_pasivo_8h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	14	0.58534	-0.27381	1.8578	NA	SIN CALIBRAR	14	0.58534	-0.27381	1.8578	NA	SIN CALIBRAR							no
+tdisc	MAG_divergencia_1h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	1092	-0.07297	-0.13443	-0.017255	0.38396	RUIDO	1092	-0.07297	-0.13443	-0.017255	0.38396	RUIDO							no
+tdisc	DIR_divergencia_1h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	1092	0.056014	-0.0095504	0.11832	1	RUIDO	1092	0.056014	-0.0095504	0.11832	1	RUIDO							no
+tdisc	MAG_divergencia_4h · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	278	-0.095798	-0.21842	0.013534	1	RUIDO	278	-0.095798	-0.21842	0.013534	1	RUIDO							no
+tdisc	DIR_divergencia_4h · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	278	-0.024327	-0.10488	0.087084	1	RUIDO	278	-0.024327	-0.10488	0.087084	1	RUIDO							no
+tdisc	MAG_rango_rompe · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	930	-0.036378	-0.079228	0.024745	1	RUIDO	930	-0.036378	-0.079228	0.024745	1	RUIDO							no
+tdisc	DIR_rango_rompe · retorno a 24 h desde el lado del aviso, contra la misma hora	T52	seleccion	930	0.022791	-0.068234	0.092383	1	RUIDO	930	0.022791	-0.068234	0.092383	1	RUIDO							no
+tdisc	MAG_regimen_vol · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	414	-0.0053599	-0.10285	0.09324	1	RUIDO	414	-0.0053599	-0.10285	0.09324	1	RUIDO							no
+tdisc	MAG_salto_oi · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	530	0.098318	0.0081892	0.19118	0.65933	RUIDO	530	0.098318	0.0081892	0.19118	0.65933	RUIDO							no
+tdisc	MAG_funding_signo_binance · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	564	-0.11265	-0.2306	-0.0050064	0.91611	RUIDO	564	-0.11265	-0.2306	-0.0050064	0.91611	RUIDO							no
+tdisc	MAG_funding_signo_bybit · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	698	-0.14248	-0.22983	-0.075936	0.049995	RUIDO	698	-0.14248	-0.22983	-0.075936	0.049995	RUIDO							no
+tdisc	MAG_funding_extremo_binance · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	70	-0.10013	-0.3451	0.12351	1	RUIDO	70	-0.10013	-0.3451	0.12351	1	RUIDO							no
+tdisc	MAG_funding_extremo_bybit · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	132	-0.16891	-0.30686	-0.0040307	0.63134	RUIDO	132	-0.16891	-0.30686	-0.0040307	0.63134	RUIDO							no
+tdisc	MAG_empuja · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	1491	0.0083184	-0.035177	0.053653	1	RUIDO	1491	0.0083184	-0.035177	0.053653	1	RUIDO							no
+tdisc	MAG_rango_entra · recorrido de 24 h, contra marcas con el mismo movimiento previo	T52	seleccion	930	-0.13867	-0.17726	-0.087092	0.0025997	RUIDO	930	-0.13867	-0.17726	-0.087092	0.0025997	RUIDO							no
+tdisc	Q1_fallos · fallos de la rafaga alcista contra largo a cualquier hora	T52-Q	ajuste	2869	0.045309	0.028071	0.061375	NA	EXPLORATORIO	2869	0.045309	0.028071	0.061375	NA	EXPLORATORIO							no
+tdisc	Q1_fallos · fallos de la rafaga alcista contra largo a cualquier hora	T52-Q	seleccion	1391	0.033536	0.0014215	0.068438	NA	EXPLORATORIO	1391	0.033536	0.0014215	0.068438	NA	EXPLORATORIO							no
+tdisc	Q2a_4h · avisos bajistas: corto contra corto a la misma hora	T52-Q	ajuste	4721	0.010867	-0.022496	0.04194	1	RUIDO	4731	0.010521	-0.023482	0.042069	1	RUIDO							no
+tdisc	Q2b_24h · avisos bajistas: corto contra corto a la misma hora	T52-Q	ajuste	4718	0.02053	-0.0084151	0.047877	0.60154	RUIDO	4728	0.017553	-0.013372	0.046019	0.9887	RUIDO							no
+tdisc	Q2a_4h · avisos bajistas: corto contra corto a la misma hora	T52-Q	seleccion	3176	0.033641	0.0020201	0.064643	0.20758	RUIDO	3176	0.033641	0.0020201	0.064643	0.20758	RUIDO							no
+tdisc	Q2b_24h · avisos bajistas: corto contra corto a la misma hora	T52-Q	seleccion	3172	0.03237	-0.0027678	0.062948	0.26147	RUIDO	3172	0.03237	-0.0027678	0.062948	0.26147	RUIDO							no
+tdisc	Q3_contradicciones · avisos de lado opuesto en 60 min, menos los del azar	T52-Q	ajuste	99	1.7201	1.1445	2.2989	0.00059994	DESCRIPTOR	99	1.7286	1.1613	2.2991	0.00059994	DESCRIPTOR							no
+tdisc	Q3_contradicciones · avisos de lado opuesto en 60 min, menos los del azar	T52-Q	seleccion	54	1.5428	0.5798	2.5374	0.0071993	DESCRIPTOR	54	1.5428	0.5798	2.5374	0.0071993	DESCRIPTOR							no
+tdisc	Q4_segundo-primero · lo que dura el estado nuevo de quien empuja	T52-Q	ajuste	2554	-0.50982	-2.8984	1.1971	1	RUIDO	2554	-0.50982	-2.8984	1.1971	1	RUIDO							no
+tdisc	Q4_segundo-primero · lo que dura el estado nuevo de quien empuja	T52-Q	seleccion	973	-1.486	-3.8612	1.2544	0.83632	RUIDO	973	-1.486	-3.8612	1.2544	0.83632	RUIDO							no
+tdisc	Q5a_neto · largo al aviso de acumulacion dentro de un rango, los tres marcos	T52-Q	ajuste	266	-26.855	-57.153	2.69	0.38996	RUIDO	266	-26.855	-57.153	2.69	0.38996	RUIDO							no
+tdisc	Q5b_contra · contra otra hora del mismo rango, los tres marcos	T52-Q	ajuste	266	4.3025	-11.851	20.256	1	RUIDO	266	4.3025	-11.851	20.256	1	RUIDO							no
+tdisc	Q5c_neto · largo al aviso de acumulacion dentro de un rango, solo 4h	T52-Q	ajuste	18	-80.142	-141.14	-11.023	NA	SIN CALIBRAR	18	-80.142	-141.14	-11.023	NA	SIN CALIBRAR							no
+tdisc	Q5d_contra · contra otra hora del mismo rango, solo 4h	T52-Q	ajuste	18	-30.084	-77.269	19.196	NA	SIN CALIBRAR	18	-30.084	-77.269	19.196	NA	SIN CALIBRAR							no
+tdisc	Q5a_neto · largo al aviso de acumulacion dentro de un rango, los tres marcos	T52-Q	seleccion	255	-24.318	-42.299	-5.7653	0.065793	RUIDO	255	-24.318	-42.299	-5.7653	0.065793	RUIDO							no
+tdisc	Q5b_contra · contra otra hora del mismo rango, los tres marcos	T52-Q	seleccion	255	-5.3877	-15.951	5.8257	0.83632	RUIDO	255	-5.3877	-15.951	5.8257	0.83632	RUIDO							no
+tdisc	Q5c_neto · largo al aviso de acumulacion dentro de un rango, solo 4h	T52-Q	seleccion	36	-26.642	-67.856	15.875	0.83632	SIN CALIBRAR	36	-26.642	-67.856	15.875	0.83632	SIN CALIBRAR							no
+tdisc	Q5d_contra · contra otra hora del mismo rango, solo 4h	T52-Q	seleccion	36	-9.2889	-25.442	8.2269	0.83632	SIN CALIBRAR	36	-9.2889	-25.442	8.2269	0.83632	SIN CALIBRAR							no
+tctxc	T54-Q1|BTC	Q54	ajuste	78	-0.0555671	-0.180574	0.0682658	1	RUIDO	78	-0.0555671	-0.180574	0.0682658	1	RUIDO	78	-0.0555671	-0.180574	0.0682658	1	RUIDO	no
+tctxc	T54-Q1|BTC	Q54	seleccion	30	-0.132866	-0.338175	0.0722581		RUIDO	30	-0.132866	-0.338175	0.0722581		RUIDO	30	-0.132866	-0.338175	0.0722581		RUIDO	no
+tctxc	T54-Q1|BTC	Q54	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q2|BTC	Q54	ajuste	280	-0.0390754	-0.225488	0.177385	1	RUIDO	280	-0.0390754	-0.225488	0.177385	1	RUIDO	280	-0.0390754	-0.225488	0.177385	1	RUIDO	no
+tctxc	T54-Q2|BTC	Q54	seleccion	114	0.0505759	-0.172021	0.274877		RUIDO	114	0.0505759	-0.172021	0.274877		RUIDO	114	0.0505759	-0.172021	0.274877		RUIDO	no
+tctxc	T54-Q2|BTC	Q54	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q3|BTC	Q54	ajuste	17	-0.442413	-1.50817	0.720981	NA	SIN CALIBRAR	17	-0.442413	-1.50817	0.720981	NA	SIN CALIBRAR	17	-0.249528	-1.32598	0.889338	NA	SIN CALIBRAR	no
+tctxc	T54-Q3|BTC	Q54	seleccion	3	-0.619039	-1.28674	-0.118682		SIN CALIBRAR	3	-0.619039	-1.28674	-0.118682		SIN CALIBRAR	3	-0.791085	-1.62779	-0.247266		SIN CALIBRAR	no
+tctxc	T54-Q3|BTC	Q54	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q4|BTC	Q54	ajuste	103	-0.603215	-1.23112	0.0553451	0.253175	RUIDO	103	-0.603215	-1.23112	0.0553451	0.253175	RUIDO	103	-0.53035	-1.1683	0.135791	0.435956	RUIDO	no
+tctxc	T54-Q4|BTC	Q54	seleccion	46	-0.538039	-1.24151	0.110104		RUIDO	46	-0.538039	-1.24151	0.110104		RUIDO	46	-0.499864	-1.19917	0.138722		RUIDO	no
+tctxc	T54-Q4|BTC	Q54	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q5|BTC	Q54	ajuste	46	0.0265468	-0.16281	0.210105	1	RUIDO	46	0.0265468	-0.16281	0.210105	1	RUIDO	46	0.0265468	-0.16281	0.210105	1	RUIDO	no
+tctxc	T54-Q5|BTC	Q54	seleccion	19	0.015112	-0.250428	0.324339		RUIDO	19	0.015112	-0.250428	0.324339		RUIDO	19	0.015112	-0.250428	0.324339		RUIDO	no
+tctxc	T54-Q5|BTC	Q54	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q1|ETH	Q54-replica	ajuste	78	-0.00277973	-0.106857	0.0984766	1	RUIDO	78	-0.00277973	-0.106857	0.0984766	1	RUIDO	78	-0.00277973	-0.106857	0.0984766	1	RUIDO	no
+tctxc	T54-Q1|ETH	Q54-replica	seleccion	30	-0.0385272	-0.226141	0.142271		RUIDO	30	-0.0385272	-0.226141	0.142271		RUIDO	30	-0.0385272	-0.226141	0.142271		RUIDO	no
+tctxc	T54-Q1|ETH	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q1|SOL	Q54-replica	ajuste	65	-0.0363539	-0.161727	0.088979	1	RUIDO	65	-0.0363539	-0.161727	0.088979	1	RUIDO	65	-0.0363539	-0.161727	0.088979	1	RUIDO	no
+tctxc	T54-Q1|SOL	Q54-replica	seleccion	30	0.0164286	-0.186999	0.231532		RUIDO	30	0.0164286	-0.186999	0.231532		RUIDO	30	0.0164286	-0.186999	0.231532		RUIDO	no
+tctxc	T54-Q1|SOL	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q2|ETH	Q54-replica	ajuste	274	0.032422	-0.0879333	0.223379	1	RUIDO	274	0.032422	-0.0879333	0.223379	1	RUIDO	274	0.032422	-0.0879333	0.223379	1	RUIDO	no
+tctxc	T54-Q2|ETH	Q54-replica	seleccion	104	-0.0685908	-0.23414	0.270418		RUIDO	104	-0.0685908	-0.23414	0.270418		RUIDO	104	-0.0685908	-0.23414	0.270418		RUIDO	no
+tctxc	T54-Q2|ETH	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q2|SOL	Q54-replica	ajuste	218	-0.126473	-0.323234	0.0749947	1	RUIDO	218	-0.126473	-0.323234	0.0749947	1	RUIDO	218	-0.126473	-0.323234	0.0749947	1	RUIDO	no
+tctxc	T54-Q2|SOL	Q54-replica	seleccion	106	0.0756505	-0.107256	0.349994		RUIDO	106	0.0756505	-0.107256	0.349994		RUIDO	106	0.0756505	-0.107256	0.349994		RUIDO	no
+tctxc	T54-Q2|SOL	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q3|ETH	Q54-replica	ajuste	8	-0.921039	-2.36989	0.0232318	NA	SIN CALIBRAR	8	-0.921039	-2.36989	0.0232318	NA	SIN CALIBRAR	8	-1.02731	-2.56972	0.00314697	NA	SIN CALIBRAR	no
+tctxc	T54-Q3|ETH	Q54-replica	seleccion	1	-0.19891	NA	NA		SIN CALIBRAR	1	-0.19891	NA	NA		SIN CALIBRAR	1	-0.207866	NA	NA		SIN CALIBRAR	no
+tctxc	T54-Q3|ETH	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q3|SOL	Q54-replica	ajuste	8	-0.450806	-1.88704	0.768545	NA	SIN CALIBRAR	8	-0.450806	-1.88704	0.768545	NA	SIN CALIBRAR	8	-0.0246986	-1.02061	1.01756	NA	SIN CALIBRAR	no
+tctxc	T54-Q3|SOL	Q54-replica	seleccion	5	0.244319	-0.434889	0.73098		SIN CALIBRAR	5	0.244319	-0.434889	0.73098		SIN CALIBRAR	5	0.194249	-0.474626	0.66402		SIN CALIBRAR	no
+tctxc	T54-Q3|SOL	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q4|ETH	Q54-replica	ajuste	63	-0.660129	-1.43396	0.161335	0.823118	RUIDO	63	-0.660129	-1.43396	0.161335	0.823118	RUIDO	63	-0.532318	-1.31221	0.287376	1	RUIDO	no
+tctxc	T54-Q4|ETH	Q54-replica	seleccion	46	-0.921481	-1.72832	-0.0589549		RUIDO	46	-0.921481	-1.72832	-0.0589549		RUIDO	46	-0.894361	-1.69155	-0.048423		RUIDO	no
+tctxc	T54-Q4|ETH	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q4|SOL	Q54-replica	ajuste	61	-0.687293	-2.25969	0.914433	1	RUIDO	61	-0.687293	-2.25969	0.914433	1	RUIDO	61	-0.539104	-2.08968	1.04645	1	RUIDO	no
+tctxc	T54-Q4|SOL	Q54-replica	seleccion	46	-0.78961	-1.51302	-0.123535		RUIDO	46	-0.78961	-1.51302	-0.123535		RUIDO	46	-0.727026	-1.4669	-0.0438152		RUIDO	no
+tctxc	T54-Q4|SOL	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q5|ETH	Q54-replica	ajuste	44	0.0164011	-0.162859	0.202506	1	RUIDO	44	0.0164011	-0.162859	0.202506	1	RUIDO	44	0.0164011	-0.162859	0.202506	1	RUIDO	no
+tctxc	T54-Q5|ETH	Q54-replica	seleccion	12	-0.175287	-0.428201	0.16348		RUIDO	12	-0.175287	-0.428201	0.16348		RUIDO	12	-0.175287	-0.428201	0.16348		RUIDO	no
+tctxc	T54-Q5|ETH	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T54-Q5|SOL	Q54-replica	ajuste	41	-0.0755619	-0.245645	0.0916732	1	RUIDO	41	-0.0755619	-0.245645	0.0916732	1	RUIDO	41	-0.0755619	-0.245645	0.0916732	1	RUIDO	no
+tctxc	T54-Q5|SOL	Q54-replica	seleccion	18	0.0736579	-0.224227	0.429935		RUIDO	18	0.0736579	-0.224227	0.429935		RUIDO	18	0.0736579	-0.224227	0.429935		RUIDO	no
+tctxc	T54-Q5|SOL	Q54-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q1|ETH	Q56	ajuste	1970	0.136443	0.116384	0.155923	0.00049995	DESCRIPTOR	1970	0.136443	0.116384	0.155923	0.00049995	DESCRIPTOR	1970	0.136443	0.116384	0.155923	0.00049995	DESCRIPTOR	no
+tctxc	T56-Q1|ETH	Q56	seleccion	624	0.10435	0.0720045	0.136687		DESCRIPTOR	624	0.10435	0.0720045	0.136687		DESCRIPTOR	624	0.10435	0.0720045	0.136687		DESCRIPTOR	no
+tctxc	T56-Q1|ETH	Q56	tramo ya usado	518	0.0618281	0.0264206	0.0971996		si	518	0.0618281	0.0264206	0.0971996		si	518	0.0618281	0.0264206	0.0971996		si	no
+tctxc	T56-Q2|ETH	Q56	ajuste	627	-0.0699822	-0.124239	-0.0190746	0.0181982	RUIDO	627	-0.0699822	-0.124239	-0.0190746	0.0181982	RUIDO	627	-0.0690677	-0.126109	-0.0130483	0.0313969	RUIDO	no
+tctxc	T56-Q2|ETH	Q56	seleccion	288	-0.0322362	-0.1141	0.0501711		RUIDO	288	-0.0322362	-0.1141	0.0501711		RUIDO	288	-0.0344838	-0.106344	0.0420449		RUIDO	no
+tctxc	T56-Q2|ETH	Q56	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q3|ETH	Q56	ajuste	754	-0.528645	-5.16156	3.12786	0.812019	RUIDO	754	-0.528645	-5.16156	3.12786	0.812019	RUIDO	754	-0.528645	-5.16156	3.12786	0.812019	RUIDO	no
+tctxc	T56-Q3|ETH	Q56	seleccion	321	-0.689286	-10.4389	7.83527		RUIDO	321	-0.689286	-10.4389	7.83527		RUIDO	321	-0.689286	-10.4389	7.83527		RUIDO	no
+tctxc	T56-Q3|ETH	Q56	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q4|BTC-ETH	Q56	ajuste	2942	-0.123128	-0.140409	-0.106023	0.00049995	DESCRIPTOR	2942	-0.123128	-0.140409	-0.106023	0.00049995	DESCRIPTOR	2942	-0.123128	-0.140409	-0.106023	0.00049995	DESCRIPTOR	no
+tctxc	T56-Q4|BTC-ETH	Q56	seleccion	1263	-0.137474	-0.169458	-0.101373		DESCRIPTOR	1263	-0.137474	-0.169458	-0.101373		DESCRIPTOR	1263	-0.137474	-0.169458	-0.101373		DESCRIPTOR	no
+tctxc	T56-Q4|BTC-ETH	Q56	tramo ya usado	1282	-0.158995	-0.19289	-0.120563		si	1282	-0.158995	-0.19289	-0.120563		si	1282	-0.158995	-0.19289	-0.120563		si	no
+tctxc	T56-Q5|SOL	Q56	ajuste	477	0.192872	0.127193	0.255319	0.00049995	DESCRIPTOR	477	0.192872	0.127193	0.255319	0.00049995	DESCRIPTOR	476	0.180672	0.124464	0.235177	0.00049995	DESCRIPTOR	no
+tctxc	T56-Q5|SOL	Q56	seleccion	335	0.158209	0.0771456	0.238099		DESCRIPTOR	335	0.158209	0.0771456	0.238099		DESCRIPTOR	335	0.104478	0.0433524	0.16185		DESCRIPTOR	no
+tctxc	T56-Q5|SOL	Q56	tramo ya usado	219	0.205479	0.103444	0.288889		si	219	0.205479	0.103444	0.288889		si	212	0.179245	0.080566	0.270387		si	no
+tctxc	T56-Q1 espejo|ETH	Q56-replica	ajuste	2038	0.0343474	0.00883555	0.0594395	0.0315968	RUIDO	2038	0.0343474	0.00883555	0.0594395	0.0315968	RUIDO	2038	0.0343474	0.00883555	0.0594395	0.0394961	RUIDO	no
+tctxc	T56-Q1 espejo|ETH	Q56-replica	seleccion	805	-0.0310559	-0.0695774	0.00638652		RUIDO	805	-0.0310559	-0.0695774	0.00638652		RUIDO	805	-0.0310559	-0.0695774	0.00638652		RUIDO	no
+tctxc	T56-Q1 espejo|ETH	Q56-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q1|SOL	Q56-replica	ajuste	1801	0.0836047	0.0570675	0.108314	0.00059994	DESCRIPTOR	1801	0.0836047	0.0570675	0.108314	0.00059994	DESCRIPTOR	1801	0.0836047	0.0570675	0.108314	0.00059994	DESCRIPTOR	no
+tctxc	T56-Q1|SOL	Q56-replica	seleccion	659	0.103648	0.0707062	0.134164		DESCRIPTOR	659	0.103648	0.0707062	0.134164		DESCRIPTOR	659	0.103648	0.0707062	0.134164		DESCRIPTOR	no
+tctxc	T56-Q1|SOL	Q56-replica	tramo ya usado	546	0.0857496	0.0532552	0.117287		si	546	0.0857496	0.0532552	0.117287		si	546	0.0857496	0.0532552	0.117287		si	no
+tctxc	T56-Q1 espejo|SOL	Q56-replica	ajuste	1879	0.00851517	-0.0292249	0.0459597	0.972903	RUIDO	1879	0.00851517	-0.0292249	0.0459597	0.972903	RUIDO	1879	0.00851517	-0.0292249	0.0459597	0.972903	RUIDO	no
+tctxc	T56-Q1 espejo|SOL	Q56-replica	seleccion	844	0.00118483	-0.0399501	0.0444718		RUIDO	844	0.00118483	-0.0399501	0.0444718		RUIDO	844	0.00118483	-0.0399501	0.0444718		RUIDO	no
+tctxc	T56-Q1 espejo|SOL	Q56-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q2|SOL	Q56-replica	ajuste	622	-0.0717805	-0.122741	-0.0236625	0.0284972	RUIDO	622	-0.0717805	-0.122741	-0.0236625	0.0284972	RUIDO	622	-0.0723214	-0.127142	-0.0186635	0.0394961	RUIDO	no
+tctxc	T56-Q2|SOL	Q56-replica	seleccion	288	-0.0421689	-0.126902	0.0434539		RUIDO	288	-0.0421689	-0.126902	0.0434539		RUIDO	288	-0.0455003	-0.131509	0.0516699		RUIDO	no
+tctxc	T56-Q2|SOL	Q56-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q3|SOL	Q56-replica	ajuste	754	2.0673	-4.59292	7.83729	0.972903	RUIDO	754	2.0673	-4.59292	7.83729	0.972903	RUIDO	754	2.0673	-4.59292	7.83729	0.972903	RUIDO	no
+tctxc	T56-Q3|SOL	Q56-replica	seleccion	321	0.597084	-12.1668	11.0456		RUIDO	321	0.597084	-12.1668	11.0456		RUIDO	321	0.597084	-12.1668	11.0456		RUIDO	no
+tctxc	T56-Q3|SOL	Q56-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	T56-Q5|ETH	Q56-replica	ajuste	174	0.103448	-0.0153866	0.235294	0.325767	RUIDO	174	0.103448	-0.0153866	0.235294	0.325767	RUIDO	174	0.091954	-0.037042	0.223464	0.523748	RUIDO	no
+tctxc	T56-Q5|ETH	Q56-replica	seleccion	213	0.230047	0.143564	0.322919		RUIDO	213	0.230047	0.143564	0.322919		RUIDO	213	0.215962	0.131313	0.302326		RUIDO	no
+tctxc	T56-Q5|ETH	Q56-replica	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|BTC|volumen|hora	B1	ajuste	1095	0.112662	0.0997284	0.124843	0.00239976	DESCRIPTOR	1095	0.112662	0.0997284	0.124843	0.00239976	DESCRIPTOR	1095	0.112662	0.0997284	0.124843	0.00239976	DESCRIPTOR	no
+tctxc	B1|BTC|volumen|hora	B1	seleccion	547	0.151638	0.136013	0.168533		DESCRIPTOR	547	0.151638	0.136013	0.168533		DESCRIPTOR	547	0.151638	0.136013	0.168533		DESCRIPTOR	no
+tctxc	B1|BTC|volumen|hora	B1	tramo ya usado	533	0.1299	0.116252	0.143587		si	533	0.1299	0.116252	0.143587		si	533	0.1299	0.116252	0.143587		si	no
+tctxc	B1|BTC|volumen|dia	B1	ajuste	1095	0.0919893	0.0692933	0.114245	0.00239976	DESCRIPTOR	1095	0.0919893	0.0692933	0.114245	0.00239976	DESCRIPTOR	1095	0.0919893	0.0692933	0.114245	0.00239976	DESCRIPTOR	no
+tctxc	B1|BTC|volumen|dia	B1	seleccion	547	0.167734	0.141079	0.194532		DESCRIPTOR	547	0.167734	0.141079	0.194532		DESCRIPTOR	547	0.167734	0.141079	0.194532		DESCRIPTOR	no
+tctxc	B1|BTC|volumen|dia	B1	tramo ya usado	533	0.182364	0.140429	0.219913		si	533	0.182364	0.140429	0.219913		si	533	0.182364	0.140429	0.219913		si	no
+tctxc	B1|BTC|volatilidad|hora	B1	ajuste	1095	0.0635735	0.0479912	0.0795769	0.00239976	DESCRIPTOR	1095	0.0635735	0.0479912	0.0795769	0.00239976	DESCRIPTOR	1095	0.0635735	0.0479912	0.0795769	0.00239976	DESCRIPTOR	no
+tctxc	B1|BTC|volatilidad|hora	B1	seleccion	547	0.125907	0.104828	0.148458		DESCRIPTOR	547	0.125907	0.104828	0.148458		DESCRIPTOR	547	0.125907	0.104828	0.148458		DESCRIPTOR	no
+tctxc	B1|BTC|volatilidad|hora	B1	tramo ya usado	533	0.103769	0.0846621	0.124583		si	533	0.103769	0.0846621	0.124583		si	533	0.103769	0.0846621	0.124583		si	no
+tctxc	B1|BTC|volatilidad|dia	B1	ajuste	1095	0.075786	0.052631	0.100708	0.00239976	DESCRIPTOR	1095	0.075786	0.052631	0.100708	0.00239976	DESCRIPTOR	1095	0.075786	0.052631	0.100708	0.00239976	DESCRIPTOR	no
+tctxc	B1|BTC|volatilidad|dia	B1	seleccion	547	0.168114	0.132779	0.204881		DESCRIPTOR	547	0.168114	0.132779	0.204881		DESCRIPTOR	547	0.168114	0.132779	0.204881		DESCRIPTOR	no
+tctxc	B1|BTC|volatilidad|dia	B1	tramo ya usado	533	0.176305	0.12647	0.223209		si	533	0.176305	0.12647	0.223209		si	533	0.176305	0.12647	0.223209		si	no
+tctxc	B1|BTC|neto_agresor_pct|hora	B1	ajuste	1095	-0.00198555	-0.00369762	-0.00047888	0.0683932	RUIDO	1095	-0.00198555	-0.00369762	-0.00047888	0.0683932	RUIDO	1095	-0.00198555	-0.00369762	-0.00047888	0.060394	RUIDO	no
+tctxc	B1|BTC|neto_agresor_pct|hora	B1	seleccion	547	-0.000711677	-0.00311909	0.00169545		RUIDO	547	-0.000711677	-0.00311909	0.00169545		RUIDO	547	-0.000711677	-0.00311909	0.00169545		RUIDO	no
+tctxc	B1|BTC|neto_agresor_pct|hora	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|BTC|neto_agresor_pct|dia	B1	ajuste	1095	-0.00136111	-0.00244301	-0.000514458	0.0485951	RUIDO	1095	-0.00136111	-0.00244301	-0.000514458	0.0485951	RUIDO	1095	-0.00136111	-0.00244301	-0.000514458	0.0485951	RUIDO	no
+tctxc	B1|BTC|neto_agresor_pct|dia	B1	seleccion	547	-0.000329654	-0.00114505	0.00046206		RUIDO	547	-0.000329654	-0.00114505	0.00046206		RUIDO	547	-0.000329654	-0.00114505	0.00046206		RUIDO	no
+tctxc	B1|BTC|neto_agresor_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|BTC|cambio_oi_pct|hora	B1	ajuste	1095	0.027005	0.0205722	0.0333305	0.00239976	DESCRIPTOR	1095	0.027005	0.0205722	0.0333305	0.00239976	DESCRIPTOR	1095	0.0262613	0.0197939	0.0327549	0.00239976	DESCRIPTOR	no
+tctxc	B1|BTC|cambio_oi_pct|hora	B1	seleccion	547	0.0233985	0.00805176	0.0357771		DESCRIPTOR	547	0.0233985	0.00805176	0.0357771		DESCRIPTOR	547	0.0229857	0.00776882	0.0351176		DESCRIPTOR	no
+tctxc	B1|BTC|cambio_oi_pct|hora	B1	tramo ya usado	533	-0.0193785	-0.0407293	-0.00297275		no	533	-0.0193785	-0.0407293	-0.00297275		no	500	-0.0165816	-0.0383559	-0.000380191		no	no
+tctxc	B1|BTC|cambio_oi_pct|dia	B1	ajuste	1095	-0.00112582	-0.00217169	-3.15318e-05	0.111589	RUIDO	1095	-0.00112582	-0.00217169	-3.15318e-05	0.111589	RUIDO	1095	-0.00143442	-0.00258815	-0.000227697	0.060394	RUIDO	no
+tctxc	B1|BTC|cambio_oi_pct|dia	B1	seleccion	547	-0.0022972	-0.00383915	-0.000779556		RUIDO	547	-0.0022972	-0.00383915	-0.000779556		RUIDO	547	-0.00229874	-0.00387812	-0.000729236		RUIDO	no
+tctxc	B1|BTC|cambio_oi_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|ETH|volumen|hora	B1	ajuste	1095	0.110142	0.0981849	0.121804	0.00239976	DESCRIPTOR	1095	0.110142	0.0981849	0.121804	0.00239976	DESCRIPTOR	1095	0.110142	0.0981849	0.121804	0.00239976	DESCRIPTOR	no
+tctxc	B1|ETH|volumen|hora	B1	seleccion	547	0.116596	0.0981083	0.135702		DESCRIPTOR	547	0.116596	0.0981083	0.135702		DESCRIPTOR	547	0.116596	0.0981083	0.135702		DESCRIPTOR	no
+tctxc	B1|ETH|volumen|hora	B1	tramo ya usado	533	0.139052	0.125832	0.151307		si	533	0.139052	0.125832	0.151307		si	533	0.139052	0.125832	0.151307		si	no
+tctxc	B1|ETH|volumen|dia	B1	ajuste	1095	0.0691748	0.0532954	0.0857917	0.00239976	DESCRIPTOR	1095	0.0691748	0.0532954	0.0857917	0.00239976	DESCRIPTOR	1095	0.0691748	0.0532954	0.0857917	0.00239976	DESCRIPTOR	no
+tctxc	B1|ETH|volumen|dia	B1	seleccion	547	0.111689	0.0873972	0.134043		DESCRIPTOR	547	0.111689	0.0873972	0.134043		DESCRIPTOR	547	0.111689	0.0873972	0.134043		DESCRIPTOR	no
+tctxc	B1|ETH|volumen|dia	B1	tramo ya usado	533	0.141459	0.117376	0.163493		si	533	0.141459	0.117376	0.163493		si	533	0.141459	0.117376	0.163493		si	no
+tctxc	B1|ETH|volatilidad|hora	B1	ajuste	1095	0.0683638	0.052908	0.0844175	0.00239976	DESCRIPTOR	1095	0.0683638	0.052908	0.0844175	0.00239976	DESCRIPTOR	1095	0.0683638	0.052908	0.0844175	0.00239976	DESCRIPTOR	no
+tctxc	B1|ETH|volatilidad|hora	B1	seleccion	547	0.0884418	0.0668557	0.111489		DESCRIPTOR	547	0.0884418	0.0668557	0.111489		DESCRIPTOR	547	0.0884418	0.0668557	0.111489		DESCRIPTOR	no
+tctxc	B1|ETH|volatilidad|hora	B1	tramo ya usado	533	0.108999	0.0943907	0.124245		si	533	0.108999	0.0943907	0.124245		si	533	0.108999	0.0943907	0.124245		si	no
+tctxc	B1|ETH|volatilidad|dia	B1	ajuste	1095	0.0481542	0.0323172	0.0652416	0.00239976	DESCRIPTOR	1095	0.0481542	0.0323172	0.0652416	0.00239976	DESCRIPTOR	1095	0.0481542	0.0323172	0.0652416	0.00239976	DESCRIPTOR	no
+tctxc	B1|ETH|volatilidad|dia	B1	seleccion	547	0.105181	0.0790587	0.130804		DESCRIPTOR	547	0.105181	0.0790587	0.130804		DESCRIPTOR	547	0.105181	0.0790587	0.130804		DESCRIPTOR	no
+tctxc	B1|ETH|volatilidad|dia	B1	tramo ya usado	533	0.129464	0.101951	0.154686		si	533	0.129464	0.101951	0.154686		si	533	0.129464	0.101951	0.154686		si	no
+tctxc	B1|ETH|neto_agresor_pct|hora	B1	ajuste	1095	-0.00436866	-0.00695999	-0.0021284	0.0069993	RUIDO	1095	-0.00436866	-0.00695999	-0.0021284	0.0069993	RUIDO	1095	-0.00436866	-0.00695999	-0.0021284	0.0069993	RUIDO	no
+tctxc	B1|ETH|neto_agresor_pct|hora	B1	seleccion	547	0.000161271	-0.00176489	0.00209961		RUIDO	547	0.000161271	-0.00176489	0.00209961		RUIDO	547	0.000161271	-0.00176489	0.00209961		RUIDO	no
+tctxc	B1|ETH|neto_agresor_pct|hora	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|ETH|neto_agresor_pct|dia	B1	ajuste	1095	-0.00053607	-0.00119235	7.63573e-05	0.191981	RUIDO	1095	-0.00053607	-0.00119235	7.63573e-05	0.191981	RUIDO	1095	-0.00053607	-0.00119235	7.63573e-05	0.191981	RUIDO	no
+tctxc	B1|ETH|neto_agresor_pct|dia	B1	seleccion	547	-0.000967133	-0.00171966	-0.000232195		RUIDO	547	-0.000967133	-0.00171966	-0.000232195		RUIDO	547	-0.000967133	-0.00171966	-0.000232195		RUIDO	no
+tctxc	B1|ETH|neto_agresor_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|ETH|cambio_oi_pct|hora	B1	ajuste	365	0.0201875	0.0111741	0.0290323	0.00239976	DESCRIPTOR	365	0.0201875	0.0111741	0.0290323	0.00239976	DESCRIPTOR	365	0.0208533	0.0116146	0.0290558	0.00239976	DESCRIPTOR	no
+tctxc	B1|ETH|cambio_oi_pct|hora	B1	seleccion	547	0.0162311	0.00398987	0.0278889		DESCRIPTOR	547	0.0162311	0.00398987	0.0278889		DESCRIPTOR	547	0.0167932	0.0047711	0.028685		DESCRIPTOR	no
+tctxc	B1|ETH|cambio_oi_pct|hora	B1	tramo ya usado	533	0.0134009	0.00591528	0.0209343		si	533	0.0134009	0.00591528	0.0209343		si	500	0.0159593	0.00741819	0.0237049		si	no
+tctxc	B1|ETH|cambio_oi_pct|dia	B1	ajuste	365	-0.000797968	-0.00224099	0.00047566	0.241876	RUIDO	365	-0.000797968	-0.00224099	0.00047566	0.241876	RUIDO	365	-0.000835415	-0.00222712	0.000407567	0.208279	RUIDO	no
+tctxc	B1|ETH|cambio_oi_pct|dia	B1	seleccion	547	0.000171496	-0.00128273	0.00153962		RUIDO	547	0.000171496	-0.00128273	0.00153962		RUIDO	547	0.000165631	-0.00140409	0.00158904		RUIDO	no
+tctxc	B1|ETH|cambio_oi_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|SOL|volumen|hora	B1	ajuste	1090	0.0557087	0.0421143	0.0724583	0.00239976	DESCRIPTOR	1090	0.0557087	0.0421143	0.0724583	0.00239976	DESCRIPTOR	1090	0.0557087	0.0421143	0.0724583	0.00239976	DESCRIPTOR	no
+tctxc	B1|SOL|volumen|hora	B1	seleccion	547	0.113554	0.0941928	0.134628		DESCRIPTOR	547	0.113554	0.0941928	0.134628		DESCRIPTOR	547	0.113554	0.0941928	0.134628		DESCRIPTOR	no
+tctxc	B1|SOL|volumen|hora	B1	tramo ya usado	533	0.132721	0.118603	0.144885		si	533	0.132721	0.118603	0.144885		si	533	0.132721	0.118603	0.144885		si	no
+tctxc	B1|SOL|volumen|dia	B1	ajuste	1090	0.0243952	0.0139117	0.0366908	0.00239976	DESCRIPTOR	1090	0.0243952	0.0139117	0.0366908	0.00239976	DESCRIPTOR	1090	0.0243952	0.0139117	0.0366908	0.00239976	DESCRIPTOR	no
+tctxc	B1|SOL|volumen|dia	B1	seleccion	547	0.0736574	0.0517843	0.0949322		DESCRIPTOR	547	0.0736574	0.0517843	0.0949322		DESCRIPTOR	547	0.0736574	0.0517843	0.0949322		DESCRIPTOR	no
+tctxc	B1|SOL|volumen|dia	B1	tramo ya usado	533	0.103821	0.0779806	0.128893		si	533	0.103821	0.0779806	0.128893		si	533	0.103821	0.0779806	0.128893		si	no
+tctxc	B1|SOL|volatilidad|hora	B1	ajuste	1090	0.0303815	0.0192145	0.043475	0.00239976	DESCRIPTOR	1090	0.0303815	0.0192145	0.043475	0.00239976	DESCRIPTOR	1090	0.0303815	0.0192145	0.043475	0.00239976	DESCRIPTOR	no
+tctxc	B1|SOL|volatilidad|hora	B1	seleccion	547	0.0870631	0.0698777	0.107398		DESCRIPTOR	547	0.0870631	0.0698777	0.107398		DESCRIPTOR	547	0.0870631	0.0698777	0.107398		DESCRIPTOR	no
+tctxc	B1|SOL|volatilidad|hora	B1	tramo ya usado	533	0.103912	0.0894865	0.118263		si	533	0.103912	0.0894865	0.118263		si	533	0.103912	0.0894865	0.118263		si	no
+tctxc	B1|SOL|volatilidad|dia	B1	ajuste	1090	0.0163048	0.00405215	0.0289039	0.0584942	RUIDO	1090	0.0163048	0.00405215	0.0289039	0.0584942	RUIDO	1090	0.0163048	0.00405215	0.0289039	0.0584942	RUIDO	no
+tctxc	B1|SOL|volatilidad|dia	B1	seleccion	547	0.0695397	0.0487397	0.0914328		RUIDO	547	0.0695397	0.0487397	0.0914328		RUIDO	547	0.0695397	0.0487397	0.0914328		RUIDO	no
+tctxc	B1|SOL|volatilidad|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|SOL|neto_agresor_pct|hora	B1	ajuste	1090	-0.0143121	-0.0207477	-0.00860686	0.00239976	RUIDO	1090	-0.0143121	-0.0207477	-0.00860686	0.00239976	RUIDO	1090	-0.0143121	-0.0207477	-0.00860686	0.00239976	RUIDO	no
+tctxc	B1|SOL|neto_agresor_pct|hora	B1	seleccion	547	-0.00015337	-0.00216242	0.00177342		RUIDO	547	-0.00015337	-0.00216242	0.00177342		RUIDO	547	-0.00015337	-0.00216242	0.00177342		RUIDO	no
+tctxc	B1|SOL|neto_agresor_pct|hora	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|SOL|neto_agresor_pct|dia	B1	ajuste	1090	-0.0141829	-0.0207793	-0.00810036	0.00239976	RUIDO	1090	-0.0141829	-0.0207793	-0.00810036	0.00239976	RUIDO	1090	-0.0141829	-0.0207793	-0.00810036	0.00239976	RUIDO	no
+tctxc	B1|SOL|neto_agresor_pct|dia	B1	seleccion	547	-0.000709265	-0.00155956	0.000151207		RUIDO	547	-0.000709265	-0.00155956	0.000151207		RUIDO	547	-0.000709265	-0.00155956	0.000151207		RUIDO	no
+tctxc	B1|SOL|neto_agresor_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|SOL|cambio_oi_pct|hora	B1	ajuste	365	0.0146447	0.00868039	0.0210588	0.00239976	RUIDO	365	0.0146447	0.00868039	0.0210588	0.00239976	RUIDO	365	0.0139716	0.00825884	0.0200859	0.00239976	RUIDO	no
+tctxc	B1|SOL|cambio_oi_pct|hora	B1	seleccion	547	0.00946006	-0.00378828	0.0222046		RUIDO	547	0.00946006	-0.00378828	0.0222046		RUIDO	547	0.00992274	-0.00393494	0.0233808		RUIDO	no
+tctxc	B1|SOL|cambio_oi_pct|hora	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B1|SOL|cambio_oi_pct|dia	B1	ajuste	365	-0.00385349	-0.00562285	-0.00224278	0.00239976	RUIDO	365	-0.00385349	-0.00562285	-0.00224278	0.00239976	RUIDO	365	-0.00393533	-0.00574974	-0.00227527	0.00239976	RUIDO	no
+tctxc	B1|SOL|cambio_oi_pct|dia	B1	seleccion	547	-0.00377717	-0.00572944	-0.0018423		RUIDO	547	-0.00377717	-0.00572944	-0.0018423		RUIDO	547	-0.00381581	-0.00574246	-0.00192959		RUIDO	no
+tctxc	B1|SOL|cambio_oi_pct|dia	B1	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|BTC|volumen	B2	ajuste	781	-0.00388961	-0.0106836	0.00201296	1	RUIDO	781	-0.00388961	-0.0106836	0.00201296	1	RUIDO	781	-0.00388961	-0.0106836	0.00201296	1	RUIDO	no
+tctxc	B2|BTC|volumen	B2	seleccion	391	-0.0159068	-0.0194726	-0.012537		RUIDO	391	-0.0159068	-0.0194726	-0.012537		RUIDO	391	-0.0159068	-0.0194726	-0.012537		RUIDO	no
+tctxc	B2|BTC|volumen	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|BTC|volatilidad	B2	ajuste	781	-0.000409844	-0.00237904	0.00145649	1	RUIDO	781	-0.000409844	-0.00237904	0.00145649	1	RUIDO	781	-0.000409844	-0.00237904	0.00145649	1	RUIDO	no
+tctxc	B2|BTC|volatilidad	B2	seleccion	391	-0.00218205	-0.00370812	-0.000630946		RUIDO	391	-0.00218205	-0.00370812	-0.000630946		RUIDO	391	-0.00218205	-0.00370812	-0.000630946		RUIDO	no
+tctxc	B2|BTC|volatilidad	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|ETH|volumen	B2	ajuste	781	-0.00230035	-0.0100518	0.00474201	1	RUIDO	781	-0.00230035	-0.0100518	0.00474201	1	RUIDO	781	-0.00230035	-0.0100518	0.00474201	1	RUIDO	no
+tctxc	B2|ETH|volumen	B2	seleccion	391	-0.00957291	-0.0139848	-0.00540406		RUIDO	391	-0.00957291	-0.0139848	-0.00540406		RUIDO	391	-0.00957291	-0.0139848	-0.00540406		RUIDO	no
+tctxc	B2|ETH|volumen	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|ETH|volatilidad	B2	ajuste	781	-0.000214618	-0.00252985	0.00196644	1	RUIDO	781	-0.000214618	-0.00252985	0.00196644	1	RUIDO	781	-0.000214618	-0.00252985	0.00196644	1	RUIDO	no
+tctxc	B2|ETH|volatilidad	B2	seleccion	391	-0.00133006	-0.00317498	0.000788937		RUIDO	391	-0.00133006	-0.00317498	0.000788937		RUIDO	391	-0.00133006	-0.00317498	0.000788937		RUIDO	no
+tctxc	B2|ETH|volatilidad	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|SOL|volumen	B2	ajuste	518	-0.00193556	-0.00897605	0.00509137	1	RUIDO	518	-0.00193556	-0.00897605	0.00509137	1	RUIDO	518	-0.00193556	-0.00897605	0.00509137	1	RUIDO	no
+tctxc	B2|SOL|volumen	B2	seleccion	391	-0.00252711	-0.00623561	0.00133261		RUIDO	391	-0.00252711	-0.00623561	0.00133261		RUIDO	391	-0.00252711	-0.00623561	0.00133261		RUIDO	no
+tctxc	B2|SOL|volumen	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no
+tctxc	B2|SOL|volatilidad	B2	ajuste	518	-0.00017097	-0.00149171	0.00112984	1	RUIDO	518	-0.00017097	-0.00149171	0.00112984	1	RUIDO	518	-0.00017097	-0.00149171	0.00112984	1	RUIDO	no
+tctxc	B2|SOL|volatilidad	B2	seleccion	391	-3.95561e-05	-0.00107718	0.00111827		RUIDO	391	-3.95561e-05	-0.00107718	0.00111827		RUIDO	391	-3.95561e-05	-0.00107718	0.00111827		RUIDO	no
+tctxc	B2|SOL|volatilidad	B2	tramo ya usado	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no mirado	NA	NA	NA		NA	no

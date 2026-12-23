@@ -107,15 +107,15 @@ def tablas() -> None:
         a, b = ({(k[0], k[1], k[2]): k for k in (contraste(e, x) for x in y)} for y in fs)
         assert len(a) == len(fs[0]) and set(a) == set(b), (e, len(a), len(fs[0]), sorted(set(a) ^ set(b))[:4])
         for k in a:
-            con.append([e, *k, "", *a[k][3:], *b[k][3:], "", "", "", "", "", "", "si" if a[k][8] != b[k][8] else "no"])
+            con.append([e, *k, *a[k][3:], *b[k][3:], "", "", "", "", "", "", "si" if a[k][8] != b[k][8] else "no"])
     for fam in ("q54_familia", "q56_familia", "b_familia"):
         tres = [{(x["familia"], x["celda"]): x for x in lee(ARBOL / b / T12 / "tctxc" / "resultados" / f"{fam}.tsv")} for b in ("viejo", "nuevo", "con")]
         for k in tres[0]:
             for t, s in (("ajuste", "aj"), ("seleccion", "se"), ("tramo ya usado", "us")):
                 v = [[y[k][f"n_{s}"], y[k][f"est_{s}"], y[k][f"lo_{s}"], y[k][f"hi_{s}"], y[k]["p_holm"] if s == "aj" else "", y[k]["mantiene"] if s == "us" else y[k]["clase"]] for y in tres]
-                con.append(["tctxc", k[1], k[0], t, "", *v[0], *v[1], *v[2], "si" if len({x[5] for x in v}) > 1 else "no"])
+                con.append(["tctxc", k[1], k[0], t, *v[0], *v[1], *v[2], "si" if len({x[5] for x in v}) > 1 else "no"])
     lado = ["n", "efecto", "lo", "hi", "holm", "clase"]
-    escribe("CONTRASTES.tsv", [*cab, "_", *(f"{c}_vieja" for c in lado), *(f"{c}_nueva" for c in lado), *(f"{c}_nueva_con_OI_de_la_cinta" for c in lado), "cambia_de_clase"], con)
+    escribe("CONTRASTES.tsv", [*cab, *(f"{c}_vieja" for c in lado), *(f"{c}_nueva" for c in lado), *(f"{c}_nueva_con_OI_de_la_cinta" for c in lado), "cambia_de_clase"], con)
     for e, (sub, ts) in JUEGO.items():
         for t in ts + (USADO if e == "tdisc" else []):
             for brazo in ("nuevo", "con") if e == "tctxc" else ("nuevo",):
@@ -141,7 +141,7 @@ def tablas() -> None:
     escribe("TABLAS.tsv", ["estudio", "tabla", "brazo", "filas_viejas", "filas_nuevas", "cifras", "cambian", "mayor_cambio_pct"], res)
     for x in res:
         print(*x, sep="\t")
-    print("contrastes:", len(con), "cambian de clase:", [x[:4] + [x[10], x[16], x[22]] for x in con if x[-1] == "si"])
+    print("contrastes:", len(con), "cambian de clase:", [x[:4] + [x[9], x[15], x[21]] for x in con if x[-1] == "si"])
 
 
 def dos(a: str, b: str) -> None:

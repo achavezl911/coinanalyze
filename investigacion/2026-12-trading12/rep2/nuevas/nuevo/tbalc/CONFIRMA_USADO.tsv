@@ -1,0 +1,4 @@
+medida	tramo	tipo	que	n	n_ef	bloques	efecto	lo	hi	p	p_holm	confirma
+F2	tramo ya usado	perpetuo	magnitud 4 h tras un punto - AZAR (sigmas)	1072	684.671	36	0.106014	0.0334782	0.181061	0.00489951	0.0146985	
+F2	tramo ya usado	spot	magnitud 4 h tras un punto - AZAR (sigmas)	1203	284.508	36	0.153807	0.0408809	0.299129	0.0220978	0.0287971	
+F3	tramo ya usado	perpetuo	micro rango: ln(horas hasta salir) - bandas al azar	503	407.027	36	0.159414	0.0291549	0.287164	0.0143986	0.0287971	
