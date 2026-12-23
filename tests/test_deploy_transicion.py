@@ -184,6 +184,8 @@ def _con_b(tmp_path: Path, humo: str = "", *, smoke_max: int = 30) -> dict:
     if humo:
         b["humo"] = humo
         (tmp_path / "opt/releases" / B / "scripts/smoke_test.sh").write_text(humo, encoding="utf-8")
+        # DSYNC: este mide menos que el que puso el envoltorio, y para el seria un release cortado.
+        (tmp_path / "opt/releases" / f".{B}.en-disco").unlink(missing_ok=True)
     _coherente(b, B, A)
     return b
 
@@ -238,7 +240,7 @@ def _pasos(b: dict) -> list[str]:
 # --- cada paso, uno a uno -------------------------------------------------------------------------------------------
 TODOS = bool(os.environ.get("L24_TODOS"))  # todos los pasos (50 + 65), y el kill tambien antes de cada uno
 # Lo que el camino completo tiene de suyo, o en otro orden que el parcial (cambia el enlace ANTES que las unidades).
-DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|is-enabled|daemon-reload)|psql|mv -Tf|mv -f U.new U$|mv .* deployment.json$")
+DEL_COMPLETO = re.compile(r"systemctl (stop|start|is-active|is-enabled|daemon-reload)|psql|mv -Tf|mv -fT -- U.new U$|mv .* deployment.json$")
 
 
 def _clase(paso: str) -> str:
@@ -721,7 +723,9 @@ def test_una_que_esta_entre_dos_reintentos_cuenta_como_en_marcha(tmp_path, tipo,
     _x(doble, doble.read_text(encoding="utf-8").replace("\n", f"""
 [ "$*" != "is-active {EX}" ] || {{ echo activating; exit 3; }}
 """, 1))
-    (b["sb"] / "units" / EX).write_text(f"[Service]\nType={tipo}\n", encoding="utf-8")
+    # DSYNC: instalada y en su release (extra es la cuarta de B); solo instalada, la orden la repondria antes de nada.
+    for f in (b["sb"] / "units" / EX, b["app"] / "releases" / B / "deploy/140/u3"):
+        f.write_text(f"[Service]\nType={tipo}\n", encoding="utf-8")
     assert _orden(b, "rollback").returncode == 0
     assert _retiradas(b) == [f"{EX} retirada-habilitada" + "-activa" * cuenta]
 
