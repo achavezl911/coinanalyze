@@ -12,7 +12,9 @@ motivo; una ventana a la que le falta un pago no tiene ni media ni suma."""
 
 from __future__ import annotations
 
+import asyncio
 import re
+from collections.abc import Generator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -33,6 +35,8 @@ DIAS_BASE_MIN = 3.0  # con menos, 365 / dias convierte un tick en cientos de pun
 REGLA_8H = 0.02  # % por 8 h, media de 3 dias (preregistro T57): el doble de la tasa neutra
 VENTANA_CARRY = timedelta(days=7)
 PRIMERO = datetime(2019, 1, 1, tzinfo=UTC)  # antes del primer pago de las tres: toda la historia
+DIAS_CARRY_MAX = 90  # el tope de `dias` en /api/carry/bolsas
+TROZO = 1000  # pagos que se cuentan sin ceder el bucle: la API tiene un solo proceso
 CAPITAL = 1.33  # el contado entero y un tercio de margen para el corto (3x)
 COSTES = (
     ("comisión de contado, entrada y salida", 20.0, "2 x 10 pb, tarifa base de contado de Binance (preregistro T57)"),
@@ -112,10 +116,22 @@ def regla(media: float) -> bool:
 def casos_de_la_regla(pagos: list[Cobro]) -> dict[str, Any]:
     """En cuantos pagos guardados valia la regla (media de 3 dias >= REGLA_8H), y cuantos casos separados son: ventanas de
     7 dias que no se pisan, y episodios, que empiezan tras 7 dias sin la regla."""
+    cuenta = _cuenta(pagos)
+    while True:
+        try:
+            next(cuenta)
+        except StopIteration as fin:
+            return fin.value
+
+
+def _cuenta(pagos: list[Cobro]) -> Generator[None, None, dict[str, Any]]:
+    """La cuenta de casos_de_la_regla, con una parada cada TROZO pagos."""
     tasas, horas, sin, i = 0.0, 0, 0, 0  # lo que suman los pagos de la media: los de [i, este]
     con_regla = ventanas = episodios = 0
     libre = anterior = None
-    for p in pagos:
+    for k, p in enumerate(pagos, 1):
+        if not k % TROZO:
+            yield
         tasas, horas, sin = tasas + p.tasa, horas + (p.horas if p.horas is not None else 0), sin + (p.horas is None)
         borde = p.ts - timedelta(days=DIAS_MEDIA)
         while pagos[i].ts <= borde:
@@ -184,6 +200,11 @@ PAGOS_SQL = """
 SELECT venue, ts, tasa::float8 AS tasa, intervalo_h FROM funding_pago
  WHERE venue = ANY($1::text[]) AND symbol = $2 AND ts > $3 AND ts <= $4 AND recibido <= $4
  ORDER BY venue, ts"""
+# Que pagos hay, sin traerlos: funding_pago es solo anadir, asi que cuantos y cuales basta para saber si algo cambio.
+HUELLA_SQL = """
+SELECT venue, count(*) AS n, bit_xor(hash_record_extended(ROW(ts, tasa, intervalo_h), 0)) AS huella FROM funding_pago
+ WHERE venue = ANY($1::text[]) AND symbol = $2 AND ts > $3 AND ts <= $4 AND recibido <= $4
+ GROUP BY venue"""
 # La ultima palabra de la bolsa sobre cada pago; si volvio a la guardada, ya no hay nada que decir.
 CORREGIDOS_SQL = """
 SELECT venue, ts, tasa_guardada::float8 AS guardada, tasa_nueva::float8 AS nueva, visto
@@ -255,6 +276,63 @@ async def corregidos(conn: asyncpg.Connection, symbol: str, ahora: datetime, ven
                            "fuente": "funding_pago_correccion"}}, frases
 
 
+@dataclass(frozen=True)
+class Historia:
+    """Lo que el carry necesita de la historia entera de una serie: funcion solo de sus pagos, que no cambian."""
+    huella: tuple[int, int]
+    cola: list[Cobro]  # los de los DIAS_CARRY_MAX dias anteriores al ultimo, y siempre alguno con el intervalo sabido
+    casos: dict[str, Any]
+
+
+MEMORIA: dict[tuple[str, str], Historia] = {}  # (venue, symbol): nueve como mucho
+
+
+async def _historia(filas: list[Any], huella: tuple[int, int]) -> Historia:
+    """Con la historia entera, cediendo el bucle cada TROZO pagos."""
+    pagos: list[Cobro] = []
+    tras = [None] * len(filas)
+    if any(f["intervalo_h"] is None for f in filas):
+        tras = intervalos([f["ts"] for f in filas])
+        await asyncio.sleep(0)
+    for i in range(0, len(filas), TROZO):
+        pagos += [Cobro(f["ts"], f["tasa"], f["intervalo_h"] if f["intervalo_h"] is not None else d)
+                  for f, d in zip(filas[i:i + TROZO], tras[i:i + TROZO], strict=True)]
+        await asyncio.sleep(0)
+    cuenta = _cuenta(pagos)
+    while True:
+        try:
+            next(cuenta)
+        except StopIteration as fin:
+            casos = fin.value
+            break
+        await asyncio.sleep(0)
+    borde = pagos[-1].ts - timedelta(days=DIAS_CARRY_MAX)
+    desde = len(pagos) - 1
+    while desde and (pagos[desde - 1].ts > borde or pagos[desde].horas is None):
+        desde -= 1
+    return Historia(huella, pagos[desde:], casos)
+
+
+async def historia_por_bolsa(conn: asyncpg.Connection, symbol: str, ahora: datetime) -> dict[str, Historia]:
+    """La de cada bolsa con pagos sabidos en `ahora`. Se vuelve a leer y a contar solo si su huella cambia: un pago nuevo o
+    uno que llego tarde. Una tasa cambiada por la bolsa no la mueve, porque se cuenta con la guardada (`corregidos` lo dice)."""
+    por: dict[str, Historia] = {}
+    for f in await conn.fetch(HUELLA_SQL, list(VENUES), symbol, PRIMERO, ahora):
+        v, huella = f["venue"], (f["n"], f["huella"])
+        historia = MEMORIA.get((v, symbol))
+        if historia is None or historia.huella != huella:
+            filas: list[Any] = []
+            async with conn.transaction():  # a trozos: descifrar siete anos de una vez tambien retiene el bucle
+                cursor = await conn.cursor(PAGOS_SQL, [v], symbol, PRIMERO, ahora)
+                while trozo := await cursor.fetch(TROZO):
+                    filas += trozo
+            historia = await _historia(filas, huella)
+            if len(filas) == f["n"]:  # si entro uno entre las dos lecturas, la huella no es la de estas filas
+                MEMORIA[(v, symbol)] = historia
+        por[v] = historia
+    return por
+
+
 def _previsto(fila: Any, pagos: list[Cobro], ahora: datetime) -> tuple[dict[str, Any], str | None]:
     """El funding que la bolsa preve para su proximo pago, a 8 h, y por que no si no se puede decir."""
     vacio = {"previsto_8h_pct": None, "previsto_hora": None, "falta_min": None}
@@ -322,19 +400,18 @@ async def funding_bolsas(conn: asyncpg.Connection, symbol: str, ahora: datetime)
 
 
 async def carry_bolsas(conn: asyncpg.Connection, symbol: str, dias: int, ahora: datetime) -> dict[str, Any]:
-    por = await pagos_por_bolsa(conn, symbol, ahora, PRIMERO)
+    por = await historia_por_bolsa(conn, symbol, ahora)
     bolsas, sin_dato, frase = [], [], []
     for v in VENUES:
-        pagos = por.get(v)
-        if not pagos:
+        if v not in por:
             sin_dato.append({"venue": v, "motivo": "ningún pago guardado en funding_pago"})
             continue
+        pagos, casos = por[v].cola, dict(por[v].casos)
         dentro, no_suma = ventana(pagos, ahora, dias)
         tres, no_media = ventana(pagos, ahora, DIAS_MEDIA)
         media = None if no_media else media_8h(tres)
         cobrado = None if no_suma else sum(p.tasa for p in dentro) * 1e4
         neto = None if cobrado is None else cobrado - COSTE_PB
-        casos = casos_de_la_regla(pagos)
         bolsas.append({
             "venue": v, "cobrado_pct": _r(None if cobrado is None else cobrado / 100), "coste_pb": COSTE_PB, "neto_pb": _r(neto, 2),
             "capital": "1,33 x", "anual_sobre_capital_pct": _r(None if neto is None else neto / 100 / CAPITAL * 365 / dias, 2),

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import random
 import re
 import subprocess
 import time
@@ -399,3 +400,102 @@ async def test_d_un_hueco_del_previsto_de_okx_pasa_por_k04_y_una_fila_dentro_lo_
     await base.execute("UPDATE data_gap SET exchange = 'okx_swap'")
     await base.execute(d.FILA_SQL, *l68.fila(OK, "BTC", ahora - 600, True))
     assert k04() == 1
+
+
+# --------------------------------------------------------------------------------------------- (e)
+@pytest.fixture(autouse=True)
+def memoria_vacia():
+    fb.MEMORIA.clear()
+    yield
+    fb.MEMORIA.clear()
+
+
+class Cuenta:
+    """La conexion, apuntando de que bolsas se trae la historia entera."""
+
+    def __init__(self, conn) -> None:
+        self.conn, self.leidas = conn, []
+
+    def __getattr__(self, nombre):
+        return getattr(self.conn, nombre)
+
+    def cursor(self, sql, *a):
+        self.leidas += a[0]
+        return self.conn.cursor(sql, *a)
+
+
+async def test_e_la_historia_se_lee_una_vez_y_otra_solo_si_llega_un_pago(conn):
+    for v in (BI, BY):
+        await planta(conn, v, "BTC", serie(T0, 400, 8, "0.0003"))
+    await planta(conn, BI, "ETH", serie(T0, 30))
+    c, ahora = Cuenta(conn), T0 + H
+
+    async def pide(symbol="BTC", cuando=ahora, dias=7):
+        c.leidas.clear()
+        r = await fb.carry_bolsas(c, symbol, dias, cuando)
+        return c.leidas[:], {b["venue"]: b["casos"]["pagos"] for b in r["bolsas"]}, r
+
+    assert (await pide())[:2] == ([BI, BY], {BI: 400, BY: 400})
+    primera = (await pide())[2]
+    assert (await pide())[0] == [] and (await pide(dias=90))[0] == [] and (await pide(cuando=ahora + H))[0] == []
+    assert (await pide("ETH"))[:2] == ([BI], {BI: 30}) and (await pide())[0] == []  # cada moneda, la suya
+    primera["bolsas"][0]["casos"]["pagos"] = -1  # lo servido no es la memoria
+    await cambia(conn, BI, "BTC", T0, "0.0003", "0.0009", ahora)  # una tasa cambiada se dice al momento y no mueve la cuenta
+    leidas, pagos, r = await pide()
+    assert (leidas, pagos, r["corregidos"]["n"]) == ([], {BI: 400, BY: 400}, 1)
+    await planta(conn, BY, "BTC", {T0 + 8 * H: "0.0001"})
+    assert (await pide(cuando=T0 + 8 * H + 89 * S))[0] == []  # aun no se habia recibido
+    assert (await pide(cuando=T0 + 8 * H + 90 * S))[:2] == ([BY], {BI: 400, BY: 401})
+    await planta(conn, BY, "BTC", {T0 - 5000 * H: "0.0001"}, recibido=T0 + 9 * H)  # uno viejo que llega tarde
+    assert (await pide(cuando=T0 + 9 * H))[:2] == ([BY], {BI: 400, BY: 402})
+    assert (await pide())[1] == {BI: 400, BY: 400}  # preguntar por antes no ve lo de despues
+
+
+async def test_e_la_memoria_dice_lo_mismo_que_la_historia_entera(conn):
+    """Al azar: intervalos que cambian, pagos que faltan, que llegan tarde y series paradas; contra la cuenta sin memoria."""
+    azar = random.Random(57)
+    for vuelta in range(12):
+        symbol = fp.ACTIVOS[vuelta % 3]
+        venue = fp.VENUES[vuelta // 3 % 3]
+        horas = [T0 - 200 * DIA]
+        while len(horas) < 500:
+            horas.append(horas[-1] + azar.choice((8, 8, 8, 4, 4, 2, 16)) * H)
+        async with base_que_se_deshace() as c:
+            guardados: list[datetime] = []
+            for tramo in (300, 100, 60, 40):
+                nuevos, horas = horas[:tramo], horas[tramo:]
+                for ts in nuevos:
+                    if azar.random() < 0.03:
+                        horas.append(ts)  # este llega tarde
+                    else:
+                        guardados.append(ts)
+                        h = (azar.choice((None, None, 8)) if azar.random() < 0.1 else 8)
+                        await planta(c, venue, symbol, {ts: f"0.000{azar.randrange(5)}"}, horas=h)
+                ultimo = max(guardados)
+                for ahora in (ultimo + 90 * S, ultimo + 9 * H, ultimo + 85 * DIA, ultimo + 400 * DIA):
+                    entera = (await fb.pagos_por_bolsa(c, symbol, ahora, fb.PRIMERO))[venue]
+                    h = (await fb.historia_por_bolsa(c, symbol, ahora))[venue]
+                    assert h.casos == fb.casos_de_la_regla(entera) and h.casos["pagos"] == len(entera)
+                    assert fb.atrasado(h.cola, ahora) == fb.atrasado(entera, ahora)
+                    for dias in (1, 3, 7, 90):
+                        assert fb.ventana(h.cola, ahora, dias) == fb.ventana(entera, ahora, dias)
+                horas = sorted(horas)
+
+
+async def test_e_la_cuenta_cede_el_bucle(monkeypatch):
+    """Otra peticion entra entre trozo y trozo: ninguno pasa de TROZO pagos."""
+    monkeypatch.setattr(fb, "TROZO", 100)
+    filas = [{"ts": T0 + 8 * k * H, "tasa": 0.0002, "intervalo_h": 8 if k else None} for k in range(1000)]
+    turnos = 0
+
+    async def otra():
+        nonlocal turnos
+        while True:
+            turnos += 1
+            await asyncio.sleep(0)
+
+    tarea = asyncio.create_task(otra())
+    h = await fb._historia(filas, (1000, 0))
+    tarea.cancel()
+    assert turnos >= 20 and h.casos == fb.casos_de_la_regla([fb.Cobro(f["ts"], f["tasa"], f["intervalo_h"]) for f in filas])
+    assert len(h.cola) == 270
