@@ -181,14 +181,17 @@ async def test_el_registro_colgado_no_quita_una_conexion_a_los_avisos(c, monkeyp
         monkeypatch.setattr(bot.registro, "_topes", colgado)
         monkeypatch.setattr(escritor, "TOPE_S", 20)
         tarea = asyncio.create_task(bot.registro.tic())
-        while pool.get_size() - pool.get_idle_size() < 1:
-            await asyncio.sleep(0.01)
-        otras = [await pool.acquire(timeout=3) for _ in range(4)]
-        assert [await x.fetchval("SELECT 1") for x in otras] == [1] * 4 and not tarea.done()
-        for x in otras:
-            await pool.release(x)
-        suelta.set()
-        await tarea
+        try:
+            while pool.get_size() - pool.get_idle_size() < 1:
+                await asyncio.sleep(0.01)
+            otras = [await pool.acquire(timeout=3) for _ in range(4)]
+            assert [await x.fetchval("SELECT 1") for x in otras] == [1] * 4 and not tarea.done()
+            for x in otras:
+                await pool.release(x)
+            suelta.set()
+            await tarea
+        finally:
+            pool.terminate()  # si falla, cerrar por las buenas esperaria para siempre a las que no se han devuelto
 
 
 def test_tramos():

@@ -206,8 +206,10 @@ async def test_un_insert_lento_se_corta_y_no_deja_un_valor(base, dueno, lento, m
     await lento(tarda)
     bot = await _tic(base, i, T + 100 * SEG, monkeypatch)
     assert await hay("operacion_contexto") == 0 and bot.dicho == [("REGISTRO", "1 sin apuntar: QueryCanceledError", escritor.OP)]
+    await _tic(base, i, T + 160 * SEG, monkeypatch, bot)
+    assert await hay("operacion_contexto") == 0
     await lento(0)
-    await _tic(base, i, T + 160 * SEG, monkeypatch, bot)  # la siguiente, no «dentro de un rato»
+    await _tic(base, i, T + 220 * SEG, monkeypatch, bot)  # cortada dos veces, y vuelve en la siguiente: no espera 2, 4, 8 min
     assert await hay("operacion_contexto") == 1
     await cerrada(dueno, i, [(f"lenta{n}", 0.0137, 50123.5, 50600.5, -7.7, fin)], -7.7, primera=lectura(lado=-1))
     await lento(tarda)
@@ -217,7 +219,7 @@ async def test_un_insert_lento_se_corta_y_no_deja_un_valor(base, dueno, lento, m
     await _tic(base, i, fin + timedelta(hours=2, minutes=1), monkeypatch, bot)
     assert await hay("operacion_cierre") == 1
     texto = nuevo()
-    assert texto.count("canceling statement due to statement timeout") == 2 and _valores(texto) == []
+    assert texto.count("canceling statement due to statement timeout") == 3 and _valores(texto) == []
 
 
 async def test_fallo_plantado_con_el_tope_de_antes_se_ve(base, dueno, lento, monkeypatch):
