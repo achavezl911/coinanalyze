@@ -14,6 +14,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
 from app import conexiones, relevo
+from app import escucha as oido
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import spot_trades_agg
 from app.db import (
@@ -28,7 +29,7 @@ from app.db import (
     monitor_service_lock,
     wait_for_stop_or_lock_loss,
 )
-from app.escucha import Escucha, segundos_sin_oir
+from app.escucha import Escucha
 from app.guardian import Guardian
 from app.logging_setup import configure_logging
 from app.sharding import assigned_symbols
@@ -37,7 +38,6 @@ LOGGER = logging.getLogger(__name__)
 BINANCE_STREAM_BASE = "wss://stream.binance.com:9443/stream?streams="
 BYBIT_URL = "wss://stream.bybit.com/v5/public/spot"
 MAX_NOTIONAL_USD = 1_000_000_000_000.0
-MAX_MESSAGE_TRADES = 1_000
 WHALE_TRADE_THRESHOLD = WHALE_THRESHOLD_MAP
 LATE_TRADE_GRACE_SECONDS = 125.0
 # K52 · el minuto que contiene el arranque se escribe CORTO y hoy pasa por completo.
@@ -46,7 +46,7 @@ LATE_TRADE_GRACE_SECONDS = 125.0
 # Se marca con los segundos que este proceso estuvo realmente escuchando.
 PROCESO_INICIADO = time.time()
 # A2 · los cortes de cada venue a mitad de minuto (app/escucha.py)
-ESCUCHA: dict[str, Escucha] = {"binance": Escucha(), "bybit": Escucha()}
+ESCUCHA: dict[str, Escucha] = {"binance": Escucha("binance"), "bybit": Escucha("bybit")}
 
 
 def segundos_cubiertos(
@@ -62,14 +62,13 @@ def segundos_cubiertos(
 
     Con `fin=None` el resultado es identico al de antes: es una extension, no un cambio.
 
-    `cortes` son los intervalos [corte, vuelta) en que el venue no se oia por una reconexion
-    (app/escucha.py, DATOS A A2): caer del segundo 20 al 56 deja 24 s, no 60.
+    `cortes` son los tramos en que el venue no se oia (app/escucha.py, que es quien cuenta): caer del
+    segundo 20 al 56 deja 24 s, no 60. En la hora de la bolsa, y siempre por debajo (LR10-S).
     """
 
-    arranque = PROCESO_INICIADO if inicio is None else inicio
-    desde = ts if ts >= arranque else arranque
-    hasta = ts + 60 if fin is None else min(ts + 60, fin)
-    return max(0, min(60, int(round(hasta - desde - segundos_sin_oir(desde, hasta, cortes)))))
+    return oido.segundos_cubiertos(ts, PROCESO_INICIADO if inicio is None else inicio, fin, cortes)
+
+
 REALTIME_MAX_EVENT_AGE_SECONDS = 15.0
 
 
@@ -288,14 +287,14 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
     if price > 10_000_000 or qty > 100_000_000 or price * qty > MAX_NOTIONAL_USD:
         return None
     now_ms = int(time.time() * 1000)
-    if ts_ms < now_ms - 120_000 or ts_ms > now_ms:
+    if not oido.a_tiempo(ts_ms, now_ms):
         return None
     return price, qty, ts_ms
 
 
-def _cortes(exchange: str):
+def _cortes(exchange: str, symbol: str | None = None):
     escucha = ESCUCHA.get(exchange)
-    return escucha.cortes() if escucha is not None else ()
+    return escucha.cortes(symbol) if escucha is not None else ()
 
 
 async def _write_minute(
@@ -315,7 +314,7 @@ async def _write_minute(
                     bucket.inst_buy_usd, bucket.inst_sell_usd,
                     bucket.mid_buy_usd, bucket.mid_sell_usd,
                     bucket.retail_buy_usd, bucket.retail_sell_usd, bucket.trade_count,
-                    segundos_cubiertos(ts, fin=fin, cortes=_cortes(exchange)),
+                    segundos_cubiertos(ts, fin=fin, cortes=_cortes(exchange, symbol)),
                 )
             )
         try:
@@ -482,6 +481,8 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
     pair_symbol_map = {SPOT_PAIR_MAP[WS_SYMBOL_MAP[symbol]]: WS_SYMBOL_MAP[symbol] for symbol in symbols}
     url = binance_url(symbols)
     escucha = ESCUCHA["binance"]
+    escucha.corte()  # hasta la primera operacion no se ha oido nada
+    LOGGER.info("binance_disconnected arranque")
     backoff = 1.0
     while True:
         try:
@@ -489,12 +490,11 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                 url, open_timeout=10, close_timeout=5, ping_interval=20,
                 ping_timeout=20, max_size=1_048_576, max_queue=64,
             ) as websocket:
-                LOGGER.info("binance_connected")
-                ESCUCHA["binance"].vuelta()
+                LOGGER.info("binance_socket_abierto")
                 backoff = 1.0
                 while True:
                     raw = await asyncio.wait_for(websocket.recv(), timeout=60)
-                    escucha.oido()
+                    escucha.mensaje()
                     message = json.loads(raw)
                     if not isinstance(message, dict):
                         continue
@@ -507,18 +507,22 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                         continue
                     trade = valid_trade(data.get("p"), data.get("q"), data.get("T"))
                     if trade is None:
+                        escucha.tira(symbol, data.get("p"), data.get("q"), data.get("T"))
                         continue
                     price, qty, ts_ms = trade
                     is_buy = not bool(data.get("m"))  # buyer-is-maker => aggressive sell
                     await STORE.add(symbol, "binance", ts_ms, price, qty, is_buy)
+                    if escucha.oye(symbol, ts_ms):
+                        LOGGER.info("binance_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                     LAST_EVENT_MONOTONIC["binance"] = time.monotonic()
         except asyncio.CancelledError:
+            escucha.corte()
             raise
-        except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError):
-            LOGGER.warning("binance_disconnected retry=%.1fs", backoff)
-        except Exception:
-            LOGGER.exception("binance_consumer_failed retry=%.1fs", backoff)
-        ESCUCHA["binance"].corte()
+        except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            LOGGER.warning("binance_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, escucha.cierre(exc), backoff)
+        except Exception as exc:
+            LOGGER.exception("binance_consumer_failed code=%s retry=%.1fs", escucha.cierre(exc), backoff)
+        escucha.corte()
         await asyncio.sleep(backoff)
         backoff = min(backoff * 2, 60.0)
 
@@ -529,6 +533,8 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
     pair_symbol_map = {SPOT_PAIR_MAP[WS_SYMBOL_MAP[symbol]]: WS_SYMBOL_MAP[symbol] for symbol in symbols}
     args = [f"publicTrade.{pair}" for pair in pairs]
     escucha = ESCUCHA["bybit"]
+    escucha.corte()  # hasta la primera operacion no se ha oido nada
+    LOGGER.info("bybit_disconnected arranque")
     while True:
         try:
             async with connect(
@@ -536,23 +542,27 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                 ping_timeout=20, max_size=1_048_576, max_queue=64,
             ) as websocket:
                 await websocket.send(json.dumps({"op": "subscribe", "args": args}))
-                LOGGER.info("bybit_connected")
-                ESCUCHA["bybit"].vuelta()
+                LOGGER.info("bybit_socket_abierto")
                 backoff = 1.0
                 while True:
                     raw = await asyncio.wait_for(websocket.recv(), timeout=60)
-                    escucha.oido()
+                    escucha.mensaje()
                     message = json.loads(raw)
                     if not isinstance(message, dict):
                         continue
                     if not str(message.get("topic", "")).startswith("publicTrade."):
                         continue
                     trades = message.get("data", [])
-                    if not isinstance(trades, list) or len(trades) > MAX_MESSAGE_TRADES:
-                        continue
                     default_ts = message.get("ts")
+                    del_tema = pair_symbol_map.get(str(message["topic"]).removeprefix("publicTrade."))
+                    # Sin tope de operaciones por mensaje (LR10-S): el del 2026-12-15 06:27Z traia 1.005 y se tiro entero. La
+                    # memoria la acotan max_size y max_queue de la conexion, y un cubo no crece con sus operaciones.
+                    if not isinstance(trades, list):
+                        escucha.tira(del_tema, None, None, default_ts)
+                        continue
                     for data in trades:
                         if not isinstance(data, dict):
+                            escucha.tira(del_tema, None, None, default_ts)
                             continue
                         pair = str(data.get("s", ""))
                         symbol = pair_symbol_map.get(pair)
@@ -560,18 +570,22 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                             continue
                         trade = valid_trade(data.get("p"), data.get("v"), data.get("T", default_ts))
                         if trade is None:
+                            escucha.tira(symbol, data.get("p"), data.get("v"), data.get("T", default_ts))
                             continue
                         price, qty, ts_ms = trade
                         is_buy = str(data.get("S", "")).lower() == "buy"
                         await STORE.add(symbol, "bybit", ts_ms, price, qty, is_buy)
+                        if escucha.oye(symbol, ts_ms):
+                            LOGGER.info("bybit_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                         LAST_EVENT_MONOTONIC["bybit"] = time.monotonic()
         except asyncio.CancelledError:
+            escucha.corte()
             raise
-        except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError):
-            LOGGER.warning("bybit_disconnected retry=%.1fs", backoff)
-        except Exception:
-            LOGGER.exception("bybit_consumer_failed retry=%.1fs", backoff)
-        ESCUCHA["bybit"].corte()
+        except (ConnectionClosed, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            LOGGER.warning("bybit_disconnected error=%s code=%s retry=%.1fs", type(exc).__name__, escucha.cierre(exc), backoff)
+        except Exception as exc:
+            LOGGER.exception("bybit_consumer_failed code=%s retry=%.1fs", escucha.cierre(exc), backoff)
+        escucha.corte()
         await asyncio.sleep(backoff)
         backoff = min(backoff * 2, 60.0)
 
