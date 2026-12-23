@@ -146,11 +146,14 @@ def _faltan(segundos: int):
     return toca
 
 
+BORDE_ROTA = "LA CINTA DE CONTADO DE {ETH} LA ROMPE EL PROGRAMA O UNA BOLSA, NO UN CORTE: 1729 s sin cubrir (tope 1728)"
+
+
 @pytest.mark.parametrize(("segundos", "vota", "rc_esperado", "dice"), [
     (1608, True, 0, "Con actividad y VOTANDO: {ETH}, {SOL}."),
     (1609, True, 2, "{ETH} (le faltan de 1609 a 1729 s de contado segun la ventana, y el voto pide no pasar de 1728)"),
     (1728, True, 2, "{ETH} (le faltan de 1728 a 1848 s"),
-    (1729, False, 2, "{ETH} (sin medicion: 1729 s de contado sin cubrir en 24 h, tope 1728"),
+    (1729, False, 1, BORDE_ROTA),  # HAL3-R: son minutos escritos y cortos, o sea nuestros, y pasan del tope
 ])
 async def test_borde_de_la_cobertura(tmp_path, segundos, vota, rc_esperado, dice):
     rc, sale, votos = await _corre(tmp_path, toca=_faltan(segundos))
@@ -158,32 +161,104 @@ async def test_borde_de_la_cobertura(tmp_path, segundos, vota, rc_esperado, dice
     assert rc == rc_esperado and dice.format(**SIMBOLO) in sale, sale
 
 
-# --- ausente, tarde, repetido, fuera de orden ---------------------------------------------------------------------------------
-async def test_segundos_sin_declarar_no_son_segundos_cubiertos(tmp_path):
+@pytest.mark.parametrize(("minutos", "rc_esperado", "dice"), [
+    (28, 2, "{ETH} (le faltan de 1680 a 1800 s de contado segun la ventana"),
+    (29, 2, "{ETH} (sin medicion: 1740 s de contado sin cubrir en 24 h, tope 1728; su NULL es el que toca)"),
+])
+async def test_borde_del_corte_de_luz(tmp_path, minutos, rc_esperado, dice):
+    """El mismo borde con minutos que no estan en ninguna moneda: pasar del tope no es ROJO, porque ahi no se escribia."""
+    rc, sale, _ = await _corre(tmp_path, sin=(600, 600 + minutos))
+    assert rc == rc_esperado and dice.format(**SIMBOLO) in sale and "ROMPE" not in sale, sale
+
+
+# --- HAL3-R: la cinta corta por culpa del programa o de una bolsa es ROJA -----------------------------------------------------
+# El corte de luz es la unica excusa. Las dos primeras pruebas de aqui daban por bueno lo contrario: un colector que deja de
+# declarar segundos, o de escribir la combinada, calla el voto igual que un corte, y el check salia VERDE con SOL votando.
+async def test_segundos_sin_declarar_son_del_programa_y_no_del_corte(tmp_path):
     async def calla(con):
         await con.execute("UPDATE spot_trades_agg SET covered_seconds = NULL WHERE symbol = 'ETH' AND ts < now() - interval '20 hours'")
 
     rc, sale, votos = await _corre(tmp_path, toca=calla)
-    assert set(votos["ETH"]) == {None}
-    assert rc == 0 and f"VOTANDO: {SIMBOLO['SOL']}. No juzgados: {SIMBOLO['ETH']} (sin medicion: " in sale, sale
+    assert set(votos["ETH"]) == {None} and all(votos["SOL"])
+    assert rc == 1 and sale.startswith(f"ROJO: LA CINTA DE CONTADO DE {SIMBOLO['ETH']} LA ROMPE EL PROGRAMA"), sale
+    assert " 0 sin la combinada, " in sale and " 0 sin fila suya " in sale and SIMBOLO["SOL"] not in sale, sale
 
 
-async def test_un_simbolo_sin_ningun_minuto_no_es_actividad_cero(tmp_path):
-    rc, sale, _ = await _corre(tmp_path, importes={"BTC": 0.0, "SOL": SOBRADO["SOL"]})
-    assert rc == 0, sale
-    assert f"SIN VOTO: {SIMBOLO['BTC']}. " in sale and f"{SIMBOLO['ETH']} (sin medicion: 86400 s de contado" in sale
-
-
-async def test_el_minuto_de_una_sola_bolsa_no_cuenta(tmp_path):
-    """Sin la combinada el programa no lo lee: sus importes sueltos no garantizan nada."""
+async def test_el_minuto_de_una_sola_bolsa_es_una_cinta_rota(tmp_path):
+    """Sin la combinada el programa no lo lee y calla el voto; pero alguna bolsa escribia, asi que no fue la luz."""
     async def descombina(con):
         await con.execute("DELETE FROM spot_trades_agg WHERE symbol = 'ETH' AND exchange = 'combined' AND ts < now() - interval '4 hours'")
 
     rc, sale, votos = await _corre(tmp_path, toca=descombina)
     assert set(votos["ETH"]) == {None}
-    assert rc == 0 and "CONTROL POSITIVO ROTO" not in sale, sale
+    assert rc == 1 and sale.startswith(f"ROJO: LA CINTA DE CONTADO DE {SIMBOLO['ETH']} LA ROMPE EL PROGRAMA"), sale
+    assert " 0 con sus segundos cortos o sin declarar, 0 sin fila suya " in sale and "CONTROL POSITIVO ROTO" not in sale, sale
 
 
+async def test_una_moneda_sin_ningun_minuto_mientras_las_otras_escriben_es_una_cinta_rota(tmp_path):
+    """Tampoco es la luz: el colector dejo de oir una moneda. Antes salia VERDE con ella «sin medicion»."""
+    rc, sale, _ = await _corre(tmp_path, importes={"BTC": 0.0, "SOL": SOBRADO["SOL"]})
+    assert rc == 1 and sale.startswith(f"ROJO: LA CINTA DE CONTADO DE {SIMBOLO['ETH']} LA ROMPE"), sale
+    assert "0 sin la combinada, 0 con sus segundos cortos o sin declarar, 88200 sin fila suya" in sale, sale
+
+
+ROTURAS = {
+    "no declara los segundos": "UPDATE spot_trades_agg SET covered_seconds = NULL WHERE symbol = ANY($1)",
+    "declara 50 de 60": "UPDATE spot_trades_agg SET covered_seconds = 50 WHERE symbol = ANY($1)",
+    "la combinada no se escribe desde hace 3 h":
+        "DELETE FROM spot_trades_agg WHERE exchange = 'combined' AND ts > now() - interval '3 hours' AND symbol = ANY($1)",
+    "bybit de contado muerto": "DELETE FROM spot_trades_agg WHERE exchange IN ('bybit', 'combined') AND symbol = ANY($1)",
+    "binance de contado muerto": "DELETE FROM spot_trades_agg WHERE exchange IN ('binance', 'combined') AND symbol = ANY($1)",
+}
+
+
+@pytest.mark.parametrize("monedas", [("ETH",), ("BTC",), ("BTC", "ETH", "SOL")], ids="+".join)
+@pytest.mark.parametrize("rotura", ROTURAS)
+async def test_la_cinta_que_rompe_el_programa_es_roja(tmp_path, rotura, monedas):
+    """En una moneda sola -tambien BTC, que no tiene voto que callar- o en las tres. Solo se nombra a las rotas."""
+    async def rompe(con):
+        await con.execute(ROTURAS[rotura], list(monedas))
+
+    rc, sale, _ = await _corre(tmp_path, toca=rompe)
+    assert rc == 1, sale
+    assert {b for b in SIMBOLO if f"LA CINTA DE CONTADO DE {SIMBOLO[b]} LA ROMPE" in sale} == set(monedas), sale
+
+
+async def test_el_corte_con_sus_bordes_cortos_sigue_disculpado(tmp_path):
+    """La forma real del 12-23: 8 460 s sin ninguna fila, y 291 s nuestros entre los minutos cortos de los arranques y uno sin combinada."""
+    async def bordes(con):
+        await con.execute("UPDATE spot_trades_agg SET covered_seconds = 60 - 33 WHERE ts IN (SELECT date_trunc('minute', now()) - "
+                          "make_interval(hours => h) FROM generate_series(3, 9) h)")
+        await con.execute("DELETE FROM spot_trades_agg WHERE exchange = 'combined' AND ts = date_trunc('minute', now()) - interval '2 hours'")
+
+    rc, sale, votos = await _corre(tmp_path, sin=(900, 900 + 141), toca=bordes)
+    assert set(votos["ETH"]) == {None}
+    assert rc == 2 and "ROMPE" not in sale and f"{SIMBOLO['ETH']} (sin medicion: 8751 s de contado" in sale, sale
+
+
+async def test_catorce_despliegues_en_un_dia_siguen_verdes(tmp_path):
+    """Lo mas que diciembre junto en 24 h fueron 631 s nuestros: minutos cortos de los arranques."""
+    async def despliega(con):
+        await con.execute("UPDATE spot_trades_agg SET covered_seconds = 15 WHERE ts IN (SELECT date_trunc('minute', now()) - "
+                          "make_interval(hours => h) FROM generate_series(1, 14) h)")
+
+    rc, sale, _ = await _corre(tmp_path, toca=despliega)
+    assert rc == 0 and f"VOTANDO: {SIMBOLO['ETH']}, {SIMBOLO['SOL']}." in sale, sale
+
+
+@pytest.mark.parametrize(("ultimos", "falta"), [(2, None), (31, "1740 sin la combinada"), (30, None)])
+async def test_los_dos_ultimos_minutos_se_pueden_estar_escribiendo(tmp_path, ultimos, falta):
+    """De los `ultimos` minutos sin combinada, los dos mas nuevos no cuentan: 29 min son 1740 s, y 28 no pasan del tope."""
+    async def descombina(con):
+        await con.execute("DELETE FROM spot_trades_agg WHERE exchange = 'combined' AND symbol = 'ETH' AND "
+                          "ts >= date_trunc('minute', now()) - make_interval(mins => $1)", ultimos)
+
+    rc, sale, _ = await _corre(tmp_path, despues=descombina)
+    assert (falta or "ROMPE") in sale if falta else "ROMPE" not in sale, sale
+    assert (rc == 1) is bool(falta), sale
+
+
+# --- ausente, tarde, repetido, fuera de orden ---------------------------------------------------------------------------------
 @pytest.mark.parametrize(("hace", "juzgado"), [(0, False), (120, True)])
 async def test_contado_repuesto_dentro_del_arco(tmp_path, hace, juzgado):
     """Lo repuesto con los snapshots ya escritos: ellos vieron el hueco y la tabla de ahora no. Repuesto antes, se juzga."""

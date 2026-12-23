@@ -40,6 +40,12 @@
 #       componente siempre no se distingue de haberlo borrado.
 #   3 · LA CINTA CORTA NO VOTA (HAL-3). Un simbolo al que le falta de cierto mas del 2 % de los segundos de contado de
 #       toda ventana del arco no tiene medicion: whale_intensity es NULL, y si trae un numero es ROJO.
+#   4 · LA CINTA LA ROMPE EL PROGRAMA (HAL3-R). El corte de luz es la UNICA excusa de una cinta corta: el minuto en que no
+#       hay fila de ninguna bolsa en ninguna moneda. Los demas segundos que faltan son nuestros o de una bolsa: minuto con
+#       fila de alguna bolsa y sin combinada, combinada con sus segundos cortos o sin declarar, o moneda callada mientras
+#       otra escribe. Mas de 1728 s de esos (el 2 % que tolera el programa) en UNA moneda es ROJO, vote o no vote: sin esto,
+#       un colector que deja de certificar el minuto calla el voto y el check lo llamaba cinta corta -y con una sola
+#       moneda rota, VERDE-. LO QUE NO VE: el colector parado entero deja lo mismo que un corte de luz; ese lo ve K37.
 #   NOMED si no queda ningun simbolo juzgable en alguno de los dos brazos, y dice por que. Una falta probada manda
 #   sobre el NOMED: el que un brazo no tenga con que probarse no tapa lo que otro ya probo.
 #
@@ -86,6 +92,10 @@ rc=$?
 #   falta_arco   segundos sin cubrir en TODO el arco: a ninguna ventana le faltan mas (mas el MARGEN)
 #   falta_comun  segundos sin cubrir en la interseccion: a ninguna ventana le faltan menos
 #   repuestos    tramos de contado repuestos despues de empezar el arco: el snapshot de antes no los vio
+#   descombinada, corta, callada   segundos del arco que faltan SIN corte de luz: minuto con bolsa y sin combinada, con la
+#                combinada corta o sin declarar, y sin fila de esta moneda mientras otra escribe. Los ultimos MARGEN
+#                minutos no entran: se pueden estar escribiendo.
+# Las monedas salen de los snapshots y los minutos del reloj, no de las filas: la que no tiene ninguna tambien sale.
 MARGEN='2 minutes'
 cotas=$(TODO=1 "$B/bin/prodsql" "
 WITH v AS (
@@ -94,19 +104,30 @@ WITH v AS (
          date_trunc('minute', now()) - interval '24 hours' AS comun_ini,
          date_trunc('minute', now() - interval '$VENTANA') - interval '$MARGEN' AS comun_fin,
          now() - interval '$VENTANA' - interval '$MARGEN' AS ini
+), s AS (
+  SELECT DISTINCT split_part(symbol, 'USDT', 1) AS symbol FROM metrics_snapshot WHERE ts >= now() - interval '$VENTANA'
+), f AS (
+  SELECT a.symbol, a.ts,
+         max(a.inst_buy_usd + a.inst_sell_usd) FILTER (WHERE a.exchange = 'combined' AND a.venue_count = 2) AS inst,
+         max(LEAST(COALESCE(a.covered_seconds, 0), 60)) FILTER (WHERE a.exchange = 'combined' AND a.venue_count = 2) AS cubiertos
+  FROM spot_trades_agg a JOIN s USING (symbol), v
+  WHERE a.interval = '1min' AND a.ts >= v.arco_ini AND a.ts < v.arco_fin
+  GROUP BY a.symbol, a.ts
 ), m AS (
-  SELECT a.symbol, a.inst_buy_usd + a.inst_sell_usd AS inst, LEAST(COALESCE(a.covered_seconds, 0), 60) AS cubiertos,
-         a.ts >= v.comun_ini AND a.ts < v.comun_fin AS comun
-  FROM spot_trades_agg a, v
-  WHERE a.exchange = 'combined' AND a.venue_count = 2 AND a.interval = '1min' AND a.ts >= v.arco_ini AND a.ts < v.arco_fin
+  SELECT s.symbol, f.inst, 60 - COALESCE(f.cubiertos, 0) AS faltan, g.ts >= v.comun_ini AND g.ts < v.comun_fin AS comun,
+         CASE WHEN g.ts >= v.arco_fin - interval '$MARGEN' THEN 'reciente' WHEN f.cubiertos IS NOT NULL THEN 'corta'
+              WHEN f.ts IS NOT NULL THEN 'descombinada' WHEN g.ts IN (SELECT ts FROM f) THEN 'callada' ELSE 'corte' END AS por
+  FROM v CROSS JOIN s CROSS JOIN generate_series(v.arco_ini, v.arco_fin - interval '1 minute', interval '1 minute') AS g(ts)
+  LEFT JOIN f ON f.symbol = s.symbol AND f.ts = g.ts
 )
-SELECT m.symbol, sum(m.inst), coalesce(sum(m.inst) FILTER (WHERE m.comun), 0),
-       extract(epoch FROM v.arco_fin - v.arco_ini)::bigint - sum(m.cubiertos),
-       extract(epoch FROM v.comun_fin - v.comun_ini)::bigint - coalesce(sum(m.cubiertos) FILTER (WHERE m.comun), 0),
-       (SELECT count(*) FROM data_gap g WHERE g.feed = 'spot_trades' AND g.symbol = m.symbol
-           AND g.recovered_at >= v.ini AND g.start_ts < v.arco_fin AND g.end_ts > v.arco_ini)
-FROM m, v
-GROUP BY m.symbol, v.arco_ini, v.arco_fin, v.comun_ini, v.comun_fin, v.ini
+SELECT m.symbol, coalesce(sum(m.inst), 0), coalesce(sum(m.inst) FILTER (WHERE m.comun), 0),
+       sum(m.faltan), coalesce(sum(m.faltan) FILTER (WHERE m.comun), 0),
+       (SELECT count(*) FROM data_gap g, v WHERE g.feed = 'spot_trades' AND g.symbol = m.symbol
+           AND g.recovered_at >= v.ini AND g.start_ts < v.arco_fin AND g.end_ts > v.arco_ini),
+       coalesce(sum(m.faltan) FILTER (WHERE m.por = 'descombinada'), 0), coalesce(sum(m.faltan) FILTER (WHERE m.por = 'corta'), 0),
+       coalesce(sum(m.faltan) FILTER (WHERE m.por = 'callada'), 0)
+FROM m
+GROUP BY m.symbol
 " 2>&1)
 rc=$?
 [ $rc -eq 0 ] || {
@@ -133,7 +154,7 @@ for l in crudo[1].splitlines():
     if not l.strip():
         continue
     p = l.split("|")
-    if len(p) == 6:
+    if len(p) == 9:
         cotas[p[0]] = tuple(float(x) for x in p[1:])
 
 # La vara de metrics.py (COBERTURA_MINIMA), escrita aqui a proposito y no importada: si alguien la sube alli y con eso
@@ -142,7 +163,7 @@ COBERTURA_MINIMA = 0.98
 DIA = 86400
 TOLERA = DIA - COBERTURA_MINIMA * DIA  # segundos que le pueden faltar a una ventana medida: 1728
 MARGEN = 120                           # el de la consulta
-SIN_CINTA = (0.0, 0.0, DIA, DIA, 0)    # ni un minuto combinado en el arco: falta todo, y eso no es un importe de cero
+SIN_CINTA = (0.0, 0.0, DIA, DIA, 0, 0, 0, 0)  # la moneda no vino en las cotas: falta todo, y eso no es un importe de cero
 
 CAMPOS = ("cvd_spot_imbalance_24h", "cvd_fut_imbalance_24h", "oi_chg_24h_pct", "fr_avg",
           "long_liq_24h", "short_liq_24h", "whale_intensity")
@@ -175,7 +196,13 @@ for simbolo in sorted({f["symbol"] for f in filas}):
     umbral = WHALE_THRESHOLD_MAP.get(b)
     if umbral is None:
         a_caballo.append("%s (sin umbral)" % simbolo); continue
-    alta, baja, falta_arco, falta_comun, repuestos = cotas.get(b, SIN_CINTA)
+    alta, baja, falta_arco, falta_comun, repuestos, *rotos = cotas.get(b, SIN_CINTA)
+    # --- 4 · LA CINTA LA ROMPE EL PROGRAMA: no hay voto que mirar, la falta es la cinta ---
+    if sum(rotos) > TOLERA:
+        fallos.append("LA CINTA DE CONTADO DE %s LA ROMPE EL PROGRAMA O UNA BOLSA, NO UN CORTE: %.0f s sin cubrir (tope %.0f) en "
+                      "minutos en que si se escribia: %.0f sin la combinada, %.0f con sus segundos cortos o sin declarar, "
+                      "%.0f sin fila suya mientras otra moneda escribia. Con la cinta asi el voto se calla, y no por la luz"
+                      % (simbolo, sum(rotos), TOLERA, *rotos))
     if falta_comun > TOLERA:
         cinta_corta.append((simbolo, falta_comun))
     elif alta < umbral:

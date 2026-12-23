@@ -1,6 +1,7 @@
 """HAL-3 · K133 lee el log de Postgres como texto, tenga los bytes que tenga: ni pierde una cancelacion ni la cuenta dos veces.
 
-Cada noche K133 decia NO MEDIDO porque zgrep contestaba «binary file matches». Los canales falsos y el log plantado son los
+La noche del 2026-12-23 K133 dijo NO MEDIDO porque zgrep contesto «binary file matches»: el corte de luz del 12-22 dejo un
+tramo de ceros en el log (las del 12-18 al 12-22 habia medido, y salio ROJO). Los canales falsos y el log plantado son los
 de test_k133_barridos.py; aqui se le meten bytes que no son UTF-8 en el fichero vivo, en el .1 y en el comprimido.
 """
 

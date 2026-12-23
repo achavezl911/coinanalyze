@@ -19,7 +19,8 @@ FICHEROS = (f"{LOG}.2.gz", f"{LOG}.1", LOG)
 # primera línea con fecha de cada fichero (-n la distingue), en la misma llamada.
 ULTIMAS = f"tail -v -n 50 {FICHEROS[1]} {FICHEROS[2]}"
 # zgrep -a: el log de 140 trae bytes que no son texto, y sin -a grep contesta «binary file matches» en vez de las lineas:
-# la medida se perdia cada noche (HAL-3). Pueden ser los de un nombre de usuario ajeno o los ceros de un corte de luz.
+# la noche del 2026-12-23 la medida se perdio (HAL-3), porque el corte de luz del 12-22 dejo 2 738 bytes a cero en el log.
+# Las del 12-18 al 12-22 si midio, y salio ROJO. Tambien pueden ser los de un nombre de usuario ajeno.
 CANCELACIONES = (f"find {' '.join(FICHEROS)} -exec zgrep -a -H -e canceling.statement.due.to.statement.timeout"
                  " -e canceling.statement.due.to.lock.timeout {} + -exec zgrep -a -H -n -m 1 -e ^20 {} +")
 FECHA = re.compile(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?) (\S+) ")
