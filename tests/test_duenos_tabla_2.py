@@ -117,7 +117,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     filas = [f for f in filas if f[1] not in generadores]
     assert {t: [f[1:] for f in filas if f[0] == t] for t in TABLAS} == {
         # L63-OI: +2 en las dos tablas de OI, `repone` y `quita` (tools/archivo/repone_oi.py)
-        t: [[f"app/datos/{t}.py", {"ohlcv": "3", "spot_trades_agg": "3", "open_interest": "4", "oi_bybit": "4"}.get(t, "2")]]
+        # LR10: +3 en spot_trades_agg, `repone` y las dos sentencias de `devuelve` (scripts/spot_repone.py)
+        t: [[f"app/datos/{t}.py", {"ohlcv": "3", "spot_trades_agg": "6", "open_interest": "4", "oi_bybit": "4"}.get(t, "2")]]
         for t in TABLAS}
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
@@ -252,7 +253,7 @@ def test_e_arquitectura_controles():
     c = derivada["controles"]
     spot = c["spot_trades_agg"]
     assert spot["cuadra"] is True
-    assert len(spot["escritores"]) == 3
+    assert len(set(spot["escritores"])) == 6  # 3 + las tres de LR10 (reponer un minuto y devolver lo que habia), en el mismo modulo
     assert all(" app/datos/spot_trades_agg.py:" in e for e in spot["escritores"]), spot
     k0 = c["write_minute_k0"]
     assert k0["cuadra"] is True and "/api/cvd/spot" in k0["por_tabla_k0"]
