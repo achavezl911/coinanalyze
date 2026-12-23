@@ -49,6 +49,17 @@ SERIES = ["/api/cvd", "/api/cvd/spot", "/api/liquidations", "/api/ohlcv", "/api/
 LECTORAS_TRAS_LOTE3 = {"liquidations_realtime": ["/api/ai/context/liq-burst"],
                        "market_feed_health": ["/api/ai/context/liq-burst"], "daily_session_agg": SERIES,
                        "signal_execution_snapshot": ["/api/dashboard/state"]}
+# 2026-12-23 (LR7): GET /api/daily busca que minutos le faltan a cada sesion: lee tambien ohlcv y spot_trades_agg. La ganan
+# quienes escriben alguna de las dos a k<=2: estas 23, y de las que ya cambiaban, las que tambien las escriben.
+DE_LR7 = {"ohlcv": ["/api/daily"], "spot_trades_agg": ["/api/daily"]}
+LR7 = {f"app.{x}" for x in (
+    "daily_agg._store_baseline", "daily_agg.cycle", "daily_agg.materialize_daily_verdict_outcomes", "daily_agg.persist_verdicts",
+    "daily_agg.refresh_baselines", "daily_agg.retencion_senales", "daily_agg.rollup_open_interest_daily",
+    "daily_agg.ventana_barrido_5m", "escucha.segundos_sin_oir", "ingest._reconcile_persisted_cadence",
+    "ingest.barrido_cadencia_persistido", "ingest.ingest_ohlcv_cycle", "ingest.rollup_ohlcv_5m", "ingest.upsert_ohlcv",
+    "ingest.ventana_barrido_cadencia", "interpretation.evaluate_setups", "scalp_logic.swing_score", "ws_collector._base_contesta",
+    "ws_collector._cortes", "ws_collector._write_minute", "ws_collector.drain_closed_minutes", "ws_collector.flush_minute",
+    "ws_collector.segundos_cubiertos")}
 # LR3: /api/daily y /api/liquidations SIGUEN leyendo data_gap, pero por GAP_ISLANDS_SQL, un f-string de modulo que el
 # generador no resuelve (declared_gap_windows nunca se vio). Las veia por mask_gapped_series_rows, que ya no llaman.
 MAIN["lectoras"]["data_gap"] = [r for r in MAIN["lectoras"]["data_gap"] if r not in ("/api/daily", "/api/liquidations")]
@@ -98,8 +109,8 @@ def _copia(tmp: Path) -> Path:
     return tmp
 
 
-def _rutas(tablas: list[str]) -> list[str]:
-    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, []) + LECTORAS_TRAS_LOTE3.get(t, [])})
+def _rutas(tablas: list[str], de_lr7: dict = DE_LR7) -> list[str]:
+    return sorted({r for t in tablas for r in MAIN["lectoras"].get(t, []) + LECTORAS_TRAS_LOTE3.get(t, []) + de_lr7.get(t, [])})
 
 
 def _donde_viven(arbol: Path) -> tuple[dict, list]:
@@ -138,15 +149,18 @@ def test_a_cota_igual_que_en_main(rama):
     imp = rama["impacto"]["funciones"]
     donde, faltan = _donde_viven(RAIZ)
     assert faltan == []  # ninguna funcion de main desaparece
-    distintas = {}
+    distintas, ganan_daily = {}, set()
     for clave, (k0, cota) in MAIN["funciones"].items():
         if clave in RETIRADAS:
             continue
         i = imp.get(donde[clave], {})
         ahora = (i.get("tablas_k0", []), sorted(i.get("tablas_escritas", {})), i.get("por_tabla_k0", []),
                  i.get("por_tabla", []))
+        if set(ahora[3]) - set(_rutas(ahora[1], de_lr7={})) == {"/api/daily"}:
+            ganan_daily.add(clave)
         if ahora != (k0, cota, _rutas(k0), _rutas(cota)):
             distintas[clave] = ahora
+    assert ganan_daily - CAMBIAN - set(L67) == LR7, sorted((ganan_daily - CAMBIAN - set(L67)) ^ LR7)
     # L61 (Z2-11): declare_liquidation_silence pregunta que shard tuvo cada simbolo; a dos saltos se escriben
     # el hueco y el latido
     k0, cota, *_ = distintas.pop("app.sharding.symbol_shard")
