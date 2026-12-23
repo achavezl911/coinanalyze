@@ -90,10 +90,12 @@ class Base:
             venue, activo, ts = a
             return [{"ts": f[0], "precio": f[3], "base": f[4], "compra": f[6]} for k, f in self.grandes.items()
                     if k[:2] == (venue, activo) and ts <= f[0] < ts + timedelta(minutes=1)]
+        if sql is R.ORDEN_HECHA_SQL:      # CIN-1: ninguna hora sumada, asi que no pone ordenes (test_cin1_ordenes.py, con Postgres)
+            return []
         raise AssertionError(f"sentencia desconocida: {sql[:80]}")
 
     async def execute(self, sql, *a):
-        if sql is OF.HORA_CERROJO:
+        if sql in (OF.HORA_CERROJO, OF.ORDEN_CERROJO):
             return
         if sql is OF.DESMARCA_SQL:
             for s, t, v in zip(*a, strict=True):
