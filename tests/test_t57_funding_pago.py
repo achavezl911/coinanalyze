@@ -20,6 +20,7 @@ import asyncpg
 import httpx
 import pytest
 from t57_bolsas import (
+    GRABADAS,
     Bolsas,
     H,
     Pool,
@@ -379,13 +380,11 @@ def test_e_la_orden_no_escribe_si_no_se_le_pide(monkeypatch, capsys):
 
 # --------------------------------------------------------------------------------------------- (f)
 def _okx(activo: str, ahora: float, **cambia) -> dict[str, dict]:
+    """Las cuatro grabadas, con la moneda y las horas de la prueba."""
     swap, ts = f"{activo}-USDT-SWAP", str(int(ahora * 1000) - 400)
-    datos = {
-        "funding-rate": {"instId": swap, "fundingRate": "0.0000123", "fundingTime": str(int(ahora // 28800 * 28800 + 28800) * 1000),
-                         "nextFundingRate": "", "nextFundingTime": str(int(ahora // 28800 * 28800 + 57600) * 1000), "ts": ts},
-        "open-interest": {"instId": swap, "oi": "2700000", "oiCcy": "27000.5", "ts": ts},
-        "mark-price": {"instId": swap, "markPx": "47385.6", "ts": ts},
-        "index-tickers": {"instId": f"{activo}-USDT", "idxPx": "47405.1", "ts": ts}}
+    datos = {que: {**r["data"][0], "instId": f"{activo}-USDT" if que == "index-tickers" else swap, "ts": ts}
+             for que, r in GRABADAS["previsto_okx"].items()}
+    datos["funding-rate"] |= {"fundingRate": "0.0000123", "fundingTime": str(int(ahora // 28800 * 28800 + 28800) * 1000)}
     for que, campos in cambia.items():
         datos[que.replace("_", "-")] |= campos
     return {k: {"code": "0", "msg": "", "data": [v]} for k, v in datos.items()}
@@ -394,8 +393,8 @@ def _okx(activo: str, ahora: float, **cambia) -> dict[str, dict]:
 def test_f_okx_se_lee_entero_o_no_da_muestra():
     ahora = T0.timestamp() + 100
     m = d.okx(*_okx("BTC", ahora).values(), "BTC", ahora)
-    assert (m.venue, m.symbol, m.oi_base, m.funding_previsto) == (OK, "BTC", Decimal("27000.5"), Decimal("0.0000123"))
-    assert m.funding_proximo_ms == ms(T0 + 8 * H) and m.marca == Decimal("47385.6") and m.indice == Decimal("47405.1")
+    assert (m.venue, m.symbol, m.oi_base, m.funding_previsto) == (OK, "BTC", Decimal("30686.6355000001252"), Decimal("0.0000123"))
+    assert m.funding_proximo_ms == ms(T0 + 8 * H) and m.marca == Decimal("48768.6") and m.indice == Decimal("48789.6")
     for mal in ({"funding_rate": {"fundingRate": ""}}, {"open_interest": {"oiCcy": "-1"}}, {"mark_price": {"markPx": "0"}},
                 {"index_tickers": {"instId": "BTC-USD"}}, {"funding_rate": {"fundingTime": "0"}}):
         with pytest.raises(d.Rota):

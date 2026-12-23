@@ -1,22 +1,26 @@
-"""T57 · la historia de pagos de las tres bolsas, de mentira, con el formato y el paginado de cada una.
+"""T57 · la historia de pagos de las tres bolsas, con el formato y el paginado de cada una.
 
-HECHAS A MANO: desde el UCS no se pudo pedir nada a las bolsas (2026-12-22). Los campos salen de su documentacion publica:
-Binance /fapi/v1/fundingRate (de vieja a nueva, startTime/endTime incluidos, unos ms de mas en fundingTime), Bybit
-/v5/market/funding/history (de nueva a vieja, textos) y OKX /api/v5/public/funding-rate-history (de nueva a vieja, `after`
-excluido; la pagada es realizedRate). Una respuesta grabada de cada una la sustituye sin tocar las pruebas."""
+El sobre y cada fila son los GRABADOS de las bolsas (tests/fixtures/t57_bolsas_20261222.json, recortados): aqui solo se les
+cambia la moneda, la hora y la tasa. El orden, de Binance /fapi/v1/fundingRate, de vieja a nueva con startTime/endTime
+incluidos; de Bybit /v5/market/funding/history y OKX /api/v5/public/funding-rate-history, de nueva a vieja, y en OKX `after`
+no entra y la pagada es realizedRate."""
 
 from __future__ import annotations
 
+import copy
+import json
 import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import asyncpg
 import httpx
 import pytest
 
 H = timedelta(hours=1)
+GRABADAS = json.loads((Path(__file__).parent / "fixtures/t57_bolsas_20261222.json").read_text(encoding="utf-8"))
 CASA = {"fapi.binance.com": "binance_usdm", "api.bybit.com": "bybit_linear", "www.okx.com": "okx_swap"}
 
 
@@ -30,20 +34,19 @@ def serie(hasta: datetime, n: int, cada: int = 8, tasa: str = "0.0001") -> dict[
 
 
 def responde(venue: str, activo: str, pagos: dict[datetime, str], q: dict[str, str]):
-    filas = sorted(pagos.items())
+    filas, sobre = sorted(pagos.items()), copy.deepcopy(GRABADAS["historia"][venue])
     if venue == "binance_usdm":
         a, z, n = int(q["startTime"]), int(q["endTime"]), int(q["limit"])
-        return [{"symbol": f"{activo}USDT", "fundingTime": ms(t) + 5, "fundingRate": x, "markPrice": "47385.60"}
+        return [{**sobre[0], "symbol": f"{activo}USDT", "fundingTime": ms(t) + 5, "fundingRate": x}
                 for t, x in filas if a <= ms(t) + 5 <= z][:n]
     if venue == "bybit_linear":
         a, z, n = int(q["startTime"]), int(q["endTime"]), int(q["limit"])
-        lista = [{"symbol": f"{activo}USDT", "fundingRate": x, "fundingRateTimestamp": str(ms(t))}
-                 for t, x in reversed(filas) if a <= ms(t) <= z][:n]
-        return {"retCode": 0, "retMsg": "OK", "result": {"category": "linear", "list": lista}, "retExtInfo": {}, "time": 1}
-    lista = [{"instId": f"{activo}-USDT-SWAP", "instType": "SWAP", "method": "current_period", "formulaType": "withRate",
-              "fundingRate": "0.0099", "realizedRate": x, "fundingTime": str(ms(t))}
-             for t, x in reversed(filas) if ms(t) < int(q["after"])][:int(q["limit"])]
-    return {"code": "0", "msg": "", "data": lista}
+        sobre["result"]["list"] = [{**sobre["result"]["list"][0], "symbol": f"{activo}USDT", "fundingRate": x,
+                                    "fundingRateTimestamp": str(ms(t))} for t, x in reversed(filas) if a <= ms(t) <= z][:n]
+        return sobre
+    sobre["data"] = [{**sobre["data"][0], "instId": f"{activo}-USDT-SWAP", "fundingRate": "0.0099", "realizedRate": x,  # la prevista, otra
+                      "fundingTime": str(ms(t))} for t, x in reversed(filas) if ms(t) < int(q["after"])][:int(q["limit"])]
+    return sobre
 
 
 class Bolsas:

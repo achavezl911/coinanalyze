@@ -1,0 +1,262 @@
+{
+ "de": "grabadas por la auditoria de T57 entre el 2026-12-22 y el 2026-12-23 y recortadas a pocas filas; el sobre de Bybit SOL esta rehecho",
+ "historia": {
+  "binance_usdm": [
+   {
+    "symbol": "BTCUSDT",
+    "fundingTime": 1797840000001,
+    "fundingRate": "0.00001263",
+    "markPrice": "45957.44246627",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "BTCUSDT",
+    "fundingTime": 1797868800000,
+    "fundingRate": "0.00004443",
+    "markPrice": "45161.90000000",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "BTCUSDT",
+    "fundingTime": 1797897600001,
+    "fundingRate": "-0.00000905",
+    "markPrice": "45020.20000000",
+    "rateType": "Regular"
+   }
+  ],
+  "bybit_linear": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": [
+     {
+      "symbol": "BTCUSDT",
+      "fundingRate": "0.00008697",
+      "fundingRateTimestamp": "1797955200000"
+     },
+     {
+      "symbol": "BTCUSDT",
+      "fundingRate": "0.00002135",
+      "fundingRateTimestamp": "1797926400000"
+     },
+     {
+      "symbol": "BTCUSDT",
+      "fundingRate": "-0.00001961",
+      "fundingRateTimestamp": "1797897600000"
+     }
+    ]
+   },
+   "retExtInfo": {},
+   "time": 1797980012869
+  },
+  "okx_swap": {
+   "code": "0",
+   "data": [
+    {
+     "formulaType": "withRate",
+     "fundingRate": "0.0000646769480443",
+     "fundingTime": "1797955200000",
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "method": "current_period",
+     "realizedRate": "0.0000646769480443"
+    },
+    {
+     "formulaType": "withRate",
+     "fundingRate": "0.0000112667922372",
+     "fundingTime": "1797926400000",
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "method": "current_period",
+     "realizedRate": "0.0000112667922372"
+    },
+    {
+     "formulaType": "withRate",
+     "fundingRate": "-0.0000170216747695",
+     "fundingTime": "1797897600000",
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "method": "current_period",
+     "realizedRate": "-0.0000170216747695"
+    }
+   ],
+   "msg": ""
+  }
+ },
+ "sol_2022": {
+  "binance_usdm": [
+   {
+    "symbol": "SOLUSDT",
+    "fundingTime": 1668009600004,
+    "fundingRate": "-0.01500000",
+    "markPrice": "",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "SOLUSDT",
+    "fundingTime": 1668024000018,
+    "fundingRate": "-0.02000000",
+    "markPrice": "",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "SOLUSDT",
+    "fundingTime": 1668038400006,
+    "fundingRate": "-0.02000000",
+    "markPrice": "",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "SOLUSDT",
+    "fundingTime": 1668052800011,
+    "fundingRate": "-0.02000000",
+    "markPrice": "",
+    "rateType": "Regular"
+   },
+   {
+    "symbol": "SOLUSDT",
+    "fundingTime": 1668060000000,
+    "fundingRate": "-0.02000000",
+    "markPrice": "",
+    "rateType": "Regular"
+   }
+  ],
+  "bybit_linear": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": [
+     {
+      "symbol": "SOLUSDT",
+      "fundingRate": "-0.01244084",
+      "fundingRateTimestamp": "1668103200000"
+     },
+     {
+      "symbol": "SOLUSDT",
+      "fundingRate": "-0.00909853",
+      "fundingRateTimestamp": "1668096000000"
+     },
+     {
+      "symbol": "SOLUSDT",
+      "fundingRate": "-0.00568076",
+      "fundingRateTimestamp": "1668088800000"
+     },
+     {
+      "symbol": "SOLUSDT",
+      "fundingRate": "-0.025",
+      "fundingRateTimestamp": "1668081600000"
+     },
+     {
+      "symbol": "SOLUSDT",
+      "fundingRate": "-0.025",
+      "fundingRateTimestamp": "1668074400000"
+     }
+    ]
+   },
+   "retExtInfo": {},
+   "time": 0
+  }
+ },
+ "vacia": {
+  "binance_usdm": [],
+  "bybit_linear": {
+   "retCode": 0,
+   "retMsg": "OK",
+   "result": {
+    "category": "linear",
+    "list": []
+   },
+   "retExtInfo": {},
+   "time": 1797980021169
+  }
+ },
+ "simbolo_que_no_existe": {
+  "binance_usdm": [],
+  "bybit_linear": {
+   "retCode": 10001,
+   "retMsg": "params error: Symbol Invalid",
+   "result": {
+    "category": "",
+    "list": []
+   },
+   "retExtInfo": {},
+   "time": 1797980018687
+  },
+  "okx_swap": {
+   "code": "51001",
+   "data": [],
+   "msg": "Instrument ID, Instrument ID code, or Spread ID doesn't exist."
+  }
+ },
+ "previsto_okx": {
+  "funding-rate": {
+   "code": "0",
+   "data": [
+    {
+     "formulaType": "withRate",
+     "fundingRate": "0.0001000000000000",
+     "fundingTime": "1797984000000",
+     "impactValue": "20000.0000000000000000",
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "interestRate": "0.0001000000000000",
+     "maxFundingRate": "0.00375",
+     "method": "current_period",
+     "minFundingRate": "-0.00375",
+     "nextFundingRate": "",
+     "nextFundingTime": "1798012800000",
+     "premium": "-0.0004858897214846",
+     "prevFundingTime": "1797955200000",
+     "settFundingRate": "0.0000646769480443",
+     "settState": "settled",
+     "ts": "1797980001598"
+    }
+   ],
+   "msg": ""
+  },
+  "open-interest": {
+   "code": "0",
+   "data": [
+    {
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "oi": "3068663.55000001252",
+     "oiCcy": "30686.6355000001252",
+     "oiUsd": "1496028716.56890610372536",
+     "ts": "1797980015305"
+    }
+   ],
+   "msg": ""
+  },
+  "mark-price": {
+   "code": "0",
+   "data": [
+    {
+     "instId": "BTC-USDT-SWAP",
+     "instType": "SWAP",
+     "markPx": "48768.6",
+     "ts": "1797980016107"
+    }
+   ],
+   "msg": ""
+  },
+  "index-tickers": {
+   "code": "0",
+   "data": [
+    {
+     "instId": "BTC-USDT",
+     "idxPx": "48789.6",
+     "high24h": "49573.8",
+     "low24h": "44645.8",
+     "open24h": "45133.8",
+     "sodUtc0": "45044.7",
+     "sodUtc8": "45565.4",
+     "ts": "1797980016377"
+    }
+   ],
+   "msg": ""
+  }
+ }
+}

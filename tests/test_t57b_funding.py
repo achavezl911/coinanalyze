@@ -22,7 +22,7 @@ import asyncpg
 import httpx
 import pytest
 import test_l68_trimestrales as l68
-from t57_bolsas import Bolsas, H, Pool, base_que_se_deshace, planta, serie
+from t57_bolsas import GRABADAS, Bolsas, H, Pool, base_que_se_deshace, planta, serie
 from test_t57_funding_pago import Banco
 
 from app import derivados as d
@@ -499,3 +499,54 @@ async def test_e_la_cuenta_cede_el_bucle(monkeypatch):
     tarea.cancel()
     assert turnos >= 20 and h.casos == fb.casos_de_la_regla([fb.Cobro(f["ts"], f["tasa"], f["intervalo_h"]) for f in filas])
     assert len(h.cola) == 270
+
+
+# --------------------------------------------------------------------------------------------- (f)
+def z(texto: str) -> datetime:
+    return datetime.fromisoformat(texto).replace(tzinfo=UTC)
+
+
+def test_f_lo_grabado_de_las_tres_bolsas_se_lee_tal_cual():
+    horas = [z("2026-12-21T08:00"), z("2026-12-21T16:00"), z("2026-12-22T00:00")]
+    leido = {v: fp.lee(v, r, "BTC") for v, r in GRABADAS["historia"].items()}
+    assert leido[BI] == list(zip(horas, map(Decimal, ("0.00001263", "0.00004443", "-0.00000905")), strict=True))  # 1 ms de mas en la hora
+    assert leido[BY] == list(zip([z("2026-12-22T00:00"), z("2026-12-22T08:00"), z("2026-12-22T16:00")],
+                                 map(Decimal, ("-0.00001961", "0.00002135", "0.00008697")), strict=True))
+    assert [t for t, _ in leido[OK]] == [t for t, _ in leido[BY]] and leido[OK][-1][1] == Decimal("0.0000646769480443")
+
+
+def test_f_sol_cambia_de_intervalo_en_noviembre_de_2022_y_sin_precio_de_marca():
+    """Las filas viejas de Binance traen markPrice vacio: no se lee, y no puede tirar la respuesta."""
+    binance, bybit = GRABADAS["sol_2022"][BI], GRABADAS["sol_2022"][BY]
+    assert {f["markPrice"] for f in binance} == {""}
+    pagos = fp.lee(BI, binance, "SOL")
+    assert [t for t, _ in pagos] == [z(f"2022-11-{x}:00") for x in ("09T16", "09T20", "10T00", "10T04", "10T06")]
+    assert fp.intervalos([t for t, _ in pagos]) == [None, 4, 4, 4, 2] and pagos[0][1] == Decimal("-0.015")
+    assert fp.intervalos([t for t, _ in fp.lee(BY, bybit, "SOL")]) == [None, 2, 2, 2, 2]
+
+
+def test_f_el_tipo_de_tasa_de_binance():
+    """rateType es «Regular» en todo lo grabado. Las respuestas de antes no lo traian y las hay sin el: se leen igual. Dos
+    tasas para la misma hora, sean del tipo que sean, no son un pago que se sepa cual es."""
+    filas = GRABADAS["historia"][BI]
+    assert {f["rateType"] for r in (filas, GRABADAS["sol_2022"][BI]) for f in r} == {"Regular"}
+    sin = [{k: x for k, x in f.items() if k != "rateType"} for f in filas]
+    assert fp.lee(BI, sin, "BTC") == fp.lee(BI, filas, "BTC")
+    with pytest.raises(fp.Rota, match="dos tasas"):
+        fp.lee(BI, [*filas, {**filas[-1], "fundingRate": "0.0040", "rateType": "Special"}], "BTC")
+
+
+def test_f_vacias_y_errores_grabados():
+    """Binance contesta una lista vacia a un simbolo que no existe: quien pide lo dice («contesto sin ningun pago»)."""
+    for v, r in (*GRABADAS["vacia"].items(), (BI, GRABADAS["simbolo_que_no_existe"][BI])):
+        assert fp.lee(v, r, "BTC") == []
+    for v, dice in ((BY, "Symbol Invalid"), (OK, "Instrument ID")):
+        with pytest.raises(fp.Rota, match=dice):
+            fp.lee(v, GRABADAS["simbolo_que_no_existe"][v], "BTC")
+
+
+def test_f_el_previsto_de_okx_grabado():
+    r = GRABADAS["previsto_okx"]
+    m = d.okx(*(r[k] for k in ("funding-rate", "open-interest", "mark-price", "index-tickers")), "BTC", 1797980017.0)
+    assert (m.venue, m.symbol, m.funding_previsto, m.oi_base) == (OK, "BTC", Decimal("0.0001"), Decimal("30686.6355000001252"))
+    assert datetime.fromtimestamp(m.funding_proximo_ms / 1000, UTC) == z("2026-12-23T00:00")
