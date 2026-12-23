@@ -1,46 +1,54 @@
 {
  "tabla": {
   "version": "toques-3",
-  "sha256": "7269b5971c65ecf41ae720ea868d068142e08e2381acdd14fb78c7fc9d13e57a"
+  "sha256": "37e25aa2cab3fe4478e3d6672a0ea79d4f3774b30c43f8d84af2f743c6487557"
  },
  "cinta_de_la_tabla": {
-  "n": 241,
-  "sha256": "43a6e4d24df6ec7d9d4dec425640b16967cccddb7c587cdbb21ff8333324ec0d"
+  "n": 242,
+  "sha256": "042701a95e73fa10b3406b1ce3748b4f859413f4b6bae3092cdc5231545f25ce"
  },
  "codigo": {
-  "scripts/toques_nota.py": "dcc8a0090bed58699136707698f68ed44124dcfce129dff65f42bbd6d796cce8",
-  "scripts/toques_tabla.py": "7950cd16cb2c0c80b934ac1fbcc8132a113f1325461e672e791986baceefa632",
+  "scripts/toques_nota.py": "81c456535da873ee18ac40236c23038f2eefa3a67e05eee0ed37f920e09e9c2c",
+  "scripts/toques_tabla.py": "27461fa16c0f36b64632ce1ddb79dc37003d74ed83ae19e2666c6859e7d67525",
   "app/toques.py: vecinos, sin_solape": "1ec65a2704560925fbf3e2d798afacf13497c051b879baddbff410c9481c3aa2"
  },
  "sigma": {
   "version": "har-1",
-  "coeficientes_sha256": "0b6651b2e03fec6e3a7dec3c28d6c820a70de568cf6af32141d3e231f3724d77",
+  "coeficientes_sha256": "97bb9a37742c5bda18d657fbd403758583ce08451ec12cb4b1b271c46d57a3d8",
   "dia_corto": {
    "retornos_min": 276,
    "dias_min": 27
   },
   "prueba": [
-   0.0215684322,
-   0.03923859213,
-   0.06957510642,
+   0.02155618477,
+   0.0392545736,
+   0.06974824762,
    0.01316958028,
    286.0,
    -4.322876964
   ]
  },
  "regla": {
+  "texto": "(1) Las cuatro combinaciones juntas: Brier menos referencia con su margen del 95 % bajo 0; inclinación (largos menos cortos) y error de «ninguno» a no más de 2,5 puntos de 0. (2) En cada una, el error de cada salida con el 0 en su margen del 99 % ensanchado por EXTRA, o a no más de 2,5 puntos. (3) Una moneda contradice solo si deja el 0 fuera de ese margen y pasa de 5 puntos. (4) Se lee con 12 meses a 4 h, 24 a 8 y 24 h y 60 a 72 h. A 216 h no se podrá comprobar.",
   "desde": "2027-01-01T00:00:00+00:00",
   "primera_lectura": "2028-01-01T00:00:00+00:00",
-  "limite": "2030-01-01T00:00:00+00:00",
+  "limite": "2032-01-01T00:00:00+00:00",
   "ventanas_minimas_por_moneda": {
    "4": 2000,
-   "8": 1000,
-   "24": 330,
-   "72": 240,
-   "216": 100
+   "8": 2000,
+   "24": 690,
+   "72": 570
   },
-  "meses_minimos": 12,
+  "meses_minimos": {
+   "4": 12,
+   "8": 24,
+   "24": 24,
+   "72": 60
+  },
   "fase_utc": 0,
+  "no_se_podra_comprobar_h": [
+   216
+  ],
   "monedas": [
    "BTC",
    "ETH",
@@ -70,13 +78,34 @@
    "72": {
     "escalado": 0.034641016151377546,
     "fijo": 0.025
-   },
-   "216": {
-    "escalado": 0.06,
-    "fijo": 0.025
    }
   },
   "nivel": 0.99,
+  "extra": {
+   "4": [
+    1.4,
+    1.4,
+    1.7
+   ],
+   "8": [
+    1.25,
+    1.25,
+    1.55
+   ],
+   "24": [
+    1.1,
+    1.1,
+    1.3
+   ],
+   "72": [
+    1.05,
+    1.05,
+    1.2
+   ]
+  },
+  "nivel_juntas": 0.95,
+  "cerca": 0.025,
+  "lejos_moneda": 0.05,
   "sigma": "har-1",
   "dia_corto": {
    "retornos_min": 276,
@@ -89,5 +118,5 @@
    "mediana_minimo": 15
   }
  },
- "regla_sha256": "6b71638c88ec5394df27ed4c710e55148a7aaa696e254ccf004fd84af03a5286"
+ "regla_sha256": "398593b5c9b5d1461f1b10fdae921be0233a1390cd7aed5a814d2cbf047a3111"
 }

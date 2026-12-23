@@ -44,7 +44,7 @@ from pathlib import Path
 
 VERSION = "toques-3"
 RUTA = Path(__file__).resolve().parents[1] / "config" / "volatilidad" / f"{VERSION}.json"
-SHA256 = "7269b5971c65ecf41ae720ea868d068142e08e2381acdd14fb78c7fc9d13e57a"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
+SHA256 = "37e25aa2cab3fe4478e3d6672a0ea79d4f3774b30c43f8d84af2f743c6487557"   # la tabla con la que se probo este codigo: cualquier otra es «sin dato»
 REINTENTO_S = 60                       # una lectura fallida se repite, como mucho, una vez por minuto
 ESTADO = "SIN CALIBRAR"
 PASADA = "PASÓ LA NOTA"
