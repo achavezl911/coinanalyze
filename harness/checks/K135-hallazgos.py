@@ -3,6 +3,14 @@
 Registro: docs/HALLAZGOS.tsv, una linea por hallazgo con COLUMNAS. Un hallazgo CERRADO lleva tarea, entrega (#PR, o el tren
 que aun no tiene PR) y una prueba o mas, «fichero.py::funcion» separadas por espacio; uno ABIERTO o DESCARTADO, su motivo.
 
+LIMITE es lo que el sistema o la fuente no pueden dar y no hay codigo que lo arregle: un hecho, no un fallo. No lleva severidad y
+su motivo dice donde lo lee quien use ese dato, con la frase: «Escrito en docs/X.md «frase»» o «Escrito en sql/schema.sql::tabla
+«frase»», en el comentario pegado a su CREATE TABLE. Si la frase desaparece de alli, ROJO. Un fallo que se puede reparar es abierto.
+
+PRUEBAS DE NODE: «js/fichero.test.js::titulo_de_la_prueba», el titulo con «_» por cada tramo que no sea letra o numero. Tiene que
+existir entre comillas (los titulos con ${...} no valen), el fichero no puede traer skip, todo ni only, y la CI tiene que correr
+`node --test tests/js/` en un paso con la misma condicion que el de pytest y sin continue-on-error.
+
 La prueba tiene que existir en tests/ con ese nombre y no saltarse. Se mira con el arbol de sintaxis (no se importa nada): marcas
 skip, skipif y xfail en la funcion, su clase o su fichero, y llamadas a skip o xfail en ella, en el fichero y en lo que usa
 de el o de conftest.py. Se admiten los saltos que la CI no da: el que dice TEST_DATABASE_URL, el skipif cuya unica condicion es
@@ -20,12 +28,16 @@ from pathlib import Path
 REGISTRO = "docs/HALLAZGOS.tsv"
 SALTADAS = "tests/saltadas-permitidas.tsv"
 COLUMNAS = ("id", "severidad", "estado", "tarea", "entrega", "prueba", "hallazgo", "motivo")
-ESTADOS = ("cerrado", "abierto", "descartado")
+ESTADOS = ("cerrado", "abierto", "descartado", "limite")
 SEVERIDADES = ("ALTA", "MEDIA", "BAJA", "-")
 ZONAS = {"Z1": 21, "Z2": 24, "Z3": 27, "Z4": 25, "Z5": 30}  # las cinco zonas de la auditoria a ciegas: de NN = 01 a la cifra
 ID = re.compile(r"[A-Za-z0-9]+(-[A-Za-z0-9]+)+")
 ENTREGA = re.compile(r"(#\d+|tren\d+)(,(#\d+|tren\d+))*")
 PRUEBA = re.compile(r"(test_\w+\.py)::((?:Test\w*::)?test\w*)")
+PRUEBA_JS = re.compile(r"js/([\w.-]+\.test\.js)::(\w+)")
+TITULO_JS = re.compile(r"""^\s*test\(\s*(['"])((?:(?!\1)[^\\\n]|\\.)+)\1""", re.M)
+SALTO_JS = re.compile(r"\.(?:skip|todo|only)\b|\b(?:skip|todo|only)\s*:|process\.exit")
+ESCRITO = re.compile(r"Escrito en (docs/[\w/.-]+\.md|sql/schema\.sql::(\w+)) «([^»]{20,})»")
 MARCAS = {"skip", "skipif", "xfail"}
 SALTOS = {"skip", "xfail", "skipTest", "importorskip"}
 SIN_BASE = {"not os.getenv('TEST_DATABASE_URL')", "not os.environ.get('TEST_DATABASE_URL')"}
@@ -96,7 +108,53 @@ def alcance(nodo, fichero, conftest):
     return vistos
 
 
+def paso_de_ci(texto, orden):
+    """(condicion, texto) del paso de ci.yml que corre `orden`, o None. Sin YAML: el check va con python3 -I y nada mas."""
+    for paso in re.split(r"^ {6}- ", texto, flags=re.M)[1:]:
+        vivo = "\n".join(x for x in paso.splitlines() if not x.lstrip().startswith("#"))
+        if re.search(rf"^ +(?:run: )?{re.escape(orden)}(?: |$)", vivo, re.M):
+            si = re.search(r"^ {8}if: (.*)$", vivo, re.M)
+            return (si[1].strip() if si else ""), vivo
+    return None
+
+
+def fallo_de_node(arbol, prueba, fichero, titulo):
+    ruta = arbol / "tests/js" / fichero
+    if not ruta.is_file():
+        return f"{prueba}: no existe tests/js/{fichero}"
+    texto = re.sub(r"^\s*//[^\n]*|/\*[\s\S]*?\*/", "", ruta.read_text(encoding="utf-8"), flags=re.M)
+    if titulo not in {re.sub(r"\W+", "_", t[1]).strip("_") for t in TITULO_JS.findall(texto)}:
+        return f"{prueba}: el fichero no tiene esa prueba"
+    if m := SALTO_JS.search(texto):
+        return f"{prueba}: puede saltarse ({m[0]})"
+    ci = arbol / ".github/workflows/ci.yml"
+    ci = ci.read_text(encoding="utf-8") if ci.is_file() else ""
+    node, pytest_ = paso_de_ci(ci, "node --test tests/js/"), paso_de_ci(ci, "pytest")
+    if not node or "continue-on-error" in node[1] or not pytest_ or node[0] != pytest_[0]:
+        return f"{prueba}: la CI no corre `node --test tests/js/` siempre que corre pytest, o no falla con ella"
+    return None
+
+
+def plano(texto):
+    return " ".join(texto.split())
+
+
+def fallo_de_limite(arbol, motivo):
+    """Un limite tiene que estar escrito donde lo lee quien use el dato."""
+    m = ESCRITO.search(motivo)
+    if not m:
+        return "limite sin su sitio: el motivo dice «Escrito en docs/X.md «frase»» o «Escrito en sql/schema.sql::tabla «frase»»"
+    ruta = arbol / m[1].split("::")[0]
+    texto = ruta.read_text(encoding="utf-8") if ruta.is_file() else ""
+    if m[2]:  # solo el comentario pegado a la tabla: en otra parte del fichero no lo ve quien la lee
+        crea = re.search(rf"((?:^--.*\n)+)CREATE TABLE IF NOT EXISTS {m[2]} \(", texto, re.M)
+        texto = re.sub(r"^--", "", crea[1], flags=re.M) if crea else ""
+    return None if plano(m[3]) in plano(texto) else f"limite que no esta escrito en {m[1]}: «{m[3]}»"
+
+
 def fallo_de_prueba(arbol, prueba, cache, propios):
+    if js := PRUEBA_JS.fullmatch(prueba):
+        return fallo_de_node(arbol, prueba, js[1], js[2])
     m = PRUEBA.fullmatch(prueba)
     if not m:
         return f"«{prueba}» no es fichero.py::funcion"
@@ -165,6 +223,11 @@ def comprueba(arbol):
         elif d["estado"] in ESTADOS:
             if sin_motivo:
                 rojos.append(f"{quien}: {d['estado']} sin motivo")
+            elif d["estado"] == "limite":
+                if d["severidad"] != "-":
+                    rojos.append(f"{quien}: limite con severidad «{d['severidad']}»: si es un fallo, es abierto")
+                if fallo := fallo_de_limite(arbol, d["motivo"]):
+                    rojos.append(f"{quien}: {fallo}")
         else:
             rojos.append(f"{quien}: estado «{d['estado']}», se espera {', '.join(ESTADOS)}")
         for p in pruebas:

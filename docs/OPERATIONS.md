@@ -318,7 +318,9 @@ serie de healthz guarda 3 o 4 días. Los tres topes (180 s, 0.5 %, 1 %) están e
 aprobados por el dueño el 2026-12-22. Un control rojo solo cuenta como explicado si
 `harness/checks/rojos-explicados.tsv` trae su nombre entero, su tarea, hasta qué noche vale y la razón; la lista la
 lleva el operador y una línea caducada no explica nada. Una noche en la que más de la quinta parte de los controles no
-pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
+pudo medir no vale como noche sin rojos: la condición 9 no se puede contestar y dice cuántos fueron. Un fichero del journal de 140
+roto por un corte de luz deja cinco condiciones sin contestar (rc 2) mientras siga ahí, unas cinco semanas: journalctl se queja en
+cada lectura y lo que devuelve no está entero. La respuesta trae el nombre del fichero; borrarlo lo decide el dueño. Lo que ninguna regla sabe atribuir cuenta como nuestro; lo del
 venue, la línea y el proveedor sale siempre aparte.
 
 ## Reparar filas viejas de los resúmenes diarios
