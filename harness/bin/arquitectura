@@ -1804,12 +1804,14 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # escritor del colector es el MISMO texto (LIQUIDATION_INSERT_SQL -> INSERTA_SQL); a su lado entra el INSERT
         # de tools/archivo/restaura_liq.py (RESTAURA_SQL), que antes vivia fuera de app/ y este generador no veia.
         # 2026-12-21 (AV-LIQ): una lectora mas, GET /api/ai/context/liq-burst (app/rutas/operacion.py:143-154, via app.scalp_logic.liquidation_burst). Los dos escritores no cambian.
+        # 2026-12-23 (DUEN): aqui ya no se cuentan las lectoras. Cuales son, una a una, lo fija la foto de hechos de
+        # tests/duenos_hechos.py; con el numero tambien aqui, una lectora nueva obligaba a tocar este programa.
         "esperado": ("2 escritores en app/datos/liquidations_realtime.py: INSERT de la constante INSERTA_SQL (el "
-                     "colector) y de RESTAURA_SQL (restaura_liq); y 16 rutas lectoras"),
+                     "colector) y de RESTAURA_SQL (restaura_liq); y alguna ruta lectora"),
         "cuadra": (sorted((e["verbo"], e["origen"], e["sitio"].split(":")[0]) for e in esc)
                    == [("INSERT", f"constante {c}", "app/datos/liquidations_realtime.py")
                        for c in ("INSERTA_SQL", "RESTAURA_SQL")]
-                   and len(lect) == 16),
+                   and len(lect) > 0),
     }
 
     # 4 · _write_minute a k=0: las 10 rutas que leen spot_trades_agg, con /api/cvd/spot
@@ -1840,10 +1842,11 @@ def controles_de_respuesta_conocida(impacto: dict, tablas: dict, ey: dict) -> di
         # es CORRECTA. Las TRES exigencias que dan poder al control se siguen cumpliendo y se
         # comprobaron una a una al subir el literal: igualdad de conjuntos SI, /api/cvd/spot
         # dentro SI, y la cota k<=2 sigue siendo ESTRICTAMENTE mayor (19 contra 12).
-        "esperado": ("por_tabla_k0 == las 12 lectoras de spot_trades_agg, /api/cvd/spot "
+        # 2026-12-23 (DUEN): fuera el literal, que solo obligaba a tocarlo; quedan las tres exigencias. Cuales son las
+        # lectoras lo fija la foto de hechos de tests/duenos_hechos.py.
+        "esperado": ("por_tabla_k0 == las lectoras de spot_trades_agg, /api/cvd/spot "
                      "dentro; y la cota k<=2 es MAYOR, no igual"),
         "cuadra": (i.get("por_tabla_k0", []) == lect_spot
-                   and len(lect_spot) == 12
                    and "/api/cvd/spot" in lect_spot
                    and len(i.get("por_tabla", [])) > len(lect_spot)),
     }
