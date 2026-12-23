@@ -42,7 +42,7 @@ class _Base:
 
     def aplica(self, sql: str, filas: list) -> None:
         if "INSERT INTO orderflow_cinta" in sql:
-            self.cinta.extend(f[7] for f in filas)
+            self.cinta.extend(f[0].split("\x1f", 7)[7] for f in filas)  # L73: cada fila de cinta viaja en un texto
         elif "INSERT INTO orderflow_grande" in sql:
             self.grandes.update((f[1], f[2], f[7]) for f in filas)
         elif "DELETE FROM orderflow_celda WHERE" in sql:
@@ -229,7 +229,7 @@ async def test_b_con_la_base_caida_la_memoria_tiene_tope_y_lo_perdido_se_cuenta_
         alm.anade("binance_usdm", [_op(ahora - 10 + j / 150, f"o{n + j}") for j in range(1500)], ahora)
         n += 1500
         await of.vuelca(pool, None, alm, ahora, T0)
-        assert len(alm.cinta) <= of.CINTA_TOPE <= 60_000
+        assert len(alm.cinta) <= of.CINTA_TOPE <= 200_000  # L73: la fila ocupa 133 B y no 517; en memoria, lo de antes
         assert len(alm.grandes) <= getattr(of, "GRANDES_TOPE", 0) <= 10_000
         assert len(_minutos(alm)) <= getattr(of, "MINUTOS_TOPE", 0) <= 6
     assert alm.perdidas_cinta > 0 and alm.perdidas_grandes > 0 and alm.perdidos_minutos > 0

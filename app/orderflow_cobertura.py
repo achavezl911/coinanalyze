@@ -8,12 +8,15 @@ import json
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from math import inf
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from app.orderflow import Almacen
+
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 # LR6 · medido el 2026-12-22 en los nueve canales (10 min): las operaciones de dos activos de una misma conexion llegan
 # cruzadas hasta 0,40 s (Deribit; 0,15 en binance_usdm, menos de 0,07 en los demas). Haber leido una de BTC prueba lo de ETH solo
@@ -355,6 +358,62 @@ class Lectura:
                 tramos[clave] = [m for m in tramos[clave] if m[1] >= antes_de]
                 if not tramos[clave]:
                     del tramos[clave]
+
+
+SEP = "\x1f"  # entre campos de una fila de cinta; CINTA_SQL (app/orderflow.py) parte por el mismo
+
+
+class Cinta:
+    """L73 · la cinta sin escribir, en orden de llegada: cada fila es UN texto con sus ocho campos, el id el ultimo. Ocupa
+    133 B y no 517 (una tupla con su fecha y sus tres Decimal), y mandarla a la base cuesta menos de 2 us de CPU en vez de 22:
+    lee y escribe el mismo hilo, y en una rafaga eso decidia que la cinta no cupiera. Los numeros van con str(Decimal), que
+    conserva cada digito y sus ceros. cinta[:n] son las primeras n como van a la base; cinta[i], la fila i con sus tipos."""
+
+    __slots__ = ("fallo", "textos")
+
+    def __init__(self) -> None:
+        self.textos: list[str] = []
+        self.fallo = False  # algo no se pudo escribir: los lotes, pequenos hasta que la cola se vacie
+
+    def encola(self, ts_ms: int, venue: str, op: Op) -> None:
+        self.textos.append(f"{ts_ms}{SEP}{venue}{SEP}{op.activo}{SEP}{op.precio}{SEP}{op.base}{SEP}{op.usd}{SEP}{op.compra}"
+                           f"{SEP}{op.id}")
+
+    def extend(self, filas: Iterable[tuple[Any, ...]]) -> None:
+        self.textos.extend(SEP.join(map(str, ((f[0] - EPOCH) // timedelta(milliseconds=1), *f[1:]))) for f in filas)
+
+    def __len__(self) -> int:
+        return len(self.textos)
+
+    def __getitem__(self, i: Any) -> Any:
+        if isinstance(i, slice):
+            return self.textos[i]
+        ts, venue, activo, precio, base, usd, compra, ident = self.textos[i].split(SEP, 7)
+        return (EPOCH + timedelta(milliseconds=int(ts)), venue, activo, Decimal(precio), Decimal(base), Decimal(usd),
+                compra == "True", ident)
+
+    def __delitem__(self, i: slice) -> None:
+        del self.textos[i]
+        self.fallo = self.fallo and bool(self.textos)
+
+
+def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]:
+    """El latido. Salio de app/orderflow.py tal cual con L73 (sus 2000 lineas)."""
+    abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
+    viejo = ahora - salud.get("escrito", 0.0) > 30
+    vencida = salud.get("cinta_vencida", 0)  # PR 6b: un dia pasado CINTA_VENCE sin archivar degrada el latido
+    status = "ok" if not abajo and not viejo and not vencida else "degraded"
+    detail = (
+        f"venues={len(alm.coberturas) - len(abajo)}/{len(alm.coberturas)}"
+        f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
+        f"{f'cinta_vencida={vencida} ' if vencida else ''}"
+        f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
+        f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
+        f"perdidos_minutos={alm.perdidos_minutos} "
+        f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
+        f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
+    )
+    return status, detail[:500]
 
 
 def _escritos(alm: Almacen, grupo: list[int], final: bool) -> None:
