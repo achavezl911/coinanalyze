@@ -349,11 +349,11 @@ def test_el_plazo_del_funding_sale_de_los_pagos():
     assert [x.a for x in k.avanza(c, k.Estado(None), k.marcas(c, igual, "BTC", T0 - 5 * k.DIA, T0))] == ["cada 4 h", "cada 8 h"]
 
 
-@pytest.mark.parametrize(("dias", "hay"), [(45, True), (44, False)])
-def test_el_extremo_pide_la_mitad_de_sus_90_dias(dias, hay):
-    s = pagos(lambda h: h % k.PAGO == 0, dias=dias, fin=T0)
-    v = [v for e, v, _ in k.funding(s, T0 - k.PAGO, T0 + k.SABIDO) if v][-1]
-    assert (v[1] == v[1]) == (hay and v[4] >= 135) and v[4] == dias * 3 - 1 or v[4] == dias * 3
+def test_el_extremo_pide_la_mitad_de_sus_90_dias():
+    """Cada pago lleva delante uno mas que el anterior. Hay linea desde el que lleva 135, que a 8 h son 45 dias, y ni uno antes."""
+    s = pagos(lambda h: h % k.PAGO == 0, dias=70)
+    linea = {v[4]: v[1] == v[1] and v[2] == v[2] for _, v, _ in k.funding(s, T0 - 70 * k.DIA, T0 + k.SABIDO) if v}
+    assert {134, 135} <= set(linea) and linea == {n: n >= 135 for n in linea}
 
 
 def test_quien_empuja_vuelve_igual_o_distinto():
