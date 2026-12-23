@@ -19,7 +19,7 @@ Referencia operativa del entorno DEV/CI-CD (LXC 143) y del deploy a producción 
 | `devops` | LXC 143 | desarrollo, asistentes de código, git/gh | login por clave; en grupo sudo (sin NOPASSWD) |
 | `github-runner` | LXC 143 | CI runner | sin sudo, solo su grupo |
 | `coinalyze` | LXC 140 | runtime de la app | dueño de servicios; sin sudo |
-| `coinalyze-deploy` | LXC 140 | recibe artefacto (el wrapper lo ignora y baja el commit de GitHub) y llama al wrapper | sudo SOLO a `/usr/local/sbin/deploy-coinalyze` |
+| `coinalyze-deploy` | LXC 140 | recibe el paquete del release (`git archive`, hecho en 143) y se lo da al wrapper con su sha256 y su commit | sudo SOLO a `/usr/local/sbin/deploy-coinalyze` |
 
 Claves SSH:
 - `~/.ssh/coin-cicd_ed25519` (Windows) → `devops@<IP_DEV>`.
@@ -47,6 +47,22 @@ gh run watch
 sudo -n /usr/local/sbin/deploy-coinalyze status
 cat /var/lib/coinalyze/deployment.json
 ```
+
+## Entregar un release a mano, desde 143
+
+El workflow entrega el release a 140: un `git archive` del commit, su sha256 y el commit. El desplegador lo copia a una carpeta de root y mira la copia
+**antes de tocar nada**: tienen que cuadrar el sha256 y el commit de la cabecera, el tar tiene que estar entero, y dentro solo puede haber ficheros y
+carpetas bajo una sola (ni enlaces, ni rutas que se salgan). Si algo no cuadra, rc 3.
+
+`deploy <commit>`, sin fichero, baja el árbol de GitHub, y eso solo vale mientras el repositorio sea público. Si GitHub contesta 401, 403 o 404, sale con
+`repositorio privado o commit inexistente: entregalo desde 143` y deja en el log la línea entera que hay que pegar en 143, como `devops`: hace el
+`git archive`, lo copia a `incoming/` y lanza el deploy.
+
+- **Que el commit sea `main`** lo dice GitHub a 140 mientras el repositorio sea público. Con él privado lo mira el workflow, y a mano, quien pega la línea.
+- **Quien tiene la clave de `coinalyze-deploy` decide qué código corre en 140**, también lo que el despliegue ejecuta como root (`scripts/smoke_test.sh`, las
+  unidades): el sha256 lo da el mismo que entrega, y el commit de la cabecera caza una equivocación, no a quien lo falsifique.
+- **Orden al instalar el desplegador que sabe esto:** merge, deploy y `coin-op desplegador-instala`, como siempre. El de antes ignora el fichero y baja de
+  GitHub, así que el repositorio no se hace privado hasta después. El nuevo no acepta el fichero del workflow de antes (`tar czf`): rc 3, sin tocar nada.
 
 ## Estado y logs de producción
 
