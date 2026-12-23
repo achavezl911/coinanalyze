@@ -1505,55 +1505,156 @@ no_se_sigue(){
   write_result "${DEPLOY_CANDIDATE:-desconocido}" "${DEPLOY_PREV:-none}" critico "${PARADAS:+$PARADAS; }$1; nada se ha tocado"
 }
 
-# TRANS vacio o cortado (la maquina cayo al escribirlo; una linea sin su fin de linea no cuenta). No se borra solo, porque
-# borrarlo dejaria el enlace de un release con las unidades de otro: se dice que fichero es, que tiene y la orden exacta que lo
-# rehace. Con current fuera de lo que dice deployment.json, hay que volver ahi. Si coinciden, la fecha separa los dos casos:
-# deployment.json escrito DESPUES de abrir la transicion es que estaba confirmada; si no, current no llego a moverse.
-transicion_rota(){
-  local hay="" doc="" cur k q falta="" dice="" antes="" cand="" prev=""
+# TRANS vacio, cortado o ilegible (lo dejo un envoltorio de antes de DSYNC, o el disco; una linea sin su fin de linea no cuenta).
+# transicion_entera: rc 0 si tiene lo que hace falta; 1 si no, y TRANS_TIENE dice que hay.
+TRANS_TIENE=""
+transicion_entera(){
+  local k q=0 falta="" hay=""
   for k in candidato anterior origen camino estado; do
     q=0; trans "$k" > /dev/null || q=$?
     [ "$q" != 1 ] || falta+=" $k"
   done
-  if [ "$q" = 2 ]; then
-    hay="no se deja leer"
-  elif [ -z "$falta" ]; then
-    no_se_sigue "no se pudo leer $TRANS, que esta entero: repetir la orden"; return
-  else
-    hay="$(tr '\000' . < "$TRANS")" || true  # tras un corte puede venir entero de ceros
-    printf -v hay 'tiene %s bytes: %q; le falta:%s' "$(stat -c %s "$TRANS")" "${hay:0:400}" "$falta"
-  fi
+  if [ "$q" = 2 ]; then TRANS_TIENE="no se deja leer"; return 1; fi
+  [ -n "$falta" ] || return 0
+  hay="$(tr '\000' . < "$TRANS")" || true  # tras un corte puede venir entero de ceros
+  printf -v TRANS_TIENE 'tiene %s bytes: %q; le falta:%s' "$(stat -c %s "$TRANS")" "${hay:0:400}" "$falta"
+  return 1
+}
+
+# De que release corre cada unidad, en una frase.
+que_corre(){
+  local u r units=() paradas=""
+  local -A de=()
+  lee_lista units deploy_units || true
+  for u in "${units[@]}"; do
+    r="$(running_release "$u")" || r='?'
+    if [ -n "$r" ]; then de[$r]+=" ${u#coinalyze-}"; else paradas+=" ${u#coinalyze-}"; fi
+  done
+  u=""
+  for r in "${!de[@]}"; do u+="${u:+; }del release $r:${de[$r]}"; done
+  if [ -n "$u" ]; then u="corren $u"; else u="no corre ninguna"; fi
+  printf '%s' "$u${paradas:+; paradas:$paradas}"
+}
+
+# Quien es el activo, sin suponer. deployment.json solo se escribe tras el smoke, asi que si se lee manda el, este donde este
+# current. Si no se lee, solo se sabe cuando el desenlace y current dicen lo mismo: la orden no llego a mover current, o acabo
+# «ok» en el. Deja ACTIVO, y CANDIDATO/ANTERIOR de la orden que se corto; rc 1 si no se puede saber.
+ACTIVO="" ROTA_CAND="" ROTA_PREV="" ROTA_NOMBRES=()
+quien_es_el_activo(){
+  local cur doc="" dice="" antes="" rc="" ra="" rr="" n
   cur="$(active_sha)" || cur=""
-  { IFS= read -r -d '' doc || true; } < "$STATE" || true
+  { IFS= read -r -d '' doc || true; } < "$STATE" || doc=""
   [[ ! "$doc" =~ \"commit\":\ *\"([^\"]+)\" ]] || dice="${BASH_REMATCH[1]}"
   [[ ! "$doc" =~ \"previous_commit\":\ *\"([^\"]+)\" ]] || antes="${BASH_REMATCH[1]}"
-  if [ -z "$cur" ] || [ -z "$dice" ]; then :
-  elif [ "$cur" != "$dice" ]; then cand="$cur" prev="$dice"
-  elif [ "$STATE" -nt "$TRANS" ]; then cand="$cur" prev="${antes:-none}"
-  else cand=desconocido prev="$cur"; fi
-  log "$TRANS $hay"
-  log "current: ${cur:-no se lee}; deployment.json: ${dice:-no se lee}"
-  if [ -n "$cand" ]; then
-    log "no se borra solo. Como root en 140, rehacerlo con esta orden y repetir despues la que se pidio:"
-    printf -v cand '%q' "$cand"
-    printf -v prev '%q' "$prev"
-    log "printf 'candidato %s\nanterior %s\norigen a-mano\ncamino completo\nestado -\nconmuta\n' $cand $prev > $TRANS"
+  lee_desenlace
+  [[ ! "$DESENLACE" =~ \"candidato\":\ \"([^\"]+)\" ]] || rc="${BASH_REMATCH[1]}"
+  [[ ! "$DESENLACE" =~ \"anterior\":\ \"([^\"]+)\" ]] || ra="${BASH_REMATCH[1]}"
+  [[ ! "$DESENLACE" =~ \"resultado\":\ \"([^\"]+)\" ]] || rr="${BASH_REMATCH[1]}"
+  ROTA_NOMBRES=() ACTIVO=""
+  for n in "$cur" "$dice" "$rc" "$ra"; do
+    [ -n "$n" ] && [ -d "$RELEASES/$n" ] || continue
+    case " ${ROTA_NOMBRES[*]} " in *" $n "*) ;; *) ROTA_NOMBRES+=("$n") ;; esac
+  done
+  TRANS_TIENE+="; current: ${cur:-no se lee}; deployment.json: ${dice:-no se lee}; ultimo desenlace: ${rr:-no se lee}"
+  [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || return 1
+  # current no se dejo devolver: deployment.json nombra entonces a un candidato que no paso (undo_transition).
+  [[ "$rr $DESENLACE" != "critico "*"recovery: current sigue en"* || "$doc" == *'"a-mano"'* ]] || return 1
+  if [ -n "$dice" ]; then
+    [ -d "$RELEASES/$dice" ] || return 1
+    ACTIVO="$dice"
+    if [ "$cur" != "$dice" ]; then ROTA_CAND="$cur" ROTA_PREV="$dice"
+    elif [ "$rc" = "$cur" ]; then ROTA_CAND="$cur" ROTA_PREV="${ra:-none}"
+    elif [ "$ra" = "$cur" ]; then ROTA_CAND="$rc" ROTA_PREV="$cur"
+    elif lista_del_activo "$cur"; then ROTA_CAND="$cur" ROTA_PREV="${antes:-none}"
+    else ROTA_CAND=desconocido ROTA_PREV="$cur"; fi
+  elif [ "$ra" = "$cur" ]; then
+    ACTIVO="$cur" ROTA_CAND="${rc:-desconocido}" ROTA_PREV="$cur"
+    put_state "$cur" none a-mano || return 1
+  elif [ "$rc $rr" = "$cur ok" ]; then
+    ACTIVO="$cur" ROTA_CAND="$cur" ROTA_PREV="${ra:-none}"
+    put_state "$cur" "$ROTA_PREV" a-mano || return 1
   else
-    log "no se borra solo, y sin current y deployment.json legibles no se puede decir como rehacerlo: primero, arreglar esos dos"
+    return 1
   fi
-  no_se_sigue "$TRANS esta vacio, cortado o ilegible; la orden exacta para seguir esta en $LOG y en docs/ROLLBACK.md"
+}
+
+# Sin desenlace que lo diga: la lista en curso es la de la orden que puso a <release>, y no la de una que lo iba a quitar, si todas
+# las unidades que nombra estan como las trae el.
+lista_del_activo(){
+  local lines src dst est n=0
+  [ -s "$UNITS_WIP" ] && lines="$(units_manifest "$RELEASES/$1")" || return 1
+  while read -r dst est; do
+    src="$(awk -v d="$dst" '$2 == d { print $1 }' <<< "$lines")" || return 1
+    [ -n "$src" ] || continue
+    cmp -s "$RELEASES/$1/$src" "$UNIT_DIR/$dst" || return 1
+    n=1
+  done < "$UNITS_WIP"
+  [ "$n" = 1 ]
+}
+
+# deploy lo dice y no toca nada; rollback lo rehace y sigue como si nunca se hubiera roto. rc 0 si queda rehecho.
+transicion_rota(){
+  local corre x y orden
+  printf -v orden '%q rollback' "$0"
+  # El desenlace es la otra copia de a donde iba y de donde venia: el que se escriba aqui lo conserva.
+  lee_desenlace
+  [[ ! "$DESENLACE" =~ \"candidato\":\ \"([^\"]+)\" ]] || DEPLOY_CANDIDATE="${BASH_REMATCH[1]}"
+  [[ ! "$DESENLACE" =~ \"anterior\":\ \"([^\"]+)\" ]] || DEPLOY_PREV="${BASH_REMATCH[1]}"
+  corre="$(que_corre)" || true
+  if [ "$ORDEN" != rollback ]; then
+    if [[ "$DESENLACE" == *'"resultado": "critico"'* ]]; then  # ya lo decia: no se le quita el motivo
+      log "CRITICAL: $TRANS esta vacio, cortado o ilegible ($TRANS_TIENE); $corre; lo repara esta orden: $orden"
+      return 1
+    fi
+    no_se_sigue "$TRANS esta vacio, cortado o ilegible ($TRANS_TIENE); $corre; lo repara esta orden: $orden"
+    return 1
+  fi
+  if quien_es_el_activo; then
+    log "WARNING: $TRANS esta vacio, cortado o ilegible ($TRANS_TIENE); $corre; el activo es $ACTIVO y ahi se vuelve"
+    printf 'candidato %s\nanterior %s\norigen rehecha\ncamino completo\nestado -\nconmuta\n' "$ROTA_CAND" "$ROTA_PREV" > "$TRANS.nuevo" \
+      && pon "$TRANS.nuevo" "$TRANS" && return 0
+    rm -f "$TRANS.nuevo"
+    no_se_sigue "$TRANS esta roto y no se pudo rehacer"
+    return 1
+  fi
+  log "$TRANS esta vacio, cortado o ilegible ($TRANS_TIENE); $corre"
+  log "no se puede saber que release estaba activo, y no se supone. Como root, una de estas dos ordenes, la del que tenga que quedar:"
+  for x in "$RELEASES"/*/; do
+    x="${x%/}"; x="${x##*/}"
+    [ "${#ROTA_NOMBRES[@]}" -lt 2 ] && [ -d "$RELEASES/$x" ] || continue
+    case " ${ROTA_NOMBRES[*]} " in *" $x "*) ;; *) ROTA_NOMBRES+=("$x") ;; esac
+  done
+  x="${ROTA_NOMBRES[0]:-}" y="${ROTA_NOMBRES[1]:-}"
+  [ -z "$x" ] || a_mano_el "$x" "${y:-none}" "$orden"
+  [ -z "$y" ] || a_mano_el "$y" "$x" "$orden"
+  no_se_sigue "$TRANS esta roto y no se puede saber que release estaba activo; las dos ordenes entre las que elegir estan en $LOG"
+  return 1
+}
+
+# a_mano_el <release> <anterior> <orden>: la linea que lo deja como activo y lanza la reparacion.
+a_mano_el(){
+  local linea
+  printf -v linea 'ln -sfn %q %q && printf '\''{"commit": "%%s", "branch": "main", "deployed_at": "%%s", "previous_commit": "%%s", "deployment_source": "a-mano"}\\n'\'' %q "$(date -u +%%FT%%TZ)" %q > %q && %s' \
+    "$RELEASES/$1" "$CURRENT" "$1" "$2" "$STATE" "$3"
+  log "$linea"
 }
 
 # La orden anterior murio a mitad (kill -9, reinicio de la maquina): lo que la guarda no llego a hacer se hace ahora,
-# antes que nada. Corre en un subshell. rc 0 cerrada y sana; 3 deshecha, pero el release anterior no quedo sano; 4 no se pudo, y
+# antes que nada. Corre en un subshell. Con 10 mas, la transicion estaba rota y se rehizo. rc 0 cerrada y sana; 3 deshecha, pero el release anterior no quedo sano; 4 no se pudo, y
 # el desenlace lo dice. Con cualquier otro murio sin llegar a escribirlo.
 recover_interrupted(){
   sordo_a_senales
   if [ ! -f "$TRANS" ]; then units_undo; return; fi
   # Todo lo que hay que saber de ella, antes de tocar nada: a medias de leer se volveria a medias.
   local origen camino corrian conmuta="" conf=0 rc=0
+  local rota=0 entera="no se pudo leer $TRANS, que esta entero: repetir la orden"
+  if ! trans candidato > /dev/null || ! transicion_entera; then
+    if transicion_entera; then no_se_sigue "$entera"; return 4; fi
+    transicion_rota || return 4
+    rota=10
+  fi
   DEPLOY_CANDIDATE="$(trans candidato)" && DEPLOY_PREV="$(trans anterior)" && origen="$(trans origen)" && camino="$(trans camino)" \
-    && trans estado > /dev/null || { transicion_rota; return 4; }
+    || { no_se_sigue "$entera"; return 4; }
   corrian="$(trans corrian)" || rc=$?
   [ "$rc" -gt 1 ] || { rc=0; conmuta="$(trans conmuta)" || rc=$?; }
   [ "$rc" -le 1 ] || { no_se_sigue "no se pudo leer $TRANS"; return 4; }
@@ -1578,7 +1679,7 @@ recover_interrupted(){
            "smoke OK${PARADAS:+; $PARADAS}; la orden murio ya confirmada y sin cerrar"
        fi
        close_transition || { no_se_sigue "la transicion a $DEPLOY_CANDIDATE esta confirmada y no se pudo cerrar"; return 4; }
-       return ;;
+       return "$rota" ;;
     2) no_se_sigue "no se pudo saber si la transicion a $DEPLOY_CANDIDATE, donde sigue current, llego a confirmarse"; return 4 ;;
   esac
   log "la orden anterior ($origen, a $DEPLOY_CANDIDATE) murio sin terminar; restoring previous release $DEPLOY_PREV"
@@ -1606,12 +1707,15 @@ recover_interrupted(){
     return 4
   fi
   trap corta_juicio HUP INT TERM
-  judge_recovery "$motivo" || return 3
+  judge_recovery "$motivo" || return "$((rota + 3))"
+  return "$rota"
 }
 
 # Antes de decidir nada en deploy y rollback: lo que la orden anterior dejo a medias, y lo que dejo parado. RECOVERED: vacio si no
 # habia nada que cerrar; si no, el rc de arriba.
 RECOVERED=""
+ROTA=0
+ORDEN=""
 close_interrupted(){
   local cand="" prev="" activo
   lee_pendientes
@@ -1620,6 +1724,7 @@ close_interrupted(){
     # La senal que llegue aqui se atiende al acabar: la vuelta no se deja a nadie a medias ni sin desenlace.
     trap 'SENAL=1' HUP INT TERM
     ( recover_interrupted ) || RECOVERED=$?
+    case "$RECOVERED" in 10|13) ROTA=1; RECOVERED="$((RECOVERED - 10))" ;; esac
     trap - HUP INT TERM
     lee_pendientes
     case "$RECOVERED" in
@@ -1944,9 +2049,17 @@ cmd_deploy(){
 
 cmd_rollback(){
   # El destino se lee ANTES de cerrar una orden interrumpida: es el que deployment.json ensena a quien lanza esto.
-  local target=""
+  local target="" activo
   [ ! -f "$STATE" ] || target="$(sed -n 's/.*"previous_commit": *"\([^"]*\)".*/\1/p' "$STATE" | head -1)" || true
   close_interrupted
+  # Con la transicion rota, rollback la repara y ahi se queda: seguir hasta el release de antes seria otra vuelta, que nadie ha visto.
+  if [ "$ROTA" = 1 ]; then
+    activo="$(active_sha)" || activo=""
+    [ "$RECOVERED" = 0 ] || die "reparado: current y unidades estan en $activo, pero no quedo sano (ver $RESULT)" 13
+    log "reparado: el release activo es $activo, entero; si ademas se quiere volver al anterior, repetir rollback"
+    echo "ROLLBACK_OK to $activo"
+    return 0
+  fi
   [ -f "$STATE" ] || die "no deployment state to roll back from" 12
   [ -n "$target" ] && [ "$target" != "none" ] || die "no previous_commit recorded" 12
 
@@ -2007,7 +2120,7 @@ cmd_status(){
   if [ -f "$TRANS" ] && trans estado > /dev/null; then
     echo "transicion sin cerrar (la siguiente orden la cierra): de $(trans anterior) a $(trans candidato)"
   elif [ -f "$TRANS" ]; then
-    echo "transicion vacia, cortada o ilegible: toda orden sale con rc 11 hasta rehacer $TRANS (docs/ROLLBACK.md)"
+    echo "transicion vacia, cortada o ilegible: la repara un rollback; deploy sale con rc 11 (docs/ROLLBACK.md)"
   fi
 
   SMOKE_MAX_WAIT=0  # una foto, sin esperar arranques
@@ -2019,7 +2132,8 @@ cmd_status(){
   fi
 }
 
-case "${1:-}" in
+ORDEN="${1:-}"
+case "$ORDEN" in
   deploy)
     shift
     # Dos firmas: `deploy <commit>` y la del workflow de hoy, `deploy <artifact> <sha256> <commit>`, de la que solo

@@ -152,13 +152,15 @@ def test_tambien_la_orden_siguiente_vuelve_aunque_nadie_la_lea(tmp_path, ilegibl
     _parchea(b, "\nrecover_interrupted(){\n", '\nrecover_interrupted(){\n  exec > >(exec true) 2>&1; sleep 0.3\n')
     f.chmod(0)
     r = _orden(b, "rollback")
-    f.chmod(0o644)
-    if ilegible == "deployment.json":  # se sabe de donde venia: vuelve
-        assert _verdad(b, r, C)["resultado"] == "revertido" and _paradas(b) == set()
-        _coherente(b, B, A, fuera=(C,))
-    else:  # no se sabe nada de ella: nada se toca, y se dice que esta parado
-        assert r.returncode == 11 and _nombradas(_resultado(b)["motivo"]) == set(TODAS) == _paradas(b)
-        assert _resultado(b)["resultado"] == "critico"
+    if f.exists():
+        f.chmod(0o644)
+    # Tambien sin poder leer la transicion (DSYNC): deployment.json y current dicen cual es el activo, y rollback la repara.
+    if ilegible == "deployment.json":
+        assert _verdad(b, r, C)["resultado"] == "revertido"
+    else:  # reparar era lo pedido: rc 0, y el desenlace es el de la orden que se corto
+        assert r.returncode == 0 and (_resultado(b)["candidato"], _resultado(b)["resultado"]) == (C, "revertido"), r.returncode
+    assert _paradas(b) == set()
+    _coherente(b, B, A, fuera=(C,))
 
 
 CORTE = {  # justo tras confirmar, con el desenlace a medias, y con el desenlace escrito y la transicion sin cerrar
@@ -563,18 +565,25 @@ if [ "$SB/opt/current" -ef "$SB/opt/releases/{B}" ] && [ -e "$SB/averia" ]; then
 @pytest.mark.parametrize("nombre", ["x;touch F", "$(touch F)", "a b", "a'b", "-n", "%s", "legacy-20260808163014", B])
 def test_un_nombre_raro_no_es_otra_orden_al_pegarla(tmp_path, nombre):
     b = _con_b(tmp_path / "sb", HUMO)
-    f, estado = b["sb"] / "transicion-en-curso.txt", b["sb"] / "deployment.json"
-    estado.write_text(estado.read_text(encoding="utf-8").replace(f'"commit": "{B}"', f'"commit": "{nombre}"'), encoding="utf-8")
-    f.write_text("", encoding="utf-8")
+    # DSYNC: sin saber cual estaba activo, da una orden por release; el de nombre raro es el anterior.
+    raro = nombre if nombre != B else A
+    if raro != A:
+        (b["app"] / "releases" / A).rename(b["app"] / "releases" / raro)
+    fin = b["sb"] / "ultimo-despliegue.json"
+    texto = fin.read_text(encoding="utf-8")
+    fin.write_text(texto.replace(f'"anterior": "{A}"', f'"anterior": "{raro}"').replace('"ok"', '"en-curso"'), encoding="utf-8")
+    for n in ("transicion-en-curso.txt", "deployment.json"):
+        (b["sb"] / n).write_text("", encoding="utf-8")
     r = _orden(b, "rollback")
-    linea = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " printf 'candidato " in x]
-    assert r.returncode == 11 and len(linea) == 1, r.stderr[-1500:]
+    linea = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " ln -sfn " in x]
+    assert r.returncode == 11 and len(linea) == 2, r.stderr[-1500:]
     donde = tmp_path / "pega"
     donde.mkdir()
-    subprocess.run(["bash", "-c", linea[0]], check=True, cwd=donde)
-    assert list(donde.iterdir()) == []
-    esperado = ("desconocido", B) if nombre == B else (B, nombre)
-    assert f.read_text(encoding="utf-8").splitlines()[:2] == [f"candidato {esperado[0]}", f"anterior {esperado[1]}"]
+    pega, repara = linea[1].rsplit(" && ", 1)
+    assert repara == f"{b['wrapper']} rollback"
+    subprocess.run(["bash", "-c", pega], check=True, cwd=donde)
+    assert list(donde.iterdir()) == [] and os.readlink(b["app"] / "current") == str(b["app"] / "releases" / raro)
+    assert json.loads((b["sb"] / "deployment.json").read_text(encoding="utf-8"))["commit"] == raro
 
 
 def test_tampoco_si_el_raro_es_el_release_activo(tmp_path):
@@ -586,12 +595,12 @@ def test_tampoco_si_el_raro_es_el_release_activo(tmp_path):
     f = b["sb"] / "transicion-en-curso.txt"
     f.write_text("", encoding="utf-8")
     r = _orden(b, "rollback")
-    linea = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " printf 'candidato " in x]
-    assert r.returncode == 11 and len(linea) == 1, r.stderr[-1500:]
+    linea = [x.split(" ", 1)[1] for x in r.stderr.splitlines() if " ln -sfn " in x]
+    assert r.returncode == 11 and len(linea) == 2, r.stderr[-1500:]
     donde = tmp_path / "pega"
     donde.mkdir()
-    subprocess.run(["bash", "-c", linea[0]], check=True, cwd=donde)
-    assert list(donde.iterdir()) == [] and f.read_text(encoding="utf-8").startswith(f"candidato x;touch F\nanterior {B}\n")
+    subprocess.run(["bash", "-c", linea[0].rsplit(" && ", 1)[0]], check=True, cwd=donde)
+    assert list(donde.iterdir()) == [] and os.readlink(b["app"] / "current") == str(raro)
 
 
 def test_tampoco_un_nombre_de_unidad_raro(tmp_path):
