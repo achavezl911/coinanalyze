@@ -359,9 +359,9 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:72`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:98`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:102`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:103` _(+8)_ | `harness/checks/K31-cubos.py:65`, `harness/checks/K79-el-coste-calla-lo-que-le-falta.sh:2` |
-| **tests** | `tests/test_duenos_tabla_2_r1.py:27`, `tests/test_l33n_coste_no_finito.py:128`, `tests/test_l33r_hipotesis_coste.py:295`, `tests/test_l33r_hipotesis_coste.py:309` _(+1)_ | `tests/test_duenos_tabla_2_r1.py:25`, `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:746` |
+| **tests** | `tests/test_l33n_coste_no_finito.py:128`, `tests/test_l33r_hipotesis_coste.py:295`, `tests/test_l33r_hipotesis_coste.py:309`, `tests/test_v150_desk_snapshot.py:140` | `tests/test_l33n_coste_no_finito.py:3`, `tests/test_l33r_hipotesis_coste.py:1`, `tests/test_pr22_cvd_semantics.py:746` |
 
-**No la llama el panel**, pero si 17 linea(s) de codigo fuera de el.
+**No la llama el panel**, pero si 16 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
