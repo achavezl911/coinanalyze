@@ -138,10 +138,10 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
         c1, cy, c2 = _campos(x1[1]), _campos(y[1]), _campos(x2[1])
         assert c1.keys() == cy.keys() == c2.keys(), camino
         inestables = {k for k in c1 if c1[k] != c2[k]}
-        assert inestables <= {k for k in c1 if k.endswith(SELLOS)}
-        assert {k: v for k, v in cy.items() if k not in inestables} == {
-            k: v for k, v in c1.items() if k not in inestables}, camino
-        if not inestables:
+        sellos = {k for k in c1 if k.endswith(SELLOS)}  # todos: dos corridas pueden dar por azar la misma decima
+        assert inestables <= sellos
+        assert {k: v for k, v in cy.items() if k not in sellos} == {k: v for k, v in c1.items() if k not in sellos}, camino
+        if not sellos:
             assert y[1] == x1[1], camino
         cab_main, cab_rama = dict(x1[2]), dict(y[2])
         assert "x-coinalyze-ruta" not in cab_main
@@ -150,7 +150,7 @@ def test_a_igual_que_main_mas_la_cabecera(tmp_path):
             assert marca is None
         else:
             assert marca == f"marcada-{rm.MARCADAS[camino]}", camino
-        if inestables:  # el largo cambia con la cifra de un sello
+        if sellos:  # el largo cambia con la cifra de un sello
             cab_main.pop("content-length"), cab_rama.pop("content-length")
         assert cab_rama == cab_main, camino
         comparados += 1
