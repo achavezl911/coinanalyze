@@ -1160,6 +1160,22 @@ niega_danado(){
   a_mano_el "$1" "$OFRECIDO" "$orden"
 }
 
+# niega <motivo> <rc>: una orden que no va a hacer nada, por algo que no es un dano. Si ademas el release activo se vacio en un corte, no
+# basta con decir lo primero (DSYNC-T): se nombra el dano, lo que esta parado y por donde se sale, y queda en el desenlace.
+niega(){
+  local activo q=0
+  activo="$(active_sha)" || activo=""
+  if [ -z "$activo" ] || [ ! -d "$RELEASES/$activo" ]; then die "$1" "$2"; fi
+  release_entero "$RELEASES/$activo" || q=$?
+  if [ "$q" = 1 ] && niega_danado "$activo"; then
+    [ -z "$DANADO_SALIDA" ] || log "o un deploy de otro commit; antes, como root, dar este por bueno como esta: $DANADO_SALIDA"
+    DEPLOY_CANDIDATE="$activo"
+    no_se_sigue "$1; $DANADO"
+    die "$1; $DANADO${PARADAS:+; $PARADAS}" "$2"
+  fi
+  die "$1" "$2"
+}
+
 vuelta_en_disco(){
   local linea suma src dst en=("$APP_ROOT" "$RELEASES" "${STATE%/*}")
   activo_entero "$1" || return 1
@@ -2523,7 +2539,7 @@ cmd_deploy(){
   # D-02: el release que corre no se reconstruye encima (se borraria antes de armar la guarda).
   local activo
   activo="$(active_sha)" || die "no se pudo leer $CURRENT; $(intacto)" 11
-  [ "$commit" != "$activo" ] || die "commit $commit is already the active release" 17
+  [ "$commit" != "$activo" ] || niega "commit $commit is already the active release" 17
 
   # Falla cerrado: GitHub que no contesta o un main que ya se movio niegan el despliegue (se relanza). Si contesta que no lo ensena
   # (repositorio privado) y hay entrega, que sea main lo miro 143 antes de entregarla.
@@ -2731,15 +2747,15 @@ cmd_rollback(){
     echo "ROLLBACK_OK to $activo"
     return 0
   fi
-  [ -f "$STATE" ] || die "no deployment state to roll back from" 12
-  [ -n "$target" ] && [ "$target" != "none" ] || die "no previous_commit recorded" 12
+  [ -f "$STATE" ] || niega "no deployment state to roll back from" 12
+  [ -n "$target" ] && [ "$target" != "none" ] || niega "no previous_commit recorded" 12
 
   local cur
   cur="$(active_sha)" || cur=""
   [ -n "$cur" ] && [ -d "$RELEASES/$cur" ] || die "current release is invalid ($cur)" 12
   if [ "$cur" = "$target" ]; then
     # Cerrar la orden interrumpida ya ha vuelto ahi; sin eso, no hay a donde volver.
-    [ -n "$RECOVERED" ] || die "el release al que volver ($target) ya es el activo" 12
+    [ -n "$RECOVERED" ] || niega "el release al que volver ($target) ya es el activo" 12
     ! niega_danado "$target" || die "$DANADO; $(intacto)" 11
     [ "$RECOVERED" != 3 ] || die "current y unidades estan ya en $target, pero no quedo sano (ver $RESULT)" 13
     # Perdida la transicion entera, solo habia unidades que devolver: nadie lo ha juzgado.
@@ -2750,7 +2766,7 @@ cmd_rollback(){
   # Uno que ya no esta lo dice do_rollback_to. Que el activo no este entero no lo niega: volver es lo que lo arregla.
   [ ! -d "$RELEASES/$target" ] || release_entero "$RELEASES/$target" || {
     [ "$(head -c 8 "$(lista_de "$RELEASES/$target")")" = 'a medias' ] || di_salida "$RELEASES/$target" "$RELEASE_SALIDA"
-    die "el release $target $RELEASE_MAL; $(intacto)" 12
+    niega "el release $target $RELEASE_MAL; $(intacto)" 12
   }
   ! units_sin_salida "$RELEASES/$target" vuelta "$cur" || die "$SIN_SALIDA" 18
   vuelta_en_disco "$cur" || log "WARNING: $VUELTA_MAL: si el rollback falla, puede no haber a donde volver"
