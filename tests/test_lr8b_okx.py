@@ -168,7 +168,8 @@ async def test_1_un_minuto_suelto_a_medias_deja_su_fila_con_la_marca(base, tmp_p
 @pytest.mark.parametrize("como", ["dos ficheros", "el segundo no ha salido", "aun no acaba su dia"])
 async def test_3_un_hueco_a_los_dos_lados_de_las_16(base, tmp_path, como):  # noqa: F811
     """El dia de OKX acaba a las 16:00Z: el minuto de antes sale de un fichero y el de despues, de otro. Si ese no ha salido (LR8-B-R), de su
-    dia no se escribe nada, se dice a que hora sale y la salida es 2; antes de que acabe su dia, ni se pide."""
+    dia no se escribe nada, se dice a que hora sale y la salida es 2; antes de que acabe su dia, ni se pide. Tampoco el ultimo minuto del
+    primero: que su fichero este entero hasta el final lo dice el numero con que empieza el otro."""
     v, h = "okx_swap", M.replace(hour=16)
     previos, faltan = [h - i * MIN for i in range(7, 2, -1)], [h + i * MIN for i in range(-2, 3)]
     for t in [*previos, h + 3 * MIN]:
@@ -177,10 +178,10 @@ async def test_3_un_hueco_a_los_dos_lados_de_las_16(base, tmp_path, como):  # no
     red = red_de(v, sueltas(v, [*previos, *faltan, h + 3 * MIN]))
     if como != "dos ficheros":
         del red.dias[INST[v], dia_de(h)]
-    salen = faltan if como == "dos ficheros" else faltan[:2]
+    salen = faltan if como == "dos ficheros" else faltan[:1]
     inf, log = await corre(base, red, v, tmp_path, desde=h - timedelta(hours=1), hasta=h + timedelta(hours=1),
                            ahora=h + timedelta(hours=3) if como == "aun no acaba su dia" else None)
-    assert (inf["cuenta"]["hechos"], inf["cuenta"]["pendientes"], R.codigo(inf)) == ((5, 0, 0) if como == "dos ficheros" else (2, 3, 2))
+    assert (inf["cuenta"]["hechos"], inf["cuenta"]["pendientes"], R.codigo(inf)) == ((5, 0, 0) if como == "dos ficheros" else (1, 4, 2))
     assert ("entre las 23:15 y las 23:55 UTC" in log) == (como != "dos ficheros")
     vivo = await celdas(base, v, previos[0])
     for t in salen:
@@ -206,7 +207,6 @@ def _lineas(f):
 
 MALOS = {
     "cortado con su md5": lambda z, inst, dia: z[:len(z) // 2],
-    "le falta una operacion": _lineas(lambda f: f[:10] + f[11:]),
     "una repetida": _lineas(lambda f: f[:10] + [f[9]] + f[10:]),
     "una en lugar de otra": _lineas(lambda f: f[:10] + [f[9]] + f[11:]),
     "una fila a medias": _lineas(lambda f: f[:10] + [f[10][:20]] + f[11:]),
@@ -216,7 +216,6 @@ MALOS = {
     "otro instrumento": _csv(lambda csv, inst, dia: csv.replace(inst + ",", "ETH-USDT,")),
     "vacio": _csv(lambda csv, inst, dia: ""), "sin filas": _csv(lambda csv, inst, dia: CAB + "\n"),
     "otra cabecera": _csv(lambda csv, inst, dia: csv.replace("trade_id", "id", 1)),
-    "sin el principio": _lineas(lambda f: f[2:]),
     "tamano negativo": _lineas(lambda f: [f[0].replace(",1,", ",-1,"), *f[1:]]),
     "lado que no existe": _lineas(lambda f: [f[0].replace(",buy,", ",none,"), *f[1:]]),
     "no es un zip": lambda z, inst, dia: b"<html>",
@@ -239,7 +238,8 @@ async def test_3_un_fichero_que_no_vale_no_escribe_nada(base, tmp_path, como):  
 
 
 async def test_3_un_fichero_que_acaba_antes_que_su_dia_no_escribe_y_queda_pendiente(base, tmp_path):  # noqa: F811
-    """Acaba horas antes de las 16:00, dentro del hueco: el minuto que cierra el hueco no se puede mirar, y sin el no se escribe ninguno."""
+    """Acaba horas antes de las 16:00, dentro del hueco: desde el minuto de su ultima operacion no se escribe nada. Los de antes, si: cuesta sus
+    minutos y no el dia (LR8-B-R, decision 4)."""
     v = "okx_spot"
     await corte(base, v)
     red = red_de(v, sueltas(v, TODOS))
@@ -247,7 +247,8 @@ async def test_3_un_fichero_que_acaba_antes_que_su_dia_no_escribe_y_queda_pendie
     lineas = zipfile.ZipFile(io.BytesIO(red.dias[clave])).read("x.csv").decode().splitlines()
     red.dias[clave] = un_zip("\n".join(x for x in lineas if x is lineas[0] or int(x.split(",")[5]) < ms(M + 2 * MIN)))
     inf, log = await corre(base, red, v, tmp_path)
-    assert R.codigo(inf) == 2 and inf["cuenta"]["hechos"] == 0 and "donde acaba su dia" in log
+    assert R.codigo(inf) == 2 and [x["ts"] for x in inf["minutos"]] == [M.isoformat()] and inf["cuenta"]["pendientes"] == 3
+    assert "donde acaba su dia" in log
 
 
 async def test_3_las_filas_pueden_venir_en_cualquier_orden(base, tmp_path):  # noqa: F811

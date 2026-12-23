@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import io
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal as D
 
 import pytest
@@ -15,17 +15,19 @@ from test_lr8b_okx import (
     FALTAN,
     INST,
     OKX,
+    SIGUE,
     TODOS,
     celdas,
     corre,
     corte,
     dia_de,
+    oido,
     red_de,
     sueltas,
     un_csv,
     un_zip,
 )
-from test_orderflow_repone_pg import M, R, bd, dsn  # noqa: F401 -- bd y dsn son fixtures
+from test_orderflow_repone_pg import MIN, M, R, bd, dsn, hueco, ms  # noqa: F401 -- bd y dsn son fixtures
 
 
 # ---------------------------------------------------------------------------------------------------- 1. los tamanos
@@ -73,3 +75,62 @@ async def test_1_con_exponente_y_con_ruido_las_celdas_son_las_mismas(base, tmp_p
     inf, _ = await corre(base, red_de(venue, filas), venue, tmp_path)
     assert inf["cuenta"]["hechos"] == 4 and R.codigo(inf) == 0
     assert [await celdas(base, venue, t) for t in FALTAN] == [vivo] * 4
+
+
+# ------------------------------------------------------------------------------------------------ 4. la misma puerta que las demas
+def quita(red, clave, *cuales) -> None:
+    """Fuera del fichero esas filas: las que cumplen (hora en ms, trade_id)."""
+    cab, *f = zipfile.ZipFile(io.BytesIO(red.dias[clave])).read("x.csv").decode().splitlines()
+    red.dias[clave] = un_zip("\n".join([cab, *(x for x in f if not any(c(int(x.split(",")[5]), int(x.split(",")[1])) for c in cuales))]) + "\n")
+
+
+SALTOS = {                                                        # que ejecuciones faltan -> que minutos del hueco no se escriben
+    "una de en medio": (lambda t, i: t == ms(FALTAN[1], 1000), [1]),
+    "la ultima de un minuto": (lambda t, i: t == ms(FALTAN[1], 2000), [1, 2]),
+    "la primera de un minuto": (lambda t, i: t == ms(FALTAN[2]), [1, 2]),
+    "un minuto entero": (lambda t, i: ms(FALTAN[1]) <= t < ms(FALTAN[2]), [0, 1, 2]),
+    "una del que sigue al hueco": (lambda t, i: t == ms(SIGUE, 1000), [3]),
+    "una de uno del contraste": (lambda t, i: t == ms(TODOS[1], 1000), []),
+    "una de lejos": (lambda t, i: t == ms(TODOS[0] - 120 * MIN), [])}
+
+
+@pytest.mark.parametrize("escribe", [True, False])
+@pytest.mark.parametrize("como", SALTOS)
+async def test_4_un_salto_cuesta_sus_minutos_y_no_el_dia(base, tmp_path, como, escribe):  # noqa: F811
+    v, (falta, cuales) = "okx_swap", SALTOS[como]
+    await corte(base, v)
+    vivo = await celdas(base, v, TODOS[0])
+    red = red_de(v, sueltas(v, TODOS))
+    quita(red, (INST[v], dia_de(M)), falta)
+    inf, log = await corre(base, red, v, tmp_path, escribe=escribe)
+    bien = [t for i, t in enumerate(FALTAN) if i not in cuales]
+    assert inf["cuenta"]["hechos" if escribe else "por_escribir"] == len(bien) and inf["cuenta"]["pendientes"] == len(cuales)
+    assert R.codigo(inf) == (2 if cuales else 0) and "tras la operacion" in log, log
+    if escribe:
+        assert [x["ts"] for x in inf["minutos"]] == [t.isoformat() for t in bien]
+        assert [await celdas(base, v, t) for t in bien] == [vivo] * len(bien)
+        assert await base.fetchval("SELECT status FROM data_gap") == ("unrecoverable" if cuales else "recovered")
+
+
+@pytest.mark.parametrize("como", ["principio", "principio con el de la vispera corto", "principio sin el de la vispera", "final",
+                                  "final con el siguiente empezado tarde", "final sin el siguiente"])
+async def test_4_en_el_borde_del_dia_el_numero_sigue_al_del_fichero_de_al_lado(base, tmp_path, monkeypatch, como):  # noqa: F811
+    """El primer minuto de un dia de OKX (16:00Z) y el ultimo: una operacion de menos en el de al lado, y ese minuto espera."""
+    monkeypatch.setattr(R, "PAUSA_OKX_S", 0)
+    v, h = "okx_spot", M.replace(hour=16)
+    m = h if como.startswith("principio") else h - MIN
+    previos, antes, luego = [m - i * MIN for i in range(6, 1, -1)], (INST[v], dia_de(h - MIN)), (INST[v], dia_de(h))
+    for t in [*previos, m - MIN, m + MIN]:
+        await oido(base, v, t)
+    await hueco(base, v, m, m + MIN)
+    red = red_de(v, sueltas(v, [h + i * MIN for i in range(-7, 4)]))
+    if "corto" in como:
+        quita(red, antes, lambda t, i: t == ms(h - MIN, 2000))
+    elif "tarde" in como:
+        quita(red, luego, lambda t, i: t == ms(h))
+    elif "sin el" in como:
+        del red.dias[antes if como.startswith("principio") else luego]
+    inf, log = await corre(base, red, v, tmp_path, desde=h - timedelta(hours=1), hasta=h + timedelta(hours=1))
+    assert (inf["cuenta"]["hechos"], R.codigo(inf)) == ((1, 0) if como in ("principio", "final") else (0, 2)), log
+    if "sin el" in como and como.startswith("final"):
+        assert "no se pudo leer" in log
