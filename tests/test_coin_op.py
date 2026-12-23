@@ -991,3 +991,48 @@ def test_dsync_la_configuracion_de_postgres_y_lo_recibido_por_la_misma_funcion(t
         assert pasos[i - 1] == "sync nuevo" and pasos[i + 1] == "sync conf.d", pasos
     guion = (DEPLOY / "coin-op").read_text()
     assert guion.count('    pon "$listo" "$fichero"\n') == 1
+
+
+# ------------------------------------------------------------------------------ repone-sesiones (SES-1)
+LOTE_SES = "repone-sesiones-20261224T061500123456Z-2026-04-01"
+
+
+def _lote_ses(m):
+    f = m.raiz / "var/lib/coinalyze/repone-sesiones" / f"{LOTE_SES}.json.gz"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(b"lote")
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    ("--desde 2025-07-01 --hasta 2026-06-29", 0), ("--desde 2026-06-29 --hasta 2026-06-30 --escribe", 2),
+    (f"--deshace {LOTE_SES}", 0), (f"--deshace {LOTE_SES} --escribe", 1)])
+def test_repone_sesiones_y_su_diario_incluso_si_falla(m, opciones, rc):
+    _lote_ses(m)
+    texto = m.llama("repone-sesiones", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-sesiones-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze "
+        f"-p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} "
+        f"-p StateDirectory=coinalyze/repone-sesiones -p StateDirectoryMode=0750 "
+        f"{m.actual}/.venv/bin/python scripts/sesiones_repone.py {opciones}")
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario and "salida del diario" in texto
+
+
+@pytest.mark.parametrize("args", [
+    (), ("--escribe",), ("--desde", "2026-04-01"), ("--desde", "2026-04-01", "--hasta", "2026-04-01"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--enteros"), ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--dsn"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--escribe", "--escribe"), ("--desde", "2026-02-30", "--hasta", "2026-05-01"),
+    ("--deshace",), ("--deshace", "../" + LOTE_SES), ("--deshace", LOTE), ("--deshace", LOTE_SES + "\n"),
+    ("--deshace", LOTE_SES, "--escribe", "--escribe"), ("--escribe", "--deshace", LOTE_SES)])
+def test_repone_sesiones_rechaza_sin_efectos(m, args):
+    _lote_ses(m)
+    _lote(m)
+    m.rechaza("repone-sesiones", *args)
+
+
+def test_repone_sesiones_la_carpeta_y_el_nombre_son_los_de_la_herramienta():
+    herramienta = (DEPLOY.parents[1] / "scripts/sesiones_repone.py").read_text()
+    assert 'f"repone-sesiones-{corrida}-{ini}"' in herramienta and '%Y%m%dT%H%M%S%f}Z' in herramienta
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-sesiones")' in herramienta and '{args.deshace}.json.gz' in herramienta
