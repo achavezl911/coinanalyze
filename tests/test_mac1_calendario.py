@@ -177,8 +177,10 @@ SIN_PAGINAS = {"_2026": 403, "_2027": 403}
 
 
 async def pon(banco, *filas) -> None:  # noqa: F811
+    """La fila, este o no: el codigo de antes de MAC-1 ya habia escrito la votacion de 2025 al leer la pagina."""
     await banco.conn.executemany(
-        "INSERT INTO macro_event(event_key, event_at, title, importance, source, fetched_at) VALUES($1,$2,$3,3,$4,'2026-12-22 12:10:20.503513+00')",
+        "INSERT INTO macro_event(event_key, event_at, title, importance, source, fetched_at) VALUES($1,$2,$3,3,$4,'2026-12-22 12:10:20.503513+00')"
+        " ON CONFLICT (event_key, event_at) DO UPDATE SET fetched_at = EXCLUDED.fetched_at",
         filas)
 
 
@@ -229,6 +231,8 @@ async def test_la_pagina_de_la_fed_cortada_en_veinte_sitios_no_retira_nada(banco
     r = await banco.refresca(fomc=FED[: len(FED) * trozo // 21])
     assert [e for e in r["errors"] if e.startswith("fomc: incompleta, cortada antes de su final")]
     assert await banco.conn.fetch(TODO) == antes and retiradas(caplog) == []
+    await banco.refresca(fomc=FED)  # entera si las retira: lo que las guardaba era el corte
+    assert await estan(banco, FALSAS[0], OTRA, futura) == [False] * 3 and len(retiradas(caplog)) == 2
 
 
 def sin_fila(mes: str, celda: str) -> str:
