@@ -17,6 +17,7 @@ function respuesta(url, datosLibro) {
   const { pathname, searchParams: q } = new URL(url, origen);
   const symbol = q.get('symbol');
   if (pathname === '/api/libro/mapa') {
+    if (typeof datosLibro === 'function') return datosLibro(q);
     return { ...datosLibro, symbol, marco: q.get('marco'), estadistica: q.get('estadistica') };
   }
   let vista = pathname.split('grandes-')[1];
@@ -289,4 +290,114 @@ test('libro · distingue lados desconocidos incluso sin importes positivos para 
   const t = await terminal({ datosLibro });
   assert.equal(celda(t, 0, 47890).color, '#2a2f3a');
   assert.equal(celda(t, 0, 47900).color, '#0b121c');
+});
+
+/* ------------------------------------------------------------------ PAN-3: cuántos venues llegan, y el máximo agrupado
+ * Un mapa a medida: `alcances` es [[desde, hasta], ...] de cada venue; una celda de 1000 USD en cada nivel que alguien cubre. */
+function mapaDe({ paso = 10, base = paso, alcances, velas = 3, falta = [], esperadas = 6 }) {
+  const venues = alcances.map((_, i) => 'v' + (i + 1));
+  const dec = (x) => String(Number(x.toPrecision(12)));
+  const cubre = Object.fromEntries(venues.map((v, i) => [v, { desde: dec(alcances[i][0]), hasta: dec(alcances[i][1]) }]));
+  const lo = Math.round(Math.min(...alcances.map((r) => r[0])) / paso), hi = Math.round(Math.max(...alcances.map((r) => r[1])) / paso);
+  const niveles = [];
+  for (let k = lo; k <= hi; k++) niveles.push({ nivel: dec(k * paso), compra_usd: '1000', venta_usd: null, n: 1 });
+  return (q) => ({ ...libro, symbol: q.get('symbol'), estadistica: q.get('estadistica'), paso: dec(paso), paso_base: dec(base), venues,
+    velas: Array.from({ length: velas }, (_, i) => ({ ts: new Date(inicio - (velas - i) * 30000).toISOString(),
+      estado: falta.includes(i) ? 'FALTA DATO' : 'HECHO', fotos: {}, fotos_esperadas: esperadas,
+      cubre: falta.includes(i) ? {} : cubre, niveles: falta.includes(i) ? [] : niveles })) });
+}
+
+// La franja que empieza en `nivel`, en una columna: su etiqueta, las rayas que la cruzan y el color de la celda.
+function franja(t, { columna = 0, columnas = 3, nivel, blk, lo, hi }) {
+  const cv = t.els['libro-cv'], ancho = (cv.width - 78) / columnas, filas = Math.round((hi - lo) / blk) + 1;
+  const x0 = 70 + columna * ancho, clientY = 6 + ((hi - nivel) / blk + 0.5) * (cv.height - 30) / filas;
+  cv.dispatch('mousemove', { clientX: x0 + ancho / 2, clientY });
+  const suyos = cv.getContext('2d').rects.filter((r) => r.y <= clientY && clientY < r.y + r.h && r.x >= x0 - 0.01 && r.x + r.w <= x0 + ancho + 0.01);
+  return { texto: t.els['libro-tip'].innerHTML, rayas: suyos.filter((r) => r.w === 1 && r.color.startsWith('rgba(')).length,
+           color: suyos.findLast((r) => r.color.startsWith('rgb(')) };
+}
+
+test('libro · Suma: una franja a la que no llegan todos los venues va rayada y dice cuántos llegan', async () => {
+  const t = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990], [47850, 47940], [47880, 47910]], falta: [1] }) });
+  const en = (nivel, columna = 0) => franja(t, { columna, nivel, blk: 10, lo: 47800, hi: 47990 });
+  // el borde exacto de cada venue, un nivel a cada lado
+  for (const [nivel, llegan, no] of [[47880, 3, null], [47870, 2, 'v3'], [47910, 3, null], [47920, 2, 'v3'], [47850, 2, 'v3'],
+                                     [47840, 1, 'v2, v3'], [47940, 2, 'v3'], [47950, 1, 'v2, v3']]) {
+    const f = en(nivel);
+    assert.ok(f.texto.includes('llegan ' + llegan + ' de 3 venues' + (no ? ' · no llegan: ' + no + '<' : '<')), nivel + ': ' + f.texto);
+    assert.equal(f.rayas > 0, llegan < 3, String(nivel));
+    assert.ok(f.color, 'el color de la celda no se quita: ' + nivel);
+  }
+  assert.equal(en(47840).color.color, en(47890).color.color); // mismo importe, mismo color, con rayas y sin ellas
+  assert.equal(en(47840, 1).rayas, 0); // una vela sin dato es gris, no rayada
+  assert.match(en(47840, 1).texto, /FALTA DATO en esta vela/);
+  assert.ok(t.els.libro.innerHTML.includes('En la última vela con dato, de 3 venues llegan 3 entre 47,880 y 47,920; 2 o más entre 47,850 y 47,950; '
+    + '1 o más entre 47,800 y 48,000. '));
+  assert.ok(t.els.libro.innerHTML.includes('no se estima lo que falta'));
+});
+
+test('libro · Suma: una franja gruesa que un venue cubre a medias no cuenta como cubierta por él', async () => {
+  const t = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990], [47860, 47940]] }) });
+  await t.clic('libro', 'lagr', '3'); // franjas de 100
+  await t.clic('libro', 'lagr', '2'); // y de 50
+  const en = (nivel) => franja(t, { nivel, blk: 50, lo: 47800, hi: 47950 });
+  assert.ok(en(47850).texto.includes('llegan 1 de 2 venues · solo a una parte: v2<') && en(47850).rayas > 0);
+  assert.ok(en(47900).texto.includes('llegan 2 de 2 venues<') && en(47900).rayas === 0); // su ultimo nivel, 47.940, cierra la franja
+  const corto = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990], [47850, 47930]] }) }); // un nivel menos
+  await corto.clic('libro', 'lagr', '2');
+  const suya = (nivel) => franja(corto, { nivel, blk: 50, lo: 47800, hi: 47950 });
+  assert.ok(suya(47850).texto.includes('llegan 2 de 2 venues<') && suya(47850).rayas === 0);
+  assert.ok(suya(47900).texto.includes('llegan 1 de 2 venues · solo a una parte: v2<') && suya(47900).rayas > 0);
+});
+
+test('libro · un solo venue no habla de cuántos llegan ni se raya', async () => {
+  const t = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990]] }) });
+  const f = franja(t, { nivel: 47800, blk: 10, lo: 47800, hi: 47990 });
+  assert.equal(f.rayas, 0);
+  assert.doesNotMatch(f.texto + t.els.libro.innerHTML, /llegan \d|Rayado/);
+});
+
+test('libro · el máximo de una franja lo pide agrupado: nunca suma máximos de niveles distintos', async () => {
+  const fino = { alcances: [[100, 105]], paso: 0.02 };
+  const t = await terminal({ datosLibro: (q) => {
+    const paso = Number(q.get('paso') || 0.02);
+    return mapaDe({ ...fino, paso, base: 0.02, alcances: [[100, 105]] })(q);
+  } });
+  const pasos = () => t.llamadas.filter((u) => u.includes('estadistica=maximo')).map((u) => new URL(u, origen).searchParams.get('paso'));
+  await t.clic('libro', 'lest', 'maximo'); // 251 niveles de 0.02: el auto elige 2, y ya lo sabe por la media
+  assert.deepEqual(pasos(), ['0.04']);
+  assert.match(franja(t, { nivel: 100, blk: 0.04, lo: 100, hi: 105 }).texto, /en reposo 1\.0K/); // lo servido, sin sumar otra vez
+  await t.clic('libro', 'lagr', '4');
+  assert.deepEqual(pasos(), ['0.04', '0.5']);
+  await t.clic('libro', 'lagr', '0');
+  assert.deepEqual(pasos(), ['0.04', '0.5', null]);
+  // y la media se sigue sumando aquí: ninguna petición suya lleva paso
+  assert.ok(t.llamadas.filter((u) => u.includes('estadistica=media')).every((u) => !u.includes('paso=')));
+});
+
+test('libro · el máximo en una vista nueva pregunta primero el paso y luego la franja', async () => {
+  const t = await terminal({ datosLibro: (q) => mapaDe({ paso: Number(q.get('paso') || 10), base: 10, alcances: [[40000, 50000]] })(q) });
+  await t.clic('libro', 'lest', 'maximo');
+  t.llamadas.length = 0;
+  await t.clic('libro', 'lven', '3h');
+  assert.deepEqual(t.llamadas.map((u) => new URL(u, origen).searchParams.get('paso')), [null, '100']);
+  assert.match(t.els.libro.innerHTML, /estadística por vela: maximo/);
+});
+
+test('libro · con una sola foto por vela lo dice, y con varias dice qué es cada estadística', async () => {
+  const una = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990]], esperadas: 1 }) });
+  assert.match(una.els.libro.innerHTML, /Con una sola foto por vela, la media es esa foto\./);
+  const t = await terminal({ datosLibro: mapaDe({ alcances: [[47800, 47990], [47800, 47990]] }) });
+  assert.match(t.els.libro.innerHTML, /Media = compra \+ venta de cada foto/);
+  await t.clic('libro', 'lest', 'maximo');
+  assert.match(t.els.libro.innerHTML, /la de cada venue puede ser de un momento distinto/);
+});
+
+test('libro · los niveles de SOL (paso 0.02) caen cada uno en su fila', async () => {
+  const t = await terminal({ datosLibro: mapaDe({ paso: 0.02, alcances: [[123.4, 125.4]] }) });
+  await t.clic('libro', 'lagr', '0');
+  for (let k = 0; k <= 100; k++) {
+    const nivel = Number((123.4 + k * 0.02).toFixed(2));
+    assert.match(franja(t, { nivel, blk: 0.02, lo: 123.4, hi: 125.4 }).texto, /en reposo 1\.0K/, String(nivel));
+  }
 });
