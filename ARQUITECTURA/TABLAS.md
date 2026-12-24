@@ -30,7 +30,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`external_macro_observation`](#external-macro-observation) | 2 | 3 | 0 |
 | [`funding_rate`](#funding-rate) | 2 | 7 | 0 |
 | [`futures_trades_agg`](#futures-trades-agg) | 2 | 7 | 0 |
-| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
+| [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 16 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
 | [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
@@ -489,7 +489,7 @@ La escriben:
 
 - `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:792`
 
-**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
+**Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 16 rutas lo notan:**
 
 - [`/api/ai/context`](rutas/api-ai-context.md)
 - [`/api/ai/context/bundle`](rutas/api-ai-context-bundle.md)
@@ -506,7 +506,6 @@ La escriben:
 - [`/api/scalp/liquidation-levels`](rutas/api-scalp-liquidation-levels.md)
 - [`/api/scalp/summary`](rutas/api-scalp-summary.md)
 - [`/api/stream`](rutas/api-stream.md)
-- [`/api/structure`](rutas/api-structure.md)
 - [`/metrics`](rutas/metrics.md)
 
 ### liquidations
