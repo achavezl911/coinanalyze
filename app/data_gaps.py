@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -569,7 +570,7 @@ async def reconcile_cadence_coverage(
     # apuntar ni se reabre su fila. La cobertura que se devuelve sigue siendo la de las observaciones: es lo que contesto
     # la fuente, y con ella se juzga su silencio.
     tenidos, por_declarar = present, missing_windows
-    serie = next((s for s in SERIES_CAPTURA.values()
+    serie = next((s for s in (*SERIES_CAPTURA.values(), *SERIES_PUBLICAS.values())
                   if (s.feed, s.exchange, s.market, s.granularity) == (feed, exchange, market, granularity)), None)
     leidas: dict[int, asyncpg.Record] = {}
     if missing_windows and serie is not None:
@@ -1373,6 +1374,14 @@ async def recover_unresolved_gaps(
 # no son los del historico del proveedor.
 CAPTURA_VENUE = "binance_usdm"
 CAPTURA_POR = f"captura.derivados_vivo@{CAPTURA_VENUE}"  # recovered_by: quien lea un bucket relleno lo sabe por su fila
+# Lo que publica la bolsa, cuando el proveedor calla (PROV-1). Quien decide que buckets y los trae es scripts/recupera_huecos.py;
+# aqui estan los nombres porque la ingesta tiene que saber que esos buckets son nuestros.
+CINTA_POR = f"captura.orderflow_cinta@{CAPTURA_VENUE}"
+AGGTRADES_POR = "publico.aggTrades@data.binance.vision"
+METRICS_POR = "publico.metrics@data.binance.vision"
+CUENTAS_POR = "publico.globalLongShortAccountRatio@fapi.binance.com"
+DE_MINUTOS_POR = "captura.ohlcv_1min"  # la vela de 5 min de sus cinco minutos guardados, con alguno nuestro
+PUBLICO_POR = (CINTA_POR, AGGTRADES_POR, METRICS_POR, CUENTAS_POR, DE_MINUTOS_POR)
 CAPTURA_ACTIVOS = {"BTCUSDT_PERP.A": "BTC", "ETHUSDT_PERP.A": "ETH", "SOLUSDT_PERP.A": "SOL"}
 CAPTURA_CADENCIA = timedelta(minutes=5)
 CAPTURA_MUESTRAS_MIN = 54  # el 90 % de las 60 de un bucket (una fila cada 5 s)
@@ -1389,7 +1398,10 @@ GuardaCaptura = Callable[[asyncpg.Connection, str, str, list[dict[str, Any]]], A
 @dataclass(frozen=True, slots=True)
 class SerieCaptura:
     """Una serie de 5 min del proveedor con gemela en derivados_vivo: donde vive, de que columna sale y en que unidad. Con
-    ``precio``, la columna es una cantidad y la barra se pasa a dinero con el ultimo precio del bucket (barra_con_precio)."""
+    ``precio``, la columna es una cantidad y la barra se pasa a dinero con el ultimo precio del bucket (barra_con_precio).
+
+    ``publica`` (PROV-1): no sale de derivados_vivo sino de lo que publica la bolsa; ``columna`` es el campo publicado. De esas
+    solo se rellenan filas abiertas: lo que ya se archivo no se toca."""
 
     tabla: str
     feed: str
@@ -1400,6 +1412,8 @@ class SerieCaptura:
     market: str = "perpetual"
     granularity: str = "5min"
     precio: str | None = None
+    cadencia: timedelta = CAPTURA_CADENCIA
+    publica: bool = False
 
 
 SERIES_CAPTURA: dict[str, SerieCaptura] = {  # por la tabla donde vive la serie
@@ -1413,9 +1427,42 @@ SERIES_CAPTURA: dict[str, SerieCaptura] = {  # por la tabla donde vive la serie
 }
 
 
+# Las series del proveedor que se rehacen EXACTAS con lo que publica Binance, por (tabla, intervalo). Medido el 2026-12-23 contra la
+# muestra de produccion (12-07 a 12-14, tres monedas):
+# - VELAS: el proveedor las hace con los aggTrades. Con los del fichero publico (12-09 a 12-13), iguales en los ocho campos 21.525 de
+#   21.600 velas de 1 min y 4.251 de 4.320 de 5; las demas caen en 25 minutos, los mismos en las tres monedas, y en todas el
+#   proveedor trae MENOS operaciones: las perdio. Con orderflow_cinta, 171 de 171. La vela que publica la bolsa (klines) NO es la
+#   misma: otro numero de operaciones siempre, y otro volumen en 7-19 de cada 100 minutos. No se usa.
+# - LARGOS Y CORTOS: count_long_short_ratio del fichero diario `metrics`, con el largo redondeado a cuatro decimales (cuenta_lc en
+#   scripts/recupera_huecos.py): 5.855 de 5.855 filas iguales en los tres campos.
+# Las otras dos no se rellenan: el interes abierto de Bybit (apertura y cierre distintos en 7-20 de cada 100 barras; maximo y minimo
+# no los publica) y el funding pagado (en 30 de 63 cobros el proveedor sigue 15 min con la tasa de antes).
+SERIES_PUBLICAS: dict[tuple[str, str], SerieCaptura] = {
+    ("ohlcv", "1min"): SerieCaptura("ohlcv", "ohlcv_1min", "aggTrades", Decimal(1), None, granularity="1min",
+                                    cadencia=timedelta(minutes=1), publica=True),
+    ("ohlcv", "5min"): SerieCaptura("ohlcv", "ohlcv_5min", "aggTrades", Decimal(1), None, publica=True),
+    ("long_short_ratio", "5min"): SerieCaptura(
+        "long_short_ratio", "long_short_ratio", "count_long_short_ratio", Decimal(1), None, publica=True),
+}
+
+
+def _igual(serie: SerieCaptura, nuestra: tuple[Any, ...], suya: tuple[Any, ...]) -> bool:
+    """El volumen del proveedor trae cola de flotante (72.17500000000001) y el nuestro no: en las publicas eso no es otra cifra."""
+    return nuestra == suya or serie.publica and all(
+        math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9) for a, b in zip(nuestra, suya, strict=True))
+
+
 async def _guardadas(conn: asyncpg.Connection, serie: SerieCaptura, simbolos: list[str], desde: datetime,
                      hasta: datetime) -> list[asyncpg.Record]:
-    """Las barras de la serie que ya estan en su tabla."""
+    """Las barras de la serie que ya estan en su tabla: symbol, ts y sus valores, en el orden de quien la escribe."""
+    if serie.tabla == "ohlcv":
+        return await conn.fetch(
+            "SELECT symbol, ts, open, high, low, close, volume, buy_volume, tx, btx FROM ohlcv"
+            " WHERE symbol = ANY($1::text[]) AND interval=$4 AND ts >= $2 AND ts < $3", simbolos, desde, hasta, serie.granularity)
+    if serie.tabla == "long_short_ratio":
+        return await conn.fetch(
+            "SELECT symbol, ts, long_pct, short_pct, ratio FROM long_short_ratio"
+            " WHERE symbol = ANY($1::text[]) AND interval='5min' AND ts >= $2 AND ts < $3", simbolos, desde, hasta)
     if serie.tabla == "open_interest":
         return await conn.fetch(
             "SELECT symbol, ts, oi_open AS o, oi_high AS h, oi_low AS l, oi_close AS c FROM open_interest"
@@ -1533,11 +1580,17 @@ class AdaptadorCaptura:
         """Guarda SOLO los buckets que la tabla no tiene: nada guardado se sustituye. En la transaccion del llamador."""
         await _candado_captura(conn, self.serie)
         hay = await self.guardados(conn, observations[0].symbol, observations[0].timestamp,
-                                   observations[-1].timestamp + CAPTURA_CADENCIA)
-        nuevas = [{"t": int(x.timestamp.timestamp()), **{k: float(x.payload[k]) for k in ("o", "h", "l", "c")}}
-                  for x in observations if x.timestamp not in hay]
+                                   observations[-1].timestamp + self.serie.cadencia)
+        nuevas = [{"t": int(x.timestamp.timestamp()), **self.valores(x)} for x in observations if x.timestamp not in hay]
         if nuevas and await self.guarda(conn, self.serie.tabla, observations[0].symbol, nuevas) != len(nuevas):
             raise RecoveryValidationError("validated capture rows were not all persistable")
+
+    def valores(self, observacion: RecoveryObservation) -> dict[str, Any]:
+        """Los campos de la fila que entiende ``guarda``."""
+        return {k: float(observacion.payload[k]) for k in ("o", "h", "l", "c")}
+
+    def meta(self, barras: list[RecoveryObservation], fila: asyncpg.Record | None) -> str:
+        return _meta_captura(self.serie, barras, fila)
 
     async def guardados(self, conn: asyncpg.Connection, symbol: str, inicio: datetime, fin: datetime) -> set[datetime]:
         return {f["ts"] for f in await _guardadas(conn, self.serie, [symbol], inicio, fin)}
@@ -1550,7 +1603,7 @@ SELECT id, symbol, start_ts, end_ts, status, detection_source, detected_at, reso
 FROM data_gap
 WHERE feed=$1 AND exchange=$2 AND market=$3 AND granularity=$4 AND symbol = ANY($5::text[])
   AND feed_class='cadence' AND evidence_type='missing_interval' AND expected_cadence=$6
-  AND (status='unresolved' OR (status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'))
+  AND (status='unresolved' OR ($9 AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'))
   AND end_ts > $7 AND start_ts < $8
 ORDER BY symbol, start_ts, id
 """
@@ -1560,7 +1613,8 @@ async def _candidatas_captura(conn: asyncpg.Connection, serie: SerieCaptura, sim
                               hasta: datetime, *, bloquea: bool = False) -> list[asyncpg.Record]:
     return await conn.fetch(
         _CANDIDATAS_CAPTURA_SQL + (" FOR UPDATE" if bloquea else ""),
-        serie.feed, serie.exchange, serie.market, serie.granularity, simbolos, CAPTURA_CADENCIA, desde, hasta,
+        serie.feed, serie.exchange, serie.market, serie.granularity, simbolos, serie.cadencia, desde, hasta,
+        not serie.publica,
     )
 
 
@@ -1574,15 +1628,20 @@ def _meta_captura(serie: SerieCaptura, barras: list[RecoveryObservation], fila: 
         "max_hole_s": max(b.payload["agujero_s"] for b in barras),
     }
     if fila is not None:
-        previa = fila["recovery_metadata"]
-        meta["previous"] = {
-            "status": fila["status"], "detection_source": fila["detection_source"],
-            "detected_at": fila["detected_at"].isoformat(),
-            "resolved_at": fila["resolved_at"].isoformat() if fila["resolved_at"] else None,
-            "resolution_reason": fila["resolution_reason"],
-            "recovery_metadata": json.loads(previa) if isinstance(previa, str) else previa,
-        }
+        meta["previous"] = como_estaba(fila)
     return json.dumps(meta)
+
+
+def como_estaba(fila: asyncpg.Record) -> dict[str, Any]:
+    """Lo que decia la fila de data_gap antes de rellenarla."""
+    previa = fila["recovery_metadata"]
+    return {
+        "status": fila["status"], "detection_source": fila["detection_source"],
+        "detected_at": fila["detected_at"].isoformat(),
+        "resolved_at": fila["resolved_at"].isoformat() if fila["resolved_at"] else None,
+        "resolution_reason": fila["resolution_reason"],
+        "recovery_metadata": json.loads(previa) if isinstance(previa, str) else previa,
+    }
 
 
 async def _rellena_tramo(conn: asyncpg.Connection, adaptador: AdaptadorCaptura, symbol: str, inicio: datetime,
@@ -1590,14 +1649,14 @@ async def _rellena_tramo(conn: asyncpg.Connection, adaptador: AdaptadorCaptura, 
     """Un tramo, entero o nada: los buckets que la captura cubre y la tabla no tiene, y su traza en data_gap."""
     serie = adaptador.serie
     gap = DataGap(0, serie.feed, "cadence", serie.exchange, serie.market, symbol, serie.granularity, inicio, fin,
-                  CAPTURA_CADENCIA, "unresolved")
+                  serie.cadencia, "unresolved")
     barras = await adaptador.fetch(gap)
     if not barras:
         return 0
     async with conn.transaction():
         await _candado_captura(conn, serie)  # antes de mirar: la otra corrida, o la ingesta, acaba primero
         filas = await _candidatas_captura(conn, serie, [symbol], inicio, fin, bloquea=True)
-        abiertos = {t for f in filas for t in _buckets(f["start_ts"], f["end_ts"], CAPTURA_CADENCIA)}
+        abiertos = {t for f in filas for t in _buckets(f["start_ts"], f["end_ts"], serie.cadencia)}
         hay = await adaptador.guardados(conn, symbol, inicio, fin)
         barras = [b for b in barras if b.timestamp in abiertos and b.timestamp not in hay]
         if not barras:
@@ -1607,22 +1666,22 @@ async def _rellena_tramo(conn: asyncpg.Connection, adaptador: AdaptadorCaptura, 
         hay = await adaptador.guardados(conn, symbol, min(f["start_ts"] for f in filas), max(f["end_ts"] for f in filas))
         trazados: set[datetime] = set()
         for f in filas:
-            suyos = _buckets(f["start_ts"], f["end_ts"], CAPTURA_CADENCIA)
+            suyos = _buckets(f["start_ts"], f["end_ts"], serie.cadencia)
             rellenos = [nuevas[t] for t in suyos if t in nuevas]
             if rellenos and hay.issuperset(suyos):
-                await DG.marca_recuperado(conn, int(f["id"]), adaptador.name, _meta_captura(serie, rellenos, f))
+                await DG.marca_recuperado(conn, int(f["id"]), adaptador.name, adaptador.meta(rellenos, f))
                 trazados.update(b.timestamp for b in rellenos)
         # Un hueco al que le falta algun otro bucket sigue como esta. Lo relleno dentro de el lleva su propia fila: sin ella
         # nadie sabria que ese bucket es nuestro.
-        for a, b in _tramos(nuevas.keys() - trazados, CAPTURA_CADENCIA, CAPTURA_LOTE):
+        for a, b in _tramos(nuevas.keys() - trazados, serie.cadencia, CAPTURA_LOTE):
             propia = await record_data_gap(
                 conn, feed=serie.feed, feed_class="cadence", exchange=serie.exchange, market=serie.market, symbol=symbol,
                 granularity=serie.granularity, start=a, end=b, evidence_type="missing_interval",
-                detection_reason="parte rellena de un hueco que sigue abierto", detection_source=CAPTURA_POR,
-                expected_cadence=CAPTURA_CADENCIA,
+                detection_reason="parte rellena de un hueco que sigue abierto", detection_source=adaptador.name,
+                expected_cadence=serie.cadencia,
             )
-            await DG.marca_recuperado(conn, propia, adaptador.name, _meta_captura(
-                serie, [nuevas[t] for t in _buckets(a, b, CAPTURA_CADENCIA)], None))
+            await DG.marca_recuperado(conn, propia, adaptador.name, adaptador.meta(
+                [nuevas[t] for t in _buckets(a, b, serie.cadencia)], None))
     return len(barras)
 
 
@@ -1639,18 +1698,35 @@ async def rellena_de_captura(
     """Rellena desde derivados_vivo los buckets de los huecos de ``serie`` que caben en ``[desde, hasta)``, faltan en su
     tabla y ``toca(symbol, bucket, archivado)`` da por suyos (archivado: la fuente ya contesto sin el). Devuelve cuantos
     relleno y cuantos tramos aplazo porque otra conexion los tenia cogidos."""
+    faltan = await buckets_que_faltan(conn, serie, simbolos=simbolos, desde=desde, hasta=hasta, toca=toca)
+    return await rellena_buckets(conn, AdaptadorCaptura(conn, serie, guarda), faltan)
+
+
+async def buckets_que_faltan(conn: asyncpg.Connection, serie: SerieCaptura, *, simbolos: Iterable[str], desde: datetime,
+                             hasta: datetime, toca: Callable[[str, datetime, bool], bool]) -> dict[str, set[datetime]]:
+    """Los buckets de los huecos de ``serie`` que caben en ``[desde, hasta)``, faltan en su tabla y ``toca`` da por suyos."""
     desde, hasta = _validated_window(desde, hasta)
     propios = sorted(set(simbolos) & set(CAPTURA_ACTIVOS))
     pedidos: dict[str, set[datetime]] = {}
     for f in await _candidatas_captura(conn, serie, propios, desde, hasta):
-        for t in _buckets(f["start_ts"], f["end_ts"], CAPTURA_CADENCIA):
-            if desde <= t and t + CAPTURA_CADENCIA <= hasta and toca(f["symbol"], t, f["status"] != "unresolved"):
+        for t in _buckets(f["start_ts"], f["end_ts"], serie.cadencia):
+            if desde <= t and t + serie.cadencia <= hasta and toca(f["symbol"], t, f["status"] != "unresolved"):
                 pedidos.setdefault(f["symbol"], set()).add(t)
-    adaptador = AdaptadorCaptura(conn, serie, guarda)
-    rellenos = aplazados = 0
+    faltan = {}
     for symbol, buckets in sorted(pedidos.items()):
-        faltan = buckets - await adaptador.guardados(conn, symbol, min(buckets), max(buckets) + CAPTURA_CADENCIA)
-        for a, b in _tramos(faltan, CAPTURA_CADENCIA, CAPTURA_LOTE):
+        hay = {f["ts"] for f in await _guardadas(conn, serie, [symbol], min(buckets), max(buckets) + serie.cadencia)}
+        if buckets - hay:
+            faltan[symbol] = buckets - hay
+    return faltan
+
+
+async def rellena_buckets(conn: asyncpg.Connection, adaptador: AdaptadorCaptura,
+                          faltan: dict[str, set[datetime]]) -> tuple[int, int]:
+    """Los que ``adaptador`` tenga de ``faltan``, por tramos. Devuelve cuantos relleno y cuantos tramos aplazo por un candado."""
+    serie = adaptador.serie
+    rellenos = aplazados = 0
+    for symbol, buckets in sorted(faltan.items()):
+        for a, b in _tramos(buckets, serie.cadencia, CAPTURA_LOTE):
             try:
                 rellenos += await _rellena_tramo(conn, adaptador, symbol, a, b)
             except (asyncpg.exceptions.LockNotAvailableError, asyncpg.exceptions.DeadlockDetectedError) as exc:
@@ -1668,8 +1744,9 @@ async def buckets_de_captura(conn: asyncpg.Connection, serie: SerieCaptura, simb
         "SELECT g.symbol, b.ts::timestamptz AS ts FROM data_gap g"
         " CROSS JOIN LATERAL jsonb_array_elements_text(g.recovery_metadata->'buckets') AS b(ts)"
         " WHERE g.feed=$1 AND g.exchange=$2 AND g.market=$3 AND g.granularity=$4 AND g.symbol = ANY($5::text[])"
-        " AND g.status='recovered' AND g.recovered_by=$6 AND g.end_ts > $7 AND g.start_ts < $8",
-        serie.feed, serie.exchange, serie.market, serie.granularity, sorted(set(simbolos)), CAPTURA_POR, desde, hasta,
+        " AND g.status='recovered' AND g.recovered_by = ANY($6::text[]) AND g.end_ts > $7 AND g.start_ts < $8",
+        serie.feed, serie.exchange, serie.market, serie.granularity, sorted(set(simbolos)),
+        list(PUBLICO_POR if serie.publica else (CAPTURA_POR,)), desde, hasta,
     ):
         if desde <= f["ts"] < hasta:
             propios.setdefault(f["symbol"], set()).add(f["ts"])
@@ -1682,23 +1759,26 @@ _DIFERENCIAS: dict[tuple[str, str, datetime], tuple[float, ...]] = {}  # lo ya a
 async def sin_pisar_captura(conn: asyncpg.Connection, tabla: str, records: list[tuple[object, ...]]) -> list[tuple[object, ...]]:
     """Las filas del proveedor que se pueden guardar en ``tabla``: todas menos las de los buckets que rellenamos nosotros
     (L62). Si el proveedor publica despues uno de esos con otro valor, el nuestro se queda y la diferencia va al registro,
-    una vez por valor. En la transaccion del llamador: el candado dura hasta su commit."""
-    serie = SERIES_CAPTURA.get(tabla)
-    if serie is None or not records:
+    una vez por valor. En la transaccion del llamador: el candado dura hasta su commit. Una fila es (ts, symbol, intervalo, sus
+    valores)."""
+    if not records:
+        return records
+    serie = SERIES_CAPTURA.get(tabla) or SERIES_PUBLICAS.get((tabla, str(records[0][2])))
+    if serie is None:
         return records
     await _candado_captura(conn, serie)
-    desde, hasta = min(r[0] for r in records), max(r[0] for r in records) + CAPTURA_CADENCIA
+    desde, hasta = min(r[0] for r in records), max(r[0] for r in records) + serie.cadencia
     propios = await buckets_de_captura(conn, serie, {r[1] for r in records}, desde, hasta)
     if not propios:
         return records
-    nuestras = {(f["symbol"], f["ts"]): (f["o"], f["h"], f["l"], f["c"])
+    nuestras = {(f["symbol"], f["ts"]): tuple(f)[2:]
                 for f in await _guardadas(conn, serie, sorted(propios), desde, hasta)
                 if f["ts"] in propios[f["symbol"]]}
     for clave in [k for k in _DIFERENCIAS if k[0] == tabla and k[2] < desde]:
         del _DIFERENCIAS[clave]
     for r in records:
-        nuestra, suya = nuestras.get((r[1], r[0])), tuple(r[3:7])
-        if nuestra is None or nuestra == suya or _DIFERENCIAS.get((tabla, r[1], r[0])) == suya:
+        nuestra, suya = nuestras.get((r[1], r[0])), tuple(r[3:])
+        if nuestra is None or _igual(serie, nuestra, suya) or _DIFERENCIAS.get((tabla, r[1], r[0])) == suya:
             continue
         _DIFERENCIAS[(tabla, r[1], r[0])] = suya
         LOGGER.warning("captura_difiere_del_proveedor tabla=%s symbol=%s bucket=%s nuestra=%s proveedor=%s: se queda la nuestra",

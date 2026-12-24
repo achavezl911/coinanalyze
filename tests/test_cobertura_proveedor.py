@@ -11,6 +11,7 @@ Lo que estos tests fijan es la distincion, no el numero: se degrada por lo NUEST
 
 from __future__ import annotations
 
+import contextlib
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -144,8 +145,14 @@ class ConnEspia:
         # detection_source, que es donde vive el atraso.
         self.pendientes = list(pendientes or [])
 
-    async def fetch(self, _query: str, *_args):
-        return self.pendientes
+    def transaction(self):  # PROV-1: apuntar un hueco de velas toma el candado de la serie, y dura una transaccion
+        return contextlib.nullcontext()
+
+    async def fetchrow(self, *_args):  # la fila que acaba de apuntar, abierta
+        return {"status": "unresolved"}
+
+    async def fetch(self, query: str, *_args):
+        return [] if "->'buckets'" in query else self.pendientes  # PROV-1: ningun bucket es nuestro
 
     async def execute(self, query: str, *args):
         self.ejecutado.append((query, args))

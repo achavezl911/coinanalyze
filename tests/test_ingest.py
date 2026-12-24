@@ -19,6 +19,9 @@ class FakeConnection:
     async def executemany(self, _query, records):
         self.records = records
 
+    async def fetch(self, *_args):  # PROV-1: el candado, y que buckets son nuestros; aqui ninguno
+        return []
+
 
 async def test_upsert_ohlcv_skips_invalid_candles():
     conn = FakeConnection()
