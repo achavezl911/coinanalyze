@@ -277,7 +277,8 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         else "ninguna operacion de spot llego al umbral",
         None,
         "N/D" if ballena is None
-        else f"{ballena/1e6:.1f} M en " + ("" if con is None else f"{con} minutos con alguna, de ") + _sobre_minutos(v),
+        else f"{ballena/1e6:.1f} M en "
+        + ("" if con is None else f"{con} minuto{'' if con == 1 else 's'} con alguna, de ") + _sobre_minutos(v),
         BALLENA_NO_VOTA))
     return out
 

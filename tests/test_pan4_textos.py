@@ -58,6 +58,8 @@ def test_la_ballena_cuenta_y_no_lleva_cifras_a_mano():
     p = _p(v, "ballena_spot")
     assert p["dice"] == "hubo operaciones de spot por encima del umbral" and p["vota"] is None
     assert p["cifra"].startswith("14.2 M en 2 minutos con alguna, de ")
+    v.minutos_ballena = 1
+    assert _p(v, "ballena_spot")["cifra"].startswith("14.2 M en 1 minuto con alguna, de ")
     v["ballena_spot_usd"] = None
     assert _p(v, "ballena_spot")["cifra"] == "N/D"
 
