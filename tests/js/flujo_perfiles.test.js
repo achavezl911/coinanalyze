@@ -124,4 +124,5 @@ test('el dia UTC, Asia y una propia no se mueven con ningun cambio de hora', () 
 test('la lista de sesiones no lleva horas UTC fijas para Europa ni EE.UU.', () => {
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../static/flujo.html'), 'utf8');
   for (const v of ['europa', 'eeuu']) assert.doesNotMatch(html.match(new RegExp('<option value="' + v + '">([^<]*)<'))[1], /\dZ/);
+  assert.match(html.replace(/\s+/g, ' '), /Los festivos y las medias jornadas de la bolsa no se distinguen: llevan las horas de un día normal\./);
 });
