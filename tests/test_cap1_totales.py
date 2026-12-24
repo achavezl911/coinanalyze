@@ -254,3 +254,68 @@ def test_n7_y_en_el_contado_de_bybit_tampoco(orden, monkeypatch):
         e.oye("BTC", (M + 20) * 1000 + k, 1400 + k)
     e.oye("BTC", (M + 61) * 1000, 1403)
     assert oido.segundos_cubiertos(M, 0, cortes=e.cortes("BTC")) == 60
+
+
+# ------------------------------------------------------------------------------------------- L73T-N6 · la fila de 5 s que salio corta
+@pytest.mark.parametrize("cada", [5.0, 20.0])
+@pytest.mark.parametrize("que", QUE)
+async def test_n6_doce_minutos_entre_13_y_17_s_y_ningun_total_corto(que, cada, conn, monkeypatch):  # noqa: F811
+    c, hay = await corre(monkeypatch, conn, que, escena_n6(monkeypatch, cada), M + 1000)
+    cuenta = juzga(c, hay, "BTC")
+    assert cuenta["corto"] == cuenta["cero falso"] == []
+    # sin total, solo las ventanas de las que ninguna llego dentro de los 15 s
+    for t in cuenta["sin total"]:
+        dentro = [r for o, r, _ in c.leido["binance"][0].ops if o.moneda == "BTC" and t <= o.ms / 1000 < t + 5]
+        assert not dentro or min(dentro) > 15 or t < M - 100 or t > M + 750, t - M
+    assert len(cuenta["entero"]) > 100
+
+
+async def test_n6_los_bordes_de_los_15_s_y_de_los_2_min(banco: Banco) -> None:  # noqa: F811
+    """La ventana sale con que una llegue a 15.000 ms; las demas entran hasta 120 s despues y su fila se rehace. Con todas a 15.001, no sale."""
+    w = _w0()
+    for venue in MERCADOS:
+        await banco.llega((w + 1) * 1000, (w + 1) * 1000, 100, venue=venue)
+    await banco.vuelca((w + 9) * 1000)
+    assert (await banco.fila(w, "combined"))[:2] == (2, 200.0)
+    await banco.llega((w + 4) * 1000 + 15_001, (w + 4) * 1000, 7)
+    await banco.vuelca((w + 21) * 1000)
+    assert (await banco.fila(w))[:2] == (2, 107.0) and (await banco.fila(w, "combined"))[:2] == (3, 207.0)
+    await banco.llega((w + 124) * 1000, (w + 4) * 1000, 5)
+    await banco.vuelca((w + 125) * 1000)
+    assert (await banco.fila(w))[:2] == (3, 112.0) and (await banco.fila(w, "combined"))[:2] == (4, 212.0)
+    clave = (banco.c.simbolo, "binance", w)
+    assert banco.almacen.realtime == {} and clave in banco.almacen._aparte
+    await banco.vuelca((w + 5 + 140) * 1000 - 1)
+    assert clave in banco.almacen._aparte  # los 15 s del plazo y los 125 de gracia de los minutos
+    await banco.vuelca((w + 5 + 140) * 1000)
+    assert banco.almacen._aparte == {}
+    x = w + 200
+    await banco.llega((x + 1) * 1000 + 15_001, (x + 1) * 1000, 100)
+    await banco.vuelca((x + 18) * 1000)
+    assert await banco.fila(x) is None
+    await banco.llega((x + 4) * 1000 + 15_000, (x + 4) * 1000, 30)  # y ahora una a tiempo: sale con las dos
+    await banco.vuelca((x + 21) * 1000)
+    assert (await banco.fila(x))[:2] == (2, 130.0)
+
+
+async def test_n6_un_cero_ya_escrito_se_corrige_si_despues_llega_lo_suyo(banco: Banco, monkeypatch) -> None:  # noqa: F811
+    """El total salio con Bybit a cero, y 60 s despues llega una suya de esa ventana: su fila sale y el total es la suma. La de al lado,
+    que nadie dio por cero, sigue sin fila."""
+    w, s = _w0(), banco.c.simbolo
+    escuchas = {m: oido.Escucha(m) for m in MERCADOS}
+    monkeypatch.setattr(oido, "time", banco.reloj)
+    monkeypatch.setattr(banco.c.mod, "ESCUCHA", escuchas)
+    for e in escuchas.values():
+        e.corte()
+        e.oye(s, (w - 10) * 1000)
+        e.oye("otra", (w - 10) * 1000)
+    await banco.llega((w + 1) * 1000, (w + 1) * 1000, 100)
+    escuchas["binance"].oye(s, (w + 1) * 1000)
+    escuchas["bybit"].oye("otra", (w + 7) * 1000)
+    await banco.vuelca((w + 9) * 1000)
+    assert (await banco.fila(w, "combined"))[:2] == (1, 100.0) and await banco.fila(w, "bybit") is None
+    await banco.llega((w + 62) * 1000, (w + 2) * 1000, 40, venue="bybit")
+    await banco.llega((w + 67) * 1000, (w + 7) * 1000, 40, venue="bybit")
+    await banco.vuelca((w + 69) * 1000)
+    assert (await banco.fila(w, "bybit"))[:2] == (1, 40.0) and (await banco.fila(w, "combined"))[:2] == (2, 140.0)
+    assert await banco.fila(w + 5, "bybit") is None and await banco.fila(w + 5, "combined") is None

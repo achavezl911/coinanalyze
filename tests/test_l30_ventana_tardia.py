@@ -3,6 +3,8 @@
 El colector admite operaciones de hasta REALTIME_MAX_EVENT_AGE_SECONDS y escribe la ventana a los 3 s de cerrarse. Hasta
 L30 olvidaba el acumulador al confirmarla: la siguiente operacion admitida recreaba uno vacio y el UPSERT cambiaba el
 total por ese trozo. Ahora el acumulador vive mientras algo suyo siga siendo admisible y cada volcado escribe el total.
+CAP-1 (L73T-N6): los 15 s deciden si la ventana SALE, con que llegue una suya a tiempo, y ya no que operaciones entran en ella: la que
+llegaba despues dejaba la fila corta, y corta entraba en el total de los dos mercados. Entran todas las que se guardan (120 s).
 
 Se prueban los dos colectores (futuros: scalp_collector; spot: ws_collector) con su bucle de volcado de verdad, su SQL
 de verdad y un reloj plantado. Todo va en una transaccion que se deshace: la base queda como estaba.
@@ -197,7 +199,7 @@ def _w0() -> int:
 async def test_quinientos_ordenes_de_llegada_contra_la_suma_a_secas(banco: Banco) -> None:
     """Cada orden: una ventana, 1..14 operaciones de dos venues con retrasos de 0 a 30 s (los bordes incluidos).
 
-    Tras CADA volcado la fila guardada es la suma de lo admitido hasta ese volcado; al final, la de todo lo admitido.
+    Tras CADA volcado la fila guardada es la suma de lo llegado hasta ese volcado si alguna llego en su plazo; si no, no hay fila.
     """
     azar = random.Random(20261221)
     w0 = _w0()
@@ -217,18 +219,20 @@ async def test_quinientos_ordenes_de_llegada_contra_la_suma_a_secas(banco: Banco
         fase = azar.randrange(VOLCADO_MS)
         volcados = [w * 1000 + fase + k * VOLCADO_MS for k in range(24)]
         suma: dict[str, list] = {}
+        sale: set[str] = set()
         guardada: dict[str, list] = {}
         movida = True
         for ms, que in sorted([(x[0], x) for x in llegadas] + [(v, None) for v in volcados], key=lambda x: (x[0], x[1] is None)):
             if que is not None:
                 _, evento, venue, compra, usd, px = que
                 await banco.llega(ms, evento, usd, venue=venue, compra=compra, px=px)
-                if evento >= ms - PLAZO_MS:  # la suma a secas, con la regla de admision escrita aparte
-                    s = suma.setdefault(venue, [0, 0.0, 0.0, 0.0, 0])
-                    s[0] += 1
-                    s[1 if compra else 2] += px * (usd / px)
-                    if evento >= s[4]:
-                        s[3], s[4] = px, evento
+                s = suma.setdefault(venue, [0, 0.0, 0.0, 0.0, 0])  # la suma a secas, con la regla de salida escrita aparte
+                s[0] += 1
+                s[1 if compra else 2] += px * (usd / px)
+                if evento >= s[4]:
+                    s[3], s[4] = px, evento
+                if evento >= ms - PLAZO_MS:
+                    sale.add(venue)
                     tardias += ms >= (w + 8) * 1000
                 else:
                     fuera += 1
@@ -239,7 +243,7 @@ async def test_quinientos_ordenes_de_llegada_contra_la_suma_a_secas(banco: Banco
             antes = {v: list(f) for v, f in guardada.items()}
             await banco.vuelca(ms)
             if ms >= (w + 8) * 1000:
-                guardada = {v: list(s) for v, s in suma.items()}
+                guardada = {v: list(s) for v, s in suma.items() if v in sale}
                 reescritas += sum(1 for v in antes if guardada[v] != antes[v])
             if not movida and ms != volcados[-1]:
                 continue  # nada llego desde el volcado anterior: la fila ya se miro
@@ -249,7 +253,7 @@ async def test_quinientos_ordenes_de_llegada_contra_la_suma_a_secas(banco: Banco
                 assert await banco.fila(w, venue) == (None if esperada is None else tuple(esperada)), (n, ms, venue)
         assert banco.almacen.realtime == {}, "una ventana cerrada y confirmada sigue en memoria"
         combinada = await banco.fila(w, "combined")
-        if len(suma) < 2:
+        if len(sale) < 2:
             assert combinada is None
         else:
             a, b = suma["binance"], suma["bybit"]
@@ -265,13 +269,19 @@ async def test_borde_del_plazo_una_unidad_a_cada_lado(banco: Banco) -> None:
     await banco.llega((w + 1) * 1000, (w + 1) * 1000, 100)
     await banco.vuelca((w + 9) * 1000)
     evento = (w + 4) * 1000
-    # 15 000 ms de retraso entra; 15 001 no entra en la ventana (y si en su minuto, como siempre)
+    # la ventana ya tenia una a su hora: 15 000 ms de retraso entra, y 15 001 tambien (hasta CAP-1 no, y la fila se quedaba corta)
     await banco.llega(evento + PLAZO_MS, evento, 7)
     await banco.llega(evento + PLAZO_MS + 1, evento, 1000)
     await banco.vuelca(evento + PLAZO_MS + 2)
-    assert (await banco.fila(w))[:2] == (2, 107.0)
+    assert (await banco.fila(w))[:2] == (3, 1107.0)
     minuto = banco.almacen.minute[(banco.c.simbolo, "binance", w // 60 * 60)]
     assert minuto.trade_count == 3
+    # la que no tiene ninguna: con 15 001 no sale (y si esta en su minuto, como siempre); con 15 000 si
+    for v, retraso, sale in ((w + 300, PLAZO_MS + 1, False), (w + 600, PLAZO_MS, True)):
+        await banco.llega(v * 1000 + retraso, v * 1000, 9)
+        await banco.vuelca(v * 1000 + PLAZO_MS + 2)
+        assert (await banco.fila(v) is not None) is sale
+        assert banco.almacen.minute[(banco.c.simbolo, "binance", v)].trade_count == 1
 
 
 async def test_la_ventana_se_suelta_justo_cuando_ya_no_admite_nada(banco: Banco) -> None:
