@@ -65,6 +65,9 @@ async def _borra(dsn: str, base: str) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     cuenta_saltadas(config, os.environ)  # L18: en la CI, saltar sin estar en la lista es fallo
+    # PROV-1: una prueba que corre entero scripts/recupera_huecos.py bajaria los ficheros de Binance DE VERDAD, por la misma
+    # direccion que la captura. Quien pruebe ese relleno lo enciende con su bolsa de mentira (tests/prov1_apoyo.py).
+    os.environ["RECUPERA_PUBLICO"] = "0"
     proceso = os.environ.get("PYTEST_XDIST_WORKER")
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not proceso or not dsn:
