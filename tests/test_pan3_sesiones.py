@@ -153,3 +153,15 @@ async def test_las_siete_ultimas_caben_tambien_la_semana_en_que_se_atrasa_la_hor
         await _pide(conn, "sesiones", nombre, siete[0][0] - MINUTO, b, paso=None, unidad=None)
     with pytest.raises(lec.Peticion, match="7 dias"):
         await _pide(conn, "sesiones", "dia", b - 7 * DIA - MINUTO, b, paso=None, unidad=None)
+
+
+@pytest.mark.parametrize(("hora", "suyo"), [("12:59", False), ("13:30", True), ("19:59", True), ("20:00", False)])
+async def test_un_minuto_repuesto_solo_se_dice_si_cae_dentro_de_una_sesion(conn, monkeypatch, hora, suyo):
+    """El minuto en que cierra Nueva York ya no es de la sesion: ni se le resta nada ni la respuesta habla de el."""
+    async def repuestos(*_):
+        return [{"ts": t(f"2026-10-27T{hora}"), "venue": "okx_swap"}]
+
+    monkeypatch.setattr(lec, "_ajenos", repuestos)
+    d = await _pide(conn, "sesiones", "eeuu", t("2026-10-27T00:00"), t("2026-10-29T00:00"), paso=None, unidad=None)
+    assert (d["sesiones"][0]["inicio"], d["sesiones"][0]["fin"]) == ("2026-10-27T13:30:00.000Z", "2026-10-27T20:00:00.000Z")
+    assert ("se repusieron" in d["que"]) is suyo
