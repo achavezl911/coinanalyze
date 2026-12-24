@@ -36,10 +36,10 @@ esta **dentro a k=2**, porque la cadena de llamadas es mas corta. El corte no de
 de la estructura del sistema sino de **la profundidad de cada cadena**, y eso no es un
 limite: es un numero que acierta en el caso con el que se ajusto.
 
-**Sobre las 1060 funciones con radio, 486 tienen la cota mas ancha que su k=0.** El 17 no era
+**Sobre las 1062 funciones con radio, 488 tienen la cota mas ancha que su k=0.** El 17 no era
 falso -es una cota verdadera-: lo que faltaba era **decir que es una cota**.
 
-Solo **146** de las 1060 escriben alguna tabla
+Solo **146** de las 1062 escriben alguna tabla
 ellas mismas. Para el resto -las funciones puras- la cota es lo unico que hay, y por
 eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
@@ -87,7 +87,7 @@ eso se sigue publicando: sin ella, `compute_snapshot` tendria radio cero.
 
 ## B · si toco una FUNCION
 
-1060 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
+1062 funciones alcanzan alguna ruta. Ordenadas por radio total. **Abre solo el
 fichero de su modulo**: `impacto/<modulo>.md`.
 
 | funcion | sitio | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
@@ -473,7 +473,7 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.ai_context.sin_perder_los_nulos`](impacto/app-ai_context.md) | `app/ai_context.py:279` | 2 | **0** | 0 | **2** |
 | [`app.ai_context.verdict_history`](impacto/app-ai_context.md) | `app/ai_context.py:525` | 2 | **0** | 0 | **2** |
 | [`app.bot.servicio.Bot.latido`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:641` | 0 | **2** | 2 | **2** |
-| [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1083` | 0 | **2** | 2 | **2** |
+| [`app.bot.vigia.pasada`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1136` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.estado_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:62` | 0 | **2** | 2 | **2** |
 | [`app.datos.bot.latido`](impacto/app-datos-bot.md) | `app/datos/bot.py:54` | 0 | **2** | 2 | **2** |
 | [`app.entradas.papel._libera`](impacto/app-entradas-papel.md) | `app/entradas/papel.py:94` | 2 | **0** | 0 | **2** |
@@ -1051,54 +1051,56 @@ fichero de su modulo**: `impacto/<modulo>.md`.
 | [`app.bot.servicio.errores_vigentes`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:296` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.servicio.js`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:165` | 0 | **0** | 2 ↑ | **0** |
 | [`app.bot.servicio.semana_iso`](impacto/app-bot-servicio.md) | `app/bot/servicio.py:281` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:242` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:440` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._dura`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1004` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:209` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._guarda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1212` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._hora`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:573` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._memoria`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:905` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._muestras`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:217` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:526` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:304` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._racha_proveedor`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:248` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:389` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia._systemctl_show`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:679` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.apunta_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:416` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.avisos_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1009` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.desde_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:918` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.disco_raiz`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:772` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.en_la_base`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1220` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.escribe_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:672` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.inciertos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:376` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.juicio_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:580` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_arranque`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:886` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_despliegue`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:818` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:660` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_meminfo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:807` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:697` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:831` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:762` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.lee_serie`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:728` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.linea_diario`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1244` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mensajes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:648` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mide_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:746` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.mira_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1059` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.pregunta_api`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:781` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.principal`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1232` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.problemas`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:146` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.recuerda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:266` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.recuerda_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:457` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.reparte_externo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:471` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.repite`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:381` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sigue_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:923` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_juzgar`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:619` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_leer`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:598` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.sin_leer_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:352` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.tapados_por`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1051` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.transicion`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:633` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.unidad_bot`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:688` | 0 | **0** | 2 ↑ | **0** |
-| [`app.bot.vigia.unidad_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:692` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._cinta`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:412` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._desde`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:249` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:466` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._dura`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1057` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._entero`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:216` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._guarda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1268` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._hora`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:599` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._memoria`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:958` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._muestras`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:224` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:552` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:311` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._racha_proveedor`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:255` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:396` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia._systemctl_show`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:710` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.apunta_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:442` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.avisos_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1062` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.desde_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:971` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.disco_raiz`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:825` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.en_la_base`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1276` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.escribe_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:703` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.inciertos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:383` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.juicio_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:606` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_arranque`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:939` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_cinta`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:803` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_despliegue`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:871` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_estado`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:691` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_meminfo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:860` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:728` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:884` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_recupera`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:793` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.lee_serie`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:759` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.linea_diario`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1301` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mensajes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:679` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mide_disco`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:777` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.mira_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1112` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.pregunta_api`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:834` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.principal`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1288` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.problemas`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:150` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.recuerda`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:273` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.recuerda_nodo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:483` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.reparte_externo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:497` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.repite`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:388` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sigue_fuentes`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:976` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_juzgar`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:650` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_leer`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:624` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.sin_leer_ojos`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:359` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.tapados_por`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:1104` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.transicion`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:664` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.unidad_bot`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:719` | 0 | **0** | 2 ↑ | **0** |
+| [`app.bot.vigia.unidad_respaldo`](impacto/app-bot-vigia.md) | `app/bot/vigia.py:723` | 0 | **0** | 2 ↑ | **0** |
 | [`app.datos.bot.evento_vigia`](impacto/app-datos-bot.md) | `app/datos/bot.py:58` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.contenido`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:54` | 0 | **0** | 2 ↑ | **0** |
 | [`app.entradas.codigo.piezas`](impacto/app-entradas-codigo.md) | `app/entradas/codigo.py:36` | 0 | **0** | 2 ↑ | **0** |
