@@ -33,50 +33,50 @@ Handler `hypothesis` · `app/rutas/estructura.py:104` (cuerpo hasta la 195) · d
 | campo | de donde sale |
 |---|---|
 | `as_of` | literal en app/rutas/estructura.py:169 |
-| `context` | literal en app/scalp_logic.py:5079 |
-| `counts` | literal en app/scalp_logic.py:5088 |
-| `data_coverage_pct` | literal en app/scalp_logic.py:5081 |
-| `direction` | literal en app/scalp_logic.py:5067 |
-| `direction_label` | literal en app/scalp_logic.py:5068 |
-| `evidence` | literal en app/scalp_logic.py:5087 |
-| `evidence.a_favor` | literal en app/scalp_logic.py:4964 |
-| `evidence.en_contra` | literal en app/scalp_logic.py:4965 |
-| `evidence.neutral` | literal en app/scalp_logic.py:4966 |
-| `evidence.no_evaluable` | literal en app/scalp_logic.py:4968 |
-| `evidence.pendiente` | literal en app/scalp_logic.py:4967 |
-| `execution` | literal en app/scalp_logic.py:5085 |
-| `execution.bands_note` | literal en app/scalp_logic.py:5395 |
-| `execution.cost_components_bps` | literal en app/scalp_logic.py:5369 |
-| `execution.cost_components_missing` | literal en app/scalp_logic.py:5370 |
-| `execution.cost_to_risk` | literal en app/scalp_logic.py:5374 |
-| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5376 |
-| `execution.cost_to_target` | literal en app/scalp_logic.py:5373 |
-| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5375 |
-| `execution.horizon` | literal en app/scalp_logic.py:5365 |
-| `execution.inputs` | literal en app/scalp_logic.py:5378 |
-| `execution.missing_inputs` | literal en app/scalp_logic.py:5377 |
-| `execution.note` | literal en app/scalp_logic.py:5400 |
-| `execution.plan_coherence` | literal en app/scalp_logic.py:5392 |
-| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5393 |
-| `execution.plan_warning` | literal en app/scalp_logic.py:5394 |
-| `execution.profile` | literal en app/scalp_logic.py:5363 |
-| `execution.profile_label` | literal en app/scalp_logic.py:5364 |
-| `execution.risk_bps` | literal en app/scalp_logic.py:5372 |
-| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5390 |
-| `execution.spread_warning` | literal en app/scalp_logic.py:5389 |
-| `execution.status` | literal en app/scalp_logic.py:5366 |
-| `execution.target_bps` | literal en app/scalp_logic.py:5371 |
-| `execution.total_cost_bps` | literal en app/scalp_logic.py:5368 |
-| `execution.verdict` | literal en app/scalp_logic.py:5367 |
-| `hypothesis` | literal en app/scalp_logic.py:5066 |
-| `invalidations` | literal en app/scalp_logic.py:5090 |
-| `label` | literal en app/scalp_logic.py:5073 |
-| `note` | literal en app/scalp_logic.py:5098 |
-| `pending_conditions` | literal en app/scalp_logic.py:5089 |
-| `profile` | literal en app/scalp_logic.py:5078 |
-| `profile_coverage_pct` | literal en app/scalp_logic.py:5082 |
-| `setup` | literal en app/scalp_logic.py:5069 |
-| `setup_evaluation` | literal en app/scalp_logic.py:5072 |
+| `context` | literal en app/scalp_logic.py:5082 |
+| `counts` | literal en app/scalp_logic.py:5091 |
+| `data_coverage_pct` | literal en app/scalp_logic.py:5084 |
+| `direction` | literal en app/scalp_logic.py:5070 |
+| `direction_label` | literal en app/scalp_logic.py:5071 |
+| `evidence` | literal en app/scalp_logic.py:5090 |
+| `evidence.a_favor` | literal en app/scalp_logic.py:4967 |
+| `evidence.en_contra` | literal en app/scalp_logic.py:4968 |
+| `evidence.neutral` | literal en app/scalp_logic.py:4969 |
+| `evidence.no_evaluable` | literal en app/scalp_logic.py:4971 |
+| `evidence.pendiente` | literal en app/scalp_logic.py:4970 |
+| `execution` | literal en app/scalp_logic.py:5088 |
+| `execution.bands_note` | literal en app/scalp_logic.py:5398 |
+| `execution.cost_components_bps` | literal en app/scalp_logic.py:5372 |
+| `execution.cost_components_missing` | literal en app/scalp_logic.py:5373 |
+| `execution.cost_to_risk` | literal en app/scalp_logic.py:5377 |
+| `execution.cost_to_risk_band` | literal en app/scalp_logic.py:5379 |
+| `execution.cost_to_target` | literal en app/scalp_logic.py:5376 |
+| `execution.cost_to_target_band` | literal en app/scalp_logic.py:5378 |
+| `execution.horizon` | literal en app/scalp_logic.py:5368 |
+| `execution.inputs` | literal en app/scalp_logic.py:5381 |
+| `execution.missing_inputs` | literal en app/scalp_logic.py:5380 |
+| `execution.note` | literal en app/scalp_logic.py:5403 |
+| `execution.plan_coherence` | literal en app/scalp_logic.py:5395 |
+| `execution.plan_incoherencias` | literal en app/scalp_logic.py:5396 |
+| `execution.plan_warning` | literal en app/scalp_logic.py:5397 |
+| `execution.profile` | literal en app/scalp_logic.py:5366 |
+| `execution.profile_label` | literal en app/scalp_logic.py:5367 |
+| `execution.risk_bps` | literal en app/scalp_logic.py:5375 |
+| `execution.spread_warn_bps` | literal en app/scalp_logic.py:5393 |
+| `execution.spread_warning` | literal en app/scalp_logic.py:5392 |
+| `execution.status` | literal en app/scalp_logic.py:5369 |
+| `execution.target_bps` | literal en app/scalp_logic.py:5374 |
+| `execution.total_cost_bps` | literal en app/scalp_logic.py:5371 |
+| `execution.verdict` | literal en app/scalp_logic.py:5370 |
+| `hypothesis` | literal en app/scalp_logic.py:5069 |
+| `invalidations` | literal en app/scalp_logic.py:5093 |
+| `label` | literal en app/scalp_logic.py:5076 |
+| `note` | literal en app/scalp_logic.py:5101 |
+| `pending_conditions` | literal en app/scalp_logic.py:5092 |
+| `profile` | literal en app/scalp_logic.py:5081 |
+| `profile_coverage_pct` | literal en app/scalp_logic.py:5085 |
+| `setup` | literal en app/scalp_logic.py:5072 |
+| `setup_evaluation` | literal en app/scalp_logic.py:5075 |
 | `setup_evaluation.confirmation_evaluable` | literal en app/setups.py:1448 |
 | `setup_evaluation.confirmation_met` | literal en app/setups.py:1449 |
 | `setup_evaluation.confirmation_total` | literal en app/setups.py:1447 |
@@ -104,17 +104,17 @@ Handler `hypothesis` · `app/rutas/estructura.py:104` (cuerpo hasta la 195) · d
 | `setup_evaluation.setup` | literal en app/setups.py:1428 |
 | `setup_evaluation.state` | literal en app/setups.py:1433 |
 | `setup_evaluation.thesis` | literal en app/setups.py:1432 |
-| `setup_label` | literal en app/scalp_logic.py:5070 |
-| `setup_observables` | literal en app/scalp_logic.py:5091 |
-| `setup_state` | literal en app/scalp_logic.py:5071 |
-| `setup_zone` | literal en app/scalp_logic.py:5092 |
-| `setup_zone.breakout_boundary` | literal en app/scalp_logic.py:5096 |
-| `setup_zone.zone_center` | literal en app/scalp_logic.py:5095 |
-| `setup_zone.zone_high` | literal en app/scalp_logic.py:5094 |
-| `setup_zone.zone_low` | literal en app/scalp_logic.py:5093 |
-| `spread_bps` | literal en app/scalp_logic.py:5086 |
+| `setup_label` | literal en app/scalp_logic.py:5073 |
+| `setup_observables` | literal en app/scalp_logic.py:5094 |
+| `setup_state` | literal en app/scalp_logic.py:5074 |
+| `setup_zone` | literal en app/scalp_logic.py:5095 |
+| `setup_zone.breakout_boundary` | literal en app/scalp_logic.py:5099 |
+| `setup_zone.zone_center` | literal en app/scalp_logic.py:5098 |
+| `setup_zone.zone_high` | literal en app/scalp_logic.py:5097 |
+| `setup_zone.zone_low` | literal en app/scalp_logic.py:5096 |
+| `spread_bps` | literal en app/scalp_logic.py:5089 |
 | `symbol` | literal en app/rutas/estructura.py:168 |
-| `timing` | literal en app/scalp_logic.py:5080 |
+| `timing` | literal en app/scalp_logic.py:5083 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -125,10 +125,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
 - `data_gap` — `sql/schema.sql:1623`, 22 columnas
   - la llena `app.datos.data_gap.cierra_partido` (UPDATE) — `app/datos/data_gap.py:115`
   - la llena `app.datos.data_gap.marca_irrecuperable` (UPDATE) — `app/datos/data_gap.py:133`
@@ -182,7 +182,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1285`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1291`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -247,7 +247,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-104 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+109 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -257,26 +257,31 @@ Llamadas directas del handler:
 - `app.rutas.scalp._spread_para` — `app/rutas/scalp.py:201`
 - `app.rutas.scalp.orden_con_sentido` — `app/rutas/scalp.py:164`
 - `app.rutas.scalp.tamano_pedido` — `app/rutas/scalp.py:179`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:659`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4525`
-- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5409`
-- `app.scalp_logic.hypothesis_evidence` — `app/scalp_logic.py:4920`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1353`
-- `app.scalp_logic.profile_view` — `app/scalp_logic.py:4725`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:329`
-- `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2547`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2458`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6181`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:670`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4528`
+- `app.scalp_logic.execution_cost` — `app/scalp_logic.py:5412`
+- `app.scalp_logic.hypothesis_evidence` — `app/scalp_logic.py:4923`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1363`
+- `app.scalp_logic.profile_view` — `app/scalp_logic.py:4728`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:340`
+- `app.scalp_logic.setup_confirmation_bundle` — `app/scalp_logic.py:2555`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2465`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6184`
 - `app.setups.build_setup_context` — `app/setups.py:1200`
 - `app.setups.split_hypothesis` — `app/setups.py:88`
 
-<details><summary>Alcanzables de forma indirecta (86)</summary>
+<details><summary>Alcanzables de forma indirecta (91)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
+- `app.direccion.barras_de_sesiones` — `app/direccion.py:27`
+- `app.direccion.cierre_de_la_ultima` — `app/direccion.py:73`
+- `app.direccion.esta_rota` — `app/direccion.py:78`
+- `app.direccion.quita_la_cruzada` — `app/direccion.py:84`
+- `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
 - `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
@@ -296,50 +301,50 @@ Llamadas directas del handler:
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
 - `app.rutas.scalp._foto_de` — `app/rutas/scalp.py:192`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1027`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:574`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3208`
-- `app.scalp_logic._banda` — `app/scalp_logic.py:5257`
-- `app.scalp_logic._bps` — `app/scalp_logic.py:5183`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:114`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:621`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:998`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1008`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:597`
-- `app.scalp_logic._dsr` — `app/scalp_logic.py:2450`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:533`
-- `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4712`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2648`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2641`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2681`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:545`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:589`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4497`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6166`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4418`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2408`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2394`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3197`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:88`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1347`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:154`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:235`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:197`
-- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5190`
-- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5266`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4646`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2937`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:178`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4374`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:296`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:321`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2912`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2892`
-- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5105`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1038`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:585`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3216`
+- `app.scalp_logic._banda` — `app/scalp_logic.py:5260`
+- `app.scalp_logic._bps` — `app/scalp_logic.py:5186`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:125`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:632`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1009`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1019`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:608`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2460`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:544`
+- `app.scalp_logic._flow_bias` — `app/scalp_logic.py:4715`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2656`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2641`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2649`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2689`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:556`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:600`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4500`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6169`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4421`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1286`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2418`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2404`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3205`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:99`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1357`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:165`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:246`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:208`
+- `app.scalp_logic.coherencia_del_plan` — `app/scalp_logic.py:5193`
+- `app.scalp_logic.execution_assessment` — `app/scalp_logic.py:5269`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4649`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2945`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:189`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4377`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:307`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:332`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2920`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2900`
+- `app.scalp_logic.walk_book` — `app/scalp_logic.py:5108`
 - `app.setups._apertura` — `app/setups.py:823`
 - `app.setups._bars_closed_beyond` — `app/setups.py:885`
 - `app.setups._breakout_frontier` — `app/setups.py:766`
@@ -448,6 +453,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -459,8 +465,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| _… y 80 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 85 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.
