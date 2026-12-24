@@ -886,7 +886,7 @@ def minutos_enteros() -> minuto_entero.Rehace:
     """CAP-4 · los minutos de futures_trades_agg que se dejaron cortos y orderflow oyo enteros (app/minuto_entero.py)."""
     return minuto_entero.Rehace(
         minuto_entero.FUTUROS, {symbol: WS_SYMBOL_MAP[symbol] for symbol in ACTIVE_SYMBOLS}, LARGE_TRADE_THRESHOLD.__getitem__,
-        _minutos_sin_escribir, _write_enteros, _combina_enteros, lambda symbol, exchange, minuto: ESCUCHA[exchange].faltaron(symbol, minuto),
+        _minutos_sin_escribir, _write_enteros, _combina_enteros,
     )
 
 

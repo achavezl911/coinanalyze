@@ -364,14 +364,6 @@ class Escucha:
                 for minuto in range(int(max(desde, hasta - PODA_SEGUNDOS)) // 60 * 60, int(hasta) + 1, 60):
                     self._por_decir[f"{moneda} {datetime.fromtimestamp(minuto, UTC):%H:%M} saltada"] += faltan
 
-    def faltaron(self, moneda: str, minuto: int) -> int:
-        """CAP-4 · cuantos numeros de esa moneda no han llegado y caen enteros en el minuto que empieza en `minuto`. Los de un corte no
-        estan (la primera de una conexion empieza otra cuenta), ni los de antes de arrancar: es lo que se sabe, y puede ser menos."""
-        if (cuenta := self._numeros.get(moneda)) is None:
-            return 0
-        tramos = [x[2:] for x in cuenta.faltan] + list(cuenta.perdidas)
-        return sum(n for desde, hasta, n in tramos if minuto <= desde and hasta < minuto + 60)
-
     def tira(self, moneda: str | None, precio: object, cantidad: object, ts_ms: object) -> None:
         """Una operacion que no se guarda: se cuenta, se dice y su minuto deja de estar entero. `moneda` None: de cual era no se
         sabe, y cuenta para todas. Sin precio o sin cantidad (0) no quita volumen a nadie: asi vienen en los futuros de Binance
