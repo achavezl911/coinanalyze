@@ -9,16 +9,18 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import math
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 
 import lr6_bolsa
+import lr10s_bolsa as LB
 import pytest
 from lr6_bolsa import Mundo, Tarde
 
 from app import orderflow as of
-from app.escucha import RACHA_MIN, RENUMERA, SALTOS_TOPE, Numeros
+from app.escucha import RACHA_MIN, RENUMERA, SALTOS_TOPE, Escucha, Numeros
 
 M = 1_797_930_000  # 2026-12-22 09:00:00Z
 FIXTURE = Path(__file__).with_name("fixtures") / "okx_swap_20261215_0621.json.gz"
@@ -371,3 +373,125 @@ def test_5_muchos_saltos_no_llenan_la_memoria_ni_se_callan():
     assert c.tramos()[0] == (1000, 1051.001) and c.tramos()[-1][1] == 1001 + SALTOS_TOPE + 49 + 0.001
     c.sigue(1001, 1, 5000, 1000.5)  # de las juntadas ya no se sabe cual falta: no se cierran
     assert len(c.faltan) == SALTOS_TOPE
+
+
+# ------------------------------------------------------------------------------------------------- 8 · el contado (app/escucha.py)
+@pytest.fixture
+def reloj(monkeypatch):
+    ahora = [float(M)]
+    from app import escucha
+    monkeypatch.setattr(escucha.time, "time", lambda: ahora[0])
+    return ahora
+
+
+def _oye(e: Escucha, reloj, desde: int, hasta: int, quita=(), paso: float = 0.1) -> None:
+    for i in range(desde, hasta):
+        if i not in quita:
+            t = M + i * paso
+            reloj[0] = t + 0.05
+            e.oye("BTC", round(t * 1000), i + 1)
+
+
+def test_8_el_contado_tambien_nota_lo_que_falta(reloj, caplog):
+    """Faltan 30 (3 s) en el segundo minuto: 56 s, ni 60 ni una caida; se dice con la linea que K52 lee. ETH no se entera."""
+    from app.escucha import segundos_cubiertos
+    e = Escucha("binance")
+    e.corte()
+    with caplog.at_level(logging.WARNING):
+        _oye(e, reloj, 0, 3000, range(700, 730))
+        e.oye("ETH", (M + 299) * 1000, 1)
+    assert [segundos_cubiertos(M + x, 0, cortes=e.cortes("BTC")) for x in (60, 120, 180)] == [56, 60, 60]
+    assert segundos_cubiertos(M + 60, 0, cortes=e.cortes("ETH")) == 60 > segundos_cubiertos(M + 60, 0, cortes=e.cortes())
+    [linea] = [x for x in caplog.messages if "operaciones_tiradas" in x]
+    assert "n=30 minutos=[BTC 09:01 saltada x30]" in linea and e.tiradas["saltada"] == 30
+
+
+@pytest.mark.parametrize("guardada,segundos", [(True, 60), (False, 56)])
+def test_8_si_llegan_tarde_y_caben_no_falta_nada(reloj, caplog, guardada, segundos):
+    from app.escucha import segundos_cubiertos
+    e = Escucha("bybit")
+    e.corte()
+    _oye(e, reloj, 0, 740, range(700, 730))
+    for i in range(700, 730):
+        e.numera("BTC", i + 1, round((M + i / 10) * 1000), guardada)
+    with caplog.at_level(logging.WARNING):
+        _oye(e, reloj, 740, 3000)
+    assert segundos_cubiertos(M + 60, 0, cortes=e.cortes("BTC")) == segundos
+    assert bool(caplog.messages) is not guardada
+
+
+def test_8_una_tirada_gasta_su_numero_y_un_corte_empieza_de_nuevo(reloj):
+    e = Escucha("binance")
+    e.numera("BTC", 1, M * 1000, True)  # sin estrenar no cuenta nada
+    assert not e.cortes("BTC") and not e._numeros
+    e.corte()
+    _oye(e, reloj, 0, 300, (250,))
+    c = e._numeros["BTC"]
+    assert len(c.faltan) == 1
+    e = Escucha("binance")
+    e.corte()
+    _oye(e, reloj, 0, 250)
+    e.numera("BTC", "251", None, False)
+    _oye(e, reloj, 251, 300)
+    e.corte()
+    _oye(e, reloj, 400, 500)
+    assert not e._numeros["BTC"].faltan
+
+
+@pytest.mark.parametrize("sin", [None, ""])
+def test_8_una_que_no_trae_numero_no_prueba_nada(reloj, sin):
+    """None: esa moneda no se numera y no hay cuenta. "": esta vez no lo trajo, y la cuenta empieza de nuevo en la siguiente."""
+    e = Escucha("bybit")
+    e.corte()
+    _oye(e, reloj, 0, 300)
+    e.oye("ETH", round((M + 30) * 1000), None)
+    assert "ETH" not in e._numeros
+    e.oye("BTC", round((M + 30) * 1000), sin)
+    assert e._numeros["BTC"].va == (300 if sin is None else 0)
+    _oye(e, reloj, 310, 330)
+    assert bool(e._numeros["BTC"].faltan) == (sin is None)
+
+
+@pytest.mark.parametrize("via", ["spot-binance", "spot-bybit"])
+@pytest.mark.parametrize("quita", [(), ("BTC",), ("ETH",)])
+async def test_8_por_los_consumidores_de_verdad(monkeypatch, caplog, via, quita):
+    """binance_consumer y bybit_consumer con cinco por segundo de BTC y de ETH; faltan 15 de una en +84,5. En Bybit solo BTC tiene cuenta
+    propia: a ETH se le da la que comparte, que tras 300 seguidas va a saltos, y sigue como estaba."""
+    ini = M - 60
+    todas = [LB.Op(ini * 1000 + 200 * i + d, a, 100.0, 1.0, True) for i in range(5 * 400) for d, a in ((0, "BTC"), (7, "ETH"))]
+    ajenas = {"BTC": 0, "ETH": 0 if via == "spot-binance" else 2}  # lo que gastan otros mercados entre dos, tras 300 seguidas
+    numero = {(o.moneda, o.ms): 5_000_000 + i // 2 + ajenas[o.moneda] * max(0, i // 2 - 300) for i, o in enumerate(todas)}
+    original = LB._mensajes
+
+    def con_numero(v, ops):
+        m = json.loads(original(v, ops))
+        if v == "spot-binance":
+            m["data"]["a"] = numero[ops[0].moneda, ops[0].ms]
+        else:
+            for x, o in zip(m["data"], ops, strict=True):
+                x["i"] = str(numero[o.moneda, o.ms])
+        return json.dumps(m)
+
+    monkeypatch.setattr(LB, "_mensajes", con_numero)
+    llegan = [o for o in todas if not (o.moneda in quita and M + 84.5 <= o.ms / 1000 < M + 87.5)]
+    with caplog.at_level(logging.WARNING):
+        r = await LB.Bolsa(monkeypatch, via, llegan, [LB.Tramo(ini - 0.1, ini, M + 330, para=True)]).corre()
+    s = {(a, k): LB.segundos(via, r.filas[a, M + 60 * k]) for a in ("BTC", "ETH") for k in range(4)}
+    malo = (quita[0], 1) if quita and (via == "spot-binance" or quita == ("BTC",)) else None
+    assert {k: v for k, v in s.items() if v != 60} == ({malo: 56} if malo else {})
+    assert [x.split("minutos=")[1].split(" desde_el")[0] for x in caplog.messages if "saltada" in x] == ([f"[{malo[0]} 09:01 saltada x15]"] if malo else [])
+
+
+def test_8_lo_que_no_vale_de_una_operacion_sigue_sin_valer():
+    """valid_trade dejo de llamar a isfinite: los mismos casos que antes, y los bordes."""
+    from app.ws_collector import MAX_NOTIONAL_USD, valid_trade
+    ahora = int(datetime.now(UTC).timestamp() * 1000)
+    raros = [0, -0.0, -1, 5e-324, 1, 100, 10_000_000, 10_000_000.01, 100_000_000, 100_000_001, float("nan"), float("inf"), float("-inf"), "nan", "x", None]
+    for p in raros:
+        for q in raros:
+            try:
+                a, b = float(p), float(q)
+                vale = math.isfinite(a) and math.isfinite(b) and a > 0 and b > 0 and a <= 10_000_000 and b <= 100_000_000 and a * b <= MAX_NOTIONAL_USD
+            except (TypeError, ValueError):
+                vale = False
+            assert (valid_trade(p, q, ahora) == (a, b, ahora)) if vale else valid_trade(p, q, ahora) is None, (p, q)

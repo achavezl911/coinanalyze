@@ -282,9 +282,8 @@ def valid_trade(price_raw: object, qty_raw: object, ts_raw: object) -> tuple[flo
         ts_ms = int(ts_raw)  # type: ignore[arg-type]
     except (TypeError, ValueError, OverflowError):
         return None
-    if not math.isfinite(price) or not math.isfinite(qty) or price <= 0 or qty <= 0:
-        return None
-    if price > 10_000_000 or qty > 100_000_000 or price * qty > MAX_NOTIONAL_USD:
+    # Ni nan ni infinito cumplen esto: isfinite sobra (es el camino de cada operacion; CIN-2).
+    if not (0 < price <= 10_000_000 and 0 < qty <= 100_000_000 and price * qty <= MAX_NOTIONAL_USD):
         return None
     now_ms = int(time.time() * 1000)
     if not oido.a_tiempo(ts_ms, now_ms):
@@ -507,12 +506,13 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                         continue
                     trade = valid_trade(data.get("p"), data.get("q"), data.get("T"))
                     if trade is None:
+                        escucha.numera(symbol, data.get("a"), data.get("T"), False)
                         escucha.tira(symbol, data.get("p"), data.get("q"), data.get("T"))
                         continue
                     price, qty, ts_ms = trade
-                    is_buy = not bool(data.get("m"))  # buyer-is-maker => aggressive sell
+                    is_buy = not data.get("m")  # buyer-is-maker => aggressive sell
                     await STORE.add(symbol, "binance", ts_ms, price, qty, is_buy)
-                    if escucha.oye(symbol, ts_ms):
+                    if escucha.oye(symbol, ts_ms, data.get("a", "")):
                         LOGGER.info("binance_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                     LAST_EVENT_MONOTONIC["binance"] = time.monotonic()
         except asyncio.CancelledError:
@@ -569,13 +569,21 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                         if symbol is None:
                             continue
                         trade = valid_trade(data.get("p"), data.get("v"), data.get("T", default_ts))
+                        numero: object = None
+                        if symbol == "BTC":  # las otras comparten la cuenta con mas mercados: un salto no dice nada (CIN-2)
+                            try:
+                                numero = int(data["i"])
+                            except (KeyError, TypeError, ValueError):
+                                numero = ""
                         if trade is None:
+                            if numero is not None:
+                                escucha.numera(symbol, numero, data.get("T", default_ts), False)
                             escucha.tira(symbol, data.get("p"), data.get("v"), data.get("T", default_ts))
                             continue
                         price, qty, ts_ms = trade
                         is_buy = str(data.get("S", "")).lower() == "buy"
                         await STORE.add(symbol, "bybit", ts_ms, price, qty, is_buy)
-                        if escucha.oye(symbol, ts_ms):
+                        if escucha.oye(symbol, ts_ms, numero):
                             LOGGER.info("bybit_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
                         LAST_EVENT_MONOTONIC["bybit"] = time.monotonic()
         except asyncio.CancelledError:

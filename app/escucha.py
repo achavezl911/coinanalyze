@@ -17,7 +17,8 @@ si para entonces no ha llegado nada posterior a el, es que se lee con retraso o 
 `sondea` (L73-R) dice si una conexion callada sigue viva, y `Cola` (L73-S-R) lee de ella con un plazo. Las usan app/orderflow.py,
 app/libro.py y, con `mensajes`, app/scalp_collector.py: una sola de cada para todos.
 
-`Numeros` (CIN-2) dice que operaciones faltan con la conexion abierta, donde la bolsa las numera. Lo usa app/orderflow_cobertura.py.
+`Numeros` (CIN-2) dice que operaciones faltan con la conexion abierta, donde la bolsa las numera. Lo usan app/orderflow_cobertura.py
+y, para el contado, `Escucha`.
 """
 
 from __future__ import annotations
@@ -198,6 +199,7 @@ class Escucha:
         self._cortes: list[Corte] = []
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
+        self._numeros: dict[str, Numeros] = {}  # CIN-2: solo de las monedas que la bolsa numera de una en una
         self._mensaje: float | None = None  # reloj monotonico del ultimo mensaje, sea el que sea
         self.tiradas: Counter[str] = Counter()  # motivo -> cuantas, desde que arranco el proceso
         self._por_decir: Counter[str] = Counter()  # "BTC 06:27" -> cuantas, desde la ultima linea
@@ -212,10 +214,17 @@ class Escucha:
         self._viva = self._rota = True
         self._dice(True)
 
-    def oye(self, moneda: str, ts_ms: int) -> bool:
-        """Una operacion que YA esta en su minuto. True si es la primera desde el arranque o desde el corte."""
+    def oye(self, moneda: str, ts_ms: int, numero: object = None) -> bool:
+        """Una operacion que YA esta en su minuto. True si es la primera desde el arranque o desde el corte. `numero`: el que le da la
+        bolsa, si los da de uno en uno (numera); lo que no sea un numero dice que esta vez no lo trajo."""
         if not self._viva:
             return False
+        if numero is not None:
+            cuenta = self._numeros.get(moneda)
+            if cuenta is None or cuenta.va + 1 != numero or cuenta.faltan:
+                self.numera(moneda, numero, ts_ms, True)
+            else:  # lo de siempre: sigue a la de antes
+                cuenta.va = numero  # type: ignore[assignment]
         hora = ts_ms / 1000
         vuelve = self._rota
         if vuelve:
@@ -234,6 +243,31 @@ class Escucha:
         if self._por_decir:
             self._dice()
         return vuelve
+
+    def numera(self, moneda: str, numero: object, ts_ms: object, guardada: bool) -> None:
+        """CIN-2 · el numero que la bolsa da a esta operacion; la que se tira tambien gasta el suyo. Si faltan las de en medio, sus
+        segundos no cuentan, y a los 2 min -cuando ya no se guardarian si llegaran- se dice con las tiradas, que es la linea que K52
+        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado) y BTC en el contado de Bybit."""
+        if not self._viva:
+            return
+        ahora = time.time()
+        try:
+            n, hora = int(numero), int(ts_ms) / 1000  # type: ignore[call-overload]
+        except (TypeError, ValueError, OverflowError):
+            n, hora = 0, ahora
+        cuenta, antes = self._numeros.get(moneda), self._suyas.get(moneda)
+        if cuenta is None:
+            cuenta = self._numeros[moneda] = Numeros(f"venue={self.venue} moneda={moneda}")
+        if self._rota or antes is None:
+            cuenta.nueva()
+            antes = hora
+        cuenta.sigue(n, 1, antes, hora if abs(hora - ahora) < PODA_SEGUNDOS else ahora, guardada)
+        if cuenta.faltan:
+            cuenta.de_un_dia(ahora)
+            for desde, hasta, faltan in cuenta.poda(ahora - ATRASO_MAX_MS / 1000):
+                self.tiradas["saltada"] += faltan
+                for minuto in range(int(max(desde, hasta - PODA_SEGUNDOS)) // 60 * 60, int(hasta) + 1, 60):
+                    self._por_decir[f"{moneda} {datetime.fromtimestamp(minuto, UTC):%H:%M} saltada"] += faltan
 
     def tira(self, moneda: str | None, precio: object, cantidad: object, ts_ms: object) -> None:
         """Una operacion que no se guarda: se cuenta, se dice y su minuto deja de estar entero. `moneda` None: de cual era no se
@@ -304,6 +338,10 @@ class Escucha:
         for de, tirados in self._tirados.items():
             if moneda is None or de is None or de == moneda:
                 tramos += [(a, b) for a, b in tirados]
+        for de, cuenta in self._numeros.items():
+            if moneda is None or de == moneda:
+                tramos += cuenta.tramos()
+                tramos += [(a, b + MS) for a, b, _ in cuenta.perdidas if b > self._hasta - PODA_SEGUNDOS]
         return tuple(tramos)
 
     @staticmethod
