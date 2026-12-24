@@ -46,7 +46,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:170`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:787`, `harness/checks/K44-el-sobre-que-nadie-pide.sh:791` | — |
 | **herramientas** | `tools/compara_rutas.py:119` | — |
-| **panel** | `static/js/08-arranque.js:264` | — |
+| **panel** | `static/js/08-arranque.js:266` | — |
 | **tests** | `tests/test_compara_rutas.py:468`, `tests/test_deploy_health_gate.py:174`, `tests/test_deploy_wrapper.py:378`, `tests/test_l35p_parada.py:104` _(+2)_ | `tests/test_deploy_health_gate.py:46`, `tests/test_deploy_health_gate.py:152`, `tests/test_deploy_health_gate.py:203`, `tests/test_deploy_health_gate.py:396` _(+2)_ |
 
 **La llama el panel: es superficie de producto.**

@@ -80,9 +80,9 @@ LEE:
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:546`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:675`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
   - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`

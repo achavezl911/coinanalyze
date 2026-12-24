@@ -43,9 +43,9 @@ LEE:
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:546`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:675`
 
 **ESCRIBE** (una ruta de lectura que escribe merece mirarse):
 
@@ -59,23 +59,24 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-9 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.conexiones.plazas_dichas` — `app/conexiones.py:132`
-- `app.db.db_identity` — `app/db.py:122`
-- `app.db.healthz_required_max_ages` — `app/db.py:56`
-- `app.db.heartbeat` — `app/db.py:527`
-- `app.db.heartbeat_max_age` — `app/db.py:153`
-- `app.db.required_heartbeat_failures` — `app/db.py:172`
+- `app.db.db_identity` — `app/db.py:121`
+- `app.db.healthz_required_max_ages` — `app/db.py:54`
+- `app.db.heartbeat` — `app/db.py:537`
+- `app.db.heartbeat_max_age` — `app/db.py:152`
+- `app.db.required_heartbeat_failures` — `app/db.py:186`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:307`
 
-<details><summary>Alcanzables de forma indirecta (1)</summary>
+<details><summary>Alcanzables de forma indirecta (2)</summary>
 
-- `app.db._ingest_required_max_ages` — `app/db.py:49`
+- `app.db._ingest_required_max_ages` — `app/db.py:47`
+- `app.db.estado_de_latido` — `app/db.py:171`
 
 </details>
 
@@ -115,7 +116,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:55`, `harness/checks/K05-control.bash:307`, `harness/checks/K05-latidos.sh:127`, `harness/checks/K05-latidos.sh:388` _(+7)_ | `harness/checks/K05-latidos.sh:2`, `harness/checks/K08-control.bash:6`, `harness/checks/K08-control.bash:40`, `harness/checks/K08-que-base.sh:6` _(+3)_ |
 | **herramientas** | `tools/arranque/mide.sh:43` | `tools/vigia143.py:7` |
-| **panel** | `static/js/07-decision-y-ciclos.js:382`, `static/js/07-decision-y-ciclos.js:543` | `static/js/05-mercado-y-precio.js:450` |
+| **panel** | `static/js/07-decision-y-ciclos.js:344`, `static/js/07-decision-y-ciclos.js:505` | `static/js/05-mercado-y-precio.js:473` |
 | **tests** | `tests/js/vivo1_conexion.test.js:91`, `tests/nginx_casos.py:22`, `tests/nginx_casos.py:79`, `tests/nginx_casos.py:88` _(+29)_ | `tests/test_bot_r3.py:342`, `tests/test_bot_r3.py:344`, `tests/test_cobertura_proveedor.py:7`, `tests/test_deploy_health_gate.py:42` _(+10)_ |
 
 **La llama el panel: es superficie de producto.**
@@ -155,6 +156,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.conexiones.plazas_dichas` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-conexiones.md) |
 | `app.db._ingest_required_max_ages` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |
 | `app.db.db_identity` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
+| `app.db.estado_de_latido` | 7 | **0** | 14 ↑ | **7** | [impacto](../impacto/app-db.md) |
 | `app.db.healthz_required_max_ages` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.heartbeat_max_age` | 1 | **0** | 14 ↑ | **1** | [impacto](../impacto/app-db.md) |
 | `app.db.required_heartbeat_failures` | 5 | **0** | 14 ↑ | **5** | [impacto](../impacto/app-db.md) |

@@ -77,7 +77,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1914`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
 - `app.metrics.cobertura_para_leer` — `app/metrics.py:1002`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
@@ -91,9 +91,9 @@ Llamadas directas del handler:
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1856`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
-- `app.interpretation._minutos` — `app/interpretation.py:772`
-- `app.interpretation._since` — `app/interpretation.py:890`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
+- `app.interpretation._minutos` — `app/interpretation.py:785`
+- `app.interpretation._since` — `app/interpretation.py:916`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics._cuanto_falta` — `app/metrics.py:1069`
