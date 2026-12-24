@@ -1295,7 +1295,7 @@ def declarar_tramo_no_medible(
 
     `coverage` y `data_gaps` hablan del FEED y dicen la verdad -llega entero-, pero de ahi un
     consumidor deducia "medido, y no hubo manos grandes". Es lo contrario: el umbral exige UNA
-    OPERACION SUELTA de `whale_threshold_usd` -5 000 000 USD en BTC- y en spot eso no pasa nunca.
+    OPERACION SUELTA de `whale_threshold_usd` -5 000 000 USD en BTC- y en spot eso pasa muy pocas veces.
 
     MEDIDO el 2026-09-07 contra 140, en 7 dias: BTC 0 de 20 118 minutos con tramo, ETH 3 de
     20 117, SOL 65 de 20 118. Y en metrics_snapshot, 24 h: BTC 0 de 1727 filas con

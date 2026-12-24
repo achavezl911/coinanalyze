@@ -30,16 +30,17 @@ sale de una medida es un peso inventado.
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
 
-# El tramo «ballena» de spot NO VOTA, y esto no es una omision: esta medido. Ver `whale_no_mide`.
-BALLENA_NO_MEDIBLE = (
-    "el tramo institucional de spot esta a cero en 0 de 20 118 minutos de BTC porque su umbral "
-    "-5 000 000 USD por OPERACION SUELTA, «whale_threshold_usd»- nunca se alcanza en spot. "
-    "No es que no haya manos grandes: es que no se pueden ver con este umbral. NO VOTA."
+# El tramo «ballena» de spot NO VOTA. PAN-4: aqui habia una cifra escrita a mano -«0 de 20 118 minutos», «nunca se
+# alcanza»- y la misma fila ensenaba 14.2 M. Cuantos minutos lo alcanzan lo cuenta la consulta y va en la cifra.
+BALLENA_NO_VOTA = (
+    "solo cuenta operaciones SUELTAS de spot por encima del umbral de su activo, «whale_threshold_usd», que es muy alto "
+    "para spot: un cero no dice que no hubo manos grandes, y lo que pasa sale de muy pocas operaciones. NO VOTA."
 )
 
 
@@ -47,6 +48,28 @@ BALLENA_NO_MEDIBLE = (
 # votantes y el del panel cuentan solo a las que votaron- y el motivo los separa: el de un cero medido empieza por
 # este texto, y la prueba conserva su cifra; la que no se pudo medir lleva «N/D».
 CERO_MEDIDO = "se midio y es cero exacto: "
+
+# UN LADO SE DECLARA SI SOBRESALE (PAN-4). Con 15.6 M de largos y 15.7 M de cortos decia «se rompen los cortos» y votaba
+# alcista por un 0,6 %. La regla: un lado tiene que liquidar al menos 1,1 veces lo del otro, un 10 % mas. Es la menor
+# que se puede defender y no esta calibrada: por debajo, lo que un canal deja de oir unos minutos ya da la vuelta al lado.
+LADO_LIQ_DECIMOS = 11  # once decimos del otro lado; en enteros, para que el borde justo no dependa de la coma flotante
+SIN_LADO = "se midio y ningun lado sobresale: "
+
+
+def _minutos_esperados(v: dict[str, Any]) -> int | None:
+    """Los minutos enteros de la ventana por las dos bolsas de spot: contra eso se lee cuantos hay."""
+    if not v.get("desde") or not v.get("hasta"):
+        return None
+    a, b = (datetime.fromisoformat(v[k].replace("Z", "+00:00")).timestamp() for k in ("desde", "hasta"))
+    return 2 * max(0, int(b // 60) - math.ceil(a / 60))
+
+
+def _sobre_minutos(v: dict[str, Any]) -> str:
+    esperados = _minutos_esperados(v)
+    if esperados is None:
+        return f'{v["minutos_spot"]} minutos'
+    faltan = max(0, esperados - v["minutos_spot"])
+    return f'{v["minutos_spot"]} de {esperados} minutos de las dos bolsas' + (f", faltan {faltan}" if faltan else "")
 
 
 def _redondea(x: float, decimales: int) -> float:
@@ -61,7 +84,13 @@ async def _escalar(conn: asyncpg.Connection, sql: str, *args) -> float | None:
     return float(v) if v is not None else None
 
 
-async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> dict[str, Any]:
+class Ventana(dict[str, Any]):
+    """Lo que se sirve de una ventana, y al lado lo que solo necesitan sus pruebas: no es una clave de la respuesta."""
+
+    minutos_ballena: int | None = None
+
+
+async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime, b: datetime) -> Ventana:
     """Las cifras crudas de una ventana. Cada una con su DENOMINADOR: sin el, un cero puede ser
     «no paso nada» o «no habia con que mirar», y esta casa lleva doce vueltas separando eso.
 
@@ -80,6 +109,8 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_spot,
           (SELECT sum(inst_buy_usd+inst_sell_usd) FROM spot_trades_agg
             WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS ballena,
+          (SELECT count(*) FILTER (WHERE inst_buy_usd+inst_sell_usd > 0) FROM spot_trades_agg
+            WHERE symbol=$2 AND interval='1min' AND exchange<>'combined' AND ts>=$3 AND ts<=$4) AS n_ballena,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts LIMIT 1) AS oi_ini,
           (SELECT oi_close FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5 ORDER BY ts DESC LIMIT 1) AS oi_fin,
           (SELECT count(*) FROM open_interest WHERE symbol=$1 AND interval='5min' AND ts>=$3 AND ts<=$5) AS n_oi,
@@ -97,7 +128,7 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         return float(v) + 0.0 if v is not None else None  # -0.0 -> 0.0
     px_i, px_f = f("px_ini"), f("px_fin")
     oi_i, oi_f = f("oi_ini"), f("oi_fin")
-    return {
+    fuera = Ventana({
         "desde": a.isoformat().replace("+00:00", "Z"),
         "hasta": b.isoformat().replace("+00:00", "Z"),
         "horas": round((b - a).total_seconds() / 3600.0, 2),
@@ -118,7 +149,9 @@ async def _ventana(conn: asyncpg.Connection, symbol: str, base: str, a: datetime
         "muestras_funding": int(d.get("n_fund") or 0),
         "liq_largos_usd": f("liq_long"), "liq_cortos_usd": f("liq_short"),
         "muestras_liq": int(d.get("n_liq") or 0),
-    }
+    })
+    fuera.minutos_ballena = int(d["n_ballena"])  # un count(*): siempre viene
+    return fuera
 
 
 def _prueba(clave: str, dice: str, lado: str | None, cifra: str, motivo: str = "") -> dict[str, Any]:
@@ -155,7 +188,7 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         # Hay giro si los dos tramos tienen lado y es el contrario. Un control de 0, o sin dato, no «vendia».
         antes = c.get("cvd_spot_usd")
         giro = bool(antes) and (antes > 0) != (v["cvd_spot_usd"] > 0)
-        cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {v["minutos_spot"]} minutos'
+        cifra = f'{v["cvd_spot_usd"]/1e6:+.1f} M sobre {_sobre_minutos(v)}'
         if c.get("cvd_spot_usd") is not None:
             cifra += f' · control {c["cvd_spot_usd"]/1e6:+.1f} M'
         if v["cvd_spot_usd"] == 0:
@@ -201,7 +234,10 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
         # EL EMPATE SE MIDIO Y NO TIENE LADO (Z3-21): con 0 = 0 decia «se rompen los cortos» y votaba
         # alcista. L38 lo dejo en un voto `empate`, que el panel sumaba entre los votantes (L38-R): ya no vota.
         motivo = ""
-        if ll > ls:
+        if ll != ls and max(ll, ls) * 10 < min(ll, ls) * LADO_LIQ_DECIMOS:
+            dice, lado = "se liquida parecido en largos y en cortos", None
+            motivo = SIN_LADO + "entre largos y cortos hay menos de un 10 % de diferencia"
+        elif ll > ls:
             dice, lado = "se rompen los largos", "bajista"
         elif ls > ll:
             dice, lado = "se rompen los cortos", "alcista"
@@ -230,12 +266,19 @@ def _pruebas(v: dict[str, Any], c: dict[str, Any]) -> list[dict[str, Any]]:
                                "pagan los largos" if v["funding_medio_pct_8h"] > 0 else "pagan los cortos",
                                "posicionamiento", cifra))
 
-    # 6 · BALLENA DE SPOT. NO VOTA, y se dice por que. El cero esta MEDIDO como no medible.
+    # 6 · BALLENA DE SPOT. NO VOTA, y se dice por que; lo que hubo se cuenta, no se escribe a mano.
     # Sin minutos de spot la suma es NULL, y es «N/D»: antes salia «0.0 M en 0 minutos».
     ballena = v.get("ballena_spot_usd")
-    out.append(_prueba("ballena_spot", "no se puede medir", None,
-                       "N/D" if ballena is None else f'{ballena/1e6:.1f} M en {v["minutos_spot"]} minutos',
-                       BALLENA_NO_MEDIBLE))
+    con = getattr(v, "minutos_ballena", None)
+    out.append(_prueba(
+        "ballena_spot",
+        "sin minutos de spot en la ventana" if ballena is None
+        else "hubo operaciones de spot por encima del umbral" if ballena
+        else "ninguna operacion de spot llego al umbral",
+        None,
+        "N/D" if ballena is None
+        else f"{ballena/1e6:.1f} M en " + ("" if con is None else f"{con} minutos con alguna, de ") + _sobre_minutos(v),
+        BALLENA_NO_VOTA))
     return out
 
 
@@ -266,6 +309,8 @@ def _hechos(pruebas: list[dict[str, Any]], esperado: dict[str, str]) -> str:
             partes.append(frases[v])
         elif v is None and p.get("no_vota_porque", "").startswith(CERO_MEDIDO):
             partes.append(f"{sujeto} no toma lado (cero exacto)")
+        elif v is None and p.get("no_vota_porque", "").startswith(SIN_LADO):
+            partes.append(f"{sujeto} no toma lado (ninguno sobresale)")
         elif v is None:
             partes.append(f"{sujeto} no voto")
         else:
@@ -304,7 +349,7 @@ def _veredicto(pruebas: list[dict[str, Any]]) -> dict[str, Any]:
     elif traspaso and alta >= 2 and spot_lado == "alcista":
         nombre = "compatible_con_acumulacion"
         porque = _hechos(pruebas, {**alcista, "interes_abierto": "traspaso"}) + "."
-    elif not n and not any(p["no_vota_porque"].startswith(CERO_MEDIDO) for p in pruebas):
+    elif not n and not any(p["no_vota_porque"].startswith((CERO_MEDIDO, SIN_LADO)) for p in pruebas):
         nombre = None  # L75: «ninguna» es haber mirado y no reconocerla; aqui no se miro nada
         porque = f"sin dato: ninguna de las {len(pruebas)} pruebas se pudo medir en la ventana."
     else:

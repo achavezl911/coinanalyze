@@ -72,8 +72,8 @@ def test_el_empate_no_se_cuela_en_el_porque():
 @pytest.mark.parametrize(("largos", "cortos", "dice", "vota"), [
     (5e4, 0, "se rompen los largos", "bajista"),
     (0, 5e4, "se rompen los cortos", "alcista"),
-    (1.01, 1.0, "se rompen los largos", "bajista"),
-    (1.0, 1.01, "se rompen los cortos", "alcista"),
+    (1.1, 1.0, "se rompen los largos", "bajista"),  # PAN-4: 1.01 contra 1.0 votaba; ahora hace falta un 10 % mas
+    (1.0, 1.1, "se rompen los cortos", "alcista"),
 ])
 def test_un_lado_mayor_sigue_votando(largos, cortos, dice, vota):
     p = _liq(_v(largos, cortos))

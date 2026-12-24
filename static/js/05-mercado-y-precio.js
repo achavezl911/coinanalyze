@@ -437,21 +437,16 @@ function renderFlowCharts(sobreCvd, oi, whale) {
   renderGapNote('cvd-gaps', gapDiff, sobreCvd && sobreCvd.tramos);
   renderNotaTramosCvd(cvd, spot, fut, gapDiff);
   if (oi !== null) renderOiChart(oi);
-  const whaleBars = seriesPoints(whale, r => ts(r.bucket), r => r.whale_delta)
+  const whaleBars = seriesPoints(filasDe(whale), r => ts(r.bucket), r => r.whale_delta)
     .map(p => ({ ...p, color: p.value >= 0 ? COLORS.green : COLORS.red }));
   state.series.whale.setData(whaleBars);
-  renderWhaleActivity(whaleBars);
+  renderWhaleActivity(whaleBars, whale);
   for (const id of ['cvd-chart', 'whale-chart']) { try { state.charts[id].timeScale().fitContent(); } catch (_) {} }
 }
-// ESTE COMENTARIO DECIA QUE EL CERO ERA «una lectura valida, no un dato ausente». **Es falso**,
-// y esta medido: el umbral es 5 000 000 USD POR OPERACION SUELTA y en BTC da 0 de 20 118 minutos
-// en 7 dias (ETH 3 de 20 117, SOL 65 de 20 118: baja el umbral y el tramo aparece).
-// Y el control que decide: el FUTURO del mismo BTC, los mismos 7 dias, con un umbral CINCO VECES
-// MENOR -1 000 000-, dispara 117 de 4 340 minutos. El futuro las ve; el spot, ninguna.
-// No es que no haya manos grandes: es que con este umbral NO SE PUEDEN VER.
-// Cual seria el umbral bueno NO SE PUEDE MEDIR con lo que se guarda -solo agregados, nunca la
-// operacion suelta-, asi que la tarjeta lo DECLARA en vez de publicar el cero como respuesta.
-function renderWhaleActivity(bars) {
+// EL CERO NO ES «no hubo manos grandes»: el tramo solo cuenta operaciones SUELTAS por encima de un umbral muy alto para
+// spot, y lo guardado son agregados por minuto. Cuantos cubos lo alcanzan y cual es el umbral los da la ruta
+// (`tramo_no_medible`); aqui habia escrito a mano «0 de 20 118 minutos» y «nunca», y dejo de ser verdad (PAN-4).
+function renderWhaleActivity(bars, sobre) {
   const chart = $('whale-chart');
   const note = $('whale-note');
   if (!chart || !note) return;
@@ -464,17 +459,15 @@ function renderWhaleActivity(bars) {
   // CERO ACTIVAS NO ES «no hubo manos grandes»: es que el instrumento no llega. Se dice con las
   // mismas letras que el resto, y el cero NO vota en nada que se derive de el.
   if (!active.length) {
-    note.textContent = 'NO SE PUEDE MEDIR con el umbral actual: exige una sola operación de '
-      + '5 000 000 USD, y en BTC eso no ocurre nunca (0 de 20 118 minutos en 7 días). '
-      + 'El mismo BTC en futuros, esos mismos días y con un umbral cinco veces menor, sí la ve: '
-      + '117 de 4 340 minutos. '
-      + 'Esto NO significa que no haya manos grandes: significa que aquí no se ven. '
-      + 'Cuál sería el umbral correcto no se puede calcular con lo que se guarda —solo agregados '
-      + 'por minuto, nunca la operación suelta—, así que este panel no vota.';
+    const umbral = asNumber(sobre && sobre.tramo_no_medible && sobre.tramo_no_medible.umbral_usd);
+    note.textContent = `Ninguna de las ${bars.length} ventanas de 15 min medidas tiene una operación suelta por encima `
+      + `del umbral (${umbral === null ? 'umbral sin dato' : money(umbral)}). Esto NO significa que no haya manos grandes: `
+      + 'significa que aquí no se ven. Solo se guardan agregados por minuto, nunca la operación suelta, '
+      + 'así que este panel no vota.';
     return;
   }
   const last = active[active.length - 1];
-  const detail = last ? ` La última fue ${money(last.value)} el ${new Date(last.time * 1000).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} UTC.` : '';
+  const detail = last ? ` La última fue ${money(last.value)} el ${new Date(last.time * 1000).toLocaleString('es-MX', { timeZone: 'UTC', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} UTC.` : '';
   note.textContent = `${active.length} de ${bars.length} ventanas de 15 min con órdenes de tamaño whale.${detail}`;
 }
 // EL ESTADO DE LA CONEXION SON DOS HECHOS, y ninguno tapa al otro: `salud` (lo que dice /api/healthz: null si aun no
