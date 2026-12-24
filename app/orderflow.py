@@ -78,6 +78,7 @@ from app.orderflow_cobertura import (
     Silencio,
     Tarde,
     _d,
+    _entero,
     _escritos,
     _grupos,
     _ms_iso,
@@ -552,15 +553,17 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         if not isinstance(x, dict) or x.get("e") != "aggTrade" or x.get("s") not in activo_de:
             return []
         precio, base = _d(x["p"]), _d(x["q"])
-        out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, not x["m"], str(x["a"])))
+        out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, not x["m"], str(x["a"]), x["a"], 1))
     elif venue in ("bybit_spot", "bybit_linear"):
         if not str(msg.get("topic", "")).startswith("publicTrade."):
             return []
+        sola = venue == "bybit_spot" and msg["topic"] == "publicTrade.BTCUSDT"  # la unica con cuenta propia (_seguidas)
         for x in msg.get("data") or []:
             if x.get("s") not in activo_de:
                 continue
             precio, base = _d(x["p"]), _d(x["v"])
-            out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, x["S"] == "Buy", str(x["i"])))
+            out.append(Op(activo_de[x["s"]], int(x["T"]), precio, base, precio * base, x["S"] == "Buy", str(x["i"]),
+                          _entero(x["i"]) if sola else 0, 1 if sola else 0))
     elif venue in ("okx_spot", "okx_swap"):
         if (msg.get("arg") or {}).get("channel") != "trades":
             return []
@@ -570,7 +573,8 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
                 continue
             precio = _d(x["px"])
             base = _d(x["sz"]) * m.multiplicador.get(activo, Decimal(1))
-            out.append(Op(activo, int(x["ts"]), precio, base, precio * base, x["side"] == "buy", str(x["tradeId"])))
+            out.append(Op(activo, int(x["ts"]), precio, base, precio * base, x["side"] == "buy", str(x["tradeId"]),
+                          _entero(x["tradeId"]), 1 if (n := x.get("count")) == "1" else _entero(n)))
     elif venue == "coinbase_spot":
         # last_match es la ultima operacion ANTERIOR a la suscripcion: no es de esta conexion.
         if msg.get("type") != "match" or msg.get("product_id") not in activo_de:
@@ -578,7 +582,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
         precio, base = _d(msg["price"]), _d(msg["size"])
         # side es el lado del MAKER: un maker que vende es un agresor que compra.
         out.append(Op(activo_de[msg["product_id"]], _ms_iso(msg["time"]), precio, base, precio * base,
-                      msg["side"] == "sell", str(msg["trade_id"])))
+                      msg["side"] == "sell", str(msg["trade_id"]), msg["trade_id"], 1))
     elif venue == "bitget_usdt":
         # La foto ("snapshot") al suscribirse trae operaciones de ANTES de esta conexion: se ignora.
         if msg.get("action") != "update":
@@ -606,7 +610,7 @@ def interpreta(venue: str, raw: str | bytes) -> list[Op]:
             else:
                 base, usd = cantidad, cantidad * precio
             out.append(Op(activo, int(x["timestamp"]), precio, base, usd, x["direction"] == "buy",
-                          str(x["trade_id"])))
+                          str(x["trade_id"]), _entero(x.get("trade_seq")), 1))
     return out
 
 
@@ -703,7 +707,7 @@ class Almacen(Lectura):
         self.retro.pop(venue, None)
 
     def mudos_de(self, venue: str, activo: str, ahora: float) -> list[tuple[float, float]]:
-        mudos = list(self.mudos.get((venue, activo), ()))
+        mudos = [*self.mudos.get((venue, activo), ()), *self.saltos(venue, activo)]
         desde, ahora = self._desde(venue, activo), self.hasta(venue, ahora)
         if desde is not None and ahora - desde > SILENCIO_S:
             mudos.append((desde, ahora))
@@ -873,8 +877,7 @@ async def escribe_minutos(conn: asyncpg.Connection, alm: Almacen, minutos: list[
             *map(list, zip(*trozo, strict=True)))
     for venue, activo, minuto, seg in huecos:
         evidencia = "collector_outage" if minuto < inicio else "disconnect"
-        await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia,
-                            f"orderflow: minuto con {seg} s de 60 cubiertos por la conexion de {venue}")
+        await declara_hueco(conn, venue, activo, minuto, minuto + 60, evidencia, alm.motivo(venue, activo, minuto, seg))
     for venue, activo, minuto, motivo, metodo in llenos:
         await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full", f"orderflow: {motivo}", metodo)
     return huecos
@@ -965,7 +968,7 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 for v, a, m, antes, seg in menos:
                     await rebaja_minuto(conn, v, a, m, antes, seg, "collector_outage" if m < inicio else "disconnect",
-                                        f"orderflow: minuto con {seg} s de 60 cubiertos por la conexion de {v}, y no {antes}")
+                                        alm.motivo(v, a, m, seg, antes))
             alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)

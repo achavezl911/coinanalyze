@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -15,9 +16,12 @@ from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import inf
 from typing import TYPE_CHECKING, Any
 
+from app.escucha import MS, Numeros
+
 if TYPE_CHECKING:
     from app.orderflow import Almacen
 
+LOGGER = logging.getLogger(__name__)
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 # LR6 · medido el 2026-12-22 en los nueve canales (10 min): las operaciones de dos activos de una misma conexion llegan
@@ -26,6 +30,7 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
+CON_ELLA_ABIERTA = "con ella abierta faltan "  # el motivo de un hueco que viene de un salto
 
 # LR8-B · los minutos repuestos cuya CUENTA de operaciones no es la del vivo (scripts/orderflow_repone.py): el historico de OKX trae cada
 # ejecucion suelta y su canal junta varias. Su volumen vale; quien use la cuenta o el tamano los aparta con esto. De los oidos a medias,
@@ -42,7 +47,7 @@ SELECT DISTINCT ON (g.exchange, m.ts) g.exchange AS venue, m.ts, coalesce((x->>2
  ORDER BY g.exchange, m.ts, operaciones, segundos, usd"""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, unsafe_hash=True)  # nadie la cambia una vez hecha; sin frozen, hacerla cuesta la mitad (CIN-2)
 class Op:
     activo: str
     ts_ms: int
@@ -51,6 +56,11 @@ class Op:
     usd: Decimal
     compra: bool  # True = el agresor compro
     id: str
+    # CIN-2 · el numero de esta operacion en la cuenta de su mercado, y cuantas trae (OKX junta varias, con el numero de la ultima).
+    # 0 y 0: el venue no las numera de una en una, y un salto no dice nada (_seguidas; Numeros, app/escucha.py). Dicen como llego y no que
+    # operacion es: la misma, leida del fichero diario, es igual.
+    numero: int = field(default=0, compare=False)
+    juntas: int = field(default=0, compare=False)
 
 
 @dataclass
@@ -97,6 +107,11 @@ def _d(valor: object) -> Decimal:
     if isinstance(valor, (str, int)) and not isinstance(valor, bool):
         return Decimal(valor)
     raise InvalidOperation(f"cantidad sin texto exacto: {valor!r}")
+
+
+def _entero(valor: object) -> int:
+    """El numero de una operacion. Lo que no lo es vale 0 -no se sabe- y no tira la operacion."""
+    return int(valor) if isinstance(valor, str) and valor.isdecimal() else valor if type(valor) is int else 0
 
 
 def _ms_iso(texto: str) -> int:
@@ -222,14 +237,18 @@ def hora_de_vida(raw: str) -> float | None:
 
 
 def _seguidas(antes: str, nueva: str) -> bool:
-    """¿El id de `nueva` es el siguiente al de `antes`, o el mismo? Entonces no hubo otra en medio. Solo prueba: un salto no dice
-    nada. Medido en la hora de cinta guardada del 2026-12-14 (tanto por ciento de operaciones que llevan el id siguiente al de
+    """¿El id de `nueva` es el siguiente al de `antes`, o el mismo? Entonces no hubo otra en medio. Solo prueba: un salto DEL ID no
+    dice nada (con el numero de cada operacion y cuantas junta el mensaje, si: Op.numero, Numeros). Medido en la hora de cinta guardada del 2026-12-14 (tanto por ciento de operaciones que llevan el id siguiente al de
     la anterior de su activo; BTC, ETH, SOL):
       binance_spot, binance_usdm, coinbase_spot  100, 100, 100: numeran cada mercado de uno en uno.
       bybit_spot    100, 74, 58; deribit_perp 98, 93, 71 (el numero es de la moneda, con sus opciones y futuros): creciente y
                     compartido con otros; si es el siguiente lo prueba, y si no, puede no haberse perdido nada.
       okx_spot      86, 82, 73; okx_swap 80, 59, 69: junta varias en un mensaje y pone el id de la ultima; igual que el anterior.
-      bitget_usdt   0 (de dos en dos o a saltos) y bybit_linear 0 (un uuid): nunca prueba nada, y el corte se queda declarado."""
+      bitget_usdt   0 (de dos en dos o a saltos) y bybit_linear 0 (un uuid): nunca prueba nada, y el corte se queda declarado.
+    Contra los ficheros diarios, operacion a operacion (CIN-2; 2026-12-14 13:27Z y 2026-12-22 20:25Z): en OKX el tamano de los
+    228.265 mensajes de esa hora es la suma de las que van del id anterior, sin contarla, al suyo; en bybit_spot BTC gasta el
+    contador solo (43.812 de 43.812) y ETH y SOL lo comparten (10.975 filas en 24.163 numeros). Deribit trae trade_seq, que es del
+    instrumento."""
     (a, _, i), (b, _, j) = antes.rpartition("-"), nueva.rpartition("-")
     return a == b and i.isdigit() and j.isdigit() and 0 <= int(j) - int(i) <= 1
 
@@ -258,8 +277,8 @@ class Lectura:
         self.retro: dict[str, float] = {}  # venue -> lo que retrocedio el reloj con su conexion de ahora abierta
         self.mudos: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
         # LG1: un corte empieza en lo ultimo que llego, no cuando se detecta (un socket muerto tarda hasta 45 s en verse).
-        # LR6: en la hora de la bolsa de lo ultimo que se LEYO. `suya`: venue -> activo -> [hora, id] de su ultima operacion en la
-        # conexion. `recibido` y `vivo`: hasta donde lo prueban, para cualquier activo, un ticker y un pong.
+        # LR6: en la hora de la bolsa de lo ultimo que se LEYO. `suya`: venue -> activo -> [hora, id, Numeros] de su ultima
+        # operacion en la conexion. `recibido` y `vivo`: hasta donde lo prueban, para cualquier activo, un ticker y un pong.
         self.suya: dict[str, dict[str, list[Any]]] = {}
         self.recibido: dict[str, float] = {}
         self.vivo: dict[str, float] = {}
@@ -267,6 +286,7 @@ class Lectura:
         self.sin_fechar: dict[str, float] = {}  # conexion abierta y aun sin nada con fecha -> cuando se suscribio
         self.antes: dict[tuple[str, str], tuple[float, str]] = {}  # (hasta donde se oyo, id de la ultima) al cortarse
         self.puentes: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)  # cortes sin operaciones en medio
+        self.numeros: dict[tuple[str, str], Numeros] = {}  # CIN-2: lo que falta con la conexion abierta
         self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
         # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
         self.cierre: dict[tuple[str, str, int], int] = {}
@@ -323,13 +343,56 @@ class Lectura:
             hora = self._fecha(venue, hora, ops[0].ts_ms / 1000, ahora)
         suya = self.suya[venue].get(op.activo)
         if suya is None:
-            self.suya[venue][op.activo] = [hora, op.id]
+            if (cuenta := self.numeros.get((venue, op.activo))) is None:
+                cuenta = self.numeros[venue, op.activo] = Numeros(f"venue={venue} moneda={op.activo}")
+            cuenta.nueva()
+            self._salta(cuenta, ops, ops[0].ts_ms / 1000, ahora)
+            self.suya[venue][op.activo] = [hora, op.id, cuenta]
             self._empalma(venue, ops[0], hora)
         else:
+            cuenta = suya[2]
+            if cuenta.va + op.juntas == op.numero and (len(ops) == 1 or not cuenta.faltan):  # CIN-2: sigue a la de antes
+                cuenta.va = op.numero
+            else:
+                self._salta(cuenta, ops, suya[0], ahora)
             if hora > suya[0]:
                 suya[0] = hora
             suya[1] = op.id
         return hora
+
+    def _salta(self, cuenta: Numeros, ops: list[Op], antes: float, ahora: float) -> None:
+        """CIN-2 · el mensaje no sigue al anterior, o trae varias: una a una. La que llega con su minuto ya cerrado no entra en el, y
+        no cierra el tramo que dejo."""
+        for op in ops:
+            hora = min(op.ts_ms / 1000, ahora + DESFASE_S)
+            cuenta.sigue(op.numero, op.juntas, antes, hora, op.ts_ms // 60_000 * 60 >= self.proximo_final)  # type: ignore[attr-defined]
+            antes = max(antes, hora)
+
+    def saltos(self, venue: str, activo: str) -> list[tuple[float, float]]:
+        """Los tramos en que faltan operaciones de `activo` con la conexion abierta: se restan como los mudos."""
+        cuenta = self.numeros.get((venue, activo))
+        return cuenta.tramos() if cuenta is not None else []
+
+    def motivo(self, venue: str, activo: str, minuto: int, segundos: int, antes: int | None = None) -> str:
+        """Por que el minuto no tiene sus 60. Si faltan operaciones con la conexion abierta, cuantas y entre que horas."""
+        texto = f"orderflow: minuto con {segundos} s de 60 cubiertos por la conexion de {venue}"
+        texto += "" if antes is None else f", y no {antes}"
+        suyos = []
+        if self.saltos(venue, activo):
+            suyos = [x[2:] for x in self.numeros[venue, activo].faltan if x[3] + MS > minuto and x[2] < minuto + 60]
+        if not suyos:
+            return texto
+        de, a = ((EPOCH + timedelta(milliseconds=round(t * 1000))).isoformat(timespec="milliseconds")[11:23]
+                 for t in (min(x[0] for x in suyos), max(x[1] for x in suyos)))
+        tramos = f"{len(suyos)} tramos" if len(suyos) > 1 else "un tramo"
+        return f"{texto}; {CON_ELLA_ABIERTA}{sum(x[2] for x in suyos)} operaciones de {activo} en {tramos}, de {de} a {a}"
+
+    def _pierde(self, antes_de: float) -> None:
+        """Lo que falta de antes de `antes_de` ya no cabria aunque llegara: se dice."""
+        for (venue, activo), cuenta in self.numeros.items():
+            for desde, hasta, n in cuenta.poda(antes_de):
+                LOGGER.warning("orderflow_salto venue=%s moneda=%s faltan=%d desde=%s hasta=%s", venue, activo, n,
+                               _ts(int(desde)).isoformat(), _ts(int(hasta)).isoformat())
 
     def avisa(self, venue: str, hora: float, ahora: float) -> bool:
         """Un ticker fechado en `hora`: la conexion entrega hasta entonces. ¿Adelanta la lectura?"""
@@ -407,6 +470,7 @@ class Lectura:
         self.firmes = {k: s for k, s in self.firmes.items() if k[2] >= antes_de}
         self.cierre = {}
         self.corto = {k: t for k, t in self.corto.items() if k[2] >= antes_de}
+        self._pierde(antes_de)
         for cob in self.coberturas.values():
             cob.poda(antes_de)
         for tramos in (self.mudos, self.puentes):
