@@ -50,8 +50,13 @@ def spot() -> me.Rehace:
     return ws.minutos_enteros((FUT,))
 
 
-async def oye(p, venue: str, ops=OPS, *, t=M, segundos=60, definitivo=True, dice: int | None = None, cinta: int | None = None) -> None:
-    """Lo que orderflow deja de ese minuto. `dice`: las operaciones de la cobertura si no son esas; `cinta`: cuantas guarda."""
+async def oye(p, venue: str, ops=OPS, *, t=M, segundos=60, definitivo=True, dice: int | None = None, cinta: int | None = None,
+              sigue: tuple[int, bool] | None = (60, True)) -> None:
+    """Lo que orderflow deja de ese minuto. `dice`: las operaciones de la cobertura si no son esas; `cinta`: cuantas guarda; `sigue`:
+    los segundos del minuto de despues, y si es definitivo."""
+    if sigue is not None:
+        await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'BTC',$3,0,$4) "
+                        "ON CONFLICT DO NOTHING", t + timedelta(minutes=1), venue, *sigue)
     await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'BTC',$3,$4,$5) "
                     "ON CONFLICT(symbol,ts,venue) DO UPDATE SET segundos=EXCLUDED.segundos, definitivo=EXCLUDED.definitivo",
                     t, venue, segundos, len(ops) if dice is None else dice, definitivo)
@@ -164,6 +169,20 @@ async def test_si_orderflow_no_lo_prueba_no_se_toca_nada(pool, k):
     antes = await lee(pool), await lee(pool, "spot_trades_agg")
     assert (await fut().pasada(pool, None, A_TIEMPO), await spot().pasada(pool, None, A_TIEMPO)) == (0, 0)
     assert (await lee(pool), await lee(pool, "spot_trades_agg")) == antes
+
+
+@pytest.mark.parametrize("sigue", [(59, True), (0, True), (60, False), None])
+async def test_si_orderflow_corto_en_el_minuto_de_despues_no_se_cree_su_60(pool, sigue):
+    """Produccion, 2026-12-21 a las 17:11Z: orderflow decia 60 s y tenia el 55 % del volumen; el de las 17:12 decia 58."""
+    for t, s, v in (("futures_trades_agg", FUT, "binance_usdm"), ("spot_trades_agg", SPOT, "bybit_spot")):
+        await fila(pool, v.split("_")[0], 28, tabla=t, symbol=s)
+        await oye(pool, v, sigue=sigue)
+    antes = await lee(pool), await lee(pool, "spot_trades_agg")
+    assert (await fut().pasada(pool, None, A_TIEMPO), await spot().pasada(pool, None, A_TIEMPO)) == (0, 0)
+    assert (await lee(pool), await lee(pool, "spot_trades_agg")) == antes
+    if sigue is not None:  # cerrado entero, vale: el de antes no tiene que estarlo
+        await pool.execute("UPDATE orderflow_cobertura SET segundos = 60, definitivo = true WHERE ts = $1", M + timedelta(minutes=1))
+        assert (await fut().pasada(pool, None, A_TIEMPO), await spot().pasada(pool, None, A_TIEMPO)) == (1, 1)
 
 
 @pytest.mark.parametrize("cubre", [60, None])
@@ -337,6 +356,34 @@ async def test_un_fallo_no_para_la_tarea_y_perder_el_cerrojo_si(monkeypatch, cap
 def test_los_dos_colectores_la_lanzan():
     assert "create_task(minutos_enteros().siempre(pool, service_lock))" in inspect.getsource(sc)
     assert "create_task(minutos_enteros(symbols).siempre(pool, service_lock)" in inspect.getsource(ws)
+
+
+@pytest.mark.parametrize("modo", ["force_custom_plan", "force_generic_plan"])
+@pytest.mark.parametrize("mercado", [me.FUTUROS, me.CONTADO], ids=["futuros", "contado"])
+async def test_la_busqueda_no_lee_la_tabla_entera_con_ningun_plan(pool, mercado, modo):
+    """Una semana de filas, como en produccion: cada pasada, cada 20 s, solo mira su hora."""
+    activos = {FUT: "BTC"} if mercado is me.FUTUROS else {SPOT: "BTC"}
+    tramos = "large_buy_usd,large_sell_usd" if mercado is me.FUTUROS else (
+        "inst_buy_usd,inst_sell_usd,mid_buy_usd,mid_sell_usd,retail_buy_usd,retail_sell_usd")
+    await pool.execute(
+        f"INSERT INTO {mercado.tabla}(ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,trade_count,covered_seconds,"
+        f"{tramos}) SELECT t, $1, e, CASE e WHEN 'combined' THEN 2 ELSE 1 END, '1min', 1, 1, 1, 60{', 0' * (1 + tramos.count(','))} FROM "
+        "generate_series($2::timestamptz - interval '7 days', $2, interval '1 minute') t, unnest(ARRAY['binance','bybit','combined']) e", next(iter(activos)), M)
+    await pool.execute(
+        "INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) SELECT t, v, 'BTC', 60, 0, true "
+        "FROM generate_series($1::timestamptz - interval '7 days', $1, interval '1 minute') t, unnest($2::text[]) v", M, list(mercado.venues.values()))
+    await pool.execute(f"ANALYZE {mercado.tabla}, orderflow_cobertura")
+    pedido = []
+
+    class Apunta:
+        async def fetch(self, *a):
+            pedido.extend(a)
+            return []
+    await me.busca(Apunta(), mercado, activos, M - timedelta(hours=1), M)
+    async with pool.acquire() as conn, conn.transaction():
+        await conn.execute(f"SET LOCAL plan_cache_mode = {modo}")
+        plan = "\n".join(r[0] for r in await conn.fetch("EXPLAIN " + pedido[0], *pedido[1:]))
+    assert f"Seq Scan on {mercado.tabla}" not in plan and "Seq Scan on orderflow_cobertura" not in plan, plan
 
 
 async def test_con_la_tabla_cerrada_se_rinde_a_los_2_s_y_no_escribe(pool):

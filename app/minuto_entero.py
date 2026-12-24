@@ -13,9 +13,12 @@ operaciones de mas de 120 s. El que sigue en su memoria (una base caida los reti
 reinicio en medio no pierde ninguno. Despues la fila dice 60, y ni una rezagada ni el proceso que arranca detras la encogen: el WHERE
 de sus escrituras no deja que una con menos segundos pise a una con mas.
 
-QUE LO PRUEBA. orderflow_cobertura en 60 s y definitivo, y que sus celdas sumen las operaciones que dice: van en la misma transaccion.
-El total del minuto (orderflow_minuto) es esa misma suma, pero se escribe una vez por hora, tarde para esto. Si orderflow tampoco lo
-tiene entero no se toca nada, y si nosotros oimos mas que el (HOLGURA), tampoco: no se sabe cual de los dos falla.
+QUE LO PRUEBA. orderflow_cobertura en 60 s y definitivo, tambien en el minuto de despues, y que sus celdas sumen las operaciones que
+dice: van en la misma transaccion. El total del minuto (orderflow_minuto) es esa misma suma, pero se escribe una vez por hora, tarde para
+esto. Las celdas y las operaciones salen de la misma memoria: cuadran tambien si a orderflow le faltan. Por eso se mira el de despues. Del
+2026-12-17 al 21, de 219 minutos cortos de BTC en futuros de Binance que orderflow daba por enteros, a 9 les faltaba del 17 al 92 % del
+volumen de la vela, y a los 9 les seguia uno que orderflow tenia cortado; otros 8 con el siguiente corto estaban bien y se quedan cortos.
+Si orderflow tampoco lo tiene entero no se toca nada, y si nosotros oimos mas que el (HOLGURA), tampoco: no se sabe cual de los dos falla.
 
 LA CUENTA. Contado y futuros de Bybit cuentan lo mismo en los dos sitios: es la de orderflow. En los futuros de Binance nosotros contamos
 operaciones y orderflow las trae juntas (aggTrade), de 2 a 6 en cada una. Ahi son las oidas mas las que faltan segun la numeracion de la
@@ -66,23 +69,33 @@ CONTADO = Mercado("spot_trades_agg", {"binance": "binance_spot", "bybit": "bybit
 
 async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], desde: datetime, hasta: datetime) -> list[asyncpg.Record]:
     """Los minutos de [desde, hasta] que orderflow tiene enteros y aqui dicen menos de 60 s o no estan. Sin operaciones no hay fila que
-    poner: esos solo salen si les falta la combinada."""
+    poner: esos solo salen si les falta la combinada.
+    Las horas van tambien como limites de cada tabla, y las celdas se leen al final, solo las de los cortos: sin eso, con las 88.000 filas
+    y las 37 particiones de produccion, leia futures_trades_agg entera y se compilaba (jit) en cada pasada, 0,3 s, o 3 s con plan generico."""
     return await conn.fetch(
         f"""
-        SELECT m.ts, s.symbol, s.activo, v.exchange, v.venue, c.operaciones, a.covered_seconds,
+        WITH cortos AS MATERIALIZED (
+          SELECT m.ts, s.symbol, s.activo, v.exchange, v.venue, c.operaciones, a.covered_seconds, a.buy_vol_usd, a.sell_vol_usd
+            FROM generate_series($3::timestamptz, $4::timestamptz, interval '1 minute') AS m(ts)
+           CROSS JOIN unnest($1::text[], $2::text[]) AS s(symbol, activo)
+           CROSS JOIN unnest($5::text[], $6::text[]) AS v(exchange, venue)
+            JOIN orderflow_cobertura c ON c.symbol = s.activo AND c.ts = m.ts AND c.venue = v.venue AND c.segundos = 60 AND c.definitivo
+                                      AND c.ts >= $3 AND c.ts <= $4
+            JOIN orderflow_cobertura d ON d.symbol = s.activo AND d.ts = m.ts + interval '1 minute' AND d.venue = v.venue
+                                      AND d.segundos = 60 AND d.definitivo AND d.ts > $3 AND d.ts <= $4::timestamptz + interval '1 minute'
+            LEFT JOIN {m.tabla} a ON a.symbol = s.symbol AND a.exchange = v.exchange AND a.interval = '1min' AND a.ts = m.ts
+                                 AND a.ts >= $3 AND a.ts <= $4
+            LEFT JOIN {m.tabla} t ON t.symbol = s.symbol AND t.exchange = 'combined' AND t.interval = '1min' AND t.ts = m.ts
+                                 AND t.ts >= $3 AND t.ts <= $4
+           WHERE (a.ts IS NULL OR a.covered_seconds < 60) AND (c.operaciones > 0 OR t.covered_seconds IS DISTINCT FROM 60))
+        SELECT a.ts, a.symbol, a.activo, a.exchange, a.venue, a.operaciones, a.covered_seconds,
                coalesce(a.buy_vol_usd, 0) AS compra, coalesce(a.sell_vol_usd, 0) AS venta,
                coalesce(o.compra, 0)::float8 AS of_compra, coalesce(o.venta, 0)::float8 AS of_venta
-          FROM generate_series($3::timestamptz, $4::timestamptz, interval '1 minute') AS m(ts)
-         CROSS JOIN unnest($1::text[], $2::text[]) AS s(symbol, activo)
-         CROSS JOIN unnest($5::text[], $6::text[]) AS v(exchange, venue)
-          JOIN orderflow_cobertura c ON c.symbol = s.activo AND c.ts = m.ts AND c.venue = v.venue AND c.segundos = 60 AND c.definitivo
-          LEFT JOIN {m.tabla} a ON a.symbol = s.symbol AND a.exchange = v.exchange AND a.interval = '1min' AND a.ts = m.ts
-          LEFT JOIN {m.tabla} t ON t.symbol = s.symbol AND t.exchange = 'combined' AND t.interval = '1min' AND t.ts = m.ts
+          FROM cortos a
          CROSS JOIN LATERAL (SELECT sum(x.compra_usd) AS compra, sum(x.venta_usd) AS venta, sum(x.compras + x.ventas) AS n
-                               FROM orderflow_celda x WHERE x.symbol = s.activo AND x.ts = m.ts AND x.venue = v.venue) o
-         WHERE (a.ts IS NULL OR a.covered_seconds < 60) AND (c.operaciones > 0 OR t.covered_seconds IS DISTINCT FROM 60)
-           AND coalesce(o.n, 0) = c.operaciones
-         ORDER BY m.ts, s.symbol, v.exchange
+                               FROM orderflow_celda x WHERE x.symbol = a.activo AND x.ts = a.ts AND x.venue = a.venue) o
+         WHERE coalesce(o.n, 0) = a.operaciones
+         ORDER BY a.ts, a.symbol, a.exchange
         """,
         list(activos), list(activos.values()), desde, hasta, list(m.venues), list(m.venues.values()),
     )
