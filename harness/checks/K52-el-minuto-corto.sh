@@ -133,11 +133,20 @@ fi
 # 'NULO', que es lo que el python interpreta como legado. Preguntar por una columna
 # ausente haria fallar la consulta entera y el check saldria NO MEDIDO por el canal
 # cuando en realidad el fallo es el que viene a cazar.
-if [ "$hay_columna" = "0" ]; then MARCA="'NULO'"; else MARCA="coalesce(covered_seconds::text,'NULO')"; fi
+if [ "$hay_columna" = "0" ]; then MARCA="'NULO'"; else
+# CAP-4 · el minuto rehecho con lo que oyo orderflow dice 60 aunque el colector se parara: PROBADO si los dos venues tienen ahi
+# los 60 s y suman, lado a lado, lo mismo que la fila. Un 60 sin eso, en un minuto con parada, sigue siendo mentira.
+MARCA="CASE WHEN covered_seconds = 60 AND EXISTS (
+           SELECT 1 FROM orderflow_cobertura c LEFT JOIN orderflow_celda x ON x.symbol=c.symbol AND x.ts=c.ts AND x.venue=c.venue
+            WHERE c.symbol = t.symbol AND c.ts = t.ts AND c.venue IN ('binance_spot','bybit_spot') AND c.segundos = 60 AND c.definitivo
+           HAVING count(DISTINCT c.venue) = 2
+              AND abs(sum(x.compra_usd)::float8 - t.buy_vol_usd) <= 1e-9 * greatest(t.buy_vol_usd, 1)
+              AND abs(sum(x.venta_usd)::float8 - t.sell_vol_usd) <= 1e-9 * greatest(t.sell_vol_usd, 1)) THEN 'PROBADO'
+         ELSE coalesce(covered_seconds::text,'NULO') END"; fi
 TODO=1 "$B/bin/prodsql" "
   SELECT to_char(ts AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SSZ'), symbol,
          $MARCA, trade_count
-  FROM $TABLA
+  FROM $TABLA t
   WHERE exchange='combined' AND interval='1min'
     AND ts >= now() - interval '$HORAS hours' AND ts < date_trunc('minute', now()) - interval '4 minutes'
   ORDER BY ts" 2>/dev/null | grep -E '^20[0-9]{2}-' > "$DATOS"
@@ -388,7 +397,7 @@ if not marcados_ts:
 corte = min(marcados_ts)
 
 sin_marcar, marcados, control_malo, control_bueno, legado, nulos_tarde = [], 0, [], 0, 0, []
-por_venue = por_tiradas = 0
+por_venue = por_tiradas = rehechos = 0
 for ts, simbolo, cubierto, _n in filas:
     if cubierto == "NULO":
         if ts >= corte:
@@ -396,9 +405,11 @@ for ts, simbolo, cubierto, _n in filas:
         else:
             legado += 1
         continue
-    segundos = int(cubierto)
+    segundos = 60 if cubierto == "PROBADO" else int(cubierto)
     if solapa(ts):
-        if segundos >= 60:
+        if cubierto == "PROBADO":
+            rehechos += 1
+        elif segundos >= 60:
             sin_marcar.append(f"{ts.strftime("%H:%M")}/{simbolo} dice {segundos}s")
         else:
             marcados += 1
@@ -423,13 +434,15 @@ if control_malo:
     print(f"CONTROL POSITIVO ROTO: {len(control_malo)} buckets marcados sin reinicio que los explique: " + " · ".join(control_malo[:3])); sys.exit(1)
 if control_bueno == 0:
     print("NO MEDIDO: ningun minuto sin reinicio en la ventana; el control positivo no se pudo correr"); sys.exit(2)
-if juzga_solape and marcados == 0 and len(ventanas) > 0:
+if juzga_solape and marcados == 0 and rehechos == 0 and len(ventanas) > 0:
     ausentes = sum(1 for ini, fin in ventanas if not any(solapa(ts) for ts, _, _, _ in filas))
     print(f"{len(ventanas)} ventanas de indisponibilidad y NINGUN bucket marcado ni ausente en ellas: o la marca no se escribe o las ventanas no se emparejan"); sys.exit(1)
 
 cola = (f"CONTROL POSITIVO: {control_bueno} minutos sin reinicio, ninguno marcado; y CERO nulos "
         f"posteriores al corte {corte.strftime("%H:%MZ")}, que es lo que separa el legado "
         f"-{legado} filas- de un productor que dejo de marcar")
+if rehechos:
+    cola += f"; {rehechos} buckets de un reinicio dicen 60 porque orderflow los oyo enteros y suman lo mismo"
 if por_venue:
     cola += f"; {por_venue} buckets cortos por la caida de un venue, que el journal explica"
 if por_tiradas:
