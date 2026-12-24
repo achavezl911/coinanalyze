@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_spot` · `app/rutas/series.py:779` (cuerpo hasta la 900) · decorador en la linea 778.
+Handler `cvd_spot` · `app/rutas/series.py:780` (cuerpo hasta la 901) · decorador en la linea 779.
 
 ## Parametros de entrada
 
@@ -21,12 +21,12 @@ Handler `cvd_spot` · `app/rutas/series.py:779` (cuerpo hasta la 900) · decorad
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:584 |
-| `data_gaps` | literal en app/rutas/series.py:585 |
-| `interval` | literal en app/rutas/series.py:582 |
-| `rows` | literal en app/rutas/series.py:583 |
-| `symbol` | literal en app/rutas/series.py:581 |
-| `tramos` | asignado en app/rutas/series.py:899 |
+| `coverage` | literal en app/rutas/series.py:585 |
+| `data_gaps` | literal en app/rutas/series.py:586 |
+| `interval` | literal en app/rutas/series.py:583 |
+| `rows` | literal en app/rutas/series.py:584 |
+| `symbol` | literal en app/rutas/series.py:582 |
+| `tramos` | asignado en app/rutas/series.py:900 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -109,10 +109,10 @@ Llamadas directas del handler:
 - `app.rutas.comun.mask_gapped_series_rows` — `app/rutas/comun.py:40`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1011`
-- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1006`
-- `app.rutas.series.declared_series_response` — `app/rutas/series.py:437`
-- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:53`
+- `app.rutas.series.acumula_por_tramos` — `app/rutas/series.py:1012`
+- `app.rutas.series.cubos_sin_dato` — `app/rutas/series.py:1007`
+- `app.rutas.series.declared_series_response` — `app/rutas/series.py:438`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
@@ -125,16 +125,16 @@ Llamadas directas del handler:
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
-- `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
-- `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
-- `app.rutas.series.cubierto` — `app/rutas/series.py:274`
-- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:332`
-- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:215`
-- `app.rutas.series.lo_pedido` — `app/rutas/series.py:367`
-- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:223`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:906`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:928`
-- `app.rutas.series.une_tramos` — `app/rutas/series.py:263`
+- `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:302`
+- `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:280`
+- `app.rutas.series.cubierto` — `app/rutas/series.py:275`
+- `app.rutas.series.cubos_sin_fila` — `app/rutas/series.py:333`
+- `app.rutas.series.cubos_tolerados` — `app/rutas/series.py:216`
+- `app.rutas.series.lo_pedido` — `app/rutas/series.py:368`
+- `app.rutas.series.minutos_de_las_filas` — `app/rutas/series.py:224`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
+- `app.rutas.series.une_tramos` — `app/rutas/series.py:264`
 
 </details>
 
@@ -154,7 +154,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

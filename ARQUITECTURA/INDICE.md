@@ -18,7 +18,7 @@
 | `/api/cross-asset` | GET | 8 | 1 | 11 | [ficha](rutas/api-cross-asset.md) |
 | `/api/cvd` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd.md) |
 | `/api/cvd-matrix` | GET | 18 | 1 | 28 | [ficha](rutas/api-cvd-matrix.md) |
-| `/api/cvd/divergence` | GET | 13 | 3 | 12 | [ficha](rutas/api-cvd-divergence.md) |
+| `/api/cvd/divergence` | GET | 13 | 3 | 14 | [ficha](rutas/api-cvd-divergence.md) |
 | `/api/cvd/spot` | GET | 6 | 4 | 26 | [ficha](rutas/api-cvd-spot.md) |
 | `/api/daily` | GET | 12 | 4 | 26 | [ficha](rutas/api-daily.md) |
 | `/api/dashboard/state` | GET | 168 | 16 | 83 | [ficha](rutas/api-dashboard-state.md) |

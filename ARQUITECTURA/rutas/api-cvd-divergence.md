@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `cvd_divergence` · `app/rutas/series.py:1035` (cuerpo hasta la 1165) · decorador en la linea 1034.
+Handler `cvd_divergence` · `app/rutas/series.py:1036` (cuerpo hasta la 1172) · decorador en la linea 1035.
 
 ## Parametros de entrada
 
@@ -21,19 +21,19 @@ Handler `cvd_divergence` · `app/rutas/series.py:1035` (cuerpo hasta la 1165) ·
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/rutas/series.py:1164 |
-| `coverage.served_window` | literal en app/rutas/series.py:1164 |
+| `coverage` | literal en app/rutas/series.py:1171 |
+| `coverage.served_window` | literal en app/rutas/series.py:1171 |
 | `coverage.served_window.complete` | literal en app/data_gaps.py:288 |
 | `coverage.served_window.expected_buckets` | literal en app/data_gaps.py:286 |
 | `coverage.served_window.observed_buckets` | literal en app/data_gaps.py:287 |
 | `coverage.served_window.sources` | literal en app/data_gaps.py:289 |
 | `coverage.served_window.window_end` | literal en app/data_gaps.py:285 |
 | `coverage.served_window.window_start` | literal en app/data_gaps.py:284 |
-| `coverage.status` | literal en app/rutas/series.py:1164 |
-| `interval` | literal en app/rutas/series.py:1161 |
-| `rows` | literal en app/rutas/series.py:1162 |
-| `symbol` | literal en app/rutas/series.py:1160 |
-| `tramos` | literal en app/rutas/series.py:1163 |
+| `coverage.status` | literal en app/rutas/series.py:1171 |
+| `interval` | literal en app/rutas/series.py:1168 |
+| `rows` | literal en app/rutas/series.py:1169 |
+| `symbol` | literal en app/rutas/series.py:1167 |
+| `tramos` | literal en app/rutas/series.py:1170 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -109,7 +109,7 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+14 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
@@ -118,27 +118,30 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:982`
-- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:53`
+- `app.rutas.series.divergencia_por_tramos` — `app/rutas/series.py:983`
+- `app.rutas.series.historical_interval_value` — `app/rutas/series.py:54`
 
-<details><summary>Alcanzables de forma indirecta (4)</summary>
+<details><summary>Alcanzables de forma indirecta (5)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
-- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:906`
-- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:928`
+- `app.metrics.optional_finite` — `app/metrics.py:101`
+- `app.rutas.series.minutos_que_faltan` — `app/rutas/series.py:907`
+- `app.rutas.series.suma_por_tramos` — `app/rutas/series.py:929`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (7)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (8)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
 - `GapRequirement`
 - `Query`
 - `any`
+- `bucket.total_seconds`
 - `conn.fetch`
 - `datetime.fromisoformat`
 - `request.app.state.pool.acquire`
@@ -151,7 +154,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
 | 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
-| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:56` | una funcion de su cierre |
+| 422 | Invalid interval for historical endpoint | `app/rutas/series.py:57` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -205,6 +208,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.metrics.optional_finite` | 16 | **0** | 9 ↑ | **16** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 13 | **0** | 9 ↑ | **13** | [impacto](../impacto/app-metrics.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.series.historical_interval_value` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-rutas-series.md) |
