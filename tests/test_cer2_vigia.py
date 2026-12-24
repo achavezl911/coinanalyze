@@ -160,3 +160,18 @@ def test_el_reloj_del_nucleo_se_lee_sin_permisos_y_sin_tocarlo(monkeypatch):
     assert isinstance(x, float) and 0 <= x <= 16.1
     monkeypatch.setattr(v.ctypes, "CDLL", lambda *_a, **_k: object())
     assert "no puedo leer el reloj" in v.lee_reloj()
+
+
+def test_el_reloj_es_el_maxerror_y_no_el_campo_de_al_lado(monkeypatch):
+    """struct timex: modes, offset, freq, maxerror, esterror. El esterror tambien va en microsegundos y suele ser mucho menor."""
+    class Nucleo:
+        def __init__(self, *_a, **_k):
+            pass
+
+        def adjtimex(self, t):
+            assert t[0] == 0  # sin modos: solo se lee
+            t[1], t[2], t[3], t[4] = 11, 22, 3_500_000, 44
+            return 0
+
+    monkeypatch.setattr(v.ctypes, "CDLL", Nucleo)
+    assert v.lee_reloj() == 3.5

@@ -285,7 +285,8 @@ def test_k01b_un_descifrado_roto_sigue_diciendo_su_rc(tmp_path):
     saca = t[ini:t.index("\n    }\n", ini) + 7]
     with tarfile.open(tmp_path / "t.tgz", "w:gz") as tar:
         tar.add(__file__, "database/coinalyze.dump")
-    for orden, rd, rt in (("cat; exit 7", 7, 0), ("head -c 100; exit 255", 255, 2), ("cat >/dev/null", 0, 2)):
+    for orden, rd, rt in (("cat; exit 7", 7, 0), ("head -c 100; exit 255", 255, 2), ("cat >/dev/null", 0, 2),
+                          ("head -c -4", 0, 1)):  # entero para tar y sin el final que gzip comprueba: lo dice gzip, y cuenta como del tar
         sp = tmp_path / f"sp{rd}{rt}"
         sp.mkdir()
         env = {**os.environ, "SP": str(sp), "enc": str(tmp_path / "t.tgz"), "DESCIFRA": orden}

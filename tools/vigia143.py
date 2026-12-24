@@ -708,7 +708,7 @@ def lee_explicados(f: pathlib.Path) -> tuple[dict[str, list[date]], list[int]]:
 
 def lee_reloj() -> float | str:
     """Los segundos que como mucho va desviada la hora, segun el nucleo: el maxerror (us) de adjtimex sin modos, que no cambia nada ni
-    pide permiso. Es el quinto campo largo de struct timex en un Linux de 64 bits."""
+    pide permiso. Es el cuarto campo de struct timex (modes, offset, freq, maxerror) en un Linux de 64 bits."""
     try:
         t = (ctypes.c_long * 64)()
         if ctypes.sizeof(ctypes.c_long) != 8 or ctypes.CDLL(None, use_errno=True).adjtimex(t) < 0:
