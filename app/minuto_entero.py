@@ -49,6 +49,7 @@ CADA_S = 20.0
 FIRME_S = 190.0  # los 60 del minuto, 125 de gracia y los 5 del volcado
 MIRA_S = 3600.0  # lo de antes, con coin-op
 HOLGURA = 1.001  # una operacion a caballo de dos minutos cae en uno o en otro segun la junte la bolsa: menos de esto
+CORTA = 0.01  # CAP-6: un minuto de 60 s al que orderflow, entero, le saca mas de esto de su volumen es corto (CAP_DIF de K108)
 MEDIANA_USD = 10_000.0  # el tramo medio del contado (ws_collector, Bucket.add)
 
 Clave = tuple[str, datetime]  # (symbol de la tabla, minuto)
@@ -99,6 +100,72 @@ async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], d
         """,
         list(activos), list(activos.values()), desde, hasta, list(m.venues), list(m.venues.values()),
     )
+
+
+def suma_de_sesion(pre: str, propias: str, activo: str, m: Mercado, desde: str, hasta: str, podado: str | None = None) -> str:
+    """CAP-6 · las CTE de una sesion sumada minuto a minuto con las dos capturas: `{pre}_minutos` (ts, compra, venta, seg, de_orderflow),
+    una fila por minuto con las dos bolsas. `propias` es la consulta de las filas del colector (ts, exchange, compra, venta, seg), con sus
+    segundos entre 0 y 60; `activo`, `desde` y `hasta`, lo que pone cada una en la consulta de quien llama.
+
+    De cada bolsa y minuto vale la fila del colector si dice 60 s. Si es corta o no esta, lo de orderflow, si oyo mas que ella y no trae menos
+    volumen (HOLGURA). Y la que dice 60 y es corta: orderflow tiene el minuto entero y le saca mas de CORTA de su volumen, sin que sea una
+    operacion a caballo de dos minutos, que falta en uno y sobra en el de al lado (la regla de no_cuadran, en K108). `seg` es el menor de las
+    dos bolsas: 60 menos `seg` es lo que no oyo ninguna de las dos capturas. Con la fila combinada en 60 s y sin nada que cambiar, es ella.
+
+    Lo que prueba a orderflow: su hora sumada (orderflow_minuto_hecha), la cobertura del minuto y un total con esas mismas operaciones. La
+    poda se lleva a los ORDERFLOW_CELL_RETENTION_DAYS la fila de cobertura de los de 60 s, y deja para siempre las cortas y los huecos: un
+    minuto de antes de `podado` con total, sin fila y sin un hueco abierto estaba entero. Sin `podado`, sin fila no hay prueba."""
+    bolsas = ", ".join(f"('{e}', '{v}')" for e, v in m.venues.items())
+    sin_fila = f"""
+              WHEN m.ts < {podado} AND t.ts IS NOT NULL AND NOT EXISTS (
+                   SELECT 1 FROM data_gap g WHERE g.feed = 'orderflow' AND g.exchange = v.venue AND g.symbol = {activo}
+                      AND g.status <> 'recovered' AND g.evidence_type <> 'queue_full'
+                      AND g.start_ts < m.ts + interval '1 minute' AND g.end_ts > m.ts) THEN 60""" if podado else ""
+    minuto = "interval '1 minute'"
+    return f"""{pre}_filas AS MATERIALIZED ({propias}),
+{pre}_of AS MATERIALIZED (
+  SELECT m.ts, v.exchange, coalesce(t.compra_usd, 0)::float8 AS compra, coalesce(t.venta_usd, 0)::float8 AS venta,
+         CASE WHEN c.operaciones = coalesce(t.compras + t.ventas, 0) THEN c.segundos
+              WHEN c.ts IS NOT NULL THEN 0{sin_fila} ELSE 0 END AS seg
+    FROM generate_series({desde}::timestamptz, {hasta}::timestamptz - {minuto}, {minuto}) AS m(ts)
+   CROSS JOIN (VALUES {bolsas}) AS v(exchange, venue)
+    JOIN orderflow_minuto_hecha h ON h.symbol = {activo} AND h.ts = date_trunc('hour', m.ts, 'UTC')
+    LEFT JOIN orderflow_minuto t ON t.symbol = {activo} AND t.ts = m.ts AND t.venue = v.venue AND t.ts >= {desde} AND t.ts < {hasta}
+    LEFT JOIN orderflow_cobertura c ON c.symbol = {activo} AND c.ts = m.ts AND c.venue = v.venue AND c.definitivo
+),
+{pre}_juntas AS (
+  SELECT ts, exchange, a.compra, a.venta, a.seg, o.compra AS of_compra, o.venta AS of_venta, coalesce(o.seg, 0) AS of_seg,
+         CASE WHEN a.seg = 60 AND o.seg = 60 THEN o.compra - a.compra END AS dc,
+         CASE WHEN a.seg = 60 AND o.seg = 60 THEN o.venta - a.venta END AS dv
+    FROM (SELECT * FROM {pre}_filas WHERE exchange <> 'combined') a FULL JOIN {pre}_of o USING (ts, exchange)
+),
+{pre}_vecinos AS (
+  SELECT j.*, {CORTA} * (of_compra + of_venta) AS tope,
+         CASE WHEN lag(ts) OVER w = ts - {minuto} THEN lag(dc) OVER w END AS dc1,
+         CASE WHEN lag(ts) OVER w = ts - {minuto} THEN lag(dv) OVER w END AS dv1,
+         CASE WHEN lead(ts) OVER w = ts + {minuto} THEN lead(dc) OVER w END AS dc2,
+         CASE WHEN lead(ts) OVER w = ts + {minuto} THEN lead(dv) OVER w END AS dv2
+    FROM {pre}_juntas j WINDOW w AS (PARTITION BY exchange ORDER BY ts)
+),
+{pre}_cual AS (
+  SELECT *, CASE WHEN seg IS NULL THEN of_seg > 0
+                 WHEN seg < 60 THEN of_seg > seg AND compra <= of_compra * {HOLGURA} AND venta <= of_venta * {HOLGURA}
+                 ELSE coalesce(dc + dv > tope, false)
+                      AND NOT coalesce(abs(dc1) + abs(dv1) > tope / 2 AND abs(dc + dc1) + abs(dv + dv1) <= tope, false)
+                      AND NOT coalesce(abs(dc2) + abs(dv2) > tope / 2 AND abs(dc + dc2) + abs(dv + dv2) <= tope, false) END AS de_of
+    FROM {pre}_vecinos
+),
+{pre}_dos AS (
+  SELECT ts, sum(CASE WHEN de_of THEN of_compra ELSE compra END) AS compra, sum(CASE WHEN de_of THEN of_venta ELSE venta END) AS venta,
+         min(CASE WHEN de_of THEN of_seg ELSE seg END) AS seg, bool_or(de_of) AS de_of
+    FROM {pre}_cual WHERE de_of OR seg IS NOT NULL GROUP BY ts HAVING count(*) = 2
+),
+{pre}_minutos AS (
+  SELECT ts, CASE WHEN q.dos THEN d.compra ELSE c.compra END AS compra, CASE WHEN q.dos THEN d.venta ELSE c.venta END AS venta,
+         CASE WHEN q.dos THEN d.seg ELSE c.seg END AS seg, q.dos AND d.de_of AS de_orderflow
+    FROM {pre}_dos d FULL JOIN (SELECT * FROM {pre}_filas WHERE exchange = 'combined') c USING (ts)
+   CROSS JOIN LATERAL (SELECT d.compra IS NOT NULL AND (c.seg IS NULL OR (d.seg >= c.seg AND (c.seg < 60 OR d.de_of))) AS dos) q
+)"""
 
 
 async def _tramos(conn: asyncpg.Connection, r: asyncpg.Record, umbral: float) -> asyncpg.Record | None:
@@ -187,6 +254,32 @@ async def con_los_dos_enteros(conn: asyncpg.Connection, m: Mercado, activos: dic
     return {(r["symbol"], r["ts"]): r["callados"] for r in filas}
 
 
+async def filas_de(conn: asyncpg.Connection, m: Mercado, claves: list[Clave]) -> dict[tuple[str, str, str], str]:
+    """(symbol, exchange, minuto en ISO) -> la fila entera, en JSON, de esos minutos: las de las dos bolsas y la combinada."""
+    return {(f["symbol"], f["exchange"], f["ts"].isoformat()): f["fila"] for f in await conn.fetch(
+        f"""SELECT a.symbol, a.exchange, a.ts, row_to_json(a)::text AS fila FROM {m.tabla} a
+             WHERE a.interval = '1min' AND (a.symbol, a.ts) IN (SELECT * FROM unnest($1::text[], $2::timestamptz[]))""",
+        [s for s, _ in claves], [t for _, t in claves])}
+
+
+async def devuelve(conn: asyncpg.Connection, m: Mercado, claves: list[tuple[str, str, datetime]], filas: list[str]) -> None:
+    """Solo para deshacer (scripts/sesiones_repone.py --deshace): esas claves (symbol, exchange, minuto) como estaban en la copia. Fuera
+    lo que haya y dentro `filas`, enteras."""
+    await conn.execute(
+        f"""DELETE FROM {m.tabla} a USING unnest($1::text[], $2::text[], $3::timestamptz[]) AS k(symbol, exchange, ts)
+             WHERE a.symbol = k.symbol AND a.exchange = k.exchange AND a.interval = '1min' AND a.ts = k.ts""",
+        *([c[i] for c in claves] for i in range(3)))
+    await conn.execute(f"INSERT INTO {m.tabla} SELECT f.* FROM json_populate_recordset(NULL::{m.tabla}, $1::json) f", f"[{','.join(filas)}]")
+
+
+@dataclass
+class Plan:
+    filas: list[Fila] = field(default_factory=list)
+    rehechos: list[asyncpg.Record] = field(default_factory=list)       # lo que habia de cada una de `filas`
+    no: list[asyncpg.Record] = field(default_factory=list)             # las que orderflow tiene enteras y no se pueden rehacer
+    tocados: set[Clave] = field(default_factory=set)
+
+
 @dataclass
 class Rehace:
     """La tarea de un colector. `umbral(symbol)`: el de su columna de grandes. `en_memoria()`: los minutos (symbol, segundos) que aun no ha
@@ -201,42 +294,54 @@ class Rehace:
     faltaron: Callable[[str, str, int], int] = lambda _symbol, _exchange, _minuto: 0
     dichos: dict[tuple[str, str, datetime], None] = field(default_factory=dict)  # los que no se pueden rehacer, dichos una vez
 
+    async def mira(self, conn: asyncpg.Connection, desde: datetime, hasta: datetime) -> Plan:
+        """Lo que se puede rehacer de los minutos [desde, hasta], los dos incluidos. No escribe."""
+        plan = Plan()
+        # Antes que la base: el minuto que ya no este en la memoria esta escrito, y se lee ya escrito.
+        esperan = await self.en_memoria()
+        for r in await busca(conn, self.mercado, self.activos, desde, hasta):
+            symbol, exchange, minuto = r["symbol"], r["exchange"], int(r["ts"].timestamp())
+            if (symbol, minuto) in esperan:
+                continue
+            if r["operaciones"] == 0 and r["covered_seconds"] is None:
+                plan.tocados.add((symbol, r["ts"]))
+                continue
+            if self.mercado is FUTUROS:
+                fila = await fila_de_futuros(conn, r, self.umbral(symbol), self.faltaron(symbol, exchange, minuto))
+            else:
+                fila = await fila_de_contado(conn, r, self.umbral(symbol))
+            if fila is not None:
+                plan.filas.append(fila)
+                plan.rehechos.append(r)
+                plan.tocados.add((symbol, r["ts"]))
+            else:
+                plan.no.append(r)
+        return plan
+
+    async def pon(self, conn: asyncpg.Connection, plan: Plan) -> None:
+        """Lo de `mira`, en la transaccion del llamador: las filas y, donde los dos mercados quedan enteros, la combinada."""
+        if plan.filas:
+            await self.escribe(conn, plan.filas)
+        if plan.tocados and (enteros := await con_los_dos_enteros(conn, self.mercado, self.activos, sorted(plan.tocados))):
+            await self.combina(conn, enteros)
+
     async def pasada(self, pool: asyncpg.Pool, ownership: ServiceOwnership | None, ahora: datetime | None = None) -> int:
         """Mira los minutos de la ultima hora y rehace los que puede, todos en una transaccion. Cuantos."""
         ultimo = ((ahora or datetime.now(UTC)) - timedelta(seconds=FIRME_S)).replace(second=0, microsecond=0)
-        filas, rehechos, tocados = [], [], set()
         async with pool.acquire() as conn, fenced_transaction(conn, ownership):
             await conn.execute("SET LOCAL statement_timeout = '5s'")
             await conn.execute("SET LOCAL lock_timeout = '2s'")
-            # Antes que la base: el minuto que ya no este en la memoria esta escrito, y se lee ya escrito.
-            esperan = await self.en_memoria()
-            for r in await busca(conn, self.mercado, self.activos, ultimo - timedelta(seconds=MIRA_S), ultimo):
-                symbol, exchange, minuto = r["symbol"], r["exchange"], int(r["ts"].timestamp())
-                if (symbol, minuto) in esperan:
-                    continue
-                if r["operaciones"] == 0 and r["covered_seconds"] is None:
-                    tocados.add((symbol, r["ts"]))
-                    continue
-                if self.mercado is FUTUROS:
-                    fila = await fila_de_futuros(conn, r, self.umbral(symbol), self.faltaron(symbol, exchange, minuto))
-                else:
-                    fila = await fila_de_contado(conn, r, self.umbral(symbol))
-                if fila is not None:
-                    filas.append(fila)
-                    rehechos.append(r)
-                    tocados.add((symbol, r["ts"]))
-                elif (symbol, exchange, r["ts"]) not in self.dichos:
-                    self.dichos[symbol, exchange, r["ts"]] = None
+            plan = await self.mira(conn, ultimo - timedelta(seconds=MIRA_S), ultimo)
+            for r in plan.no:
+                if (clave := (r["symbol"], r["exchange"], r["ts"])) not in self.dichos:
+                    self.dichos[clave] = None
                     LOGGER.warning("minuto_sin_rehacer %s", self._dice(r))
-            if filas:
-                await self.escribe(conn, filas)
-            if tocados and (enteros := await con_los_dos_enteros(conn, self.mercado, self.activos, sorted(tocados))):
-                await self.combina(conn, enteros)
-        for r in rehechos:
+            await self.pon(conn, plan)
+        for r in plan.rehechos:
             LOGGER.info("minuto_rehecho %s", self._dice(r))
         while len(self.dichos) > 1000:
             del self.dichos[next(iter(self.dichos))]
-        return len(filas)
+        return len(plan.filas)
 
     def _dice(self, r: asyncpg.Record) -> str:
         teniamos = "sin fila" if r["covered_seconds"] is None else f"{r['covered_seconds']} s"

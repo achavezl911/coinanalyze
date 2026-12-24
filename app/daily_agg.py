@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import asyncpg
 
-from app import conexiones
+from app import conexiones, minuto_entero
 from app.coinalyze import CoinalyzeClient, PostgresSlidingWindowRateLimiter, validate_rate_budget
 from app.config import SPOT_HISTORY_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import (
@@ -73,7 +73,8 @@ def latest_closed_session_date(now_utc: datetime | None = None) -> date:
 # session_bounds() y por fuente; 0 sigue significando una medicion cuyo neto fue cero.
 # Que se cuenta depende de la fuente: velas, OI y funding, sus filas; el flujo 2v (spot y
 # futuros), los SEGUNDOS escuchados (covered_seconds), porque un minuto a medias tambien
-# deja su fila. El umbral es el mismo, 95 %.
+# deja su fila. El umbral es el mismo, 95 %. CAP-6: en el flujo 2v falta solo el segundo que no oyo
+# ninguna de las dos capturas; el que perdio el colector y orderflow tiene entero sale de el.
 SESSION_MIN_COVERAGE_RATIO = 0.95
 SESSION_COVERAGE_VERSION = 2
 DAILY_VERDICT_SNAPSHOT_VERSION = 1
@@ -132,10 +133,26 @@ def vela_de_cierre(session_date_value: date) -> datetime:
     return session_bounds(session_date_value)[1] - timedelta(minutes=1)
 
 
+def _flujo_de_futuros(podado: str | None = None) -> str:
+    """Los minutos de futuros de una sesion: $1 el simbolo de la tabla, $2 el de orderflow, [$3, $4) la sesion."""
+    return minuto_entero.suma_de_sesion("fut2v", """
+  SELECT ts, exchange, buy_vol_usd AS compra, sell_vol_usd AS venta, LEAST(COALESCE(covered_seconds, 0), 60) AS seg
+  FROM futures_trades_agg
+  WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts < $4 AND (exchange <> 'combined' OR venue_count=2)
+""", "$2", minuto_entero.FUTUROS, "$3", "$4", podado)
+
+
 def _consulta_sesion() -> str:
     # En una funcion y no en una constante f-string: el generador de ARQUITECTURA/ solo ve
     # las lecturas de una f-string si esta dentro de una funcion.
+    # CAP-6: los dos flujos de dos mercados se suman minuto a minuto con las dos capturas (minuto_entero.suma_de_sesion). El
+    # institucional del contado sale solo de nuestras filas: orderflow no reparte por tamano con ese umbral.
     cubiertos = segundos_cubiertos_sql()
+    contado = minuto_entero.suma_de_sesion("spot", """
+  SELECT ts, exchange, buy_vol_usd AS compra, sell_vol_usd AS venta, LEAST(COALESCE(covered_seconds, 0), 60) AS seg
+  FROM spot_trades_agg
+  WHERE symbol=$2 AND interval='1min' AND ts >= $3 AND ts < $4 AND (exchange <> 'combined' OR venue_count=2)
+""", "$2", minuto_entero.CONTADO, "$3", "$4")
     return f"""
 WITH fut AS (
   SELECT
@@ -150,19 +167,19 @@ WITH fut AS (
   FROM ohlcv
   WHERE symbol=$1 AND interval='1min' AND ts >= $3 AND ts < $4
 ),
+{_flujo_de_futuros()},
+{contado},
 fut2v AS (
-  SELECT
-    SUM(buy_vol_usd - sell_vol_usd) AS cvd_fut_2v,
-    COUNT(*)::int AS minutes,
-    {cubiertos}::int AS seconds
-  FROM futures_trades_agg
-  WHERE symbol=$1 AND exchange='combined' AND venue_count=2 AND interval='1min'
-    AND ts >= $3 AND ts < $4
+  SELECT SUM(compra - venta ORDER BY ts) AS cvd_fut_2v, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds
+  FROM fut2v_minutos
 ),
 spot AS (
+  -- Ausencia de filas = NULL. COALESCE(...,0) fabricaba una sesion spot neutral.
+  SELECT SUM(compra - venta ORDER BY ts) AS cvd_spot, COUNT(*)::int AS minutes, COALESCE(SUM(seg), 0)::int AS seconds
+  FROM spot_minutos
+),
+inst AS (
   SELECT
-    -- Ausencia de filas = NULL. COALESCE(...,0) fabricaba una sesion spot neutral.
-    SUM(buy_vol_usd - sell_vol_usd) AS cvd_spot,
     SUM(inst_buy_usd - inst_sell_usd) AS inst_delta,
     COUNT(*)::int AS minutes,
     {cubiertos}::int AS seconds
@@ -194,16 +211,45 @@ fr AS (
 SELECT fut.cvd_fut, fut.price_open, fut.price_close, fut.samples,
        fut.price_high, fut.price_low, fut.volume_usd, fut.tx_count,
        fut2v.cvd_fut_2v, fut2v.minutes AS fut_2v_minutes, fut2v.seconds AS fut_2v_seconds,
-       spot.cvd_spot, spot.inst_delta, spot.minutes AS spot_2v_minutes,
-       spot.seconds AS spot_2v_seconds,
+       spot.cvd_spot, spot.minutes AS spot_2v_minutes, spot.seconds AS spot_2v_seconds,
+       inst.inst_delta, inst.minutes AS inst_minutes, inst.seconds AS inst_seconds,
        oi.oi_open, oi.oi_close, oi.oi_high, oi.oi_low, oi.samples AS oi_5m_samples,
        liq.long_liq, liq.short_liq,
        fr.fr_avg, fr.samples AS funding_5m_samples
-FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN oi CROSS JOIN liq CROSS JOIN fr
+FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN inst CROSS JOIN oi CROSS JOIN liq CROSS JOIN fr
 """
 
 
 SESSION_QUERY = _consulta_sesion()
+
+
+def _consulta_flujo() -> str:
+    # CAP-6: la misma suma, contada para el pasado (scripts/sesiones_repone.py --flujo). $5: hasta donde la poda se llevo ya las
+    # filas de cobertura de 60 s.
+    return f"""
+WITH {_flujo_de_futuros("$5::timestamptz")}
+SELECT SUM(compra - venta ORDER BY ts) AS cvd, COUNT(*)::int AS minutos, COALESCE(SUM(seg), 0)::int AS segundos,
+       COUNT(*) FILTER (WHERE de_orderflow)::int AS de_orderflow,
+       COALESCE(array_agg(ts ORDER BY ts) FILTER (WHERE seg = 60), ARRAY[]::timestamptz[]) AS enteros
+  FROM fut2v_minutos
+"""
+
+
+FLUJO_SQL = _consulta_flujo()
+# Las cifras de una sesion que salen de futures_trades_agg. cvd_diff_2v_usd es GENERATED: va sola.
+FLUJO_DE_SESION = ("cvd_fut_2v_usd", "cvd_fut_2v_minutes")
+
+
+async def flujo_de_sesion(conn: asyncpg.Connection, symbol: str, session_date_value: date, podado: datetime) -> dict[str, Any]:
+    """El flujo de futuros de dos mercados de una sesion como lo suma compute_session, sin escribir nada: `cvd` (None si la cobertura no
+    llega), `minutos`, `de_orderflow` (cuantos salen de el), y `sin`, los minutos que ninguna de las dos capturas tiene enteros."""
+    start, end = session_bounds(session_date_value)
+    esperados = _expected_session_samples(start, end, 60)
+    f = await conn.fetchrow(FLUJO_SQL, symbol, WS_SYMBOL_MAP[symbol], start, end, podado)
+    enteros = set(f["enteros"])
+    return {"cvd": f["cvd"] if _coverage_complete(f["segundos"], esperados * 60) else None, "minutos": f["minutos"],
+            "segundos": f["segundos"], "de_orderflow": f["de_orderflow"],
+            "sin": [t for i in range(esperados) if (t := start + i * timedelta(minutes=1)) not in enteros]}
 
 
 PRIMERA_LIQ_SQL = """
@@ -267,8 +313,9 @@ async def compute_session(
     funding_samples = int(row["funding_5m_samples"] or 0)
 
     complete_futures = _coverage_complete(futures_minutes, expected_minutes)
-    # El flujo 2v se acredita por segundos escuchados; sus filas se guardan aparte, como cuenta.
+    # El flujo 2v se acredita por los segundos que oyo alguna de las dos capturas; sus minutos se guardan aparte, como cuenta.
     complete_spot = _coverage_complete(int(row["spot_2v_seconds"] or 0), expected_minutes * 60)
+    complete_inst = _coverage_complete(int(row["inst_seconds"] or 0), expected_minutes * 60)
     complete_futures_2v = _coverage_complete(int(row["fut_2v_seconds"] or 0), expected_minutes * 60)
     complete_oi = _coverage_complete(oi_samples, expected_5m)
     complete_funding = _coverage_complete(funding_samples, expected_5m)
@@ -291,7 +338,7 @@ async def compute_session(
     tx_count = int(row["tx_count"]) if complete_futures and row["tx_count"] is not None else None
 
     cvd_spot = row["cvd_spot"] if complete_spot else None
-    inst_delta = row["inst_delta"] if complete_spot else None
+    inst_delta = row["inst_delta"] if complete_inst else None
     cvd_fut_2v = row["cvd_fut_2v"] if complete_futures_2v else None
 
     oi_open = row["oi_open"] if complete_oi else None
@@ -342,8 +389,9 @@ async def compute_session(
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.cvd_fut_usd,daily_session_agg.cvd_fut_usd)
             ELSE EXCLUDED.cvd_fut_usd END,
+          -- CAP-6: los minutos del institucional son los de nuestras filas ($32), que pueden ser menos que los del CVD.
           inst_delta_usd=CASE WHEN daily_session_agg.session_coverage_version IN (1,2)
-              AND EXCLUDED.spot_2v_minutes<daily_session_agg.spot_2v_minutes
+              AND $32::int<daily_session_agg.spot_2v_minutes
             THEN COALESCE(daily_session_agg.inst_delta_usd,EXCLUDED.inst_delta_usd)
             WHEN daily_session_agg.session_coverage_version IN (1,2)
             THEN COALESCE(EXCLUDED.inst_delta_usd,daily_session_agg.inst_delta_usd)
@@ -476,6 +524,7 @@ async def compute_session(
         liquidation_observation.observed_at if liquidation_observation else None,
         liquidation_observation.source_start_at if liquidation_observation else None,
         liquidation_observation.source_cutoff_at if liquidation_observation else None,
+        int(row["inst_minutes"] or 0),
     )
     return True
 
@@ -569,27 +618,32 @@ async def _cierre_por_corregir(
     )
 
 
+async def _por_rehacer(conn: asyncpg.Connection, symbol: str, session_date_value: date, offset: int) -> bool:
+    """Si la pasada de cada hora vuelve a calcular esa sesion, a `offset` de la ultima cerrada (dentro de las que mira)."""
+    # NO BASTA CON SABER SI LA FILA EXISTE: hace falta saber si esta COMPLETA.
+    # Antes se preguntaba `SELECT 1` y se saltaba toda fila existente de mas de dos
+    # dias, asi que una sesion calculada mientras su fuente iba a medias quedaba
+    # congelada para siempre. Las tres del 2026-08-28 decian «219 de 288» con la fuente
+    # ya completa a una consulta de distancia, y el panel lo repetia.
+    fila = await conn.fetchrow(
+        """
+        SELECT (cvd_spot_usd IS NULL OR cvd_fut_usd IS NULL OR price_open IS NULL
+                OR oi_open IS NULL OR fr_avg IS NULL OR cvd_fut_2v_usd IS NULL
+                OR long_liq_usd IS NULL) AS incompleta
+        FROM daily_session_agg WHERE symbol=$1 AND session_date=$2
+        """,
+        symbol,
+        session_date_value,
+    )
+    return fila is None or offset < 2 or fila["incompleta"] or await _cierre_por_corregir(conn, symbol, session_date_value)
+
+
 async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback: int) -> int:
     latest = latest_closed_session_date()
     inserted = 0
     for offset in range(lookback):
         session_date_value = latest - timedelta(days=offset)
         for symbol in symbols:
-            # NO BASTA CON SABER SI LA FILA EXISTE: hace falta saber si esta COMPLETA.
-            # Antes se preguntaba `SELECT 1` y se saltaba toda fila existente de mas de dos
-            # dias, asi que una sesion calculada mientras su fuente iba a medias quedaba
-            # congelada para siempre. Las tres del 2026-08-28 decian «219 de 288» con la fuente
-            # ya completa a una consulta de distancia, y el panel lo repetia.
-            fila = await conn.fetchrow(
-                """
-                SELECT (cvd_spot_usd IS NULL OR cvd_fut_usd IS NULL OR price_open IS NULL
-                        OR oi_open IS NULL OR fr_avg IS NULL OR cvd_fut_2v_usd IS NULL
-                        OR long_liq_usd IS NULL) AS incompleta
-                FROM daily_session_agg WHERE symbol=$1 AND session_date=$2
-                """,
-                symbol,
-                session_date_value,
-            )
             # Pasadas sus dos oportunidades solo se revisa lo que quedo incompleto. Una fila
             # completa no se toca: recalcularla no puede mejorarla.
             #
@@ -604,9 +658,7 @@ async def backfill(conn: asyncpg.Connection, symbols: tuple[str, ...], lookback:
             # falte la ultima, y su price_close es provisional. Si la vela firme llega despues
             # de esas dos pasadas la fila se rehace una vez: el resultado del veredicto la
             # espera (materialize_daily_verdict_outcomes).
-            if fila is not None and offset >= 2 and not fila["incompleta"] and not (
-                await _cierre_por_corregir(conn, symbol, session_date_value)
-            ):
+            if not await _por_rehacer(conn, symbol, session_date_value, offset):
                 continue
             if await compute_session(conn, symbol, WS_SYMBOL_MAP[symbol], session_date_value):
                 inserted += 1

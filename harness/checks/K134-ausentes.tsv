@@ -43,6 +43,10 @@ app/bot/vigia.py	_ojos	m.get('api_fallos') or 0	1	0 es verdad	cuenta
 app/breakout.py	breakout_read	_atr(subject_bars, index) or 0.0	1	por revisar	sin ATR no hay intentos recientes y no se dice
 app/carry.py	matriz_de_carry	d.get('funding_5m_samples') or 0	1	0 es verdad	cuenta
 app/carry.py	matriz_de_carry	d.get('oi_5m_samples') or 0	1	0 es verdad	cuenta
+app/daily_agg.py	_consulta_flujo	coalesce(sum(seg), 0)	1	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	_consulta_sesion	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y el minuto sale de orderflow o cuenta como no oido
+app/daily_agg.py	_consulta_sesion	coalesce(sum(seg), 0)	2	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	_flujo_de_futuros	coalesce(covered_seconds, 0)	1	0 es verdad	segundos que declara la fila: sin decirlos no prueba ninguno, y el minuto sale de orderflow o cuenta como no oido
 app/daily_agg.py	_store_baseline	row['mad'] or 0.0	1	por revisar	MAD ausente se guarda como 0
 app/daily_agg.py	compute_session	coalesce(daily_session_agg.cvd_fut_2v_minutes, 0)	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	coalesce(daily_session_agg.funding_5m_samples, 0)	1	0 es verdad	cuenta
@@ -52,6 +56,8 @@ app/daily_agg.py	compute_session	coalesce(daily_session_agg.spot_2v_minutes, 0)	
 app/daily_agg.py	compute_session	row['funding_5m_samples'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['fut_2v_minutes'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['fut_2v_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
+app/daily_agg.py	compute_session	row['inst_minutes'] or 0	1	0 es verdad	cuenta
+app/daily_agg.py	compute_session	row['inst_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
 app/daily_agg.py	compute_session	row['long_liq'] or 0.0	1	0 es verdad	suma con la cobertura ya acreditada
 app/daily_agg.py	compute_session	row['oi_5m_samples'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['samples'] or 0	1	0 es verdad	cuenta
@@ -112,6 +118,10 @@ app/minuto_entero.py	busca	coalesce(a.sell_vol_usd, 0)	1	0 es verdad	sin fila no
 app/minuto_entero.py	busca	coalesce(o.compra, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.n, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
 app/minuto_entero.py	busca	coalesce(o.venta, 0)	1	0 es verdad	sin fila no se oyo nada: solo se compara con lo que oyo orderflow, que manda, y no se guarda
+app/minuto_entero.py	suma_de_sesion	coalesce(o.seg, 0)	1	0 es verdad	sin la hora sumada, orderflow no prueba ni un segundo
+app/minuto_entero.py	suma_de_sesion	coalesce(t.compra_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	suma_de_sesion	coalesce(t.compras + t.ventas, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
+app/minuto_entero.py	suma_de_sesion	coalesce(t.venta_usd, 0)	1	0 es verdad	sin fila en una hora ya sumada no hubo operaciones; solo vale si la cobertura dice que se oyo entero y que fueron 0
 app/orderflow.py	<modulo>	coalesce(g.cu, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nc, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0
 app/orderflow.py	<modulo>	coalesce(g.nv, 0)	1	0 es verdad	suma y cuenta de operaciones grandes; sin ninguna es 0

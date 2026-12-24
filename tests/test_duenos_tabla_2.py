@@ -128,7 +128,8 @@ def test_a_k130_un_solo_escritor(tmp_path):
     sin = [f for f in filas if f[0] == "sin_resolver"]
     # 3 en el lote 3: con tira_hija de app/partitioning.py (PR 6b)
     # LREP: +2, _carga y _pon de tools/archivo/repara_diario.py (la tabla sale de su lista cerrada) -> 5
-    assert len(sin) == 5 and not [f for f in sin if f[1] == "app/ingest.py"], sin
+    # CAP-6: +1, devuelve de app/minuto_entero.py (la tabla es la de su Mercado) -> 6
+    assert len(sin) == 6 and not [f for f in sin if f[1] == "app/ingest.py"], sin
 
     for carpeta in ("app", "tools", "scripts", "deploy"):
         shutil.copytree(RAIZ / carpeta, tmp_path / carpeta, ignore=shutil.ignore_patterns("__pycache__"))
@@ -247,10 +248,13 @@ def test_d_cierre_de_imports(tmp_path):
             l61 |= {"app/minuto_entero.py"}  # CAP-4: rehace el minuto corto; lo escribe app/datos/spot_trades_agg.py
             assert l61 <= ganados
             ganados -= l61
+        if modulo == "app.daily_agg":  # CAP-6: suma la sesion con las dos capturas; esa consulta solo lee
+            assert "app/minuto_entero.py" in ganados
+            ganados -= {"app/minuto_entero.py"}
         assert ganados and ganados <= nuevos | {"app/datos/__init__.py"} | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1, (modulo, ganados)
         assert base <= rama, modulo
     assert (_cierre(RAIZ, "app.daily_agg") - _cierre(base_arbol, "app.daily_agg")
-            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | {"app/flujo_ventana.py"}  # CAP-3: solo lee
+            - _cierre(main_arbol, "app.daily_agg")) == nuevos | T15D | LR3 | L67 | PARTIDO | POOL1 | L73S | PAN1 | {"app/flujo_ventana.py"} | {"app/minuto_entero.py"}  # CAP-3 y CAP-6: solo leen
 
 
 # ------------------------------------------------------------------------------------------------------------ (e)
