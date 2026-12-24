@@ -4,6 +4,8 @@ USO (en 140, por la puerta: coin-op repone-sesiones ...; el programa corre como 
   coin-op repone-sesiones --desde AAAA-MM-DD --hasta AAAA-MM-DD [--sha256 HUELLA] [--escribe]
                                                                      sesiones por su nombre; la de --hasta no entra
   coin-op repone-sesiones --recibe --sha256 HUELLA < CARPETA.tar     los ficheros ya bajados, para que ensayo y escritura no bajen nada
+  coin-op repone-sesiones --desde AAAA-MM-DD --hasta AAAA-MM-DD --flujo [--escribe]
+                                                                     solo cvd_fut_2v_usd y su cuenta de minutos, desde orderflow (CAP-6)
   coin-op repone-sesiones --deshace LOTE [--escribe]
 Y en otra maquina, sin base: sesiones_repone.py --baja CARPETA --desde ... --hasta ... deja CARPETA.tar y dice su huella.
 Sin --escribe hace lo mismo, bajadas incluidas, menos escribir. Cada linea dice campo=lo_nuestro/lo_nuevo; «-» es sin dato.
@@ -37,6 +39,20 @@ UN MES, UN LOTE, UNA TRANSACCION, del mes mas nuevo al mas viejo: cortada en cua
 lectura salta de un mes a otro lejano (macro_context mide el retorno a 7 sesiones contando filas). La misma orden sigue. Antes de confirmar se guarda en disco LOTE.json.gz (y su .sha256) con cada fila entera como estaba y
 como queda. --deshace las devuelve byte a byte, o ninguna si alguna ya no es la que dejo el lote.
 
+--flujo (CAP-6) · LO QUE SALE DE futures_trades_agg: cvd_fut_2v_usd, cvd_fut_2v_minutes y, sola, cvd_diff_2v_usd (GENERATED). Ninguna otra
+columna sale de esos minutos. La pata de Binance de esa tabla perdio rafagas durante semanas y sus sesiones pasaban por enteras: con el
+99,5 % de los segundos les faltaba el 5 % del volumen. La sesion se vuelve a sumar con la cuenta de cada hora, daily_agg.flujo_de_sesion:
+la fila de la tabla si aun esta y es entera, y si no el total del minuto de orderflow (orderflow_minuto, 400 dias) si esta probado. No baja
+nada de la red, y no toca ninguna otra cifra.
+  - Una cifra guardada solo se cambia si lo que ninguna de las dos capturas tiene entero no llega al 1 % del volumen de la sesion (PESO,
+    con las velas de 1 min). Si no, se queda como esta y se dice que minutos son: se reponen con repone-cinta y se repite la orden. Donde
+    no habia cifra, entra con la regla de siempre, el 95 % de los segundos.
+  - La que la pasada de cada hora todavia rehace (las dos ultimas, y las que tienen algo sin dato) no se escribe aqui: la deja ella con esta
+    misma cuenta, y volveria a cambiarla despues de la copia. Se dice.
+  - futures_trades_agg vive SCALP_MINUTE_RETENTION_HOURS (168 h). Los minutos cortos que le quedan de esas sesiones, hasta hace una hora, se
+    rehacen con la funcion del colector (app/minuto_entero.py, CAP-4), y van en la copia del mismo lote.
+  Antes van las reposiciones de la cinta: de un minuto que dice 60 s y es corto en orderflow, aqui sale corto.
+
 Salida: 0 hecho o nada que hacer; 1 no se puede (sin copia, el lote no vale, la tabla ocupada); 2 alguna sesion queda sin mirar o sin
 reponer, y se dice cual y por que.
 """
@@ -68,8 +84,8 @@ for _p in (str(RAIZ), str(RAIZ / "tools/archivo")):
 
 import repone_oi as ro  # noqa: E402
 
-from app import daily_agg  # noqa: E402
-from app.config import FUTURES_PAIR_MAP  # noqa: E402
+from app import daily_agg, minuto_entero  # noqa: E402
+from app.config import FUTURES_PAIR_MAP, WS_SYMBOL_MAP  # noqa: E402
 from app.metrics import ULTIMA_SESION_DIA_UTC, session_bounds  # noqa: E402
 from scripts import orderflow_repone as R  # noqa: E402
 from scripts import spot_repone as S  # noqa: E402
@@ -114,6 +130,14 @@ SELECT symbol, session_date, row_to_json(d)::text AS fila FROM daily_session_agg
 CLAVES_SQL = """
 SELECT symbol, session_date, row_to_json(d)::text AS fila FROM daily_session_agg d
  WHERE (symbol, session_date) IN (SELECT * FROM unnest($1::text[], $2::date[])) ORDER BY session_date, symbol"""
+
+
+PESO = 0.01                                # lo que pueden llevar los minutos sin probar para cambiar una cifra guardada
+PESO_SQL = """
+SELECT sum(volume * close) FILTER (WHERE ts = ANY($4::timestamptz[])) / nullif(sum(volume * close), 0) AS peso,
+       count(*) FILTER (WHERE ts = ANY($4::timestamptz[]))::int AS con_vela, count(*)::int AS velas
+  FROM ohlcv WHERE symbol = $1 AND interval = '1min' AND ts >= $2 AND ts < $3"""
+MARGEN_VIVO = timedelta(hours=1)           # lo mas nuevo que toca aqui: de ahi en adelante lo rehace el colector (minuto_entero.MIRA_S)
 
 
 class NoVale(Exception):
@@ -329,22 +353,164 @@ async def escribe(conn: Any, vistas: dict[Clave, str], planes: dict[Clave, dict[
         S._guarda(carpeta / f"{lote}.json.gz", {"lote": lote, "filas": [[c[0], str(c[1]), antes[c], despues[c]] for c in claves]})
 
 
-async def deshace(conn: Any, ruta: Path, *, escribe: bool) -> int:
-    """Cuantas sesiones vuelven a estar como antes del lote, byte a byte. Todo o nada."""
-    filas = {(s, date.fromisoformat(d)): (a, z) for s, d, a, z in S._lee_lote(ruta)["filas"]}
+async def _minutos_del_lote(conn: Any, lote: list, retencion_h: int) -> tuple[list[tuple], dict]:
+    """(los minutos de futuros del lote, con lo de antes y lo que dejo; los que hay ahora). Lo que la retencion ya se llevo no cuenta."""
+    limite = await conn.fetchval("SELECT now() - make_interval(hours => $1)", retencion_h)
+    todos = [((s, x, t), a, z) for s, x, t, a, z in lote]
+    hay = await minuto_entero.filas_de(conn, minuto_entero.FUTUROS, sorted({(k[0], datetime.fromisoformat(k[2])) for k, _, _ in todos}))
+    return [m for m in todos if m[0] in hay or datetime.fromisoformat(m[0][2]) >= limite], hay
+
+
+async def deshace(conn: Any, ruta: Path, *, escribe: bool, retencion_h: int = 168, log: Callable[[str], None] = print) -> int:
+    """Cuantas sesiones vuelven a estar como antes del lote, byte a byte, y con ellas los minutos de futuros que rehizo. Todo o nada."""
+    lote = S._lee_lote(ruta)
+    filas = {(s, date.fromisoformat(d)): (a, z) for s, d, a, z in lote["filas"]}
     async with conn.transaction():
         ahora = await (_cerrojos(conn, sorted(filas)) if escribe else _lee(conn, sorted(filas)))
-        if all(ahora.get(c) == a for c, (a, _) in filas.items()):
+        minutos, hay = await _minutos_del_lote(conn, lote.get("minutos", []), retencion_h)
+        if all(ahora.get(c) == a for c, (a, _) in filas.items()) and all(hay.get(k) == a for k, a, _ in minutos):
             return 0                                                     # no llego a confirmarse, o ya se deshizo
+        if otros := [k for k, _, z in minutos if hay.get(k) != z]:
+            raise R.NoDeshace(f"{len(otros)} minutos de futuros ya no son los que dejo este lote (el primero, {otros[0][0]} {otros[0][2]}); "
+                              "no se deshace nada")
         if otras := [c for c, (_, z) in filas.items() if ahora.get(c) != z]:
             raise R.NoDeshace(f"{len(otras)} sesiones ya no son las que dejo este lote (la primera, {otras[0][0]} {otras[0][1]}); no se "
                               "deshace ninguna")
         if escribe:
             for c, (a, _) in filas.items():
                 await daily_agg.pon_sesion(conn, *c, a)
-            if await _lee(conn, sorted(filas)) != {c: a for c, (a, _) in filas.items()}:
+            if minutos:
+                await minuto_entero.devuelve(conn, minuto_entero.FUTUROS, [(k[0], k[1], datetime.fromisoformat(k[2])) for k, _, _ in minutos],
+                                             [a for _, a, _ in minutos if a is not None])
+            _, hay = await _minutos_del_lote(conn, lote.get("minutos", []), retencion_h)
+            if (await _lee(conn, sorted(filas)) != {c: a for c, (a, _) in filas.items()} or any(hay.get(k) != a for k, a, _ in minutos)):
                 raise R.NoDeshace("lo devuelto no es lo de la copia; no se deshace nada")
+    if minutos:
+        log(f"minutos de futuros {'devueltos' if escribe else 'que volverian'}={len(minutos)}")
     return len(filas)
+
+
+# ---------------------------------------------------------------------------------------------------- el flujo de futuros (CAP-6)
+def _colector() -> minuto_entero.Rehace:
+    """La tarea de CAP-4 del colector de futuros, con las tres monedas: sus sentencias, su umbral y su regla. Desde este proceso no se sabe
+    cuantas operaciones faltaron segun la numeracion de la bolsa: la cuenta es la cota de siempre."""
+    from app import scalp_collector
+
+    tarea = scalp_collector.minutos_enteros()
+    tarea.activos, tarea.faltaron = dict(WS_SYMBOL_MAP), lambda _symbol, _exchange, _minuto: 0
+    tarea.umbral = scalp_collector.LARGE_TRADE_THRESHOLD_MAP.__getitem__
+    return tarea
+
+
+async def _peso(conn: Any, symbol: str, sesion: date, sin: list[datetime]) -> float | None:
+    """Que parte del volumen de la sesion llevan esos minutos, segun las velas de 1 min de Binance; None si no hay velas para decirlo."""
+    if not sin:
+        return 0.0
+    ini, fin = session_bounds(sesion)
+    p = await conn.fetchrow(PESO_SQL, symbol, ini, fin, sin)
+    if p["con_vela"] != len(sin) or not daily_agg._coverage_complete(p["velas"], daily_agg._expected_session_samples(ini, fin, 60)):
+        return None
+    return p["peso"]
+
+
+async def _planea_flujo(conn: Any, symbol: str, sesion: date, fila: dict[str, Any], podado: datetime,
+                        ultima: date, revisa: int) -> tuple[dict[str, Any], str]:
+    """(los campos que cambian, lo que se dice). Sin campos la fila se queda como esta; el texto empieza por «sin probar» si es por eso."""
+    if fila["session_coverage_version"] not in (1, 2):
+        return {}, "sin probar: la fila es de antes de contar la cobertura"
+    f = await daily_agg.flujo_de_sesion(conn, symbol, sesion, podado)
+    antes, minutos = fila["cvd_fut_2v_usd"], f"{f['de_orderflow']} minutos de orderflow"
+    if f["sin"]:
+        peso = await _peso(conn, symbol, sesion, f["sin"])
+        lleva = "sin velas para decir cuanto volumen llevan" if peso is None else f"llevan el {peso * 100:.2f} % del volumen"
+        cuales = " ".join(f"{a:%m-%dT%H:%M}" + (f"-{b - UN_MINUTO:%H:%M}" if b - a > UN_MINUTO else "") for a, b in R._tramos(f["sin"])[:12])
+        minutos += f"; {len(f['sin'])} que ninguna captura tiene enteros, {lleva} ({cuales}{' ...' if len(R._tramos(f['sin'])) > 12 else ''})"
+        if f["cvd"] is None or antes is not None and (peso is None or peso > PESO):
+            return {}, f"sin probar: cvd_fut_2v_usd={_di(antes)} se queda; daria {_di(f['cvd'])}: {minutos}"
+    if f["cvd"] is None:
+        return {}, f"sin probar: cvd_fut_2v_usd={_di(antes)} se queda: {minutos}"
+    if antes is not None and abs(antes - f["cvd"]) < 0.01:
+        return {}, ""
+    dice = (f"cvd_fut_2v_usd={_di(antes)}/{_di(f['cvd'])} cvd_fut_2v_minutes={_di(fila['cvd_fut_2v_minutes'])}/{f['minutos']}: {minutos}")
+    if (ultima - sesion).days < revisa and await daily_agg._por_rehacer(conn, symbol, sesion, (ultima - sesion).days):
+        return {}, f"la rehace la pasada de cada hora: {dice}"
+    return {"cvd_fut_2v_usd": f["cvd"], "cvd_fut_2v_minutes": f["minutos"]}, dice
+
+
+async def _escribe_flujo(conn: Any, vistas: dict[Clave, str], planes: dict[Clave, dict[str, Any]], tarea: Any, tramo: tuple[datetime, datetime] | None,
+                         carpeta: Path, lote: str) -> int:
+    """Las sesiones y los minutos del lote o nada, con la copia en disco antes de confirmar. Cuantas filas de minuto cambiaron."""
+    async with conn.transaction():
+        claves = sorted(planes)
+        antes = await _cerrojos(conn, claves)
+        if any(antes.get(c) != vistas[c] for c in claves):
+            raise S.Cambio("la fila cambio entre mirar y escribir")
+        minutos: list[list[Any]] = []
+        if tramo:
+            plan = await tarea.mira(conn, *tramo)
+            tocados = sorted(plan.tocados)
+            habia = await minuto_entero.filas_de(conn, minuto_entero.FUTUROS, tocados)
+            await tarea.pon(conn, plan)
+            hay = await minuto_entero.filas_de(conn, minuto_entero.FUTUROS, tocados)
+            minutos = [[*k, habia.get(k), hay[k]] for k in sorted(hay) if hay[k] != habia.get(k)]
+        if not (planes or minutos):
+            return 0
+        en = (await conn.fetchval("SELECT clock_timestamp()")).isoformat()
+        for c in claves:
+            await daily_agg.pon_sesion(conn, *c, json.dumps(json.loads(antes[c]) | planes[c] | {"updated_at": en}))
+        despues = await _lee(conn, claves)
+        S._guarda(carpeta / f"{lote}.json.gz", {"lote": lote, "filas": [[c[0], str(c[1]), antes[c], despues[c]] for c in claves],
+                                               "minutos": minutos})
+    return len(minutos)
+
+
+async def repone_flujo(conn: Any, desde: date, hasta: date, *, escribe_: bool, revisa: int, celdas_d: int, minutos_h: int,
+                       copias: Path | None = None, log: Callable[[str], None] = print, ahora: datetime | None = None) -> int:
+    """`revisa`: DAILY_LOOKBACK_DAYS; `celdas_d`: ORDERFLOW_CELL_RETENTION_DAYS; `minutos_h`: SCALP_MINUTE_RETENTION_HOURS."""
+    ahora = ahora or datetime.now(UTC)
+    ultima, sale, total, tarea = daily_agg.latest_closed_session_date(ahora), 0, 0, _colector()
+    corrida = f"{datetime.now(UTC):%Y%m%dT%H%M%S%f}Z"
+    if escribe_:
+        R._cabe(copias)
+    for ini, fin in reversed(list(meses(desde, hasta))):
+        # La primera hora que la retencion se esta llevando ya no se rehace: su fila duraria minutos.
+        a = max(session_bounds(ini)[0], ahora.replace(second=0, microsecond=0) - timedelta(hours=minutos_h - 1))
+        b = min(session_bounds(fin - UN_DIA)[1] - UN_MINUTO, ahora.replace(second=0, microsecond=0) - MARGEN_VIVO)
+        tramo = (a, b) if a <= b else None
+        lote, hecho, filas = f"repone-sesiones-{corrida}-{ini}", False, 0
+        for vuelta in range(VUELTAS):
+            dichas, planes, sin, pasada, iguales = [], {}, 0, 0, 0
+            vistas = {(f["symbol"], f["session_date"]): f["fila"] for f in await conn.fetch(FILAS_SQL, list(FUTURES_PAIR_MAP), ini, fin)}
+            for (symbol, sesion), texto in vistas.items():
+                cambios, dice = await _planea_flujo(conn, symbol, sesion, json.loads(texto), ahora - timedelta(days=celdas_d), ultima, revisa)
+                if cambios:
+                    planes[symbol, sesion] = cambios
+                sin, pasada, iguales = sin + dice.startswith("sin probar"), pasada + dice.startswith("la rehace"), iguales + (not dice)
+                if dice:
+                    dichas.append(f"{sesion} {symbol.split('USDT')[0]} {dice}")
+            plan = await tarea.mira(conn, *tramo) if tramo else minuto_entero.Plan()
+            for r in plan.rehechos:
+                dichas.append("minuto " + tarea._dice(r))
+            dichas += ["minuto sin rehacer, oimos mas que orderflow: " + tarea._dice(r) for r in plan.no]
+            if not (escribe_ and (planes or plan.tocados)):
+                break
+            try:
+                filas = await _escribe_flujo(conn, vistas, planes, tarea, tramo, copias, lote)
+                hecho = bool(planes or filas)
+                break
+            except (S.Cambio, asyncpg.LockNotAvailableError, asyncpg.DeadlockDetectedError):
+                if vuelta == VUELTAS - 1:
+                    dichas.append(f"{ini:%Y-%m} sin escribir: la tabla esta ocupada")
+                    sin, planes = sin + len(planes), {}
+                await asyncio.sleep(vuelta + 1)
+        for linea in dichas:
+            log(linea)
+        log(f"{ini:%Y-%m} sesiones={len(vistas)} {'cambiadas' if hecho else 'cambiarian'}={len(planes)} iguales={iguales} sin_probar={sin} "
+            f"de_la_pasada={pasada} minutos={len(plan.rehechos)}" + (f" filas={filas} lote={lote}" if hecho else "" if escribe_ else " ensayo"))
+        total += len(planes)
+        sale = max(sale, 2 * bool(sin))
+    log(f"total {'cambiadas' if escribe_ else 'cambiarian'}={total}")
+    return sale
 
 
 # ---------------------------------------------------------------------------------------------------- la corrida
@@ -467,11 +633,16 @@ async def _corre(args: argparse.Namespace) -> int:
     carpeta = Path(os.environ.get("STATE_DIRECTORY") or CARPETA_COPIAS)
     async with R._conexion(args.dsn) as conn:
         try:
+            if args.flujo:
+                s = get_settings()
+                return await repone_flujo(conn, args.desde, args.hasta, escribe_=args.escribe, revisa=s.DAILY_LOOKBACK_DAYS,
+                                          celdas_d=s.ORDERFLOW_CELL_RETENTION_DAYS, minutos_h=s.SCALP_MINUTE_RETENTION_HOURS, copias=carpeta)
             if not args.deshace:
                 red = Recibidos(args.ficheros, args.sha256) if args.ficheros else S.Despacio()
                 return await repone(conn, red, args.desde, args.hasta, escribe_=args.escribe,
                                     revisa=get_settings().DAILY_LOOKBACK_DAYS, copias=carpeta)
-            cuantas = await deshace(conn, carpeta / f"{args.deshace}.json.gz", escribe=args.escribe)
+            cuantas = await deshace(conn, carpeta / f"{args.deshace}.json.gz", escribe=args.escribe,
+                                    retencion_h=get_settings().SCALP_MINUTE_RETENTION_HOURS)
             print(f"sesiones={cuantas} {'deshecho' if args.escribe else 'ensayo'}")
             return 0
         except (R.SinCopia, R.NoDeshace) as e:
@@ -490,13 +661,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ficheros", type=Path, metavar="FICHERO", help="lo que dejo --baja, en vez de la red; con su --sha256")
     ap.add_argument("--sha256", metavar="HUELLA")
     ap.add_argument("--baja", type=Path, metavar="CARPETA", help="sin base: bajar los ficheros a CARPETA y juntarlos en CARPETA.tar")
+    ap.add_argument("--flujo", action="store_true", help="solo cvd_fut_2v_usd y sus minutos, desde orderflow, sin red")
     ap.add_argument("--escribe", action="store_true")
     args = ap.parse_args(argv)
     if args.deshace:
-        if args.desde or args.hasta or args.ficheros or args.sha256 or args.baja or not LOTE.fullmatch(args.deshace):
+        if args.desde or args.hasta or args.ficheros or args.sha256 or args.baja or args.flujo or not LOTE.fullmatch(args.deshace):
             ap.error("--deshace va solo, con el nombre de un lote")
     elif not (args.desde and args.hasta and args.desde < args.hasta):
         ap.error("faltan --desde y --hasta (posterior)")
+    if args.flujo and (args.ficheros or args.sha256 or args.baja):
+        ap.error("--flujo no lee ningun fichero")
     if bool(args.ficheros) != bool(args.sha256) or (args.baja and (args.ficheros or args.escribe)):
         ap.error("--ficheros va con su --sha256, y --baja, sin ninguno de los dos ni --escribe")
     if args.baja:

@@ -19,7 +19,8 @@
 # también los que dicen 60 segundos y son cortos, y los que no dicen cuántos segundos cubren.
 # repone-sesiones deja daily_session_agg en una sola definición, desde los ficheros públicos de Binance. Un mes es un
 # lote con copia de cada fila entera, y --deshace las devuelve. Lo que no se puede calcular queda sin dato. Con --recibe
-# toma por la entrada los ficheros ya bajados, y con --sha256 los usa en vez de pedirlos.
+# toma por la entrada los ficheros ya bajados, y con --sha256 los usa en vez de pedirlos. Con --flujo solo vuelve a sumar el
+# flujo de futuros de dos mercados desde orderflow, sin red, y rehace los minutos cortos de futuros de la última semana.
 # repone-velas compara las velas guardadas con los ficheros públicos de la bolsa y pone enteras las que faltan o están
 # mal; no borra ninguna. Un lote es un día o un mes, y --deshace lo devuelve como estaba. --recibe y --sha256, como
 # repone-sesiones, con lo ya leído de esos ficheros; --prueba lee aquí uno y lo compara con el recibido.
@@ -390,6 +391,8 @@ repone_dias() {
             regular "$raiz/var/tmp/$verbo/filas.tsv" || rechaza "falta $raiz/var/tmp/$verbo/filas.tsv o no es un fichero regular"
             opciones=("${opciones[@]:0:4}" --ficheros "$raiz/var/tmp/$verbo/filas.tsv" "${opciones[@]:4}")
             shift 2
+        elif [[ $verbo == repone-sesiones && ${1-} == --flujo ]]; then
+            shift
         fi
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
