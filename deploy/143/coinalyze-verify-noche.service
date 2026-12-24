@@ -10,7 +10,7 @@
 #     de usuario). Con el tmpfs, lo que devops renombre en su /srv/coinanalyze no llega aqui.
 #   · harness/ (de root) entra tal cual y con escritura: verify y los checks escriben en harness/estado/.
 #   · repo/ es la copia congelada, de solo lectura: los B=, los enlaces y el .venv resuelven a la copia de root.
-#   · lo demas de /srv/coinanalyze (datos: CAMBIOS.md, evidencia/, espejo-*.sql.gz) entra de solo lectura en
+#   · lo demas de /srv/coinanalyze (datos: CAMBIOS.md, evidencia/, muestra-anatomia/, espejo-*.sql.gz) entra de solo lectura en
 #     /run/coinalyze-verify-noche/srv y verify_noche.py enlaza en el tmpfs SOLO los nombres de su lista DATOS.
 #   · el cwd es /run/coinalyze-verify-noche-vacio (de root, vacio): los checks corren `python3 -c` sin cd y, con -c, el cwd
 #     es sys.path[0]; un json.py de devops en el cwd se importaria como root. PYTHONSAFEPATH=1 lo cierra tambien.

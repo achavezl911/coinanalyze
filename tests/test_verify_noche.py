@@ -10,8 +10,10 @@ un espacio de usuario (el UCS no tiene sudo ni systemd para impl), y dentro corr
 from __future__ import annotations
 
 import fcntl
+import fnmatch
 import importlib.util
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -426,11 +428,13 @@ def test_r3_b_en_el_tmpfs_solo_los_nombres_de_la_lista_cerrada(tmp_path):
     m = _con_devops(tmp_path)
     assert _espera(_bwrap(m)) == 0, (m["sb"] / "bwrap-0.log").read_text()
     vistos = (m["host"] / "harness/estado/LISTA").read_text(encoding="utf-8").split()
-    assert vistos == ["CAMBIOS.md", "espejo-2026-12-15.sql.gz", "evidencia", "harness", "repo"], vistos
+    # CER-2: aqui se daba por bueno que la muestra de K119 no se viera; era el fallo. Lo que sigue tapado es bin/
+    assert vistos == ["CAMBIOS.md", "espejo-2026-12-15.sql.gz", "evidencia", "harness", "muestra-anatomia", "repo"], vistos
     # la lista, con el check que lee cada nombre; ninguno lo busca python ni el shell
-    assert vn.DATOS == ("CAMBIOS.md", "evidencia", "espejo-*.sql.gz")
+    assert vn.DATOS == ("CAMBIOS.md", "evidencia", "muestra-anatomia", "espejo-*.sql.gz")  # CER-2: la muestra de K119
     for patron, check in (("/srv/coinanalyze/CAMBIOS.md", "K49-libretas-fuera-de-143.sh"),
                           ("/srv/coinanalyze/evidencia/", "K118-libro-honda.sh"),
+                          ("/srv/coinanalyze/muestra-anatomia/", "K119-esperado.json"),
                           ("/srv/coinanalyze/espejo-*.sql.gz", "K82-el-espejo-contra-su-volcado.sh")):
         assert patron in (ROOT / "harness/checks" / check).read_text(encoding="utf-8"), check
 
@@ -553,3 +557,27 @@ def test_l76b_la_noche_sabe_que_repositorio_es_y_k44_mira_24_h():
     assert "Environment=GH_REPO=achavezl911/coinanalyze" in servicio and "Environment=K44_VENTANA_H=24" in servicio
     k44 = (ROOT / "harness/checks/K44-el-sobre-que-nadie-pide.sh").read_text(encoding="utf-8")
     assert "VENTANA_H=${K44_VENTANA_H:-6}" in k44
+
+
+def _nombres_de_datos(raiz: Path) -> dict[str, set[str]]:
+    """{nombre: ficheros} de lo que los checks leen de /srv/coinanalyze fuera del arbol del repo. Las lineas de comentario no
+    leen nada, y el control de un check (K*-control*) no corre de noche."""
+    salida: dict[str, set[str]] = {}
+    for f in sorted(raiz.iterdir()):
+        if f.suffix not in (".sh", ".py", ".json", ".js", ".sql") or "-control" in f.name:
+            continue
+        for linea in f.read_text(encoding="utf-8").splitlines():
+            if not linea.lstrip().startswith(("#", "//", "--")):
+                for nombre in re.findall(r"/srv/coinanalyze/([\w.*-]+)", linea):
+                    salida.setdefault(nombre, set()).add(f.name)
+    return {n: v for n, v in salida.items() if n not in ("repo", "harness")}
+
+
+def test_cer2_todo_dato_que_un_check_lee_esta_en_la_lista(tmp_path):
+    """K119 no midio ni una noche: su muestra estaba en el disco y no en la lista, y el tmpfs la tapaba."""
+    lee = _nombres_de_datos(ROOT / "harness/checks")
+    assert "K119-esperado.json" in lee["muestra-anatomia"]  # el lector encuentra el caso que lo motivo
+    faltan = {n: v for n, v in lee.items() if not any(fnmatch.fnmatch(n, d) for d in vn.DATOS)}
+    assert not faltan, f"de noche no lo ven: {faltan}"
+    (tmp_path / "K999-nuevo.sh").write_text("# /srv/coinanalyze/nada\nX=/srv/coinanalyze/otra-muestra/x\n", encoding="utf-8")
+    assert _nombres_de_datos(tmp_path) == {"otra-muestra": {"K999-nuevo.sh"}}
