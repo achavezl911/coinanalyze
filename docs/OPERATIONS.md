@@ -486,9 +486,8 @@ conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Byb
 
 Con el procesador saturado y la cinta llena, `binance_spot` puede tardar más de un minuto en contestar y Binance le cuelga
 (la única bolsa que cuelga al minuto sin respuesta): cada espera acaba a los 45 s, pero dos seguidas suman. Se vuelve a conectar sola y
-lo que faltó queda declarado en `data_gap`. En producción, donde el servicio usa cerca del 3 % de un núcleo, no se ha visto. Medido con
-medio núcleo y ráfagas, 5 vueltas: 2 cortes, y 659.038 operaciones que faltan en la cinta. Las dos curas probadas no cortan ninguna vez
-y pierden más: 665.016 con un plazo de conexión solo para `binance_spot`, y 724.152 contestando fuera de la espera.
+lo que faltó queda declarado en `data_gap`. En producción, donde el servicio usa cerca del 4 % de un núcleo, no se ha visto. Está abierto:
+las dos curas probadas pierden más cinta que lo que hay, y sus cifras están en `docs/HALLAZGOS.tsv`.
 
 ### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
 
