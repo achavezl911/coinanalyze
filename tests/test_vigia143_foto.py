@@ -76,10 +76,10 @@ def coteja(texto: str) -> list[str]:
     return mal
 
 
-def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_12_unidades_y_7_propiedades():
+def test_d4_la_unidad_y_el_vigia_nombran_las_mismas_16_unidades_y_7_propiedades():
     texto = UNIDAD.read_text(encoding="utf-8")
     assert coteja(texto) == []
-    assert len(v.NOMBRES) == 12 and [n.rsplit(".", 1)[1] for n in v.NOMBRES] == ["service", "timer"] * 6
+    assert len(v.NOMBRES) == 16 and [n.rsplit(".", 1)[1] for n in v.NOMBRES] == ["service", "timer"] * 8  # CER-2: dos mas
     # L17-R3: libretas en *:0/5 y el vigia 2 min 30 s despues; la espera queda para una corrida larga de libretas
     timers = {n: (ROOT / d / f"{n}.timer").read_text() for n, d in (("coinalyze-vigia143", "deploy/143"),
                                                                    (LIB, "deploy/systemd"))}
@@ -228,7 +228,7 @@ def test_b_main_sin_foto_o_con_una_vieja_no_resuelve_nada(tmp_path, capsys):
         _main(tmp_path, f, AHORA, _avisadas())
         out = capsys.readouterr().out
         assert "0 resuelto(s)" in out and "resuelto\n" not in out, nombre
-        assert sum(f"SIN_JUZGAR {k}: " in out for k in DOCE) == 12 and " MAL unidad_" not in out, nombre
+        assert sum(f"SIN_JUZGAR {k}: " in out for k in DOCE) == 16 and " MAL unidad_" not in out, nombre
 
 
 # ---- el paso de root, la linea REAL de la unidad, en bwrap con un systemctl falso ----
