@@ -23,7 +23,7 @@ silencio: sin prueba no hay total. Tampoco lo es la moneda que lleva mas de CALL
 `Totales`, uno por tabla en los dos colectores.
 
 `Numeros` (CIN-2) dice que operaciones faltan con la conexion abierta, donde la bolsa las numera. Lo usan app/orderflow_cobertura.py
-y, para el contado, `Escucha`.
+y, para el contado y los futuros de Binance (CAP-1), `Escucha`.
 """
 
 from __future__ import annotations
@@ -90,6 +90,14 @@ PERDIDA_S, PERDIDA_OTRA_S = 10.0, 60.0
 class TodoTarde(TimeoutError):
     """Lo lanza `tira` dentro del bucle de la conexion. Es un TimeoutError porque los cuatro bucles de operaciones ya lo tratan como un corte
     corriente (su linea, `corte`, su espera y otra conexion), y `cierre` dice que cerramos nosotros."""
+
+
+def sin_volumen(precio: object, cantidad: object) -> bool:
+    """¿No quita volumen a nadie? Asi vienen en los futuros de Binance las que no son de mercado (X=NA): a precio 0."""
+    try:
+        return float(precio) * float(cantidad) == 0  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return False
 
 
 def a_tiempo(ts_ms: int, ahora_ms: int) -> bool:
@@ -304,7 +312,8 @@ class Escucha:
     def numera(self, moneda: str, numero: object, ts_ms: object, guardada: bool) -> None:
         """CIN-2 · el numero que la bolsa da a esta operacion; la que se tira tambien gasta el suyo. Si faltan las de en medio, sus
         segundos no cuentan, y a los 2 min -cuando ya no se guardarian si llegaran- se dice con las tiradas, que es la linea que K52
-        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado) y BTC en el contado de Bybit."""
+        lee. Solo para quien numera cada moneda de uno en uno: aggTrade de Binance (contado), trade de Binance (futuros; `guardada` es True
+        en la que no trae volumen: no falta nada suyo) y BTC en el contado de Bybit. El trade lineal de Bybit solo trae un uuid."""
         if not self._viva:
             return
         ahora = time.time()
@@ -331,11 +340,7 @@ class Escucha:
         sabe, y cuenta para todas. Sin precio o sin cantidad (0) no quita volumen a nadie: asi vienen en los futuros de Binance
         las que no son de mercado. Lanza TodoTarde si la conexion ya no trae nada que se guarde."""
         ahora = time.time()
-        try:
-            usd = float(precio) * float(cantidad)  # type: ignore[arg-type]
-        except (TypeError, ValueError, OverflowError):
-            usd = math.nan
-        if usd == 0:
+        if sin_volumen(precio, cantidad):
             return
         try:
             hora = int(ts_ms) / 1000  # type: ignore[call-overload]
