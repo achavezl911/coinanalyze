@@ -203,6 +203,10 @@ def _release(d: Path) -> None:
 HUMO_RED = 60
 
 
+# CAP-7: entre orderflow y las otras dos capturas se pregunta si ya oyo un minuto entero. Aqui, que si, salvo que la prueba diga otra cosa.
+PSQL_ENTERO = 'case "$*" in *orderflow_cobertura*) echo 1; exit 0 ;; esac\n'
+
+
 def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dict:
     sb = tmp_path
     bin_ = sb / "bin"
@@ -212,7 +216,7 @@ def _banco(tmp_path: Path, *, recupera: bool = False, smoke_max: int = 3) -> dic
     _x(bin_ / "github-doble", GITHUB)
     _x(bin_ / "python3", PYTHON3)
     _x(bin_ / "pg_dump", PG_DUMP_BUENO)
-    _x(bin_ / "psql", "#!/bin/sh\necho 0\n")
+    _x(bin_ / "psql", f"#!/bin/sh\n{PSQL_ENTERO}echo 0\n")
     _x(bin_ / "chown", "#!/bin/sh\necho \"$*\" >> \"$SB/chown.log\"\n")
     _x(bin_ / "runuser", RUNUSER)
     _x(bin_ / "sync", SYNC)
