@@ -80360,7 +80360,7 @@
         {
           "funcion": "app.minuto_entero._oido_en_futuros",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:115"
+          "sitio": "app/minuto_entero.py:128"
         },
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
@@ -80412,7 +80412,7 @@
         {
           "funcion": "app.minuto_entero._oido_en_futuros",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:115"
+          "sitio": "app/minuto_entero.py:128"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -83510,12 +83510,12 @@
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:72"
+          "sitio": "app/minuto_entero.py:77"
         },
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:81"
+          "sitio": "app/minuto_entero.py:91"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
@@ -83683,17 +83683,17 @@
         {
           "funcion": "app.minuto_entero.con_los_dos_enteros",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:162"
+          "sitio": "app/minuto_entero.py:175"
         },
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:72"
+          "sitio": "app/minuto_entero.py:77"
         },
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:72"
+          "sitio": "app/minuto_entero.py:77"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
