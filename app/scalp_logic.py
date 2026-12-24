@@ -28,6 +28,7 @@ from app.data_gaps import (
 )
 from app.datos.ohlcv import finales, tabla_finales
 from app.direccion import (
+    UMBRAL_SESGO,
     barras_de_sesiones,
     cierre_de_la_ultima,
     lectura_funding,
@@ -6620,7 +6621,7 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
     if measured == 0:
         bias, conviction, total, long_share, short_share = "SIN_DATOS", "sin datos", None, None, None
     else:
-        bias = "LONG" if total > 15 else ("SHORT" if total < -15 else "NEUTRAL")
+        bias = "LONG" if total > UMBRAL_SESGO else ("SHORT" if total < -UMBRAL_SESGO else "NEUTRAL")
         conviction = "alta" if abs(total) >= 50 else ("media" if abs(total) >= 25 else "baja")
         if coverage < 50:
             conviction = "baja"
@@ -6637,7 +6638,8 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         "conflicts": conflicts,
         "components": sorted(comps, key=lambda c: -abs(c["contribution"] or 0)),
         "horizon": "largo plazo (dias-semanas)",
-        "note": "score = suma ponderada de evidencia alcista/bajista (-100..+100). NO es "
+        "note": "score = suma ponderada de evidencia alcista/bajista (-100..+100). "
+        f"LONG por encima de +{UMBRAL_SESGO}, SHORT por debajo de -{UMBRAL_SESGO}; entre los dos, NEUTRAL. NO es "
         "probabilidad de acierto; es el balance de senales. long_share/short_share/neutral_share "
         "reparten el peso TOTAL (100), asi que la parte sin senal es visible. "
         "evidence_coverage_pct = % del peso que si pudo medirse; por debajo de 50 la conviccion "

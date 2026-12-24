@@ -92,6 +92,40 @@ function origenTasaBase(tasaBase) {
   const una = Number(fuera[1]) === 1;
   return `, medido desde el precio medio de Binance; ${number(fuera[1], 0)} ${una ? 'minuto' : 'minutos'} sin precio válido ${una ? 'queda' : 'quedan'} fuera`;
 }
+// PAN-1 · EL LADO DE LA TARJETA DECIDE EL LADO DEL NIVEL. Un LONG deja de valer si el precio pierde el ultimo minimo de
+// su estructura; un SHORT, si sube por encima del ultimo maximo. Aqui decia «al perder» para los dos. Un nivel que el
+// precio ya paso no es una salida: se dice que la tesis esta rota. Y solo da salida la estructura que va con la tarjeta:
+// el nivel de una alcista no invalida un SHORT. `precio` es el de ahora; `marco.close`, el ultimo cierre que uso la ruta.
+function salidaLargo(lado, marco, precio) {
+  const nombre = String(marco.timeframe || '3d').toUpperCase();
+  if (lado === 'WAIT') return 'Sin lado: no hay tesis que invalidar';
+  if (!marco.state) return `Sin dato: la estructura ${nombre} no está medida`;
+  if (marco.state === 'mixed') return `Estructura ${nombre} mixta: no da nivel de salida`;
+  const largo = lado === 'LONG';
+  if (marco.state !== (largo ? 'HH_HL' : 'LH_LL')) return `La estructura ${nombre} es ${largo ? 'bajista' : 'alcista'}: no da nivel de salida para un ${lado}`;
+  const nivel = asNumber(marco.choch_level) ?? asNumber(marco.invalidation_level);
+  if (nivel === null) return `Sin dato: la estructura ${nombre} llega sin nivel`;
+  const ahora = asNumber(precio);
+  for (const [quien, valor] of [['el precio', ahora], ['el último cierre', asNumber(marco.close)]]) {
+    if (valor !== null && (largo ? valor < nivel : valor > nivel)) {
+      return `Tesis ya rota: ${quien}, ${number(valor, 2)}, está por ${largo ? 'debajo' : 'encima'} de ${number(nivel, 2)} (estructura ${nombre})`;
+    }
+  }
+  return `Tesis inválida si el precio ${largo ? 'pierde' : 'sube por encima de'} ${number(nivel, 2)} (estructura ${nombre}${ahora === null ? '; precio actual sin dato' : ''})`;
+}
+// Lo que confirma: romper el ultimo maximo de la estructura si es LONG, el ultimo minimo si es SHORT, vaya ella adonde vaya.
+function disparadorLargo(lado, marco) {
+  const nombre = String(marco.timeframe || '3d').toUpperCase();
+  const nivel = asNumber(((lado === 'LONG' ? marco.last_swing_high : marco.last_swing_low) || {}).price);
+  if (nivel === null) return `Sin dato: la estructura ${nombre} no tiene ${lado === 'LONG' ? 'máximo' : 'mínimo'} que romper`;
+  return `Cierre ${nombre} ${lado === 'LONG' ? 'sobre' : 'bajo'} ${number(nivel, 2)} (pivotes de structure_detail)`;
+}
+// EL UMBRAL LO DICE LA RUTA, en la nota del score, con la constante que decide. Aqui estaba escrito a mano (±30) y el
+// codigo tomaba lado desde ±15. Si la nota no lo trae, no se escribe ninguna cifra.
+function umbralSwing(swing) {
+  const dicho = /SHORT por debajo de -(\d+(?:\.\d+)?)/.exec(String(swing.note || ''));
+  return dicho ? `Score swing fuera de ±${dicho[1]}` : 'Score swing fuera de su zona neutral (umbral sin dato)';
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -226,14 +260,8 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   // «Tendencia multi-timeframe» de #estructura, que usa otra profundidad y otra k. Sin
   // decirlo, el operador ve «Mixta» allí y un nivel 3D aquí y no tiene cómo saber que no
   // se contradicen: son dos cálculos.
-  const longTrigger = longSide === 'LONG'
-    ? `Cierre 3D sobre ${money(longFrame.bos_level, 2)} (pivotes de structure_detail)`
-    : longSide === 'SHORT'
-      ? `Cierre 3D bajo ${money(longFrame.bos_level, 2)} (pivotes de structure_detail)`
-      : 'Score swing fuera de ±30 y estructura diaria confirmada';
-  const longInvalidation = longFrame.invalidation_level != null
-    ? `Tesis inválida al perder ${money(longFrame.invalidation_level, 2)} en 3D (pivotes de structure_detail)`
-    : 'Sin nivel estructural: no construir posición';
+  const longTrigger = longSide === 'WAIT' ? `${umbralSwing(swing)} y estructura diaria confirmada` : disparadorLargo(longSide, longFrame);
+  const longInvalidation = salidaLargo(longSide, longFrame, barriers.current_price);
   const analogSummary = memory.analog_summary || {};
   let longThesis = longSide === 'WAIT'
     ? 'La evidencia de fondo está equilibrada.'
