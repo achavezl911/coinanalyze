@@ -15,9 +15,15 @@ import asyncpg
 import websockets
 from websockets.exceptions import ConnectionClosed
 
-from app import conexiones, relevo
+from app import conexiones, minuto_entero, relevo
 from app import escucha as oido
-from app.config import FUTURES_PAIR_MAP, LARGE_TRADE_THRESHOLD_MAP, PAIR_SYMBOL_MAP, get_settings
+from app.config import (
+    FUTURES_PAIR_MAP,
+    LARGE_TRADE_THRESHOLD_MAP,
+    PAIR_SYMBOL_MAP,
+    WS_SYMBOL_MAP,
+    get_settings,
+)
 from app.data_gaps import record_event_stream_loss
 from app.datos import data_gap as DG
 from app.datos import liquidations_realtime as LR
@@ -839,6 +845,42 @@ async def _write_combined_minute(
           covered_seconds=EXCLUDED.covered_seconds
         """,
         [(symbol, datetime.fromtimestamp(ts, UTC), callados.get((symbol, ts), [])) for symbol, ts in touched],
+    )
+
+
+async def _minutos_sin_escribir() -> set[tuple[str, int]]:
+    async with TRADE_STORE.lock:
+        return {(symbol, ts) for symbol, _, ts in TRADE_STORE.minute}
+
+
+async def _write_enteros(conn: asyncpg.Connection, filas: list[minuto_entero.Fila]) -> None:
+    """CAP-4 · los minutos rehechos. Solo entran donde habia menos de 60 s o nada: un 60 no se toca, y uno que no dice cuantos tampoco."""
+    await conn.execute(
+        """
+        INSERT INTO futures_trades_agg(
+          ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,large_buy_usd,large_sell_usd,trade_count,covered_seconds)
+        SELECT f.ts, f.symbol, f.exchange, 1, '1min', f.compra, f.venta, f.grande_compra, f.grande_venta, f.n, 60
+          FROM unnest($1::timestamptz[], $2::text[], $3::text[], $4::float8[], $5::float8[], $6::float8[], $7::float8[], $8::integer[])
+               AS f(ts, symbol, exchange, compra, venta, grande_compra, grande_venta, n)
+        ON CONFLICT(symbol,exchange,interval,ts) DO UPDATE SET
+          buy_vol_usd=EXCLUDED.buy_vol_usd, sell_vol_usd=EXCLUDED.sell_vol_usd,
+          large_buy_usd=EXCLUDED.large_buy_usd, large_sell_usd=EXCLUDED.large_sell_usd,
+          trade_count=EXCLUDED.trade_count, covered_seconds=EXCLUDED.covered_seconds
+        WHERE futures_trades_agg.covered_seconds < 60
+        """,
+        *map(list, zip(*filas, strict=True)),
+    )
+
+
+async def _combina_enteros(conn: asyncpg.Connection, callados: dict[tuple[str, datetime], list[str]]) -> None:
+    await _write_combined_minute(conn, [], {(symbol, int(ts.timestamp())): quienes for (symbol, ts), quienes in callados.items()})
+
+
+def minutos_enteros() -> minuto_entero.Rehace:
+    """CAP-4 · los minutos de futures_trades_agg que se dejaron cortos y orderflow oyo enteros (app/minuto_entero.py)."""
+    return minuto_entero.Rehace(
+        minuto_entero.FUTUROS, {symbol: WS_SYMBOL_MAP[symbol] for symbol in ACTIVE_SYMBOLS}, LARGE_TRADE_THRESHOLD.__getitem__,
+        _minutos_sin_escribir, _write_enteros, _combina_enteros, lambda symbol, exchange, minuto: ESCUCHA[exchange].faltaron(symbol, minuto),
     )
 
 
@@ -1814,6 +1856,7 @@ async def _corre(guardia: Guardian) -> None:
                 asyncio.create_task(binance_market_loop(pool, service_lock)),
                 asyncio.create_task(bybit_loop(pool, service_lock)),
                 asyncio.create_task(flush_trades(pool, service_lock, guardia)),
+                asyncio.create_task(minutos_enteros().siempre(pool, service_lock)),
                 asyncio.create_task(flush_books(pool, service_lock)),
                 asyncio.create_task(flush_liquidations(pool, service_lock)),
                 asyncio.create_task(persist_scalp_signals(pool, service_lock)),

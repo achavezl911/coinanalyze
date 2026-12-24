@@ -13,7 +13,7 @@ import asyncpg
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from app import conexiones, relevo
+from app import conexiones, minuto_entero, relevo
 from app import escucha as oido
 from app.config import SPOT_PAIR_MAP, WHALE_THRESHOLD_MAP, WS_SYMBOL_MAP, Settings, get_settings
 from app.datos import spot_trades_agg
@@ -363,6 +363,26 @@ async def _write_minute(
         except Exception:
             LOGGER.exception("minute_flush_failed retained_buckets=%d", len(snapshots))
             return False
+
+
+async def _minutos_sin_escribir() -> set[tuple[str, int]]:
+    async with STORE.lock:
+        return {(symbol, ts) for symbol, _, ts in STORE.minute}
+
+
+async def _pone_enteros(conn: asyncpg.Connection, filas: list[tuple[object, ...]]) -> None:
+    await spot_trades_agg.repone(conn, filas, [])
+
+
+async def _combina_enteros(conn: asyncpg.Connection, callados: spot_trades_agg.Callados) -> None:
+    await spot_trades_agg.repone(conn, [], list(callados), callados)
+
+
+def minutos_enteros(symbols: tuple[str, ...]) -> minuto_entero.Rehace:
+    """CAP-4 · los minutos de spot_trades_agg que se dejaron cortos y orderflow oyo enteros (app/minuto_entero.py)."""
+    activos = [WS_SYMBOL_MAP[symbol] for symbol in symbols]
+    return minuto_entero.Rehace(minuto_entero.CONTADO, dict(zip(activos, activos, strict=True)), WHALE_TRADE_THRESHOLD.__getitem__,
+                                _minutos_sin_escribir, _pone_enteros, _combina_enteros)
 
 
 async def _base_contesta(pool: asyncpg.Pool) -> bool:
@@ -777,6 +797,7 @@ async def _corre(settings: Settings, guardia: Guardian) -> None:
             (
                 asyncio.create_task(binance_consumer(symbols), name="binance"),
                 asyncio.create_task(bybit_consumer(symbols), name="bybit"),
+                asyncio.create_task(minutos_enteros(symbols).siempre(pool, service_lock), name="minutos-enteros"),
             )
         )
     # Aparte de las criticas: termina sola en cuanto los dos venues se oyen, y sin relevo ni se crea.
