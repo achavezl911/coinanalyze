@@ -18,6 +18,7 @@ from test_comb1_total import QUE, M, _latido, base, conn  # noqa: F401 -- base y
 
 from app import scalp_logic as SL
 from app.config import WS_SYMBOL_MAP
+from app.flujo_ventana import juzga
 
 BOLSAS = ("combined", *MERCADOS)
 DE = {"spot": ("spot_trades_realtime", SL.spot_flow_windows), "futuros": ("futures_trades_realtime", SL.futures_flow_windows)}
@@ -582,6 +583,32 @@ async def test_donde_no_llegan_los_cubos_sigue_el_098_y_la_cola_se_mira(pata):
         await quita(c, pata, CORTE - 50 * SEG, CORTE - 45 * SEG, ("combined", "binance"))
         v = await una(c, pata, 28800)
         assert (v["complete"], v["coverage_reason"]) == (False, "internal_gap")
+
+
+@PATAS
+async def test_el_plan_generico_tambien_lee_minuto_a_minuto(pata):
+    """asyncpg deja la sentencia preparada y, a la sexta, PostgreSQL puede quedarse con su plan generico: sin el LIMIT recorria los cubos de
+    todas las monedas y los cruzaba despues (80 ms cada vez en vez de 1, medido el 2026-12-24 con la muestra de produccion)."""
+    async with mercado() as c:
+        await siembra(c, pata)
+        await quita(c, pata, CORTE - 50 * SEG, CORTE - 45 * SEG)
+        vistas = []
+
+        async def fetch(consulta, *args):
+            vistas.append((consulta, args))
+            return await c.fetch(consulta, *args)
+
+        await juzga(SimpleNamespace(fetch=fetch), f"{pata[0]}_trades_realtime", pata[1], [900], C)
+        (consulta, (simbolo_, minutos_, monedas, bolsas, hasta)), = [v for v in vistas if "bool_or" in v[0]]
+        lista = {k: "ARRAY[" + ",".join(f"'{x}'" for x in v) + "]" for k, v in (("m", minutos_), ("s", monedas), ("b", bolsas))}
+        await c.execute("SET LOCAL plan_cache_mode=force_generic_plan")
+        await c.execute(f"PREPARE cap3_cubos(text,timestamptz[],text[],text[],timestamptz) AS {consulta}")
+        try:
+            plan = "\n".join(f[0] for f in await c.fetch(
+                f"EXPLAIN EXECUTE cap3_cubos('{simbolo_}',{lista['m']}::timestamptz[],{lista['s']},{lista['b']},'{hasta.isoformat()}')"))
+        finally:
+            await c.execute("DEALLOCATE cap3_cubos")
+        assert "Limit" in plan and "Hash Join" not in plan and "Merge Join" not in plan, plan
 
 
 async def test_las_dos_matrices_dicen_lo_mismo_con_huecos_al_azar():

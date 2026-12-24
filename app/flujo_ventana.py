@@ -234,6 +234,7 @@ async def _cubos(conn: asyncpg.Connection, juicio: Juicio, bolsas: Sequence[str]
         FROM unnest($2::timestamptz[]) AS m(minuto) CROSS JOIN unnest($3::text[],$4::text[]) AS s(symbol,exchange) CROSS JOIN LATERAL (
           SELECT r.ts FROM {juicio.tabla} r WHERE r.symbol=s.symbol AND r.exchange=s.exchange AND (s.exchange <> 'combined' OR r.venue_count=2)
             AND r.ts >= m.minuto AND r.ts < m.minuto+interval '1 minute' AND r.ts <= $5
+          ORDER BY r.ts LIMIT 12  -- las que caben; y sin el, el plan generico recorre los cubos de todas las monedas: 80 ms en vez de 1
         ) t GROUP BY t.ts
         """,
         juicio.symbol, dudosos, [s for s, _ in propias], [e for _, e in propias], juicio.cerrado,
