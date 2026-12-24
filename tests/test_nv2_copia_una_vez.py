@@ -57,12 +57,16 @@ def test_va_todo_menos_lo_excluido_y_el_manifiesto_lo_nombra_todo(banco, tmp_pat
     assert {n.replace("\\\\", "\\") for n in manifiesto} == ficheros - {"MANIFEST.sha256"}
     o, e = "rootfs/opt/coinalyze", "rootfs/etc"
     assert ficheros == {
-        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
+        "RESTORE.txt", "MANIFEST.sha256", "metadata/versions.txt", "metadata/piezas.txt", *(f"database/coinalyze.dump.{i:06d}" for i in (1, 2, 3, 4)),
         f"{o}/releases/aaaa/app/uno.py", f"{o}/releases/aaaa/app/ñandú con espacio.txt", f"{o}/releases/aaaa/vacio",
         f"{o}/justo.bin", f"{o}/grande.bin", f"{o}/otro-nombre.py", "rootfs/opt/coinalyze-ai-bridge/puente.py",
         f"{e}/coinalyze/coinalyze.env", f"{e}/coinalyze-ai-bridge/puente.env", f"{e}/nginx/sites-available/coinalyze",
         f"{e}/systemd/system/coinalyze-api.service", f"{e}/systemd/system/coinalyze-raro\\x2duno.service",
-        f"{e}/systemd/system/coinalyze-backup.service.d/10-current.conf", "rootfs/var/lib/coinalyze-ai-bridge/state.db"}
+        f"{e}/systemd/system/coinalyze-backup.service.d/10-current.conf", "rootfs/var/lib/coinalyze-ai-bridge/state.db",
+        # CER-2: las piezas de la maquina
+        f"{e}/postgresql/17/main/pg_hba.conf", f"{e}/sudoers.d/coinalyze", f"{e}/systemd/system/nginx.service.d/10-restart.conf",
+        f"{e}/systemd/system/postgresql@17-main.service.d/10-restart.conf", "rootfs/var/lib/coinalyze/deployment.json",
+        "rootfs/var/lib/coinalyze/repone-cinta/L1/minutos.tsv"}
     for n in ficheros:
         if n.startswith("rootfs/") and "state.db" not in n:
             suyo = banco.raiz / n.removeprefix("rootfs/")
