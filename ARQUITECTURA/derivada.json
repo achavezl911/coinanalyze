@@ -68583,13 +68583,14 @@
         "checks": {
           "llamadas": [
             "harness/checks/K112-banco.py:160",
-            "harness/checks/K113-raton.py:412",
-            "harness/checks/K113-raton.py:946",
-            "harness/checks/K113-raton.py:1033"
+            "harness/checks/K113-raton.py:414",
+            "harness/checks/K113-raton.py:451",
+            "harness/checks/K113-raton.py:964",
+            "harness/checks/K113-raton.py:1051"
           ],
           "menciones": [
             "harness/checks/K111-banco.py:255",
-            "harness/checks/K113-raton.py:410"
+            "harness/checks/K113-raton.py:412"
           ]
         },
         "tests": {
@@ -68597,15 +68598,16 @@
             "tests/js/terminal_escalera.test.js:38",
             "tests/js/terminal_escalera.test.js:133",
             "tests/js/terminal_escalera.test.js:248",
-            "tests/test_k113_carrera_del_vivo.py:32",
-            "tests/test_k113_carrera_del_vivo.py:87"
+            "tests/test_k113_carrera_del_vivo.py:35",
+            "tests/test_k113_carrera_del_vivo.py:90",
+            "tests/test_k113_carrera_del_vivo.py:108"
           ],
           "menciones": []
         }
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 9,
+        "n_llamadas": 11,
         "n_menciones": 2,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -68908,6 +68910,10 @@
             "tests/test_compara_rutas.py:391",
             "tests/test_compara_rutas.py:392",
             "tests/test_espacio_cabeceras.py:66",
+            "tests/test_k113_carrera_del_vivo.py:108",
+            "tests/test_k113_carrera_del_vivo.py:121",
+            "tests/test_k113_carrera_del_vivo.py:122",
+            "tests/test_k113_carrera_del_vivo.py:135",
             "tests/test_l76a_nginx_k123.py:90",
             "tests/test_rutas_mercado.py:125",
             "tests/test_rutas_mercado.py:304"
@@ -68917,7 +68923,7 @@
       },
       "consumo": {
         "llamada_desde_el_panel": false,
-        "n_llamadas": 25,
+        "n_llamadas": 29,
         "n_menciones": 3,
         "sin_ninguno": false,
         "solo_mencion": false
@@ -77604,13 +77610,13 @@
             "harness/checks/K112-indicadores.py:1332",
             "harness/checks/K112-indicadores.py:1336",
             "harness/checks/K113-control.bash:172",
-            "harness/checks/K113-raton.py:453",
-            "harness/checks/K113-raton.py:1619",
-            "harness/checks/K113-raton.py:1625",
-            "harness/checks/K113-raton.py:1628",
-            "harness/checks/K113-raton.py:1631",
-            "harness/checks/K113-raton.py:1678",
-            "harness/checks/K113-raton.py:1683",
+            "harness/checks/K113-raton.py:469",
+            "harness/checks/K113-raton.py:1637",
+            "harness/checks/K113-raton.py:1643",
+            "harness/checks/K113-raton.py:1646",
+            "harness/checks/K113-raton.py:1649",
+            "harness/checks/K113-raton.py:1698",
+            "harness/checks/K113-raton.py:1703",
             "harness/checks/K120-control.bash:68",
             "harness/checks/K120-liq.py:207",
             "harness/checks/K120-liq.py:243",
