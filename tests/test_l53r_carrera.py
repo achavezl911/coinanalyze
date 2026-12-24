@@ -130,13 +130,13 @@ async def test_1_cien_vueltas_con_dos_procesos(bd, dsn, monkeypatch):  # noqa: F
     hijo.start()
     escribe, azar = R._escribe_minuto, random.Random(53)
 
-    async def con_el_vivo(db, venue, activo, m, acc, umbral):
+    async def con_el_vivo(db, venue, activo, m, *mas):
         nonlocal dura
         if m == NUEVO - 2 * MIN:                                 # en cualquier punto de los dos ultimos minutos
             tubo.send((int(NUEVO.timestamp()), azar.uniform(0, 2 * dura)))
         t = time.perf_counter()
         try:
-            return await escribe(db, venue, activo, m, acc, umbral)
+            return await escribe(db, venue, activo, m, *mas)
         finally:
             dura = time.perf_counter() - t
 

@@ -10,6 +10,8 @@
 # lo que quita, y --deshace lo devuelve. Sin --escribe solo dice lo que haría, y sin
 # argumentos lista las copias que hay. Nada las borra.
 # bordes-cinta baja los minutos que dicen 60 s y no los tienen, para que repone-cinta los vea. No quita ninguna operación.
+# Los dos admiten --lista: solo los minutos de un fichero que llega antes con --recibe y vale por su sha256. repone-cinta
+# --grandes pone solo las operaciones grandes que faltan en minutos que tienen todo su volumen.
 # repone-spot pone los minutos de contado (spot_trades_agg) que faltan o quedaron cortos, desde los
 # ficheros públicos del día; nunca toca uno entero. Un día es un lote, y --deshace lo quita. Con --enteros mira
 # también los que dicen 60 segundos y son cortos, y los que no dicen cuántos segundos cubren.
@@ -267,14 +269,29 @@ reenable() {
 # --parte no lleva venue ni fechas: busca él las filas que una reposición de antes dejó a medias y las deja en los minutos que
 # faltan. Sin --escribe solo las lista; su copia va a la misma carpeta y se deshace igual.
 # bordes-cinta es lo mismo con otro programa, y acepta --dia, la única forma de escribir en un día que solo se lista.
-# Solo OKX guarda copia de lo que baja (VENUES_CUENTA_AJENA): va a la misma carpeta y la deshace repone-cinta.
+# De un --desde/--hasta o un --dia, solo OKX guarda copia de lo que baja (VENUES_CUENTA_AJENA); de una --lista y de --todo, los nueve
+# venues. Va a la misma carpeta y la deshace repone-cinta.
+# --recibe deja la lista (venue y minuto) en su sitio fijo, el mismo para los dos verbos; --lista la nombra por su huella, y el
+# programa la vuelve a comprobar sobre los bytes que lee.
 repone_cinta() {
     local verbo=$1 opciones=("${@:2}") programa=orderflow_repone.py carpeta=coinalyze/repone-cinta unidad rc=0 venue fecha
     local venues='binance_spot|binance_usdm|bybit_spot|bybit_linear|okx_spot|okx_swap|coinbase_spot|bitget_usdt|deribit_perp'
+    local lista=$raiz/var/tmp/lista-cinta/filas.tsv modo=
     shift
     if [[ $# == 0 ]]; then lista_copias "$raiz/var/lib/$carpeta"; return; fi
     if [[ $verbo == repone-cinta && $1 == --parte ]]; then
         shift
+    elif [[ $1 == --recibe ]]; then
+        [[ $# == 3 && $2 == --sha256 && $3 =~ ^[0-9a-f]{64}$ ]] || rechaza '--recibe solo admite --sha256 y su valor'
+        recibe_diario lista-cinta "$3"
+        return
+    elif [[ $1 == --lista ]]; then
+        [[ $# -ge 2 && $2 =~ ^[0-9a-f]{64}$ ]] || rechaza 'falta el sha256 de la lista'
+        regular "$lista" || rechaza "falta $lista o no es un fichero regular (llega con --recibe)"
+        [[ $(huella "$lista") == "$2" ]] || rechaza "la lista recibida no es la de ese sha256"
+        opciones=(--lista "$lista" --sha256 "$2" "${opciones[@]:2}")
+        modo=lista
+        shift 2
     elif [[ $verbo == repone-cinta && $1 == --deshace ]]; then
         es_copia "${2-}" || rechaza 'nombre de copia inválido'
         opciones[1]=$raiz/var/lib/$carpeta/$2
@@ -286,17 +303,20 @@ repone_cinta() {
         [[ $venue =~ ^($venues)$ ]] || rechaza 'venue desconocido'
         shift 4
     else
+        if [[ $verbo$1 == bordes-cinta--todo || $verbo$1 == repone-cinta--grandes ]]; then modo=${1#--}; shift; fi
         [[ $# -ge 6 && $1 == --desde && $3 == --hasta && $5 == --venue ]] && momento "$2" && momento "$4" &&
             [[ $(en_hora "$2") < $(en_hora "$4") ]] ||
             rechaza 'faltan --desde, --hasta (posterior) o --venue, o una fecha u hora es inválida (AAAA-MM-DD o AAAA-MM-DDTHH, UTC)'
         venue=$6
         [[ $venue =~ ^($venues)$ ]] || rechaza 'venue desconocido'
+        [[ $modo != todo || $venue =~ ^(binance|bybit|okx)_ ]] || rechaza "$venue no publica un fichero de cada día"
+        [[ $modo != grandes || $venue =~ ^(binance|bybit)_ ]] || rechaza "de $venue no hay fichero que diga cuáles son grandes"
         shift 6
     fi
     [[ $# == 0 || ( $# == 1 && $1 == --escribe ) ]] || rechaza 'opciones inválidas'
     if [[ $verbo == bordes-cinta ]]; then
         programa=orderflow_bordes.py
-        [[ $venue == okx_* ]] ||
+        [[ -n $modo || $venue == okx_* ]] ||
             echo "$venue: lo que se baje no guarda copia y ningún --deshace lo devuelve; el minuto solo vuelve reponiéndolo (repone-cinta)"
     fi
     unidad=coinop-$verbo-$(date -u +%Y%m%dT%H%M%S%NZ)
@@ -449,6 +469,7 @@ liquidaciones() {
 # entero y con su huella, de un golpe, o no queda nada de lo recibido (y el que hubiera sigue como estaba).
 declare -A CABECERAS=(
     [repara-diario]=$'tabla\tclave\tcolumna\tviejo\tnuevo\tfuente'
+    [lista-cinta]=$'venue\tminuto'
     [repone-oi]=$'tabla\tclave\toi_open\toi_high\toi_low\toi_close\tfuente\tsha256_origen'
     [repone-oi-historia]=$'tabla\tdia\tbarras\tfuente\tsha256_origen'
     [repone-sesiones]='ficheros de repone-sesiones'
@@ -474,7 +495,7 @@ recibe_diario() {
     (( bytes > 0 )) || rechaza 'la entrada llegó vacía'
     (( bytes <= TOPE_DIARIO )) || rechaza "la entrada pasa de $TOPE_DIARIO bytes"
     cmp -s <(printf '%s\n' "$cabecera") <(head -c "$((${#cabecera} + 1))" "$recibido") ||
-        rechaza 'no empieza con la cabecera del fichero de cambios'
+        rechaza 'no empieza con la cabecera que tiene que traer'
     [[ $(huella "$recibido") == "$suma" ]] || rechaza "el sha256 de lo recibido ($bytes bytes) no es el pedido"
     if [[ -z $raiz ]]; then chown root:coinalyze "$carpeta" && chmod 0750 "$carpeta"; fi
     listo=$recibido.listo
@@ -1523,7 +1544,7 @@ case "$#:${1-}" in
     1:pg-ensayo|1:pg-reinicia|1:pg-revierte) reinicia_pg "$1" ;;
     1:desplegador-instala) instala_programa deploy-coinalyze ;;
     1:puerta-instala) instala_programa coin-op ;;
-    [123478]:repone-cinta|[5678]:bordes-cinta) repone_cinta "$@" ;;
+    [1-4789]:repone-cinta|[3-9]:bordes-cinta) repone_cinta "$@" ;;
     [3-7]:repone-spot|[3-8]:repone-sesiones) repone_dias "$@" ;;
     [345789]:repone-velas|10:repone-velas) repone_velas "${@:2}" ;;
     2:pg-conf-retira)

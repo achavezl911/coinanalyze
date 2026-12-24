@@ -224,7 +224,8 @@ async def test_6_el_fichero_del_contraste_que_no_esta_no_para_la_corrida(bd, fue
     clave = ("BTCUSDT", DIAS[0].date().isoformat())
     que[clave] = MOTIVOS[motivo][0](que[clave])
     if not propio:                                                # si no, D+1 00:00 tiene delante un minuto entero, de D
-        await bd.execute("DELETE FROM orderflow_cobertura WHERE ts = ANY($1::timestamptz[])", CONTRASTES)
+        for t in ("orderflow_cobertura", "orderflow_celda"):      # CIN-1: con celdas y sin fila ni hueco tambien es entero, y vale
+            await bd.execute(f"DELETE FROM {t} WHERE ts = ANY($1::timestamptz[])", CONTRASTES)
     antes = await foto(bd)
     inf, log = await corre(bd, red, V, DIAS[1], DIAS[3] + timedelta(days=1), escribe=escribe)
     hechos = {DIAS[2], DIAS[3] - MIN, DIAS[3], DIAS[3].replace(hour=9), DIAS[3].replace(hour=9, minute=1)} if propio else set()

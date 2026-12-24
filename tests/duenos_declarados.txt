@@ -61,3 +61,20 @@ funcion app.datos.data_gap.archiva_sucesos_perdidos escribe data_gap  # HUE-1 (L
 ruta /api/daily lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
 ruta /api/dashboard/state lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
 ruta /api/setup lee liquidations  # HUE1-S (L1-M2): la nota mira si la captura estuvo sorda
+funcion app.orderflow.declara_sin_fila escribe orderflow_cobertura # CIN-1: el minuto corto que no tenia ni fila ni hueco
+funcion app.orderflow.pon_grandes escribe orderflow_grande # CIN-1: las que faltan en un minuto con sus celdas enteras
+funcion app.orderflow.pon_ordenes escribe orderflow_orden # CIN-1: las de un minuto repuesto
+funcion app.orderflow._devuelve_marcas escribe orderflow_hora_hecha
+funcion app.orderflow._devuelve_marcas escribe orderflow_minuto_hecha
+funcion app.orderflow.deshace_podados escribe orderflow_celda_hora
+funcion app.orderflow.deshace_podados escribe orderflow_cobertura
+funcion app.orderflow.deshace_podados escribe orderflow_minuto
+funcion app.orderflow.deshace_podados escribe orderflow_minuto_hecha
+funcion app.orderflow.juzga_dia pasa a app.orderflow_juicio.juzga_dia
+funcion app.orderflow.repone_podado escribe orderflow_celda
+funcion app.orderflow.repone_podado escribe orderflow_celda_hora
+funcion app.orderflow.repone_podado escribe orderflow_cobertura
+funcion app.orderflow.repone_podado escribe orderflow_grande
+funcion app.orderflow.repone_podado escribe orderflow_hora_hecha
+funcion app.orderflow.repone_podado escribe orderflow_minuto
+funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha

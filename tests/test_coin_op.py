@@ -875,9 +875,19 @@ def test_deshace_sin_copia_lo_dice_y_no_revienta(m):
     assert "nombre de copia inválido" in m.dicho and "unbound" not in m.dicho
 
 
-def test_bordes_cinta_no_parte(m):
-    m.rechaza("bordes-cinta", "--parte")
-    m.rechaza("bordes-cinta", "--parte", "--escribe")
+@pytest.mark.parametrize("args", [("--parte",), ("--parte", "--escribe"), ("--parte", "--escribe", "--escribe"), ("--parte", "--venue", "bybit_spot"),
+                                  ("--parte", "--lista", "a" * 64), ("--lista", "a" * 64, "--parte"), ("--parte", "--lista", "a" * 64, "--escribe"),
+                                  ("--parte", *"abcdef"), ("--parte", *"abcdefg")])
+def test_bordes_cinta_no_parte(m, args):
+    """Ni con los tres argumentos que CIN-1 le abre para --lista: partir es solo de repone-cinta."""
+    m.rechaza("bordes-cinta", *args)
+
+
+@pytest.mark.parametrize("args", [("--parte", "--lista", "a" * 64), ("--lista", "a" * 64, "--parte"), ("--lista", "a" * 64, "--deshace", COPIA),
+                                  ("--deshace", COPIA, "--lista", "a" * 64), ("--parte", "--recibe"), ("--recibe", "--parte")])
+def test_repone_cinta_una_cosa_cada_vez(m, args):
+    _copia(m)
+    m.rechaza("repone-cinta", *args)
 
 
 # ---------------------------------------------------------------------------------- bordes-cinta (LR8-B-R)
@@ -950,6 +960,70 @@ def test_bordes_cinta_rechaza_sin_efectos(m, args):
 def test_repone_cinta_no_acepta_dia(m):
     m.rechaza("repone-cinta", "--dia", "2026-11-23", "--venue", "binance_usdm")
     m.rechaza("repone-cinta", "--dia", "2026-11-23", "--venue", "binance_usdm", "--escribe")
+
+
+# ---------------------------------------------------------------------------------- una lista, un tramo entero y las grandes (CIN-1)
+LISTA = b"venue\tminuto\nbinance_usdm\t2026-12-04T18:01\n"
+PROGRAMA = {"repone-cinta": "orderflow_repone.py", "bordes-cinta": "orderflow_bordes.py"}
+
+
+def _orden(m, verbo, opciones):
+    unidad = re.search(rf"--unit=(coinop-{verbo}-[0-9TZ]+) ", m.llamadas[0])[1]
+    return (f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+            f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-cinta -p StateDirectoryMode=0750 -p Nice=10 "
+            f"{m.actual}/.venv/bin/python scripts/{PROGRAMA[verbo]} {opciones}")
+
+
+@pytest.mark.parametrize("verbo", PROGRAMA)
+@pytest.mark.parametrize("escribe", [False, True])
+def test_la_lista_llega_a_un_sitio_fijo_y_vale_por_su_huella(m, verbo, escribe):
+    """La recibe un verbo y vale para los dos; el programa vuelve a comprobar la huella."""
+    (m.raiz / "var/tmp").mkdir()
+    otro = next(v for v in PROGRAMA if v != verbo)
+    m.llama(otro, "--recibe", "--sha256", _suma(LISTA), entrada=LISTA)
+    filas = m.raiz / "var/tmp/lista-cinta/filas.tsv"
+    assert filas.read_bytes() == LISTA and not any(x.startswith("systemd-run") for x in m.llamadas)
+    antes = foto(m.raiz)
+    texto = m.llama(verbo, "--lista", _suma(LISTA), *["--escribe"] * escribe, rc=2, rc_liq=2)
+    assert m.llamadas[0] == _orden(m, verbo, f"--lista {filas} --sha256 {_suma(LISTA)}" + " --escribe" * escribe)
+    assert foto(m.raiz) == antes and SIN_COPIA not in texto
+    m.rechaza(verbo, "--lista", HUELLA)                                     # no es la que hay
+    filas.write_bytes(LISTA + b"\n")
+    m.rechaza(verbo, "--lista", _suma(LISTA))                               # la cambiaron
+    filas.unlink()
+    m.rechaza(verbo, "--lista", _suma(LISTA))
+
+
+@pytest.mark.parametrize("verbo", PROGRAMA)
+def test_la_lista_que_no_empieza_por_su_cabecera_no_entra(m, verbo):
+    (m.raiz / "var/tmp").mkdir()
+    for mala in (CABECERA, LISTA[1:], b"binance_usdm\t2026-12-04T18:01\n"):
+        m.rechaza(verbo, "--recibe", "--sha256", _suma(mala), entrada=mala)
+        assert "cabecera" in m.dicho
+
+
+@pytest.mark.parametrize(("verbo", "opciones"), [
+    *(("bordes-cinta", f"--todo --desde 2026-12-04T18 --hasta 2026-12-04T19 --venue {v}{e}") for v in VENUES[:6] for e in ("", " --escribe")),
+    *(("repone-cinta", f"--grandes --desde 2026-11-25 --hasta 2026-11-26 --venue {v}{e}") for v in VENUES[:4] for e in ("", " --escribe"))])
+def test_un_tramo_entero_y_las_grandes(m, verbo, opciones):
+    texto = m.llama(verbo, *opciones.split())
+    assert m.llamadas[0] == _orden(m, verbo, opciones) and SIN_COPIA not in texto
+
+
+@pytest.mark.parametrize("verbo", PROGRAMA)
+@pytest.mark.parametrize("args", [
+    ("--lista",), ("--lista", "/tmp/x"), ("--lista", HUELLA[:-1]), ("--lista", HUELLA.upper()), ("--lista", HUELLA + "\n"),
+    ("--lista", HUELLA, "--venue", "okx_spot"), ("--lista", HUELLA, "--escribe", "--escribe"), ("--recibe",), ("--recibe", "--sha256"),
+    ("--recibe", "--sha256", HUELLA, "--escribe"), ("--recibe", "--sha256", "/tmp/x"), ("--todo",), ("--grandes",),
+    ("--todo", "--grandes", *TRAMO, "okx_spot"), ("--todo", *TRAMO, "deribit_perp"), ("--grandes", *TRAMO, "okx_spot"),
+    ("--grandes", *TRAMO, "deribit_perp"), ("--todo", *TRAMO, "bybit_spot", "--dsn"), ("--todo", "--dia", "2026-11-23", "--venue", "okx_spot")])
+def test_la_lista_y_los_tramos_rechazan_sin_efectos(m, verbo, args):
+    m.rechaza(verbo, *args)
+
+
+@pytest.mark.parametrize(("verbo", "args"), [("repone-cinta", ("--todo", *TRAMO, "bybit_spot")), ("bordes-cinta", ("--grandes", *TRAMO, "bybit_spot"))])
+def test_cada_modo_es_de_su_verbo(m, verbo, args):
+    m.rechaza(verbo, *args)
 
 
 # ---------------------------------------------------------------------------------- repone-spot (LR10)

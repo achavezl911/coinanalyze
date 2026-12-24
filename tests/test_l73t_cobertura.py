@@ -101,7 +101,7 @@ class Mundo:
         return self.conn.cobertura["bybit_linear", activo, minuto][0]
 
 
-@pytest.mark.parametrize(("tarda", "segundos"), [(0.05, 60), (5, 60), (9.9, 60), (10.0, 60), (10.002, 0), (10.1, 0), (25, 0), (90, 0)])
+@pytest.mark.parametrize(("tarda", "segundos"), [(0.05, 60), (5, 60), (9.9, 60), (10.0, 60), (10.002, 0), (10.1, 0), (25, 0), (70, 0)])
 @pytest.mark.parametrize("cada", [0.1, 1.0, 5.0])
 async def test_el_borde_de_los_diez_segundos(tarda, segundos, cada):
     """Siempre igual de tarde: a 10 s justos cuenta y nada mas pasarlos no (la recepcion se guarda en milisegundos, truncada), vengan los cambios a la frecuencia que vengan."""
