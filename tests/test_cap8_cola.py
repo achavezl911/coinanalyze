@@ -63,7 +63,7 @@ async def test_la_cola_muda_del_minuto_en_curso_tampoco(pata):
         await escena(c, pata, corte)
         await minutos(c, CORTE - 10 * MIN, CORTE + MIN, 240, 120, pata=pata)
         dicen = await juicio(c, pata, corte)
-        assert not any(confirmada(v) for v in dicen.values()), dicen
+        assert {(v.entera, v.razon) for v in dicen.values()} == {(False, "silence_unconfirmed")}, dicen
 
 
 @PATAS
