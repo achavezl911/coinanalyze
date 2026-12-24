@@ -33,7 +33,7 @@ FR_CLOSE_CRUDO = 0.002760
 # La fila que `_ventana` espera de su consulta unica.
 FILA_RANGO = {
     "velas": 4770, "px_ini": 81000.1, "px_fin": 78989.3,
-    "cvd_spot": -113_608_752.0, "n_spot": 9540, "ballena": 0.0,
+    "cvd_spot": -113_608_752.0, "n_spot": 9540, "ballena": 0.0, "n_ballena": 0,
     "oi_ini": 9_050_247_714.0, "oi_fin": 8_520_487_323.0, "n_oi": 954,
     "funding": FR_CLOSE_CRUDO, "n_fund": 954,
     "liq_long": 60_862_490.0, "liq_short": 20_465_735.0, "n_liq": 482,
