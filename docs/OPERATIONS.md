@@ -121,6 +121,36 @@ Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan
 
 Las celdas viven 30 días: las del 2026-12-04 caducan hacia el 2027-01-03.
 
+**Poner bien las velas guardadas** (140, como root). `coin-op repone-velas --desde D --hasta D --intervalo I` compara cada vela de
+esos días UTC (el de `--hasta` no entra) con la que sale de los ficheros públicos de órdenes agregadas de Binance USD-M, y dice las
+que están mal (campo, la nuestra, la suya), las que faltan, las `parecidas` y las guardadas que la bolsa no tiene. Con `--escribe`
+pone enteras las que están mal y las que faltan; no borra ninguna. Mal es: máximo o mínimo distintos, volumen o volumen comprador a
+más del 1 % del volumen, o apertura o cierre a más del 0,05 %. El intervalo es `1min`, `5min`, `4hour`, `daily` o `ratio`
+(`long_short_ratio`, donde solo pone las que faltan). Sale con 2 si algo quedó sin juzgar, y dice qué y por qué.
+
+Los mismos días, en los cuatro intervalos de vela y en este orden: con uno arreglado y otro no, K136 sale rojo. Primero sin `--escribe`:
+
+```
+coin-op repone-velas --desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min
+coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo 1min
+coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo 5min
+coin-op repone-velas --desde 2026-04-23 --hasta 2026-04-25 --intervalo 4hour
+coin-op repone-velas --desde 2024-12-01 --hasta 2025-11-01 --intervalo daily
+coin-op repone-velas --desde 2026-08-18 --hasta 2026-12-23 --intervalo ratio
+```
+
+Un mes entero de BTC o de ETH es un fichero de 500 a 800 MB (SOL, unos 190), que se baja a un temporal, se lee una vez y se borra; de
+2024-12 a 2025-10 son unos 17 GB. Cada petición sale 2 s después de la anterior y ninguna va a la API de la bolsa. Cada tramo puesto
+deja una marca en `data_gap` (`detection_source='tools.archivo.repone_velas'`): con ella, el proveedor no la vuelve a pisar.
+Una copia por lote queda en `/var/lib/coinalyze/repone-velas`; `coin-op repone-velas --deshace LOTE` dice lo que devolvería y con
+`--escribe` lo devuelve, o nada si alguien cambió una fila después. Al deshacer `daily` o `4hour`, el proveedor vuelve a mandar.
+
+Lo que se calcula con ellas: `metric_baseline`, los percentiles y las zonas salen de la vela guardada y se corrigen en su siguiente
+pasada; las sesiones ya cerradas, con `coin-op repara-diario`; lo que se apuntó en su momento (señales, entradas y sus resultados,
+`metrics_snapshot`, `daily_verdict_snapshot`) se queda como se vio.
+
+Lo que la fuente no tiene: el 2026-10-27, de 00:02:46 a 00:30:05Z, los ficheros de órdenes de las tres monedas no traen ninguna. Las velas de ese tramo quedan sin juzgar y las que faltan siguen faltando.
+
 **Poner la configuración de nginx** (140, como root). Ningún despliegue la instala: si un release cambia
 `deploy/nginx/coinalyze.conf`, `coin-op nginx-instala` enseña qué cambiaría en el fichero vivo, y con `--escribe` lo hace.
 Es el único camino: el fichero vivo lleva el token interno, y ni se edita a mano ni se pasa el token en los argumentos de una

@@ -625,6 +625,49 @@ def test_no_admite_una_raiz_de_prueba_insegura(m, prefijo):
     assert r.returncode == 2 and not m.traza.exists()
 
 
+# ---------------------------------------------------------------------------------- repone-velas (VEL-1)
+LOTE_VELAS = "repone-velas-20261224T010203000004Z-5min-2026-08-05"
+
+
+@pytest.mark.parametrize(("opciones", "rc"), [
+    *((f"--desde 2026-08-04 --hasta 2026-08-08 --intervalo {i}", 0) for i in ("1min", "5min", "4hour", "daily", "ratio")),
+    ("--desde 2024-02-29 --hasta 2024-03-01 --intervalo daily --escribe", 2), (f"--deshace {LOTE_VELAS}", 0), (f"--deshace {LOTE_VELAS} --escribe", 1),
+])
+def test_repone_velas_y_su_diario_incluso_si_falla(m, opciones, rc):
+    lote = m.raiz / f"var/lib/coinalyze/repone-velas/{LOTE_VELAS}.json.gz"
+    lote.parent.mkdir(parents=True)
+    lote.write_bytes(b"lote")
+    m.llama("repone-velas", *opciones.split(), rc=rc, rc_liq=rc)
+    orden, diario = m.llamadas
+    unidad = re.search(r"--unit=(coinop-repone-velas-[0-9TZ]+) ", orden)[1]
+    assert orden == (
+        f"systemd-run --wait -q --unit={unidad} -p User=coinalyze -p EnvironmentFile={m.raiz}/etc/coinalyze/coinalyze.env "
+        f"-p WorkingDirectory={m.actual} -p StateDirectory=coinalyze/repone-velas -p StateDirectoryMode=0750 -p Nice=10 "
+        f"{m.actual}/.venv/bin/python tools/archivo/repone_velas.py {opciones}")
+    assert diario.startswith("journalctl ") and f"-u {unidad}" in diario
+
+
+@pytest.mark.parametrize("args", [
+    "", "--desde 2026-08-04 --hasta 2026-08-08", "--desde 2026-08-04 --hasta 2026-08-04 --intervalo 5min",
+    "--desde 2026-08-05 --hasta 2026-08-04 --intervalo 5min", "--desde 2026-02-30 --hasta 2026-03-01 --intervalo 5min",
+    "--desde 2026-08-04T10 --hasta 2026-08-05 --intervalo 5min", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 1hour",
+    "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --dsn", "--desde 2026-08-04 --hasta 2026-08-08 --intervalo 5min --escribe x",
+    "--hasta 2026-08-04 --desde 2026-08-08 --intervalo 5min", f"--deshace {LOTE_VELAS}", "--deshace ../x", f"--deshace {LOTE_VELAS}/../x",
+    f"--deshace {LOTE_VELAS} --dsn", "--escribe",
+])
+def test_repone_velas_rechaza_lo_demas_sin_tocar_nada(m, args):
+    m.rechaza("repone-velas", *args.split())
+
+
+def test_las_ordenes_de_repone_velas_del_manual_las_admite_la_puerta(m):
+    raiz = Path(__file__).resolve().parents[1]
+    ordenes = [x.split()[1:] for x in (raiz / "docs/OPERATIONS.md").read_text(encoding="utf-8").splitlines() if x.startswith("coin-op repone-velas --desde 2")]
+    assert {x[6] for x in ordenes} == {"1min", "5min", "4hour", "daily", "ratio"}
+    for x in ordenes:
+        m.llama(*x)
+    assert 'CARPETA_COPIAS = Path("/var/lib/coinalyze/repone-velas")' in (raiz / "tools/archivo/repone_velas.py").read_text(encoding="utf-8")
+
+
 # ---------------------------------------------------------------------------------- repone-cinta (LR2)
 COPIA = "repone-20261222T061500123456Z-bybit_spot-2026-12-20.jsonl.gz"
 VENUES = ("binance_spot", "binance_usdm", "bybit_spot", "bybit_linear", "okx_spot", "okx_swap", "coinbase_spot",
