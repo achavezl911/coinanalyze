@@ -110,14 +110,54 @@ async def test_solo_un_corte_en_el_minuto_siguiente_y_en_su_borde(esquema, corte
 
 
 @pytest.mark.parametrize(("cierre", "marca"), [(None, False), (59.9, False), (60.0, True), (119.9, True), (120.0, False)])
-def test_el_siguiente_corto_por_otra_cosa_no_marca(monkeypatch, cierre, marca):
+def test_el_siguiente_corto_por_otra_cosa_no_marca(cierre, marca):
     """Le faltan segundos por un activo mudo o por un salto en los numeros, con la conexion abierta: eso no dice nada del de antes."""
     alm = _alm()
     alm.coberturas[V].tramos = [(T0, None if cierre is None else T0 + cierre)]
     alm.proximo_final = T0 + 180
     alm.por_confirmar = {(V, "BTC", T0)}
-    monkeypatch.setattr(alm, "segundos", lambda *_a: 55)
-    assert [bool(x) for x in alm.por_resolver(T0 + 200).values()] == [marca]
+    alm.cierre = {(V, "BTC", T0 + 60): 55}
+    alm.por_resolver()
+    assert bool(alm.sin_confirmar) == marca and not alm.por_confirmar
+
+
+@pytest.mark.parametrize("tarde", [140, 200, 260, 330, 390])
+async def test_con_la_escritura_atrasada_tambien_se_marca(esquema, tarde):  # noqa: F811
+    """La cinta se pierde cuando la base va atrasada, y entonces se cierran varios minutos de una vez: el corte se mira antes de podarlo."""
+    _, c = esquema
+    alm = _alm()
+    alm.proximo_primera = alm.proximo_final = T0
+    _oye(alm, T0, T0 + 70)
+    _pon(alm)
+    alm.cierra(V, T0 + 70)
+    _oye(alm, T0 + 75, T0 + tarde)
+    await _corre(c, alm, tarde, tarde + 1)
+    assert (await _seg(c))[:2] == [59 if tarde > 190 else 60, 55]  # y en la vuelta de despues, sin nada que cerrar, tampoco baja mas
+    _oye(alm, T0 + tarde, T0 + 530)
+    await _corre(c, alm, 465, 525)
+    assert (await _seg(c))[:7] == [59, 55, 60, 60, 60, 60, 60] and not alm.sin_confirmar  # y a ningun otro se le quita nada
+    assert [x[1] for x in await _filas(c) if x[0] == 0] == ["disconnect", "queue_full"]
+
+
+async def test_si_la_base_cae_al_bajarlo_se_baja_en_la_siguiente(esquema, monkeypatch):  # noqa: F811
+    _, c = esquema
+    alm = _alm()
+    _oye(alm, T0, T0 + 70)
+    _pon(alm)
+    alm.cierra(V, T0 + 70)
+    _oye(alm, T0 + 75, T0 + 200)
+    await _corre(c, alm, 131)
+    rebaja = of.rebaja_minuto
+
+    async def cae(*a):
+        await rebaja(*a)
+        raise ConnectionError("a medias")
+    with monkeypatch.context() as p:
+        p.setattr(of, "rebaja_minuto", cae)
+        assert not await of.vuelca(_Pool(c), None, alm, T0 + 191, T0)
+    assert (await _seg(c))[0] == 60 and alm.firmes[V, "BTC", T0] == 60  # deshecho en la base, y la memoria no dice otra cosa
+    await _corre(c, alm, 196)
+    assert (await _seg(c))[0] == 59 and alm.firmes[V, "BTC", T0] == 59 and not alm.sin_confirmar
 
 
 async def test_entero_y_con_el_siguiente_entero_dice_lo_de_siempre(esquema):  # noqa: F811
@@ -139,14 +179,15 @@ async def test_corto_por_si_mismo_no_dice_que_sus_celdas_esten_enteras(esquema):
     assert (await _seg(c))[0] == 51 and [x[3] for x in await _filas(c) if x[1] == "queue_full"] == [ROTA]
 
 
-async def test_una_parada_nuestra_no_es_un_corte(esquema):  # noqa: F811
+@pytest.mark.parametrize(("para", "vuelca"), [(90, 90), (119.5, 125)])  # el siguiente, a medias o ya cerrado en la misma parada
+async def test_una_parada_nuestra_no_es_un_corte(esquema, para, vuelca):  # noqa: F811
     """En la muestra, de cinco minutos seguidos de un arranque nuestro, los cinco estaban enteros. No se marca, y tampoco se afirma."""
     _, c = esquema
     alm = _alm()
-    _oye(alm, T0, T0 + 90)
+    _oye(alm, T0, T0 + para)
     _pon(alm)
-    alm.cierra(V, T0 + 90)
-    await _corre(c, alm, 90, apagando=True)
+    alm.cierra(V, T0 + para)
+    await _corre(c, alm, vuelca, apagando=True)
     assert (await _seg(c))[0] == 60 and [x for x in await _filas(c) if x[0] == 0] == [(0, "queue_full", of.TOPE, ROTA)]
 
 

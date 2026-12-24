@@ -40,7 +40,7 @@ import random
 import signal
 import time
 from collections import defaultdict, deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -69,7 +69,7 @@ from app.logging_setup import configure_logging
 from app.orderflow_cobertura import (
     AJENOS,  # noqa: F401
     DESFASE_S,
-    ENTERAS,
+    ENTERAS,  # noqa: F401
     VENUES_CUENTA_AJENA,  # noqa: F401
     Cinta,
     Lectura,
@@ -84,6 +84,7 @@ from app.orderflow_cobertura import (
     _ms_iso,
     _ts,
     clase_rara,
+    de_las_dudosas,
     dice_salto,
     es_pong,
     estado,
@@ -849,18 +850,6 @@ async def declara_sin_fila(conn: asyncpg.Connection, venue: str, activo: str, mi
     return True
 
 
-async def declara_dudosas(conn: asyncpg.Connection, dudosas: Mapping[tuple[str, str, int], int]) -> None:
-    """L73-R · la cinta que se quedo en un COMMIT sin respuesta: puede estar en la base o no, y no se vuelve a mandar. Sus minutos,
-    ya escritos, se declaran como los que no cupieron: queue_full, el unico tipo de evidencia que dice «falta cinta» sin negar
-    los 60 s, con su propio motivo. CER-1: de sus celdas solo afirma algo si el minuto de despues tambien dice 60."""
-    for (venue, activo, minuto), n in dudosas.items():
-        entero, sigue = [await conn.fetchval("SELECT segundos = 60 FROM orderflow_cobertura WHERE symbol=$1 AND ts=$2 AND venue=$3",
-                                             activo, _ts(m), venue) for m in (minuto, minuto + 60)]
-        await declara_hueco(conn, venue, activo, minuto, minuto + 60, "queue_full",
-                            f"orderflow: {n} operaciones sin cinta o grande confirmada (COMMIT sin respuesta de la base: pueden "
-                            f"estar o no){ENTERAS if entero and sigue else ''}", TOPE if entero else SIN_COBERTURA)
-
-
 def _trozos(filas: list) -> list[list]:
     return [filas[i:i + LOTE_FILAS] for i in range(0, len(filas), LOTE_FILAS)]
 
@@ -916,18 +905,11 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
                 await escribe_minutos(conn, alm, grupo, ahora, final=final, inicio=inicio)
             _escritos(alm, grupo, final)
-        if menos := alm.rebajas(ahora):
+        if menos := alm.bajan(ahora, inicio, apagando):
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                for v, a, m, antes, seg in menos:
-                    await rebaja_minuto(conn, v, a, m, antes, seg, "collector_outage" if m < inicio else "disconnect",
-                                        alm.motivo(v, a, m, seg, antes))
-            alm.firmes |= {(v, a, m): seg for v, a, m, _antes, seg in menos}
-        if not apagando and (vistos := alm.por_resolver(ahora)):
-            async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                for (v, a, m), motivo in vistos.items():
-                    if motivo and await rebaja_minuto(conn, v, a, m, 60, 59, "disconnect", motivo):
-                        alm.firmes[v, a, m] = 59
-            alm.por_confirmar -= vistos.keys()
+                for (v, a, m), como in menos.items():
+                    await rebaja_minuto(conn, v, a, m, *como)
+            alm.bajados(menos)
         await _lotes(pool, own, alm.grandes, GRANDES_SQL, reintenta_ambiguo=True)
         await _lotes(pool, own, alm.cinta, CINTA_SQL, reintenta_ambiguo=False)
         # L73-R: la que llega con su minuto ya cerrado no esta ni en sus celdas ni en su cinta: el minuto no esta entero. Las de uno
@@ -952,7 +934,8 @@ async def vuelca(pool: asyncpg.Pool, own: ServiceOwnership | None, alm: Almacen,
                 await escribe_minutos(conn, alm, [en_curso], ahora, final=False, inicio=inicio, parcial=True)
         if dudosas := {k: n for k, n in alm.cinta.dudosas.items() if apagando or k[2] < alm.proximo_final}:
             async with _conexion(pool) as conn, fenced_transaction(conn, own):
-                await declara_dudosas(conn, dudosas)
+                for v, a, m, motivo, entero in await de_las_dudosas(conn, dudosas):
+                    await declara_hueco(conn, v, a, m, m + 60, "queue_full", motivo, TOPE if entero else SIN_COBERTURA)
             for k in dudosas:
                 del alm.cinta.dudosas[k]
     except ServiceOwnershipLost:
@@ -1147,7 +1130,7 @@ async def _lotes(pool: asyncpg.Pool, own: ServiceOwnership | None, cola: Cinta |
     base lo confirma. Se escribe lo que habia al empezar, no lo que siga llegando: en plena rafaga no acabaria nunca y ningun
     minuto se cerraria (L73-R). Si lo que falla es el COMMIT (la sentencia ya paso: conexion cortada al confirmar), no se sabe
     si entro: la cinta no tiene clave con la que descartar el duplicado, asi que ese lote NO se reintenta y sus minutos se
-    declaran (declara_dudosas, L73-R); las grandes (ON CONFLICT DO NOTHING) si."""
+    declaran (de_las_dudosas, L73-R); las grandes (ON CONFLICT DO NOTHING) si."""
     quedan = len(cola)
     while cola and quedan > 0:
         lote = cola[:LOTE_CINTA if isinstance(cola, Cinta) and not cola.fallo and len(cola) >= LOTE_CINTA else LOTE_FILAS]
