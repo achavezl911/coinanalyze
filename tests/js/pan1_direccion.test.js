@@ -89,6 +89,36 @@ test('umbral · es el que sirve la ruta, y sin el no se escribe ninguna cifra', 
   }
 });
 
+// ------------------------------------------------------------------------------------------------ 5 · el grafico
+function grafico(marco) {
+  const lineas = []; let marcas = null;
+  app.state.series.price = { createPriceLine: o => { lineas.push(o); return o; }, removePriceLine() {} };
+  app.state.priceMarkers = { setMarkers: m => { marcas = m; } };
+  app.state.priceMode = 'intraday';
+  app.renderStructureLevels({ horizons: marco ? { '4h': marco } : {} }, {}, {});
+  const bos = lineas.find(l => l.title === 'BOS 4h');
+  const lista = Array.from(marcas || []);  // del contexto de la pagina al de la prueba
+  return { textos: lista.map(m => m.text).filter(Boolean), marcas: lista, bos: bos && bos.color };
+}
+const p = (price, h) => ({ price, timestamp: `2026-12-2${h}T00:00:00+00:00` });
+const C = app.COLORS || { green: '#39d98a', red: '#ff5f69', text: '#949ba4' };
+
+test('pivotes · la letra sale de comparar con el anterior de su clase', () => {
+  const sol = { state: 'mixed', bos_level: 59.87, previous_swing_high: p(62.51, 0), last_swing_high: p(59.87, 2), previous_swing_low: p(55, 1), last_swing_low: p(56, 3) };
+  assert.deepEqual(grafico(sol).textos, ['LH', 'HL']);
+  assert.deepEqual(grafico({ ...sol, last_swing_high: p(62.52, 2), last_swing_low: p(54.99, 3) }).textos, ['HH', 'LL']);
+  assert.deepEqual(grafico({ ...sol, last_swing_high: p(62.51, 2) }).textos, ['igual', 'HL']);
+  const primero = grafico({ ...sol, previous_swing_high: null, previous_swing_low: null });
+  assert.deepEqual([primero.textos, primero.marcas.length], [[], 2], 'el primero se marca y va sin letra');
+  assert.deepEqual(grafico(null).marcas, [], 'sin estructura no hay marcas');
+});
+
+test('BOS · el color es el de su lado', () => {
+  const de = state => grafico({ state, bos_level: 60 }).bos;
+  assert.deepEqual([de('HH_HL'), de('LH_LL')], [C.green, C.red]);
+  assert.ok(![C.green, C.red].includes(de('mixed')), 'en una mixta es una referencia, sin lado');
+});
+
 // ------------------------------------------------------------------------------------------------ 3 · las barreras
 const zona = extra => ({ low: 48035, high: 48862, score: 76, difficulty: 'fuerte', touches: 5, high_rejections: 5, low_rejections: 0, reaction_atr: 2, volume_multiple: 1.2, distance_pct: 1, ...extra });
 const pinta = (z, clase = 'support') => app.renderBarrierZone('X', z, clase).textContent;

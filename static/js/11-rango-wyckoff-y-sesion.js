@@ -304,6 +304,16 @@ function renderTrend(result) {
     + (medidos < 3 ? ` · medidos ${medidos} de 3 marcos` : '');
 }
 
+// La letra de un pivote sale de compararlo con el anterior de su clase; el primero no tiene con quien y va sin letra.
+// Antes el ultimo maximo decia HH y el ultimo minimo HL siempre, tambien en una estructura bajista o mixta.
+function letraPivote(ultimo, previo, clase) {
+  const [a, b] = [asNumber((ultimo || {}).price), asNumber((previo || {}).price)];
+  if (a === null || b === null) return '';
+  return a === b ? 'igual' : `${a > b ? 'H' : 'L'}${clase}`;
+}
+// Romper el BOS confirma: hacia arriba en una alcista, hacia abajo en una bajista. En una mixta es solo una referencia.
+const colorBos = estado => ({ HH_HL: COLORS.green, LH_LL: COLORS.red })[estado] || COLORS.text;
+
 function renderStructureLevels(sd, barriers, wyckoff) {
   try {
     const priceSeries = state.series.price;
@@ -332,7 +342,7 @@ function renderStructureLevels(sd, barriers, wyckoff) {
     const horizon = ((sd && sd.horizons) || {})['4h'];
     if (state.priceMode === 'intraday') {
       if (horizon) {
-        add(horizon.bos_level, COLORS.green, 'BOS 4h');
+        add(horizon.bos_level, colorBos(horizon.state), 'BOS 4h');
         add(horizon.choch_level, COLORS.amber, 'CHoCH 4h');
         add(horizon.invalidation_level, COLORS.red, 'Invalid 4h');
       }
@@ -358,9 +368,9 @@ function renderStructureLevels(sd, barriers, wyckoff) {
         if (swing && swing.timestamp && swing.price != null) markers.push({ time: ts(swing.timestamp), position, color, shape: 'circle', text });
       };
       push(horizon.previous_swing_high, '', COLORS.green, 'aboveBar');
-      push(horizon.last_swing_high, 'HH', COLORS.green, 'aboveBar');
+      push(horizon.last_swing_high, letraPivote(horizon.last_swing_high, horizon.previous_swing_high, 'H'), COLORS.green, 'aboveBar');
       push(horizon.previous_swing_low, '', COLORS.amber, 'belowBar');
-      push(horizon.last_swing_low, 'HL', COLORS.amber, 'belowBar');
+      push(horizon.last_swing_low, letraPivote(horizon.last_swing_low, horizon.previous_swing_low, 'L'), COLORS.amber, 'belowBar');
     }
     markers.sort((a, b) => a.time - b.time);
     if (state.priceMarkers && state.priceMarkers.setMarkers) state.priceMarkers.setMarkers(markers);
