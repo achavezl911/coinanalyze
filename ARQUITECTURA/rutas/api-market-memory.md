@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.scalp_logic.market_memory` — `app/scalp_logic.py:1753`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
@@ -79,7 +79,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 

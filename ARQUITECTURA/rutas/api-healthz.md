@@ -70,7 +70,7 @@ Llamadas directas del handler:
 - `app.db.heartbeat` — `app/db.py:527`
 - `app.db.heartbeat_max_age` — `app/db.py:153`
 - `app.db.required_heartbeat_failures` — `app/db.py:172`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.operacion.latido_vigia` — `app/rutas/operacion.py:307`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>

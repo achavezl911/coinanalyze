@@ -126,16 +126,16 @@ Handler `dashboard_state` · `app/rutas/contexto.py:733` (cuerpo hasta la 770) �
 | `scalp.wall_down_pct` | literal en app/scalp_logic.py:885 |
 | `scalp.wall_up_pct` | literal en app/scalp_logic.py:884 |
 | `scalp_persistence` | literal en app/rutas/contexto.py:763 |
-| `scalp_persistence.as_of` | literal en app/rutas/comun.py:512 |
-| `scalp_persistence.available` | literal en app/rutas/comun.py:503 |
-| `scalp_persistence.dias` | literal en app/rutas/comun.py:511 |
-| `scalp_persistence.episodios` | literal en app/rutas/comun.py:507 |
-| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:513 |
-| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:506 |
-| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:504 |
-| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:508 |
-| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:505 |
-| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:509 |
+| `scalp_persistence.as_of` | literal en app/rutas/comun.py:514 |
+| `scalp_persistence.available` | literal en app/rutas/comun.py:505 |
+| `scalp_persistence.dias` | literal en app/rutas/comun.py:513 |
+| `scalp_persistence.episodios` | literal en app/rutas/comun.py:509 |
+| `scalp_persistence.etiqueta` | literal en app/rutas/comun.py:515 |
+| `scalp_persistence.maximo_min` | literal en app/rutas/comun.py:508 |
+| `scalp_persistence.mediana_min` | literal en app/rutas/comun.py:506 |
+| `scalp_persistence.minutos_muestra` | literal en app/rutas/comun.py:510 |
+| `scalp_persistence.p90_min` | literal en app/rutas/comun.py:507 |
+| `scalp_persistence.p90_no_accionable_min` | literal en app/rutas/comun.py:511 |
 | `setup` | literal en app/rutas/contexto.py:766 |
 | `setup.daily_flow_source` | literal en app/interpretation.py:224 |
 | `setup.daily_slope` | literal en app/interpretation.py:223 |
@@ -197,9 +197,9 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1045`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1067`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:290`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:471`
 - `futures_trades_agg` — `sql/schema.sql:374`, 11 columnas
   - la llena `app.scalp_collector._write_combined_minute` (INSERT) — `app/scalp_collector.py:1002`
   - la llena `app.scalp_collector.cleanup_expired_rows` (DELETE) — `app/scalp_collector.py:1821`
@@ -214,7 +214,7 @@ LEE:
   - la llena `app.datos.market_feed_health.no_sano` (INSERT) — `app/datos/market_feed_health.py:33`
   - la llena `app.datos.market_feed_health.agregado` (INSERT) — `app/datos/market_feed_health.py:75`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1224`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1246`
 - `metrics_snapshot` — `sql/schema.sql:1150`, 35 columnas
   - la llena `app.datos.metrics_snapshot.inserta` (INSERT) — `app/datos/metrics_snapshot.py:18`
   - la llena `app.datos.metrics_snapshot.retencion` (DELETE) — `app/datos/metrics_snapshot.py:34`
@@ -264,26 +264,27 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-65 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+67 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.interpretation.cvd_swing_read` — `app/interpretation.py:898`
 - `app.interpretation.evaluate_setups` — `app/interpretation.py:160`
-- `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
-- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:194`
-- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:477`
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
+- `app.rutas.comun.latest_snapshot` — `app/rutas/comun.py:195`
+- `app.rutas.comun.scalp_persistence` — `app/rutas/comun.py:479`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.contexto.signal_base_rate` — `app/rutas/contexto.py:600`
 - `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:629`
 - `app.scalp_logic.market_memory` — `app/scalp_logic.py:1753`
 - `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1328`
 - `app.scalp_logic.scalp_context` — `app/scalp_logic.py:325`
 
-<details><summary>Alcanzables de forma indirecta (54)</summary>
+<details><summary>Alcanzables de forma indirecta (56)</summary>
 
 - `app.config.realtime_leg_fresh` — `app/config.py:206`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:208`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
 - `app.interpretation._barrier_candidates` — `app/interpretation.py:1022`
@@ -311,7 +312,8 @@ Llamadas directas del handler:
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:1215`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.rutas.comun.records` — `app/rutas/comun.py:35`
+- `app.metrics.session_bounds` — `app/metrics.py:74`
+- `app.rutas.comun.records` — `app/rutas/comun.py:36`
 - `app.rutas.contexto._version_de_la_tasa_base` — `app/rutas/contexto.py:590`
 - `app.rutas.contexto.lectura_codigo_tasa_base` — `app/rutas/contexto.py:574`
 - `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:544`
@@ -355,7 +357,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 
 ## Superficie · quien la consume (medido)
 
@@ -410,6 +412,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.metrics.session_bounds` | 6 | **0** | 54 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.interpretation.evaluate_setups` | 4 | **0** | 51 ↑ | **4** | [impacto](../impacto/app-interpretation.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
@@ -433,8 +436,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.scalp_bias_label` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.score_component` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.setups.classify_oi` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
-| `app.setups.oi_price_reading` | 10 | **0** | 11 ↑ | **10** | [impacto](../impacto/app-setups.md) |
-| _… y 41 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 43 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

@@ -47,7 +47,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:26`
+- `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
 - `app.scalp_logic.level_breakout` — `app/scalp_logic.py:1725`
 
@@ -66,7 +66,7 @@ Llamadas directas del handler:
 - `app.breakout.wilson_ci` — `app/breakout.py:49`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:143`
+- `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
 
 </details>
 
@@ -84,7 +84,7 @@ Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para
 
 | codigo | detalle | donde | de quien |
 |---|---|---|---|
-| 404 | Unknown symbol | `app/rutas/comun.py:31` | una funcion de su cierre |
+| 404 | Unknown symbol | `app/rutas/comun.py:32` | una funcion de su cierre |
 | 422 | direction must be 'up' or 'down' | `app/rutas/estructura.py:352` | el propio handler |
 
 ## Superficie · quien la consume (medido)
