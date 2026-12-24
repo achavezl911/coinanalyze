@@ -30,7 +30,7 @@ retencion no se la llevaria.
 
 UN FICHERO vale entero o no vale: huella, zip cortado, otro mes, una fila que no se entiende, un numero de orden que se repite o
 baja. De uno que no esta o no vale no se escribe nada, se dice, y la salida es 2. Si el numero salta (dentro o de un fichero al
-siguiente), si entre dos ordenes seguidas faltan mas de SALTO operaciones sueltas, o si el fichero empieza o acaba a mas de BORDE_MS de su medianoche, las velas de ese tramo no se juzgan: al fichero le
+siguiente), si entre dos ordenes seguidas faltan mas de R.SALTO operaciones sueltas, o si el fichero empieza o acaba a mas de BORDE_MS de su medianoche, las velas de ese tramo no se juzgan: al fichero le
 faltan ordenes. Un mes cerrado y entero en el tramo se baja de una vez (el fichero del mes; si no esta o no cabe, los de sus
 dias); lo demas, por dias. Un minuto sin operaciones no tiene vela en 1min, y en las demas no estorba.
 LO QUE LA FUENTE NO TIENE. El 2026-10-27, de 00:02:46 a 00:30:05, los ficheros de aggTrades de las tres monedas no traen ninguna orden, con
@@ -111,7 +111,6 @@ MEDIO_PASO = 0.0005
 APERTURA, VOLUMEN = 0.0005, 0.01               # las de harness/checks/K137-velas.py
 CASAN = 0.99
 BORDE_MS = 120_000                             # como FIN_FICHERO_MS de scripts/orderflow_repone.py
-SALTO = 500                                    # operaciones sueltas entre dos ordenes seguidas; lo normal, 56 como mucho en 54 millones
 LECTOR = 1                                     # sube si cambia lo que lee_ordenes saca de un fichero: lo leido con otro no vale
 TOPE_LEIDO = 64 * 1024 * 1024                  # lo leido de un fichero, sin comprimir; un mes son 5 MB
 CABECERA_LEIDOS = b"ficheros de repone-velas\n"   # la primera linea de lo que deja --junta; detras, un tar (la misma en coin-op)
@@ -177,11 +176,9 @@ def lee_ordenes(z: zipfile.ZipFile, dentro: str, ini: int, fin: int) -> Ordenes:
                 raise ValueError(f"fila {n}: {linea.strip()[:100]!r}")
             if primera is None:
                 primera = (numero, despues, int(x))
-            elif numero != antes + 1:
+            elif R.salto((antes, suelta), (numero, int(x))):
                 if numero <= antes:
                     raise ValueError(f"fila {n}: la orden {numero} no sigue a la {antes}")
-                faltas.append((min(ms, despues), max(ms, despues)))
-            elif int(x) - suelta - 1 > SALTO:
                 faltas.append((min(ms, despues), max(ms, despues)))
             antes, ms, suelta = numero, despues, int(y)
             if despues // 60_000 != minuto:
@@ -505,7 +502,7 @@ def bolsa_de_velas(ficheros: Ficheros, par: str, desde: date, hasta: date, segun
         dice.ficheros.update(dict.fromkeys(_dias(a, b), suyos))
         if i and leidos[i - 1][1] == a:
             (numero, ms, suelta), (n, despues, x) = leidos[i - 1][2].ultima, o.primera
-            if n != numero + 1 or x - suelta - 1 > SALTO:
+            if R.salto((numero, suelta), (n, x)):
                 faltas.append((ms, despues))
     for t in range(_seg(desde), _seg(hasta), segundos):
         if t in dice.sin:
