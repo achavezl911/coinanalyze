@@ -98,6 +98,20 @@ def test_el_techo_es_de_verdad_en_la_linea(bolsa):
     assert _lo_que_se_adelanta(puestos, empieza, 2.0) < 2 * TR.SITIO + 4 * 64 * 1024
 
 
+def test_lo_que_cabe_en_el_sistema_se_paga_al_empezar():
+    """El sitio de recepcion se llena de golpe sin que nadie lea. Sin pagarlo, el primer segundo llevaba 1,23 MB con el techo en 1."""
+    class Socket:
+        def makefile(self, *_a, **_k):
+            return io.BufferedReader(io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nabc"))
+    reloj = _Reloj()
+    techo = TR.Techo(1.0, duerme=reloj.duerme, reloj=reloj)
+    r = TR._Respuesta(Socket(), techo=techo)
+    assert techo.libre - reloj() == pytest.approx(2 * TR.SITIO / 1e6)
+    antes = reloj()
+    r.begin()
+    assert reloj() - antes >= 2 * TR.SITIO / 1e6 and r.read() == b"abc"
+
+
 def test_el_sitio_de_recepcion_es_pequeno_desde_antes_de_conectar(bolsa, monkeypatch):
     """Puesto despues no vale: la ventana se acuerda al conectar."""
     url, _, _ = bolsa
@@ -111,6 +125,7 @@ def test_el_sitio_de_recepcion_es_pequeno_desde_antes_de_conectar(bolsa, monkeyp
     TR.instala(10.0)
     urllib.request.urlopen(url).close()
     assert visto == [2 * TR.SITIO]  # el sistema reserva el doble y lo dice asi
+    assert TR.SITIO <= 64 * 1024  # la ventana se abre a saltos de ese tamano: con el doble, en un segundo cualquiera entraban 1,15 MB
 
 
 def test_una_pausa_del_programa_no_se_recupera_despues(bolsa):

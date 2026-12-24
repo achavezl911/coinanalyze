@@ -1,13 +1,14 @@
 """CER-1 · EL TECHO DE LAS BAJADAS: a cuantos megas por segundo, como mucho, baja un fichero publico una orden de reposicion.
 
-POR QUE. Las ordenes y la captura en vivo salen a internet por la misma linea. El 2026-12-24 los diez cortes del socket de futuros (14:50 a
-16:08Z, code=1006) cayeron dentro de una orden de bordes-cinta (14:42 a 16:26Z) y ninguno fuera. Que fuera la bajada no esta probado: a esa
-hora habia tambien mas mercado. Una bajada sin techo llena la linea a rafagas; con el, le deja sitio.
+POR QUE. Las ordenes y la captura en vivo salen a internet por la misma linea, y una bajada sin techo la llena a rafagas; con el, le deja
+sitio. Es prudencia, no el arreglo de los cortes del socket de futuros: esos vienen tambien sin ninguna bajada en marcha (el 2026-12-24, a las
+17:53, 18:04, 18:17 y 18:23Z).
 
 COMO. En un solo sitio: `instala()` cambia el urlopen del proceso, y con el van todas sus bajadas (ficheros, sellos y API), con cualquiera de
 las clases Red. Se lee del socket a trozos de TROZO, con una espera delante de cada uno para no pasar de la cuenta. Eso solo frena al programa: la
 bolsa seguiria mandando hasta llenar lo que el sistema le guarde, que crece solo hasta varios megas. Por eso el socket se abre con un
-sitio de recepcion pequeno (SITIO), y lo que no se ha leido se queda en la bolsa.
+sitio de recepcion pequeno (SITIO), y lo que no se ha leido se queda en la bolsa. Ese sitio se llena de golpe al empezar cada respuesta: se
+paga entonces, o el primer segundo se pasaria del techo.
 
 El techo es una media: tras una pausa no se recupera lo que no se bajo. Cada orden tiene el suyo; dos a la vez suman (las de la cinta no
 pueden: orderflow_repone.una_orden)."""
@@ -24,7 +25,9 @@ from collections.abc import Callable
 from typing import Any
 
 MEGAS = 1.0                       # por segundo, si no se dice otra cosa con --techo
-SITIO = 128 * 1024                # SO_RCVBUF; el sistema reserva el doble. Con 100 ms de ida y vuelta aun pasa el techo
+# SO_RCVBUF; el sistema reserva el doble. La ventana se abre a saltos de este tamano, y con 128 KB un segundo cualquiera llevaba hasta 1,15 MB.
+# Es otro tope, por lo que tarda la bolsa en contestar: 40 ms de ida y vuelta dejan pasar 1 MB/s; 100 ms, 0,8.
+SITIO = 64 * 1024
 TROZO = 16 * 1024
 
 
@@ -69,6 +72,7 @@ class _Lento(io.RawIOBase):
 class _Respuesta(http.client.HTTPResponse):
     def __init__(self, sock: Any, *args: Any, techo: Techo, **kw: Any) -> None:
         super().__init__(sock, *args, **kw)
+        techo.gasta(2 * SITIO)  # lo que el sistema guarda sin que nadie lo lea
         self.fp = io.BufferedReader(_Lento(self.fp.detach(), techo), TROZO)
 
 
