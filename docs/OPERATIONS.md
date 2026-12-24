@@ -789,6 +789,33 @@ medición acumulada, entera.
 - **El clasificador de auto-mode** bloquea acciones salientes/mutaciones (git push, gh api,
   deploy): ejecútalas tú en `ssh coin-cicd` o añade una regla de permiso.
 
+## Lo que cuesta un despliegue (CAP-7)
+
+`coinalyze-ws` (contado) y `coinalyze-scalp` (futuros) oyen las mismas operaciones que `coinalyze-orderflow`, y el minuto que se les corta
+lo rehacen de él (CAP-4, más abajo). El 2026-12-24 a las 20:03Z cayeron los tres a la vez: un minuto sin fila en el contado, otros cortos,
+y las ventanas de 15 minutos a 1 hora «sin dato» hasta que los dejaron atrás. Desde el desplegador de CAP-7, sin cambio de esquema:
+
+1. Se reinicia `coinalyze-orderflow`, y todo lo demás del plan que no sea ws ni scalp.
+2. Se espera a que orderflow tenga en la base un minuto entero de los que empezaron después: de 70 a 135 s, y 230 s como mucho.
+3. Se reinician ws y scalp, y después va el smoke, como siempre.
+
+- **Cuánto tarda de más**: esos 70 a 135 s; nunca más de 4 minutos. Solo si el plan trae orderflow y alguna de las otras dos.
+- **Qué se pierde**: en contado y futuros, nada: a los 5 minutos de acabar todos sus minutos dicen 60 s. orderflow paga el suyo, uno o dos
+  minutos con unos 50 s: a él no se lo rehace nadie.
+- **Si orderflow no llega** (no corre, o a los 230 s no tiene un minuto entero), ws y scalp se reinician sin él. Lo dicen
+  `deploy.log` («WARNING: orderflow …») y el motivo de `deployment.json` y de `ultimo-despliegue.json`. El minuto puede quedarse corto.
+- **Mientras se espera** corren dos releases. ws y scalp siguen escribiendo con el de antes y las tablas son las mismas: por aquí solo va un
+  despliegue que no cambia `sql/schema.sql`. Es lo que ya pasa con cada servicio que un despliegue no reinicia.
+- **Una vuelta atrás no espera**: reinicia todo seguido.
+- **Con cambio de esquema** se para todo, se aplica y se arranca: ninguna captura oye mientras tanto. El minuto en que se para y el
+  minuto en que se vuelve quedan cortos, y los de en medio, sin fila.
+- **Un reinicio de systemd, del guardián o a mano** no tiene orden. ws y scalp guardan al parar el minuto en curso con los segundos que
+  oyeron, así que no queda sin fila, y si orderflow siguió en pie lo rehacen. Para reiniciar los tres a mano: orderflow, dos minutos y
+  medio, y los otros dos. Un proceso que muere sin aviso (SIGKILL, falta de memoria) no guarda nada: se pierden los tres minutos que tenía en
+  memoria, y CAP-4 los rehace si orderflow los oyó.
+
+Este desplegador no llega con el release: hay que instalarlo en 140 (`coin-op desplegador-instala`, [DEPLOYMENT.md](DEPLOYMENT.md)).
+
 ## El minuto rehecho con lo que oyó orderflow (CAP-4)
 
 Dos procesos oyen las mismas operaciones de Binance y Bybit: el colector de cada tabla (`coinalyze-scalp`, `futures_trades_agg`;
