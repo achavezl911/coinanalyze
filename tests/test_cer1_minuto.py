@@ -210,3 +210,55 @@ async def test_la_lista_de_los_cortos_contra_la_vela(esquema):  # noqa: F811
                           input=f'SET search_path TO "{nom}", public;\n{guion}', check=True).stdout
     assert sale == "".join(f"{V}\t{of._ts(T0 + 60 * m):%Y-%m-%dT%H:%M}\n" for m in (0, 2, 6))
     assert R.lee_lista(sale) == ({V: [of._ts(T0 + 60 * m) for m in (0, 2, 6)]}, 0)
+
+
+# --------------------------------------------------------------------------------------------- el nivel de la parada
+
+
+async def _tarda() -> None:
+    await asyncio.sleep(30)
+
+
+async def _dice(x: bool) -> bool:
+    return x
+
+
+async def test_solo_es_un_error_lo_que_no_se_guarda(caplog):
+    """15 de 15 paradas dejaban un ERROR por las tareas que tardan, con todo guardado."""
+    caplog.set_level(logging.INFO, "app.orderflow")
+    for que in ("tareas", "pool", "cerrojo", "vuelca"):
+        assert await of._acota(_tarda(), 0.01, que) is False
+    assert [(r.levelname, r.getMessage()) for r in caplog.records] == [
+        *(("WARNING", f"orderflow_apagado {q} no acabo en 0.0 s") for q in ("tareas", "pool", "cerrojo")),
+        ("ERROR", "orderflow_apagado vuelca no acabo en 0.0 s")]
+    assert await of._acota(_dice(True), 1, "vuelca") is True and await of._acota(_dice(False), 1, "vuelca") is False
+    assert await of._acota(asyncio.sleep(0), 1, "pool") is True  # un paso que no dice nada, acaba bien
+
+
+@pytest.mark.parametrize("guarda", [True, False])
+async def test_la_parada_entera(monkeypatch, caplog, guarda):
+    from test_orderflow_robusto import APAGADO, _Base, _Own, _run_con_dobles
+    from test_orderflow_robusto import _Pool as PoolParada
+
+    async def terca(*_a, **_k):  # una tarea que no se deja cancelar en su plazo, como la de cada socket en 140
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            await asyncio.sleep(1)
+
+    async def cae(*_a, **_k):
+        await asyncio.sleep(0.05)
+        raise RuntimeError("a proposito")
+
+    base = _Base()
+    _run_con_dobles(monkeypatch, PoolParada(base), _Own(base), latido=cae)
+    monkeypatch.setattr(of, "poda", terca)
+    monkeypatch.setattr(of, "vuelca", lambda *_a, **_k: _dice(guarda))
+    for n in APAGADO:
+        monkeypatch.setattr(of, n, 0.2, raising=False)
+    caplog.set_level(logging.INFO, "app.orderflow")
+    with pytest.raises(RuntimeError, match="a proposito"):
+        await of.run()
+    dichos = {(r.levelname, r.getMessage()) for r in caplog.records if "orderflow_apagado" in r.getMessage()}
+    assert ("WARNING", "orderflow_apagado tareas no acabo en 0.2 s") in dichos
+    assert {x for x in dichos if x[0] == "ERROR"} == (set() if guarda else {("ERROR", "orderflow_apagado lo pendiente NO se guardo entero")})

@@ -1969,7 +1969,8 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
             # Los minutos CERRADOS se escriben con su cobertura final. El que estaba en curso, con los segundos que de
             # verdad se oyeron y sin cerrar (LG1): lo completa el proceso que arranque en ese mismo minuto o, si arranca
             # despues, lo cierra como esta y lo declara.
-            await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca")
+            if not await _acota(vuelca(pool, own, alm, parando, inicio, apagando=True), APAGA_VUELCA_S, "vuelca"):
+                LOGGER.error("orderflow_apagado lo pendiente NO se guardo entero")
             await _cierra(pool, own)
         finally:
             for sig in (signal.SIGINT, signal.SIGTERM):
@@ -1977,11 +1978,12 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
 
 
 async def _acota(aw: Any, segundos: float, que: str) -> bool:
+    """True si acaba en su plazo y bien (vuelca dice False si algo no se escribio). CER-1: una tarea, el pool o el cerrojo que tardan no
+    pierden nada, porque el volcado va despues de la primera y antes de los otros: es un aviso. El volcado que no acaba, un error."""
     try:
-        await asyncio.wait_for(aw, segundos)
-        return True
+        return await asyncio.wait_for(aw, segundos) is not False
     except TimeoutError:
-        LOGGER.error("orderflow_apagado %s no acabo en %.1f s", que, segundos)
+        LOGGER.log(logging.ERROR if que == "vuelca" else logging.WARNING, "orderflow_apagado %s no acabo en %.1f s", que, segundos)
     except Exception:
         LOGGER.exception("orderflow_apagado %s fallo", que)
     return False
