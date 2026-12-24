@@ -15,6 +15,19 @@ command -v timeout >/dev/null 2>&1 || {
   echo "verify: no hay 'timeout' en el PATH; sin el, un check colgado se lleva el marcador entero" >&2
   exit 2
 }
+# LO QUE DIJO UN CHECK QUE NO SALE VERDE (NOC-1). La linea de cada check se corta a 70 caracteres, y un rojo de madrugada que
+# de dia sale verde no dejaba nada con que saber que fallo (K113, 2026-12-24). Con VERIFY_DETALLE=<directorio> -solo lo pone
+# tools/verify_noche.py- cada ROJO y cada NOMED deja ahi un fichero: una linea con sus cifras y detras su salida entera y EN
+# CRUDO, que quien lo pide filtra y borra. Sin la variable no cambia nada, y si no se puede escribir tampoco: ni las lineas ni
+# el codigo de salida dependen de esto. No la heredan los checks: el que llama a otro verify mezclaria los suyos.
+D=${VERIFY_DETALLE:-}; unset VERIFY_DETALLE
+carga() { C='?'; [ -z "$D" ] || read -r C _ 2>/dev/null </proc/loadavg || C='?'; }
+detalle() {  # <id> <estado> <rc> <segundos> <carga al empezar> <carga al acabar> <salida>
+  [ -n "$D" ] || return 0
+  ( umask 077; f="$D/$1"; k=0
+    while [ -e "$f" ]; do k=$((k+1)); f="$D/$1~$k"; done
+    printf '%s\t%s\t%s\t%s\t%s\n%s\n' "$2" "$3" "$4" "$5" "$6" "$7" >"$f" ) 2>/dev/null || :
+}
 rojo=0; verde=0; nomed=0; vistos=0
 for c in "$B"/checks/*.sh; do
   # GLOB SIN EXPANDIR: si no hay ningun .sh, el bucle recibe el patron literal. Se sigue y se
@@ -27,7 +40,9 @@ for c in "$B"/checks/*.sh; do
   id=$(basename "$c" .sh)
   if [ ! -e "$c" ]; then
     nomed=$((nomed+1))
-    printf '%-22s %-5s %s\n' "$id" NOMED "enlace roto (apunta a $(readlink "$c")): verify no lo corrio"
+    m="enlace roto (apunta a $(readlink "$c")): verify no lo corrio"
+    printf '%-22s %-5s %s\n' "$id" NOMED "$m"
+    detalle "$id" NOMED - - - - "$m"
     continue
   fi
   # UN CHECK SIN BIT DE EJECUCION ES NOMED, NO UN CHECK QUE NO EXISTE.
@@ -41,7 +56,9 @@ for c in "$B"/checks/*.sh; do
   # mientras que una cuarta categoria no cabria en la unica cifra que resume el sistema.
   if [ ! -x "$c" ]; then
     nomed=$((nomed+1))
-    printf '%-22s %-5s %s\n' "$id" NOMED 'sin bit de ejecucion: verify no lo corrio (git update-index --chmod=+x)'
+    m='sin bit de ejecucion: verify no lo corrio (git update-index --chmod=+x)'
+    printf '%-22s %-5s %s\n' "$id" NOMED "$m"
+    detalle "$id" NOMED - - - - "$m"
     continue
   fi
   # UN CHECK COLGADO NO CUESTA UNA LINEA: CUELGA verify ENTERO Y NO SE PUBLICA NINGUNA CIFRA.
@@ -70,19 +87,25 @@ for c in "$B"/checks/*.sh; do
   #
   # 124 -> NOMED, JAMAS ROJO. No pudo medir; no midio mal. Es la misma regla que sostiene
   # todo este arnes, aplicada al reloj.
+  carga; c0=$C
   t0=$(date +%s)
   out=$(timeout -k 10 "$TIMEOUT" "$c" 2>&1); rc=$?
-  [ "${VERIFY_TIEMPOS:-0}" = "1" ] && printf '%s\t%s\n' "$(( $(date +%s) - t0 ))" "$id" >&2
+  seg=$(( $(date +%s) - t0 ))
+  [ "${VERIFY_TIEMPOS:-0}" = "1" ] && printf '%s\t%s\n' "$seg" "$id" >&2
+  carga
   case "$rc" in
     0) estado=VERDE; verde=$((verde+1)) ;;
     2) estado=NOMED; nomed=$((nomed+1)) ;;
     124|137)
       estado=NOMED; nomed=$((nomed+1))
+      detalle "$id" NOMED "$rc" "$seg" "$c0" "$C" "(verify lo mato a los $TIMEOUT s; lo que llego a decir)
+$out"
       out="agoto el tope de $TIMEOUT s y se le mato: no midio. Sube VERIFY_TIMEOUT si el check es legitimamente mas lento, o arreglalo"
       ;;
     *) estado=ROJO;  rojo=$((rojo+1))  ;;
   esac
   printf '%-22s %-5s %s\n' "$id" "$estado" "$(printf '%s' "$out" | head -1 | cut -c1-70)"
+  case "$rc" in 0|124|137) ;; *) detalle "$id" "$estado" "$rc" "$seg" "$c0" "$C" "$out" ;; esac
 done
 # LOS DOS HUECOS QUE QUEDABAN DEL GLOB `checks/*.sh`, cerrados el 2026-09-06.
 #
@@ -106,6 +129,7 @@ done
 huerfano() {  # <ruta> <motivo>
   nomed=$((nomed+1))
   printf '%-22s %-5s %s\n' "$(basename "$1")" NOMED "$2"
+  detalle "$(basename "$1")" NOMED - - - - "$2"
 }
 for c in "$B"/checks/*.sh.* "$B"/checks/*.sh~; do
   [ -e "$c" ] || [ -L "$c" ] || continue
@@ -129,8 +153,9 @@ done
 if command -v find >/dev/null 2>&1; then
   # `-L` porque checks/ es un ENLACE: sin el, find no entra y el brazo no mediria nada.
   find -L "$B/checks" -mindepth 2 -name '*.sh' -print 2>/dev/null | while IFS= read -r c; do
-    printf '%-22s %-5s %s\n' "$(basename "$c")" NOMED \
-      "esta en un subdirectorio ($(dirname "${c#"$B/checks/"}")): checks/*.sh no recurre y no se corrio"
+    m="esta en un subdirectorio ($(dirname "${c#"$B/checks/"}")): checks/*.sh no recurre y no se corrio"
+    printf '%-22s %-5s %s\n' "$(basename "$c")" NOMED "$m"
+    detalle "$(basename "$c")" NOMED - - - - "$m"
   done
   n_sub=$(find -L "$B/checks" -mindepth 2 -name '*.sh' 2>/dev/null | grep -c . || true)
   nomed=$((nomed + n_sub))
@@ -143,7 +168,9 @@ fi
 # aplicada al arnes entero: sin sujeto no hay veredicto.
 if [ "$vistos" -eq 0 ]; then
   nomed=$((nomed+1))
-  printf '%-22s %-5s %s\n' '(ninguno)' NOMED "no hay ningun .sh en $B/checks: verify no tiene que medir"
+  m="no hay ningun .sh en $B/checks: verify no tiene que medir"
+  printf '%-22s %-5s %s\n' '(ninguno)' NOMED "$m"
+  detalle '(ninguno)' NOMED - - - - "$m"
 fi
 # K63 · EL VEREDICTO NO ES UNA PROPIEDAD DEL SISTEMA, ES DEL PAR SISTEMA-OBSERVADOR.
 # Medido: bajo devops hay 5 ROJO y bajo root 7, o sea que la identidad degradada TAPA
