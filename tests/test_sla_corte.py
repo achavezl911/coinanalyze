@@ -10,7 +10,6 @@ import pytest
 from sla_base import CORTE, MIN, SEG, S, cubo, cubos, mercado, ms
 
 from app.scalp_logic import (
-    _gap_and_baseline,
     _realtime_flow,
     delta_matrix,
     max_internal_gap,
@@ -57,11 +56,10 @@ async def test_borde_exacto_en_la_cobertura(evento, entra):
         flujo = await _realtime_flow(c, "futures_trades_realtime", S, 300, C)
         assert flujo["span_ok"] is entra
         assert flujo["end_gap_seconds"] == (2.0 if entra else 47.0)
-        peor, _, n = await _gap_and_baseline(c, "futures_trades_realtime", S, "combined", 300, C)
-        assert peor == await max_internal_gap(c, "futures_trades_realtime", S, "combined", 300, C) == (45 if entra else 5)
-        assert n == (52 if entra else 51)
-        # el hueco de 45 s cabe en el umbral medido (3 x p99); lo que falta son los 47 s del final
-        assert (flujo["complete"], flujo["coverage_status"]) == ((True, "complete") if entra else (False, "partial"))
+        assert flujo["max_gap_seconds"] == await max_internal_gap(c, "futures_trades_realtime", S, "combined", 300, C) == (45 if entra else 5)
+        assert flujo["source_rows"] == (52 if entra else 51)
+        # CAP-3: 45 s sin una fila no caben en ningun umbral. Antes cabian en 3 veces el p99 de esos mismos huecos, y con el cubo salia entera
+        assert (flujo["complete"], flujo["coverage_status"]) == (False, "partial")
 
 
 async def test_ausente_no_es_cero():

@@ -8,6 +8,7 @@ import pytest
 
 from app import ai_context, api, scalp_logic
 from app.ai_context import DAILY_HISTORY_QUERY, daily_data, daily_history
+from app.flujo_ventana import Juicio, Ventana
 from app.metrics import (
     REGIME_LOGIC_VERSION,
     SNAPSHOT_QUERY,
@@ -20,6 +21,13 @@ from app.rutas import contexto as rutas_contexto
 from app.rutas import estructura as rutas_estructura
 from app.rutas import scalp as rutas_scalp
 from app.signal_ledger import SIGNAL_EVIDENCE_VERSION
+
+
+async def _juicio_entero(_conn, tabla, symbol, _segundos, corte, *_args, **_kwargs):
+    """Las conexiones de mentira de aqui no tienen filas que juzgar: la regla se prueba en test_cap3_suma_con_huecos.py."""
+    juicio = Juicio(tabla, symbol, corte)
+    juicio.ventana = lambda *_args: Ventana(True, True)  # type: ignore[method-assign]
+    return juicio
 
 
 def _regime_score(spot: float, futures: float, raw_diff: float) -> float:
@@ -253,14 +261,9 @@ async def _delta_rows(
         return spliced_futures or {}
 
     monkeypatch.setattr(scalp_logic, "spot_flow_windows", fake_spot)
-    async def sin_hueco_interno(_conn, _table, _symbol, _exchange, _seconds, as_of=None):
-        # (peor hueco, p99, muestras). Sin hueco no hay guarda que disparar, asi que
-        # estas pruebas siguen midiendo lo que median.
-        return None, None, 0
 
     # Desde el 2026-09-28 la pata spot de LAS DOS matrices pasa por `spot_con_guarda`, que
     # pregunta por esta misma puerta: un solo doble sirve para las dos rutas.
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", sin_hueco_interno)
     monkeypatch.setattr(scalp_logic, "futures_flow_windows", fake_futures_windows)
     monkeypatch.setattr(scalp_logic, "_realtime_flow", fake_futures)
     monkeypatch.setattr(scalp_logic, "_oi_change_pct", fake_oi)
@@ -388,18 +391,13 @@ async def test_pr22_cvd_matrix_uses_one_as_of_for_all_windows(
 
     async def fake_futures_windows(_conn, _symbol, windows, as_of=None):
         seen.append(as_of)
-        return {}
+        return await fake_spot(_conn, _symbol, windows, as_of)  # quien dice si estan enteras (CAP-3); la cifra es la de fake_cvd
 
     monkeypatch.setattr(scalp_logic, "_cvd_src", fake_cvd)
     monkeypatch.setattr(scalp_logic, "spot_flow_windows", fake_spot)
-    async def sin_hueco_interno(_conn, _table, _symbol, _exchange, _seconds, as_of=None):
-        # (peor hueco, p99, muestras). Sin hueco no hay guarda que disparar, asi que
-        # estas pruebas siguen midiendo lo que median.
-        return None, None, 0
 
     # Desde el 2026-09-28 la pata spot de LAS DOS matrices pasa por `spot_con_guarda`, que
     # pregunta por esta misma puerta: un solo doble sirve para las dos rutas.
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", sin_hueco_interno)
     monkeypatch.setattr(scalp_logic, "futures_flow_windows", fake_futures_windows)
     monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", no_gaps)
     result = await scalp_logic.cvd_matrix(
@@ -440,6 +438,7 @@ class _RealtimeQueryConnection:
 async def test_pr22_trade_after_as_of_is_excluded_from_every_window(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(scalp_logic, "juzga", _juicio_entero)
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     conn = _RealtimeQueryConnection()
 
@@ -450,11 +449,8 @@ async def test_pr22_trade_after_as_of_is_excluded_from_every_window(
         return 1.0
 
     monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", no_gaps)
-    async def no_internal_gap_par(*_args, **_kwargs):
-        return None, None, 0
 
     monkeypatch.setattr(scalp_logic, "max_internal_gap", no_internal_gap)
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", no_internal_gap_par)
     await scalp_logic._realtime_flow(
         conn, "futures_trades_realtime", "BTCUSDT_PERP.A", 60, cutoff  # type: ignore[arg-type]
     )
@@ -485,17 +481,12 @@ async def test_pr22_gap_requirements_use_same_as_of(
         captured.extend(requirements)
         return set()
 
-    async def capture_internal_gap(_conn, _table, _symbol, _exchange, _seconds, as_of=None):
-        gap_cutoffs.append(as_of)
-        return 1.0
+    async def juzga(conn, tabla, symbol, segundos, corte, *_args, **_kwargs):
+        gap_cutoffs.append(corte)
+        return await _juicio_entero(conn, tabla, symbol, segundos, corte)
 
     monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", capture_gaps)
-    async def capture_gap_par(_conn, _table, _symbol, _exchange, _seconds, as_of=None):
-        await capture_internal_gap(_conn, _table, _symbol, _exchange, _seconds, as_of)
-        return None, None, 0
-
-    monkeypatch.setattr(scalp_logic, "max_internal_gap", capture_internal_gap)
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", capture_gap_par)
+    monkeypatch.setattr(scalp_logic, "juzga", juzga)
     await scalp_logic._realtime_flow(
         conn, "futures_trades_realtime", "BTCUSDT_PERP.A", 60, cutoff  # type: ignore[arg-type]
     )
@@ -627,11 +618,12 @@ async def test_pr22_trend_matrix_uses_one_as_of(monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_pr22_market_structure_uses_one_as_of(monkeypatch) -> None:
+    monkeypatch.setattr(scalp_logic, "juzga", _juicio_entero)
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
     seen: list[datetime] = []
     conn = _MultiHorizonConnection()
 
-    async def fake_cvd(_conn, _symbol, _seconds, as_of=None):
+    async def fake_cvd(_conn, _symbol, _seconds, as_of=None, _juicio=None):
         seen.append(as_of)
         return None
 
@@ -677,21 +669,18 @@ async def test_pr22_market_impact_uses_one_as_of(monkeypatch) -> None:
 
 @pytest.mark.asyncio
 async def test_pr22_absorption_matrix_uses_one_as_of(monkeypatch) -> None:
+    monkeypatch.setattr(scalp_logic, "juzga", _juicio_entero)
     cutoff = datetime(2026, 8, 11, 12, 0, tzinfo=UTC)
 
     class Connection:
         seen: list[datetime] = []
 
-        async def fetchrow(self, _query, *args):
-            self.seen.extend(arg for arg in args if isinstance(arg, datetime))
-            return {
-                "delta": 10.0,
-                "volume": 100.0,
-                "buckets": 12,
-                "span_seconds": 55.0,
-                "first_px": 100.0,
-                "last_px": 101.0,
-            }
+        async def fetch(self, query, *args):
+            self.seen.append(args[-1])
+            if "clock_timestamp" not in query:  # los totales de 1 min
+                return []
+            return [{"ts": cutoff - timedelta(seconds=5 * n), "delta": 1.0, "volume": 10.0, "trade_count": 1, "last_px": 100.0 + (n == 1),
+                     "reloj": cutoff} for n in range(12, 0, -1)]
 
     conn = Connection()
 
@@ -720,7 +709,7 @@ async def test_pr22_absorption_matrix_uses_one_as_of(monkeypatch) -> None:
     monkeypatch.setattr(scalp_logic, "resolve_matrix_as_of", fixed_as_of)
     monkeypatch.setattr(scalp_logic, "load_baselines", no_baselines)
     rows = await rutas_scalp.scalp_absorption(SimpleNamespace(app=api.app), "BTCUSDT_PERP.A")
-    assert len(conn.seen) == 4
+    assert len(conn.seen) == 2  # las cuatro ventanas de una lectura, y los totales de 1 min que las juzgan (CAP-3)
     assert set(conn.seen) == {cutoff}
     assert {row["as_of"] for row in rows} == {cutoff.isoformat()}
 
@@ -1154,7 +1143,7 @@ async def test_k83_cvd_matrix_publica_futuros_cuando_solo_el_empalme_cubre(
                     "volume": 21_000.0,
                     "trades": 70,
                     "source_rows": 70 if cubre else 0,
-                    "source": "agg_1min+realtime" if cubre else "agg_1min_partial",
+                    "source": "realtime" if timedelta(seconds=seconds) <= realtime_arc else "agg_1min+realtime" if cubre else "agg_1min_partial",
                     "complete": cubre,
                     "coverage_status": "complete" if cubre else "partial",
                     "end_gap_seconds": 12.0,
@@ -1168,14 +1157,9 @@ async def test_k83_cvd_matrix_publica_futuros_cuando_solo_el_empalme_cubre(
 
     monkeypatch.setattr(scalp_logic, "_cvd_src", fake_cvd)
     monkeypatch.setattr(scalp_logic, "spot_flow_windows", fake_spot)
-    async def sin_hueco_interno(_conn, _table, _symbol, _exchange, _seconds, as_of=None):
-        # (peor hueco, p99, muestras). Sin hueco no hay guarda que disparar, asi que
-        # estas pruebas siguen midiendo lo que median.
-        return None, None, 0
 
     # Desde el 2026-09-28 la pata spot de LAS DOS matrices pasa por `spot_con_guarda`, que
     # pregunta por esta misma puerta: un solo doble sirve para las dos rutas.
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", sin_hueco_interno)
     monkeypatch.setattr(scalp_logic, "futures_flow_windows", fake_futures_windows)
     monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", no_gaps)
     result = await scalp_logic.cvd_matrix(
@@ -1202,196 +1186,3 @@ async def test_k83_cvd_matrix_publica_futuros_cuando_solo_el_empalme_cubre(
     assert tres["futures_status"]["reason"] == "insufficient_retention"
 
 
-# ---------------------------------------------------------------------------
-# K84 · UN HUECO ENTRE BUCKETS NO ES DATO PERDIDO, Y LAS DOS RUTAS TIENEN QUE JUZGARLO IGUAL.
-# El colector no escribe buckets vacios -medido en 140 el 2026-09-01: 4804 filas de SOL
-# combined en 8 h, CERO con trade_count=0, cadencia media 5.99 s-, asi que un hueco significa
-# que no se opero. Con el umbral fijo de 30 s, plantado en la cola natural de las SEIS series
-# medidas (p99 15-20 s, peor hueco 30-35 s), cual ventana se apagaba era cara o cruz -- y
-# cvd_matrix ni siquiera aplicaba la guarda, asi que publicaba la cifra que delta_matrix
-# blanqueaba, las dos dentro del mismo /api/ai/context.
-# ---------------------------------------------------------------------------
-def test_k84_el_umbral_sale_de_la_cadencia_medida_y_declara_su_origen() -> None:
-    # Serie fina como el SOL de la medida: p99 20 s -> 60 s de tolerancia.
-    umbral, origen = scalp_logic._gap_threshold_seconds(20.0, 500)
-    assert umbral == pytest.approx(60.0)
-    assert origen == "p99_medido_x3"
-    # Serie densa: p99 15 s -> 45 s. Tambien por encima de su peor hueco natural (35 s).
-    assert scalp_logic._gap_threshold_seconds(15.0, 500)[0] == pytest.approx(45.0)
-
-
-def test_k84_sin_muestras_suficientes_manda_la_constante() -> None:
-    # En una ventana de 15 s hay tres buckets: su p99 no significa nada.
-    umbral, origen = scalp_logic._gap_threshold_seconds(2.0, 3)
-    assert umbral == pytest.approx(scalp_logic.REALTIME_STALE_SECONDS)
-    assert origen == "constante_stale_30s"
-    assert scalp_logic._gap_threshold_seconds(None, 900)[1] == "constante_stale_30s"
-
-
-def test_k84_el_hueco_natural_ya_no_blanquea_pero_la_caida_si() -> None:
-    # El caso medido: SOL 8h, hueco de 35 s sobre una serie cuyo p99 es 20 s.
-    assert scalp_logic._gap_too_large(35.0, 20.0, 500) is False
-    # Y el caso que esta guarda existe para cazar: una caida de verdad.
-    assert scalp_logic._gap_too_large(9840.0, 20.0, 500) is True
-    assert scalp_logic._gap_too_large(120.0, 15.0, 500) is True
-    # Sin baremo se conserva exactamente la conducta anterior.
-    assert scalp_logic._gap_too_large(35.0) is True
-    assert scalp_logic._gap_too_large(None, 20.0, 500) is False
-
-
-@pytest.mark.asyncio
-async def test_k84_cvd_matrix_aplica_la_guarda_de_hueco_interno(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """cvd_matrix no aplicaba NINGUNA guarda de hueco a la pata de futuros.
-
-    Con una caida de verdad dentro de la ventana tiene que callar y DECIR POR QUE, igual que
-    hace delta_matrix; si no, la IA recibe un numero y un nulo para la misma cifra.
-    """
-    cutoff = datetime(2026, 9, 1, 3, 0, tzinfo=UTC)
-
-    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None):
-        values = {
-            exchange: {
-                label: {"delta": seconds * 2.0, "volume": seconds * 10.0, "n": 1}
-                for label, seconds in scalp_logic._CVD_WINDOWS
-            }
-            for exchange in ("combined", "binance", "bybit")
-        }
-        return values, cutoff - timedelta(days=8), cutoff - timedelta(seconds=5)
-
-    async def fake_spot(_conn, _symbol, windows, as_of=None):
-        return {
-            label: {
-                exchange: {
-                    "delta": float(seconds), "volume": seconds * 10.0, "source_rows": 1,
-                    "complete": True, "source": "realtime", "end_gap_seconds": 5.0,
-                    "precision_seconds": 1,
-                }
-                for exchange in ("combined", "binance", "bybit")
-            }
-            for label, seconds in windows
-        }
-
-    async def sin_empalme(_conn, _symbol, _windows, as_of=None):
-        return {}
-
-    async def hueco_solo_en_8h(_conn, _table, _symbol, _exchange, seconds, as_of=None):
-        # Una caida de 20 min: natural en ninguna serie, y solo cabe en la ventana de 8 h.
-        return (1200.0, 20.0, 500) if seconds == 28800 else (25.0, 20.0, 500)
-
-    async def no_gaps(_conn, _requirements):
-        return set()
-
-    monkeypatch.setattr(scalp_logic, "_cvd_src", fake_cvd)
-    monkeypatch.setattr(scalp_logic, "spot_flow_windows", fake_spot)
-    monkeypatch.setattr(scalp_logic, "futures_flow_windows", sin_empalme)
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", hueco_solo_en_8h)
-    monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", no_gaps)
-    result = await scalp_logic.cvd_matrix(
-        _NoopConnection(), "BTCUSDT_PERP.A", cutoff  # type: ignore[arg-type]
-    )
-
-    ocho = result["windows"]["8h"]
-    assert ocho["futures"] is None
-    assert ocho["futures_status"]["reason"] == "internal_gap"
-    assert ocho["futures_status"]["max_gap_seconds"] == pytest.approx(1200.0)
-    assert ocho["futures_status"]["gap_threshold_seconds"] == pytest.approx(60.0)
-    assert ocho["futures_status"]["gap_threshold_source"] == "p99_medido_x3"
-
-    # El hueco natural de 25 s NO puede apagar las demas.
-    cuatro = result["windows"]["4h"]
-    assert cuatro["futures"] is not None
-    assert cuatro["futures_status"]["reason"] is None
-    assert "internal_gap" in result["window_meta"]["null_reasons"]
-
-
-@pytest.mark.anyio
-async def test_c2_las_dos_matrices_callan_la_misma_pata_spot(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """La guarda de hueco interno del SPOT tiene que decidir igual en las dos rutas.
-
-    Hasta el 2026-09-28 solo la aplicaba delta_matrix: con 90 s de spot ausentes, aquella
-    publicaba null y cvd_matrix una cifra, para la MISMA cantidad y el MISMO as_of. Aqui las
-    dos miran las MISMAS filas -el mismo doble- y tienen que decir lo mismo.
-    """
-    cutoff = datetime(2026, 9, 28, 17, 0, tzinfo=UTC)
-    ventanas = [("30m", 1800), ("1h", 3600)]
-
-    async def fake_spot(_conn, _symbol, windows, as_of=None):
-        return {
-            label: {
-                exchange: {
-                    "delta": float(seconds), "volume": seconds * 10.0, "source_rows": 5,
-                    "complete": True, "source": "realtime", "end_gap_seconds": 5.0,
-                    "precision_seconds": 1,
-                }
-                for exchange in ("combined", "binance", "bybit")
-            }
-            for label, seconds in windows
-        }
-
-    async def hueco_de_90s(_conn, table, _symbol, _exchange, _seconds, as_of=None):
-        # 90 s sobre una cadencia cuyo p99 es 10 s: 6 veces el peor hueco real medido en 140
-        # el 2026-09-28 (15.0 s), o sea muy por encima del umbral max(30, 3xp99) = 30 s.
-        # Solo en el SPOT: el hueco de la pata de futuros ya lo cubre otro test.
-        if table == "spot_trades_realtime":
-            return 90.0, 10.0, 500
-        return None, None, 0
-
-    async def sin_empalme(_conn, _symbol, _windows, as_of=None):
-        return {}
-
-    async def fake_cvd(_conn, _table, _symbol, _is_agg, as_of=None):
-        values = {
-            exchange: {
-                label: {"delta": seconds * 2.0, "volume": seconds * 10.0, "n": 1}
-                for label, seconds in scalp_logic._CVD_WINDOWS
-            }
-            for exchange in ("combined", "binance", "bybit")
-        }
-        return values, cutoff - timedelta(days=8), cutoff - timedelta(seconds=5)
-
-    async def no_gaps(_conn, _requirements):
-        return set()
-
-    monkeypatch.setattr(scalp_logic, "spot_flow_windows", fake_spot)
-    monkeypatch.setattr(scalp_logic, "_gap_and_baseline", hueco_de_90s)
-    monkeypatch.setattr(scalp_logic, "futures_flow_windows", sin_empalme)
-    monkeypatch.setattr(scalp_logic, "_cvd_src", fake_cvd)
-    monkeypatch.setattr(scalp_logic, "blocking_requirement_keys", no_gaps)
-
-    async def sin_realtime_de_futuros(_conn, _table, _symbol, _seconds, as_of=None):
-        return {"complete": False, "source_rows": 0, "source": "unavailable"}
-
-    async def sin_baselines(_conn, _symbol, _metric="delta_ratio", as_of=None):
-        return {}
-
-    async def sin_oi(_conn, _symbol, _seconds, as_of=None):
-        return None
-
-    monkeypatch.setattr(scalp_logic, "_realtime_flow", sin_realtime_de_futuros)
-    monkeypatch.setattr(scalp_logic, "load_baselines", sin_baselines)
-    monkeypatch.setattr(scalp_logic, "_oi_change_pct", sin_oi)
-
-    cvd = await scalp_logic.cvd_matrix(
-        _NoopConnection(), "BTCUSDT_PERP.A", cutoff  # type: ignore[arg-type]
-    )
-    delta = await scalp_logic.delta_matrix(
-        _NoopConnection(), "BTCUSDT_PERP.A", ventanas, cutoff  # type: ignore[arg-type]
-    )
-    por_ventana = {fila["window"]: fila for fila in delta}
-
-    for label, _ in ventanas:
-        c = cvd["windows"][label]
-        d = por_ventana[label]
-        assert c["spot"] is None, f"cvd publica spot en {label} con 90 s de hueco"
-        assert d["spot_delta"] is None, f"delta publica spot en {label} con 90 s de hueco"
-        assert c["spot_status"]["reason"] == "internal_gap"
-        assert d["spot_coverage_status"] == "partial"
-        # Y la vara, en las dos, para que el null se pueda leer.
-        assert c["spot_status"]["max_gap_seconds"] == pytest.approx(90.0)
-        assert d["spot_max_gap_seconds"] == pytest.approx(90.0)
-        assert c["spot_status"]["gap_threshold_seconds"] == pytest.approx(30.0)
-        assert d["spot_gap_threshold_seconds"] == pytest.approx(30.0)

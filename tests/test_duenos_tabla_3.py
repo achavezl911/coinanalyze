@@ -286,7 +286,7 @@ def test_d_cierre_de_imports(tmp_path):
     main = _archivo(MAIN_LOTE_3, tmp_path / "main", "app")
     assert not any((main / f).exists() for f in nuevos)
     for modulo, gana in ganan.items():
-        antes, ahora = _cierre(base, modulo), _cierre(RAIZ, modulo)
+        antes, ahora = _cierre(base, modulo), _cierre(RAIZ, modulo) - {"app/flujo_ventana.py"}  # CAP-3: solo lee - {"app/flujo_ventana.py"}  # CAP-3: solo lee
         assert "app/datos/__init__.py" in antes and f"{modulo.replace('.', '/')}" in " ".join(antes), modulo
         assert ahora - antes - _cierre(main, modulo) == gana and antes <= ahora, (modulo, ahora - antes, antes - ahora)
 
