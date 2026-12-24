@@ -71,6 +71,16 @@ async def test_la_consulta_de_k52_solo_da_por_probado_el_total_de_los_dos(pool, 
     assert await pool.fetchval(f"SELECT {marca} FROM spot_trades_agg t") == dice
 
 
+async def test_k52_no_da_por_probada_la_suma_de_una_sola_bolsa(pool):  # noqa: F811
+    """La combinada con lo de Binance y nada mas: cuadra con lo que orderflow oyo de Binance, y de Bybit no lo oyo nadie."""
+    marca = re.search(r'^MARCA="(CASE WHEN .*?END)"; fi', (CHECKS / "K52-el-minuto-corto.sh").read_text(encoding="utf-8"), re.S | re.M).group(1)
+    await fila(pool, "combined", 60, COMPRA, VENTA, 7, tabla="spot_trades_agg", symbol=SPOT)
+    await oye(pool, "binance_spot")
+    assert await pool.fetchval(f"SELECT {marca} FROM spot_trades_agg t") == "60"
+    await oye(pool, "bybit_spot", ())  # callada y oida entera: ahora si
+    assert await pool.fetchval(f"SELECT {marca} FROM spot_trades_agg t") == "PROBADO"
+
+
 # ----------------------------------------------------------------------------------------- las dos capturas, minuto a minuto (K108)
 def _k108():
     spec = importlib.util.spec_from_file_location("k108_cap4", CHECKS / "K108-orderflow.py")
