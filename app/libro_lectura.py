@@ -13,6 +13,7 @@ import contextlib
 import json
 import logging
 import time
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
@@ -227,34 +228,59 @@ def _escalones(mejor: Decimal, largo: int, fino: Decimal, paso: Decimal, abajo: 
     return escalones
 
 
+def _acumula(f: Any, paso: Decimal, niveles: dict[Decimal, list]) -> list[Decimal]:
+    """Suma una foto a `niveles`: por nivel, [compra, venta] en USD, None en el lado que ninguna trajo ahi. Devuelve los
+    niveles de los extremos de sus dos caras: la foto llega del menor al mayor. Vacio si no llega entera a ninguno."""
+    bordes: list[Decimal] = []
+    for i, lado in enumerate(("compra", "venta")):
+        qs = f[lado + "s"].split(",")
+        escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
+        if not escalones:
+            continue
+        bordes += (escalones[0][0], escalones[-1][0])
+        anterior, usd = None, []
+        for (nivel, centro), q in zip(escalones, map(Decimal, qs), strict=False):
+            if nivel != anterior:
+                anterior, usd = nivel, niveles.get(nivel) or niveles.setdefault(nivel, [None, None])
+            usd[i] = q * centro if usd[i] is None else usd[i] + q * centro
+    return bordes
+
+
+def _total(usd: list) -> Decimal:
+    return sum((x for x in usd if x is not None), Decimal(0))
+
+
 def _niveles_mapa(por_venue: dict[str, list[Any]], paso: Decimal, estadistica: str) -> tuple[dict, list]:
-    """Una vela. Cada venue aporta una medida por lado conocido y cuenta una sola vez en n. `ultimo` lee la ultima foto
-    del venue y nada mas: sus niveles y su alcance. Lo que otra foto de la vela vio y esta no, o vale 0 (dentro de su
-    alcance) o no se conoce (fuera)."""
-    medida = {"media": lambda xs: sum(xs) / len(xs), "maximo": max, "ultimo": lambda xs: xs[-1]}[estadistica]
+    """Una vela. Cada venue aporta UNA medida por nivel, con la compra y la venta de las mismas fotos (PAN-3): el precio que
+    cruza un nivel lo tiene primero de un lado y luego del otro, y medir cada lado por su cuenta lo contaba dos veces.
+      media   lo que suman las fotos, entre TODAS las que llegan al nivel: la que no tiene nada ahi cuenta 0.
+      maximo  la foto de mayor compra + venta (a igualdad, la primera), con lo que tenia cada lado en ella.
+      ultimo  la ultima foto y nada mas: lo que otra vio y esta no, o vale 0 (dentro de su alcance) o no se conoce (fuera).
+    Un lado que no tuvo ninguna de las fotos medidas sale None."""
     cubre, totales = {}, {}
     for venue, fotos in por_venue.items():
-        muestras = defaultdict(lambda: ([], []))
+        medidas: dict[Decimal, list] = {}
+        desdes, hastas = [], []
         for f in fotos[-1:] if estadistica == "ultimo" else fotos:  # en orden de ts, incluido el cero conocido
-            for i, lado in enumerate(("compra", "venta")):
-                qs = f[lado + "s"].split(",")
-                escalones = _escalones(f[lado + "_nivel"], len(qs), f["paso"], paso, i == 0)
-                anterior = None
-                for (nivel, centro), q in zip(escalones, map(Decimal, qs), strict=False):
-                    valores = muestras[nivel][i]
-                    if nivel == anterior:
-                        valores[-1] += q * centro
-                    else:
-                        valores.append(q * centro)
-                        anterior = nivel
-        if muestras:
-            cubre[venue] = {"desde": texto(min(muestras)), "hasta": texto(max(muestras))}
-        for nivel, lados in muestras.items():
+            foto = medidas if estadistica == "media" else {}
+            if bordes := _acumula(f, paso, foto):
+                desdes.append(min(bordes))
+                hastas.append(max(bordes))
+            if foto is not medidas:
+                medidas.update({n: usd for n, usd in foto.items() if n not in medidas or _total(usd) > _total(medidas[n])})
+        if not medidas:
+            continue
+        desdes.sort()
+        hastas.sort()
+        cubre[venue] = {"desde": texto(desdes[0]), "hasta": texto(hastas[-1])}
+        for nivel, lados in medidas.items():
             celda = totales.setdefault(nivel, {"compra_usd": None, "venta_usd": None, "n": 0})
             celda["n"] += 1
-            for clave, valores in zip(("compra_usd", "venta_usd"), lados, strict=True):
-                if valores:
-                    celda[clave] = (celda[clave] or 0) + medida(valores)
+            # las que empiezan en el o por debajo, menos las que acaban por debajo
+            llegan = bisect_right(desdes, nivel) - bisect_left(hastas, nivel) if estadistica == "media" else 1
+            for clave, usd in zip(("compra_usd", "venta_usd"), lados, strict=True):
+                if usd is not None:
+                    celda[clave] = (celda[clave] or 0) + usd / llegan
     niveles = []
     for nivel, celda in sorted(totales.items()):
         if celda["compra_usd"] or celda["venta_usd"]:
