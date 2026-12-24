@@ -74,6 +74,7 @@ ATASCO = timedelta(hours=72)      # un minuto corto que sigue asi con su dia cer
 MEMORIA = timedelta(days=28)      # lo que se mira hacia atras buscando atascados: las celdas duran 30 dias
 SALIDA_DIAS = 7                   # de cuantos dias se dicen los segundos repuestos
 SIN_SALIR = "su fichero no ha salido"
+SIN_PRUEBA = "ese dia no se oyo ningun minuto entero igual al de su fichero: nada prueba que este entero, y no se escribe nada con el"
 
 # Los que tomaria orderflow_bordes.TODOS_SQL en un dia reciente: con 60 s oidos en vivo y, por si alguno se quedo sin ella, sin fila ni hueco.
 MIRA_SQL = f"""
@@ -245,7 +246,7 @@ async def compara(db: Any, red: Any, dias: Any, venue: str, activo: str, a: date
     filas = await db.fetch(MIRA_SQL, activo, venue, a, b)
     if not filas:
         u.comparado = True
-        return ""
+        return SIN_PRUEBA if venue in R.URL_BYBIT else ""
     guardado, sin_fila = {f["ts"]: f["operaciones"] for f in filas}, {f["ts"] for f in filas if not f["fila"]}
     # El primer minuto del dia lo prueba el ultimo numero del dia de antes. Si no se sabe de otra corrida no se baja ese fichero entero solo por el.
     quien = OF.MERCADOS[venue].instrumentos[activo] if venue in R.SIN_CUENTA else activo
@@ -284,12 +285,15 @@ async def compara(db: Any, red: Any, dias: Any, venue: str, activo: str, a: date
     todos = {m: hechos.get(m, resto) for m in sorted(guardado)}
     bajan = B._dice_okx(venue, activo, R._dia_de(a, venue), todos, escribe, None, cuenta, log)
     u.mirados, u.cortos = len(hechos), cuenta["cortos"]
-    u.comparado = not fallo and not cuenta["pendientes"]
+    malos = [m for m, j in hechos.items() if j.que == "distinto"] if venue in R.URL_BYBIT else []
+    u.comparado = not fallo and not malos and not cuenta["pendientes"]       # uno rechazado se vuelve a mirar: puede salir corregido
     if fallo:
         return SIN_SALIR if u.sin_fichero else fallo
-    if venue in R.URL_BYBIT and (malos := [m for m, j in hechos.items() if j.que == "distinto"]):
+    if malos:
         return (f"su fichero no trae todo lo que se oyo ese dia ({len(malos)} minutos, el primero {malos[0]:%Y-%m-%dT%H:%MZ}): no prueba que este "
                 "entero, y no se escribe nada con el")
+    if venue in R.URL_BYBIT and not any(j.que == "igual" for j in hechos.values()):
+        return SIN_PRUEBA
     if escribe:
         await B._baja(db, venue, {activo: bajan}, copias, cuenta, log)
     else:
@@ -303,6 +307,8 @@ async def una(db: Any, red: Any, dias: Any, venue: str, activo: str, dia: date, 
     """Un dia de un activo de una bolsa: comparar (si no se hizo ya), bajar y reponer."""
     a, b = tramo(venue, dia)
     a, b = max(a, desde or a), min(b, B._cerrados(ahora))
+    if comparado and venue in R.URL_BYBIT and await por_reponer(db, venue, activo, a, b, ahora):
+        comparado = False                                    # lo unico que prueba un fichero de Bybit es compararlo, y el que se baja hoy es otro
     u = Unidad(comparado=comparado)
     log(f"--- {venue} {activo} {dia}")
     motivo = "" if comparado else await compara(db, red, dias, venue, activo, a, b, paso, ahora, escribe=escribe, copias=copias, log=log, u=u)
@@ -368,14 +374,16 @@ def repuestos_por_dia(carpeta: Path, dias: set[str]) -> dict[str, dict[str, list
 
 
 async def atascados(db: Any, desde: datetime, ahora: datetime, sin_fichero: set[str]) -> dict:
-    """Los minutos cortos cuyo dia cerro hace ATASCO o mas, desde el encendido, menos los de un fichero que no habia salido la ultima vez."""
-    hasta, por, primero = ahora - ATASCO, Counter[str](), ""
+    """Los minutos cortos cuyo dia cerro hace ATASCO o mas, desde el encendido: esta corrida ya no los pide. `sin_fichero`: cuantos de ellos son
+    de un fichero que no habia salido la ultima vez que se pidio."""
+    hasta, por, primero, mudos = ahora - ATASCO, Counter[str](), "", 0
     if (a := max(desde, ahora - MEMORIA)) < hasta:
         for f in await db.fetch(atascados_sql(a, hasta)):
-            if date.fromisoformat(f["dia"]) < R._dia_de(hasta, f["venue"]) and f"{f['venue']}/{f['symbol']}/{f['dia']}" not in sin_fichero:
+            if date.fromisoformat(f["dia"]) < R._dia_de(hasta, f["venue"]):
                 por[f["venue"]] += f["n"]
+                mudos += f["n"] if f"{f['venue']}/{f['symbol']}/{f['dia']}" in sin_fichero else 0
                 primero = primero or f["dia"]
-    return {"minutos": sum(por.values()), "primero": primero, "venues": dict(por)}
+    return {"minutos": sum(por.values()), "primero": primero, "venues": dict(por), "sin_fichero": mudos}
 
 
 def linea(latido: dict) -> str:

@@ -27,6 +27,7 @@ from cin3_mundo import (
     corte,
     cortos,
     en_otro_proceso,
+    hueco,
     lanza,
     monta,
     prepara,
@@ -148,6 +149,61 @@ async def test_un_fichero_a_medias_o_que_trae_menos_no_toca_nada(mundo, tmp_path
         assert quedan == ({("ETH", 3)} if v.startswith("bybit") else set()), texto
         assert await mundo.fetchval("SELECT count(*) FROM orderflow_cobertura WHERE symbol = 'ETH' AND ts = $1 AND segundos = 60", mal) == 1
         assert ("no prueba que este entero" in latido["venues"][v]["sin_reponer"][0]["motivo"]) if v.startswith("bybit") else quedan == set()
+
+
+@pytest.mark.parametrize("v", ["bybit_linear", "bybit_spot"])
+async def test_un_fichero_de_bybit_rechazado_no_se_usa_al_dia_siguiente(mundo, tmp_path, monkeypatch, v):  # noqa: F811
+    """Perdio una operacion que se oyo (01:25) y otra de dentro del corte (01:11): ni hoy ni manana; el dia que sale corregido, si."""
+    prepara(monkeypatch, tmp_path, (v,))
+    with sirve(monkeypatch) as b:
+        await monta(mundo, b, v, AYER, sin=corte(AYER))
+        buenas = {a: list(b.ops[v, a]) for a in ACTIVOS}
+        for a in ACTIVOS:
+            for m in (25, 11):
+                b.ops[v, a].remove(next(x for x in b.ops[v, a] if x.ts >= AYER + m * MIN + timedelta(hours=1)))
+        antes = await foto(mundo)
+        for dia in range(2):
+            latido, _ = await corre(mundo, ahora=AHORA + timedelta(days=dia))
+            assert await foto(mundo) == antes, dia
+            assert all("no trae todo lo que se oyo" in s["motivo"] for s in latido["venues"][v]["sin_reponer"] if s["dia"] == "2026-12-23")
+            assert not [k for k in DI.lee("estado.json")["comparadas"] if k.endswith("2026-12-23")]
+        for a in ACTIVOS:
+            b.ops[v, a] = buenas[a]
+        b.hechos.clear()
+        latido, _ = await corre(mundo, ahora=AHORA + timedelta(days=2))
+        assert latido["venues"][v]["repuestos"] == 9 and await cortos(mundo) == []
+
+
+async def test_un_fichero_de_bybit_ya_comparado_se_prueba_otra_vez_para_reponer(mundo, tmp_path, monkeypatch):  # noqa: F811
+    """Dado por comparado ayer y con minutos por reponer hoy: el que se baja hoy es otro, y a este le falta lo que se oyo."""
+    v = "bybit_linear"
+    prepara(monkeypatch, tmp_path, (v,))
+    with sirve(monkeypatch) as b:
+        await monta(mundo, b, v, AYER, sin=corte(AYER))
+        DI.guarda("estado.json", {"comparadas": {f"{v}/{a}/2026-12-23": True for a in ACTIVOS}, "bordes": {}, "sin_fichero": []})
+        for a in ACTIVOS:
+            b.ops[v, a].remove(next(x for x in b.ops[v, a] if x.ts >= AYER + timedelta(hours=1, minutes=25)))
+        antes = await foto(mundo)
+        latido, _ = await corre(mundo)
+        assert latido["venues"][v]["repuestos"] == 0 and await foto(mundo) == antes
+
+
+async def test_un_dia_de_bybit_del_que_no_se_oyo_nada_no_tiene_con_que_probarse(mundo, tmp_path, monkeypatch):  # noqa: F811
+    """El dia de antes cuadra, y no prueba nada del fichero de este."""
+    v = "bybit_linear"
+    prepara(monkeypatch, tmp_path, (v,))
+    with sirve(monkeypatch) as b:
+        await monta(mundo, b, v, AYER - timedelta(days=1))
+        await monta(mundo, b, v, AYER)
+        await mundo.execute("DELETE FROM orderflow_celda WHERE ts >= $1", AYER)
+        await mundo.execute("DELETE FROM orderflow_grande WHERE ts >= $1", AYER)
+        await mundo.execute("UPDATE orderflow_cobertura SET segundos = 0, operaciones = 0 WHERE ts >= $1", AYER)
+        for a in ACTIVOS:
+            await hueco(mundo, v, a, AYER, HOY)
+        antes = await foto(mundo)
+        latido, _ = await corre(mundo, desde=AYER - timedelta(days=1))
+        assert latido["venues"][v]["repuestos"] == 0 and await foto(mundo) == antes
+        assert {s["motivo"] for s in latido["venues"][v]["sin_reponer"]} == {DI.SIN_PRUEBA}
 
 
 @pytest.mark.parametrize("codigo", [403, 418, 429])
@@ -443,7 +499,7 @@ async def test_apagada_no_hace_nada_y_encendida_no_mueve_su_fecha(mundo, dsn, tm
 
 
 async def test_los_atascados_y_lo_que_se_ve(mundo, tmp_path, monkeypatch, capsys):  # noqa: F811
-    """Corto con su dia cerrado hace 72 h justas: atascado; un segundo menos, no. El de un fichero que no salio, tampoco."""
+    """Corto con su dia cerrado hace 72 h justas: atascado; un segundo menos, no. El de un fichero que no salio, tambien, y se dice."""
     v = "bybit_linear"
     prepara(monkeypatch, tmp_path, (v,))
     with sirve(monkeypatch) as b:
@@ -453,8 +509,9 @@ async def test_los_atascados_y_lo_que_se_ve(mundo, tmp_path, monkeypatch, capsys
         assert latido["atascados"]["minutos"] == 0
         cierra = HOY + DI.ATASCO
         assert (await DI.atascados(mundo, AYER, cierra - timedelta(seconds=1), set()))["minutos"] == 0
-        assert await DI.atascados(mundo, AYER, cierra, set()) == {"minutos": 9, "primero": "2026-12-23", "venues": {v: 9}}
-        assert (await DI.atascados(mundo, AYER, cierra, {f"{v}/{a}/2026-12-23" for a in ACTIVOS}))["minutos"] == 0
+        assert await DI.atascados(mundo, AYER, cierra, set()) == {"minutos": 9, "primero": "2026-12-23", "venues": {v: 9}, "sin_fichero": 0}
+        x = await DI.atascados(mundo, AYER, cierra, {f"{v}/{a}/2026-12-23" for a in ACTIVOS[:2]})
+        assert (x["minutos"], x["sin_fichero"]) == (9, 6)
         assert (await DI.atascados(mundo, HOY, cierra, set()))["minutos"] == 0                   # de antes de encenderla, no
         latido, _ = await corre(mundo, ahora=cierra + timedelta(hours=15))
         assert latido["atascados"]["minutos"] == 9
@@ -498,11 +555,12 @@ async def test_k138(mundo, dsn, tmp_path, monkeypatch):  # noqa: F811
     with sirve(monkeypatch) as b:
         await monta(mundo, b, v, AYER, sin=corte(AYER))
     cierra = HOY - timedelta(hours=8) + DI.ATASCO                              # el dia de OKX acabo a las 16:00Z
-    for ahora, sin_fichero, rc_ in ((cierra - timedelta(seconds=1), [], 0), (cierra, [], 1), (cierra, [f"{v}/{a}/2026-12-23" for a in ACTIVOS], 0)):
+    for ahora, sin_fichero, rc_ in ((cierra - timedelta(seconds=1), [], 0), (cierra, [], 1), (cierra, [f"{v}/{a}/2026-12-23" for a in ACTIVOS], 1)):
         await publica(ahora, cinta={**on, "ts": ahora.isoformat(), "sin_fichero": sin_fichero})
         rc, dicho = await asyncio.to_thread(juzga, ahora)
         assert rc == rc_, dicho
-        assert ("okx_swap BTC 2026-12-23: 3 minutos cortos con su fichero publicado" in dicho) == bool(rc_)
+        como = "sin que su fichero saliera en los tres dias que se pide" if sin_fichero else "con su fichero publicado"
+        assert (f"okx_swap BTC 2026-12-23: 3 minutos cortos {como}" in dicho) == bool(rc_)
     await mundo.execute("DELETE FROM bot_estado")
 
 

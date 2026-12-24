@@ -66,9 +66,10 @@ def juzga(ahora: datetime) -> tuple[list[str], str]:
     sin_fichero, hasta, n = set(c.get("sin_fichero") or []), ahora - D.ATASCO, 0
     if (a := max(desde, ahora - D.MEMORIA)) < hasta:
         for venue, activo, dia, k in (x.split("|") for x in de_la_base(D.atascados_sql(a, hasta))):
-            if date.fromisoformat(dia) < R._dia_de(hasta, venue) and f"{venue}/{activo}/{dia}" not in sin_fichero:
+            if date.fromisoformat(dia) < R._dia_de(hasta, venue):
                 n += int(k)
-                rojos.append(f"{venue} {activo} {dia}: {k} minutos cortos con su fichero publicado")
+                rojos.append(f"{venue} {activo} {dia}: {k} minutos cortos " + ("sin que su fichero saliera en los tres dias que se pide"
+                             if f"{venue}/{activo}/{dia}" in sin_fichero else "con su fichero publicado"))
     return rojos, f"ultima corrida {c.get('ts') or 'ninguna'}; {n} minutos cortos de hace mas de {D.ATASCO // timedelta(hours=1)} h"
 
 

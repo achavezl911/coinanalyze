@@ -23,7 +23,7 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
   cinta    (CIN-3) el latido de la corrida diaria de la cinta (scripts/orderflow_diaria.py): encendida y sin acabar ninguna en
-           CINTA_MAX_H, o con minutos cortos desde hace mas de tres dias y su fichero publicado. Apagada no se mira
+           CINTA_MAX_H, o con minutos cortos desde hace mas de tres dias, que ya no va a pedir. Apagada no se mira
   fuentes  (VIG-1) orderflow, libro y derivados*, que healthz solo informa: entera, con 30 o 60 min sin una lectura
            buena (una parte, 180), un aviso al caer y otro al volver; las reglas, junto a FUENTE_MIN; su estado, en estado.json «fuentes»
   ojos     (fase 1, PR 3: T5 A) healthz, api, unidad:<u>, reinicios:<u>, memoria:<u>, memoria_host y despliegue; la tabla de
@@ -409,6 +409,12 @@ def _recupera(ahora: datetime, r: dict) -> dict:
     return out
 
 
+def _cinta_de_ahora(c: dict) -> bool:
+    """Si su ultimo latido es de despues del ultimo encendido: uno de antes de apagarla no dice nada de ahora."""
+    ts, encendida = _hora(c.get("ts")), _hora(c.get("encendida"))
+    return bool(ts and encendida and ts >= encendida)
+
+
 def _cinta(ahora: datetime, c: dict) -> dict:
     """Apagada, nada. Encendida: lo que lleva sin acabar una corrida (sin ninguna, desde el encendido) y los minutos atascados."""
     if not c.get("encendida"):
@@ -419,12 +425,13 @@ def _cinta(ahora: datetime, c: dict) -> dict:
     if desde is None or ahora - desde > timedelta(hours=CINTA_MAX_H):
         hace = f"desde el {ts:%Y-%m-%d %H:%MZ}" if ts else "ninguna vez desde que se encendio"
         out["cinta_diaria"] = f"la reposicion diaria de la cinta esta encendida y no acaba una corrida {hace}: los minutos cortos se quedan cortos"
-    a = c.get("atascados")
+    a = c.get("atascados") if _cinta_de_ahora(c) else None
     n = _entero(a.get("minutos")) if isinstance(a, dict) else None
     if n:
         por = ", ".join(f"{k} {v}" for k, v in sorted((a.get("venues") or {}).items()))
-        out["cinta_atascada"] = (f"{n} minuto(s) de la cinta siguen cortos tres dias despues, con su fichero publicado ({por}; el primero, del"
-                                 f" {a.get('primero')}): coin-op cinta-diaria --estado dice por que")
+        mudos = f"; de {k}, su fichero no salio en ese plazo" if (k := _entero(a.get("sin_fichero"))) else ""
+        out["cinta_atascada"] = (f"{n} minuto(s) de la cinta siguen cortos tres dias despues ({por}; el primero, del {a.get('primero')}{mudos}):"
+                                 " coin-op cinta-diaria --estado dice por que")
     return out
 
 
@@ -638,8 +645,8 @@ def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: dict | None |
     if recupera is None:
         for k in ("recupera_latido", "recupera_reloj"):
             out[k] = f"{k}: no existe o no puedo leer {RECUPERA_LATIDO}"
-    if cinta is None or isinstance(cinta, dict) and cinta.get("encendida") and not _hora(cinta.get("ts")):
-        out["cinta_atascada"] = f"cinta_atascada: no existe o no puedo leer {CINTA}/latido.json"
+    if cinta is None or isinstance(cinta, dict) and cinta.get("encendida") and not _cinta_de_ahora(cinta):
+        out["cinta_atascada"] = f"cinta_atascada: no puedo leer {CINTA}/latido.json, o es de antes de encenderla"
         if cinta is None:
             out["cinta_diaria"] = f"cinta_diaria: no puedo leer {CINTA}/encendida.json"
     if orderflow is None:

@@ -3,7 +3,8 @@
 #
 # QUE JUZGA. Que la corrida diaria que repone los minutos cortos del order-flow (coinalyze-cinta.timer, scripts/orderflow_diaria.py) corre y
 # arregla. ROJO si esta encendida y no ha acabado ninguna en 30 h, o si a un minuto de las seis bolsas con fichero le siguen faltando
-# segundos con su dia cerrado hace 72 h o mas y su fichero publicado. Los minutos se cuentan en la base, no en lo que dice la corrida.
+# segundos con su dia cerrado hace 72 h o mas: la corrida ya no los pide. Dice cuales son de un fichero que no salio en ese plazo. Los
+# minutos se cuentan en la base, no en lo que dice la corrida.
 # K136 mira los que dicen 60 s y no los tienen; este, los que ya dicen que son cortos.
 # Apagada es VERDE, y lo dice: la enciende el operador (coin-op cinta-diaria --enciende).
 #

@@ -201,6 +201,17 @@ def test_los_minutos_atascados_dicen_cuantos_y_de_donde():
     assert "bybit_linear 3, okx_swap 1" in p["cinta_atascada"] and "2026-12-20 01:10Z" in p["cinta_atascada"]
 
 
+def test_los_de_un_fichero_que_no_salio_tambien_cuentan_y_se_dicen():
+    p = _p(_c(atascados={"minutos": 5, "venues": {"bybit_spot": 5}, "primero": "2026-12-20", "sin_fichero": 3}))
+    assert "de 3, su fichero no salio en ese plazo" in p["cinta_atascada"]
+
+
+def test_un_latido_de_antes_de_volver_a_encenderla_no_acusa_a_nadie():
+    viejo = _c(200, 2, {"minutos": 4, "venues": {"bybit_linear": 4}, "primero": "2026-12-10"})
+    assert _p(viejo) == {} and "cinta_atascada" in _sin(viejo)      # sin juzgar hasta la primera corrida
+    assert set(_p({**viejo, "ts": viejo["encendida"]})) == {"cinta_atascada"}
+
+
 def _sin(cinta) -> dict:
     return vigia.sin_leer(None, None, None, ahora=AHORA, cinta=cinta)
 
