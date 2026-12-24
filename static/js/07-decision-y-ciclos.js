@@ -126,6 +126,15 @@ function umbralSwing(swing) {
   const dicho = /SHORT por debajo de -(\d+(?:\.\d+)?)/.exec(String(swing.note || ''));
   return dicho ? `Score swing fuera de ±${dicho[1]}` : 'Score swing fuera de su zona neutral (umbral sin dato)';
 }
+// EL ESTADO 3D DEPENDE DE EN QUE SESION EMPIEZAN SUS BARRAS, y eso puede cambiar el lado de esta tarjeta. La ruta sirve uno
+// de los tres repartos y dice que sale en los otros; si no coinciden, la tarjeta lo dice. El primero es el que cuenta.
+function reparto3d(estructura) {
+  const dicho = /Reparto de 3d [^:]*: ([^.]+)\./.exec(String((estructura || {}).closed_bar_rule || ''));
+  const partes = dicho ? [...dicho[1].matchAll(/(HH_HL|LH_LL|mixed|sin dato) (\d+) de (\d+)/g)] : [];
+  if (partes.length < 2) return '';
+  const nombre = { HH_HL: 'alcista', LH_LL: 'bajista', mixed: 'mixta', 'sin dato': 'sin dato' };
+  return ` La estructura 3D cambia según la sesión en que empiecen sus barras: ${partes.map(p => `${nombre[p[1]]} en ${p[2]} de ${p[3]}`).join(', ')}. Aquí cuenta como ${nombre[partes[0][1]]}.`;
+}
 function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidence, externalMacro = {}) {
   const body = $('decision-horizons');
   if (!body) return;
@@ -266,6 +275,7 @@ function renderDecisionBoard(dashboard, trend, swing, structureDetail, confidenc
   let longThesis = longSide === 'WAIT'
     ? 'La evidencia de fondo está equilibrada.'
     : `El balance de evidencia favorece ${longSide}; la memoria de 2 años clasifica el entorno como ${memory.phase || 'aún sin datos'}.`;
+  longThesis += reparto3d(structureDetail);
   if (externalAlignment.reading) longThesis += ` ${externalAlignment.reading}`;
 
   // Los datos degradados y el evento a la vista son medidas y deciden solos, falte lo que falte.

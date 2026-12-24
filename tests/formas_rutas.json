@@ -1068,7 +1068,7 @@
      }
     }
    },
-   "rough_token_estimate": 23873,
+   "rough_token_estimate": 23327,
    "scalp": {
     "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
     "absorption_context": {"status,threshold_source": "texto"},
@@ -1819,7 +1819,7 @@
      }
     }
    },
-   "rough_token_estimate": 41297,
+   "rough_token_estimate": 40205,
    "symbols": {
     "[]": {
      "absorption": {
@@ -2287,7 +2287,7 @@
        }
       }
      },
-     "rough_token_estimate": 23873,
+     "rough_token_estimate": 23327,
      "scalp": {
       "absorption,basis_status,book_status,confidence,fut_leg_status,liquidations_window,oi_price_status,oi_reading,oi_state,oi_timeframe,oi_window_end,oi_window_start,oi_window_status,price_move_15m_coverage,price_move_15m_status,reason,state": "texto",
       "absorption_context": {"status,threshold_source": "texto"},

@@ -235,6 +235,81 @@ def test_quien_paga_ahora_no_es_un_sesgo_por_debajo_de_la_tasa_base():
     assert lee(None, 0.01) is None and lee(0.02, None) is None
 
 
+def test_el_percentil_se_escribe_como_se_compara():
+    assert "percentil 79.9 de" in voto(79.9, 0.03)[3], "«percentil 80, en su zona normal» se contradice con el umbral"
+    assert "percentil 80 de" in voto(80.0, 0.03)[3]
+
+
+# ----------------------------------------------------------------------- auditoria · una estructura rota no vota (PAN1-N2)
+def marco(estado, nivel=100.0, cierre=100.0):
+    return {"state": estado, "choch_level": nivel, "close": cierre, "invalidation_level": None}
+
+
+def componente(**marcos):
+    horizontes = {k.removeprefix("m"): v for k, v in marcos.items()}
+    r = s.compute_swing_score({"structure_detail": {"horizons": horizontes}})
+    return next(c for c in r["components"] if c["name"] == "Estructura 1d/3d")
+
+
+@pytest.mark.parametrize("estado, dentro, fuera, lado", [("HH_HL", 100.01, 99.99, 1), ("LH_LL", 99.99, 100.01, -1)])
+def test_una_estructura_rota_no_vota_y_el_componente_lo_dice(estado, dentro, fuera, lado):
+    otra = marco("LH_LL" if lado > 0 else "HH_HL", 100.0, 90.0 if lado > 0 else 110.0)  # la del otro lado, entera
+    for cierre in (dentro, 100.0):  # dentro o justo en el nivel: vota
+        c = componente(m1d=marco(estado, cierre=cierre), m3d=otra)
+        assert (c["contribution"], c["status"]) == (0.0, "conflict") and "rota" not in c["why"]
+    c = componente(m1d=marco(estado, cierre=fuera), m3d=otra)
+    assert (c["contribution"], c["status"]) == (-12.5 * lado, "signal"), "vota la otra, con SU mitad del peso y no con todo"
+    assert c["why"].startswith("1d rota, no vota: la estructura ") and f"{fuera:,.2f}" in c["why"] and "100.00" in c["why"]
+    c = componente(m1d=marco("mixed"), m3d=marco(estado, cierre=fuera))
+    assert (c["contribution"], c["status"]) == (0.0, "neutral") and c["why"].startswith("3d rota, no vota: ")
+    c = componente(m1d=marco(estado, cierre=fuera), m3d=marco(estado, cierre=fuera))
+    assert (c["contribution"], c["status"]) == (0.0, "neutral") and c["why"].startswith("1d y 3d rotas, no votan: ")
+
+
+def test_sin_nivel_sin_cierre_o_sin_medir_no_se_dice_rota():
+    assert componente(m1d={"state": "LH_LL"})["contribution"] == -25.0
+    assert componente(m1d=marco("LH_LL", nivel=None, cierre=5.0), m3d=marco("LH_LL", cierre=None))["contribution"] == -25.0
+    c = componente(m1d={"state": None}, m3d=None)
+    assert (c["contribution"], c["status"]) == (None, "unavailable") and "rota" not in c["why"]
+
+
+# ------------------------------------------------------------------ auditoria · el ancla es una eleccion y se dice (PAN1-N9)
+def test_el_reparto_por_ancla_dice_que_sale_en_cada_uno_y_el_primero_es_el_que_se_sirve():
+    from app.direccion import barras_de_sesiones, reparto_por_ancla
+
+    distintos = 0
+    for semilla in range(12):
+        filas = al_azar(200, semilla)
+        dias = {f["session_date"].toordinal(): f for f in filas}
+        for n in (3, 9):
+            estados = []
+            for ancla in range(n):  # las barras, contadas aqui a mano: empiezan en un dia que deja resto `ancla`
+                hechas = [[dias[d + i] for i in range(n)] for d in sorted(dias) if d % n == ancla and all(d + i in dias for i in range(n))]
+                barras = barras_de_sesiones(filas, n, ancla)
+                assert [(b["high"], b["low"], b["close"]) for b in barras] == [
+                    (max(f["price_high"] for f in g), min(f["price_low"] for f in g), g[-1]["price_close"]) for g in hechas]
+                estados.append(s._estructura_de_barras(barras)["state"] or "sin dato")
+            frase = reparto_por_ancla(filas, n, s._estructura_de_barras)
+            partes = re.findall(r"(HH_HL|LH_LL|mixed|sin dato) (\d+) de (\d+)", frase)
+            assert frase.startswith(f"Reparto de {n}d ") and frase.endswith(".") and frase.count(".") == 1
+            assert {e: int(c) for e, c, _ in partes} == {e: estados.count(e) for e in estados}
+            assert partes[0][0] == estados[0] and {int(t) for *_, t in partes} == {n}
+            distintos += len(partes) > 1
+    assert distintos > 5, "sin repartos que discrepen esta prueba no mira nada"
+    assert reparto_por_ancla([], 3, s._estructura_de_barras) == "Reparto de 3d segun la sesion en que empiecen sus barras: sin dato 3 de 3."
+
+
+async def test_la_ruta_dice_el_reparto_de_3d_y_de_9d(monkeypatch):
+    async def _velas(*_a, **_k):
+        return []
+
+    monkeypatch.setattr(s, "_resample_highs_lows", _velas)
+    r = await s.structure_detail(Conn(al_azar(200, 3)), BTC, datetime.combine(FIN, time(16), UTC))
+    dicho = dict(re.findall(r"Reparto de (\d)d [^:]*: (.+?) \d+ de ", r["closed_bar_rule"]))
+    assert dicho == {"3": r["horizons"]["3d"]["state"], "9": r["horizons"]["9d"]["state"] or "sin dato"}
+    assert "Reparto" not in r["state_method"], "el bot distingue la regla por ese texto: no puede cambiar de un dia a otro"
+
+
 # ---------------------------------------------------------------------------------------- 1 · el umbral que dice la ruta
 def test_la_nota_lleva_el_umbral_que_decide(monkeypatch):
     def corre(estado, funding):

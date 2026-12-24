@@ -32,7 +32,10 @@ from app.direccion import (
     barras_de_sesiones,
     cierre_de_la_ultima,
     lectura_funding,
+    por_que_estructura,
     quita_la_cruzada,
+    reparto_por_ancla,
+    voto_estructura,
     voto_funding,
 )
 from app.flujo_ventana import MINUTO_DE, Juicio, Leido, desde_minuto, flujo, juzga, suma, totales
@@ -2454,6 +2457,11 @@ def _structure_from_swings(highs, lows, times, close, k=2) -> dict[str, Any]:
     }
 
 
+def _estructura_de_barras(barras: list[dict[str, Any]], cierre: float | None = None, k: int = 2) -> dict[str, Any]:
+    return _structure_from_swings(
+        [b["high"] for b in barras], [b["low"] for b in barras], [str(b["dia"]) for b in barras], cierre, k=k)
+
+
 async def structure_detail(
     conn: asyncpg.Connection,
     symbol: str,
@@ -2463,6 +2471,7 @@ async def structure_detail(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     last_closed_session = current_nyse_start(cutoff).date()
     out: dict[str, Any] = {}
+    repartos: list[str] = []
     for label, unit, group in _ALERT_HORIZONS:
         if group == "med":
             bars = await _resample_highs_lows(
@@ -2493,11 +2502,9 @@ async def structure_detail(
                 symbol,
                 last_closed_session,
             )
-            barras = barras_de_sesiones(rows, unit)
-            det = _structure_from_swings(
-                [b["high"] for b in barras], [b["low"] for b in barras], [str(b["dia"]) for b in barras],
-                cierre_de_la_ultima(rows), k=2,
-            )
+            det = _estructura_de_barras(barras_de_sesiones(rows, unit), cierre_de_la_ultima(rows))
+            if unit > 1:
+                repartos.append(reparto_por_ancla(rows, unit, _estructura_de_barras))
         quita_la_cruzada(det)
         det["timeframe"] = label
         det["group"] = group
@@ -2521,7 +2528,7 @@ async def structure_detail(
             "vela llega -unos segundos tras el borde del marco-, asi que close_bar_start puede "
             "quedarse un marco atras en vez de publicar un cierre incompleto como cerrado. Los "
             "agujeros VIEJOS del feed no se tiran, se cuentan en bars_incomplete_inside. Los "
-            "horizontes del grupo 'long' salen de daily_session_agg y no remuestrean velas"
+            "horizontes del grupo 'long' salen de daily_session_agg y no remuestrean velas. " + " ".join(repartos)
         ),
         "distinct_from": (
             "trend_matrix.timeframes.<h>.structure mide lo mismo con OTRA parametrizacion "
@@ -6244,9 +6251,7 @@ async def trend_matrix(
             closes = [value for _, value in _contiguous_measured_suffix(ds, "price_close")]
             barras = barras_de_sesiones(daily, n)
             if len(barras) >= 5:
-                st = _structure_from_swings(
-                    [b["high"] for b in barras], [b["low"] for b in barras], [b["dia"] for b in barras], None, k=1
-                )["state"]
+                st = _estructura_de_barras(barras, k=1)["state"]
             n_back = max(n, 1)
             cvd_tail = _complete_tail_values(daily, "cvd_spot_usd", n_back)
             cvd_flow = sum(cvd_tail) if cvd_tail is not None else None
@@ -6368,21 +6373,8 @@ def compute_swing_score(blocks: dict) -> dict[str, Any]:
         combined = (a + b) / 2
         return combined, "signal" if combined else "neutral"
 
-    def stb(lab):
-        entry = sd.get(lab)
-        if not entry or entry.get("state") is None:
-            return None
-        s = entry.get("state")
-        return 1 if s == "HH_HL" else (-1 if s == "LH_LL" else 0)
-
-    signed, status = pair(stb("1d"), stb("3d"))
-    add(
-        "Estructura 1d/3d",
-        signed,
-        25,
-        "Maximos/minimos ascendentes (HH/HL)=alcista; descendentes (LH/LL)=bajista",
-        status,
-    )
+    signed, status = pair(voto_estructura(sd.get("1d")), voto_estructura(sd.get("3d")))
+    add("Estructura 1d/3d", signed, 25, por_que_estructura(sd), status)
     al, tf = tm.get("medium_term_alignment"), tm.get("timeframes") or {}
     # «mixto» y «neutral» son tambien lo que sale SIN NADA medido: solo pesan si algun marco midio estructura, flujo o
     # momentum, y si alguna ventana pasiva midio flujo y precio (una absorcion sin area de valor no se pudo leer).

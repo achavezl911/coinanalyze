@@ -6,6 +6,7 @@ Vive aparte de app/scalp_logic.py porque aquel no puede crecer (K132). No lee la
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -20,7 +21,10 @@ UMBRAL_SESGO = 15
 FUNDING_BASE_PCT_8H = 0.01
 
 
-def barras_de_sesiones(filas: list[Any], n: int) -> list[dict[str, Any]]:
+VOTO_DE_PIVOTES = {"HH_HL": 1, "LH_LL": -1}
+
+
+def barras_de_sesiones(filas: list[Any], n: int, ancla: int = 0) -> list[dict[str, Any]]:
     """Barras de n sesiones SEGUIDAS, de la mas vieja a la mas nueva: el maximo mas alto, el minimo mas bajo y el ultimo
     cierre. `dia` es la sesion con la que cierra.
 
@@ -28,6 +32,7 @@ def barras_de_sesiones(filas: list[Any], n: int) -> list[dict[str, Any]]:
     ni de que dia se mire, y tres barras de 3 sesiones caben justas en una de 9. La ultima barra no cuenta hasta que
     acaba su ultima sesion. Una sesion que falta, o sin maximo, minimo o cierre medidos, deja a su barra sin existir y
     la serie EMPIEZA despues de ella: un pivote compara barras vecinas, y al otro lado del hueco no lo son.
+    `ancla` corre el reparto esas sesiones; todas las lecturas van con 0 y solo `reparto_por_ancla` mira las otras.
     """
     sesiones: dict[date, tuple[float | None, ...]] = {
         fila["session_date"]: tuple(optional_finite(fila[k]) for k in ("price_high", "price_low", "price_close"))
@@ -35,13 +40,13 @@ def barras_de_sesiones(filas: list[Any], n: int) -> list[dict[str, Any]]:
     }
     if not sesiones:
         return []
-    ultima = max(sesiones).toordinal()
+    ultima = max(sesiones).toordinal() - ancla
     grupo = ultima // n
     if ultima != grupo * n + n - 1:  # a la ultima barra aun le quedan sesiones
         grupo -= 1
     barras: list[dict[str, Any]] = []
     while True:
-        dias = [date.fromordinal(grupo * n + i) for i in range(n)]
+        dias = [date.fromordinal(grupo * n + i + ancla) for i in range(n)]
         medidas = [sesiones[d] for d in dias if None not in sesiones.get(d, (None,))]
         if len(medidas) < n:
             return barras[::-1]
@@ -54,19 +59,54 @@ def barras_de_sesiones(filas: list[Any], n: int) -> list[dict[str, Any]]:
         grupo -= 1
 
 
+def reparto_por_ancla(filas: list[Any], n: int, mide: Callable[[list[dict[str, Any]]], dict[str, Any]]) -> str:
+    """Que estado sale en cada uno de los n repartos posibles de las sesiones en barras de n, el que se sirve primero.
+
+    El ancla fija es una eleccion: el 2026-12-24 las tres monedas estaban mixtas en 3d con dos de los tres repartos y
+    bajistas con el otro, y eso cambiaba el lado de Largo plazo en ETH y no en BTC. La pagina lo dice con esta frase.
+    """
+    estados = [mide(barras_de_sesiones(filas, n, ancla))["state"] or "sin dato" for ancla in range(n)]
+    cuenta = ", ".join(f"{estado} {estados.count(estado)} de {n}" for estado in dict.fromkeys(estados))
+    return f"Reparto de {n}d segun la sesion en que empiecen sus barras: {cuenta}."
+
+
 def cierre_de_la_ultima(filas_desc: list[Any]) -> float | None:
     """El cierre de la ultima sesion, este o no acabada su barra: es contra lo que se juzgan los niveles."""
     return optional_finite(filas_desc[0]["price_close"]) if filas_desc else None
 
 
+def esta_rota(det: dict[str, Any]) -> bool:
+    """El ultimo cierre ya paso el nivel que sostenia la estructura. Cerrar justo en el nivel no es pasarlo."""
+    lado, nivel, cierre = VOTO_DE_PIVOTES.get(det.get("state") or ""), det.get("choch_level"), det.get("close")
+    return bool(lado and nivel and cierre and (cierre - nivel) * lado < 0)
+
+
 def quita_la_cruzada(det: dict[str, Any]) -> dict[str, Any]:
     """Un nivel que el ultimo cierre ya paso no invalida nada: la estructura YA esta rota. Se deja de servir como
-    invalidacion y se queda en `choch_level`, que es el mismo numero. Cerrar justo en el nivel no es pasarlo."""
-    lado = {"HH_HL": 1, "LH_LL": -1}.get(det["state"] or "")
-    nivel, cierre = det["invalidation_level"], det["close"]
-    if lado and nivel and cierre and (cierre - nivel) * lado < 0:
+    invalidacion y se queda en `choch_level`, que es el mismo numero."""
+    if esta_rota(det):
         det["invalidation_level"] = det["distance_to_invalidation_pct"] = None
     return det
+
+
+def voto_estructura(det: dict[str, Any] | None) -> int | None:
+    """Lo que vota un marco en el balance de fondo: +1 alcista, -1 bajista, 0 mixta o ROTA, None sin medir (PAN1-N2).
+    Rota cuenta como medida y sin lado: como ausencia, el otro marco se quedaria con el peso de los dos."""
+    if not det or det.get("state") is None:
+        return None
+    if det["state"] not in VOTO_DE_PIVOTES or esta_rota(det):
+        return 0
+    return VOTO_DE_PIVOTES[det["state"]]
+
+
+def por_que_estructura(horizontes: dict[str, Any]) -> str:
+    """El porque del componente. Si un marco esta rota empieza por ahi («1d rota, no vota: ...»): la pagina lo lee."""
+    regla = "Maximos/minimos ascendentes (HH/HL)=alcista; descendentes (LH/LL)=bajista"
+    rotas = [marco for marco in ("1d", "3d") if esta_rota(horizontes.get(marco) or {})]
+    if not rotas:
+        return regla
+    motivos = "; ".join(motivo_sin_invalidacion(marco, horizontes[marco]) for marco in rotas)
+    return f"{' y '.join(rotas)} {'rota, no vota' if len(rotas) == 1 else 'rotas, no votan'}: {motivos}. {regla}"
 
 
 def con_motivo_del_nivel(campo: dict[str, Any], marco: str, horizontes: dict[str, Any]) -> dict[str, Any]:
@@ -99,7 +139,7 @@ def voto_funding(metrica: dict[str, Any] | None) -> tuple[int, str, str]:
     if percentil is None or tasa is None:
         return 0, "unavailable", "Sin funding medido en la última sesión"
     cifra = f"{tasa:.6f}".rstrip("0").rstrip(".")
-    lectura = f"Funding medio de la última sesión {cifra} % cada 8 h, percentil {percentil:.0f} de sus sesiones"
+    lectura = f"Funding medio de la última sesión {cifra} % cada 8 h, percentil {percentil:g} de sus sesiones"
     if percentil >= 80:
         if round(tasa, 6) > FUNDING_BASE_PCT_8H:
             return -1, "signal", f"{lectura}: alto y sobre la tasa base ({FUNDING_BASE_PCT_8H} %), longs amontonados"

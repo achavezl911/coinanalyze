@@ -26,7 +26,7 @@ const alcista = (extra = {}) => ({
   timeframe: '3d', state: 'HH_HL', close: 70000, bos_level: 75000, choch_level: 61394.4, invalidation_level: 61394.4,
   last_swing_high: { price: 75000 }, last_swing_low: { price: 61394.4 }, ...extra,
 });
-function largo(bias, marco, precio, nota = NOTA) {
+function largo(bias, marco, precio, nota = NOTA, regla = undefined) {
   const dashboard = {
     scalp: { state: 'No Trade', reason: 'sin flanco', long_score: 51, book_status: 'ok', book_lag_seconds: 1 },
     barriers: { available: true, decision: 'ESPERAR: precio entre barreras', current_price: precio },
@@ -34,7 +34,7 @@ function largo(bias, marco, precio, nota = NOTA) {
   };
   const m = { structure: 'mixed', flow_state: 'conflicto', momentum_pct: 0.1, bias: 'neutral' };
   app.renderDecisionBoard(dashboard, { medium_term_alignment: 'mixto', timeframes: { '4h': m, '8h': m, '1d': m } },
-    { bias, score: -25, conviction: 'media', components: [], note: nota }, { horizons: marco ? { '3d': marco } : {} },
+    { bias, score: -25, conviction: 'media', components: [], note: nota }, { horizons: marco ? { '3d': marco } : {}, closed_bar_rule: regla },
     { rows: [{ status: 'ok' }] }, { regime: 'mixto', event_risk: { level: 'normal' }, alignment: { state: 'mixto' }, limitations: [] });
   const tarjeta = en('decision-horizons').children[2];
   const plan = tarjeta.walk().find(n => n.classList.contains('horizon-plan'));
@@ -87,6 +87,29 @@ test('umbral · es el que sirve la ruta, y sin el no se escribe ninguna cifra', 
     const t = largo('NEUTRAL', bajista(), 48000, nota === undefined ? null : nota).Confirmar;
     assert.match(t, /umbral sin dato/); assert.doesNotMatch(t, /\d/);
   }
+});
+
+test('reparto · si el estado 3D cambia con el dia en que empiezan las barras, la tarjeta lo dice, tambien sin lado', () => {
+  const tesis = (bias, regla) => {
+    largo(bias, bajista(), 48000, NOTA, regla);
+    return en('decision-horizons').children[2].textContent;
+  };
+  const frase = r => `una barra intradia cuenta. Reparto de 3d segun la sesion en que empiecen sus barras: ${r}. Reparto de 9d segun la sesion en que empiecen sus barras: HH_HL 7 de 9, mixed 2 de 9.`;
+  for (const lado of ['NEUTRAL', 'SHORT', 'LONG']) {
+    assert.match(tesis(lado, frase('mixed 2 de 3, LH_LL 1 de 3')), /La estructura 3D cambia según la sesión en que empiecen sus barras: mixta en 2 de 3, bajista en 1 de 3\. Aquí cuenta como mixta\./);
+  }
+  assert.match(tesis('NEUTRAL', frase('sin dato 1 de 3, HH_HL 2 de 3')), /sin dato en 1 de 3, alcista en 2 de 3\. Aquí cuenta como sin dato\./);
+  for (const regla of [frase('LH_LL 3 de 3'), undefined, '', 'otra regla']) assert.doesNotMatch(tesis('NEUTRAL', regla), /empiecen sus barras/);
+});
+
+test('swing · el componente de una estructura rota lo dice a la vista, no solo en el title', () => {
+  const nombre = why => {
+    app.renderSwing({ components: [{ name: 'Estructura 1d/3d', contribution: 0, status: 'neutral', why }] });
+    return en('swing-body').walk().find(n => n.classList.contains('swing-component-name')).textContent;
+  };
+  assert.equal(nombre('1d rota, no vota: la estructura alcista de 1d ya está rota'), 'Estructura 1d/3d · 1d rota');
+  assert.equal(nombre('1d y 3d rotas, no votan: x'), 'Estructura 1d/3d · 1d y 3d rotas');
+  for (const why of ['Maximos/minimos ascendentes', undefined, null]) assert.equal(nombre(why), 'Estructura 1d/3d');
 });
 
 // ------------------------------------------------------------------------------------------------ 5 · el grafico

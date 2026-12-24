@@ -455,7 +455,9 @@ function renderSwing(result) {
     // Un 0 puede ser "medido y neutral", "las sub-senales se contradicen" o "no hay dato".
     // Sin esta marca los tres se veian igual en el panel.
     const STATUS_TAG = { unavailable: ' · sin dato', conflict: ' · conflicto', partial: ' · parcial' };
-    name.textContent = (component.name || '—') + (STATUS_TAG[component.status] || '');
+    // PAN1-N2 · una estructura cuyo nivel ya cruzo el cierre no vota: se dice aqui, que el porque va en un title.
+    const rota = /^(?:1d|3d|1d y 3d) rotas?(?=,)/.exec(String(component.why || ''));
+    name.textContent = (component.name || '—') + (STATUS_TAG[component.status] || '') + (rota ? ` · ${rota[0]}` : '');
     const track = document.createElement('span');
     track.className = 'evidence-track';
     const fill = document.createElement('span');

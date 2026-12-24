@@ -82,7 +82,8 @@ LIQUIDATION_COVERAGE_VERSION = 1
 # exacto; delta anulado por una perdida declarada, cubos de 5 s cerrados y absorcion neutral que no confirma ni
 # contradice; fuerza relativa con k+1 cierres y juzgada sin redondear; ni un empate de pivotes ni una ausencia cuentan
 # como lectura medida. v6 (2026-12-24, PAN-1): la estructura de 1d y 3d sale de barras de sesiones con su maximo y su
-# minimo, y el funding vota SHORT solo por encima de la tasa base. Ninguna fila anterior se recalcula ni se re-etiqueta.
+# minimo, la que el cierre ya rompio no vota, y el funding vota SHORT solo por encima de la tasa base. Ninguna fila
+# anterior se recalcula ni se re-etiqueta.
 # AL SUBIRLA OTRA VEZ: la lista Y la pareja con el regimen del CHECK daily_verdict_snapshot_pr24_regime_provenance_check
 # (sql/schema.sql); con la lista sola la base rechaza la fila y el ciclo diario se para. v6 NO esta en ninguna de las dos
 # (PAN-1 no tocaba el esquema): la base la acepta, sin comprobar su regimen, que lo elige persist_verdicts (PAN1-N1).
