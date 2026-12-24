@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`mensajes`](#mensajes) | 666 | 0 | **0** | 22 ↑ | **0** |
-| [`reloj_de`](#reloj-de) | 96 | 0 | **0** | 13 ↑ | **0** |
-| [`segundos_cubiertos`](#segundos-cubiertos) | 583 | 0 | **0** | 13 ↑ | **0** |
+| [`mensajes`](#mensajes) | 665 | 0 | **0** | 22 ↑ | **0** |
+| [`reloj_de`](#reloj-de) | 103 | 0 | **0** | 13 ↑ | **0** |
+| [`segundos_cubiertos`](#segundos-cubiertos) | 582 | 0 | **0** | 13 ↑ | **0** |
 
 ## mensajes
 
-`app/escucha.py:666` · clave completa `app.escucha.mensajes`
+`app/escucha.py:665` · clave completa `app.escucha.mensajes`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 22** (mas ancha)
 
@@ -94,11 +94,11 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/structure`](../rutas/api-structure.md)
 - [`/metrics`](../rutas/metrics.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 7 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## reloj_de
 
-`app/escucha.py:96` · clave completa `app.escucha.reloj_de`
+`app/escucha.py:103` · clave completa `app.escucha.reloj_de`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
@@ -161,7 +161,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## segundos_cubiertos
 
-`app/escucha.py:583` · clave completa `app.escucha.segundos_cubiertos`
+`app/escucha.py:582` · clave completa `app.escucha.segundos_cubiertos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
