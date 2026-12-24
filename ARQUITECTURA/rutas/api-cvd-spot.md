@@ -73,15 +73,15 @@ LEE:
   - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
   - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
-  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:104`
-  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:118`
-  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:125`
-  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:127`
-  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:130`
+  - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
+  - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
+  - la llena `app.datos.spot_trades_agg.devuelve` (DELETE) — `app/datos/spot_trades_agg.py:126`
+  - la llena `app.datos.spot_trades_agg.devuelve` (INSERT) — `app/datos/spot_trades_agg.py:128`
+  - la llena `app.datos.spot_trades_agg.retencion` (DELETE) — `app/datos/spot_trades_agg.py:131`
   - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:19`
-  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:45`
-  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:81`
+  - la llena `app.datos.spot_trades_agg.escribe_minuto` (INSERT) — `app/datos/spot_trades_agg.py:46`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:46`
+  - la llena `app.datos.spot_trades_agg.repone` (INSERT) — `app/datos/spot_trades_agg.py:82`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -154,7 +154,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46` | `harness/checks/K02-cobertura-hueco.sh:56`, `harness/checks/K31-cubos.py:40`, `harness/checks/K88-control.bash:470`, `harness/checks/K88-control.bash:512` |
-| **tests** | `tests/test_duenos_tabla_2.py:253`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
+| **tests** | `tests/test_duenos_tabla_2.py:255`, `tests/test_rutas_mercado.py:42`, `tests/test_whale_delta_minutes_postgres.py:294` | `tests/test_l34c_series.py:1`, `tests/test_whale_delta_minutes_postgres.py:202`, `tests/test_whale_delta_minutes_postgres.py:276` |
 
 **No la llama el panel**, pero si 5 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.

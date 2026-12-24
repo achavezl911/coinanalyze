@@ -189,9 +189,9 @@ Y que bucle duerme con cual:
 
 | funcion | constante | valor | sitio |
 |---|---|---|---|
-| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:808` |
-| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:584` |
-| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1399` |
+| `app.scalp_collector.flush_books` | `SCALP_ORDERBOOK_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:832` |
+| `app.scalp_collector.flush_trades` | `SCALP_FLUSH_SECONDS` | 2 | `app/scalp_collector.py:595` |
+| `app.scalp_collector.persist_scalp_signals` | `SCALP_SIGNAL_INTERVAL_SECONDS` | 10 | `app/scalp_collector.py:1423` |
 
 ## EL BUCKET CORTO DEL LADO DE LA PARADA · cerrado
 
@@ -458,8 +458,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1662`
-- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:783`
+- `app.scalp_collector.cleanup_expired_rows` — **DELETE** en `app/scalp_collector.py:1686`
+- `app.scalp_collector._write_combined_minute` — **INSERT** en `app/scalp_collector.py:807`
 
 **Si cambia el contenido o el esquema de `futures_trades_agg`, estas 7 rutas lo notan:**
 
@@ -477,7 +477,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:753`
+- `app.scalp_collector._write_combined_realtime` — **INSERT** en `app/scalp_collector.py:774`
 
 **Si cambia el contenido o el esquema de `futures_trades_realtime`, estas 17 rutas lo notan:**
 
@@ -762,7 +762,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:859`
+- `app.scalp_collector._write_ladders` — **INSERT** en `app/scalp_collector.py:883`
 
 **Si cambia el contenido o el esquema de `orderbook_depth`, estas 2 rutas lo notan:**
 
@@ -775,8 +775,8 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:827`
-- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:891`
+- `app.scalp_collector.flush_books` — **INSERT** en `app/scalp_collector.py:851`
+- `app.scalp_collector._write_combined_books` — **INSERT** en `app/scalp_collector.py:915`
 
 **Si cambia el contenido o el esquema de `orderbook_snapshot`, estas 15 rutas lo notan:**
 
@@ -857,7 +857,7 @@ La escriben:
 
 La escriben:
 
-- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1457`
+- `app.scalp_collector.persist_scalp_signals` — **INSERT** en `app/scalp_collector.py:1481`
 
 **Si cambia el contenido o el esquema de `scalp_signal_snapshot`, estas 5 rutas lo notan:**
 
@@ -945,15 +945,15 @@ La escriben:
 
 La escriben:
 
-- `app.datos.spot_trades_agg.repone_cortos_de_60` — **UPDATE** en `app/datos/spot_trades_agg.py:104`
-- `app.datos.spot_trades_agg.da_por_enteros` — **UPDATE** en `app/datos/spot_trades_agg.py:118`
-- `app.datos.spot_trades_agg.devuelve` — **DELETE** en `app/datos/spot_trades_agg.py:125`
-- `app.datos.spot_trades_agg.devuelve` — **INSERT** en `app/datos/spot_trades_agg.py:127`
-- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:130`
+- `app.datos.spot_trades_agg.repone_cortos_de_60` — **UPDATE** en `app/datos/spot_trades_agg.py:105`
+- `app.datos.spot_trades_agg.da_por_enteros` — **UPDATE** en `app/datos/spot_trades_agg.py:119`
+- `app.datos.spot_trades_agg.devuelve` — **DELETE** en `app/datos/spot_trades_agg.py:126`
+- `app.datos.spot_trades_agg.devuelve` — **INSERT** en `app/datos/spot_trades_agg.py:128`
+- `app.datos.spot_trades_agg.retencion` — **DELETE** en `app/datos/spot_trades_agg.py:131`
 - `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:19`
-- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:45`
-- `app.datos.spot_trades_agg.repone` — **INSERT** en `app/datos/spot_trades_agg.py:45`
-- `app.datos.spot_trades_agg.repone` — **INSERT** en `app/datos/spot_trades_agg.py:81`
+- `app.datos.spot_trades_agg.escribe_minuto` — **INSERT** en `app/datos/spot_trades_agg.py:46`
+- `app.datos.spot_trades_agg.repone` — **INSERT** en `app/datos/spot_trades_agg.py:46`
+- `app.datos.spot_trades_agg.repone` — **INSERT** en `app/datos/spot_trades_agg.py:82`
 
 **Si cambia el contenido o el esquema de `spot_trades_agg`, estas 13 rutas lo notan:**
 
@@ -977,8 +977,8 @@ La escriben:
 
 La escriben:
 
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:428`
-- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:448`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:443`
+- `app.ws_collector.flush_realtime` — **INSERT** en `app/ws_collector.py:463`
 
 **Si cambia el contenido o el esquema de `spot_trades_realtime`, estas 13 rutas lo notan:**
 
