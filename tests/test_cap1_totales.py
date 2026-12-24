@@ -9,6 +9,7 @@ de futuros de Binance, `a` en su aggTrade, `i` seguido solo en BTC del contado d
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import json
 import logging
@@ -23,9 +24,11 @@ from test_cin2_saltos import VARIAS, Dado, ritmo, suelto
 from test_cin2_saltos import M as M_CIN2
 from test_comb1_total import QUE, M, _latido, _por, base, conn  # noqa: F401 -- base y conn son fixtures
 from test_l30_ventana_tardia import Banco, _w0, banco, colector  # noqa: F401 -- banco y colector son fixtures
+from test_l73t_libro_tarde import _latido as latido_futuros
 
 import app.escucha as oido
 import app.scalp_collector as sc
+import app.ws_collector as ws
 
 ORIGINAL = comb1_bolsas.mensaje
 OTRA = {"binance": "bybit", "bybit": "binance"}
@@ -395,3 +398,63 @@ async def test_n6_un_cero_ya_escrito_se_corrige_si_despues_llega_lo_suyo(banco: 
     await banco.vuelca((w + 69) * 1000)
     assert (await banco.fila(w, "bybit"))[:2] == (1, 40.0) and (await banco.fila(w, "combined"))[:2] == (2, 140.0)
     assert await banco.fila(w + 5, "bybit") is None and await banco.fila(w + 5, "combined") is None
+
+
+# ------------------------------------------------------------------------------------------- L73T-N7 · de cuando es lo ultimo leido
+def _pone(mod, monkeypatch, reloj):
+    hora = SimpleNamespace(time=lambda: reloj[0], monotonic=lambda: reloj[0])
+    for x in (mod, oido):
+        monkeypatch.setattr(x, "time", hora)
+
+
+@pytest.mark.parametrize("mercado", MERCADOS)
+@pytest.mark.parametrize(("tardan", "dice"), [
+    ([0.1], 0), ([60.0], 60), ([119.0], 119), ([0.2, 60.0], 0), ([60.0, 60.0], 60), ([-1.9], 0), ([15.0, 14.0], 14)])
+async def test_n7t_futuros(mercado, tardan, dice, monkeypatch):
+    """Tambien la que viene por delante de nuestro reloj (0 s y no -1, que es «nunca») y la de antes que la ultima (no hace mas vieja a la
+    ultima)."""
+    reloj = [float(M)]
+    _pone(sc, monkeypatch, reloj)
+    monkeypatch.setattr(sc, "now_ms", lambda: int(reloj[0] * 1000))
+    monkeypatch.setattr(sc, "TRADE_STORE", sc.TradeStore())
+    monkeypatch.setattr(sc, "LAST_TRADE_EVENT", dict.fromkeys(sc.LAST_TRADE_EVENT, 0.0))
+    for tarda in tardan:
+        o = json.loads(ORIGINAL(mercado, Op(round((M - tarda) * 1000), "BTC", 100.0, 1.0, True)))
+        await (sc.handle_binance if mercado == "binance" else sc.handle_bybit)(o)
+    visto = sc.LAST_TRADE_EVENT
+    assert int(reloj[0] - visto[BTC, mercado]) == dice and sum(v > 0 for v in visto.values()) == 1
+
+
+@pytest.mark.parametrize("mercado", MERCADOS)
+@pytest.mark.parametrize(("tarda", "dice"), [(0.05, 0), (60.0, 60), (100.0, 100)])
+async def test_n7t_contado(mercado, tarda, dice, conn, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(ws, "LAST_EVENT_MONOTONIC", {"binance": 0.0, "bybit": 0.0})
+    vistos = []
+    ops = {m: _latido("BTC", -110, 100, 0.5) + _latido("ETH", -110, 100, 0.5) for m in MERCADOS}
+    numera(monkeypatch, ops)
+
+    def al_escribir(*_a):
+        vistos.append(c.reloj - ws.LAST_EVENT_MONOTONIC[mercado])
+
+    CONTADO[0] = True
+    c = Colector(monkeypatch, conn, "spot", {m: Mercado(ops[m], [Conexion(M - 111)], (lambda _o: tarda) if m == mercado else (lambda _o: 0.05))
+                                             for m in MERCADOS}, M + 99, al_escribir=al_escribir)
+    for x in (oido, ws):
+        monkeypatch.setattr(x, "time", SimpleNamespace(time=lambda: c.reloj, monotonic=lambda: c.reloj))
+    await c.corre()
+    assert dice <= vistos[-1] < dice + 1.1
+
+
+@pytest.mark.parametrize(("atras", "estado"), [(0.1, "ok"), (35.0, "ok"), (60.0, "ok"), (89.9, "ok"), (90.0, "degraded"), (119.0, "degraded")])
+async def test_n7t_una_moneda_con_pocas_operaciones_no_enciende_nada(atras, estado, monkeypatch):
+    """El plazo es el de siempre, 90 s: una moneda que lleva 35 s sin operar -lo mas que se ha medido en futuros- sigue «ok»."""
+    reloj = [float(M)]
+    monkeypatch.setattr(sc, "time", SimpleNamespace(time=lambda: reloj[0], monotonic=lambda: reloj[0]))
+
+    async def libros():
+        return {k: 0 for k in sc.LAST_TRADE_EVENT}
+
+    monkeypatch.setattr(sc.BOOK_STORE, "symbol_exchange_lags", libros)
+    monkeypatch.setattr(sc.asyncio, "sleep", asyncio.sleep)
+    dicho, detalle = await latido_futuros(monkeypatch, reloj[0], atras)
+    assert dicho == estado and f"trade_binance_BTC:{int(atras)}s" in detalle
