@@ -545,6 +545,10 @@ LEFT JOIN liq ON true
 """
 
 
+# La edad que admiten las demas lecturas del interes abierto (scalp_logic: OI_CADENCE + OI_HOLGURA), el borde incluido.
+OI_EDAD_MAXIMA = timedelta(minutes=15)
+
+
 async def compute_snapshot(
     conn: asyncpg.Connection,
     symbol: str,
@@ -713,6 +717,8 @@ async def compute_snapshot(
     # PAN-2: lo que se publica va en monedas. El voto del REGIMEN sigue en USD, y a sabiendas: es la regla 3, y una regla nueva pide
     # evidencia nueva y sus tres parejas en sql/schema.sql (REGIME_LOGIC_VERSION, arriba). Con la etiqueta 3 serian dos reglas en una.
     oi_chg = cambio_pct(monedas(oi_old, data.get("oi_old_px")), monedas(oi_now, data.get("oi_now_px"))) if oi_now else None
+    if data.get("oi_ts") is not None and price_cutoff - data["oi_ts"] > OI_EDAD_MAXIMA:
+        oi_chg = None  # la ultima barra se quedo atras: seria un cambio de menos de 24 h con el rotulo de 24 h
     oi_chg_regimen_3 = ((oi_now - oi_old) / oi_old * 100.0) if oi_now and oi_old else None
     vol_24h = optional_finite(data.get("vol_24h"))
     oi_vol_ratio = (oi_now / vol_24h) if oi_now and vol_24h else None

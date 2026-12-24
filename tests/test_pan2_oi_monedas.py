@@ -192,6 +192,18 @@ async def test_la_foto_publica_monedas_y_el_regimen_sigue_siendo_la_regla_3(conn
     assert foto["oi_chg_24h_pct"] is None and foto["oi"] is not None
 
 
+@pytest.mark.parametrize(("barras_que_faltan", "hay"), [(0, True), (2, True), (3, False), (5, False)])
+async def test_la_cabecera_no_da_un_cambio_de_24_h_con_la_barra_atrasada(conn, monkeypatch, barras_que_faltan, hay):
+    """Con el proveedor atras y el hueco aun sin declarar, la ultima barra es vieja y la de referencia no: serian menos de 24 h."""
+    async def sin_huecos(*_a, **_k):
+        return set()
+    monkeypatch.setattr(metrics, "blocking_requirement_keys", sin_huecos)
+    assert metrics.OI_EDAD_MAXIMA == scalp_logic.OI_CADENCE + scalp_logic.OI_HOLGURA
+    await conn.execute("DELETE FROM open_interest WHERE ts >= $1", CORTE - barras_que_faltan * CINCO)
+    foto = await metrics.compute_snapshot(conn, BTC, "BTCUSDT", CORTE + timedelta(seconds=5), price_cutoff=CORTE, metrics_cutoff=CORTE)
+    assert (foto["oi_chg_24h_pct"] is not None) is hay and foto["oi"] is not None
+
+
 def test_las_versiones_suben_y_el_regimen_no():
     from app import daily_agg, signal_replay
     assert signal_replay.SCALP_SIGNAL_LOGIC_VERSION == "scalp-summary-v3"
