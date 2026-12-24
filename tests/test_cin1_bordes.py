@@ -256,9 +256,14 @@ async def test_2_sin_fila_pero_con_hueco_ya_estaba_dicho(base, tmp_path, modo): 
 
 
 async def test_2_si_entre_tanto_tiene_fila_no_se_toca(base):  # noqa: F811
+    """Ni si lo que aparecio es su hueco."""
     await hora(base, [HORA[7]], minutos=HORA[:9])
-    antes = await todo(base)
-    assert not await OF.declara_sin_fila(base, V, "BTC", int(HORA[7].timestamp()), 3, 35, "disconnect", "x") and await todo(base) == antes
+    for que in ("fila", "hueco"):
+        if que == "hueco":
+            await base.execute("DELETE FROM orderflow_cobertura WHERE ts = $1", HORA[7])
+            await hueco(base, V, HORA[7], HORA[8])
+        antes = await todo(base)
+        assert not await OF.declara_sin_fila(base, V, "BTC", int(HORA[7].timestamp()), 3, 35, "disconnect", "x") and await todo(base) == antes
 
 
 # ------------------------------------------------------------------------------------------------------------- la lista
