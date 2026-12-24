@@ -8,13 +8,13 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`_escritos`](#-escritos) | 538 | 0 | **0** | 19 ↑ | **0** |
-| [`_grupos`](#-grupos) | 518 | 0 | **0** | 19 ↑ | **0** |
-| [`_ts`](#-ts) | 107 | 0 | **0** | 19 ↑ | **0** |
+| [`_escritos`](#-escritos) | 661 | 0 | **0** | 19 ↑ | **0** |
+| [`_grupos`](#-grupos) | 641 | 0 | **0** | 19 ↑ | **0** |
+| [`_ts`](#-ts) | 129 | 0 | **0** | 19 ↑ | **0** |
 
 ## _escritos
 
-`app/orderflow_cobertura.py:538` · clave completa `app.orderflow_cobertura._escritos`
+`app/orderflow_cobertura.py:661` · clave completa `app.orderflow_cobertura._escritos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -91,7 +91,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _grupos
 
-`app/orderflow_cobertura.py:518` · clave completa `app.orderflow_cobertura._grupos`
+`app/orderflow_cobertura.py:641` · clave completa `app.orderflow_cobertura._grupos`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -168,7 +168,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _ts
 
-`app/orderflow_cobertura.py:107` · clave completa `app.orderflow_cobertura._ts`
+`app/orderflow_cobertura.py:129` · clave completa `app.orderflow_cobertura._ts`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 19** (mas ancha)
 
@@ -241,5 +241,5 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/api/swing-score`](../rutas/api-swing-score.md)
 - [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
 
-<sub>k=0 es exacto. La cota k<=2 sube por 9 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 11 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 

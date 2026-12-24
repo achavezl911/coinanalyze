@@ -33,8 +33,8 @@ LEE:
   - la llena `app.scalp_collector.flush_books` (INSERT) — `app/scalp_collector.py:827`
   - la llena `app.scalp_collector._write_combined_books` (INSERT) — `app/scalp_collector.py:891`
 - `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:428`
-  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:448`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:427`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:447`
 
 ## Funciones que la componen
 
