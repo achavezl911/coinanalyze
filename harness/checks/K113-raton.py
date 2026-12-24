@@ -37,7 +37,8 @@ LOS BRAZOS (cualquiera pone ROJO; uno sin canal es NO MEDIDO y un ROJO de otro m
   (R) el raton   cada gesto mueve lo que manda y nada mas (I-01, I-02, I-03, I-04, I-05, I-06, I-07, I-08)
   (E) el aspecto E-01 (fondo y contraste), E-02 (comprador y vendedor con dE2000 >= 20 en vision normal y en las tres
                  simulaciones de Machado 2009; el mismo comprador en /libro y en la mesa), E-03, E-04
-NO MEDIDO: sin la pagina, o la pagina anterior a OF-6a («FALTA DESPLEGAR») · sin Chromium · sin dato · sin canal.
+NO MEDIDO: sin la pagina, o la pagina anterior a OF-6a («FALTA DESPLEGAR») · sin Chromium · sin dato · sin canal · la pagina
+no esta lista a los 60 s porque una peticion suya sigue sin respuesta (con todas contestadas, ROJO).
 Uso: K113-raton.py juzga (el entorno lo pone K113-el-raton-y-el-aspecto.sh)
 """
 
@@ -74,6 +75,7 @@ ESPERA_VELA_S = float(os.environ.get("K113_ESPERA_VELA", "75"))
 CUENTA_VIVO = os.environ.get("K113_CUENTA_VIVO", "")  # bancos R3: un fichero, una linea JSON por llamada de juzga_vivo
 ASIENTA_S = 5 + 2  # bancos R2: un latido del vivo (VIVO_S, static/flujo/flujo-app.js:19) y 2 s: lo que el teclado espera
 APLICA_S = 2  # NOC-1: lo que se le da a la pagina para pintar una respuesta que acaba de llegar por la red
+SIN_RESPUESTA_S = 10  # NOC-1 (W1): lo que lleva pedida una peticion para decir que el servidor no la contesta; menos es un latido
 RUTA_FP, RUTA_SES, RUTA_PERFIL = "/api" + "/orderflow/footprint", "/api" + "/orderflow/sesiones", "/api" + "/orderflow/perfil"
 # LO DECIDIDO, escrito aqui y no leido de la pagina (la investigacion, P2 de la 148 y OF-2):
 EJE_P, EJE_T, CABEZA, FILA_RES = 76, 20, 16, 18
@@ -435,6 +437,20 @@ class Vista:
                 if e.get("method") == "Runtime.exceptionThrown"]
 
 
+def sin_respuesta(eventos: list, ahora: float) -> list[str]:
+    """NOC-1 (W1): las rutas que la pagina pidio hace SIN_RESPUESTA_S o mas y de las que no ha llegado nada, ni cabecera ni
+    fallo. El latido del precio (la cinta con limit=1, una por segundo) no cuenta: estar lista no depende de el."""
+    vivas = {}
+    for e in eventos:
+        p, m = e.get("params", {}), e.get("method")
+        if m == "Network.requestWillBeSent":
+            vivas[p["requestId"]] = (urllib.parse.urlparse(p["request"]["url"]), p.get("wallTime"))
+        elif m in ("Network.responseReceived", "Network.loadingFinished", "Network.loadingFailed"):
+            vivas.pop(p.get("requestId"), None)
+    return sorted({u.path for u, t in vivas.values() if t is not None and ahora - t >= SIN_RESPUESTA_S
+                   and not (u.path == "/api/orderflow/cinta" and urllib.parse.parse_qs(u.query).get("limit") == ["1"])})
+
+
 async def abre(K, vista: str, ancho: int, alto: int, cab: dict, recorrido) -> dict:
     """Abre la vista, espera a que este pintada y le pasa el recorrido de gestos; devuelve lo cosechado."""
     with K.Chromium(ancho, alto) as c:
@@ -463,6 +479,8 @@ async def abre(K, vista: str, ancho: int, alto: int, cab: dict, recorrido) -> di
             out = {"vista": vista, "pantalla": [ancho, alto], "listo": listo, "pasos": []}
             if listo:
                 await recorrido(v, out)
+            else:
+                out["sin_respuesta"] = sin_respuesta(s.eventos, time.time())
             out["excepciones"] = v.excepciones()
             await s.cierra()
     return out
@@ -1661,7 +1679,9 @@ def juzga() -> int:
             continue
         if out["excepciones"]:
             J.mal("P", pref, f"la pagina lanzo {len(out['excepciones'])} excepcion(es): {out['excepciones'][0]}")
-        if not out["listo"]:
+        if not out["listo"] and out.get("sin_respuesta"):  # NOC-1 (W1): espera al servidor; no es la pagina la que falla
+            nomed.append(f"(P) {pref}: la pagina no estaba lista a los 60 s y seguia sin respuesta {', '.join(out['sin_respuesta'])}")
+        elif not out["listo"]:
             J.mal("P", pref, "la pagina no pinto su vista")
         brazos = sorted(b for b, x in J.malos.items() if len(x) > antes[b])
         if e["hasta"]:

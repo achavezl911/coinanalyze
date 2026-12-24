@@ -4,9 +4,12 @@ vivo que acaba de llegar puede no estar pintado. Lo que exige no se afloja: a lo
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import importlib.util
+import io
 import json
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from banco_checks import CHECKS
@@ -98,3 +101,67 @@ def test_la_hora_de_llegada_sale_de_los_eventos_de_la_red(m):
     [x] = v.red.values()
     assert m.desde_que_llego({"ahora": 1004.0 * 1000}, x) == 0.5 and x["cuerpo"] == {"as_of": _iso(0)}
     assert "ahora: Date.now()" in m.COSECHA
+
+
+# ---- W1 (auditoria): la pagina que no esta lista a los 60 s, porque espera al servidor o porque falla ella
+AHORA = 1000.0
+FP, LATIDO = "/api/orderflow/footprint?symbol=BTC", "/api/orderflow/cinta?symbol=BTC&venues=binance_usdm&minutos=1&limit=1"
+
+
+def _pide(rid: str, ruta: str, hace: float) -> dict:
+    return {"method": "Network.requestWillBeSent",
+            "params": {"requestId": rid, "wallTime": AHORA - hace, "request": {"url": f"https://x{ruta}"}}}
+
+
+def _llega(rid: str, como: str = "responseReceived") -> dict:
+    return {"method": f"Network.{como}", "params": {"requestId": rid, "response": {"status": 200}}}
+
+
+@pytest.mark.parametrize(("eventos", "faltan"), [
+    ([_pide("1", FP, 59)], ["/api/orderflow/footprint"]),
+    ([_pide("1", FP, 10)], ["/api/orderflow/footprint"]),
+    ([_pide("1", FP, 9.9)], []),  # recien pedida: el latido de las velas de una pagina rota siempre tiene una en el aire
+    ([_pide("1", FP, 59), _llega("1")], []),
+    ([_pide("1", FP, 59), _llega("1", "loadingFailed")], []),
+    ([_pide("1", LATIDO, 59)], []),
+    ([_pide("1", "/static/flujo/flujo-app.js", 59), _pide("2", FP, 59), _llega("2")], ["/static/flujo/flujo-app.js"]),
+    ([], [])])
+def test_w1_que_peticiones_siguen_sin_respuesta(m, eventos, faltan):
+    assert m.sin_respuesta(eventos, AHORA) == faltan
+
+
+@pytest.mark.parametrize(("contesta", "rc", "dice"), [
+    (False, 2, "NO MEDIDO: K113 · (P) [BTC 1m perp VIVO 1920x1080]: la pagina no estaba lista a los 60 s y seguia sin respuesta "
+               "/api/orderflow/footprint"),
+    (True, 1, "la pagina no pinto su vista")])
+def test_w1_sin_estar_lista_es_no_medido_solo_si_espera_al_servidor(m, monkeypatch, capsys, contesta, rc, dice):
+    """abre() y juzga() de verdad, con un navegador de mentira en el que la pagina nunca llega a estar lista."""
+    monkeypatch.setattr(m.time, "time", lambda: AHORA)
+
+    class Sesion:
+        def __init__(self, ws):
+            self.eventos = [_pide("1", FP, 59), _pide("2", LATIDO, 0.2)] + ([_llega("1")] if contesta else [])
+
+        async def nada(self, *a, **k):
+            return None
+        pide = evalua = drena = cierra = nada
+
+    @contextlib.asynccontextmanager
+    async def connect(*a, **k):
+        yield None
+
+    @contextlib.contextmanager
+    def chromium(ancho, alto):
+        yield SimpleNamespace(puerto=1)
+    K = SimpleNamespace(Sesion=Sesion, Chromium=chromium, SystemExit2=RuntimeError, binario_chromium=lambda: "chromium",
+                        websockets=SimpleNamespace(connect=connect))
+    modulo = m._modulo
+    monkeypatch.setattr(m, "_modulo", lambda nombre, fichero: K if nombre == "k102_mesa" else modulo(nombre, fichero))
+    monkeypatch.setattr(m.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b'{"webSocketDebuggerUrl": "ws://x"}'))
+    monkeypatch.setattr(m, "BASE", "http://x")
+    monkeypatch.setattr(m, "sql", lambda q: [["7"]])
+    monkeypatch.setattr(m, "cabecera", dict)
+    monkeypatch.setattr(m, "trae", lambda ruta, cab: (200, b"FLUJO_CRUZ"))
+    assert m.juzga() == rc
+    sale = capsys.readouterr().out
+    assert dice in sale and sale.startswith("ROJO" if contesta else "NO MEDIDO")
