@@ -37,10 +37,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1158`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:351`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:534`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:573`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -62,7 +62,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:216`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:262`
 - `app.interpretation._flujo_sin_medir` — `app/interpretation.py:148`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
@@ -99,7 +99,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K44-control.bash:863`, `harness/checks/K88-control.bash:175`, `harness/checks/K88-control.bash:176`, `harness/checks/K88-control.bash:511` |
-| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:307`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
+| **tests** | `tests/js/mesa_f12a.test.js:136` | `tests/test_k20_barrido.py:143`, `tests/test_l35_diario_mascara.py:311`, `tests/test_lr5_diario.py:1`, `tests/test_t19_convenio_simbolo.py:128` |
 
 **No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
