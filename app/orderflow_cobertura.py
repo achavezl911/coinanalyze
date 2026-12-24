@@ -383,7 +383,8 @@ class Lectura:
             self._empalma(venue, ops[0], hora)
         else:
             cuenta = suya[2]
-            if cuenta.va + op.juntas == op.numero and (len(ops) == 1 or not cuenta.faltan):  # CIN-2: sigue a la de antes
+            # CIN-2: sigue a la de antes. Con varias numeradas, una a una: la ultima puede ser la que tocaba y las otras no (CIN2-N7)
+            if cuenta.va + op.juntas == op.numero and (len(ops) == 1 or not op.juntas):
                 cuenta.va = op.numero
             else:
                 self._salta(cuenta, ops, suya[0], ahora)
