@@ -18,7 +18,7 @@ from app import minuto_entero as me
 from app import scalp_collector as sc
 from app import ws_collector as ws
 from app.db import ServiceOwnershipLost, acquire_service_lock
-from app.escucha import Escucha, Numeros
+from app.escucha import Escucha
 
 M = datetime(2026, 12, 23, 14, 24, tzinfo=UTC)
 A_TIEMPO = M + timedelta(seconds=190)
@@ -88,16 +88,17 @@ def dice(f: dict) -> tuple:
 # ----------------------------------------------------------------------------------------- lo que cambia
 async def test_futuros_el_corto_se_rehace_y_la_combinada_se_vuelve_a_sumar(pool, caplog):
     caplog.set_level(logging.INFO, logger="app.minuto_entero")
-    await fila(pool, "binance", 48, n=20)
+    await fila(pool, "binance", 48, n=5)
     await fila(pool, "bybit", 60, 10.0, 30.0, 2)
-    await fila(pool, "combined", 48, 1_010.0, 2_030.0, 22)
+    await fila(pool, "combined", 48, 1_010.0, 2_030.0, 7)
     await oye(pool, "binance_usdm")
     assert await fut().pasada(pool, None, A_TIEMPO) == 1
     r = await lee(pool)
-    assert dice(r["binance"]) == (60, COMPRA, VENTA, 21)  # las 20 oidas y al menos una mas
-    assert (r["binance"]["large_buy_usd"], r["binance"]["large_sell_usd"]) == (100.0, 0.0)  # lo oido, no la suma de orderflow
+    # CAP-5: Binance cuenta lo mismo en los dos sitios. La cuenta y las grandes son las de orderflow, como en Bybit
+    assert dice(r["binance"]) == (60, COMPRA, VENTA, 7)
+    assert (r["binance"]["large_buy_usd"], r["binance"]["large_sell_usd"]) == (1_000_000.0, 1_500_000.0)
     assert dice(r["bybit"]) == (60, 10.0, 30.0, 2)
-    assert dice(r["combined"]) == (60, COMPRA + 10, VENTA + 30, 23) and r["combined"]["venue_count"] == 2
+    assert dice(r["combined"]) == (60, COMPRA + 10, VENTA + 30, 9) and r["combined"]["venue_count"] == 2
     lineas = [x.getMessage() for x in caplog.records]
     assert lineas == ["minuto_rehecho tabla=futures_trades_agg binance BTCUSDT_PERP.A 12-23T14:24Z: 48 s, compra y venta 1000/2000 USD; "
                       "orderflow, entero, 2019999/1520300"]
@@ -312,24 +313,20 @@ async def test_con_el_otro_mercado_corto_la_combinada_espera_a_los_dos(pool, otr
 
 
 # ----------------------------------------------------------------------------------------- la cuenta y CAP-3
-@pytest.mark.parametrize(("oidas", "faltaron", "falta", "juntas", "n"), [
-    (20, 0, True, 7, 21), (20, 0, False, 7, 20), (20, 13, True, 7, 33), (3, 1, True, 7, 7), (0, 0, True, 7, 7), (6, 0, True, 7, 7)])
-def test_la_cuenta_de_binance(oidas, faltaron, falta, juntas, n):
-    assert me.cuenta(oidas, faltaron, falta, juntas) == n
-
-
-def test_faltaron_solo_cuenta_lo_que_cae_entero_en_el_minuto():
-    e, t = Escucha("binance"), int(M.timestamp())
-    assert e.faltaron(FUT, t) == 0
-    c = e._numeros[FUT] = Numeros()
-    c.faltan = [(1, 4, t, t + 2.0, 4), (5, 5, t - 0.001, t + 1, 1), (6, 7, t + 59, t + 59.999, 2), (8, 9, t + 59, t + 60, 2)]
-    c.perdidas.append((t + 10.0, t + 11.0, 30))
-    assert (e.faltaron(FUT, t), e.faltaron("ETHUSDT_PERP.A", t)) == (36, 0)
+@pytest.mark.parametrize("exchange", ["binance", "bybit"])
+@pytest.mark.parametrize(("oidas", "falta", "n"), [
+    (0, True, 7), (5, True, 7), (6, True, 7), (7, False, 7),  # lo de siempre: las de orderflow, exactas
+    (20, True, 21), (20, False, 20)])  # solo en Binance y en lo escrito antes de CAP-5: ejecuciones sueltas
+async def test_la_cuenta_de_un_minuto_de_futuros(pool, exchange, oidas, falta, n):
+    await fila(pool, exchange, 48, *((1_000.0, 2_000.0) if falta else (COMPRA, VENTA)), n=oidas)
+    await oye(pool, me.FUTUROS.venues[exchange])
+    assert await fut().pasada(pool, None, A_TIEMPO) == 1
+    assert (await lee(pool))[exchange]["trade_count"] == n
 
 
 async def test_con_la_regla_de_cap3_el_minuto_rehecho_usa_el_total_y_no_las_filas_de_5_s(pool):
     """app/flujo_ventana.py (CAP-3) usa las filas de 5 s de un minuto si hay 12 y entre todas suman las operaciones del total. Aqui estan las
-    12, con mas operaciones que las que orderflow cuenta y con menos volumen: con la cuenta de orderflow las volveria a usar."""
+    12, de antes de CAP-5: con mas ejecuciones que operaciones cuenta orderflow y con menos volumen. Con su cuenta las volveria a usar."""
     await fila(pool, "binance", 48, n=33_000)
     for i in range(12):
         await pool.execute("INSERT INTO futures_trades_realtime(ts,symbol,exchange,venue_count,buy_vol_usd,sell_vol_usd,large_buy_usd,"
@@ -338,7 +335,7 @@ async def test_con_la_regla_de_cap3_el_minuto_rehecho_usa_el_total_y_no_las_fila
     await oye(pool, "binance_usdm")
     assert await fut().pasada(pool, None, A_TIEMPO) == 1
     r = (await lee(pool))["binance"]
-    assert r["trade_count"] == 36_001 > len(OPS) and (r["large_buy_usd"], r["large_sell_usd"]) == (360.0, 240.0)
+    assert r["trade_count"] == 36_001 > len(OPS) and (r["large_buy_usd"], r["large_sell_usd"]) == (1_000_000.0, 1_500_000.0)
 
 
 # ----------------------------------------------------------------------------------------- la tarea

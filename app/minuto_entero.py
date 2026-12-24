@@ -20,15 +20,14 @@ esto. Las celdas y las operaciones salen de la misma memoria: cuadran tambien si
 volumen de la vela, y a los 9 les seguia uno que orderflow tenia cortado; otros 8 con el siguiente corto estaban bien y se quedan cortos.
 Si orderflow tampoco lo tiene entero no se toca nada, y si nosotros oimos mas que el (HOLGURA), tampoco: no se sabe cual de los dos falla.
 
-LA CUENTA. Contado y futuros de Bybit cuentan lo mismo en los dos sitios: es la de orderflow. En los futuros de Binance nosotros contamos
-operaciones y orderflow las trae juntas (aggTrade), de 2 a 6 en cada una. Ahi son las oidas mas las que faltan segun la numeracion de la
-bolsa (escucha.faltaron) y, si no se sabe cuantas -un corte, un reinicio-, al menos una: es una cota por abajo, y siempre mayor que la
-suma de las filas de 5 s cuando a esas les falta volumen. Con eso CAP-3 usa el total del minuto y no las filas cortas.
+LA CUENTA. Los dos sitios cuentan lo mismo, tambien en los futuros de Binance desde CAP-5 (aggTrade en los dos): es la de orderflow. Las
+filas de los futuros de Binance de antes de CAP-5 cuentan ejecuciones sueltas, de 2 a 6 por operacion, y el dia que entra se rehacen minutos de
+la hora anterior: ahi son las oidas y una mas. Asi es siempre mayor que la suma de las filas de 5 s cuando a esas les falta volumen, y con
+eso CAP-3 usa el total del minuto y no las filas cortas.
 
-LAS GRANDES. En Bybit y en el contado se suman de la cinta de orderflow, operacion a operacion, con el umbral de NUESTRA columna, y solo
-si la cinta las trae todas. En los futuros de Binance una grande es otra cosa en cada sitio (una operacion, o varias juntas): se queda lo
-que oimos, una cota por abajo, y no se le pone la cifra de la otra. Al contado sin cinta entera no se le toca: sus tres tramos suman el
-volumen, y daily_agg guarda el de las institucionales.
+LAS GRANDES. Se suman de la cinta de orderflow, operacion a operacion, con el umbral de NUESTRA columna, y solo si la cinta las trae todas.
+Si no, en futuros se queda lo que oimos, que es una cota por abajo; al contado no se le toca: sus tres tramos suman el volumen, y daily_agg
+guarda el de las institucionales.
 """
 
 from __future__ import annotations
@@ -61,11 +60,10 @@ Fila = tuple[Any, ...]
 class Mercado:
     tabla: str
     venues: dict[str, str]  # exchange de la tabla -> venue de orderflow
-    juntas: frozenset[str]  # los exchanges que orderflow cuenta por operaciones juntas y nosotros de una en una
 
 
-FUTUROS = Mercado("futures_trades_agg", {"binance": "binance_usdm", "bybit": "bybit_linear"}, frozenset({"binance"}))
-CONTADO = Mercado("spot_trades_agg", {"binance": "binance_spot", "bybit": "bybit_spot"}, frozenset())
+FUTUROS = Mercado("futures_trades_agg", {"binance": "binance_usdm", "bybit": "bybit_linear"})
+CONTADO = Mercado("spot_trades_agg", {"binance": "binance_spot", "bybit": "bybit_spot"})
 
 
 def entero_sql(c: str, d: str) -> str:
@@ -225,23 +223,15 @@ async def _oido_en_futuros(conn: asyncpg.Connection, r: asyncpg.Record) -> tuple
     ))
 
 
-def cuenta(oidas: int, faltaron: int, falta_volumen: bool, juntas: int) -> int:
-    """Las operaciones de un minuto de futuros de Binance: las oidas y las que faltan, al menos una si falta volumen. Nunca menos que las
-    que orderflow trae, cada una con una o varias dentro."""
-    return max(oidas + max(faltaron, int(falta_volumen)), juntas)
-
-
-async def fila_de_futuros(conn: asyncpg.Connection, r: asyncpg.Record, umbral: float, faltaron: int) -> Fila | None:
+async def fila_de_futuros(conn: asyncpg.Connection, r: asyncpg.Record, umbral: float) -> Fila | None:
     """La fila entera de ese minuto, o None si oimos mas que orderflow."""
-    n, compra, venta, g_compra, g_venta = await _oido_en_futuros(conn, r)
+    oidas, compra, venta, g_compra, g_venta = await _oido_en_futuros(conn, r)
     if compra > r["of_compra"] * HOLGURA or venta > r["of_venta"] * HOLGURA:
         return None
-    if r["exchange"] in FUTUROS.juntas:
-        n = cuenta(n, faltaron, r["of_compra"] + r["of_venta"] > (compra + venta) * (1 + 1e-9), r["operaciones"])
-    else:
-        n = r["operaciones"]
-        if (t := await _tramos(conn, r, umbral)) is not None:
-            g_compra, g_venta = t["grande_compra"], t["grande_venta"]
+    if (t := await _tramos(conn, r, umbral)) is not None:
+        g_compra, g_venta = t["grande_compra"], t["grande_venta"]
+    # `oidas` solo pasa de las de orderflow en lo escrito antes de CAP-5 (LA CUENTA)
+    n = max(r["operaciones"], oidas + (r["of_compra"] + r["of_venta"] > (compra + venta) * (1 + 1e-9)))
     return r["ts"], r["symbol"], r["exchange"], r["of_compra"], r["of_venta"], g_compra, g_venta, n
 
 
@@ -302,7 +292,7 @@ class Plan:
 @dataclass
 class Rehace:
     """La tarea de un colector. `umbral(symbol)`: el de su columna de grandes. `en_memoria()`: los minutos (symbol, segundos) que aun no ha
-    escrito. `escribe(conn, filas)` y `combina(conn, callados)`: sus sentencias. `faltaron(symbol, exchange, minuto)`: los numeros de la bolsa que no llegaron."""
+    escrito. `escribe(conn, filas)` y `combina(conn, callados)`: sus sentencias."""
 
     mercado: Mercado
     activos: dict[str, str]
@@ -310,7 +300,6 @@ class Rehace:
     en_memoria: Callable[[], Awaitable[set[tuple[str, int]]]]
     escribe: Callable[[asyncpg.Connection, list[Fila]], Awaitable[None]]
     combina: Callable[[asyncpg.Connection, dict[Clave, list[str]]], Awaitable[None]]
-    faltaron: Callable[[str, str, int], int] = lambda _symbol, _exchange, _minuto: 0
     dichos: dict[tuple[str, str, datetime], None] = field(default_factory=dict)  # los que no se pueden rehacer, dichos una vez
 
     async def mira(self, conn: asyncpg.Connection, desde: datetime, hasta: datetime) -> Plan:
@@ -326,7 +315,7 @@ class Rehace:
                 plan.tocados.add((symbol, r["ts"]))
                 continue
             if self.mercado is FUTUROS:
-                fila = await fila_de_futuros(conn, r, self.umbral(symbol), self.faltaron(symbol, exchange, minuto))
+                fila = await fila_de_futuros(conn, r, self.umbral(symbol))
             else:
                 fila = await fila_de_contado(conn, r, self.umbral(symbol))
             if fila is not None:
