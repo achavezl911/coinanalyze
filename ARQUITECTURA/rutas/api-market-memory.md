@@ -42,11 +42,12 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
 
 ## Funciones que la componen
 
@@ -60,7 +61,7 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.interpretation._memory_features` — `app/interpretation.py:447`
 - `app.interpretation.market_memory_read` — `app/interpretation.py:475`
 - `app.interpretation.number` — `app/interpretation.py:12`

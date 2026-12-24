@@ -40,11 +40,12 @@ LEE:
   - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:268`
   - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:449`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
-  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:104`
-  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:18`
-  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:239`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:251`
-  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
+  - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
+  - la llena `app.datos.ohlcv.quita` (DELETE) — `app/datos/ohlcv.py:252`
+  - la llena `app.datos.ohlcv.repone` (INSERT) — `app/datos/ohlcv.py:262`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:290`
+  - la llena `app.datos.ohlcv.rollup_5m` (INSERT) — `app/datos/ohlcv.py:291`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -63,8 +64,8 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (12)</summary>
 
-- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:172`
-- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:205`
+- `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
+- `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
 - `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:978`
 - `app.scalp_logic._dsr` — `app/scalp_logic.py:2426`
