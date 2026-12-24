@@ -1174,6 +1174,7 @@ def _lote_ses(m):
 
 @pytest.mark.parametrize(("opciones", "rc"), [
     ("--desde 2025-07-01 --hasta 2026-06-29", 0), ("--desde 2026-06-29 --hasta 2026-06-30 --escribe", 2),
+    ("--desde 2026-11-11 --hasta 2026-12-24 --flujo", 2), ("--desde 2026-11-11 --hasta 2026-12-24 --flujo --escribe", 0),   # CAP-6
     (f"--deshace {LOTE_SES}", 0), (f"--deshace {LOTE_SES} --escribe", 1)])
 def test_repone_sesiones_y_su_diario_incluso_si_falla(m, opciones, rc):
     _lote_ses(m)
@@ -1214,6 +1215,9 @@ def test_repone_sesiones_con_los_ficheros_recibidos(m):
     ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--enteros"), ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--dsn"),
     ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--escribe", "--escribe"), ("--desde", "2026-02-30", "--hasta", "2026-05-01"),
     ("--deshace",), ("--deshace", "../" + LOTE_SES), ("--deshace", LOTE), ("--deshace", LOTE_SES + "\n"),
+    ("--flujo",), ("--flujo", "--escribe"), ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--flujo", "--flujo"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--escribe", "--flujo"), ("--deshace", LOTE_SES, "--flujo"),
+    ("--desde", "2026-04-01", "--hasta", "2026-05-01", "--sha256", HUELLA, "--flujo"),
     ("--deshace", LOTE_SES, "--escribe", "--escribe"), ("--escribe", "--deshace", LOTE_SES)])
 def test_repone_sesiones_rechaza_sin_efectos(m, args):
     _lote_ses(m)
