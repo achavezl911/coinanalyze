@@ -104,7 +104,7 @@ Llamadas directas del handler:
 - `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:984`
 - `app.metrics.session_bounds` — `app/metrics.py:75`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 
@@ -183,9 +183,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.metrics.session_bounds` | 6 | **0** | 55 ↑ | **6** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.rutas.comun.records` | 22 | **0** | 14 ↑ | **22** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.daily_agg.liquidaciones_que_faltan` | 5 | **0** | 0 | **5** | [impacto](../impacto/app-daily_agg.md) |
 | `app.data_gaps.ventana_de_sesion` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-data_gaps.md) |

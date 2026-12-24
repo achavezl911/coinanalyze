@@ -19,14 +19,14 @@ Handler `trend_matrix_endpoint` · `app/rutas/estructura.py:409` (cuerpo hasta l
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6309 |
-| `bias_method` | literal en app/scalp_logic.py:6318 |
-| `distinct_from` | literal en app/scalp_logic.py:6327 |
-| `medium_term_alignment` | literal en app/scalp_logic.py:6311 |
-| `note` | literal en app/scalp_logic.py:6312 |
-| `structure_method` | literal en app/scalp_logic.py:6323 |
-| `symbol` | literal en app/scalp_logic.py:6308 |
-| `timeframes` | literal en app/scalp_logic.py:6310 |
+| `as_of` | literal en app/scalp_logic.py:6244 |
+| `bias_method` | literal en app/scalp_logic.py:6253 |
+| `distinct_from` | literal en app/scalp_logic.py:6262 |
+| `medium_term_alignment` | literal en app/scalp_logic.py:6246 |
+| `note` | literal en app/scalp_logic.py:6247 |
+| `structure_method` | literal en app/scalp_logic.py:6258 |
+| `symbol` | literal en app/scalp_logic.py:6243 |
+| `timeframes` | literal en app/scalp_logic.py:6245 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -121,7 +121,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6185`
+- `app.scalp_logic.trend_matrix` — `app/scalp_logic.py:6120`
 
 <details><summary>Alcanzables de forma indirecta (41)</summary>
 
@@ -149,23 +149,23 @@ Llamadas directas del handler:
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1046`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1017`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1027`
-- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2470`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2666`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2699`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4518`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6170`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4439`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2428`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2414`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4650`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2910`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1051`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1022`
+- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1032`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2475`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2671`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6105`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2433`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2419`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4581`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 
 </details>
 
@@ -245,8 +245,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 17 | **0** | 9 ↑ | **17** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 14 | **0** | 9 ↑ | **14** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._lee` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -255,7 +256,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
 | _… y 19 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |

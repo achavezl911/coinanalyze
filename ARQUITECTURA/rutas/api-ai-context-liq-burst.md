@@ -49,7 +49,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1872`
+- `app.scalp_logic.liquidation_burst` — `app/scalp_logic.py:1877`
 
 <details><summary>Alcanzables de forma indirecta (9)</summary>
 
@@ -134,9 +134,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.declared_gap_windows` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-data_gaps.md) |
 | `app.liq_escucha._lectura` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |
 | `app.liq_escucha._silencios` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-liq_escucha.md) |

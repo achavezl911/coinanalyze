@@ -138,6 +138,15 @@ bloques, con 90 sesiones de `daily_history` cada uno.
 
 ## 5. Trampas ya pisadas — no las repitas
 
+- **Las cuentas de precio viven en `app/medidas_precio.py` (MOT-1)**, sin base de datos: rango verdadero, ATR, compresión,
+  volatilidad realizada, área de valor, perfil y cuadrante. `app/scalp_logic.py` las importa con sus nombres de antes. Tres
+  cosas que ya salieron mal: (1) una media de lo que haya no es un ATR(14), ni la raíz de los minutos de un año vale para un
+  retorno que duró una hora; (2) `if v:` tira el cero medido: se pregunta `is not None`; (3) el área de valor se crece desde
+  el POC: los cubos mayores, estén donde estén, encerraban el 91 % del volumen con el rótulo del 70 %.
+- **Dos cambios que se cruzan se miden en el mismo tramo.** Una barra se rotula por su inicio: la de OI de las 11:50 cierra a
+  las 11:55, como la vela de 1 min de las 11:54. Anclar cada pata en su última fila cambiaba el cuadrante de 5 min en el
+  39 % de las lecturas.
+
 1. **`scripts/update.sh` se retiró (D-03): se despliega solo con `gh workflow run
    deploy-production.yml`.** El que se ejecutaba era el de `/opt/coinalyze`. Ese guion ya borró
    `.deploy-backups` una vez (se recuperó del backup cifrado).

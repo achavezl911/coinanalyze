@@ -23,7 +23,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 | `available` | literal en app/interpretation.py:1362 |
 | `current_price` | literal en app/interpretation.py:1363 |
 | `decision` | literal en app/interpretation.py:1364 |
-| `intraday_source_interval` | literal en app/scalp_logic.py:1491 |
+| `intraday_source_interval` | literal en app/scalp_logic.py:1496 |
 | `live_pressure` | literal en app/interpretation.py:1368 |
 | `long_case` | literal en app/interpretation.py:1385 |
 | `method` | literal en app/interpretation.py:1399 |
@@ -31,7 +31,7 @@ Handler `price_barriers_endpoint` · `app/rutas/estructura.py:257` (cuerpo hasta
 | `nearest_support` | literal en app/interpretation.py:1366 |
 | `reason` | literal en app/interpretation.py:1250 |
 | `short_case` | literal en app/interpretation.py:1392 |
-| `symbol` | literal en app/scalp_logic.py:1490 |
+| `symbol` | literal en app/scalp_logic.py:1495 |
 | `warning` | literal en app/interpretation.py:1421 |
 | `warnings` | literal en app/interpretation.py:1412 |
 
@@ -86,7 +86,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1372`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1377`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
@@ -96,8 +96,8 @@ Llamadas directas del handler:
 - `app.interpretation._barrier_zones` — `app/interpretation.py:1143`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.interpretation.price_barrier_read` — `app/interpretation.py:1241`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 

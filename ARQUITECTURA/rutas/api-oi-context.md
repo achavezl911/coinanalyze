@@ -19,23 +19,23 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:319` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3427 |
-| `by_venue` | literal en app/scalp_logic.py:3439 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3440 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3441 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3444 |
-| `by_venue.note` | literal en app/scalp_logic.py:3445 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3443 |
-| `coverage` | literal en app/scalp_logic.py:3436 |
-| `freshness` | literal en app/scalp_logic.py:3434 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3432 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3428 |
-| `percentile_1y` | literal en app/scalp_logic.py:3437 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3433 |
-| `quadrant_note` | literal en app/scalp_logic.py:3449 |
-| `symbol` | literal en app/scalp_logic.py:3426 |
-| `windows` | literal en app/scalp_logic.py:3435 |
-| `zscore_1y` | literal en app/scalp_logic.py:3438 |
+| `available` | literal en app/scalp_logic.py:3375 |
+| `by_venue` | literal en app/scalp_logic.py:3387 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3388 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3389 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3392 |
+| `by_venue.note` | literal en app/scalp_logic.py:3393 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3391 |
+| `coverage` | literal en app/scalp_logic.py:3384 |
+| `freshness` | literal en app/scalp_logic.py:3382 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3380 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3376 |
+| `percentile_1y` | literal en app/scalp_logic.py:3385 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3381 |
+| `quadrant_note` | literal en app/scalp_logic.py:3397 |
+| `symbol` | literal en app/scalp_logic.py:3374 |
+| `windows` | literal en app/scalp_logic.py:3383 |
+| `zscore_1y` | literal en app/scalp_logic.py:3386 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -70,30 +70,31 @@ LEE:
 
 ## Funciones que la componen
 
-16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+17 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3318`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3266`
 
-<details><summary>Alcanzables de forma indirecta (14)</summary>
+<details><summary>Alcanzables de forma indirecta (15)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
+- `app.medidas_precio.cuadrante_oi` — `app/medidas_precio.py:128`
+- `app.medidas_precio.signo_publicado` — `app/medidas_precio.py:122`
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3287`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3299`
-- `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3248`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1917`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3235`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3247`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1922`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 
@@ -120,7 +121,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K03-hueco-declarado.sh:47`, `harness/checks/K38-referencia-por-tiempo.sh:33`, `harness/checks/K38-referencia-por-tiempo.sh:34` | `harness/checks/K03-hueco-declarado.sh:30`, `harness/checks/K38-referencia-por-tiempo.sh:7`, `harness/checks/K43-control.bash:246` |
-| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/js/oi_reparto_sin_dato.test.js:30`, `tests/test_l6oc_oi_context_edad.py:1`, `tests/test_oi_context_referencia.py:1` |
+| **tests** | `tests/js/mesa_f12a.test.js:165` | `tests/js/oi_reparto_sin_dato.test.js:30`, `tests/test_l6oc_oi_context_edad.py:1`, `tests/test_mot1_oi_precio.py:1`, `tests/test_oi_context_referencia.py:1` |
 
 **No la llama el panel**, pero si 4 linea(s) de codigo fuera de el.
 Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
@@ -160,17 +161,18 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic._pct_rank` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio.cuadrante_oi` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.signo_publicado` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic._buckets_observados` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._oi_coverage` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._oi_quadrant` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.oi_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.oi_context_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 

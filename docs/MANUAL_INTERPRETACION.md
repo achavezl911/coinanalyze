@@ -493,6 +493,19 @@ actual contra VWAP.
 - **Absorción sobre VWAP:** posible continuación alcista si el book acompaña.
 - **Absorción bajo VWAP:** posible continuación bajista si el book acompaña.
 
+### 17 bis. Volatilidad, ATR, perfil de volumen y cuadrante (precio × OI)
+
+Una cifra sale de velas seguidas y suficientes, o no sale: «sin dato» y el motivo. Un cero es un cero medido.
+
+- **ATR (14):** media de los 14 últimos rangos; pide 15 barras cerradas, enteras y seguidas hasta ahora.
+- **Volatilidad realizada:** retornos de 1 min de verdad (un hueco no cuenta como un minuto), con el 98 % de los de la
+  ventana: 59 de 60 en 1 h, 1.412 de 1.440 en 24 h, 9.879 de 10.080 en 7 d.
+- **Compresión y expansión:** piden 21 barras de 1 h. Sin ellas no se dice «no se expande»: se dice «sin dato».
+- **Área de valor (VAL–VAH):** el tramo seguido alrededor del POC que reúne el 70 % del volumen del día.
+- **HVN y LVN:** precios con operaciones; ninguno está en las dos listas. Al empezar el día puede haber menos de tres.
+- **Cuadrante:** el precio y el OI se miden en el mismo tramo, y el signo es el de la cifra que se ve: 0,000 % no sube ni
+  baja. Con el precio o el OI planos no se habla de cierres ni de liquidaciones.
+
 ### 18. Scalp score
 
 **Qué mide:** sintetizador operativo de corto plazo. Combina delta de futuros,

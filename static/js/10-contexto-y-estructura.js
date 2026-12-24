@@ -973,37 +973,43 @@ function renderVolatilidad() {
   // texto de la pantalla. Ninguna tarjeta puede decir que un dato esta en otro sitio si una
   // marca no lo demuestra.
   //
-  // LAS DOS UNIDADES SALEN DEL CODIGO QUE LAS PRODUCE, app/scalp_logic.py:3153-3154:
+  // LAS DOS UNIDADES SALEN DEL CODIGO QUE LAS PRODUCE, volatility_context en app/scalp_logic.py:
   //     "atr":     round(a, 4)                     -> en precio, la moneda del simbolo
   //     "atr_pct": round(a / close * 100, 3)       -> por ciento del cierre
   // Van en la MISMA fila y rotuladas, que es lo contrario de ponerlas lado a lado sin decir
   // que mide cada una.
+  // Lo que falta, con el motivo que manda el backend en `null_reasons` (MOT-1); sin motivo, lo de siempre.
+  const motivos = vo.null_reasons || {};
+  const falta = (mapa, clave, motivo) => {
+    const f = faltaDe(mapa, clave);
+    return f === 'nulo' && motivos[motivo] ? `sin dato: ${motivos[motivo]}` : f;
+  };
   const atr = vo.atr;
   const faltaAtr = faltaDe(vo, 'atr');
   if (faltaAtr) fila('ATR', faltaAtr, 'neutral');
   else for (const tf of Object.keys(atr)) {
     const a = atr[tf] || {};
-    const abs = faltaDe(a, 'atr') || number(a.atr, 2);
+    const sin = falta(a, 'atr', `atr.${tf}`);
     const rel = faltaDe(a, 'atr_pct') || `${number(a.atr_pct, 3)}% del cierre`;
-    fila(`ATR · ${tf}`, `${abs} · ${rel}`, 'neutral');
+    fila(`ATR · ${tf}`, sin || `${number(a.atr, 2)} · ${rel}`, 'neutral');
   }
   const rv = vo.realized_vol_annualized_pct;
   for (const w of (rv && typeof rv === 'object') ? Object.keys(rv) : []) {
-    fila(`Vol. realizada anualizada · ${w}`, celdaVentana(rv, w, v => `${number(v, 1)}%`), 'neutral');
+    fila(`Vol. realizada anualizada · ${w}`, falta(rv, w, `realized_vol.${w}`) || `${number(rv[w], 1)}%`, 'neutral');
   }
   if (!rv || typeof rv !== 'object') fila('Vol. realizada anualizada', faltaDe(vo, 'realized_vol_annualized_pct') || '—', 'neutral');
   fila('Percentil de rango diario · 1 año', faltaDe(vo, 'daily_range_percentile_1y') || `${number(vo.daily_range_percentile_1y, 1)}%`, 'neutral');
-  // compression_score: `# <1 comprimido` en app/scalp_logic.py:3186. El umbral es del backend,
+  // compression_score: `# <1 comprimido` en volatility_context. El umbral es del backend,
   // no mio: por eso se rotula con el 1 y no con un adjetivo inventado.
-  const comp = faltaDe(vo, 'compression_score');
+  const comp = falta(vo, 'compression_score', 'compression');
   fila('Compresión ATR(5)/ATR(20) 1h', comp || `${number(vo.compression_score, 3)} · ${vo.compression_score < 1 ? 'comprimido (<1)' : 'sin comprimir (≥1)'}`,
     comp ? 'neutral' : (vo.compression_score < 1 ? 'positive' : 'neutral'));
-  const re = faltaDe(vo, 'range_expansion');
+  const re = falta(vo, 'range_expansion', 'compression');
   fila('Expansión de rango', re || (vo.range_expansion ? 'sí' : 'no'), re ? 'neutral' : (vo.range_expansion ? 'positive' : 'neutral'));
   if (sub) sub.textContent = `${Object.keys(atr && typeof atr === 'object' ? atr : {}).length} marcos de ATR`;
   if (nota) {
     nota.textContent = `${vo.note || 'el backend no declara nota'} · ATR: valor en precio y `
-      + `% del cierre (app/scalp_logic.py:3153-3154) · /api/ai/context · volatility`;
+      + `% del cierre · /api/ai/context · volatility`;
   }
 }
 

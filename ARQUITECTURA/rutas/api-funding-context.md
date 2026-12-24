@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:291` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3756 |
-| `coverage` | literal en app/scalp_logic.py:3758 |
-| `current_pct` | literal en app/scalp_logic.py:3751 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3753 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3757 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3759 |
-| `note` | literal en app/scalp_logic.py:3761 |
-| `predicted_pct` | literal en app/scalp_logic.py:3752 |
-| `regime` | literal en app/scalp_logic.py:3760 |
-| `symbol` | literal en app/scalp_logic.py:3750 |
+| `annualized_pct` | literal en app/scalp_logic.py:3724 |
+| `coverage` | literal en app/scalp_logic.py:3726 |
+| `current_pct` | literal en app/scalp_logic.py:3719 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3721 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3725 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3727 |
+| `note` | literal en app/scalp_logic.py:3729 |
+| `predicted_pct` | literal en app/scalp_logic.py:3720 |
+| `regime` | literal en app/scalp_logic.py:3728 |
+| `symbol` | literal en app/scalp_logic.py:3718 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3698`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3666`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
@@ -63,7 +63,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.direccion.lectura_funding` — `app/direccion.py:153`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 
@@ -132,10 +132,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
-| `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
+| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
 | `app.direccion.lectura_funding` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-direccion.md) |
 | `app.scalp_logic.funding_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |

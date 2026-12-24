@@ -14,8 +14,8 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`buckets_de_captura`](#buckets-de-captura) | 1743 | 0 | **0** | 49 ↑ | **0** |
 | [`_guardadas`](#-guardadas) | 1456 | 0 | **0** | 47 ↑ | **0** |
 | [`_igual`](#-igual) | 1450 | 0 | **0** | 47 ↑ | **0** |
+| [`_aware_utc`](#-aware-utc) | 66 | 20 | **0** | 19 ↑ | **20** |
 | [`blocking_requirement_keys`](#blocking-requirement-keys) | 117 | 17 | **0** | 15 ↑ | **17** |
-| [`_aware_utc`](#-aware-utc) | 66 | 19 | **0** | 19 ↑ | **19** |
 | [`_validated_window`](#-validated-window) | 72 | 15 | **0** | 19 ↑ | **15** |
 | [`record_event_stream_loss`](#record-event-stream-loss) | 347 | 0 | **0** | 26 ↑ | **0** |
 | [`expected_buckets`](#expected-buckets) | 254 | 12 | **0** | 19 ↑ | **12** |
@@ -42,7 +42,7 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`recover_unresolved_gaps`](#recover-unresolved-gaps) | 1335 | 0 | **0** | 19 ↑ | **0** |
 | [`rellena_buckets`](#rellena-buckets) | 1727 | 0 | **0** | 19 ↑ | **0** |
 | [`validate_recovery`](#validate-recovery) | 1198 | 0 | **0** | 19 ↑ | **0** |
-| [`align_down`](#align-down) | 241 | 15 | **0** | 0 | **15** |
+| [`align_down`](#align-down) | 241 | 16 | **0** | 0 | **16** |
 | [`coverage_entry`](#coverage-entry) | 262 | 14 | **0** | 0 | **14** |
 | [`declared_gap_windows`](#declared-gap-windows) | 206 | 10 | **0** | 0 | **10** |
 | [`ventana_de_sesion`](#ventana-de-sesion) | 1897 | 4 | **0** | 0 | **4** |
@@ -936,6 +936,90 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 4 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## _aware_utc
+
+`app/data_gaps.py:66` · clave completa `app.data_gaps._aware_utc`
+
+**Radio exacto: 20 rutas** de 105 · **cota superior: 30** (mas ancha)
+
+### Por llamada — 20 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
+- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
+- [`/api/cross-asset`](../rutas/api-cross-asset.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/daily`](../rutas/api-daily.md)
+- [`/api/delta-profile`](../rutas/api-delta-profile.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/funding-context`](../rutas/api-funding-context.md)
+- [`/api/liquidations`](../rutas/api-liquidations.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/oi-context`](../rutas/api-oi-context.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/verdicts`](../rutas/api-verdicts.md)
+- [`/api/volatility`](../rutas/api-volatility.md)
+- [`/api/whale/delta`](../rutas/api-whale-delta.md)
+
+### Por tabla · k=0 — 0 rutas · **exacto**
+
+_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
+impacto por dato viaja por quien la llama: mira la cota de abajo.
+
+### Por tabla · k<=2 — 19 rutas · **cota superior**
+
+**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
+de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
+**de afectadas.**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.concilia_contra_tabla`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.archiva_ausencia`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.archiva_horizonte`, `app.datos.data_gap.marca_recuperado`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+**10 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 33 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## blocking_requirement_keys
 
 `app/data_gaps.py:117` · clave completa `app.data_gaps.blocking_requirement_keys`
@@ -1018,89 +1102,6 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 - [`/metrics`](../rutas/metrics.md)
 
 <sub>k=0 es exacto. La cota k<=2 sube por 19 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
-
-## _aware_utc
-
-`app/data_gaps.py:66` · clave completa `app.data_gaps._aware_utc`
-
-**Radio exacto: 19 rutas** de 105 · **cota superior: 29** (mas ancha)
-
-### Por llamada — 19 rutas
-
-La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/ai/context/liq-burst`](../rutas/api-ai-context-liq-burst.md)
-- [`/api/carry/matriz`](../rutas/api-carry-matriz.md)
-- [`/api/cross-asset`](../rutas/api-cross-asset.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/daily`](../rutas/api-daily.md)
-- [`/api/delta-profile`](../rutas/api-delta-profile.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/funding-context`](../rutas/api-funding-context.md)
-- [`/api/liquidations`](../rutas/api-liquidations.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/oi-context`](../rutas/api-oi-context.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/verdicts`](../rutas/api-verdicts.md)
-- [`/api/whale/delta`](../rutas/api-whale-delta.md)
-
-### Por tabla · k=0 — 0 rutas · **exacto**
-
-_no escribe ninguna tabla ella misma._ Si es una funcion pura, su
-impacto por dato viaja por quien la llama: mira la cota de abajo.
-
-### Por tabla · k<=2 — 19 rutas · **cota superior**
-
-**Esta cota es MAS ANCHA que el dato exacto** (19 contra 0). Parte de la diferencia puede entrar por un bucle
-de colector que solo comparte llamador, no dato. **Es un techo, no una lista**
-**de afectadas.**
-
-Ella o alguien que la llama hasta k=2 escribe:
-
-- `data_gap` — la escribe `app.data_gaps._apunta_y_reabre`, `app.data_gaps._mark_unrecoverable`, `app.data_gaps._record_recovery_failure`, `app.data_gaps.archive_beyond_source_horizon`, `app.data_gaps.archive_source_response_absence`, `app.data_gaps.concilia_contra_tabla`, `app.data_gaps.reconcile_cadence_coverage`, `app.data_gaps.record_data_gap`, `app.data_gaps.recover_gap`, `app.datos.data_gap.archiva_ausencia`, `app.datos.data_gap.archiva_ausencia_por_id`, `app.datos.data_gap.archiva_horizonte`, `app.datos.data_gap.marca_recuperado`, `app.datos.data_gap.reabre`, `app.datos.data_gap.recupera_en_tabla`, `app.datos.data_gap.recupera_por_cadencia`, `app.datos.data_gap.registra`
-
-Y esas tablas las leen:
-
-- [`/api/ai/context`](../rutas/api-ai-context.md)
-- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
-- [`/api/cvd`](../rutas/api-cvd.md)
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
-- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/external-macro`](../rutas/api-external-macro.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/ohlcv`](../rutas/api-ohlcv.md)
-- [`/api/oi`](../rutas/api-oi.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/swing-score`](../rutas/api-swing-score.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-
-**10 rutas se enteran SOLO por el dato**, sin
-ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
-
-- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
-- [`/api/desk/state`](../rutas/api-desk-state.md)
-- [`/api/entradas`](../rutas/api-entradas.md)
-- [`/api/hypothesis`](../rutas/api-hypothesis.md)
-- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
-- [`/api/passive-flow`](../rutas/api-passive-flow.md)
-- [`/api/profile`](../rutas/api-profile.md)
-- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
-- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
-- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
-
-<sub>k=0 es exacto. La cota k<=2 sube por 32 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## _validated_window
 
@@ -3227,9 +3228,9 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 `app/data_gaps.py:241` · clave completa `app.data_gaps.align_down`
 
-**Radio exacto: 15 rutas** de 105 · **cota superior: 15** (igual al exacto)
+**Radio exacto: 16 rutas** de 105 · **cota superior: 16** (igual al exacto)
 
-### Por llamada — 15 rutas
+### Por llamada — 16 rutas
 
 La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 
@@ -3247,6 +3248,7 @@ La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
 - [`/api/oi`](../rutas/api-oi.md)
 - [`/api/oi-context`](../rutas/api-oi-context.md)
 - [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/volatility`](../rutas/api-volatility.md)
 - [`/api/whale/delta`](../rutas/api-whale-delta.md)
 
 ### Por tabla · k=0 — 0 rutas · **exacto**
@@ -3258,7 +3260,7 @@ impacto por dato viaja por quien la llama: mira la cota de abajo.
 
 _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
-<sub>k=0 es exacto. La cota k<=2 sube por 29 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+<sub>k=0 es exacto. La cota k<=2 sube por 31 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
 ## coverage_entry
 

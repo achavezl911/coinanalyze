@@ -19,21 +19,21 @@ Handler `divergences_endpoint` · `app/rutas/estructura.py:423` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:2378 |
-| `distinct_from` | literal en app/scalp_logic.py:2404 |
-| `divergence_method` | literal en app/scalp_logic.py:2400 |
-| `intraday` | literal en app/scalp_logic.py:2384 |
-| `intraday.available` | literal en app/scalp_logic.py:2269 |
-| `intraday.omitted` | literal en app/scalp_logic.py:2269 |
-| `intraday.windows` | literal en app/scalp_logic.py:2269 |
-| `note` | literal en app/scalp_logic.py:2385 |
-| `sessions` | literal en app/scalp_logic.py:2379 |
-| `summary` | literal en app/scalp_logic.py:2381 |
-| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2383 |
-| `symbol` | literal en app/scalp_logic.py:2377 |
-| `window_label_note` | literal en app/scalp_logic.py:2396 |
-| `windows` | literal en app/scalp_logic.py:2380 |
-| `windows_confirming` | literal en app/scalp_logic.py:2382 |
+| `available` | literal en app/scalp_logic.py:2383 |
+| `distinct_from` | literal en app/scalp_logic.py:2409 |
+| `divergence_method` | literal en app/scalp_logic.py:2405 |
+| `intraday` | literal en app/scalp_logic.py:2389 |
+| `intraday.available` | literal en app/scalp_logic.py:2274 |
+| `intraday.omitted` | literal en app/scalp_logic.py:2274 |
+| `intraday.windows` | literal en app/scalp_logic.py:2274 |
+| `note` | literal en app/scalp_logic.py:2390 |
+| `sessions` | literal en app/scalp_logic.py:2384 |
+| `summary` | literal en app/scalp_logic.py:2386 |
+| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2388 |
+| `symbol` | literal en app/scalp_logic.py:2382 |
+| `window_label_note` | literal en app/scalp_logic.py:2401 |
+| `windows` | literal en app/scalp_logic.py:2385 |
+| `windows_confirming` | literal en app/scalp_logic.py:2387 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -79,15 +79,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2256`
+- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2261`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1017`
-- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2128`
-- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2115`
-- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2083`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1022`
+- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2133`
+- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2120`
+- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2088`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 

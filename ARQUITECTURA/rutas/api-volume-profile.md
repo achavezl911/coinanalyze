@@ -19,23 +19,23 @@ Handler `volume_profile_endpoint` · `app/rutas/estructura.py:219` (cuerpo hasta
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3952 |
-| `available` | literal en app/scalp_logic.py:3953 |
-| `note` | literal en app/scalp_logic.py:3963 |
-| `session` | literal en app/scalp_logic.py:3954 |
-| `session.hvn` | literal en app/scalp_logic.py:3902 |
-| `session.lvn` | literal en app/scalp_logic.py:3903 |
-| `session.poc` | literal en app/scalp_logic.py:3899 |
-| `session.vah` | literal en app/scalp_logic.py:3900 |
-| `session.val` | literal en app/scalp_logic.py:3901 |
-| `symbol` | literal en app/scalp_logic.py:3951 |
-| `vwap` | literal en app/scalp_logic.py:3955 |
-| `vwap.bands` | literal en app/scalp_logic.py:3958 |
-| `vwap.distinct_from` | literal en app/scalp_logic.py:3961 |
-| `vwap.market` | literal en app/scalp_logic.py:3959 |
-| `vwap.session_convention` | literal en app/scalp_logic.py:3960 |
-| `vwap.utc_day` | literal en app/scalp_logic.py:3956 |
-| `vwap.weekly` | literal en app/scalp_logic.py:3957 |
+| `as_of` | literal en app/scalp_logic.py:3883 |
+| `available` | literal en app/scalp_logic.py:3884 |
+| `note` | literal en app/scalp_logic.py:3894 |
+| `session` | literal en app/scalp_logic.py:3885 |
+| `session.hvn` | literal en app/medidas_precio.py:179 |
+| `session.lvn` | literal en app/medidas_precio.py:180 |
+| `session.poc` | literal en app/medidas_precio.py:176 |
+| `session.vah` | literal en app/medidas_precio.py:177 |
+| `session.val` | literal en app/medidas_precio.py:178 |
+| `symbol` | literal en app/scalp_logic.py:3882 |
+| `vwap` | literal en app/scalp_logic.py:3886 |
+| `vwap.bands` | literal en app/scalp_logic.py:3889 |
+| `vwap.distinct_from` | literal en app/scalp_logic.py:3892 |
+| `vwap.market` | literal en app/scalp_logic.py:3890 |
+| `vwap.session_convention` | literal en app/scalp_logic.py:3891 |
+| `vwap.utc_day` | literal en app/scalp_logic.py:3887 |
+| `vwap.weekly` | literal en app/scalp_logic.py:3888 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,20 +55,21 @@ LEE:
 
 ## Funciones que la componen
 
-6 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+7 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3907`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3838`
 
-<details><summary>Alcanzables de forma indirecta (4)</summary>
+<details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3870`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
+- `app.medidas_precio.perfil` — `app/medidas_precio.py:158`
+- `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 
 </details>
 
@@ -135,7 +136,8 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._profile` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio.value_area` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.perfil` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic.volume_profile` | 6 | **0** | 0 | **6** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.estructura.volume_profile_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 

@@ -48,6 +48,11 @@ from app.interpretation import (
     market_memory_read,
     price_barrier_read,
 )
+from app.medidas_precio import atr as _atr
+from app.medidas_precio import compresion as _compresion
+from app.medidas_precio import cuadrante_oi as _oi_quadrant
+from app.medidas_precio import falta_vol, vol_realizada
+from app.medidas_precio import perfil as _profile
 from app.metrics import (
     COBERTURA_MINIMA,
     SESION_COMPARABLE_SQL,
@@ -2603,7 +2608,7 @@ async def setup_confirmation_bundle(
     lows_seq = [b["low"] for b in bars]
     times_seq = [b["ts"] for b in bars]
     sh, sl = _swings(highs_seq, lows_seq, times_seq, k=2)
-    atr = _atr(bars) if len(bars) >= 2 else None
+    atr = _atr(bars, secs)
     return {
         "timeframe": tf_label,
         "bar_seconds": secs,
@@ -3202,63 +3207,6 @@ async def cvd_matrix(
 
 
 # ---------------- Fase 2: contexto de OI y de volatilidad ----------------
-async def _closes_1min(conn: asyncpg.Connection, symbol: str, seconds: int) -> list:
-    rows = await conn.fetch(
-        "SELECT close FROM ohlcv WHERE symbol=$1 AND interval='1min' "
-        "AND ts >= now()-($2::int * interval '1 second') ORDER BY ts",
-        symbol,
-        seconds,
-    )
-    return [as_float(r["close"]) for r in rows]
-
-
-def _tr_series(bars: list) -> list:
-    trs = []
-    for i in range(1, len(bars)):
-        hi, lo = as_float(bars[i]["high"]), as_float(bars[i]["low"])
-        pc = as_float(bars[i - 1]["close"])
-        if None in (hi, lo, pc):
-            continue
-        trs.append(max(hi - lo, abs(hi - pc), abs(lo - pc)))
-    return trs
-
-
-def _atr(bars: list, n: int = 14):
-    trs = _tr_series(bars)
-    if not trs:
-        return None
-    tail = trs[-n:]
-    return sum(tail) / len(tail)
-
-
-def _realized_vol(closes: list):
-    """Volatilidad realizada anualizada (%), sobre retornos log de velas 1min, cripto 24/7."""
-    rets = []
-    for i in range(1, len(closes)):
-        a, b = closes[i - 1], closes[i]
-        if a and b and a > 0 and b > 0:
-            rets.append(math.log(b / a))
-    if len(rets) < 2:
-        return None
-    m = sum(rets) / len(rets)
-    var = sum((r - m) ** 2 for r in rets) / (len(rets) - 1)
-    return (var**0.5) * math.sqrt(525600.0) * 100.0
-
-
-def _oi_quadrant(px_chg, oi_chg):
-    """Interpretacion probable (no certeza: cada contrato nuevo tiene un long y un short)."""
-    if px_chg is None or oi_chg is None:
-        return None
-    up_p, up_oi = px_chg > 0, oi_chg > 0
-    if up_p and up_oi:
-        return "OI y precio suben: creacion de posiciones, iniciativa compradora probable"
-    if up_p and not up_oi:
-        return "precio sube, OI baja: cierre de shorts (short covering), rally de menor calidad"
-    if not up_p and up_oi:
-        return "precio baja, OI sube: creacion de posiciones, iniciativa vendedora probable"
-    return "precio y OI bajan: cierre / liquidacion de longs (desapalancamiento)"
-
-
 _OI_WINDOWS = (("5m", 300), ("15m", 900), ("1h", 3600), ("4h", 14400), ("24h", 86400))
 # Las dos cadencias de las que salen estas cifras. open_interest se sirve cada 5 min y el
 # precio se lee del ohlcv de 1 min: una ventana de OI-vs-precio necesita las DOS patas, y
@@ -3451,20 +3399,46 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
 
 
 async def volatility_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
+    """Las cuentas y su porque, en app/medidas_precio.py (MOT-1). Aqui, que las barras sean las de AHORA: una serie parada hace rato
+    tiene sus catorce rangos, pero no son los de esta hora. Lo que no se puede dar va null y `null_reasons` dice por que."""
+    corte = datetime.now(UTC)
+    fin = align_down(corte, PRICE_CADENCE)
+    faltan: dict[str, str] = {}
+
+    async def barras_de_ahora(sec: int) -> list:
+        # La ultima cerrada, o la de antes durante los 180 s que se le dan a la vela de 1 min para llegar (PRECIO_HOLGURA).
+        bars = await _resample_highs_lows(conn, symbol, sec, 60, as_of=corte)
+        return bars if bars and corte - bars[-1]["bucket"] < timedelta(seconds=2 * sec) + PRICE_CADENCE + PRECIO_HOLGURA else []
+
     atr = {}
     for lab, sec in (("5m", 300), ("15m", 900), ("1h", 3600), ("4h", 14400), ("1d", 86400)):
-        bars = await _resample_highs_lows(conn, symbol, sec, 60)
-        a = _atr(bars, 14)
+        bars = await barras_de_ahora(sec)
+        a = _atr(bars, sec)
         close = as_float(bars[-1]["close"]) if bars else None
         atr[lab] = {
-            "atr": round(a, 4) if a else None,
-            "atr_pct": round(a / close * 100, 3) if (a and close) else None,
+            "atr": round(a, 4) if a is not None else None,
+            "atr_pct": round(a / close * 100, 3) if (a is not None and close) else None,
         }
+        if a is None:
+            faltan[f"atr.{lab}"] = "no hay 15 barras cerradas, enteras y seguidas hasta ahora"
+        if sec == 3600:
+            comp, expansion = _compresion(bars, sec)
+            if comp is None:
+                faltan["compression"] = "no hay 21 barras de 1 h cerradas, enteras y seguidas hasta ahora, o ninguna se movio"
 
+    # Solo velas CERRADAS (ts < fin), y una mas por abajo: el primer retorno de la ventana sale de su cierre.
+    filas = await conn.fetch(
+        "SELECT ts, close FROM ohlcv WHERE symbol=$1 AND interval='1min' AND ts >= $2 AND ts < $3",
+        symbol, fin - timedelta(seconds=604800) - PRICE_CADENCE, fin)
+    cierres = {int(r["ts"].timestamp()) // 60: as_float(r["close"]) for r in filas}
+    ultimo = int(fin.timestamp()) // 60
+    vieja = not cierres or timedelta(minutes=ultimo - max(cierres)) > PRICE_CADENCE + PRECIO_HOLGURA
     rv = {}
-    for lab, sec in (("1h", 3600), ("24h", 86400), ("7d", 604800)):
-        v = _realized_vol(await _closes_1min(conn, symbol, sec))
-        rv[lab] = round(v, 1) if v else None
+    for lab, minutos in (("1h", 60), ("24h", 1440), ("7d", 10080)):
+        v, n = vol_realizada(cierres, ultimo, minutos)
+        rv[lab] = round(v, 1) if v is not None and not vieja else None
+        if rv[lab] is None:
+            faltan[f"realized_vol.{lab}"] = "la ultima vela de 1 min es vieja" if vieja else falta_vol(n, minutos)
 
     # percentil del |retorno diario| de hoy vs el ultimo anio
     drows = [
@@ -3478,20 +3452,14 @@ async def volatility_context(conn: asyncpg.Connection, symbol: str) -> dict[str,
     cur_abs = abs(drows[0]) if (drows and drows[0] is not None) else None
     daily_range_pct = _pct_rank(absret, cur_abs)
 
-    # compresion/expansion sobre velas 1h
-    bars1h = await _resample_highs_lows(conn, symbol, 3600, 60)
-    trs = _tr_series(bars1h)
-    recent = sum(trs[-5:]) / len(trs[-5:]) if len(trs) >= 5 else None
-    base = sum(trs[-20:]) / len(trs[-20:]) if len(trs) >= 20 else None
-    comp = round(recent / base, 3) if (recent and base) else None
-    last_tr = trs[-1] if trs else None
     return {
         "symbol": symbol,
         "atr": atr,
         "realized_vol_annualized_pct": rv,
         "daily_range_percentile_1y": daily_range_pct,
         "compression_score": comp,  # <1 comprimido (rango reciente < rango base 1h)
-        "range_expansion": bool(last_tr and base and last_tr > 1.5 * base),
+        "range_expansion": expansion,  # null: sin base con que compararlo, que no es un «no»
+        "null_reasons": faltan,
         "note": "realized vol anualizada desde velas 1min; compresion = ATR(5) / ATR(20) en 1h",
     }
 
@@ -3775,7 +3743,7 @@ async def liquidation_map(
     )
     if not px:
         return {"symbol": symbol, "available": False}
-    atr = _atr(await _resample_highs_lows(conn, symbol, 3600, 60), 14)
+    atr = _atr(await _resample_highs_lows(conn, symbol, 3600, 60), 3600)
     bsize = px * bucket_bps / 10000.0
     # La ventana se PINCHA y se declara. Antes el filtro era ts >= now()-$2 dentro de la
     # propia consulta: asyncpg abre una transaccion por consulta, asi que ni siquiera las
@@ -3842,7 +3810,7 @@ async def liquidation_map(
         "available": True,
         "type": "historical_realized_density_3h",
         "current_price": px,
-        "atr_1h": round(atr, 4) if atr else None,
+        "atr_1h": round(atr, 4) if atr is not None else None,
         "as_of": window_end.isoformat(),
         "window_start": window_start.isoformat(),
         "window_end": window_end.isoformat(),
@@ -3864,43 +3832,6 @@ async def liquidation_map(
         "note": "liquidaciones YA EJECUTADAS en 3h por precio (historico, no proyeccion). Un cluster "
         "puede quedar arriba o abajo del precio actual segun como se movio el precio desde su "
         "ejecucion. distance_pct/atr = del precio actual al nivel donde ocurrieron.",
-    }
-
-
-def _profile(prices: list, vols: list, nb: int = 50):
-    clean = [(p, v) for p, v in zip(prices, vols, strict=True) if p is not None and v]
-    if len(clean) < 5:
-        return None
-    ps = [p for p, _ in clean]
-    lo, hi = min(ps), max(ps)
-    if hi <= lo:
-        return None
-    width = (hi - lo) / nb
-    buckets = [0.0] * nb
-    for p, v in clean:
-        buckets[min(nb - 1, int((p - lo) / width))] += v
-    total = sum(buckets)
-    if total <= 0:
-        return None
-
-    def center(i):
-        return lo + (i + 0.5) * width
-
-    order = sorted(range(nb), key=lambda i: buckets[i], reverse=True)
-    acc, sel = 0.0, []
-    for i in order:
-        sel.append(i)
-        acc += buckets[i]
-        if acc >= 0.7 * total:
-            break
-    va = [center(i) for i in sel]
-    nonzero = [i for i in range(nb) if buckets[i] > 0]
-    return {
-        "poc": round(center(order[0]), 2),
-        "vah": round(max(va), 2),
-        "val": round(min(va), 2),
-        "hvn": [round(center(i), 2) for i in order[:3]],
-        "lvn": [round(center(i), 2) for i in sorted(nonzero, key=lambda i: buckets[i])[:3]],
     }
 
 
@@ -3960,7 +3891,7 @@ async def volume_profile(
             "session_convention": "dia UTC 00:00",
             "distinct_from": "scalp.session_vwap (usa sesion NYSE y trades en vivo; puede diferir ~1%)",
         },
-        "note": "aprox: volumen-a-precio desde close de velas 1min (no footprint real); VA=70%; dia UTC",
+        "note": "aprox: volumen-a-precio desde close de velas 1min (no footprint real); VA=70% creciendo desde el POC; dia UTC",
     }
 
 
@@ -6025,7 +5956,9 @@ def _classify_passive(fut_delta, fut_vol, price_move_pct, spot_delta, location, 
     # ponytail: umbral de movimiento fijo (1/2 ATR). El de magnitud lo comparte con
     # classify_absorption via ABSORPTION_MIN_RATIO. Ajustar si da ruido."""
     directional = (abs(fut_delta) / fut_vol) if fut_vol > 0 else 0.0
-    move_tol = 0.5 * (atr_pct or 0.4)  # "no se movio" = menos de medio ATR% de la ventana
+    if atr_pct is None:  # sin ATR no hay vara para «aguanto»: antes se ponia un 0,4 % fijo (MOT-1)
+        return None, None, None, round(directional, 3)
+    move_tol = 0.5 * atr_pct  # "no se movio" = menos de medio ATR% de la ventana
     absorbed = None
     if directional >= ABSORPTION_MIN_RATIO and fut_vol > 0:
         if fut_delta < 0 and price_move_pct >= -move_tol:
@@ -6066,6 +5999,8 @@ async def passive_flow(
     )
     if px_now and poc is not None and vah is not None and val is not None:
         loc = "alto_valor" if px_now >= vah else ("bajo_valor" if px_now <= val else "en_valor")
+        if px_now == vah == val:  # todo el dia a un precio: ese precio es el area entera
+            loc = "en_valor"
     else:
         loc = "s/d"
     ws = WS_SYMBOL_MAP[symbol]
@@ -6081,9 +6016,9 @@ async def passive_flow(
         spot_delta = as_float(spot.get("delta")) if spot.get("complete") else None
         diff = spot_delta - fut_delta if spot_delta is not None and fut_delta is not None else None
         bars = await _resample_highs_lows(conn, symbol, sec, 40, as_of=cutoff)
-        atr = _atr(bars, 14)
+        atr = _atr(bars, sec)
         close = as_float(bars[-1]["close"]) if bars else px_now
-        atr_pct = (atr / close * 100) if (atr and close) else None
+        atr_pct = (atr / close * 100) if (atr is not None and close) else None
         px_ago = await _precio_al_empezar(conn, symbol, sec, cutoff)
         # Sin precio de referencia el movimiento es DESCONOCIDO, no cero: un 0.0 inventado
         # hace que _classify_passive lea "el precio aguanto" y dispare absorcion falsa.
@@ -6113,7 +6048,7 @@ async def passive_flow(
             "flow_state": confirm["state"],
             "legs_agree": confirm["agreement"],
             "price_move_pct": round(price_move_pct, 3) if price_move_pct is not None else None,
-            "absorption": absorbed or (None if directional is None else "ninguna"),
+            "absorption": absorbed or (None if reading is None else "ninguna"),
             "absorbed_usd_per_pct": (
                 round(abs(fut_delta) / max(abs(price_move_pct), 0.02))
                 if fut_delta is not None

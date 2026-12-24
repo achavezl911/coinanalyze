@@ -15,17 +15,19 @@ Handler `volatility_endpoint` · `app/rutas/contexto.py:326` (cuerpo hasta la 32
 
 ## Campos que publica
 
-7 campos derivados. La procedencia dice de donde sale cada uno.
+9 campos derivados. La procedencia dice de donde sale cada uno.
 
 | campo | de donde sale |
 |---|---|
-| `atr` | literal en app/scalp_logic.py:3490 |
-| `compression_score` | literal en app/scalp_logic.py:3493 |
-| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3492 |
-| `note` | literal en app/scalp_logic.py:3495 |
-| `range_expansion` | literal en app/scalp_logic.py:3494 |
-| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3491 |
-| `symbol` | literal en app/scalp_logic.py:3489 |
+| `atr` | literal en app/scalp_logic.py:3457 |
+| `compression_score` | literal en app/scalp_logic.py:3460 |
+| `daily_range_percentile_1y` | literal en app/scalp_logic.py:3459 |
+| `note` | literal en app/scalp_logic.py:3463 |
+| `null_reasons` | literal en app/scalp_logic.py:3462 |
+| `null_reasons.compression` | asignado en app/scalp_logic.py:3427 |
+| `range_expansion` | literal en app/scalp_logic.py:3461 |
+| `realized_vol_annualized_pct` | literal en app/scalp_logic.py:3458 |
+| `symbol` | literal en app/scalp_logic.py:3456 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -55,25 +57,34 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-11 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+20 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3453`
+- `app.scalp_logic.volatility_context` — `app/scalp_logic.py:3401`
 
-<details><summary>Alcanzables de forma indirecta (9)</summary>
+<details><summary>Alcanzables de forma indirecta (18)</summary>
 
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3226`
-- `app.scalp_logic._closes_1min` — `app/scalp_logic.py:3205`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1917`
-- `app.scalp_logic._realized_vol` — `app/scalp_logic.py:3234`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3215`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.medidas_precio._entera` — `app/medidas_precio.py:53`
+- `app.medidas_precio._inicio` — `app/medidas_precio.py:47`
+- `app.medidas_precio._media` — `app/medidas_precio.py:71`
+- `app.medidas_precio._numero` — `app/medidas_precio.py:40`
+- `app.medidas_precio.atr` — `app/medidas_precio.py:77`
+- `app.medidas_precio.compresion` — `app/medidas_precio.py:81`
+- `app.medidas_precio.falta_vol` — `app/medidas_precio.py:105`
+- `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
+- `app.medidas_precio.vol_realizada` — `app/medidas_precio.py:90`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1922`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 
@@ -100,10 +111,10 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | — | `harness/checks/K88-control.bash:177`, `harness/checks/K88-control.bash:489`, `harness/checks/K88-control.bash:510` |
+| **tests** | `tests/test_rutas_marcadas.py:139` | — |
 
-**Nadie la llama.** Sus 3 rastros son todos MENCION -comentario,
-docstring o documento-. Es la forma del patron que en esta casa se ha repetido
-nueve veces: algo de lo que se habla y nadie ejecuta. **Merece una mirada.**
+**No la llama el panel**, pero si 1 linea(s) de codigo fuera de el.
+Es **instrumento interno** — o una ruta que el panel dejo de usar y nadie retiro.
 
 ## Ventana · con que clave la declara (derivado)
 
@@ -138,13 +149,22 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.metrics.optional_finite` | 17 | **0** | 9 ↑ | **17** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 14 | **0** | 9 ↑ | **14** | [impacto](../impacto/app-metrics.md) |
+| `app.data_gaps.align_down` | 16 | **0** | 0 | **16** | [impacto](../impacto/app-data_gaps.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._tr_series` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._inicio` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._media` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._numero` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.rangos_verdaderos` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic._pct_rank` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._closes_1min` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._realized_vol` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio.compresion` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.falta_vol` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.vol_realizada` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic.volatility_context` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.volatility_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
 

@@ -24,9 +24,9 @@ Handler `delta_profile_endpoint` · `app/rutas/estructura.py:226` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `coverage` | literal en app/delta_profile.py:277 |
-| `requested_days` | literal en app/delta_profile.py:276 |
-| `symbol` | literal en app/delta_profile.py:275 |
+| `coverage` | literal en app/delta_profile.py:253 |
+| `requested_days` | literal en app/delta_profile.py:252 |
+| `symbol` | literal en app/delta_profile.py:251 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -55,7 +55,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.delta_profile.delta_profile` — `app/delta_profile.py:223`
+- `app.delta_profile.delta_profile` — `app/delta_profile.py:199`
 - `app.rutas.comun.declara_ventana` — `app/rutas/comun.py:405`
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:395`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
@@ -69,11 +69,11 @@ Llamadas directas del handler:
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.delta_profile._floor_log10` — `app/delta_profile.py:80`
-- `app.delta_profile.bucket_index` — `app/delta_profile.py:70`
-- `app.delta_profile.bucket_size` — `app/delta_profile.py:57`
-- `app.delta_profile.profile_read` — `app/delta_profile.py:116`
-- `app.delta_profile.value_area` — `app/delta_profile.py:93`
+- `app.delta_profile._floor_log10` — `app/delta_profile.py:79`
+- `app.delta_profile.bucket_index` — `app/delta_profile.py:69`
+- `app.delta_profile.bucket_size` — `app/delta_profile.py:56`
+- `app.delta_profile.profile_read` — `app/delta_profile.py:92`
+- `app.medidas_precio.value_area` — `app/medidas_precio.py:135`
 
 </details>
 
@@ -146,11 +146,12 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.data_gaps._aware_utc` | 20 | **0** | 19 ↑ | **20** | [impacto](../impacto/app-data_gaps.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
-| `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
+| `app.medidas_precio.value_area` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.rutas.comun.ventana_pedida` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.declara_ventana` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.rutas.comun.fin_servido` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-rutas-comun.md) |
@@ -159,7 +160,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.delta_profile.bucket_size` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.delta_profile` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.delta_profile.profile_read` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
-| `app.delta_profile.value_area` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-delta_profile.md) |
 | `app.rutas.estructura.delta_profile_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**

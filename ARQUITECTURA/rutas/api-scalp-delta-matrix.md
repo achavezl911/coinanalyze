@@ -115,8 +115,8 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4529`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4460`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
 - `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:47`
 - `app.ventana_corta.fin_servido` — `app/ventana_corta.py:37`
 
@@ -140,20 +140,20 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct_sql` — `app/oi_monedas.py:69`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2666`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2651`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2659`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2699`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4518`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4439`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:173`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2955`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:197`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4395`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2930`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2910`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2671`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2656`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2664`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2704`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4449`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4370`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:178`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2960`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:202`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4326`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2935`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2915`
 
 </details>
 
@@ -223,9 +223,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 17 | **0** | 9 ↑ | **17** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 14 | **0** | 9 ↑ | **14** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -235,7 +236,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.evento_hasta` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.oi_monedas.monedas_sql` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |

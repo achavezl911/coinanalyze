@@ -176,32 +176,32 @@ Llamadas directas del handler:
 - `app.oi_monedas._finito` — `app/oi_monedas.py:26`
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:595`
-- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:134`
-- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:642`
-- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:618`
-- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2470`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._first_present` — `app/scalp_logic.py:554`
-- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:566`
-- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:610`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2428`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2414`
-- `app.scalp_logic._utc_now` — `app/scalp_logic.py:108`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1366`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:173`
-- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:254`
-- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:216`
-- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:680`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:197`
-- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1372`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
-- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:315`
-- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:348`
-- `app.scalp_logic.score_component` — `app/scalp_logic.py:340`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2475`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:600`
+- `app.scalp_logic._closed_5m_oi_bounds` — `app/scalp_logic.py:139`
+- `app.scalp_logic._closed_window_move_pct` — `app/scalp_logic.py:647`
+- `app.scalp_logic._coverage_status` — `app/scalp_logic.py:623`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2475`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2638`
+- `app.scalp_logic._first_present` — `app/scalp_logic.py:559`
+- `app.scalp_logic._liquidation_window_measured` — `app/scalp_logic.py:571`
+- `app.scalp_logic._measured_event_sum` — `app/scalp_logic.py:615`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2433`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2419`
+- `app.scalp_logic._utc_now` — `app/scalp_logic.py:113`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1371`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:178`
+- `app.scalp_logic.basis_quality` — `app/scalp_logic.py:259`
+- `app.scalp_logic.classify_absorption` — `app/scalp_logic.py:221`
+- `app.scalp_logic.compute_scalp_summary` — `app/scalp_logic.py:685`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:202`
+- `app.scalp_logic.price_barriers` — `app/scalp_logic.py:1377`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2644`
+- `app.scalp_logic.scalp_bias_label` — `app/scalp_logic.py:320`
+- `app.scalp_logic.scalp_context` — `app/scalp_logic.py:353`
+- `app.scalp_logic.score_component` — `app/scalp_logic.py:345`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2480`
 - `app.setups._sign` — `app/setups.py:95`
 - `app.setups.classify_oi` — `app/setups.py:162`
 - `app.setups.oi_price_reading` — `app/setups.py:228`
@@ -290,9 +290,9 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.compute_scalp_summary` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.scalp_context` | 10 | **0** | 26 ↑ | **10** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 17 | **0** | 9 ↑ | **17** | [impacto](../impacto/app-metrics.md) |
 | `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |

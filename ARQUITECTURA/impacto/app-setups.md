@@ -11,23 +11,23 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 | [`classify_oi`](#classify-oi) | 162 | 10 | **0** | 11 ↑ | **10** |
 | [`oi_price_reading`](#oi-price-reading) | 228 | 10 | **0** | 11 ↑ | **10** |
 | [`_sign`](#-sign) | 95 | 10 | **0** | 0 | **10** |
-| [`_apertura`](#-apertura) | 823 | 2 | **0** | 0 | **2** |
-| [`_bars_closed_beyond`](#-bars-closed-beyond) | 885 | 2 | **0** | 0 | **2** |
-| [`_breakout_frontier`](#-breakout-frontier) | 766 | 2 | **0** | 0 | **2** |
-| [`_gap_in`](#-gap-in) | 878 | 2 | **0** | 0 | **2** |
-| [`_last_pivots`](#-last-pivots) | 1004 | 2 | **0** | 0 | **2** |
-| [`_level_defended`](#-level-defended) | 1087 | 2 | **0** | 0 | **2** |
-| [`_norm_bars`](#-norm-bars) | 802 | 2 | **0** | 0 | **2** |
-| [`_obs`](#-obs) | 741 | 2 | **0** | 0 | **2** |
-| [`_pullback`](#-pullback) | 1011 | 2 | **0** | 0 | **2** |
-| [`_retest_done`](#-retest-done) | 968 | 2 | **0** | 0 | **2** |
-| [`_returned_inside`](#-returned-inside) | 924 | 2 | **0** | 0 | **2** |
-| [`_structure_event`](#-structure-event) | 675 | 2 | **0** | 0 | **2** |
-| [`_tolerance`](#-tolerance) | 787 | 2 | **0** | 0 | **2** |
-| [`build_setup_context`](#build-setup-context) | 1200 | 2 | **0** | 0 | **2** |
-| [`episodio`](#episodio) | 851 | 2 | **0** | 0 | **2** |
-| [`evaluate_setup`](#evaluate-setup) | 1338 | 2 | **0** | 0 | **2** |
-| [`setup_observables`](#setup-observables) | 1156 | 2 | **0** | 0 | **2** |
+| [`_apertura`](#-apertura) | 835 | 2 | **0** | 0 | **2** |
+| [`_bars_closed_beyond`](#-bars-closed-beyond) | 897 | 2 | **0** | 0 | **2** |
+| [`_breakout_frontier`](#-breakout-frontier) | 778 | 2 | **0** | 0 | **2** |
+| [`_gap_in`](#-gap-in) | 890 | 2 | **0** | 0 | **2** |
+| [`_last_pivots`](#-last-pivots) | 1016 | 2 | **0** | 0 | **2** |
+| [`_level_defended`](#-level-defended) | 1099 | 2 | **0** | 0 | **2** |
+| [`_norm_bars`](#-norm-bars) | 814 | 2 | **0** | 0 | **2** |
+| [`_obs`](#-obs) | 753 | 2 | **0** | 0 | **2** |
+| [`_pullback`](#-pullback) | 1023 | 2 | **0** | 0 | **2** |
+| [`_retest_done`](#-retest-done) | 980 | 2 | **0** | 0 | **2** |
+| [`_returned_inside`](#-returned-inside) | 936 | 2 | **0** | 0 | **2** |
+| [`_structure_event`](#-structure-event) | 687 | 2 | **0** | 0 | **2** |
+| [`_tolerance`](#-tolerance) | 799 | 2 | **0** | 0 | **2** |
+| [`build_setup_context`](#build-setup-context) | 1212 | 2 | **0** | 0 | **2** |
+| [`episodio`](#episodio) | 863 | 2 | **0** | 0 | **2** |
+| [`evaluate_setup`](#evaluate-setup) | 1350 | 2 | **0** | 0 | **2** |
+| [`setup_observables`](#setup-observables) | 1168 | 2 | **0** | 0 | **2** |
 | [`split_hypothesis`](#split-hypothesis) | 88 | 2 | **0** | 0 | **2** |
 
 ## classify_oi
@@ -192,7 +192,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _apertura
 
-`app/setups.py:823` · clave completa `app.setups._apertura`
+`app/setups.py:835` · clave completa `app.setups._apertura`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -216,7 +216,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _bars_closed_beyond
 
-`app/setups.py:885` · clave completa `app.setups._bars_closed_beyond`
+`app/setups.py:897` · clave completa `app.setups._bars_closed_beyond`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -240,7 +240,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _breakout_frontier
 
-`app/setups.py:766` · clave completa `app.setups._breakout_frontier`
+`app/setups.py:778` · clave completa `app.setups._breakout_frontier`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -264,7 +264,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _gap_in
 
-`app/setups.py:878` · clave completa `app.setups._gap_in`
+`app/setups.py:890` · clave completa `app.setups._gap_in`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -288,7 +288,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _last_pivots
 
-`app/setups.py:1004` · clave completa `app.setups._last_pivots`
+`app/setups.py:1016` · clave completa `app.setups._last_pivots`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -312,7 +312,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _level_defended
 
-`app/setups.py:1087` · clave completa `app.setups._level_defended`
+`app/setups.py:1099` · clave completa `app.setups._level_defended`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -336,7 +336,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _norm_bars
 
-`app/setups.py:802` · clave completa `app.setups._norm_bars`
+`app/setups.py:814` · clave completa `app.setups._norm_bars`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -360,7 +360,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _obs
 
-`app/setups.py:741` · clave completa `app.setups._obs`
+`app/setups.py:753` · clave completa `app.setups._obs`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -384,7 +384,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _pullback
 
-`app/setups.py:1011` · clave completa `app.setups._pullback`
+`app/setups.py:1023` · clave completa `app.setups._pullback`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -408,7 +408,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _retest_done
 
-`app/setups.py:968` · clave completa `app.setups._retest_done`
+`app/setups.py:980` · clave completa `app.setups._retest_done`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -432,7 +432,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _returned_inside
 
-`app/setups.py:924` · clave completa `app.setups._returned_inside`
+`app/setups.py:936` · clave completa `app.setups._returned_inside`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -456,7 +456,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _structure_event
 
-`app/setups.py:675` · clave completa `app.setups._structure_event`
+`app/setups.py:687` · clave completa `app.setups._structure_event`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -480,7 +480,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## _tolerance
 
-`app/setups.py:787` · clave completa `app.setups._tolerance`
+`app/setups.py:799` · clave completa `app.setups._tolerance`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -504,7 +504,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## build_setup_context
 
-`app/setups.py:1200` · clave completa `app.setups.build_setup_context`
+`app/setups.py:1212` · clave completa `app.setups.build_setup_context`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -528,7 +528,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## episodio
 
-`app/setups.py:851` · clave completa `app.setups.episodio`
+`app/setups.py:863` · clave completa `app.setups.episodio`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -552,7 +552,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## evaluate_setup
 
-`app/setups.py:1338` · clave completa `app.setups.evaluate_setup`
+`app/setups.py:1350` · clave completa `app.setups.evaluate_setup`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 
@@ -576,7 +576,7 @@ _ni ella ni sus llamadores hasta k=2 escriben ninguna tabla._
 
 ## setup_observables
 
-`app/setups.py:1156` · clave completa `app.setups.setup_observables`
+`app/setups.py:1168` · clave completa `app.setups.setup_observables`
 
 **Radio exacto: 2 rutas** de 105 · **cota superior: 2** (igual al exacto)
 

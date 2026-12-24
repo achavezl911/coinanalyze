@@ -26,7 +26,7 @@ def paquete(cierres: list[float], mecha: float = 0.0004) -> dict:
              "low": c * (1 - mecha), "close": c} for i, c in enumerate(cierres)]
     sh, sl = _swings([x["high"] for x in bars], [x["low"] for x in bars], [x["ts"] for x in bars], k=2)
     return {"timeframe": "15m", "bar_seconds": 900, "source": "doble", "as_of": AHORA.isoformat(),
-            "bars": bars, "pivots": {"highs": sh, "lows": sl}, "atr": _atr(bars), "sample_count": n}
+            "bars": bars, "pivots": {"highs": sh, "lows": sl}, "atr": _atr(bars, 900), "sample_count": n}
 
 
 def flujo(signo: int) -> dict:

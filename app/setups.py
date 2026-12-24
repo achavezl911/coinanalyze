@@ -259,7 +259,19 @@ def oi_price_reading(
             "reading": "sin OI o sin movimiento de precio: no hay lectura conjunta",
             "caveat": "No se infiere nada de un solo lado del cuadrante.",
         }
-    if estado == FLAT or signo_precio == 0:
+    if signo_precio == 0 and estado != FLAT:  # MOT-1: el OI si se movio; decir «no se movio» o «sin expansion» era falso
+        expande = estado in _OI_EXPANDING
+        return {
+            "quadrant": "precio_plano",
+            "oi_state": estado,
+            "price_direction": signo_precio,
+            "supports": None,
+            "new_positioning": expande,
+            "reading": f"el OI {'sube' if expande else 'baja'} y el precio no se movio: "
+            f"{'entran' if expande else 'salen'} posiciones, sin lado",
+            "caveat": "Sin movimiento de precio no se sabe de que lado son.",
+        }
+    if estado == FLAT:
         return {
             "quadrant": "sin_expansion",
             "oi_state": estado,

@@ -61,7 +61,7 @@ Llamadas directas del handler:
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
 - `app.rutas.estructura.sella_respuesta` — `app/rutas/estructura.py:263`
-- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1507`
+- `app.scalp_logic.zone_analysis` — `app/scalp_logic.py:1512`
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
@@ -72,8 +72,8 @@ Llamadas directas del handler:
 - `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
 - `app.oi_monedas.monedas_sql` — `app/oi_monedas.py:63`
 - `app.rutas.comun._utc_iso` — `app/rutas/comun.py:144`
-- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1501`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic._mediana_sql` — `app/scalp_logic.py:1506`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 - `app.zones._atr_pct` — `app/zones.py:105`
 - `app.zones._clamp` — `app/zones.py:101`
 - `app.zones._effort_result` — `app/zones.py:129`

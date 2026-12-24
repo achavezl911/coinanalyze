@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:298` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3846 |
-| `atr_1h` | literal en app/scalp_logic.py:3845 |
-| `available` | literal en app/scalp_logic.py:3842 |
-| `bucket_size` | literal en app/scalp_logic.py:3850 |
-| `buckets_total` | literal en app/scalp_logic.py:3855 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3863 |
-| `current_price` | literal en app/scalp_logic.py:3844 |
-| `feed_alive` | literal en app/scalp_logic.py:3859 |
-| `feed_reason` | literal en app/scalp_logic.py:3861 |
-| `feed_status` | literal en app/scalp_logic.py:3860 |
-| `levels` | literal en app/scalp_logic.py:3862 |
-| `levels_shown` | literal en app/scalp_logic.py:3856 |
-| `note` | literal en app/scalp_logic.py:3864 |
-| `symbol` | literal en app/scalp_logic.py:3841 |
-| `type` | literal en app/scalp_logic.py:3843 |
-| `window_end` | literal en app/scalp_logic.py:3848 |
-| `window_minutes` | literal en app/scalp_logic.py:3849 |
-| `window_notional` | literal en app/scalp_logic.py:3857 |
-| `window_start` | literal en app/scalp_logic.py:3847 |
+| `as_of` | literal en app/scalp_logic.py:3814 |
+| `atr_1h` | literal en app/scalp_logic.py:3813 |
+| `available` | literal en app/scalp_logic.py:3810 |
+| `bucket_size` | literal en app/scalp_logic.py:3818 |
+| `buckets_total` | literal en app/scalp_logic.py:3823 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3831 |
+| `current_price` | literal en app/scalp_logic.py:3812 |
+| `feed_alive` | literal en app/scalp_logic.py:3827 |
+| `feed_reason` | literal en app/scalp_logic.py:3829 |
+| `feed_status` | literal en app/scalp_logic.py:3828 |
+| `levels` | literal en app/scalp_logic.py:3830 |
+| `levels_shown` | literal en app/scalp_logic.py:3824 |
+| `note` | literal en app/scalp_logic.py:3832 |
+| `symbol` | literal en app/scalp_logic.py:3809 |
+| `type` | literal en app/scalp_logic.py:3811 |
+| `window_end` | literal en app/scalp_logic.py:3816 |
+| `window_minutes` | literal en app/scalp_logic.py:3817 |
+| `window_notional` | literal en app/scalp_logic.py:3825 |
+| `window_start` | literal en app/scalp_logic.py:3815 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -70,24 +70,30 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-10 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3765`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3733`
 
-<details><summary>Alcanzables de forma indirecta (8)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:595`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3226`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4183`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3215`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.medidas_precio._entera` — `app/medidas_precio.py:53`
+- `app.medidas_precio._inicio` — `app/medidas_precio.py:47`
+- `app.medidas_precio._media` — `app/medidas_precio.py:71`
+- `app.medidas_precio._numero` — `app/medidas_precio.py:40`
+- `app.medidas_precio.atr` — `app/medidas_precio.py:77`
+- `app.medidas_precio.rangos_verdaderos` — `app/medidas_precio.py:58`
+- `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:600`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4114`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1300`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:982`
 
 </details>
 
@@ -164,10 +170,16 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.metrics.optional_finite` | 17 | **0** | 9 ↑ | **17** | [impacto](../impacto/app-metrics.md) |
+| `app.metrics.cobertura_suficiente` | 14 | **0** | 9 ↑ | **14** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._as_utc_datetime` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.scalp_logic._tr_series` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.medidas_precio._entera` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._inicio` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._media` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio._numero` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.atr` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
+| `app.medidas_precio.rangos_verdaderos` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-medidas_precio.md) |
 | `app.scalp_logic._liquidation_feed_quality_status` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.liquidation_map` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.rutas.contexto.liquidation_map_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-contexto.md) |
