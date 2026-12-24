@@ -433,18 +433,19 @@ async def drain_closed_minutes(
     Medido en 140: 25 reinicios en 24 h -uno por despliegue- y ~60 minutos perdidos por
     simbolo, todos con vela de perp con volumen, o sea dato real y no mercado quieto.
 
-    Se vacian SOLO los minutos YA CERRADOS (grace=0 deja fuera el que esta en curso).
-    Esa frontera no es comodidad: un minuto cerrado esta completo salvo que llegara un
-    trade con mas de 60 s de retraso, mientras que el minuto en curso esta incompleto POR
-    DEFINICION y escribirlo seria publicar como completa una fila a la que le faltan
-    segundos. Antes que inventar un volumen se prefiere que ese minuto siga ausente.
+    CAP-7: tambien el minuto EN CURSO (grace=-60: todo el que ya ha empezado), con los segundos que se oyeron. Antes se
+    tiraba porque una fila con menos segundos pasaba por entera; hoy dice los suyos y es una de tantas cortas: quien los mira
+    (app/flujo_ventana.py) perdona unos pocos, y un minuto sin fila no se perdona nunca. El 2026-12-24 a las 20:03Z el proceso
+    que se fue habia oido 53 s, el que vino arranco ya en las 20:04, y ese minuto se quedo sin fila para siempre. Si el que
+    arranca oye mas de ese minuto que este, su fila es la que queda (spot_trades_agg.MINUTO_SQL). Las dos mitades no se suman:
+    juntas tampoco son 60, y el minuto entero lo pone orderflow (app/minuto_entero.py).
     """
 
-    snapshots = await STORE.minute_snapshot(grace=0.0)
+    snapshots = await STORE.minute_snapshot(grace=-60.0)
     if not snapshots:
         return 0
-    # `fin` ES LA MITAD QUE FALTABA. El minuto que este drenaje escribe cuando la parada
-    # cruza el borde estaba ABIERTO cuando llego el SIGTERM: el colector cubrio sus primeros
+    # `fin` ES LA MITAD QUE FALTABA. El minuto en curso, o el que cierra mientras la parada
+    # cruza el borde, estaba ABIERTO cuando llego el SIGTERM: el colector cubrio sus primeros
     # segundos y ninguno mas. Sin `fin` salia con 60 -una fila que miente que esta completa,
     # que es peor que un hueco porque no la ve nadie-.
     await _write_minute(pool, ownership, snapshots, fin=fin)

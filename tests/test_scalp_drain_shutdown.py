@@ -7,8 +7,8 @@ ausentes de futures_trades_agg en 14 rachas, iguales en los tres simbolos y los 
 exchanges.
 
 El drenaje se lleva los minutos CERRADOS, que estan completos y solo esperaban su
-colchon. El minuto en curso se queda fuera: esta a medias y escribirlo lo convertiria de
-ausencia -visible y declarable- en cifra silenciosamente incompleta.
+colchon, y el que esta en curso con los segundos que se oyeron (CAP-7): la fila los dice, y
+un minuto sin fila deja sin dato una hora de ventanas.
 """
 
 import time
@@ -87,14 +87,15 @@ async def test_el_colchon_retiene_un_minuto_cerrado_y_grace_cero_lo_suelta(store
     assert [k for k, _ in await store.minute_snapshot(grace=0.0)] == [clave]
 
 
-async def test_el_minuto_en_curso_no_se_drena(store) -> None:
-    """Escribirlo a medias seria peor que no escribirlo: la ausencia al menos se ve."""
+async def test_con_gracia_cero_el_minuto_en_curso_no_sale_y_con_menos_60_si(store) -> None:
+    """Con -60 sale todo minuto que ya ha empezado: lo que pide el drenaje (CAP-7)."""
     en_curso = ("BTCUSDT_PERP.A", "binance", _marca(0))
     cerrado = ("BTCUSDT_PERP.A", "binance", _marca(1))
     store.minute[en_curso] = _bucket()
     store.minute[cerrado] = _bucket()
 
     assert [k for k, _ in await store.minute_snapshot(grace=0.0)] == [cerrado]
+    assert {k for k, _ in await store.minute_snapshot(grace=-60.0)} == {cerrado, en_curso}
 
 
 async def test_drenar_escribe_las_dos_tablas_y_vacia_lo_escrito(store) -> None:
@@ -104,17 +105,16 @@ async def test_drenar_escribe_las_dos_tablas_y_vacia_lo_escrito(store) -> None:
     store.minute[en_curso] = _bucket()
     pool = _Pool()
 
-    assert await sc.drenar_minutos(pool) == 1
+    assert await sc.drenar_minutos(pool) == 2
     assert pool.tomas == 1
     escrituras = " ".join(pool.conn.escrituras)
     assert "futures_trades_agg" in escrituras
     assert "'combined'" in escrituras
-    # Lo drenado se saca de RAM y lo que sigue abierto se queda para el siguiente ciclo.
-    assert list(store.minute) == [en_curso]
+    # Lo drenado se saca de RAM, el minuto en curso tambien: CAP-7.
+    assert not store.minute
 
 
-async def test_drenar_sin_minutos_cerrados_no_toca_la_base(store) -> None:
-    store.minute[("BTCUSDT_PERP.A", "binance", _marca(0))] = _bucket()
+async def test_drenar_sin_minutos_no_toca_la_base(store) -> None:
     pool = _Pool()
 
     assert await sc.drenar_minutos(pool) == 0

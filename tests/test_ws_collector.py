@@ -86,18 +86,19 @@ async def test_el_vaciado_de_apagado_se_lleva_los_minutos_cerrados(monkeypatch):
     await store.add("BTC", "binance", cerrado_ms, 100.0, 1.0, True)
     assert await store.minute_snapshot() == []
     assert LATE_TRADE_GRACE_SECONDS > 60
-    # con gracia 0 si sale, que es lo que hace el vaciado del apagado
+    # con gracia 0 si sale
     assert len(await store.minute_snapshot(grace=0.0)) == 1
 
 
 @pytest.mark.asyncio
-async def test_el_vaciado_de_apagado_NO_publica_el_minuto_en_curso(monkeypatch):
-    """Un minuto a medias escrito como completo seria inventarse un volumen."""
+async def test_el_minuto_en_curso_solo_sale_con_la_gracia_del_apagado(monkeypatch):
+    """CAP-7: al apagar se escribe con los segundos que se oyeron (test_cap7_minutos.py). El volcado de cada rato no lo toca."""
     ahora = 1_000_000.0
     monkeypatch.setattr(time, "time", lambda: ahora)
     store = BucketStore()
     await store.add("BTC", "binance", int((ahora - 5) * 1000), 100.0, 1.0, True)
-    assert await store.minute_snapshot(grace=0.0) == []
+    assert await store.minute_snapshot() == await store.minute_snapshot(grace=0.0) == []
+    assert len(await store.minute_snapshot(grace=-60.0)) == 1
 
 
 @pytest.mark.asyncio
