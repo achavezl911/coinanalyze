@@ -122,7 +122,7 @@ test('borde · un marco medido solo por una de sus tres cosas esta medido; por n
 test('una medida que decide sola se queda: datos degradados y evento a la vista', () => {
   const degradado = pinta(e => { e.confianza.rows[0].status = 'degraded'; e.dashboard.cvd_swing = CVD.sin_una_sesion; });
   assert.equal(degradado.medio.accion, 'NO OPERAR');
-  assert.match(degradado.medio.tesis, /^Falta: el CVD de 90 sesiones .*2026-12-09\)\.$/);
+  assert.match(degradado.medio.tesis, /^Falta: el CVD de 90 sesiones .*2026-12-09\. Vuelve con la sesión 2026-12-13 .*\)\.$/);
   assert.equal(degradado.resumen, 'Datos degradados · no operar');
   const evento = pinta(e => { e.macro.event_risk.level = 'alto'; e.dashboard.cvd_swing = CVD.sin_una_sesion; });
   assert.equal(evento.medio.accion, 'ESPERAR EVENTO');

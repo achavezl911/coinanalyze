@@ -181,7 +181,7 @@ async def test_tres_que_no_cuentan_si_y_cuatro_no(leidas, fuera, sale) -> None: 
             borrada = await lee(c)
             assert borrada["evidence"] == r["evidence"] and borrada["score"] == r["score"]
         else:
-            assert r["reason"] == ("La ventana contiene datos incompletos: "
+            assert r["reason"].split(" Vuelve con")[0] == ("La ventana contiene datos incompletos: "
                 f"a {len(dentro)} sesiones les faltan minutos (la peor, 600 de 1.440, el {sesion(min(dentro))}).")
 
 
@@ -306,7 +306,7 @@ def test_la_fecha_sin_fila_se_nombra_tambien_si_es_la_primera_de_las_91() -> Non
     filas = [{"session_date": d, "cvd_spot_usd": s, "cvd_fut_usd": f, "price_close": p} for d, s, f, p in valores()]
     quedan = [f for f in filas if f["session_date"] not in {sesion(k) for k in (90, 60, 40, 20)}]
     r = cvd_swing_read(quedan)
-    assert r["reason"] == ("La ventana contiene datos incompletos: falta la fila de 4 sesiones, "
+    assert r["reason"].split(" Vuelve con")[0] == ("La ventana contiene datos incompletos: falta la fila de 4 sesiones, "
                            f"desde la {sesion(90)} hasta la {sesion(20)}.")
 
 
@@ -440,7 +440,8 @@ FALTA_HOY = ("falta el CVD spot de la sesión 2026-12-22; a 2 sesiones les falta
 async def test_las_nueve_de_produccion_dicen_el_motivo_de_verdad(leidas, simbolo) -> None:  # noqa: F811
     async with l35.base() as c:
         await como_en_produccion(c, simbolo)
-        assert await lee(c, simbolo) == {"available": False, "reason": f"La ventana contiene datos incompletos: {FALTA_HOY}."}
+        assert await lee(c, simbolo) == {"available": False, "reason": f"La ventana contiene datos incompletos: {FALTA_HOY}."
+                                         " Vuelve con la sesión 2026-12-26 si las que faltan por llegar vienen enteras."}
         fuera = [f["session_date"] for f in (await con_cobertura(c, simbolo))[-91:]
                  if not f.get("cobertura_90", {"cuenta": True})["cuenta"] or f["cvd_spot_usd"] is None]
         assert fuera == [date(2026, 10, 27), date(2026, 11, 17), date(2026, 12, 22)]
@@ -541,7 +542,7 @@ async def test_la_tarjeta_el_sobre_y_daily_dicen_lo_mismo_en_60_sesiones(leidas,
         await quita_minuto(c, sesion(5, ULTIMA_REAL), 31, "spot_trades_agg")  # a y 01: fuerte y sin declarar
         daily = await estructura.daily(l34.peticion(c), WS_SYMBOL_MAP[simbolo], days=91)
         dicho = daily["coverage_note"].split("no cuentan todas: ")[1]
-        motivo = (await lee(c, simbolo))["reason"]
+        motivo = (await lee(c, simbolo))["reason"].split(" Vuelve con")[0]
         assert motivo == f"La ventana contiene datos incompletos: {dicho}"
         assert dicho.startswith("falta el CVD spot de la sesión 2026-12-22; a 2 sesiones les faltan minutos (la peor, 526")
         servidas = {f["session_date"]: f for f in daily["rows"]}

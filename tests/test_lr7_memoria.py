@@ -251,6 +251,6 @@ async def test_doscientos_estados_los_tres_dicen_lo_mismo_con_memoria_y_sin_ella
                 assert (f"): {dicho} Una sesión cuenta si" in lectura["warning"]) if dicho else "No cuentan" not in lectura["warning"]
             else:
                 mudo += 1
-                assert lectura["reason"] == f"La ventana contiene datos incompletos: {dicho}"
+                assert lectura["reason"].split(" Vuelve con")[0] == f"La ventana contiene datos incompletos: {dicho}"
             n += 1
     assert n == 25 and habla + mudo == 25
