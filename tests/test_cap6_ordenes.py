@@ -132,6 +132,24 @@ async def test_un_corte_no_deja_ninguna_y_una_marca_que_cambia_tampoco(conn, tmp
     assert await conn.fetch(MARCAS) == hay
 
 
+@pytest.mark.parametrize("cambio", ["hecha = hecha + interval '1 microsecond'", "filas = 7"])
+async def test_si_la_captura_vuelve_a_sumar_una_hora_entre_mirar_y_escribir_no_se_toca_ninguna(conn, tmp_path, monkeypatch, cambio):  # noqa: F811
+    for k in range(3):
+        await hora(conn, h=H + k * HORA, usd=TODOS, repuestos=dict.fromkeys(TODOS, range(60)))
+    antes, hace = await conn.fetch(MARCAS), asyncpg.Connection.execute
+
+    async def se_adelanta(self, sql, *args, **k):
+        if sql == of.ORDEN_CERROJO:
+            await hace(self, f"UPDATE orderflow_orden_hecha SET {cambio} WHERE ts = $1", H + 2 * HORA)
+        return await hace(self, sql, *args, **k)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(asyncpg.Connection, "execute", se_adelanta)
+        with pytest.raises(r.SinCopia, match="su marca cambio entre mirar y escribir"):
+            await mira(conn, tmp_path, escribe=True)
+    assert await conn.fetch(MARCAS) == antes
+
+
 def test_sola():
     for otra in (["--desde", "2026-12-19"], ["--venue", "bybit_spot"], ["--grandes"], ["--parte"], ["--deshace", "x"], ["--contraste", "0"]):
         with pytest.MonkeyPatch.context() as mp, pytest.raises(SystemExit):
