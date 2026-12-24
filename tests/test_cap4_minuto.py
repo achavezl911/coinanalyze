@@ -12,11 +12,12 @@ from datetime import UTC, datetime, timedelta
 import asyncpg
 import pytest
 from base_l61 import base_propia  # noqa: F401
+from test_db import _test_settings
 
 from app import minuto_entero as me
 from app import scalp_collector as sc
 from app import ws_collector as ws
-from app.db import ServiceOwnershipLost
+from app.db import ServiceOwnershipLost, acquire_service_lock
 from app.escucha import Escucha, Numeros
 
 M = datetime(2026, 12, 23, 14, 24, tzinfo=UTC)
@@ -296,9 +297,10 @@ async def test_dos_a_la_vez_dejan_lo_mismo_que_una(pool):
     assert dice(s["binance"]) == (60, COMPRA, VENTA, 7) and dice(s["combined"]) == (60, COMPRA + 1_000, VENTA + 2_000, 12)
 
 
-async def test_con_el_otro_mercado_corto_la_combinada_espera_a_los_dos(pool):
+@pytest.mark.parametrize("otro", [50, 59])
+async def test_con_el_otro_mercado_corto_la_combinada_espera_a_los_dos(pool, otro):
     await fila(pool, "binance", 48)
-    await fila(pool, "bybit", 50, 10.0, 30.0, 2)
+    await fila(pool, "bybit", otro, 10.0, 30.0, 2)
     await fila(pool, "combined", 48, 1_010.0, 2_030.0, 7)
     await oye(pool, "binance_usdm")
     antes = (await lee(pool))["combined"]
@@ -351,6 +353,26 @@ async def test_un_fallo_no_para_la_tarea_y_perder_el_cerrojo_si(monkeypatch, cap
     with pytest.raises(ServiceOwnershipLost):
         await asyncio.wait_for(tarea.siempre(None, None), 5)
     assert len(veces) == 3 and [r.getMessage() for r in caplog.records] == ["minuto_rehecho_failed tabla=futures_trades_agg"] * 2
+
+
+async def test_el_colector_que_perdio_el_cerrojo_no_escribe_y_el_que_lo_tiene_si(pool, base_propia):  # noqa: F811
+    """Con el relevo hecho, la tarea del proceso viejo no puede tocar la tabla que ya es de otro (fenced_transaction)."""
+    ajustes, servicio = _test_settings(base_propia), "cap4-relevo"
+    await fila(pool, "binance", 48)
+    await oye(pool, "binance_usdm")
+    antes, viejo, nuevo = await lee(pool), None, None
+    try:
+        viejo = await acquire_service_lock(ajustes, servicio)
+        assert await pool.fetchval("SELECT pg_terminate_backend($1, 5000)", viejo.connection.get_server_pid())
+        nuevo = await acquire_service_lock(ajustes, servicio)
+        with pytest.raises(ServiceOwnershipLost):
+            await fut().pasada(pool, viejo, A_TIEMPO)
+        assert await lee(pool) == antes
+        assert await fut().pasada(pool, nuevo, A_TIEMPO) == 1
+    finally:
+        for dueno in (viejo, nuevo):
+            if dueno is not None and not dueno.connection.is_closed():
+                await dueno.connection.close()
 
 
 def test_los_dos_colectores_la_lanzan():
