@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import signal
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -197,6 +198,27 @@ FROM fut CROSS JOIN fut2v CROSS JOIN spot CROSS JOIN oi CROSS JOIN liq CROSS JOI
 
 
 SESSION_QUERY = _consulta_sesion()
+
+
+PRIMERA_LIQ_SQL = """
+SELECT min(session_date) AS session_date FROM daily_session_agg WHERE symbol = $1 AND long_liq_usd IS NOT NULL AND short_liq_usd IS NOT NULL"""
+ESPERA_LIQ = timedelta(days=9)  # despues, una sesion sin total ya no lo va a tener por si sola
+
+
+async def liquidaciones_que_faltan(conn: asyncpg.Connection, symbol: str, sesiones: Iterable[Any], ahora: datetime | None = None) -> str:
+    """L1-M2: por que no tienen total de liquidaciones las sesiones servidas que no lo tienen; '' si lo tienen todas. El primer dia con
+    captura de cada simbolo sale de la tabla: antes no se escuchaba, que no es ni un 0 ni un hueco."""
+    faltan = sorted(s["session_date"] for s in sesiones if s.get("long_liq_usd") is None or s.get("short_liq_usd") is None)
+    if not faltan:
+        return ""
+    primera = (await conn.fetch(PRIMERA_LIQ_SQL, symbol))[0]["session_date"]
+    if primera is None:
+        return " Liquidaciones: sin captura en ninguna sesion guardada."
+    limite = (ahora or datetime.now(UTC)) - ESPERA_LIQ
+    antes = [d for d in faltan if d < primera]
+    perdidas = [str(d) for d in faltan if d > primera and session_bounds(d)[1] < limite]
+    return (f" Liquidaciones: sin captura antes del {primera} ({len(antes)} de las sesiones servidas)." if antes else "") + (
+        " Liquidaciones: faltan sucesos en " + ", ".join(perdidas) + "; sin total, porque el que habria se queda corto." if perdidas else "")
 
 
 async def compute_session(

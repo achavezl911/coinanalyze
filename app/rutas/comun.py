@@ -16,6 +16,7 @@ from fastapi import HTTPException, Request
 
 from app import orderflow_lectura
 from app.config import SIMBOLO_POR_NOMBRE, SUPPORTED_SYMBOLS, activo_pedido, get_settings
+from app.daily_agg import liquidaciones_que_faltan
 from app.data_gaps import GapRequirement, blocking_requirement_keys
 from app.interpretation import daily_flow_read, motivo_sin_racha
 from app.scalp_logic import as_float
@@ -353,6 +354,7 @@ async def daily_data(
             "liquidation_coverage_version=1: el historico publicado cubre la sesion entera. "
             "liquidation_coverage_version=2: suma reconstruida despues con nuestra serie de 5 min, "
             "sin ese certificado; liquidation_observed_at es la hora en que se rehizo."
+            + await liquidaciones_que_faltan(conn, symbol, rows)
         ),
     }
 

@@ -13,7 +13,8 @@ ENTRADAS (solo se lee; lo que nombran sus SHA256SUMS se comprueba antes):
 
 SIETE PASOS, cada uno con una fuente y SUS filas (PASOS). En cada uno la fila la rehacen las funciones del job diario
 (reconstruye de repara_diario.py). LO QUE SE QUEDA FUERA, siempre la sesion entera y con su motivo:
-  · una serie de 5 min con un hueco de mas de 2 h, contando los dos bordes;
+  · una serie de 5 min con un hueco de mas de 2 h, contando los dos bordes. En las liquidaciones, el hueco es de la CAPTURA: un
+    tramo sin un cubo de NINGUNA moneda. Una moneda callada mientras otra trae cubos es que no tuvo liquidaciones (L1-M2);
   · en las 15 del nodo, un dia que se aparte mas del 6 % del total del proveedor;
   · una sesion en la que lo publico se aparte de nuestros minutos enteros mas del 0,5 % del volumen;
   · la que no llega a la cobertura que pide el job, y las dos que no tienen fuente de liquidaciones.
@@ -292,7 +293,13 @@ class Preparacion:
             await tr.rollback()
         for clave, (_, hueco) in cubos.items():
             if "liquidaciones" in paso.grupos and hueco > HUECO_MAXIMO:
-                self.informe.fuera[paso.tabla, clave, "liquidaciones"] = f"hueco de {hueco} en la serie de 5 min"
+                inicio, fin = session_bounds(dia_de(clave))
+                oidos = {s for _, s in series["liquidations"] if inicio.timestamp() <= s < fin.timestamp()}
+                if (sordos := hueco_mayor(oidos, inicio, fin)) > HUECO_MAXIMO:
+                    self.informe.fuera[paso.tabla, clave, "liquidaciones"] = f"hueco de {sordos} en la serie de 5 min"
+                else:
+                    self.informe.notas.append(f"{clave}: {hueco} sin liquidaciones suyas con la captura oyendo (lo mas que calla la serie "
+                                              f"entera son {sordos})")
         for grupo in paso.grupos:
             suyas = {k: self.actuales[paso.tabla][k] for k in claves if (paso.tabla, k, grupo) not in self.informe.fuera
                      and (paso.tabla, k, grupo) in self.pendientes}
