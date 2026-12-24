@@ -291,7 +291,7 @@ class BucketStore:
 
 
 STORE = BucketStore()
-LAST_EVENT_MONOTONIC = {"binance": 0.0, "bybit": 0.0}
+LAST_EVENT_MONOTONIC = {"binance": 0.0, "bybit": 0.0}  # de cuando es la ultima que se leyo, y no cuando se leyo (L73T-N7)
 
 
 def spot_pairs(symbols: tuple[str, ...]) -> tuple[str, ...]:
@@ -552,7 +552,7 @@ async def binance_consumer(symbols: tuple[str, ...]) -> None:
                     await STORE.add(symbol, "binance", ts_ms, price, qty, is_buy)
                     if escucha.oye(symbol, ts_ms, data.get("a", "")):
                         LOGGER.info("binance_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
-                    LAST_EVENT_MONOTONIC["binance"] = time.monotonic()
+                    LAST_EVENT_MONOTONIC["binance"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["binance"])
         except asyncio.CancelledError:
             escucha.corte()
             raise
@@ -625,7 +625,7 @@ async def bybit_consumer(symbols: tuple[str, ...]) -> None:
                         await STORE.add(symbol, "bybit", ts_ms, price, qty, is_buy)
                         if escucha.oye(symbol, ts_ms, numero):
                             LOGGER.info("bybit_connected")  # K52 cierra aqui la caida: es cuando vuelve el dato
-                        LAST_EVENT_MONOTONIC["bybit"] = time.monotonic()
+                        LAST_EVENT_MONOTONIC["bybit"] = oido.reloj_de(ts_ms, LAST_EVENT_MONOTONIC["bybit"])
         except asyncio.CancelledError:
             escucha.corte()
             raise

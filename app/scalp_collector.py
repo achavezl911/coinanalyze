@@ -315,7 +315,7 @@ class TradeStore:
 TRADE_STORE = TradeStore()
 BOOK_STORE = BookStore()
 LIQ_QUEUE: asyncio.Queue[tuple[datetime, str, str, str, float, float, float, str, float | None]] = asyncio.Queue(maxsize=5000)
-LAST_TRADE_EVENT = {
+LAST_TRADE_EVENT = {  # de cuando es la ultima que se leyo, y no cuando se leyo (L73T-N7)
     (symbol, exchange): 0.0
     for symbol in ACTIVE_SYMBOLS
     for exchange in ("binance", "bybit")
@@ -1100,7 +1100,7 @@ async def handle_binance(message: dict[str, Any]) -> None:
         is_buy = not bool(data.get("m"))
         await TRADE_STORE.add(symbol, "binance", event_ms, price, qty, is_buy)
         ESCUCHA["binance"].oye(symbol, event_ms, data.get("t", ""))
-        LAST_TRADE_EVENT[(symbol, "binance")] = time.monotonic()
+        LAST_TRADE_EVENT[clave] = oido.reloj_de(event_ms, LAST_TRADE_EVENT[clave := (symbol, "binance")])
     elif "depth" in stream:
         global BINANCE_BOOK_STALE_TOTAL
         BINANCE_OIDO[(symbol, "libro")] = time.monotonic()
@@ -1331,7 +1331,7 @@ async def handle_bybit(message: dict[str, Any]) -> None:
             ESCUCHA["bybit"].oye(symbol, event_ms)
             # Sin numero: `i` es un uuid (282.825 mensajes de 2026-12-22 y 184.311 de la cinta) y `seq` no cuenta operaciones: aqui no se
             # ve si falta una (CIN2-N4).
-            LAST_TRADE_EVENT[(symbol, "bybit")] = time.monotonic()
+            LAST_TRADE_EVENT[clave] = oido.reloj_de(event_ms, LAST_TRADE_EVENT[clave := (symbol, "bybit")])
     elif topic.startswith("orderbook"):
         if not isinstance(data, dict):
             return

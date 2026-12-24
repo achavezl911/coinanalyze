@@ -92,6 +92,14 @@ class TodoTarde(TimeoutError):
     corriente (su linea, `corte`, su espera y otra conexion), y `cierre` dice que cerramos nosotros."""
 
 
+def reloj_de(ts_ms: int, antes: float) -> float:
+    """L73T-N7 · la hora de la bolsa en nuestro reloj monotonico: el latido dice asi de cuando es lo ultimo que se leyo, y no hace cuanto
+    que se leyo. Una fechada por delante de nuestro reloj es de ahora. `antes`: lo que decia; una mas vieja no lo atrasa."""
+    atraso = time.time() - ts_ms / 1000
+    suya = time.monotonic() - atraso if atraso > 0 else time.monotonic()
+    return suya if suya > antes else antes
+
+
 def sin_volumen(precio: object, cantidad: object) -> bool:
     """¿No quita volumen a nadie? Asi vienen en los futuros de Binance las que no son de mercado (X=NA): a precio 0."""
     try:
