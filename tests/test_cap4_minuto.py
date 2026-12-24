@@ -177,6 +177,15 @@ async def test_el_que_dice_60_y_el_que_no_dice_cuantos_no_se_tocan(pool, cubre):
     assert (await lee(pool), await lee(pool, "spot_trades_agg")) == antes
 
 
+async def test_la_escritura_misma_no_pisa_un_60_que_entro_mientras_se_miraba(pool):
+    for exchange, cubre in (("binance", 60), ("bybit", None)):
+        await fila(pool, exchange, cubre)
+    antes = await lee(pool)
+    async with pool.acquire() as conn:
+        await sc._write_enteros(conn, [(M, FUT, e, COMPRA, VENTA, 0.0, 0.0, 7) for e in antes])
+    assert await lee(pool) == antes
+
+
 @pytest.mark.parametrize(("compra", "entra"), [(COMPRA * 1.0009, 1), (COMPRA * 1.0011, 0)])
 @pytest.mark.parametrize("donde", ["minuto", "cinco"])
 async def test_si_oimos_mas_que_orderflow_no_se_sabe_cual_falla(pool, compra, entra, donde):
