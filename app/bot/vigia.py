@@ -22,6 +22,8 @@ coinalyze-bot (en systemd 257 salta en CADA caida: BOT2.r1.onfailure en hechos.t
   recupera (DATOS B) el latido del recuperador de huecos (scripts/recupera_huecos.py, RECUPERA_LATIDO): que late cada
            <= RECUPERA_MAX_MIN, y que ningun hueco recuperable sin recuperar se quede con < RECUPERA_RELOJ_H horas antes
            de salir del horizonte de la fuente. Sin el fichero (no instalado o ilegible), sin juzgar
+  cinta    (CIN-3) el latido de la corrida diaria de la cinta (scripts/orderflow_diaria.py): encendida y sin acabar ninguna en
+           CINTA_MAX_H, o con minutos cortos desde hace mas de tres dias y su fichero publicado. Apagada no se mira
   fuentes  (VIG-1) orderflow, libro y derivados*, que healthz solo informa: entera, con 30 o 60 min sin una lectura
            buena (una parte, 180), un aviso al caer y otro al volver; las reglas, junto a FUENTE_MIN; su estado, en estado.json «fuentes»
   ojos     (fase 1, PR 3: T5 A) healthz, api, unidad:<u>, reinicios:<u>, memoria:<u>, memoria_host y despliegue; la tabla de
@@ -106,6 +108,8 @@ EXTERNO = "disco externo del nodo: "  # asi empiezan sus tres avisos
 CLAVES_NODO = ("pool_nodo", "archivo", "fuera_nodo", *EXTERNAS, "nodo_mudo")
 RECUPERA_LATIDO = pathlib.Path("/var/lib/coinalyze-recupera/latido.json")  # lo escribe el recuperador tras cada corrida
 RECUPERA_MAX_MIN = 90  # corre cada 30 min: tres corridas sin latir
+CINTA = pathlib.Path("/var/lib/coinalyze-cinta")  # encendida.json (el interruptor) y latido.json, de la corrida diaria
+CINTA_MAX_H = 30  # corre una vez al dia
 RECUPERA_RELOJ_H = 12  # ohlcv 1min se sirve ~24 h: con menos de 12 h, que lo mire una persona
 # OF-1 ROBUSTO: el 2026-12-04 el colector de order-flow paso 16 h 30 min sin escribir con la unidad «running». Su ultima
 # operacion escrita: la cinta (el rol del puente la lee, sql/schema.sql: GRANT SELECT ON orderflow_cinta) por su
@@ -148,14 +152,15 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
               bybit: dict | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
               nodo: dict | None | bool = False, informe_apagado: bool = False, recupera: dict | None | bool = False,
               orderflow: dict | None | bool = False, ojos: dict | None = None, memoria: dict | None = None,
-              disco: dict | None | bool = False, nodo_visto: str | None = None) -> dict:
+              disco: dict | None | bool = False, nodo_visto: str | None = None, cinta: dict | None | bool = False) -> dict:
     """{clave: texto} de lo que esta mal AHORA. Pura. disco_libre (bytes) y respaldo (systemctl show) a None: no se
     pudieron leer (o quien llama no los mira); eso no es un problema, va por sin_juzgar.
     informe_apagado: existe informes/APAGADO, el informe semanal no se espera. recupera: el latido del recuperador (dict),
     None si no se pudo leer (sin juzgar) o False si quien llama no lo mira. ojos: lo que trae lee_ojos() (None: no se
     mira) y memoria, lo que devuelve recuerda() con ese mismo ojos y ese mismo ahora. disco: lo que trae mide_disco()
     ({"libre", "usado", "serie"}; None: no se pudo leer). nodo: nodo.json leido por lee_nodo() (dict), None si no se pudo
-    leer; cualquier otro valor, no se mira. nodo_visto: lo que devuelve recuerda_nodo() con ese nodo y ese ahora."""
+    leer; cualquier otro valor, no se mira. nodo_visto: lo que devuelve recuerda_nodo() con ese nodo y ese ahora.
+    cinta: lo que trae lee_cinta() (dict), None si no se pudo leer o False si no se mira."""
     out = _ojos(ahora, ojos, memoria or {}) if isinstance(ojos, dict) else {}
     if unidad is None:
         out["unidad"] = "no puedo preguntar a systemd por coinalyze-bot"
@@ -173,6 +178,8 @@ def problemas(ahora: datetime, unidad: dict | None, monitor: str | None, base_er
         out |= _nodo(ahora, nodo, nodo_visto)[0]
     if isinstance(recupera, dict):
         out |= _recupera(ahora, recupera)
+    if isinstance(cinta, dict):
+        out |= _cinta(ahora, cinta)
     if base_error:
         out["base"] = f"la base no contesta: {base_error}"
         return out  # sin base no se puede mirar ni el latido ni el parte
@@ -402,6 +409,25 @@ def _recupera(ahora: datetime, r: dict) -> dict:
     return out
 
 
+def _cinta(ahora: datetime, c: dict) -> dict:
+    """Apagada, nada. Encendida: lo que lleva sin acabar una corrida (sin ninguna, desde el encendido) y los minutos atascados."""
+    if not c.get("encendida"):
+        return {}
+    out = {}
+    ts = _hora(c.get("ts"))
+    desde = max((t for t in (ts, _hora(c["encendida"])) if t), default=None)
+    if desde is None or ahora - desde > timedelta(hours=CINTA_MAX_H):
+        hace = f"desde el {ts:%Y-%m-%d %H:%MZ}" if ts else "ninguna vez desde que se encendio"
+        out["cinta_diaria"] = f"la reposicion diaria de la cinta esta encendida y no acaba una corrida {hace}: los minutos cortos se quedan cortos"
+    a = c.get("atascados")
+    n = _entero(a.get("minutos")) if isinstance(a, dict) else None
+    if n:
+        por = ", ".join(f"{k} {v}" for k, v in sorted((a.get("venues") or {}).items()))
+        out["cinta_atascada"] = (f"{n} minuto(s) de la cinta siguen cortos tres dias despues, con su fichero publicado ({por}; el primero, del"
+                                 f" {a.get('primero')}): coin-op cinta-diaria --estado dice por que")
+    return out
+
+
 def _numero(x) -> float | None:
     return float(x) if isinstance(x, int | float) and not isinstance(x, bool) else None
 
@@ -597,7 +623,8 @@ def juicio_respaldo(r: dict | None) -> tuple[str, str]:
 
 def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: dict | None | bool = False,
              recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None,
-             ahora: datetime | None = None, disco: dict | None | bool = False, nodo_visto: str | None = None) -> dict:
+             ahora: datetime | None = None, disco: dict | None | bool = False, nodo_visto: str | None = None,
+             cinta: dict | None | bool = False) -> dict:
     """{clave: causa} de disco/respaldo/nodo (y de los ojos) que no se pudieron juzgar: ni alarman ni resuelven un aviso
     en pie, y se publican. Para juzgar el nodo hace falta ahora (nodo_mudo cuenta horas)."""
     out = {} if disco_libre is not None else {"disco": "disco: no pude leer el espacio libre de /"}
@@ -611,6 +638,10 @@ def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: dict | None |
     if recupera is None:
         for k in ("recupera_latido", "recupera_reloj"):
             out[k] = f"{k}: no existe o no puedo leer {RECUPERA_LATIDO}"
+    if cinta is None or isinstance(cinta, dict) and cinta.get("encendida") and not _hora(cinta.get("ts")):
+        out["cinta_atascada"] = f"cinta_atascada: no existe o no puedo leer {CINTA}/latido.json"
+        if cinta is None:
+            out["cinta_diaria"] = f"cinta_diaria: no puedo leer {CINTA}/encendida.json"
     if orderflow is None:
         out["orderflow"] = "orderflow: no pude leer la ultima fila de orderflow_cinta"
     return out | sin_leer_ojos(ojos)
@@ -619,7 +650,7 @@ def sin_leer(disco_libre: int | None, respaldo: dict | None, nodo: dict | None |
 def sin_juzgar(ahora: datetime, latido: datetime | None, bybit: dict | None, latido_min: int = LATIDO_MIN,
                disco_libre: int | None = None, respaldo: dict | None = None, nodo: dict | None | bool = False,
                recupera: dict | None | bool = False, orderflow: dict | None | bool = False, ojos: dict | None = None,
-               disco: dict | None | bool = False, nodo_visto: str | None = None) -> frozenset:
+               disco: dict | None | bool = False, nodo_visto: str | None = None, cinta: dict | None | bool = False) -> frozenset:
     """Lo que AHORA no se puede dar por bueno aunque no salga como problema (remate 8, R2): «bybit» solo se resuelve con el
     bot latiendo, Bybit activo y un tic COMPLETO de hace <= BYBIT_MIN. Sin tic (recien arrancado), con Bybit apagado o con el
     latido parado, no se sabe: el aviso sigue en pie (antes, releer la clave borraba el tic y salia un «resuelto» falso)."""
@@ -627,7 +658,7 @@ def sin_juzgar(ahora: datetime, latido: datetime | None, bybit: dict | None, lat
     bien = latido is not None and ahora - latido <= timedelta(minutes=latido_min) and isinstance(bybit, dict) \
         and bybit.get("activo") and tic is not None and ahora - tic <= timedelta(minutes=BYBIT_MIN)
     return (frozenset() if bien else frozenset({"bybit"})) | frozenset(sin_leer(disco_libre, respaldo, nodo, recupera, orderflow, ojos,
-                                                                                    ahora, disco, nodo_visto))
+                                                                                    ahora, disco, nodo_visto, cinta))
 
 
 def transicion(notificados: dict, actuales: dict, base_caida: bool = False, llegados: frozenset = frozenset(),
@@ -767,6 +798,28 @@ def lee_recupera(f: pathlib.Path = RECUPERA_LATIDO) -> dict | None:
     except (OSError, ValueError) as e:
         print(f"CAUSA=VIGIA_RECUPERA {type(e).__name__}", flush=True)
         return None
+
+
+def lee_cinta(carpeta: pathlib.Path = CINTA) -> dict | None:
+    """{"encendida": desde cuando o None, "ts", "atascados", "sin_fichero", "paro"} de la corrida diaria de la cinta. Sin su interruptor
+    (apagada, o sin instalar), solo {"encendida": None}. None si no se puede leer o no se entiende: sin juzgar."""
+    try:
+        e = json.loads((carpeta / "encendida.json").read_text(encoding="utf-8"))
+        out = {"encendida": e["ts"], "desde": e["desde"], "ts": None}
+        if _hora(e["ts"]) is None:
+            raise ValueError
+    except FileNotFoundError:
+        return {"encendida": None}
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"CAUSA=VIGIA_CINTA {type(e).__name__}", flush=True)
+        return None
+    try:
+        x = json.loads((carpeta / "latido.json").read_text(encoding="utf-8"))
+        return out | {k: x.get(k) for k in ("ts", "atascados", "sin_fichero", "paro")}
+    except (OSError, ValueError, AttributeError) as e:  # encendida y aun sin latido: cuenta desde el encendido
+        if not isinstance(e, FileNotFoundError):
+            print(f"CAUSA=VIGIA_CINTA {type(e).__name__}", flush=True)
+        return out
 
 
 def disco_raiz():
@@ -1084,13 +1137,14 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
                  ahora: datetime | None = None, disco_libre: int | None = None, respaldo: dict | None = None,
                  nodo: dict | None | bool = False, recupera: dict | None | bool = False, orderflow: bool = False,
                  ojos: bool = False, disco: dict | None | bool = False, fuentes: bool = False,
-                 arranque: datetime | None = None) -> dict:
+                 arranque: datetime | None = None, cinta: dict | None | bool = False) -> dict:
     """Una pasada del interruptor. conecta(): la conexion a la base (o lanza). Devuelve lo que publica. disco_libre,
     respaldo, disco y nodo los lee principal() (disco_raiz, unidad_respaldo, mide_disco, lee_nodo); a None, sin juzgar;
     nodo a False (o cualquier otra cosa que no sea dict ni None), no se mira. orderflow: mirar
     si el colector de order-flow escribe (si no se puede leer, sin juzgar: no da la base por caida). ojos: mirar ademas
     healthz, la API, las UNIDADES, la memoria y el ultimo despliegue (lee_ojos). fuentes: mirar ademas las informativas
-    (mira_fuentes); arranque: cuando arranco la maquina (lee_arranque), para lo que cayo con ella apagada."""
+    (mira_fuentes); arranque: cuando arranco la maquina (lee_arranque), para lo que cayo con ella apagada. cinta: lo de lee_cinta(),
+    que se publica tal cual (lo juzga ademas K138)."""
     ahora = ahora or datetime.now(UTC)
     previo = lee_estado(estado_f)
     notificados = reparte_externo(previo.get("notificados", {}) if isinstance(previo.get("notificados"), dict) else {})
@@ -1127,7 +1181,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
     actuales = problemas(ahora, unidad, entorno.get("MONITOR_SERVICE_RESULT"), base_error, latido, parte_hoy, informe_semana,
                          falla.read_text(encoding="utf-8").strip()[:200] if falla.exists() else None,
                          int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN), bybit, disco_libre, respaldo, nodo,
-                         pathlib.Path(informes, "APAGADO").exists(), recupera, of_visto, vistos, memoria, disco, nodo_visto)
+                         pathlib.Path(informes, "APAGADO").exists(), recupera, of_visto, vistos, memoria, disco, nodo_visto, cinta)
     llegados = set()  # de los avisados con fecha que ya no salen, cuales llegaron de verdad (tarde)
     for k in [k for k in notificados if k.startswith(CON_FECHA) and k not in actuales]:
         if db is None or base_error:
@@ -1145,7 +1199,7 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
     nuevos, resueltos, caducados = transicion(notificados, actuales, base_error is not None, frozenset(llegados),
                                               inciertos(notificados, sin_juzgar(
                                                   ahora, latido, bybit, int(entorno.get("VIGIA_LATIDO_MIN") or LATIDO_MIN),
-                                                  disco_libre, respaldo, nodo, recupera, of_visto, vistos, disco, nodo_visto)))
+                                                  disco_libre, respaldo, nodo, recupera, of_visto, vistos, disco, nodo_visto, cinta)))
     token, chat = entorno.get("TELEGRAM_BOT_TOKEN"), entorno.get("TELEGRAM_OUTPUT_CHAT_ID") or entorno.get("TELEGRAM_CHAT_ID")
     envio = previo.get("envio", {"ok": None, "ts": None})
     for tipo_msg, texto in mensajes(nuevos, resueltos, notificados, caducados):
@@ -1190,7 +1244,9 @@ async def pasada(entorno: dict, http: httpx.AsyncClient, unidad: dict | None, co
             await en_la_base(db, B.evento_vigia(db, js({"texto": texto})))
     publica = {"ts": ahora.isoformat(), "problemas": actuales, "notificados": notificados, "envio": envio,
                "canal": "puente" if token and chat else "sin canal",
-               "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto)}
+               "sin_juzgar": sin_leer(disco_libre, respaldo, nodo, recupera, of_visto, vistos, ahora, disco, nodo_visto, cinta)}
+    if cinta is None or isinstance(cinta, dict):
+        publica["cinta"] = cinta
     if calladas is not None:
         publica["fuentes"] = _guarda(calladas)
         publica["sin_juzgar"] |= {f"fuentes:{s}": f"fuentes: no pude leer {'los' if s == LATIDOS else 'las lecturas de'} {s} ({c})"
@@ -1237,7 +1293,8 @@ async def principal():
         p = await pasada(dict(os.environ), http, unidad_bot(), lambda: asyncpg.connect(dsn, timeout=10), carpeta / "estado.json",
                          ahora, disco_libre=uso.free if uso else None, respaldo=unidad_respaldo(), nodo=lee_nodo(),
                          recupera=lee_recupera(), orderflow=True, ojos=True,
-                         disco=mide_disco(carpeta / "disco.jsonl", ahora, uso), fuentes=True, arranque=lee_arranque(ahora))
+                         disco=mide_disco(carpeta / "disco.jsonl", ahora, uso), fuentes=True, arranque=lee_arranque(ahora),
+                         cinta=lee_cinta())
     print(linea_diario(p), flush=True)
 
 
