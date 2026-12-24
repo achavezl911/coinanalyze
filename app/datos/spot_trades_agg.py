@@ -15,6 +15,9 @@ import asyncpg
 # ------------------------------------------------------------------------------------ app/ws_collector.py
 # Un minuto guardado no encoge: el proceso que arranco despues solo tiene las operaciones rezagadas de ese minuto
 # (covered_seconds 0) y su trozo no pisa el total del que lo escucho.
+# CAP-7: entre dos procesos que oyeron cada uno un trozo del mismo minuto queda el que oyo mas segundos, aunque el otro moviera mas: el
+# que se va escribe el suyo al parar. Un proceso escribe cada minuto una vez, cuando ya no puede llegarle nada: el trozo de una rezagada
+# nunca dice mas segundos que la fila.
 MINUTO_SQL = """
                         INSERT INTO spot_trades_agg(
                           ts,symbol,exchange,venue_count,interval,buy_vol_usd,sell_vol_usd,
@@ -32,10 +35,11 @@ MINUTO_SQL = """
                           retail_sell_usd=EXCLUDED.retail_sell_usd,
                           trade_count=EXCLUDED.trade_count,
                           covered_seconds=EXCLUDED.covered_seconds
-                        WHERE spot_trades_agg.trade_count <= EXCLUDED.trade_count
-                          AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd
-                          AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd
-                          AND COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+                        WHERE COALESCE(spot_trades_agg.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+                          AND (spot_trades_agg.covered_seconds < EXCLUDED.covered_seconds
+                            OR (spot_trades_agg.trade_count <= EXCLUDED.trade_count
+                              AND spot_trades_agg.buy_vol_usd <= EXCLUDED.buy_vol_usd
+                              AND spot_trades_agg.sell_vol_usd <= EXCLUDED.sell_vol_usd))
                         """
 
 # La fila combinada exige los dos venues: cada uno, con su fila o entre los callados ($3), que cuentan cero sin tener fila. Callado es

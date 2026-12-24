@@ -295,9 +295,8 @@ class TradeStore:
         ``grace`` es el colchon que se le da a un minuto ya cerrado para que lleguen sus
         operaciones tardias; con el valor por defecto un bucket no sale de aqui hasta
         M+185 s. Al apagar se llama con grace=0 para llevarse los minutos CERRADOS que
-        aun estan en RAM, que estan completos y solo les faltaba esperar. El minuto en
-        curso no sale nunca: sigue estando a medias y escribirlo lo convertiria de
-        ausencia declarable en cifra silenciosamente incompleta.
+        aun estan en RAM, que estan completos y solo les faltaba esperar; con grace=-60, tambien
+        el que esta en curso (CAP-7).
         """
         cutoff = time.time() - grace
         async with self.lock:
@@ -704,7 +703,7 @@ async def drenar_minutos(
     ownership: ServiceOwnership | None = None,
     fin: float | None = None,
 ) -> int:
-    """Vacia a la base los minutos YA CERRADOS antes de que muera el proceso.
+    """Vacia a la base los minutos que quedan en memoria antes de que muera el proceso.
 
     Sin esto, apagar el colector cuesta TRES minutos de futures_trades_agg en todos los
     simbolos y todos los exchanges a la vez: un bucket no es elegible hasta M+185 s
@@ -712,11 +711,10 @@ async def drenar_minutos(
     systemd manda SIGTERM. Medido el 2026-08-25 en 140: 19 despliegues, 33 minutos
     ausentes en 14 rachas, una por despliegue.
 
-    Se llevan solo los minutos CERRADOS. El que estaba en curso al recibir la senal se
-    queda fuera a proposito: esta a medias, y escribirlo lo pasaria de ausencia -que se
-    ve y se puede declarar- a cifra silenciosamente incompleta.
+    CAP-7: tambien el que estaba en curso al recibir la senal, con los segundos que se oyeron, que la fila dice.
+    Sin fila solo quedaba si nadie arrancaba dentro de ese minuto; como en ws_collector.drain_closed_minutes.
     """
-    pendientes = await TRADE_STORE.minute_snapshot(grace=0.0)
+    pendientes = await TRADE_STORE.minute_snapshot(grace=-60.0)
     callados = await TRADE_STORE.callados("minute", pendientes)
     if not pendientes:
         return 0
@@ -742,7 +740,8 @@ async def _write_trade_rows(
     El WHERE del conflicto es la regla «una fila guardada no encoge». Dentro de un proceso cada revision suma, asi que
     una nueva siempre es mayor y entra. Tras un reinicio la memoria vuelve vacia: si llega una operacion de una ventana
     que escribio el proceso anterior, el trozo es menor y la fila se queda como estaba, con SU covered_seconds. En los
-    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho.
+    minutos cuenta tambien covered_seconds: el proceso que no escucho el minuto trae 0 y no pisa al que lo escucho, y entre dos que
+    oyeron cada uno un trozo queda el que oyo mas segundos (CAP-7, como spot_trades_agg.MINUTO_SQL).
     """
     if realtime:
         records = [
@@ -791,10 +790,11 @@ async def _write_trade_rows(
               large_sell_usd=EXCLUDED.large_sell_usd,
               trade_count=EXCLUDED.trade_count,
               covered_seconds=EXCLUDED.covered_seconds
-            WHERE {table}.trade_count <= EXCLUDED.trade_count
-              AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
-              AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd
-              AND COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+            WHERE COALESCE({table}.covered_seconds,0) <= COALESCE(EXCLUDED.covered_seconds,0)
+              AND ({table}.covered_seconds < EXCLUDED.covered_seconds
+                OR ({table}.trade_count <= EXCLUDED.trade_count
+                  AND {table}.buy_vol_usd <= EXCLUDED.buy_vol_usd
+                  AND {table}.sell_vol_usd <= EXCLUDED.sell_vol_usd))
             """,
             records,
         )
