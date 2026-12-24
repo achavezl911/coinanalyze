@@ -4,7 +4,7 @@
 > el proximo `arquitectura` lo pisa y K88 se pone ROJO. Lo que falte aqui se arregla
 > en el generador, no en el fichero.
 
-Handler `scalp_delta_matrix` · `app/rutas/scalp.py:58` (cuerpo hasta la 83) · decorador en la linea 57.
+Handler `scalp_delta_matrix` · `app/rutas/scalp.py:59` (cuerpo hasta la 91) · decorador en la linea 58.
 
 ## Parametros de entrada
 
@@ -19,9 +19,7 @@ Handler `scalp_delta_matrix` · `app/rutas/scalp.py:58` (cuerpo hasta la 83) · 
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
-- lista vacia en el literal: no se puede derivar el elemento
-
-Forma de la respuesta segun el AST: lista.
+- devuelve la variable 'filas', cuyo contenido no se resuelve estaticamente
 
 Tipo declarado en la firma: `list[dict[str, Any]]`.
 
@@ -67,13 +65,18 @@ LEE:
   - la llena `app.datos.data_gap.quita_marcas_velas` (DELETE) — `app/datos/data_gap.py:596`
   - la llena `app.datos.data_gap.recupera_por_cadencia` (UPDATE) — `app/datos/data_gap.py:68`
   - la llena `app.datos.data_gap.recupera_en_tabla` (UPDATE) — `app/datos/data_gap.py:88`
+- `futures_trades_realtime` — `sql/schema.sql:357`, 11 columnas
+  - la llena `app.scalp_collector._write_combined_realtime` (INSERT) — `app/scalp_collector.py:798`
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1350`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1356`
 - `open_interest` — `sql/schema.sql:184`, 7 columnas
   - la llena `app.datos.open_interest.upsert` (INSERT) — `app/datos/open_interest.py:16`
   - la llena `app.datos.open_interest.repone` (INSERT) — `app/datos/open_interest.py:27`
   - la llena `app.datos.open_interest.quita` (DELETE) — `app/datos/open_interest.py:35`
   - la llena `app.datos.open_interest.retencion` (DELETE) — `app/datos/open_interest.py:43`
+- `spot_trades_realtime` — `sql/schema.sql:329`, 11 columnas
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:483`
+  - la llena `app.ws_collector.flush_realtime` (INSERT) — `app/ws_collector.py:503`
 
 Identificadores detras de FROM/JOIN que **no** estan en `sql/schema.sql` y que por
 tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
@@ -98,51 +101,54 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-30 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+32 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4525`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.scalp_logic.delta_matrix` — `app/scalp_logic.py:4528`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.ventana_corta.a_la_lectura` — `app/ventana_corta.py:47`
+- `app.ventana_corta.fin_servido` — `app/ventana_corta.py:37`
 
 <details><summary>Alcanzables de forma indirecta (27)</summary>
 
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:366`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:314`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:254`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
 - `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:323`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2648`
-- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2633`
-- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2641`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2681`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4497`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4418`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:154`
-- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2937`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:178`
-- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4374`
-- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2912`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2892`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2656`
+- `app.scalp_logic._flow_imbalance` — `app/scalp_logic.py:2641`
+- `app.scalp_logic._flow_rate` — `app/scalp_logic.py:2649`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2689`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4500`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4421`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:165`
+- `app.scalp_logic.futures_flow_windows` — `app/scalp_logic.py:2945`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:189`
+- `app.scalp_logic.max_internal_gap` — `app/scalp_logic.py:4377`
+- `app.scalp_logic.spot_con_guarda` — `app/scalp_logic.py:2920`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2900`
 
 </details>
 
-<details><summary>Llamadas que salen del arbol o no se resuelven (1)</summary>
+<details><summary>Llamadas que salen del arbol o no se resuelven (2)</summary>
 
 Libreria de terceros, builtins o despacho dinamico. El analisis estatico se para aqui.
 
+- `dict`
 - `request.app.state.pool.acquire`
 
 </details>
@@ -162,8 +168,8 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:154`, `harness/checks/K43-foto-unica.sh:214`, `harness/checks/K44-control.bash:113`, `harness/checks/K44-control.bash:279` _(+15)_ | `harness/checks/K83-la-ventana-pide-la-fuente-que-no-tiene-el-dato.sh:79`, `harness/checks/K84-dos-matrices-una-cifra.sh:13` |
-| **panel** | `static/js/07-decision-y-ciclos.js:425` | — |
-| **tests** | `tests/js/mesa_f12a.test.js:124` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:463` | — |
+| **tests** | `tests/js/mesa_f12a.test.js:124` | `tests/test_pan3_ventana_corta.py:1` |
 
 **La llama el panel: es superficie de producto.**
 
@@ -205,6 +211,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.load_baselines` | 15 | **0** | 11 ↑ | **15** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic.baseline_band` | 14 | **0** | 11 ↑ | **14** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -215,14 +222,13 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.spot_flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._oi_change_pct` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._realtime_flow` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_imbalance` | 8 | **0** | 0 | **8** | [impacto](../impacto/app-scalp_logic.md) |
-| _… y 6 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
+| _… y 8 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

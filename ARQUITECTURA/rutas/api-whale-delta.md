@@ -36,14 +36,14 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1171`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:364`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:547`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:586`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
 - `pipeline_heartbeat` — `sql/schema.sql:1484`, 5 columnas
-  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:536`
-  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:592`
-  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:665`
+  - la llena `app.db.heartbeat` (INSERT) — `app/db.py:546`
+  - la llena `app.db.heartbeat_component` (INSERT) — `app/db.py:602`
+  - la llena `app.db.heartbeat_shard` (INSERT) — `app/db.py:675`
 - `spot_trades_agg` — `sql/schema.sql:299`, 15 columnas
   - la llena `app.datos.spot_trades_agg.repone_cortos_de_60` (UPDATE) — `app/datos/spot_trades_agg.py:105`
   - la llena `app.datos.spot_trades_agg.da_por_enteros` (UPDATE) — `app/datos/spot_trades_agg.py:119`
@@ -82,7 +82,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1116`
+- `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1136`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`
 - `app.rutas.series.cubierto` — `app/rutas/series.py:274`
@@ -121,7 +121,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:46`, `harness/checks/K43-foto-unica.sh:161`, `harness/checks/K52b-la-ruta-no-falla-abierta.sh:57` | `harness/checks/K52b-la-ruta-no-falla-abierta.sh:6`, `harness/checks/K59-whale-vota-cero.sh:15` |
-| **panel** | `static/js/07-decision-y-ciclos.js:419` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:457` | — |
 | **tests** | `tests/test_rutas_mercado.py:43` | `tests/test_data_gaps.py:326`, `tests/test_l34_series.py:687`, `tests/test_l34c_series.py:267`, `tests/test_sobre_unidad_bucket.py:3` _(+1)_ |
 
 **La llama el panel: es superficie de producto.**

@@ -44,10 +44,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1171`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:364`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:547`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:586`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -77,7 +77,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1914`
-- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
+- `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:849`
 - `app.metrics.cobertura_para_leer` — `app/metrics.py:1002`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:222`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
@@ -85,15 +85,15 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (20)</summary>
 
-- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:269`
+- `app.daily_agg.liquidaciones_que_faltan` — `app/daily_agg.py:275`
 - `app.data_gaps._anula_diario` — `app/data_gaps.py:1872`
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1856`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
-- `app.interpretation._minutos` — `app/interpretation.py:772`
-- `app.interpretation._since` — `app/interpretation.py:890`
-- `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
+- `app.interpretation._minutos` — `app/interpretation.py:785`
+- `app.interpretation._since` — `app/interpretation.py:916`
+- `app.interpretation.daily_flow_read` — `app/interpretation.py:292`
 - `app.interpretation.motivo_sin_racha` — `app/interpretation.py:141`
 - `app.interpretation.number` — `app/interpretation.py:12`
 - `app.metrics._cuanto_falta` — `app/metrics.py:1069`
@@ -104,7 +104,7 @@ Llamadas directas del handler:
 - `app.metrics.minutos_que_pueden_faltar` — `app/metrics.py:974`
 - `app.metrics.session_bounds` — `app/metrics.py:74`
 - `app.rutas.comun.records` — `app/rutas/comun.py:36`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
 
 </details>
 
@@ -143,7 +143,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 |---|---|---|
 | **checks** | `harness/checks/K02-cobertura-hueco.sh:83`, `harness/checks/K03-hueco-declarado.sh:161`, `harness/checks/K03-hueco-declarado.sh:164`, `harness/checks/K43-foto-unica.sh:160` _(+1)_ | `harness/checks/K03-hueco-declarado.sh:8`, `harness/checks/K03-hueco-declarado.sh:15`, `harness/checks/K03-hueco-declarado.sh:153`, `harness/checks/K03-hueco-declarado.sh:165` _(+1)_ |
 | **herramientas** | `tools/dato_sintetico.py:63`, `tools/dato_sintetico.py:88` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:318`, `static/js/07-decision-y-ciclos.js:420`, `static/js/07-decision-y-ciclos.js:530` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:356`, `static/js/07-decision-y-ciclos.js:458`, `static/js/07-decision-y-ciclos.js:568` | — |
 | **tests** | `tests/js/racha_sin_dato.test.js:33`, `tests/pool1_carga.py:35`, `tests/test_compara_rutas.py:55`, `tests/test_compara_rutas.py:124` _(+3)_ | `tests/js/racha_sin_dato.test.js:2`, `tests/test_data_gaps.py:129`, `tests/test_l35_diario_mascara.py:1`, `tests/test_l35m_diario_oi_funding.py:1` _(+13)_ |
 
 **La llama el panel: es superficie de producto.**
