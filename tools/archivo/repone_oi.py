@@ -110,6 +110,8 @@ MEZCLA = 0.7  # la dispersion en su instante, contra la de los dos de al lado: c
 # Las filas de daily_session_agg hasta esta son del dia UTC, y no de la sesion de 09:30 a 09:30 de Nueva York: precio y OI. Las
 # siguientes las escribio compute_session, que siempre ha usado session_bounds y solo mira DAILY_LOOKBACK_DAYS (60 como mucho).
 ULTIMA_SESION_UTC = date(2026, 6, 28)
+# Una de esas con version la rehizo scripts/sesiones_repone.py: es de 09:30 a 09:30 y su OI sale de los ficheros publicos. No es de aqui.
+NO_REHECHA_SQL = "NOT (session_date <= DATE '2026-06-28' AND session_coverage_version IS NOT NULL)"
 SESION_LLENA = "compute_session, o las barras del dia UTC hasta la del 2026-06-28"
 DIAS_LOTE = 3
 TOPE_LOTE_S = 2.5  # menos que el lock_timeout de los colectores (3 s, app/db.py): ninguno llega a caer esperando a un lote
@@ -612,7 +614,7 @@ async def _resumenes(conn: asyncpg.Connection, dias: Iterable[str], sesiones: It
         "daily_session_agg": {f["clave"]: dict(f) for f in await conn.fetch(
             f"SELECT {rd.CLAVE_SQL['daily_session_agg']} AS clave, oi_open, oi_high, oi_low, oi_close, "
             "COALESCE(oi_5m_samples, 0) AS oi_5m_samples, session_expected_5m_samples FROM daily_session_agg "
-            f"WHERE {rd.CLAVE_SQL['daily_session_agg']} = ANY($1::text[]) {final}", sorted(sesiones))},
+            f"WHERE {rd.CLAVE_SQL['daily_session_agg']} = ANY($1::text[]) AND {NO_REHECHA_SQL} {final}", sorted(sesiones))},
     }
 
 
@@ -1260,7 +1262,7 @@ async def _sesiones_guardadas(conn: asyncpg.Connection, claves: Iterable[str], *
     """Lo mismo de daily_session_agg. La cuenta de muestras, como esta: una fila vieja la tiene NULL, y NULL vuelve."""
     return {f["clave"]: dict(f) for f in await conn.fetch(
         f"SELECT {rd.CLAVE_SQL['daily_session_agg']} AS clave, oi_open, oi_high, oi_low, oi_close, oi_5m_samples "
-        f"FROM daily_session_agg WHERE {rd.CLAVE_SQL['daily_session_agg']} = ANY($1::text[]) ORDER BY 1"
+        f"FROM daily_session_agg WHERE {rd.CLAVE_SQL['daily_session_agg']} = ANY($1::text[]) AND {NO_REHECHA_SQL} ORDER BY 1"
         + (" FOR UPDATE NOWAIT" if bloquea else ""), sorted(claves))}
 
 

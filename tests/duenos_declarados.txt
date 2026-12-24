@@ -45,3 +45,4 @@ funcion app.scalp_collector.LocalBook.stats pasa a app.libro_local.LocalBook.sta
 funcion app.scalp_collector.LocalBook.stats.imb pasa a app.libro_local.LocalBook.stats.imb
 funcion app.scalp_collector.LocalBook.stats.notional pasa a app.libro_local.LocalBook.stats.notional
 funcion app.scalp_collector.now_ms pasa a app.libro_local.now_ms
+funcion app.daily_agg.pon_sesion escribe daily_session_agg  # SES-1: la fila rehecha, y la copia al deshacer

@@ -477,8 +477,8 @@ muestras de las esperadas. Cualquier otra para el fichero entero con su línea, 
 2. `python tools/archivo/prepara_reparacion.py ENTRADAS SALIDA --publico CARPETA` escribe el fichero, y dice qué columnas y
    filas lleva, qué queda fuera con su motivo y el sha256. Las mismas entradas dan los mismos bytes.
 
-**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi` y
-`repone-oi-historia`:
+**Llevarlo a 140.** Desde 143; `prod` pasa la entrada estándar solo a esta orden, letra a letra, y a la misma de `repone-oi`,
+`repone-oi-historia` y `repone-sesiones`:
 
 ```bash
 H=$(sha256sum < filas.tsv | cut -d' ' -f1)
@@ -488,6 +488,27 @@ harness/bin/prod coin-op repara-diario --recibe --sha256 $H < filas.tsv
 `--recibe` no corre nada ni admite una ruta: lee como mucho 4 MiB, exige la cabecera de la herramienta y la huella, y deja
 `filas.tsv` (`root:coinalyze`, 0640) de un golpe. Si algo no cuadra no queda nada de lo recibido, y el fichero que hubiera
 sigue como estaba. El release activo tiene que llevar ya este `coin-op` (`coin-op puerta-instala`).
+
+## Dejar las sesiones diarias en una sola definición
+
+Hasta el 2026-06-28 `daily_session_agg` guardaba el día UTC; desde entonces, la sesión de 09:30 a 09:30 de Nueva York.
+`coin-op repone-sesiones` rehace las viejas desde los ficheros públicos de futuros de Binance, y corrige las nuevas que salieron de
+una ventana a medias. Entre el despliegue y la escritura las lecturas de un año solo ven las sesiones nuevas, y K81 está en rojo.
+Para que sean minutos, los ficheros se bajan antes:
+
+1. **Antes de desplegar**, en un servidor que no es producción; no usa ninguna base:
+   `python -m scripts.sesiones_repone --baja CARPETA --desde 2025-07-09 --hasta AAAA-MM-DD`. Deja `CARPETA.tar` y dice su sha256. Cortada,
+   la misma orden sigue por donde iba; tiene que acabar con rc 0. `--hasta` no entra, y sobra lo que `daily` todavía revisa (13 días).
+2. **Desplegado y con `coin-op puerta-instala`**: `coin-op repone-sesiones --recibe --sha256 $H` con el fichero por la entrada, como el de
+   `repara-diario` (aquí el tope es 256 MiB).
+3. `coin-op repone-sesiones --desde 2025-07-09 --hasta AAAA-MM-DD --sha256 $H` solo mira; con `--escribe`, lo hace. Sin `--sha256` pide los
+   ficheros a la red, a su paso: horas. Un mes es un lote con su copia, del más nuevo al más viejo: cortada, lo hecho vale y la misma orden
+   sigue. La segunda vez cambia 0.
+4. `coin-op repone-sesiones --deshace <lote>` (también solo mira sin `--escribe`) devuelve las filas de ese mes como estaban, o ninguna si
+   alguna cambió después.
+
+Lo rehecho queda con `session_coverage_version = 1` y sin contado, funding ni liquidaciones nuevas: la 1 no dice que los haya, lo dicen
+sus cuentas (`spot_2v_minutes`, `funding_5m_samples`).
 
 ## Reponer barras de interés abierto que faltan
 

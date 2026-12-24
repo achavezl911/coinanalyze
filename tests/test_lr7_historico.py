@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 import pytest
 import test_l35_diario_mascara as l35
+from slc_base import de_la_definicion_de_hoy
 from test_lr5_diario import leidas  # noqa: F401 -- fixture: una foto cualquiera
 
 from app import ai_context
@@ -92,6 +93,7 @@ async def test_la_sesion_que_cambia_de_hora(dia) -> None:
     async with l35.base() as c:
         sesiones = [dia + timedelta(days=k) for k in range(-2, 4)]
         await l35.siembra(c, sesiones=sesiones)
+        await de_la_definicion_de_hoy(c)
         fin = session_bounds(dia)[1]
         await l35.hueco(c, fin - l35.MINUTO, fin)
         r = await iguales_que_daily(c)

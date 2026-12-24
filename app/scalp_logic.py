@@ -35,6 +35,7 @@ from app.interpretation import (
 )
 from app.metrics import (
     COBERTURA_MINIMA,
+    SESION_COMPARABLE_SQL,
     cobertura_suficiente,
     current_nyse_start,
     segundos_cubiertos_sql,
@@ -1097,7 +1098,7 @@ async def market_structure(
         m15 = []
     daily_rows = await conn.fetch(
         "SELECT session_date, price_close, price_chg_pct, cvd_spot_usd FROM daily_session_agg "
-        "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 30",
+        f"WHERE symbol=$1 AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 30",
         symbol, current_nyse_start(cutoff).date(),  # la ultima sesion CERRADA al corte, como macro_context (Z3-07)
     )
     daily = [dict(r) for r in reversed(daily_rows)]
@@ -1343,7 +1344,7 @@ async def price_barriers(conn: asyncpg.Connection, symbol: str) -> dict[str, Any
     if len(daily_rows) < 120:
         fallback = await conn.fetch(
             "SELECT session_date,price_high,price_low,price_close,volume_usd,cvd_spot_usd "
-            "FROM daily_session_agg WHERE symbol=$1 "
+            f"FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} "
             "AND price_high IS NOT NULL AND price_low IS NOT NULL AND price_close IS NOT NULL "
             "ORDER BY session_date DESC LIMIT 730",
             symbol,
@@ -1532,10 +1533,10 @@ async def zone_analysis(
                          WHERE symbol=$1 AND interval='4hour' AND ts + interval '4 hours' <= $3 ORDER BY ts) o) v,
                (SELECT array_agg(session_date) AS dias, array_agg(abs(cvd_spot_usd)) AS cvd, array_agg(fr_avg) AS fr
                   FROM (SELECT session_date, cvd_spot_usd, fr_avg FROM daily_session_agg
-                         WHERE symbol=$1 ORDER BY session_date) o) d
+                         WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date) o) d
         """, symbol, fines, as_of) if visits else {"desde": [], "aperturas": [], "usd": [], "esfuerzo": [], "dias": [], "cvd": [], "fr": []}
     sesiones = await conn.fetch(
-        """
+        f"""
         SELECT s.* FROM unnest($2::date[], $3::date[]) WITH ORDINALITY AS u(desde, hasta, i), LATERAL (
             SELECT CASE WHEN COUNT(cvd_spot_usd)=COUNT(*) THEN SUM(cvd_spot_usd) END AS cvd_spot, COUNT(*)::int AS n,
                    (array_agg(oi_close ORDER BY session_date)
@@ -1544,7 +1545,7 @@ async def zone_analysis(
                       FILTER (WHERE oi_close IS NOT NULL))[1] AS oi_last,
                    AVG(fr_avg) AS fr
             FROM daily_session_agg
-            WHERE symbol=$1 AND session_date BETWEEN u.desde AND u.hasta) s
+            WHERE symbol=$1 AND session_date BETWEEN u.desde AND u.hasta AND {SESION_COMPARABLE_SQL}) s
         ORDER BY u.i
         """,
         symbol,
@@ -1713,8 +1714,7 @@ async def wyckoff_context(conn: asyncpg.Connection, symbol: str) -> dict[str, An
     sessions = [
         dict(row)
         for row in await conn.fetch(
-            "SELECT session_date,cvd_spot_usd,oi_close,fr_avg FROM daily_session_agg "
-            "WHERE symbol=$1 ORDER BY session_date DESC LIMIT 730",
+            f"SELECT session_date,cvd_spot_usd,oi_close,fr_avg FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 730",
             symbol,
         )
     ]
@@ -1958,11 +1958,11 @@ async def macro_context(
     cutoff = await resolve_matrix_as_of(conn, as_of)
     last_closed_session = current_nyse_start(cutoff).date()
     rows = await conn.fetch(
-        """
+        f"""
         SELECT session_date, cvd_fut_usd, cvd_spot_usd, cvd_diff_usd, oi_close, oi_chg_usd,
                fr_avg, price_chg_pct, price_close
         FROM daily_session_agg
-        WHERE symbol=$1 AND session_date <= $3
+        WHERE symbol=$1 AND session_date <= $3 AND {SESION_COMPARABLE_SQL}
         ORDER BY session_date DESC LIMIT $2
         """,
         symbol,
@@ -2226,7 +2226,7 @@ async def divergence_scan(
     )
     rows = await conn.fetch(
         "SELECT session_date, price_close, cvd_spot_usd FROM daily_session_agg "
-        "WHERE symbol=$1 ORDER BY session_date DESC LIMIT 90",
+        f"WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 90",
         symbol,
     )
     asc = list(reversed(rows))
@@ -2466,7 +2466,7 @@ async def structure_detail(
         else:
             rows = await conn.fetch(
                 "SELECT session_date, price_close FROM daily_session_agg WHERE symbol=$1 "
-                "AND session_date <= $2 ORDER BY session_date DESC LIMIT 400",
+                f"AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 400",
                 symbol,
                 last_closed_session,
             )
@@ -3432,7 +3432,7 @@ async def oi_context(conn: asyncpg.Connection, symbol: str) -> dict[str, Any]:
     daily = [
         as_float(r["oi_close"])
         for r in await conn.fetch(
-            "SELECT oi_close FROM daily_session_agg WHERE symbol=$1 ORDER BY session_date DESC LIMIT 365",
+            f"SELECT oi_close FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 365",
             symbol,
         )
     ]
@@ -3490,7 +3490,7 @@ async def volatility_context(conn: asyncpg.Connection, symbol: str) -> dict[str,
     drows = [
         as_float(r["price_chg_pct"])
         for r in await conn.fetch(
-            "SELECT price_chg_pct FROM daily_session_agg WHERE symbol=$1 ORDER BY session_date DESC LIMIT 365",
+            f"SELECT price_chg_pct FROM daily_session_agg WHERE symbol=$1 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 365",
             symbol,
         )
     ]
@@ -6357,7 +6357,7 @@ async def trend_matrix(
         dict(r)
         for r in await conn.fetch(
             "SELECT session_date, price_close, cvd_spot_usd, oi_close FROM daily_session_agg "
-            "WHERE symbol=$1 AND session_date <= $2 ORDER BY session_date DESC LIMIT 60",
+            f"WHERE symbol=$1 AND session_date <= $2 AND {SESION_COMPARABLE_SQL} ORDER BY session_date DESC LIMIT 60",
             symbol,
             current_nyse_start(cutoff).date(),
         )
