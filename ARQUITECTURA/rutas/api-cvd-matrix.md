@@ -106,7 +106,7 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
 - `app.config.get_settings` — `app/config.py:454`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.optional_finite` — `app/metrics.py:93`
 - `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2957`

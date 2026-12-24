@@ -102,13 +102,13 @@ Llamadas directas del handler:
 <details><summary>Alcanzables de forma indirecta (19)</summary>
 
 - `app.cutoffs.tramo_certificado` — `app/cutoffs.py:50`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._validated_window` — `app/data_gaps.py:71`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:116`
-- `app.data_gaps.coverage_entry` — `app/data_gaps.py:261`
-- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:205`
-- `app.data_gaps.expected_buckets` — `app/data_gaps.py:253`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._validated_window` — `app/data_gaps.py:72`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
+- `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
+- `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
+- `app.data_gaps.declared_gap_windows` — `app/data_gaps.py:206`
+- `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.orderflow_lectura._barrido_liquidaciones` — `app/orderflow_lectura.py:1114`
 - `app.rutas.series.anula_sin_barrido` — `app/rutas/series.py:301`
 - `app.rutas.series.barridos_de_sesion` — `app/rutas/series.py:279`

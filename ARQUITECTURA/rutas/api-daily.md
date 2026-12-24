@@ -71,7 +71,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
-- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1834`
+- `app.data_gaps.enmascara_diario` — `app/data_gaps.py:1914`
 - `app.interpretation.cvd_lo_que_falta` — `app/interpretation.py:836`
 - `app.metrics.cobertura_para_leer` — `app/metrics.py:994`
 - `app.rutas.comun.daily_data` — `app/rutas/comun.py:221`
@@ -80,11 +80,11 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
-- `app.data_gaps._anula_diario` — `app/data_gaps.py:1792`
-- `app.data_gaps._aware_utc` — `app/data_gaps.py:65`
-- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1776`
-- `app.data_gaps.align_down` — `app/data_gaps.py:240`
-- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1813`
+- `app.data_gaps._anula_diario` — `app/data_gaps.py:1872`
+- `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
+- `app.data_gaps._huecos_diarios` — `app/data_gaps.py:1856`
+- `app.data_gaps.align_down` — `app/data_gaps.py:241`
+- `app.data_gaps.ventana_de_sesion` — `app/data_gaps.py:1893`
 - `app.interpretation._minutos` — `app/interpretation.py:772`
 - `app.interpretation._since` — `app/interpretation.py:890`
 - `app.interpretation.daily_flow_read` — `app/interpretation.py:279`
