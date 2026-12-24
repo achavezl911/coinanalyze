@@ -15,7 +15,7 @@ LIQ_VENUES = ("binance", "bybit")
 # y el colector declara todo silencio de mas de 90 s (LIQ_OUTAGE_TOPE, app/scalp_collector.py): sin hueco, duro eso o menos.
 LIQ_CORTE_SIN_DECLARAR = timedelta(seconds=90)
 LIQ_VENTANA = timedelta(minutes=5)
-LIQ_VIGENCIA = timedelta(seconds=120)  # la de COLLECTOR_THRESHOLDS["scalp"] (app/scalp_logic.py)
+LIQ_VIGENCIA = timedelta(seconds=120)  # la misma en los tres sitios de app/scalp_logic.py que miran market_feed_health
 # La de app/liq_canal_mudo.py, copiada: importarlo meteria el colector en la web y en el bot. Las ata una prueba.
 FUENTE_CANAL_MUDO = "liq_canal_mudo"
 Tramo = tuple[datetime, datetime, set[str], bool]  # inicio, fin, venues sin escuchar, y si dura eso COMO MUCHO

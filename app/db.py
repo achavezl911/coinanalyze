@@ -169,6 +169,21 @@ class ServiceOwnershipLost(RuntimeError):
     """The process no longer owns the persistent fencing generation for its shard."""
 
 
+def estado_de_latido(status: object, lag_s: object, max_age: float | None) -> str | None:
+    """Lo que vale HOY un latido, juzgado al contestar: None si no hay, «stale» si su ultima palabra tiene mas de
+    `max_age` segundos (o no se sabe cuando fue) y, si no, lo que el colector escribio.
+
+    La palabra guardada no caduca sola: un colector muerto deja su «ok» puesto y nadie lo cambia. La regla es una para
+    healthz (required_heartbeat_failures), /api/quality/feeds y los tres contextos de data_quality. El borde justo vale."""
+    if status is None:
+        return None
+    try:
+        vigente = max_age is None or float(lag_s) <= max_age  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        vigente = False
+    return str(status) if vigente else "stale"
+
+
 def required_heartbeat_failures(
     rows: Iterable[Mapping[str, object]],
     required: Mapping[str, float],
@@ -191,11 +206,7 @@ def required_heartbeat_failures(
                 failed.append(service)
                 continue
             lag = (now_utc - updated_at).total_seconds()
-        try:
-            stale = float(lag) > max_age
-        except (TypeError, ValueError):
-            stale = True
-        if stale:
+        if estado_de_latido("ok", lag, max_age) != "ok":
             failed.append(service)
     return failed
 

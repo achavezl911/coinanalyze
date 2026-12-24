@@ -81,5 +81,6 @@ funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha
 funcion app.datos.data_gap.recorta_hueco escribe data_gap # CAP-2: el hueco corriente que pasa a decir su salto
 funcion app.orderflow_cobertura.dice_salto escribe data_gap # CAP-2: quien lo recorta y lo vuelve a declarar
 funcion app.scalp_collector._write_enteros escribe futures_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
+funcion app.scalp_logic.data_quality.ok pasa a app.scalp_logic.data_quality.estado # PAN-4: juzga el latido con la regla de healthz
 funcion app.ws_collector._combina_enteros escribe spot_trades_agg # CAP-4: la combinada de un minuto rehecho
 funcion app.ws_collector._pone_enteros escribe spot_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
