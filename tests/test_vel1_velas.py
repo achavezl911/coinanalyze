@@ -20,6 +20,7 @@ import threading
 import tracemalloc
 import zipfile
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -784,6 +785,19 @@ async def con_check(c, web, tmp_path):
     yield pasa
 
 
+async def oyen(c, minutos: dict[int, tuple], symbol: str = BTC) -> None:
+    """CER-2: lo que oyeron orderflow y scalp en esos minutos, con sus 60 s: el volumen de la vela dada."""
+    datos = [(V._hora(t), symbol, v[4], v[5], v[3]) for t, v in minutos.items()]
+    await c.execute("CREATE TABLE IF NOT EXISTS orderflow_minuto_todo PARTITION OF orderflow_minuto DEFAULT")
+    await c.executemany("INSERT INTO orderflow_cobertura(ts, venue, symbol, segundos, operaciones, definitivo) VALUES "
+                        "($1, 'binance_usdm', $2, 60, 9, true)", [(t, s[:3]) for t, s, *_ in datos])
+    await c.executemany("INSERT INTO orderflow_minuto VALUES ($1, 'binance_usdm', $2, $3, $4, $5, $6, 1, 1, 0, 0, 0, 0, NULL)",
+                        [(t, s[:3], *(Decimal(str(round(x, 6))) for x in (b * p, (q - b) * p, b, q - b))) for t, s, q, b, p in datos])
+    await c.executemany("INSERT INTO futures_trades_agg(ts, symbol, exchange, interval, buy_vol_usd, sell_vol_usd, large_buy_usd, "
+                        "large_sell_usd, trade_count, covered_seconds) VALUES ($1, $2, 'binance', '1min', $3, $4, 0, 0, 9, 60)",
+                        [(t, s, round(b * p, 6), round((q - b) * p, 6)) for t, s, q, b, p in datos])
+
+
 async def test_k137_la_fina_suma_la_gruesa_y_ayer_es_el_de_la_bolsa(web, tmp_path):
     ayer = HOY - UN_DIA
     async with esquema() as c, con_check(c, web, tmp_path) as pasa:
@@ -795,6 +809,9 @@ async def test_k137_la_fina_suma_la_gruesa_y_ayer_es_el_de_la_bolsa(web, tmp_pat
             paso = V.SEGUNDOS[iv]
             await ohlcv.upsert(c, [(V._hora(t), BTC, iv, *V.velas(minutos, t, paso)) for t in range(t0, V._seg(HOY), paso)])
         web.velas_1m(ayer)
+        rc, dicho = await pasa()                                         # CER-2: sin nada oido, la tercera cuenta no se midio: no es verde
+        assert rc == 2 and "ni un minuto que las dos capturas oyeran" in dicho and "ROJO" not in dicho, dicho
+        await oyen(c, minutos)
         rc, dicho = await pasa()
         assert rc == 0 and dicho.startswith("VERDE") and f"las del {ayer} contra la bolsa" in dicho, dicho
         del web.hay[f"{PAR}-1m-{ayer}.zip"]                              # aun sin publicar: el dia de antes, y lo dice
