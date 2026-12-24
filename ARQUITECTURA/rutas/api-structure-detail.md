@@ -19,13 +19,13 @@ Handler `structure_detail_endpoint` · `app/rutas/estructura.py:416` (cuerpo has
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:2514 |
-| `canonical_for` | literal en app/scalp_logic.py:2542 |
-| `closed_bar_rule` | literal en app/scalp_logic.py:2525 |
-| `distinct_from` | literal en app/scalp_logic.py:2533 |
-| `horizons` | literal en app/scalp_logic.py:2515 |
-| `state_method` | literal en app/scalp_logic.py:2519 |
-| `symbol` | literal en app/scalp_logic.py:2513 |
+| `as_of` | literal en app/scalp_logic.py:2524 |
+| `canonical_for` | literal en app/scalp_logic.py:2552 |
+| `closed_bar_rule` | literal en app/scalp_logic.py:2535 |
+| `distinct_from` | literal en app/scalp_logic.py:2543 |
+| `horizons` | literal en app/scalp_logic.py:2525 |
+| `state_method` | literal en app/scalp_logic.py:2529 |
+| `symbol` | literal en app/scalp_logic.py:2523 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -36,10 +36,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -61,7 +61,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2465`
+- `app.scalp_logic.structure_detail` — `app/scalp_logic.py:2475`
 
 <details><summary>Alcanzables de forma indirecta (17)</summary>
 
@@ -72,16 +72,16 @@ Llamadas directas del handler:
 - `app.direccion.esta_rota` — `app/direccion.py:78`
 - `app.direccion.quita_la_cruzada` — `app/direccion.py:84`
 - `app.direccion.reparto_por_ancla` — `app/direccion.py:62`
-- `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2460`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1286`
-- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2418`
-- `app.scalp_logic._swings` — `app/scalp_logic.py:2404`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
-- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1357`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.metrics.current_nyse_start` — `app/metrics.py:64`
+- `app.metrics.optional_finite` — `app/metrics.py:102`
+- `app.scalp_logic._estructura_de_barras` — `app/scalp_logic.py:2470`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1295`
+- `app.scalp_logic._structure_from_swings` — `app/scalp_logic.py:2428`
+- `app.scalp_logic._swings` — `app/scalp_logic.py:2414`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.bars_incomplete_inside` — `app/scalp_logic.py:1366`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
 
 </details>
 
@@ -150,7 +150,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.resolve_matrix_as_of` | 25 | **0** | 12 ↑ | **25** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |

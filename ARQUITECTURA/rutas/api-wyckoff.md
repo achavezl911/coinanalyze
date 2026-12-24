@@ -19,16 +19,16 @@ Handler `wyckoff_endpoint` · `app/rutas/estructura.py:360` (cuerpo hasta la 364
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/wyckoff.py:490 |
-| `bias` | literal en app/wyckoff.py:492 |
-| `chart_bars` | literal en app/wyckoff.py:514 |
-| `current` | literal en app/wyckoff.py:495 |
-| `events` | literal en app/wyckoff.py:494 |
-| `method` | literal en app/wyckoff.py:515 |
-| `phase` | literal en app/wyckoff.py:493 |
-| `range` | literal en app/wyckoff.py:491 |
-| `symbol` | literal en app/scalp_logic.py:1756 |
-| `trade_map` | literal en app/wyckoff.py:500 |
+| `available` | literal en app/wyckoff.py:491 |
+| `bias` | literal en app/wyckoff.py:493 |
+| `chart_bars` | literal en app/wyckoff.py:515 |
+| `current` | literal en app/wyckoff.py:496 |
+| `events` | literal en app/wyckoff.py:495 |
+| `method` | literal en app/wyckoff.py:516 |
+| `phase` | literal en app/wyckoff.py:494 |
+| `range` | literal en app/wyckoff.py:492 |
+| `symbol` | literal en app/scalp_logic.py:1765 |
+| `trade_map` | literal en app/wyckoff.py:501 |
 
 **Lo que de esta respuesta NO se sabe** (y por eso no se rellena):
 
@@ -43,10 +43,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -57,32 +57,35 @@ LEE:
 
 ## Funciones que la componen
 
-23 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+26 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1734`
+- `app.scalp_logic.wyckoff_context` — `app/scalp_logic.py:1743`
 
-<details><summary>Alcanzables de forma indirecta (21)</summary>
+<details><summary>Alcanzables de forma indirecta (24)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.interpretation.number` — `app/interpretation.py:12`
-- `app.wyckoff._atr_abs` — `app/wyckoff.py:188`
-- `app.wyckoff._bar_date` — `app/wyckoff.py:47`
-- `app.wyckoff._bias_read` — `app/wyckoff.py:271`
-- `app.wyckoff._candidate_rank` — `app/wyckoff.py:88`
-- `app.wyckoff._clamp` — `app/wyckoff.py:30`
-- `app.wyckoff._clean_bars` — `app/wyckoff.py:59`
-- `app.wyckoff._events` — `app/wyckoff.py:202`
-- `app.wyckoff._phase` — `app/wyckoff.py:410`
-- `app.wyckoff._quantile` — `app/wyckoff.py:34`
-- `app.wyckoff._range_bounds` — `app/wyckoff.py:71`
-- `app.wyckoff._session_date` — `app/wyckoff.py:259`
-- `app.wyckoff._signed_balance` — `app/wyckoff.py:183`
-- `app.wyckoff.detect_latest_range` — `app/wyckoff.py:104`
-- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:456`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.wyckoff._atr_abs` — `app/wyckoff.py:189`
+- `app.wyckoff._bar_date` — `app/wyckoff.py:48`
+- `app.wyckoff._bias_read` — `app/wyckoff.py:272`
+- `app.wyckoff._candidate_rank` — `app/wyckoff.py:89`
+- `app.wyckoff._clamp` — `app/wyckoff.py:31`
+- `app.wyckoff._clean_bars` — `app/wyckoff.py:60`
+- `app.wyckoff._events` — `app/wyckoff.py:203`
+- `app.wyckoff._phase` — `app/wyckoff.py:411`
+- `app.wyckoff._quantile` — `app/wyckoff.py:35`
+- `app.wyckoff._range_bounds` — `app/wyckoff.py:72`
+- `app.wyckoff._session_date` — `app/wyckoff.py:260`
+- `app.wyckoff._signed_balance` — `app/wyckoff.py:184`
+- `app.wyckoff.detect_latest_range` — `app/wyckoff.py:105`
+- `app.wyckoff.wyckoff_auto_read` — `app/wyckoff.py:457`
 - `app.zones._atr_abs` — `app/zones.py:546`
 - `app.zones._edge_episodes` — `app/zones.py:526`
 - `app.zones._ols_slope` — `app/zones.py:498`
@@ -155,7 +158,10 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.interpretation.number` | 14 | **0** | 3 ↑ | **14** | [impacto](../impacto/app-interpretation.md) |
 | `app.zones._atr_abs` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
 | `app.zones._edge_episodes` | 4 | **0** | 0 | **4** | [impacto](../impacto/app-zones.md) |
@@ -176,8 +182,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.wyckoff._session_date` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
 | `app.wyckoff._signed_balance` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
 | `app.wyckoff.detect_latest_range` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
-| `app.wyckoff.wyckoff_auto_read` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-wyckoff.md) |
-| `app.rutas.estructura.wyckoff_endpoint` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
+| _… y 2 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

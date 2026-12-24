@@ -19,16 +19,16 @@ Handler `funding_context_endpoint` · `app/rutas/contexto.py:291` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `annualized_pct` | literal en app/scalp_logic.py:3738 |
-| `coverage` | literal en app/scalp_logic.py:3740 |
-| `current_pct` | literal en app/scalp_logic.py:3733 |
-| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3735 |
-| `history_avg_pct` | literal en app/scalp_logic.py:3739 |
-| `next_funding_time_utc` | literal en app/scalp_logic.py:3741 |
-| `note` | literal en app/scalp_logic.py:3743 |
-| `predicted_pct` | literal en app/scalp_logic.py:3734 |
-| `regime` | literal en app/scalp_logic.py:3742 |
-| `symbol` | literal en app/scalp_logic.py:3732 |
+| `annualized_pct` | literal en app/scalp_logic.py:3756 |
+| `coverage` | literal en app/scalp_logic.py:3758 |
+| `current_pct` | literal en app/scalp_logic.py:3751 |
+| `divergence_pred_minus_current` | literal en app/scalp_logic.py:3753 |
+| `history_avg_pct` | literal en app/scalp_logic.py:3757 |
+| `next_funding_time_utc` | literal en app/scalp_logic.py:3759 |
+| `note` | literal en app/scalp_logic.py:3761 |
+| `predicted_pct` | literal en app/scalp_logic.py:3752 |
+| `regime` | literal en app/scalp_logic.py:3760 |
+| `symbol` | literal en app/scalp_logic.py:3750 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -53,7 +53,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3680`
+- `app.scalp_logic.funding_context` — `app/scalp_logic.py:3698`
 
 <details><summary>Alcanzables de forma indirecta (7)</summary>
 
@@ -63,7 +63,7 @@ Llamadas directas del handler:
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
 - `app.direccion.lectura_funding` — `app/direccion.py:153`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
 
 </details>
 

@@ -23,18 +23,18 @@ Handler `flow_spot_vs_perp` · `app/rutas/contexto.py:263` (cuerpo hasta la 287)
 
 | campo | de donde sale |
 |---|---|
-| `buckets` | literal en app/scalp_logic.py:6008 |
-| `buckets_with_both_legs` | literal en app/scalp_logic.py:6009 |
-| `coverage_pct` | literal en app/scalp_logic.py:6010 |
-| `interval` | literal en app/scalp_logic.py:6006 |
-| `reason` | literal en app/scalp_logic.py:5939 |
-| `rows` | literal en app/scalp_logic.py:6013 |
-| `spot_symbol` | literal en app/scalp_logic.py:6004 |
-| `state_counts` | literal en app/scalp_logic.py:6012 |
-| `status` | literal en app/scalp_logic.py:6011 |
-| `symbol` | literal en app/scalp_logic.py:6003 |
-| `unit` | literal en app/scalp_logic.py:6007 |
-| `venue` | literal en app/scalp_logic.py:6005 |
+| `buckets` | literal en app/scalp_logic.py:6009 |
+| `buckets_with_both_legs` | literal en app/scalp_logic.py:6010 |
+| `coverage_pct` | literal en app/scalp_logic.py:6011 |
+| `interval` | literal en app/scalp_logic.py:6007 |
+| `reason` | literal en app/scalp_logic.py:5940 |
+| `rows` | literal en app/scalp_logic.py:6014 |
+| `spot_symbol` | literal en app/scalp_logic.py:6005 |
+| `state_counts` | literal en app/scalp_logic.py:6013 |
+| `status` | literal en app/scalp_logic.py:6012 |
+| `symbol` | literal en app/scalp_logic.py:6004 |
+| `unit` | literal en app/scalp_logic.py:6008 |
+| `venue` | literal en app/scalp_logic.py:6006 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -63,14 +63,14 @@ Llamadas directas del handler:
 - `app.rutas.comun.fin_servido` — `app/rutas/comun.py:395`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
 - `app.rutas.comun.ventana_pedida` — `app/rutas/comun.py:362`
-- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5918`
+- `app.scalp_logic.spot_perp_flow` — `app/scalp_logic.py:5919`
 
 <details><summary>Alcanzables de forma indirecta (4)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4649`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4650`
 
 </details>
 
@@ -141,7 +141,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | funcion | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto | detalle |
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
-| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 51 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
+| `app.datos.ohlcv.tabla_finales` | 18 | **0** | 52 ↑ | **18** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.datos.ohlcv.finales` | 22 | **0** | 15 ↑ | **22** | [impacto](../impacto/app-datos-ohlcv.md) |
 | `app.scalp_logic.flow_confirmation` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |

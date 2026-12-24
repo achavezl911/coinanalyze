@@ -19,21 +19,21 @@ Handler `divergences_endpoint` · `app/rutas/estructura.py:423` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:2368 |
-| `distinct_from` | literal en app/scalp_logic.py:2394 |
-| `divergence_method` | literal en app/scalp_logic.py:2390 |
-| `intraday` | literal en app/scalp_logic.py:2374 |
-| `intraday.available` | literal en app/scalp_logic.py:2259 |
-| `intraday.omitted` | literal en app/scalp_logic.py:2259 |
-| `intraday.windows` | literal en app/scalp_logic.py:2259 |
-| `note` | literal en app/scalp_logic.py:2375 |
-| `sessions` | literal en app/scalp_logic.py:2369 |
-| `summary` | literal en app/scalp_logic.py:2371 |
-| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2373 |
-| `symbol` | literal en app/scalp_logic.py:2367 |
-| `window_label_note` | literal en app/scalp_logic.py:2386 |
-| `windows` | literal en app/scalp_logic.py:2370 |
-| `windows_confirming` | literal en app/scalp_logic.py:2372 |
+| `available` | literal en app/scalp_logic.py:2378 |
+| `distinct_from` | literal en app/scalp_logic.py:2404 |
+| `divergence_method` | literal en app/scalp_logic.py:2400 |
+| `intraday` | literal en app/scalp_logic.py:2384 |
+| `intraday.available` | literal en app/scalp_logic.py:2269 |
+| `intraday.omitted` | literal en app/scalp_logic.py:2269 |
+| `intraday.windows` | literal en app/scalp_logic.py:2269 |
+| `note` | literal en app/scalp_logic.py:2385 |
+| `sessions` | literal en app/scalp_logic.py:2379 |
+| `summary` | literal en app/scalp_logic.py:2381 |
+| `sustained_windows_evaluated` | literal en app/scalp_logic.py:2383 |
+| `symbol` | literal en app/scalp_logic.py:2377 |
+| `window_label_note` | literal en app/scalp_logic.py:2396 |
+| `windows` | literal en app/scalp_logic.py:2380 |
+| `windows_confirming` | literal en app/scalp_logic.py:2382 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -44,10 +44,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -79,15 +79,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2246`
+- `app.scalp_logic.divergence_scan` — `app/scalp_logic.py:2256`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1009`
-- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2118`
-- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2105`
-- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2073`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1017`
+- `app.scalp_logic._intraday_divergences` — `app/scalp_logic.py:2128`
+- `app.scalp_logic._return_stdev_pct` — `app/scalp_logic.py:2115`
+- `app.scalp_logic._slope_pct` — `app/scalp_logic.py:2083`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
 
 </details>
 

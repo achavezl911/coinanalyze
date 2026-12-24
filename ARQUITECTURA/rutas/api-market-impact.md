@@ -19,12 +19,12 @@ Handler `market_impact_endpoint` · `app/rutas/contexto.py:115` (cuerpo hasta la
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:5827 |
-| `definition` | literal en app/scalp_logic.py:5829 |
-| `limitations` | literal en app/scalp_logic.py:5831 |
-| `metric` | literal en app/scalp_logic.py:5828 |
-| `symbol` | literal en app/scalp_logic.py:5826 |
-| `windows` | literal en app/scalp_logic.py:5830 |
+| `as_of` | literal en app/scalp_logic.py:5828 |
+| `definition` | literal en app/scalp_logic.py:5830 |
+| `limitations` | literal en app/scalp_logic.py:5832 |
+| `metric` | literal en app/scalp_logic.py:5829 |
+| `symbol` | literal en app/scalp_logic.py:5827 |
+| `windows` | literal en app/scalp_logic.py:5831 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,7 +35,7 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `metric_baseline` — `sql/schema.sql:1465`, 14 columnas
-  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1356`
+  - la llena `app.daily_agg._store_baseline` (INSERT) — `app/daily_agg.py:1292`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -57,15 +57,15 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5734`
+- `app.scalp_logic.market_impact` — `app/scalp_logic.py:5735`
 
 <details><summary>Alcanzables de forma indirecta (5)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
-- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:165`
-- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:189`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
+- `app.scalp_logic.baseline_band` — `app/scalp_logic.py:173`
+- `app.scalp_logic.load_baselines` — `app/scalp_logic.py:197`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2639`
 
 </details>
 

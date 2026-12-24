@@ -19,23 +19,23 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:319` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3409 |
-| `by_venue` | literal en app/scalp_logic.py:3421 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3422 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3423 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3426 |
-| `by_venue.note` | literal en app/scalp_logic.py:3427 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3425 |
-| `coverage` | literal en app/scalp_logic.py:3418 |
-| `freshness` | literal en app/scalp_logic.py:3416 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3414 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3410 |
-| `percentile_1y` | literal en app/scalp_logic.py:3419 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3415 |
-| `quadrant_note` | literal en app/scalp_logic.py:3431 |
-| `symbol` | literal en app/scalp_logic.py:3408 |
-| `windows` | literal en app/scalp_logic.py:3417 |
-| `zscore_1y` | literal en app/scalp_logic.py:3420 |
+| `available` | literal en app/scalp_logic.py:3427 |
+| `by_venue` | literal en app/scalp_logic.py:3439 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3440 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3441 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3444 |
+| `by_venue.note` | literal en app/scalp_logic.py:3445 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3443 |
+| `coverage` | literal en app/scalp_logic.py:3436 |
+| `freshness` | literal en app/scalp_logic.py:3434 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3432 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3428 |
+| `percentile_1y` | literal en app/scalp_logic.py:3437 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3433 |
+| `quadrant_note` | literal en app/scalp_logic.py:3449 |
+| `symbol` | literal en app/scalp_logic.py:3426 |
+| `windows` | literal en app/scalp_logic.py:3435 |
+| `zscore_1y` | literal en app/scalp_logic.py:3438 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,10 +46,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1177`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:370`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:553`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:592`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1113`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:311`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:492`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:531`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -70,26 +70,30 @@ LEE:
 
 ## Funciones que la componen
 
-12 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+16 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3307`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3318`
 
-<details><summary>Alcanzables de forma indirecta (10)</summary>
+<details><summary>Alcanzables de forma indirecta (14)</summary>
 
 - `app.data_gaps._aware_utc` — `app/data_gaps.py:66`
 - `app.data_gaps._validated_window` — `app/data_gaps.py:72`
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3276`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3288`
-- `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3238`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1908`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.oi_monedas._finito` — `app/oi_monedas.py:26`
+- `app.oi_monedas.cambio_pct` — `app/oi_monedas.py:44`
+- `app.oi_monedas.monedas` — `app/oi_monedas.py:36`
+- `app.oi_monedas.precio_de_barra_sql` — `app/oi_monedas.py:74`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3287`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3299`
+- `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3248`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1917`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
 
 </details>
 
@@ -154,11 +158,15 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 |---|---|---|---|---|---|
 | `app.rutas.comun.validate_symbol` | 68 | **0** | 0 | **68** | [impacto](../impacto/app-rutas-comun.md) |
 | `app.scalp_logic.as_float` | 38 | **0** | 11 ↑ | **38** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.oi_monedas.cambio_pct` | 21 | **0** | 15 ↑ | **21** | [impacto](../impacto/app-oi_monedas.md) |
+| `app.oi_monedas.monedas` | 20 | **0** | 15 ↑ | **20** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps._aware_utc` | 19 | **0** | 19 ↑ | **19** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps._validated_window` | 15 | **0** | 19 ↑ | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.expected_buckets` | 12 | **0** | 19 ↑ | **12** | [impacto](../impacto/app-data_gaps.md) |
+| `app.oi_monedas._finito` | 22 | **0** | 0 | **22** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.data_gaps.align_down` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-data_gaps.md) |
 | `app.data_gaps.coverage_entry` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-data_gaps.md) |
+| `app.oi_monedas.precio_de_barra_sql` | 14 | **0** | 0 | **14** | [impacto](../impacto/app-oi_monedas.md) |
 | `app.scalp_logic._pct_rank` | 7 | **0** | 0 | **7** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._buckets_observados` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._oi_coverage` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
