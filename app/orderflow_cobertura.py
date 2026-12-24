@@ -14,9 +14,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_FLOOR, Decimal, InvalidOperation
-from math import inf
+from math import ceil, inf
 from typing import TYPE_CHECKING, Any
 
+from app.datos import data_gap as DG
 from app.escucha import DIA_S, MS, Numeros
 
 if TYPE_CHECKING:
@@ -318,6 +319,7 @@ class Lectura:
         self.antes: dict[tuple[str, str], tuple[float, str]] = {}  # (hasta donde se oyo, id de la ultima) al cortarse
         self.puentes: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)  # cortes sin operaciones en medio
         self.numeros: dict[tuple[str, str], Numeros] = {}  # CIN-2: lo que falta con la conexion abierta
+        self.dichos: set[tuple[str, str, float, float]] = set()  # los tramos cuyos minutos ya cerrados lo dicen en su hueco (por_decir)
         self.raros: dict[tuple[str, str], float] = {}  # (venue, clase de mensaje que no se entiende) -> cuando vino el ultimo
         self.corto: dict[tuple[str, str, int], float] = {}  # minuto abierto -> hora de la primera que llego fuera de plazo
         # Los minutos ya cerrados que aun se pueden volver a juzgar, con los segundos que se les escribieron (rebajas).
@@ -420,6 +422,27 @@ class Lectura:
         tramos = f"{len(suyos)} tramos" if len(suyos) > 1 else "un tramo"
         return f"{texto}; {CON_ELLA_ABIERTA}{sum(x[2] for x in suyos)} operaciones de {activo} en {tramos}, de {de} a {a}"
 
+    def por_decir(self) -> tuple[list[tuple[str, str, int, int]], set[tuple[str, str, float, float]]]:
+        """CIN2-N10 · un minuto que se cerro corto antes de llegar la operacion de despues del salto lleva el motivo corriente. De cada
+        tramo que aun no se ha mirado, los minutos ya cerrados que toca, en [desde, hasta) por moneda; y esos tramos, para apuntarlos
+        cuando la base lo confirme. Los que se cierren despues ya lo diran ellos."""
+        cierre = max([self.proximo_final, *(m + 60 for m in self.cerrados)])  # type: ignore[attr-defined]
+        salen, nuevos = [], set()
+        for (venue, activo), cuenta in self.numeros.items():
+            if not cuenta.faltan:
+                continue
+            minutos: set[int] = set()
+            for desde, hasta in self.saltos(venue, activo):
+                if (clave := (venue, activo, desde, hasta)) not in self.dichos:
+                    nuevos.add(clave)
+                    minutos.update(range(int(desde) // 60 * 60, min(cierre, ceil(hasta / 60) * 60), 60))
+            for m in sorted(minutos):
+                if salen and salen[-1][:2] == (venue, activo) and salen[-1][3] == m:
+                    salen[-1] = (*salen[-1][:3], m + 60)
+                else:
+                    salen.append((venue, activo, m, m + 60))
+        return salen, nuevos
+
     def _pierde(self, antes_de: float) -> None:
         """Lo que falta de antes de `antes_de` ya no cabria aunque llegara: se dice, en una linea por moneda aunque sean mil tramos, y
         cuenta para el latido."""
@@ -517,6 +540,7 @@ class Lectura:
         self.cierre = {}
         self.corto = {k: t for k, t in self.corto.items() if k[2] >= antes_de}
         self._pierde(antes_de)
+        self.dichos = {k for k in self.dichos if k[3] >= antes_de}
         for cob in self.coberturas.values():
             cob.poda(antes_de)
         for tramos in (self.mudos, self.puentes):
@@ -642,6 +666,35 @@ async def hereda_saltos(pool: Any, alm: Almacen, ahora: float) -> None:
         if clave[0] in alm.coberturas:
             cuenta = alm.numeros.setdefault(clave, Numeros(f"venue={clave[0]} moneda={clave[1]}"))
             cuenta.perdidas.append((f["start_ts"].timestamp(), f["end_ts"].timestamp(), 0))
+
+
+async def dice_salto(conn: Any, alm: Almacen, venue: str, activo: str, desde: int, hasta: int, ahora: float) -> None:
+    """CIN2-N10 · los huecos corrientes de los minutos cerrados [desde, hasta), en los que ahora se sabe que faltan operaciones con la
+    conexion abierta, pasan a decirlo; en Deribit la puerta de 72 h los daba por calma. Si la fila junta ademas otros minutos se
+    recorta: cada minuto sigue en una sola, y ninguno dice lo que no le paso. La que ya se repuso, entera o en parte, se queda como esta."""
+    filas = await conn.fetch(
+        "SELECT id, market, evidence_type, start_ts, end_ts FROM data_gap WHERE feed = 'orderflow' AND exchange = $1 AND symbol = $2 "
+        "AND evidence_type IN ('disconnect', 'collector_outage') AND detection_source = 'app.orderflow' AND status = 'unrecoverable' "
+        "AND start_ts < $4 AND end_ts > $3 AND strpos(detection_reason, $5) = 0 AND NOT recovery_metadata ? 'partido' "
+        "ORDER BY evidence_type, start_ts FOR UPDATE", venue, activo, _ts(desde), _ts(hasta), CON_ELLA_ABIERTA)
+    if not filas:
+        return
+    oidos = {int(f["ts"].timestamp()): f["segundos"] for f in await conn.fetch(
+        "SELECT ts, segundos FROM orderflow_cobertura WHERE symbol = $1 AND venue = $2 AND ts >= $3 AND ts <= $4",
+        activo, venue, _ts(desde), _ts(hasta))}
+
+    def motivo(m: int) -> str:
+        seg = oidos.get(m, 0)  # sin fila de cobertura no se oyo nada de el
+        return alm.motivo(venue, activo, m, min(seg, alm.segundos(venue, activo, m, ahora)) if (venue, activo, m) in alm.firmes else seg)[:500]
+
+    for f in filas:
+        empieza, acaba = int(f["start_ts"].timestamp()), int(f["end_ts"].timestamp())
+        a, b = max(empieza, desde), min(acaba, hasta)
+        if not await DG.recorta_hueco(conn, f["id"], _ts(a if empieza < a else b), None if empieza < a else motivo(a)):
+            continue
+        for x, y in ((a, b if empieza < a else a), (b, acaba)):
+            if x < y:
+                await DG.declara_hueco(conn, "orderflow", venue, f["market"], activo, f["evidence_type"], _ts(x), _ts(y), motivo(x))
 
 
 def _grupos(alm: Almacen, minutos: list[int], activos: int, tope: int) -> list[list[int]]:

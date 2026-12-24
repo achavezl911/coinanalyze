@@ -78,3 +78,5 @@ funcion app.orderflow.repone_podado escribe orderflow_grande
 funcion app.orderflow.repone_podado escribe orderflow_hora_hecha
 funcion app.orderflow.repone_podado escribe orderflow_minuto
 funcion app.orderflow.repone_podado escribe orderflow_minuto_hecha
+funcion app.datos.data_gap.recorta_hueco escribe data_gap # CAP-2: el hueco corriente que pasa a decir su salto
+funcion app.orderflow_cobertura.dice_salto escribe data_gap # CAP-2: quien lo recorta y lo vuelve a declarar

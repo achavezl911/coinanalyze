@@ -15,7 +15,7 @@ daily_verdict_outcome	app/daily_agg.py	1
 daily_verdict_outcome	tools/dato_sintetico.py	1
 daily_verdict_snapshot	app/daily_agg.py	1
 daily_verdict_snapshot	tools/dato_sintetico.py	1
-data_gap	app/datos/data_gap.py	37
+data_gap	app/datos/data_gap.py	38
 derivados_vivo	app/derivados.py	1
 derivados_vivo	tools/dato_sintetico.py	1
 entrada_latido	app/entradas/registro.py	1

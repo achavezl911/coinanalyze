@@ -109,6 +109,7 @@ app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 3)::bigint, 0)	1	0 es verdad
 app/orderflow_cobertura.py	<modulo>	coalesce((x ->> 4)::numeric, 0)	1	0 es verdad	minuto repuesto con la cuenta ajena (LR8-B): sin ese dato en la marca no se oyo nada en vivo, 0 USD
 app/orderflow_cobertura.py	Cinta.duda	self.dudosas.get(clave, 0)	1	0 es verdad	cuenta: las filas de un COMMIT sin respuesta, por minuto
 app/orderflow_cobertura.py	_grupos	celdas.get(m, 0)	1	0 es verdad	cuenta
+app/orderflow_cobertura.py	dice_salto.motivo	oidos.get(m, 0)	1	0 es verdad	segundos oidos de un minuto cerrado: sin fila de cobertura no se oyo nada de el (CAP-2)
 app/orderflow_cobertura.py	estado	salud.get('cinta_vencida', 0)	1	0 es verdad	cuenta
 app/orderflow_cobertura.py	estado	salud.get('escrito', 0.0)	1	0 es verdad	nunca escrito: el reloj empieza en 0
 app/orderflow_cobertura.py	sobran	por.get(m, 0)	1	0 es verdad	cuenta: un minuto sin operaciones suyas en la pasada suma 0
