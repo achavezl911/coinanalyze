@@ -136,6 +136,7 @@ class Bolsa:
     muda: tuple[str, ...] = ()  # canales que conectan y no entregan
     corta: list[tuple[float, str]] = field(default_factory=list)  # (segundo, canal): corta la conexion que lo lleva
     nada_mas_abrir: bool = False  # corta tras el primer mensaje
+    calla: tuple[float, float] = (0.0, 0.0)  # la bolsa parada: entre esos segundos no manda nada por ninguna conexion
     dicho: list[tuple[float, str, str]] = field(default_factory=list)  # (segundo, canales, que)
 
     async def atiende(self, ws) -> None:
@@ -146,7 +147,8 @@ class Bolsa:
         dice = lambda que: self.dicho.append((round(time.time() - self.t0, 2), quien, que))  # noqa: E731
         dice("abre")
         ahora, trae = time.time() - self.t0, [c for c in canales if c != "forceOrder" and c not in self.muda and (c == "aggTrade") == nuevo]
-        sale = sorted((m for c in trae for m in guion(self.ops, c, self.t0, max(ahora, self.ops[0].t), self.fin, self.fotos_s)), key=lambda m: m[0])
+        sale = sorted((m for c in trae for m in guion(self.ops, c, self.t0, max(ahora, self.ops[0].t), self.fin, self.fotos_s)
+                       if not self.calla[0] <= m[0] < self.calla[1]), key=lambda m: m[0])
         cola, hay, peso = collections.deque(), asyncio.Event(), 0
         cortes = sorted(t for t, c in self.corta if c in canales and t > ahora)
 

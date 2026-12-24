@@ -42,7 +42,15 @@ from app.db import (
     mark_feed_shard_error,
     monitor_service_lock,
 )
-from app.escucha import Callados, Escucha, Reintento, Totales, mensajes
+from app.escucha import (
+    APERTURAS_OPERACIONES,
+    APERTURAS_OTRAS,
+    Callados,
+    Escucha,
+    Reintento,
+    Totales,
+    mensajes,
+)
 from app.guardian import Guardian, base_contesta
 from app.libro_local import BookStats, BookStore, LibrosTarde, now_ms
 from app.logging_setup import configure_logging
@@ -87,7 +95,8 @@ WS_RECONNECT_INITIAL_SECONDS = 5.0
 WS_RECONNECT_MAX_SECONDS = 60.0
 # CAP-5 · la conexion de las operaciones de Binance sin un solo mensaje en esto se corta. Medido en la muestra del 2026-12-14: lo mas que
 # callan las tres monedas a la vez en una hora de cinta es 1,1 s, y en 12 h no hay 5 s sin ninguna operacion. Una que conecta y no
-# entrega nada -la trampa del 10-17: aggTrade por /stream- se ve asi en medio minuto, y no pasa por silencio del mercado.
+# entrega nada -la trampa del 10-17: aggTrade por /stream- se ve asi en medio minuto, y no pasa por silencio del mercado. Solo cuenta mientras
+# el libro, que va por la otra conexion, siga llegando (_libro_quieto).
 BINANCE_CALLADA_S = 30.0
 
 class BookResyncRequired(RuntimeError):
@@ -1069,16 +1078,25 @@ async def flush_liquidations(
 async def binance_loop() -> None:
     """Las operaciones de los futuros de Binance, y nada mas, por su conexion (CAP-5).
 
-    Con el libro y las ejecuciones de una en una (@trade) por la misma, en cada rafaga la linea no daba abasto, la bolsa la cortaba (1006) y
-    se perdian de 8 a 15 s de lo mas movido: 10 veces el 2026-12-24 entre las 14:50Z y las 16:08Z. aggTrade trae el mismo volumen en la
-    tercera parte de los mensajes y es lo que cuentan orderflow y Bybit: una operacion es una orden que se cruza a un precio.
+    Con el libro y las ejecuciones de una en una (@trade) por la misma, la bolsa la cortaba en las rafagas (1006) y se perdian de 8 a 15 s de lo
+    mas movido: 10 veces el 2026-12-24 entre las 14:50Z y las 16:08Z. Por que cortaba no esta probado (CAP5-N4): la conexion va comprimida, y
+    asi en la peor rafaga eran unos 60 KB/s. aggTrade trae el mismo volumen en la tercera parte de los mensajes y es lo que cuentan orderflow y
+    Bybit: una operacion es una orden que se cruza a un precio.
     SOLO por /market/stream: por /stream conecta y no entrega aggTrade (medido el 2026-10-17)."""
     def corta() -> None:
         ESCUCHA["binance"].corte()
         mark_exchange_disconnected("binance")
 
     corta()  # hasta la primera operacion no se ha oido nada
-    await _binance_ws("operaciones", BINANCE_MARKET_STREAM_BASE, ("aggTrade",), ESCUCHA["binance"], corta, BINANCE_CALLADA_S)
+    await _binance_ws("operaciones", BINANCE_MARKET_STREAM_BASE, ("aggTrade",), ESCUCHA["binance"], corta, APERTURAS_OPERACIONES,
+                      BINANCE_CALLADA_S, _libro_quieto)
+
+
+def _libro_quieto() -> bool:
+    """¿Tampoco el libro trae nada? Entonces esta parada la bolsa -un mantenimiento, un paron de su motor- y no el canal de operaciones: cortarlo
+    quitaba al minuto unos segundos que si se oyeron, y a la vuelta podia no haber conexion. Queda el plazo de corta_binance_mudo. Tambien si
+    el libro esta cortado: no prueba nada, y el latido ya lo dice."""
+    return time.monotonic() - max((t for (_, de), t in BINANCE_OIDO.items() if de == "libro"), default=-math.inf) > BINANCE_CALLADA_S / 2
 
 
 async def binance_libro_loop() -> None:
@@ -1087,17 +1105,18 @@ async def binance_libro_loop() -> None:
     # lo cubre en el endpoint /market: si el legacy vuelve a emitir no perdemos
     # liquidaciones, y si emiten los dos el INSERT deduplica por (exchange,event_id).
     # Su Escucha no cuenta segundos de nadie: es la que dice en el corte cuanto llevaba callada.
-    await _binance_ws("libro", BINANCE_STREAM_BASE, ("depth10@100ms", "forceOrder"), Escucha("binance"), LIBROS_TARDE.corte)
+    await _binance_ws("libro", BINANCE_STREAM_BASE, ("depth10@100ms", "forceOrder"), Escucha("binance"), LIBROS_TARDE.corte, APERTURAS_OTRAS)
 
 
 async def _binance_ws(
-    conexion: str, base: str, canales: tuple[str, ...], escucha: Escucha, corta: Callable[[], None], callada: float | None = None
+    conexion: str, base: str, canales: tuple[str, ...], escucha: Escucha, corta: Callable[[], None], aperturas: int,
+    callada: float | None = None, parada: Callable[[], bool] | None = None,
 ) -> None:
     """Una de las dos conexiones de futuros de Binance, siempre abierta. `corta`: lo que deja de valer cuando se corta."""
     global BINANCE_BOOK_RECONNECT_TOTAL
     streams = [f"{FUTURES_PAIR_MAP[s].lower()}@{canal}" for s in ACTIVE_SYMBOLS for canal in canales]
     url = base + "/".join(streams)
-    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS)
+    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS, aperturas)
     while True:
         started = time.monotonic()
         reintento.abre()
@@ -1113,8 +1132,9 @@ async def _binance_ws(
             ) as ws:
                 LOGGER.info("binance_futures_connected streams=%d conexion=%s", len(streams), conexion)
                 BINANCE_WS[conexion] = ws
+                reintento.conecta()
                 BINANCE_OIDO.update({(s, conexion): time.monotonic() for s in ACTIVE_SYMBOLS})
-                async for raw in mensajes(ws, callada):
+                async for raw in mensajes(ws, callada, parada):
                     escucha.mensaje()
                     if time.monotonic() - started > SETTINGS.BINANCE_BOOK_FORCE_RECONNECT_SECONDS:
                         BINANCE_BOOK_RECONNECT_TOTAL += conexion == "libro"  # la cifra servida es la del libro
@@ -1231,7 +1251,7 @@ async def binance_market_loop(
     solo emite en el endpoint /market nuevo; el libro sigue en la conexion legacy."""
     pairs = [FUTURES_PAIR_MAP[s].lower() for s in ACTIVE_SYMBOLS]
     url = BINANCE_MARKET_STREAM_BASE + "/".join(f"{p}@forceOrder" for p in pairs)
-    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS)
+    reintento = Reintento(WS_RECONNECT_INITIAL_SECONDS, WS_RECONNECT_MAX_SECONDS, APERTURAS_OTRAS)
     while True:
         reintento.abre()
         try:

@@ -34,7 +34,7 @@ import math
 import time
 import types
 from collections import Counter, deque
-from collections.abc import AsyncIterator, Awaitable, Coroutine, Generator
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine, Generator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -91,8 +91,10 @@ PERDIDA_S, PERDIDA_OTRA_S = 10.0, 60.0
 VUELTA_S, ESTABLE_S = 0.5, 10.0
 # CAP-5 · el freno: aperturas de UNA conexion en 5 min. Un proceso abre como mucho tres a la misma bolsa (operaciones, libro y liquidaciones
 # de Binance): son 60 entre todas, y Binance echa la direccion -que es la de todo lo demas- a las 300. Una cuenta por conexion y no una
-# por bolsa: si el libro gasta la suya, las operaciones no esperan por el.
+# por bolsa: si el libro gasta la suya, las operaciones no esperan por el. Las 60 no van a partes iguales: con 20 para las operaciones, una
+# racha de cortes cada 13 s las dejaba 70 s seguidos sin abrir y perdia mas que antes de CAP-5 (medido en la auditoria); con 30, no.
 APERTURAS_TOPE, APERTURAS_S = 20, 300.0
+APERTURAS_OPERACIONES, APERTURAS_OTRAS = 30, 15  # las de Binance: operaciones, libro y liquidaciones
 
 
 class TodoTarde(TimeoutError):
@@ -662,18 +664,19 @@ class Cola:
             return await _sigue(lee, espera)
 
 
-async def mensajes(ws: Any, callada: float | None = None) -> AsyncIterator[str | bytes]:
+async def mensajes(ws: Any, callada: float | None = None, parada: Callable[[], bool] | None = None) -> AsyncIterator[str | bytes]:
     """L73-S · `async for raw in ws` con la conexion vigilada por `sondea` en vez de por el plazo del pong. Acaba o lanza lo mismo:
     si la bolsa cierra bien se acaba; si no, sale su ConnectionClosedError.
     `callada` (CAP-4): los segundos sin un solo mensaje tras los que se da por mudo el canal, conteste o no la conexion: TimeoutError, que
-    los bucles ya tratan como un corte. Se cuentan esperas acabadas y no reloj: un paron de este proceso no es silencio de la bolsa."""
+    los bucles ya tratan como un corte. Se cuentan esperas acabadas y no reloj: un paron de este proceso no es silencio de la bolsa.
+    `parada` (CAP-5): si dice que la bolsa entera esta callada, y no solo este canal, esa espera no cuenta."""
     sonda, cola, esperas = None, Cola(ws), 0
     while True:
         try:
             try:
                 raw, sonda, esperas = await cola.recibe(PLAZO_S), None, 0
             except TimeoutError:
-                esperas += 1
+                esperas = 0 if parada is not None and parada() else esperas + 1
                 if callada is not None and esperas * PLAZO_S >= callada:
                     raise
                 sonda = await sondea(ws, sonda)
@@ -689,14 +692,17 @@ class Reintento:
     El corte de la que estaba sirviendo se paga en operaciones: 5 s de espera mas la apertura, en lo mas movido del dia, eran el 8-10 % del
     volumen de una hora (2026-12-24). Tras el se vuelve a VUELTA_S; si tampoco sale, se dobla hasta `tope`. La que nunca sirvio empieza en
     `primera`, como siempre. Una bolsa que corta nada mas servir no gana la vuelta rapida cada vez (ESTABLE_S): se dobla hasta `primera`, que
-    es lo que se esperaba antes. Y ninguna cuenta pasa de APERTURAS_TOPE en APERTURAS_S: la que tocaria antes espera a que caduque la mas vieja."""
+    es lo que se esperaba antes. Y ninguna cuenta pasa de `aperturas` en APERTURAS_S: la que tocaria antes espera a que caduque la mas vieja.
+    La que abrio, aguanto ESTABLE_S y no trajo nada vuelve tambien a VUELTA_S: nadie la ha echado, la cerramos nosotros por callada. Doblando,
+    la bolsa que vuelve de un paron nos pillaba hasta 60 s sin conexion, con lo primero que se opera."""
 
-    __slots__ = ("_abiertas", "_desde", "_espera", "_rapida", "primera", "siguiente", "tope")
+    __slots__ = ("_abiertas", "_conecta", "_desde", "_espera", "_rapida", "primera", "siguiente", "tope")
 
-    def __init__(self, primera: float, tope: float) -> None:
+    def __init__(self, primera: float, tope: float, aperturas: int = APERTURAS_TOPE) -> None:
         self.primera, self.tope = primera, tope
         self.siguiente = primera
-        self._abiertas: deque[float] = deque(maxlen=APERTURAS_TOPE)  # reloj monotonico de cada apertura
+        self._abiertas: deque[float] = deque(maxlen=aperturas)  # reloj monotonico de cada apertura
+        self._conecta: float | None = None  # cuando se abrio esta, si se abrio
         self._desde: float | None = None  # el primer mensaje de esta conexion
         self._espera: float | None = None  # la del corte de ahora, ya decidida
         self._rapida = False  # la ultima vuelta rapida aun no ha dado una conexion que dure
@@ -704,7 +710,11 @@ class Reintento:
     def abre(self) -> None:
         """Justo antes de abrir."""
         self._abiertas.append(time.monotonic())
-        self._desde = self._espera = None
+        self._conecta = self._desde = self._espera = None
+
+    def conecta(self) -> None:
+        """Abierta, aunque todavia no haya traido nada."""
+        self._conecta = time.monotonic()
 
     def llega(self) -> None:
         """Un mensaje: esta conexion sirve."""
@@ -719,7 +729,9 @@ class Reintento:
                 if not self._rapida or ahora - self._desde >= ESTABLE_S:
                     self.siguiente, self._rapida = VUELTA_S, True
                 self.siguiente = min(self.siguiente, self.primera)
+            elif self._conecta is not None and ahora - self._conecta >= ESTABLE_S:
+                self.siguiente, self._rapida = VUELTA_S, True
             self._espera, self.siguiente = self.siguiente, min(self.siguiente * 2, self.tope)
-            if len(self._abiertas) == APERTURAS_TOPE:
+            if len(self._abiertas) == self._abiertas.maxlen:
                 self._espera = max(self._espera, self._abiertas[0] + APERTURAS_S - ahora)
         return self._espera

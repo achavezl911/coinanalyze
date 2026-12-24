@@ -501,14 +501,20 @@ conexión no se cortó, no que no falte ninguna. En ETH y SOL del contado de Byb
 | libro | `depth10@100ms` (y el `forceOrder` antiguo), por `/stream` | `binance_futures_… conexion=libro` | `book_binance_*`, `binance_book_stale`, `binance_reconnects` |
 | liquidaciones | `forceOrder`, por `/market/stream` | `binance_market_…` | `market_feed_health_shard` |
 
-Hasta CAP-5 las operaciones venían de una en una (`@trade`) y por la misma conexión que el libro: en una ráfaga la línea no daba abasto y la
-bolsa cortaba (`code=1006 cerro=red`), diez veces el 2026-12-24 entre las 14:50Z y las 16:08Z. Los segundos oídos (`covered_seconds`), los
+Hasta CAP-5 las operaciones venían de una en una (`@trade`) y por la misma conexión que el libro, y en las ráfagas la bolsa cortaba
+(`code=1006 cerro=red`), diez veces el 2026-12-24 entre las 14:50Z y las 16:08Z. La causa no está probada (CAP5-N4): lo que se sabe es que ahora
+son la tercera parte de los mensajes, que el corte del libro no toca las operaciones y que el de las operaciones cuesta un par de segundos y no
+de 8 a 15. Si tras el despliegue siguen los 1006 con `conexion=operaciones` en las ráfagas, la causa es otra. Los segundos oídos (`covered_seconds`), los
 saltos de numeración y `operaciones_tiradas` hablan solo de la de operaciones.
 
 - Tras un corte de una conexión que estaba sirviendo se vuelve a los 0,5 s (`retry=0.5s`), y si no sale se dobla: 1, 2, 4… hasta 60 (hasta 5 si
-  sirvió algo y se cortó antes de 10 s). La que no ha servido nada empieza en 5 s. Cada conexión se abre como mucho 20 veces en 5 minutos: un `retry` de más de 60 s es ese freno.
-- `error=TimeoutError … conexion=operaciones` es una conexión abierta que pasó 30 s sin traer nada de ninguna moneda. Si se repite, la bolsa
-  no entrega `aggTrade` por esa dirección; el latido dice `trade_binance_*:-1s` y `degraded` mientras dure.
+  sirvió algo y se cortó antes de 10 s). La que no ha servido nada empieza en 5 s. En 5 minutos se abren como mucho 30 veces la de operaciones y
+  15 cada una de las otras dos: un `retry` de más de 60 s es ese freno.
+- `error=TimeoutError … conexion=operaciones` es una conexión abierta que pasó 30 s sin traer nada de ninguna moneda mientras el libro sí llegaba.
+  Vuelve a los 0,5 s, unas 10 veces en 5 minutos. Si se repite, la bolsa no entrega `aggTrade` por esa dirección; el latido dice
+  `trade_binance_*:-1s` y `degraded` mientras dure.
+- Si callan las dos, operaciones y libro, está parada la bolsa (un mantenimiento): no se corta hasta los 5 minutos (`binance_futures_canal_mudo`), como
+  antes, y sus segundos se cuentan como oídos. El latido dice `degraded` a los 90 s.
 - `trade_count`, `large_buy_usd` y `large_sell_usd` de Binance en `futures_trades_agg` y `futures_trades_realtime` cuentan desde CAP-5 lo mismo
   que orderflow y que Bybit: una orden que se cruza a un precio es una operación. Las filas de antes cuentan ejecuciones sueltas (de 2 a 7 por
   operación) y menos volumen de grandes; se quedan como están y se podan a las 168 h (las de 5 s, a las `SCALP_TRADE_RETENTION_HOURS`). El volumen es el mismo en las dos.

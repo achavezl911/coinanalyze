@@ -174,13 +174,50 @@ async def test_la_que_conecta_y_no_entrega_nada_se_ve_antes_de_un_minuto(monkeyp
     monkeypatch.setattr(sc, "WS_RECONNECT_INITIAL_SECONDS", 0.05)
     c = await corre(monkeypatch, cb.cinta(6, [(0, 2, (20, 20, 20))]), 2, muda=("aggTrade",))
     abre = c.abre("aggTrade")
-    assert len(abre) > 1 and abre[1] - abre[0] < 0.6 and len(c.abre("depth10")) == 1
+    # la primera se abre antes de que la bolsa empiece a mandar nada, y hasta entonces callan las dos: el plazo se mira en la segunda
+    assert len(abre) > 2 and abre[2] - abre[1] < 0.6 and len(c.abre("depth10")) == 1
     linea = next(r.getMessage() for r in caplog.records if "binance_futures_disconnected" in r.getMessage())
     assert "error=TimeoutError" in linea and "sin_mensajes=nunca" in linea and linea.endswith("conexion=operaciones")
     assert not any(m[1] for m in c.miradas)  # el latido dice trade_binance_*:-1s: degraded
     ahora = time.time()
     assert not oido.se_oyo_entero(ahora - 5, ahora, sc.ESCUCHA["binance"].dudas(BTC))
     assert oido.segundos_cubiertos(int(ahora) // 60 * 60, 0, cortes=sc.ESCUCHA["binance"].cortes(BTC)) == 0
+
+
+def _plazos_entre_100(monkeypatch) -> None:
+    monkeypatch.setattr(oido, "PLAZO_S", oido.PLAZO_S / 100)
+    monkeypatch.setattr(sc, "BINANCE_CALLADA_S", sc.BINANCE_CALLADA_S / 100)
+
+
+async def test_la_bolsa_entera_parada_no_es_un_canal_mudo(monkeypatch):
+    """Un paron de la bolsa: ni operaciones ni libro durante cinco veces el plazo. No se corta, sus segundos se oyeron, y al volver no falta ni
+    la primera. Los plazos, entre 100."""
+    _plazos_entre_100(monkeypatch)
+    ops = cb.cinta(9, [(0, 1, (40, 40, 40)), (2.5, 3.5, (40, 40, 40))])
+    c = await corre(monkeypatch, ops, 3.5, calla=(1.2, 2.5))
+    assert len(c.abre("aggTrade")) == len(c.abre("depth10")) == 1 and len(c.oidas) == sum(len(j.partes) for j in ops)
+    assert [x for x in sc.ESCUCHA["binance"].cortes() if x[0] > 0 and x[1] is not None] == []
+
+
+async def test_con_el_libro_vivo_y_sin_operaciones_se_corta_y_se_vuelve_en_medio_segundo(monkeypatch):
+    """El canal que se calla a media conexion, con la bolsa moviendo el libro. Cada vuelta, tambien la que no trae nada, es a los 0,5 s: doblando
+    la espera, lo primero que se opera pillaba sin conexion."""
+    _plazos_entre_100(monkeypatch)
+    monkeypatch.setattr(oido, "ESTABLE_S", oido.ESTABLE_S / 100)
+    ops = cb.cinta(10, [(0, 1, (40, 40, 40)), (5, 6, (40, 40, 40))])
+    c = await corre(monkeypatch, ops, 6)
+    abre = c.abre("aggTrade")
+    assert len(abre) >= 5 and len(c.abre("depth10")) == 1
+    assert all(.7 <= b - a < 1.6 for a, b in zip(abre[1:], abre[2:], strict=False)) and not sin_declarar(c)
+
+
+@pytest.mark.parametrize(("foto_hace", "quieto"), [(14.9, False), (15.1, True), (None, True)])
+def test_que_es_un_libro_quieto(foto_hace, quieto, monkeypatch):
+    monkeypatch.setattr(sc, "time", SimpleNamespace(monotonic=lambda: 1_000.0))
+    sc.BINANCE_OIDO[(BTC, "operaciones")] = 1_000.0  # las operaciones no dicen nada del libro
+    if foto_hace is not None:
+        sc.BINANCE_OIDO.update({(BTC, "libro"): 0.0, (ETH, "libro"): 1_000.0 - foto_hace})
+    assert sc._libro_quieto() is quieto
 
 
 async def test_parar_y_arrancar(monkeypatch):
@@ -309,6 +346,50 @@ def test_la_que_se_corta_enseguida_no_gana_la_rapida_cada_vez(vive, esperas, rel
     """Pero nunca espera mas que antes, que eran 5 s siempre que hubiera servido algo."""
     r = oido.Reintento(5.0, 60.0)
     assert [_vuelta(r, reloj, vive) for _ in range(6)] == esperas
+
+
+@pytest.mark.parametrize(("calla", "esperas"), [(9.999, [5, 10, 20, 40]), (10.0, [.5] * 4), (30.0, [.5] * 4)])
+def test_la_que_abre_y_calla_vuelve_enseguida_y_no_gasta_el_freno(calla, esperas, reloj):
+    r, salen, abre = oido.Reintento(5.0, 60.0), [], []
+    for _ in esperas:
+        r.abre()
+        r.conecta()
+        reloj[0] += calla
+        salen.append(r.espera())
+        reloj[0] += salen[-1]
+    assert salen == esperas
+    r = oido.Reintento(5.0, 60.0)
+    for _ in range(60):  # media hora del plazo de verdad
+        abre.append(reloj[0])
+        r.abre()
+        r.conecta()
+        reloj[0] += sc.BINANCE_CALLADA_S
+        assert r.espera() == .5
+        reloj[0] += .5
+    r.abre()  # y si despues ni abre, se dobla desde ahi
+    assert (r.espera(), max(sum(a <= x < a + 300 for x in abre) for a in abre)) == (1, 10)
+
+
+def test_cortada_cada_13_s_las_operaciones_no_esperan_al_freno(reloj):
+    """Con 20 aperturas para ellas, una racha asi las dejaba mas de un minuto seguido sin abrir."""
+    r = oido.Reintento(5.0, 60.0, oido.APERTURAS_OPERACIONES)
+    assert {_vuelta(r, reloj, 12.5) for _ in range(280)} == {.5}
+    assert oido.APERTURAS_OPERACIONES + 2 * oido.APERTURAS_OTRAS == 60
+
+
+@pytest.mark.parametrize(("quien", "tope"), [("binance_loop", 30), ("binance_libro_loop", 15), ("binance_market_loop", 15), ("bybit_loop", 20)])
+async def test_las_aperturas_de_cada_una(quien, tope, monkeypatch):
+    topes = []
+
+    class Mide(oido.Reintento):
+        def __init__(self, *a):
+            super().__init__(*a)
+            topes.append(self._abiertas.maxlen)
+            raise asyncio.CancelledError
+    monkeypatch.setattr(sc, "Reintento", Mide)
+    with pytest.raises(asyncio.CancelledError):
+        await getattr(sc, quien)()
+    assert topes == [tope]
 
 
 def test_el_freno_justo_en_su_borde(reloj):
