@@ -236,6 +236,33 @@ Las del 4 y 5 de diciembre en `okx_swap` leen unos 80 millones de filas y ocupan
 
 Las celdas de los minutos enteros viven `ORDERFLOW_CELL_RETENTION_DAYS` días. Un minuto que ya no las tiene se lista y no se baja.
 
+**La cinta, sola cada día** (140, como root). `coinalyze-cinta.timer` lanza a las 14:45Z una corrida que hace lo de arriba con los tres
+últimos días cerrados de Binance, Bybit y OKX: compara con el fichero público los minutos que dicen 60 s, baja los cortos y repone todos los
+que faltan, con copia. Solo pide ficheros públicos, de uno en uno y con 5 s entre medias; no usa ninguna API. Coinbase, Bitget y Deribit no
+publican fichero y siguen a mano. Se instala apagada y no toca ningún día anterior al de encenderla. Antes de la primera vez, con este
+release desplegado, `coin-op desplegador-instala` y `coin-op puerta-instala`: el desplegador de antes ni la para ni la vuelve a arrancar.
+
+```bash
+coin-op cinta-diaria --seco        # qué haría ahora; baja los ficheros y no escribe nada
+coin-op cinta-diaria --enciende
+coin-op cinta-diaria --estado      # la última corrida: qué repuso, qué no y por qué, y los segundos repuestos de cada día
+coin-op cinta-diaria --apaga       # si hay una corrida en marcha, la para; lo ya repuesto queda entero
+```
+
+- **Deshacer.** Primero `--apaga`: encendida, la corrida siguiente lo volvería a reponer. Después `coin-op repone-cinta` lista las copias, y
+  `coin-op repone-cinta --deshace COPIA --escribe` devuelve cada una, de la más nueva a la más vieja.
+- **De una en una.** Mientras corre (de 14:45Z a 19:15Z como mucho), `repone-cinta` y `bordes-cinta` dicen que hay otra orden en marcha y no
+  hacen nada; si la orden a mano va antes, la que no hace nada es la corrida de ese día. Un despliegue la para sin dejar nada a medias y lo
+  que falte lo hace la del día siguiente, pero K138 puede salir rojo hasta que acabe.
+- **Si una bolsa frena** (403, 418 o 429), la corrida para entera y `--estado` dice «PARO». No se lanza `--seco` ni ninguna orden que baje
+  ficheros en los 30 minutos siguientes: el freno es de la dirección de producción, y cada orden empieza sin saber de la anterior.
+- **Bybit.** Su fichero no numera las operaciones: vale para reponer si trae todo lo que se oyó ese día. Con un solo minuto en que traiga
+  menos no se escribe nada de ese día y activo; se vuelve a mirar los dos días siguientes.
+- **La puerta de 72 h** cuenta un minuto repuesto como cortado: reponer no la acorta ni la mejora.
+
+`K138` lo mira cada noche: rojo si está encendida y no ha acabado una corrida en 30 h, o si quedan minutos cortos 72 h después de cerrar
+su día, que la corrida ya no pide. Los de una bolsa que publicó tarde se reponen a mano con `repone-cinta`. Apagada, sale verde y lo dice.
+
 **Poner bien las velas guardadas** (140, como root). `coin-op repone-velas --desde D --hasta D --intervalo I` compara cada vela de
 esos días UTC (el de `--hasta` no entra) con la que sale de los ficheros públicos de órdenes agregadas de Binance USD-M, y dice las
 que están mal (campo, la nuestra, la suya), las que faltan, las `parecidas` y las guardadas que la bolsa no tiene. Con `--escribe`
