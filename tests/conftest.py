@@ -13,7 +13,8 @@ dos procesos sobre la misma se pisarian. La copia se borra al acabar el proceso.
 La base de origen no puede tener a NADIE conectado mientras se copia (Postgres lo exige): por eso la
 copia se hace aqui, antes de la primera prueba, y el proceso coordinador no abre ninguna conexion.
 
-Tambien activa, solo en la CI, la cuenta de pruebas saltadas (tests/saltadas.py, L18).
+Tambien activa, solo en la CI, la cuenta de pruebas saltadas (tests/saltadas.py, L18). Y cierra la red: ninguna prueba, ni los python
+que arranca, sale de esta maquina (tests/red_cerrada/sin_red.py, PROV-1).
 """
 
 from __future__ import annotations
@@ -21,7 +22,9 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import shutil
 import sys
+import tempfile
 import urllib.parse
 import uuid
 from pathlib import Path
@@ -30,6 +33,11 @@ import asyncpg
 import pytest
 from borra_base import borra_base
 from saltadas import activa as cuenta_saltadas
+
+RED_CERRADA = Path(__file__).resolve().parent / "red_cerrada"
+if RED_CERRADA.is_dir():  # test_l18_saltadas copia este fichero sin la carpeta: ahi la trae PYTHONPATH, como a cualquier hijo
+    sys.path.insert(0, str(RED_CERRADA))
+import sin_red  # noqa: E402
 
 _CLONADA: dict[str, str] = {}
 
@@ -63,8 +71,28 @@ async def _borra(dsn: str, base: str) -> None:
         await adm.close()
 
 
+def _cierra_la_red(config: pytest.Config) -> None:
+    carpeta = tempfile.mkdtemp(prefix="sin-red-")
+    config.add_cleanup(lambda: shutil.rmtree(carpeta, ignore_errors=True))
+    os.environ[sin_red.APUNTE] = os.path.join(carpeta, "intentos")
+    sitio = str(Path(sin_red.__file__).parent)  # su sitecustomize.py cierra la de cada python que arranque una prueba
+    os.environ["PYTHONPATH"] = os.pathsep.join([sitio, *(x for x in os.environ.get("PYTHONPATH", "").split(os.pathsep) if x not in ("", sitio))])
+    sin_red.cierra()
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_runtest_teardown() -> None:
+    """Un intento de salir a la red que el codigo se trago, o de un hijo que nadie miro, tambien es un fallo."""
+    if dicho := sin_red.lo_apuntado():
+        pytest.fail(dicho, pytrace=False)
+
+
 def pytest_configure(config: pytest.Config) -> None:
+    _cierra_la_red(config)
     cuenta_saltadas(config, os.environ)  # L18: en la CI, saltar sin estar en la lista es fallo
+    # PROV-1: una prueba que corre entero scripts/recupera_huecos.py bajaria los ficheros de Binance DE VERDAD, por la misma
+    # direccion que la captura. Quien pruebe ese relleno lo enciende con su bolsa de mentira (tests/prov1_apoyo.py).
+    os.environ["RECUPERA_PUBLICO"] = "0"
     proceso = os.environ.get("PYTEST_XDIST_WORKER")
     dsn = os.environ.get("TEST_DATABASE_URL")
     if not proceso or not dsn:

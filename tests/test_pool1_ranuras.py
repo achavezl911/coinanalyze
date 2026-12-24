@@ -398,17 +398,25 @@ async def test_la_parada_sana_no_corta_nada(carpeta):
         assert len(await base.pide("SELECT 1 FROM copia_pool1 WHERE a=7")) == 1
 
 
+# El colector entero, con las dos bolsas en un puerto cerrado de esta maquina: con las suyas salia a la red en cada pasada de la CI.
+COLECTOR = """
+import asyncio, app.ws_collector as w
+w.BINANCE_STREAM_BASE = w.BYBIT_URL = "ws://127.0.0.1:1/"
+asyncio.run(w.run())
+"""
+
+
 @con_pg
 @pytest.mark.parametrize("dano", ["ninguno", "muda", "reinicio"])
 async def test_un_colector_de_verdad_para_a_tiempo(carpeta, dano):
-    """`python -m app.ws_collector`, en un turno sin simbolos: escribe su latido, pierde la base y se le manda parar."""
+    """`app.ws_collector` entero, en un turno sin simbolos: escribe su latido, pierde la base y se le manda parar."""
     async with pc.Base(carpeta) as base:
         medio = Intermediario(f"{base.cl.raiz}/.s.PGSQL.{pc.PUERTO}")
         registro = carpeta / "ws.log"
         entorno = {**os.environ, "PG_HOST": "127.0.0.1", "PG_PORT": str(medio.puerto), "PG_DB": BD, "PG_USER": BD, "PG_SSLMODE": "disable",
                    "COLLECTOR_SHARD_INDEX": "3", "COLLECTOR_SHARD_COUNT": "4", "PYTHONDONTWRITEBYTECODE": "1", "API_KEY": "x"}
         with registro.open("w") as salida:
-            p = subprocess.Popen([sys.executable, "-m", "app.ws_collector"], cwd=RAIZ, stdout=salida, stderr=subprocess.STDOUT, env=entorno)
+            p = subprocess.Popen([sys.executable, "-c", COLECTOR], cwd=RAIZ, stdout=salida, stderr=subprocess.STDOUT, env=entorno)
         try:
             for _ in range(300):
                 if await base.pide("SELECT 1 FROM pipeline_heartbeat WHERE service LIKE 'ws%'"):

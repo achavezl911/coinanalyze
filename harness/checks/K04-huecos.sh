@@ -302,6 +302,11 @@ fi
 # fechan solo los que faltan, y sigue aparte: reconcile_cadence_coverage no cierra una fila hasta tenerlos todos. Un feed y bolsa sin
 # plan no se le piden a nadie: el CASE da NULL, no cuenta como espera, y es ROJO.
 # Todo sale de UNA consulta: entre dos, una fila que se cierra cambiaria la resta.
+# v13, 2026-12-23 (PROV-1): LO QUE NADIE RELLENA SI EL PROVEEDOR CALLA. scripts/recupera_huecos.py pone con lo que publica Binance las
+# velas de 1 y 5 min y los largos y cortos, y con nuestra captura el interes abierto y el funding previsto de Binance (L62). El
+# funding PAGADO y el interes abierto de BYBIT no: lo publicado no es la cifra del proveedor (docs/HALLAZGOS.tsv,
+# caida-proveedor-funding y caida-proveedor-oi-bybit). Otra bolsa, tampoco. Si el rojo de abajo trae filas de esas dos series, lo dice:
+# no las va a cerrar nadie mas que el proveedor. Solo es texto: ni el rc ni las cuentas cambian.
 ESPERA_CUBOS=48
 esta() { echo "EXISTS (SELECT 1 FROM $1 t WHERE t.symbol = e.symbol AND t.interval = '5min' AND t.ts = b)"; }
 espera=$("$B/bin/prodsql" "WITH v AS (
@@ -432,6 +437,12 @@ fi
 
 fallos=""
 [ "$viejos" -eq 0 ] || fallos="$viejos sin resolver de mas de 24 h"
+if [ "$viejos" -ne 0 ]; then
+  solas=$(leer solas "SELECT count(*) FROM data_gap WHERE status='unresolved' AND feed_class='cadence' AND start_ts < now()-interval '24 hours'
+           AND (feed = 'funding_rate' OR feed = 'open_interest_5min' AND exchange = 'bybit')") || exit 2
+  [ "$solas" -eq 0 ] ||
+    aparte="$aparte · $solas fila(s) son del funding pagado o del interes abierto de Bybit: si el proveedor no vuelve no se rellenan solas, lo que publica la bolsa no es la misma cifra"
+fi
 [ "$mudos" -eq 0 ] || fallos="${fallos:+$fallos; }$mudos archivados SIN motivo escrito"
 [ "$sin_prueba" -eq 0 ] || fallos="${fallos:+$fallos; }$sin_prueba archivados cuya prueba no se sostiene al re-derivarla"
 

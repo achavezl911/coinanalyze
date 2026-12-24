@@ -131,7 +131,8 @@ operacion queda a mas de 120 s de medianoche (FIN_FICHERO_MS): puede ser calma o
 minuto de esa operacion (puede estar a medias) y los que le siguen quedan como hueco, pendientes, y la corrida dice a que
 hora acaba el fichero.
 Los de binance_usdm, igual, y ademas: el sha256 del zip es el de su .CHECKSUM; agg_trade_id sube siempre, y si salta un numero, los
-minutos de la de antes y la de despues, y los de en medio, los decide la vela (el fichero es, por su sha256, el publicado: volver a
+minutos de la de antes y la de despues, y los de en medio, los decide la vela (lo mismo si agg_trade_id sigue y entre las dos
+faltan mas de SALTO operaciones sueltas; el fichero es, por su sha256, el publicado: volver a
 bajarlo daria lo mismo); en el primer minuto del dia y en el ultimo, el numero tiene que seguir al del fichero del dia de al lado, y si
 no esta o no sigue, tambien decide la vela; y la primera operacion esta a menos de FIN_FICHERO_MS de las 00:00. Se bajan a
 CARPETA_BAJADAS, si queda RESERVA libre, a un temporal sin nombre que desaparece con el proceso, y se leen de ahi sin cargarlos en
@@ -204,7 +205,7 @@ URL_BYBIT = {"bybit_linear": "https://public.bybit.com/trading/{i}/{i}{d}.csv.gz
 API_USDM = timedelta(hours=48)
 URL_USDM = "https://data.binance.vision/data/futures/um/daily/aggTrades/{i}/{i}-aggTrades-{d}.zip"      # y su .CHECKSUM
 CAB_USDM = "agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker"
-FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),\d+,\d+,(\d+),(true|false)")
+FILA_USDM = re.compile(r"(\d+),(\d+(?:\.\d+)?),(\d+(?:\.\d+)?),(\d+),(\d+),(\d+),(true|false)")
 # Pausa entre peticiones, por venue, por debajo del limite publico de cada una (citado en la entrega).
 PAUSA_S = {"binance_spot": 0.1, "binance_usdm": 0.6, "coinbase_spot": 0.15, "bitget_usdt": 0.12, "bybit_spot": 0, "bybit_linear": 0}
 # Al primer 418 o 429 de estos no se insiste ni se le pide nada mas a esa bolsa en toda la corrida: lo que falte queda PENDIENTE. Un 403 hace
@@ -239,6 +240,10 @@ DESORDEN_MS = 1000
 # reales de contado: la ultima operacion cae a 24,6 s de medianoche como mucho. Vale tambien para el principio, cuando el hueco
 # empieza con el dia (LR2T-N1): en 64 dias reales la primera cae a 5,8 s como mucho.
 FIN_FICHERO_MS = 120_000
+# Operaciones sueltas (trade id) que pueden faltar entre dos ordenes seguidas de binance_usdm sin que sea un agujero: siempre faltan
+# algunas que la bolsa no junta (de una en una; 56 de golpe como mucho en 54 millones de ordenes). El 2026-10-27, de 00:02:46 a 00:30:05,
+# agg_trade_id sube de uno en uno y faltan 38.458 en BTC, 48.478 en ETH y 22.638 en SOL.
+SALTO = 500
 
 # Las copias de lo que se borra. Dentro de /var/lib/coinalyze, que es de root: la carpeta la crea systemd para el usuario del
 # servicio (StateDirectory en el verbo repone-cinta de deploy/140/coin-op), como las de las demas unidades del proyecto.
@@ -911,23 +916,34 @@ def _mira_el_final(dia: date, ultima: int, fin: int, desfase: timedelta = timede
 @dataclass
 class _DiaUsdm:
     """Un fichero ya bajado y validado entero: {minuto: donde empieza su primera fila en el CSV}, la hora de su ultima, los numeros de la
-    primera y la ultima, la hora de la primera y los saltos de numero."""
+    primera y la ultima (como los compara `salto`), la hora de la primera y los saltos de numero."""
     zip: zipfile.ZipFile
     indice: dict[int, int]
     ultima: int
-    numeros: tuple[int, int]
+    numeros: tuple[tuple[int, int], tuple[int, int]]
     primera: int
     faltas: list[Falta]
 
 
+def salto(antes: tuple[int, int], luego: tuple[int, int]) -> str:
+    """Lo que falta entre dos ordenes seguidas de binance_usdm, o "". Cada una es (agg_trade_id, operacion suelta): de la de antes, su
+    ultima (last_trade_id); de la otra, su primera (first_trade_id)."""
+    if luego[0] != antes[0] + 1:
+        return f"tras la operacion {antes[0]} viene la {luego[0]}"
+    faltan = luego[1] - antes[1] - 1
+    return f"entre la operacion {antes[0]} y la {luego[0]} faltan {faltan} sueltas" if faltan > SALTO else ""
+
+
 def _valida_usdm(z: zipfile.ZipFile, nombre: str, dia: date) -> _DiaUsdm:
     """El fichero de `dia`, leido ENTERO y sin guardarlo en memoria. ValueError si algo no es lo esperado. agg_trade_id sube de
-    uno en uno: un salto es una fila que falta entre la hora de la de antes y la de la de despues."""
+    uno en uno: un salto es una fila que falta entre la hora de la de antes y la de la de despues. Si sigue y lo que salta son las
+    sueltas (`salto`), lo mismo: a la bolsa le falta un trozo."""
     if z.namelist() != [nombre]:
         raise ValueError(f"no trae {nombre} y nada mas")
     ini_dia, casa = _ms(datetime(dia.year, dia.month, dia.day, tzinfo=UTC)), FILA_USDM.fullmatch
     indice: dict[int, int] = {}
-    n = anterior = minuto = ultima = primero = primera = 0
+    n = minuto = ultima = primera = 0
+    primero = anterior = (0, 0)
     faltas: list[Falta] = []
     with io.TextIOWrapper(z.open(nombre), encoding="ascii", newline="") as texto:
         cab = next(texto, "")
@@ -938,23 +954,23 @@ def _valida_usdm(z: zipfile.ZipFile, nombre: str, dia: date) -> _DiaUsdm:
             x = casa(linea.rstrip("\r\n"))
             if not x:
                 raise ValueError(f"no se entiende {linea.strip()[:100]!r}, fila {n}")
-            a, ts = int(x[1]), int(x[4])
+            a, ts = (int(x[1]), int(x[4])), int(x[6])
             if not ini_dia <= ts < ini_dia + 86_400_000:
                 raise ValueError(f"operacion de otro dia ({ts}), fila {n}")
             if n == 1:
                 primero, primera = a, ts
             if n == 1 and ts - ini_dia > FIN_FICHERO_MS:
                 raise ValueError(f"empieza {(ts - ini_dia) // 1000} s despues de medianoche: puede faltarle el principio")
-            if n > 1 and a != anterior + 1:
-                if a <= anterior:
-                    raise ValueError(f"la operacion {a} no sigue a la {anterior}, fila {n}")
-                faltas.append((min(ultima, ts), max(ultima, ts), f"fichero del {dia}: tras la operacion {anterior} viene la {a}, fila {n}"))
+            if n > 1 and (que := salto(anterior, a)):
+                if a[0] <= anterior[0]:
+                    raise ValueError(f"la operacion {a[0]} no sigue a la {anterior[0]}, fila {n}")
+                faltas.append((min(ultima, ts), max(ultima, ts), f"fichero del {dia}: {que}, fila {n}"))
             if ts // 60_000 != minuto:
                 if ts // 60_000 < minuto:
                     raise ValueError(f"vuelve a un minuto anterior ({ts}), fila {n}")
                 minuto = ts // 60_000
                 indice[minuto] = sitio
-            anterior, ultima = a, max(ultima, ts)
+            anterior, ultima = (a[0], int(x[5])), max(ultima, ts)
             sitio += len(linea)
     if not n:
         raise ValueError("no trae ninguna operacion")
@@ -969,7 +985,7 @@ class DiasUsdm:
     def __init__(self) -> None:
         self.dias: dict[tuple[str, date], _DiaUsdm | Pendiente | Invalido] = {}
         self.ficheros: dict[tuple[str, date], IO[bytes]] = {}
-        self.bordes: dict[tuple[str, date, str], int | None] = {}       # el numero de la "ultima" o la "primera" de un dia, si se sabe
+        self.bordes: dict[tuple[str, date, str], tuple[int, int] | None] = {}  # los numeros de la "ultima" o la "primera" de un dia, si se saben
 
     def close(self) -> None:
         for clave in {*self.dias, *self.ficheros}:
@@ -1018,12 +1034,12 @@ class DiasUsdm:
             raise x
         return x
 
-    def _primera(self, red: Any, inst: str, dia: date) -> int | None:
+    def _primera(self, red: Any, inst: str, dia: date) -> tuple[int, int] | None:
         x = FILA_USDM.fullmatch(red.primera(URL_USDM.format(i=inst, d=dia.isoformat())) or "")
-        return int(x[1]) if x else None
+        return (int(x[1]), int(x[4])) if x else None
 
-    def _el_de_al_lado(self, red: Any, activo: str, inst: str, dia: date, cual: str) -> int | None:
-        """El numero de la operacion `cual` ("ultima" o "primera") del fichero de `dia`, o None. Para la primera basta su principio; para
+    def _el_de_al_lado(self, red: Any, activo: str, inst: str, dia: date, cual: str) -> tuple[int, int] | None:
+        """Los numeros de la operacion `cual` ("ultima" o "primera") del fichero de `dia`, o None. Para la primera basta su principio; para
         la ultima hay que bajarlo entero, si esta corrida no lo ha leido ya."""
         if (activo, dia, cual) not in self.bordes:
             self.bordes[activo, dia, cual] = None
@@ -1045,13 +1061,14 @@ class DiasUsdm:
         ultima = self._el_de_al_lado(red, activo, inst, ayer, "ultima") if ini - ini_dia <= FIN_FICHERO_MS else None
         x = self._dia(red, activo, inst, dia)
         faltas += x.faltas
-        if ini <= x.primera and ultima != x.numeros[0] - 1:
-            faltas.append((ini_dia, x.primera, f"fichero del {dia}: empieza en la operacion {x.numeros[0]}, y "
-                           + (f"el del {ayer} acaba en la {ultima}" if ultima else f"el del {ayer} no se pudo leer" if ini - ini_dia <= FIN_FICHERO_MS
-                              else "lejos del principio de su dia")))
-        if fin > x.ultima and (sigue := self._el_de_al_lado(red, activo, inst, manana, "primera")) != x.numeros[1] + 1:
-            faltas.append((x.ultima, fin_dia - 1, f"fichero del {dia}: acaba en la operacion {x.numeros[1]}, y "
-                           + (f"el del {manana} empieza en la {sigue}" if sigue else f"el del {manana} no se pudo leer")))
+        if ini <= x.primera and (not ultima or salto(ultima, x.numeros[0])):
+            faltas.append((ini_dia, x.primera, f"fichero del {dia}: empieza en la operacion {x.numeros[0][0]}, y "
+                           + (f"el del {ayer} acaba en la {ultima[0]}: {salto(ultima, x.numeros[0])}" if ultima
+                              else f"el del {ayer} no se pudo leer" if ini - ini_dia <= FIN_FICHERO_MS else "lejos del principio de su dia")))
+        if fin > x.ultima and (not (sigue := self._el_de_al_lado(red, activo, inst, manana, "primera")) or salto(x.numeros[1], sigue)):
+            faltas.append((x.ultima, fin_dia - 1, f"fichero del {dia}: acaba en la operacion {x.numeros[1][0]}, y "
+                           + (f"el del {manana} empieza en la {sigue[0]}: {salto(x.numeros[1], sigue)}" if sigue
+                              else f"el del {manana} no se pudo leer")))
         return x
 
     def _ops(self, red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
@@ -1082,7 +1099,7 @@ class _DiaOkx:
     zip: zipfile.ZipFile
     extremos: dict[int, list[int]]
     ultima: int
-    numeros: tuple[int, int]                              # el menor y el mayor
+    numeros: tuple[tuple[int, int], tuple[int, int]]      # el menor y el mayor; dos veces, para `salto`: cada fila es una operacion suelta
     primera: int
     faltas: list[Falta]
     columnas: list[int]                                   # donde esta cada una de CAB_OKX
@@ -1151,7 +1168,7 @@ def _valida_okx(z: zipfile.ZipFile, inst: str, dia: date) -> _DiaOkx:
     if not n:
         raise ValueError("no trae ninguna operacion")
     faltas = _saltos_okx(z, columnas, visto, base, mayor, dia) if mayor - menor + 1 != n else []
-    return _DiaOkx(z, extremos, ultima, (menor, mayor), primera, faltas, columnas)
+    return _DiaOkx(z, extremos, ultima, ((menor, menor), (mayor, mayor)), primera, faltas, columnas)
 
 
 def _saltos_okx(z: zipfile.ZipFile, columnas: list[int], visto: bytearray, base: int, mayor: int, dia: date) -> list[Falta]:
@@ -1210,11 +1227,11 @@ class DiasOkx(DiasUsdm):
         self.sumas[url.rsplit("/", 1)[-1]] = sumas[0]
         return x
 
-    def _primera(self, red: Any, inst: str, dia: date) -> int | None:
+    def _primera(self, red: Any, inst: str, dia: date) -> tuple[int, int] | None:
         """La de la primera fila: si el fichero no viniera en orden no seria la menor, no casaria y ese borde quedaria sin probar."""
         self._espera(dia)
         c = (red.primera(self.url(inst, dia)) or "").split(",")
-        return int(c[1]) if c[0] == inst and c[1].isdecimal() else None
+        return (int(c[1]), int(c[1])) if c[0] == inst and c[1].isdecimal() else None
 
     def _ops(self, red: Any, venue: str, activo: str, ini: int, fin: int, faltas: list[Falta]) -> Iterator[OF.Op]:
         """[ini, fin) de un solo dia de OKX, minuto a minuto. Las filas no tienen por que ir en orden: un minuto sale cuando ya se ha

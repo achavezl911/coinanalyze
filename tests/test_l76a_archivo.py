@@ -515,9 +515,9 @@ async def test_la_corrida_entera_y_su_latido(monkeypatch, tmp_path, interruptor,
         orden.append("recupera")
         return {"pedidas": 0} | ({"captura_aplazada": aplazada} if aplazada else {})
 
-    async def archiva(_conn, client, *, ahora, permitidos, previo):
+    async def archiva(_conn, client, *, ahora, permitidos, previo, tope_s):
         orden.append("archiva")
-        assert isinstance(client.limitador, rh.Ritmo)
+        assert isinstance(client.limitador, rh.Ritmo) and tope_s == rh.TOPE_ARCHIVO_S
         return {"cursor": 0, "pasada": ahora.isoformat()}
 
     latido = tmp_path / "latido.json"

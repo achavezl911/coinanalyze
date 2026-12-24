@@ -316,6 +316,27 @@ puntos), de 16 a 45 s; 350 MB (lo mismo con 15), de 22 a 35 s; 730 MB (una hora 
 15 minutos), de 48 a más de 64 s. Por eso son 10 y no 15.
 Lo que tardó de verdad queda en el log de Postgres: `redo done at ... elapsed: N s`.
 
+### Si calla el proveedor de derivados: qué se rellena y qué no (PROV-1)
+
+`coinalyze-recupera` (cada 30 min) le pide al proveedor lo que falta. Si no lo da y al hueco le queda menos de un cuarto de su plazo
+(6 h de 24 en las velas de 1 min, 48 de 192 en las de 5, 50 de 200 en los largos y cortos), lo rellena con lo que publica Binance, y la
+fila de `data_gap` dice de dónde salió (`recovered_by`): la cinta propia, el fichero diario de operaciones, el fichero diario `metrics`
+o la API de cuentas. El interés abierto y el funding previsto de Binance salen de la captura propia (L62).
+
+Dos series no se rellenan solas, porque lo que publica la bolsa no es la cifra que da el proveedor:
+
+- El funding pagado: tras el cobro, el proveedor sigue 15 minutos con la tasa anterior en 30 de los 63 cobros mirados. Si no vuelve en
+  192 h, esas barras se pierden.
+- El interés abierto de Bybit: la apertura y el cierre de cada 5 min difieren del proveedor en 7 a 20 de cada 100 barras, y el máximo y
+  el mínimo no los publica. A mano, `coin-op repone-oi`, con su fuente apuntada.
+
+Tampoco se rellena lo de otra bolsa, ni lo que ya se archivó, ni un minuto en el que a la propia Binance le faltan operaciones: el
+2026-10-27 perdió las de 00:02:46 a 00:30:05, y el número de sus órdenes no salta, pero el de sus operaciones sueltas sí. El latido
+(`/var/lib/coinalyze-recupera/latido.json`) lleva `rellenados:<serie>:<fuente>`, `publico_avisos` (qué no se pudo usar y por qué),
+`publico_frenado` (Binance contestó 403, 418 o 429: esa corrida no le pide más) y, cuando el proveedor vuelve,
+`contraste_publico`: cuántas de las nuestras da iguales y cuántas distintas. La nuestra se queda. `RECUPERA_PUBLICO=0` en el entorno
+de la unidad lo apaga todo.
+
 ### Una fuente que calla (VIG-1)
 
 `/api/healthz` publica `orderflow`, `libro` y `derivados*` como informativos: una bolsa callada no pone `degraded` ni deshace un
