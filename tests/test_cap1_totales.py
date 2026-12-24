@@ -458,3 +458,32 @@ async def test_n7t_una_moneda_con_pocas_operaciones_no_enciende_nada(atras, esta
     monkeypatch.setattr(sc.asyncio, "sleep", asyncio.sleep)
     dicho, detalle = await latido_futuros(monkeypatch, reloj[0], atras)
     assert dicho == estado and f"trade_binance_BTC:{int(atras)}s" in detalle
+
+
+async def test_n6_la_que_llega_mientras_se_escribe_su_cero_tambien_lo_corrige(banco: Banco, monkeypatch) -> None:  # noqa: F811
+    """El total sale con Bybit a cero, y la unica suya de esa ventana llega con la base a medio escribirlo: el volcado siguiente lo rehace."""
+    w, s = _w0(), banco.c.simbolo
+    escuchas = {m: oido.Escucha(m) for m in MERCADOS}
+    monkeypatch.setattr(oido, "time", banco.reloj)
+    monkeypatch.setattr(banco.c.mod, "ESCUCHA", escuchas)
+    for e in escuchas.values():
+        e.corte()
+        e.oye(s, (w - 10) * 1000)
+        e.oye("otra", (w - 10) * 1000)
+    await banco.llega((w + 1) * 1000, (w + 1) * 1000, 100)
+    escuchas["binance"].oye(s, (w + 1) * 1000)
+    await banco.vuelca((w + 9) * 1000)
+    assert await banco.fila(w, "combined") is None  # de Bybit aun no hay prueba
+    escuchas["bybit"].oye("otra", (w + 7) * 1000)
+    llegadas = []
+
+    async def a_medias():
+        if not llegadas:
+            llegadas.append(1)
+            await banco.llega((w + 30) * 1000, (w + 2) * 1000, 40, venue="bybit")
+
+    banco.conn.despues = a_medias
+    await banco.vuelca((w + 30) * 1000)
+    assert llegadas and (await banco.fila(w, "combined"))[:2] == (1, 100.0) and await banco.fila(w, "bybit") is None
+    await banco.vuelca((w + 32) * 1000)
+    assert (await banco.fila(w, "bybit"))[:2] == (1, 40.0) and (await banco.fila(w, "combined"))[:2] == (2, 140.0)

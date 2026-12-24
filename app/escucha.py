@@ -505,7 +505,7 @@ class Totales:
     ser despues del volcado: la ventana espera aqui (`_esperan`) y su total se escribe entonces, igual que si hubiera llegado a tiempo.
     `fuera`: una operacion que SI se leyo y no tiene fila (tarde para el tiempo real, o soltada por el tope). Ese mercado no estaba
     callado: su ventana no tiene total mientras no tenga fila.
-    `fue_cero`: su cero ya esta escrito en el total. Si despues llega una suya, por tarde que sea, el cero era falso: la ventana saca su
+    `fue_cero`: su cero ya esta en el total, o se esta escribiendo. Si despues llega una suya, por tarde que sea, el cero era falso: la ventana saca su
     fila y el total se rehace (CAP-1)."""
 
     def __init__(self, paso: int) -> None:
@@ -547,13 +547,14 @@ class Totales:
                 self._esperan[clave] = faltan
             else:
                 self._esperan.pop(clave, None)
+        # al decirlo y no al confirmarlo la base: mientras ella escribe puede llegar una suya, y ser la ultima
+        self._ceros.update((symbol, m, ts) for (symbol, ts), mercados in salen.items() for m in mercados)
         return salen
 
     def sumadas(self, callados: Callados) -> None:
         """La base confirmo esos totales: dejan de esperar."""
-        for clave, mercados in callados.items():
+        for clave in callados:
             self._esperan.pop(clave, None)
-            self._ceros.update((clave[0], m, clave[1]) for m in mercados)
 
 
 def segundos_sin_oir(desde: float, hasta: float, cortes) -> float:
