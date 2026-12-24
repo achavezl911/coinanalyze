@@ -139,12 +139,12 @@ async def test_n4_la_cinta_real_de_binance_con_una_operacion_menos(quita, entero
     with caplog.at_level(logging.WARNING):
         for o in ops:
             reloj[0] = (o["T"] or reloj[0] * 1000) / 1000 + 0.05
-            await sc.handle_binance({"stream": "btcusdt@trade", "data": {"e": "trade", "E": o["T"], "s": "BTCUSDT", **o}})
+            await sc.handle_binance({"stream": "btcusdt@aggTrade", "data": {"e": "aggTrade", "E": o["T"], "s": "BTCUSDT", **o, "a": o["t"]}})
         segundos = [oido.segundos_cubiertos(m, 0, cortes=escucha.cortes(x)) for x in (BTC, "ETHUSDT_PERP.A")]
         reloj[0] += 121
         for i in (1, 2, 70):
-            await sc.handle_binance({"stream": "btcusdt@trade", "data": {
-                "e": "trade", "s": "BTCUSDT", "t": ops[-1]["t"] + i, "p": "1", "q": "1", "T": int((reloj[0] + i) * 1000 - 100), "m": True}})
+            await sc.handle_binance({"stream": "btcusdt@aggTrade", "data": {
+                "e": "aggTrade", "s": "BTCUSDT", "a": ops[-1]["t"] + i, "p": "1", "q": "1", "T": int((reloj[0] + i) * 1000 - 100), "m": True}})
             reloj[0] += i
     if quita != "una y vuelve sin precio":  # esa, ilegible, marca su minuto por si misma
         assert segundos == [60 if entero else 59, 60]

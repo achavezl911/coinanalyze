@@ -105,8 +105,8 @@ def reloj(monkeypatch):
 
 def _op(t: float) -> str:
     """Una operacion de Binance de la hora t: vale para el canal de contado y para el de futuros."""
-    return json.dumps({"stream": "btcusdt@trade", "data": {
-        "e": "trade", "s": "BTCUSDT", "p": "100", "q": "1", "T": int(t * 1000), "m": False}})
+    return json.dumps({"stream": "btcusdt@aggTrade", "data": {
+        "e": "aggTrade", "s": "BTCUSDT", "p": "100", "q": "1", "T": int(t * 1000), "m": False}})
 
 
 def _guion(ts: int) -> list:

@@ -126,8 +126,8 @@ async def test_binance_trade_event_is_recorded(monkeypatch: pytest.MonkeyPatch) 
     event_ms = int(time.time() * 1000)
     monkeypatch.setattr(scalp, "TRADE_STORE", trade_store)
     message = {
-        "stream": "btcusdt@trade",
-        "data": {"e": "trade", "s": "BTCUSDT", "p": "100", "q": "2", "T": event_ms, "m": False},
+        "stream": "btcusdt@aggTrade",
+        "data": {"e": "aggTrade", "s": "BTCUSDT", "p": "100", "q": "2", "T": event_ms, "m": False},
     }
 
     await handle_binance(message)
