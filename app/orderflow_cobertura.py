@@ -604,7 +604,7 @@ class Cinta:
         llena, las puntuales esperaban sin fin (81,5 s binance_spot, que cuelga al minuto sin pong). Entra primero la que antes
         llego. La que entra lee hasta que la cinta se llena, y entonces se pone la ultima: ninguna entra dos veces mientras otra
         espera, por mucho que traiga.
-        L73-S-R · el plazo es de cada espera, no de la conexion: una que empieza yendo 44 s tarde acaba yendo 89 (L73S-N1, abierto).
+        L73-S-R · el plazo es de cada espera, no de la conexion: una que empieza yendo 44 s tarde acaba yendo 89 (L73S-N1, limite).
         Contarlo desde que la conexion se retrasa perdia mas cinta que no tener plazo cuando falta procesador."""
         tic, turno = asyncio.get_running_loop().time, object()
         desde = tic()

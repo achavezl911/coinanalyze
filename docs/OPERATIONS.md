@@ -444,6 +444,14 @@ sale en `/estado` y en el parte: «no puedo vigilar las fuentes: falta permiso»
 journalctl -u coinalyze-bot-vigia -n 20 --no-pager -o cat | grep -i fuentes
 ```
 
+### Un corte de `binance_spot` con la máquina saturada (L73S-N1)
+
+Con el procesador saturado y la cinta llena, `binance_spot` puede tardar más de un minuto en contestar y Binance le cuelga
+(la única bolsa que cuelga al minuto sin respuesta): cada espera acaba a los 45 s, pero dos seguidas suman. Se vuelve a conectar sola y
+lo que faltó queda declarado en `data_gap`. En producción, donde el servicio usa cerca del 3 % de un núcleo, no se ha visto. Medido con
+medio núcleo y ráfagas, 5 vueltas: 2 cortes, y 659.038 operaciones que faltan en la cinta. Las dos curas probadas no cortan ninguna vez
+y pierden más: 665.016 con un plazo de conexión solo para `binance_spot`, y 724.152 contestando fuera de la espera.
+
 ### Una fecha pasada del calendario que su fuente ya no da (MAC-1)
 
 Cada hora la ingesta lee la página de la Fed, el `.ics` de BLS y sus páginas anuales. Una fecha **ya pasada** de `macro_event`
