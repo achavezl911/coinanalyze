@@ -99,6 +99,7 @@ CAPTURAS_SLEEP=3
 CAPTURAS_SQL="SELECT count(*) FROM (SELECT ts FROM orderflow_cobertura WHERE ts >= to_timestamp(%s) AND segundos = 60
   AND venue IN ('binance_spot','bybit_spot','binance_usdm','bybit_linear') GROUP BY ts HAVING count(*) = 12) m"
 CAPTURAS_AVISO=""  # si cayeron juntas, por que: va al desenlace
+CAPTURAS_ESPERAN=""  # mientras esperan, que siguen en el release de antes: va al «en-curso»
 DB_QUIET_TRIES=20
 DB_QUIET_SLEEP=1
 PG_LOCK_TIMEOUT=15s
@@ -413,7 +414,7 @@ result_en_sitio(){ printf '%s\n' "$LLANO" 1<> "$RESULT" && { truncate -s 4096 "$
 # sabe que se reinicia, y al cerrar la vuelta: desde ahi, si muere juzgandola, es la unica lista que le queda a la siguiente.
 RESULT_MIO=0
 open_result(){
-  local dice="la orden no ha acabado; si ya no corre, murio a mitad" u vivas=()
+  local dice="la orden no ha acabado; si ya no corre, murio a mitad${CAPTURAS_ESPERAN:+; $CAPTURAS_ESPERAN}" u vivas=()
   for u in "${CORRIAN[@]}" "${DEPLOY_RESTARTED[@]}" "${REINICIADAS[@]}" "${PENDIENTES[@]}"; do
     case " ${vivas[*]} " in *" $u "*) ;; *) vivas+=("$u") ;; esac
   done
@@ -1529,9 +1530,16 @@ reinicia_plan(){
     case " ${CAPTURAS[*]} " in *" $u "*) despues+=("$u") ;; *) [ "$u" = coinalyze-orderflow ] || antes+=("$u") ;; esac
   done
   if [ "${#despues[@]}" = 0 ] || [[ " $* " != *" coinalyze-orderflow "* ]]; then restart_units "$@"; return; fi
+  # Sin esta trampa, SIGHUP puede matar a bash sin pasar por la guarda, y quedan dos releases en marcha (CAP7-N8).
+  trap 'FAIL_REASON="una senal corto la orden"; exit 129' HUP
   restart_units coinalyze-orderflow "${antes[@]}" || return 1
+  # Si la matan (kill -9, la maquina) mientras espera, nadie esta parado y nada lo delata: que lo diga lo que se lee.
+  CAPTURAS_ESPERAN="${despues[*]} pueden seguir en el release de antes, esperando a orderflow"
+  open_result "$DEPLOY_CANDIDATE" "$DEPLOY_PREV" || true
   espera_orderflow || true
-  restart_units "${despues[@]}"
+  restart_units "${despues[@]}" || return 1
+  CAPTURAS_ESPERAN=""
+  trap - HUP
 }
 
 # UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR

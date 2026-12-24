@@ -193,7 +193,9 @@ def test_una_senal_en_la_espera_deja_todo_en_el_release_de_antes(tmp_path, senal
     b = _banco(tmp_path, ORDERFLOW, WS, SCALP, dice="0")
     p = _hasta_la_espera(b)
     os.killpg(p.pid, senal)
-    assert p.wait(60) != 0 and _current(b) == VIEJO
+    # SIGHUP va por su trampa (129): sin ella, a veces mataba a bash sin pasar por la guarda y todo se quedaba a medias (CAP7-N8)
+    assert p.wait(60) == {signal.SIGTERM: -15, signal.SIGHUP: 129}[senal] and _current(b) == VIEJO
+    assert "una senal corto la orden" in _motivo(b) and "esperando a orderflow" not in _motivo(b)
     assert _releases(b, ORDERFLOW, WS, SCALP, API) == {VIEJO} and not _paradas(b)
     assert not [f for f in b["sb"].iterdir() if "en-curso" in f.name]
 
@@ -205,11 +207,13 @@ def test_matada_en_la_espera_la_cierra_la_siguiente_orden(tmp_path):
     p.wait(60)
     # mientras tanto nadie esta parado: orderflow oye en el nuevo, y las otras dos, en el de antes
     assert not _paradas(b) and _releases(b, ORDERFLOW) == {NUEVO} and _releases(b, WS, SCALP) == {VIEJO}
+    # y lo que se lee dice que hay dos releases en marcha, no solo que algo puede estar parado (CAP7-N7)
+    assert "coinalyze-ws coinalyze-scalp pueden seguir en el release de antes, esperando a orderflow" in _motivo(b)
     (b["sb"] / "dice").write_text("1\n", encoding="utf-8")
     r = _despliega(b)
     assert r.returncode == 0, r.stderr[-3000:]
     _todas_del_nuevo(b, ORDERFLOW, WS, SCALP)
-    assert not [f for f in b["sb"].iterdir() if "en-curso" in f.name]
+    assert not [f for f in b["sb"].iterdir() if "en-curso" in f.name] and "release de antes" not in _motivo(b)
 
 
 def test_otra_orden_mientras_espera_se_niega_y_no_toca_nada(tmp_path):

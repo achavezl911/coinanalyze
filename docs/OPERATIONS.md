@@ -884,8 +884,12 @@ y las ventanas de 15 minutos a 1 hora «sin dato» hasta que los dejaron atrás.
 - **Cuánto tarda de más**: esos 70 a 135 s; nunca más de 4 minutos. Solo si el plan trae orderflow y alguna de las otras dos.
 - **Qué se pierde**: en contado y futuros, nada: a los 5 minutos de acabar todos sus minutos dicen 60 s. orderflow paga el suyo, uno o dos
   minutos con unos 50 s: a él no se lo rehace nadie.
+- **Qué se ve en la pantalla**: las ventanas de 3 a 30 minutos dicen «sin dato» de 3 a 4 minutos, desde que se reinician ws y scalp hasta que
+  se rehace su minuto; la de 1 hora sigue con cifra. El 24 de diciembre, sin esto, la de 15 minutos estuvo unos 16 sin dato y la de 1 hora, una hora.
 - **Si orderflow no llega** (no corre, o a los 230 s no tiene un minuto entero), ws y scalp se reinician sin él. Lo dicen
   `deploy.log` («WARNING: orderflow …») y el motivo de `deployment.json` y de `ultimo-despliegue.json`. El minuto puede quedarse corto.
+- **Si la orden muere esperando** (kill -9, la máquina) nadie queda parado, pero sí dos releases en marcha: `ultimo-despliegue.json` se queda en
+  «en-curso» y lo dice. Lo cierra la siguiente orden, deploy o rollback.
 - **Mientras se espera** corren dos releases. ws y scalp siguen escribiendo con el de antes y las tablas son las mismas: por aquí solo va un
   despliegue que no cambia `sql/schema.sql`. Es lo que ya pasa con cada servicio que un despliegue no reinicia.
 - **Una vuelta atrás no espera**: reinicia todo seguido.
