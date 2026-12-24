@@ -83,3 +83,4 @@ funcion app.orderflow_cobertura.dice_salto escribe data_gap # CAP-2: quien lo re
 funcion app.scalp_collector._write_enteros escribe futures_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
 funcion app.ws_collector._combina_enteros escribe spot_trades_agg # CAP-4: la combinada de un minuto rehecho
 funcion app.ws_collector._pone_enteros escribe spot_trades_agg # CAP-4: el minuto corto, rehecho con lo que oyo orderflow
+funcion app.datos.data_gap.apunta_intento_fichero escribe data_gap  # CER-1: el fichero diario tampoco trajo lo archivado

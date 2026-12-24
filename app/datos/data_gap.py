@@ -153,6 +153,16 @@ RECUPERADO_SQL = """
                 WHERE id=$1
                 """
 
+# CER-1 · scripts/recupera_huecos.py: el fichero diario de la bolsa tampoco dio lo que el proveedor no publico. Se cuenta en la fila, con el
+# motivo, y sigue archivada con su prueba de antes: K04 no mira esta clave.
+INTENTO_FICHERO_SQL = """
+UPDATE data_gap SET recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=now(),
+       recovery_metadata = recovery_metadata || jsonb_build_object('fichero_publico', jsonb_build_object(
+         'intentos', coalesce((recovery_metadata->'fichero_publico'->>'intentos')::int, 0) + 1, 'motivo', $8::text, 'visto', now()))
+ WHERE feed=$1 AND exchange=$2 AND market=$3 AND symbol=$4 AND granularity=$5 AND feed_class='cadence'
+   AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence' AND start_ts<$7 AND end_ts>$6
+"""
+
 # ------------------------------------------------------------------------------ app/libro.py y app/orderflow.py
 HUECO_LIBRO_SQL = """
 WITH ext AS (
@@ -415,6 +425,11 @@ async def apunta_fallo(conn: asyncpg.Connection, gap_id: int, reason: str) -> st
 
 async def marca_recuperado(conn: asyncpg.Connection, gap_id: int, recovered_by: str, metadata: str) -> str:
     return await conn.execute(RECUPERADO_SQL, gap_id, recovered_by, metadata)
+
+
+async def apunta_intento_fichero(conn: asyncpg.Connection, feed: str, exchange: str, market: str, symbol: str, granularity: str,
+                                 desde: datetime, hasta: datetime, motivo: str) -> str:
+    return await conn.execute(INTENTO_FICHERO_SQL, feed, exchange, market, symbol, granularity, desde, hasta, motivo[:300])
 
 
 async def declara_hueco(conn: asyncpg.Connection, feed: str, venue: str, mercado: str, activo: str, evidencia: str,

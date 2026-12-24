@@ -1401,7 +1401,8 @@ class SerieCaptura:
     ``precio``, la columna es una cantidad y la barra se pasa a dinero con el ultimo precio del bucket (barra_con_precio).
 
     ``publica`` (PROV-1): no sale de derivados_vivo sino de lo que publica la bolsa; ``columna`` es el campo publicado. De esas
-    solo se rellenan filas abiertas: lo que ya se archivo no se toca."""
+    una fila archivada porque el proveedor contesto sin ella se rellena si la trae su fichero diario, que se mira INTENTOS_FICHERO veces
+    (CER-1)."""
 
     tabla: str
     feed: str
@@ -1598,12 +1599,15 @@ class AdaptadorCaptura:
 
 # Las filas que puede cerrar el relleno: las que siguen abiertas y las que se archivaron porque la fuente contesto sin el
 # bucket. Una fila sin la cadencia de la serie no se toca.
-_CANDIDATAS_CAPTURA_SQL = """
+INTENTOS_FICHERO = 3  # DG.INTENTO_FICHERO_SQL los cuenta; despues la fila se queda archivada, con el motivo
+
+_CANDIDATAS_CAPTURA_SQL = f"""
 SELECT id, symbol, start_ts, end_ts, status, detection_source, detected_at, resolved_at, resolution_reason, recovery_metadata
 FROM data_gap
 WHERE feed=$1 AND exchange=$2 AND market=$3 AND granularity=$4 AND symbol = ANY($5::text[])
   AND feed_class='cadence' AND evidence_type='missing_interval' AND expected_cadence=$6
-  AND (status='unresolved' OR ($9 AND status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'))
+  AND (status='unresolved' OR (status='unrecoverable' AND recovery_metadata->>'method'='source_response_absence'
+       AND ($9 OR coalesce((recovery_metadata->'fichero_publico'->>'intentos')::int, 0) < {INTENTOS_FICHERO})))
   AND end_ts > $7 AND start_ts < $8
 ORDER BY symbol, start_ts, id
 """

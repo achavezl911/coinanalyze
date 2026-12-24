@@ -59,6 +59,8 @@ app/daily_agg.py	compute_session	row['short_liq'] or 0.0	1	0 es verdad	suma con 
 app/daily_agg.py	compute_session	row['spot_2v_minutes'] or 0	1	0 es verdad	cuenta
 app/daily_agg.py	compute_session	row['spot_2v_seconds'] or 0	1	0 es verdad	suma de segundos escuchados
 app/daily_agg.py	materialize_daily_verdict_outcomes	inserted or 0	1	0 es verdad	cuenta
+app/data_gaps.py	<modulo>	coalesce((recovery_metadata -> 'fichero_publico' ->> 'intentos')::int, 0)	1	0 es verdad	cuenta de veces: sin apuntar ninguna, ninguna (CER-1)
+app/datos/data_gap.py	<modulo>	coalesce((recovery_metadata -> 'fichero_publico' ->> 'intentos')::int, 0)	1	0 es verdad	cuenta de veces: sin apuntar ninguna, ninguna (CER-1)
 app/datos/spot_trades_agg.py	<modulo>	coalesce(excluded.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/datos/spot_trades_agg.py	<modulo>	coalesce(spot_trades_agg.covered_seconds, 0)	1	0 es verdad	guarda del reemplazo: un NULL no acredita segundos ni pisa lo medido
 app/delta_profile.py	profile_read	bar.get('buy_volume') or 0.0	1	por revisar	compra ausente = todo venta; hoy la columna es NOT NULL
