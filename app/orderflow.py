@@ -86,6 +86,7 @@ from app.orderflow_cobertura import (
     clase_rara,
     es_pong,
     estado,
+    hereda_saltos,
     hora_de_vida,
     nivel_de,
     senal_de_vida,
@@ -1921,6 +1922,7 @@ async def _corre(settings: Any, guardia: Guardian) -> None:
         alm = Almacen(pasos, config["grandes_usd"], inicio)
         declarados = await declara_parada_anterior(pool, own, inicio)
         heredados = await hereda_minuto(pool, alm)
+        await hereda_saltos(pool, alm, inicio)
         LOGGER.info("orderflow_start pasos=%s umbrales=%s parada_anterior_declarada=%d minuto_heredado=%d",
                     {k: str(v) for k, v in pasos.items()}, {k: str(v) for k, v in config["grandes_usd"].items()},
                     declarados, heredados)

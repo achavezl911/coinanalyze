@@ -426,6 +426,20 @@ async def test_6_un_codigo_que_cambia_siempre_no_llena_el_registro(caplog):
     assert dichos == [*(f"error {i}" for i in range(oc.CLASES_TOPE)), "otras"] and len(alm.raros) == oc.CLASES_TOPE + 1
 
 
+# ------------------------------------------------------------------------------------------------- 7 · el latido
+@pytest.mark.parametrize("cuantos,estado", [(0, "ok"), (oc.SALTOS_MAX, "ok"), (oc.SALTOS_MAX + 1, "degraded")])
+def test_7_el_latido_cuenta_los_de_24_h(cuantos, estado):
+    alm = of.Almacen({}, {}, M)
+    for c in alm.coberturas.values():
+        c.abre(M)
+    alm.numeros["okx_swap", "ETH"] = c = Numeros()
+    alm.numeros["okx_spot", "BTC"] = Numeros()
+    c.perdidas.extend([(M - 86_401, M - 86_400, 9), *((M - 86_400, M - 86_399.999, 1) for _ in range(cuantos))])
+    salud = {"escrito": M, "caidas": {}, "mal_formados": {}}
+    st, detalle = of.estado(alm, salud, M)
+    assert st == estado and detalle.endswith(f" saltos_24h={f'okx_swap/ETH:{cuantos}' if cuantos else 0}")
+
+
 # ------------------------------------------------------------------------------------------------- 8 · el contado (app/escucha.py)
 @pytest.fixture
 def reloj(monkeypatch):

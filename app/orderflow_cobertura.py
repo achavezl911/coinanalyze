@@ -17,7 +17,7 @@ from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from math import inf
 from typing import TYPE_CHECKING, Any
 
-from app.escucha import MS, Numeros
+from app.escucha import DIA_S, MS, Numeros
 
 if TYPE_CHECKING:
     from app.orderflow import Almacen
@@ -31,7 +31,11 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 CRUCE_S = 1.0
 # Nuestro reloj y el de la bolsa no van juntos si se separan mas de esto: o se lee con retraso, o el nuestro ha saltado.
 DESFASE_S = 1.0
-CON_ELLA_ABIERTA = "con ella abierta faltan "  # el motivo de un hueco que viene de un salto
+# CIN-2 · tramos perdidos con la conexion abierta, por venue y moneda en 24 h: con mas, el latido se degrada y K92c sale ROJO. En los 42
+# dias comparados con los ficheros de las bolsas (COT-B, 2026-11-11 a 12-22) el peor dia de una moneda tuvo 3 minutos asi (okx_swap
+# ETH, 12-15); lo normal es ninguno.
+SALTOS_MAX = 3
+CON_ELLA_ABIERTA = "con ella abierta faltan "  # el motivo de un hueco que viene de un salto; lo vuelve a leer hereda_saltos
 EPISODIO_S = 600.0  # una clase de mensaje que no se entiende se dice otra vez si lleva esto sin venir
 CLASES_TOPE = 100  # distintas; de ahi en adelante, todas son «otras»: un codigo que cambia en cada mensaje no llena el registro
 
@@ -416,7 +420,7 @@ class Lectura:
         return f"{texto}; {CON_ELLA_ABIERTA}{sum(x[2] for x in suyos)} operaciones de {activo} en {tramos}, de {de} a {a}"
 
     def _pierde(self, antes_de: float) -> None:
-        """Lo que falta de antes de `antes_de` ya no cabria aunque llegara: se dice."""
+        """Lo que falta de antes de `antes_de` ya no cabria aunque llegara: se dice y cuenta para el latido."""
         for (venue, activo), cuenta in self.numeros.items():
             for desde, hasta, n in cuenta.poda(antes_de):
                 LOGGER.warning("orderflow_salto venue=%s moneda=%s faltan=%d desde=%s hasta=%s", venue, activo, n,
@@ -604,7 +608,8 @@ def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]
     abajo = [v for v, c in alm.coberturas.items() if not c.abierta()]
     viejo = ahora - salud.get("escrito", 0.0) > 30
     vencida = salud.get("cinta_vencida", 0)  # PR 6b: un dia pasado CINTA_VENCE sin archivar degrada el latido
-    status = "ok" if not abajo and not viejo and not vencida else "degraded"
+    saltos = sorted(((n, f"{v}/{a}") for (v, a), c in alm.numeros.items() if (n := c.de_un_dia(ahora))), reverse=True)
+    status = "ok" if not abajo and not viejo and not vencida and not (saltos and saltos[0][0] > SALTOS_MAX) else "degraded"
     detail = (
         f"venues={len(alm.coberturas) - len(abajo)}/{len(alm.coberturas)}"
         f"{' abajo=' + ','.join(abajo) if abajo else ''} escritor={'parado' if viejo else 'ok'} "
@@ -612,10 +617,25 @@ def estado(alm: Almacen, salud: dict[str, Any], ahora: float) -> tuple[str, str]
         f"minutos_abiertos={len(alm.minutos)} cinta_pendiente={len(alm.cinta)} duplicadas={alm.duplicadas} "
         f"descartadas={alm.descartadas} perdidas_cinta={alm.perdidas_cinta} perdidas_grandes={alm.perdidas_grandes} "
         f"perdidos_minutos={alm.perdidos_minutos} "
-        f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())}"
+        f"caidas={sum(salud['caidas'].values())} mal_formados={sum(salud['mal_formados'].values())} "
+        f"saltos_24h={','.join(f'{x}:{n}' for n, x in saltos[:5]) if saltos else '0'}"
         f"{' cinta_sin_archivar=' + salud['sin_archivar'] if salud.get('sin_archivar') else ''}"
     )
     return status, detail[:500]
+
+
+async def hereda_saltos(pool: Any, alm: Almacen, ahora: float) -> None:
+    """CIN-2 · la cuenta de 24 h del latido no empieza de cero con el proceso: sale de los huecos que ya la dicen, repuestos o no. Uno
+    por fila, y una fila puede llevar varios minutos seguidos: de lo de antes de arrancar dice, si acaso, de menos."""
+    async with pool.acquire() as conn:
+        filas = await conn.fetch(
+            "SELECT exchange, symbol, start_ts, end_ts FROM data_gap WHERE feed = 'orderflow' AND detection_source = 'app.orderflow' "
+            "AND end_ts > $1 AND strpos(detection_reason, $2) > 0 ORDER BY end_ts", _ts(int(ahora - DIA_S)), CON_ELLA_ABIERTA)
+    for f in filas:
+        clave = (f["exchange"], f["symbol"])
+        if clave[0] in alm.coberturas:
+            cuenta = alm.numeros.setdefault(clave, Numeros(f"venue={clave[0]} moneda={clave[1]}"))
+            cuenta.perdidas.append((f["start_ts"].timestamp(), f["end_ts"].timestamp(), 0))
 
 
 def _grupos(alm: Almacen, minutos: list[int], activos: int, tope: int) -> list[list[int]]:
