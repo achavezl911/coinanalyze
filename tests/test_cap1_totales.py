@@ -234,6 +234,22 @@ def test_n5_solo_espera_a_la_que_ha_probado_que_va_de_una_en_una(seguidas, esper
     assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH"))
 
 
+def test_n5_la_cuenta_que_se_apago_no_prueba_nada_aunque_luego_vaya_seguida(monkeypatch):
+    """Apagada (saltaba sin que faltara nada) ya no mira sus saltos: por muy seguida que vaya despues, su siguiente no dice si falta alguna,
+    y el total no la espera."""
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: M + 10.0, monotonic=lambda: 0.0))
+    monkeypatch.setattr(oido, "SALTOS_TOPE", 3)
+    e = oido.Escucha("binance")
+    e.corte()
+    numeros = [7_000 + 10 * i for i in range(5)] + [7_041 + i for i in range(oido.RACHA_MIN + 5)]
+    for i, n in enumerate(numeros):
+        e.oye("ETH", (M - 21) * 1000 + 90 * i, n)
+    cuenta = e._numeros["ETH"]
+    assert cuenta.apagada and cuenta._racha() >= oido.RACHA_MIN and not cuenta.prueba()
+    e.oye("BTC", (M + 9) * 1000, "")
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH"))
+
+
 # ------------------------------------------------------------------------------------------- CIN2-N7 · varias en un mensaje, revueltas
 @pytest.mark.parametrize("venue", VARIAS)
 @pytest.mark.parametrize("orden", [(0, 1, 2), (1, 2, 0), (2, 1, 0), (1, 1, 2, 0)])
