@@ -193,3 +193,16 @@ async def test_cada_conexion_lleva_su_cuenta(bucle, monkeypatch, caplog):
     caplog.set_level(logging.WARNING)
     b = await Bolsa(monkeypatch, bucle, [_tarde(0, 9), _tarde(14, 9), [(60, 0, "BTC")]]).corre()
     assert not _cortes(caplog) and b.leidas == [9, 9, 1]
+
+
+@pytest.mark.parametrize("bucle", BUCLES)
+@pytest.mark.parametrize(("empieza", "deprisa"), [(125, 1.2), (130, 1.5), (300, 10)])
+async def test_la_que_se_pone_al_dia_no_se_corta(bucle, empieza, deprisa, monkeypatch, caplog):
+    """Con el retraso bajando, los 120 s que quedan en el socket se van a guardar: solo se pierde lo que ya era tarde."""
+    caplog.set_level(logging.WARNING)
+    lote, t = [], float(empieza)
+    for i in range(1200):
+        t = max(t + 1 / deprisa, float(i))
+        lote.append((t, t - i, "BTC"))
+    b = await Bolsa(monkeypatch, bucle, [lote]).corre()
+    assert not _cortes(caplog) and b.guardadas() == sum(round(x[1], 3) <= 120 for x in lote)

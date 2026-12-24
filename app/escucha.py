@@ -119,7 +119,7 @@ class Escucha:
         self.tiradas: Counter[str] = Counter()  # motivo -> cuantas, desde que arranco el proceso
         self._por_decir: Counter[str] = Counter()  # "BTC 06:27" -> cuantas, desde la ultima linea
         self._dicho = -math.inf
-        self._todo_tarde: float | None = None  # reloj monotonico de la primera atrasada sin ninguna a tiempo detras, en esta conexion
+        self._todo_tarde: tuple[float, float] | None = None  # (reloj monotonico, retraso) de la primera atrasada sin ninguna a tiempo detras
         self._cortada = False  # se corto por eso, y desde entonces no ha llegado ninguna a tiempo
 
     def mensaje(self) -> None:
@@ -205,13 +205,14 @@ class Escucha:
                 self._lentas.setdefault(moneda, hora)
         self._dice()
         if motivo == "atrasada" and creible:  # una fecha de otro dia no dice que la conexion vaya tarde
-            self._mira_si_corta()
+            self._mira_si_corta(ahora - hora)
 
-    def _mira_si_corta(self) -> None:
+    def _mira_si_corta(self, retraso: float) -> None:
         ahora, plazo = time.monotonic(), PERDIDA_OTRA_S if self._cortada else PERDIDA_S
-        if self._todo_tarde is None:
-            self._todo_tarde = ahora
-        elif ahora - self._todo_tarde >= plazo:
+        # si el retraso baja se esta poniendo al dia, y lo que queda en el socket aun se guardara: la cuenta empieza en cada segundo ganado
+        if self._todo_tarde is None or retraso <= self._todo_tarde[1] - 1:
+            self._todo_tarde = ahora, retraso
+        elif ahora - self._todo_tarde[0] >= plazo:
             self._todo_tarde, self._cortada = None, True
             raise TodoTarde(f"{plazo:.0f} s trayendo solo operaciones de hace mas de {ATRASO_MAX_MS // 1000} s")
 
