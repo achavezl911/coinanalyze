@@ -477,10 +477,18 @@ function pintaEstado(pidiendo) {
   grafico.classList.toggle('rancio', rancio || (!!FALLO && !!MODELO));
 }
 
-function rotuloSesion() {
+function rotuloSesion(w) {
   const s = leeSesion(VISTA.sesion);
-  return (s.rotulo === 'propia' ? 'propia' : s.rotulo) + ' ' + s.inicio + '–' + s.fin + 'Z'
+  return s.rotulo + ' ' + horasVentana(Date.parse(w.desde), Date.parse(w.hasta), s)
     + (s.cruza ? ' (cruza la medianoche: es una sola)' : '');
+}
+
+/* Las horas de Europa y EE.UU. en la lista: las de la fecha de la vista (la de hoy, o la de su `hasta`), en UTC. */
+function rotulaSesiones() {
+  const hasta = VISTA.hasta ? Date.parse(VISTA.hasta) : ahora();
+  Array.from(document.getElementById('sel-sesion').options || []).forEach((o) => {
+    if (tiene(SESIONES, o.value)) o.textContent = SESIONES[o.value].rotulo + ' · ' + horasSesion(hasta, leeSesion(o.value));
+  });
 }
 
 function textoCapas() {
@@ -491,7 +499,7 @@ function textoCapas() {
   if (VISTA.capas.includes('dinamico')) partes.push('dinámico (lo visible)');
   if (VISTA.fijo) partes.push('fijo ' + VISTA.fijo[0].slice(5, 16).replace('T', ' ') + '–' + VISTA.fijo[1].slice(5, 16).replace('T', ' ') + 'Z');
   const w = ventanaCapas(ventana(VISTA, ahora()), leeSesion(VISTA.sesion), VISTA.marco);
-  return 'capas · sesión ' + rotuloSesion() + ' · ' + partes.join(' · ')
+  return 'capas · sesión ' + rotuloSesion(w) + ' · ' + partes.join(' · ')
     + (w.recortada && (VISTA.capas.includes('perfil') || VISTA.capas.includes('vwap'))
       ? ' · perfil y VWAP solo de las ' + SESIONES_MAXIMO + ' últimas sesiones (desde ' + w.desde.slice(5, 16).replace('T', ' ')
         + 'Z: el tope de la ruta)' : '');
@@ -507,7 +515,7 @@ function estadoTPO(pon, titulo) {
   if (!MODELO_TPO) return;
   const p = MODELO_TPO.paso_auto;
   pon(el('b', null, VISTA.activo + ' · TPO · ' + FAMILIAS[VISTA.familia].rotulo));
-  pon(' · sesión ' + rotuloSesion() + ' · paso ' + MODELO_TPO.paso + (p ? ' auto' : '') + ' · '
+  pon(' · sesión ' + rotuloSesion(peticionTPO()) + ' · paso ' + MODELO_TPO.paso + (p ? ' auto' : '') + ' · '
     + MODELO_TPO.sesiones.length + ' sesión(es) · '
     + (VISTA.hasta ? 'hasta ' + VISTA.hasta.slice(5, 16).replace('T', ' ') + 'Z' : 'vivo'));
   titulo.push('venues: ' + MODELO_TPO.venues.join(', '));
@@ -570,6 +578,7 @@ function pintaSelectores() {
   const ses = leeSesion(VISTA.sesion);
   const propia = !tiene(SESIONES, VISTA.sesion);
   document.getElementById('sel-sesion').value = propia ? 'propia' : VISTA.sesion;
+  rotulaSesiones();
   document.getElementById('sesion-propia').hidden = !propia;
   document.getElementById('ses-ini').value = ses.inicio;
   document.getElementById('ses-fin').value = ses.fin === '24:00' ? '00:00' : ses.fin;

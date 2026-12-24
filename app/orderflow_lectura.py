@@ -10,9 +10,10 @@ from __future__ import annotations
 import contextlib
 import json
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, Decimal, InvalidOperation, localcontext
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.anatomia import CASCADA_N, CASCADA_S
 from app.config import WS_SYMBOL_MAP, get_settings
@@ -646,12 +647,16 @@ async def referencia(conn: Any) -> dict[str, Any]:
 # bandas. Solo se ANADE: nada de lo de OF-1/OF-2 cambia. POC y value area son poc_de() y value_area() de arriba,
 # tambien en el TPO (sobre {nivel: numero de TPO}).
 # =====================================================================================================================
-SESIONES = {"dia": ("00:00", "24:00"), "asia": ("00:00", "08:00"), "europa": ("07:00", "16:00"),
-            "eeuu": ("13:30", "20:00")}
+# PAN-3: Europa y EE.UU. abren por el reloj de Londres y de Nueva York, y cada sesion lleva el desfase de SU fecha (hasta el 2026-12-24
+# iban a sus horas de verano todo el año: en invierno el VWAP de Nueva York empezaba una hora antes de abrir). Asia sigue en UTC: son las
+# 09:00-17:00 de Tokio, que no cambia de hora. La pagina hace la misma cuenta: static/flujo/flujo-calculo.js, SESIONES.
+SESIONES = {"dia": ("00:00", "24:00", UTC), "asia": ("00:00", "08:00", UTC),
+            "europa": ("08:00", "17:00", ZoneInfo("Europe/London")), "eeuu": ("09:30", "16:00", ZoneInfo("America/New_York"))}
 REGLA_SESION = (
-    "Una sesion es una ventana diaria de HH:MM a HH:MM UTC (dia 00:00-24:00, asia 00:00-08:00, europa 07:00-16:00, "
-    "eeuu 13:30-20:00, o una propia). Si su fin no es posterior a su inicio, CRUZA la medianoche y es UNA sola, de un "
-    "dia al siguiente. Cada sesion que toca la ventana pedida se calcula ENTERA desde su inicio y se corta en hasta: "
+    "Una sesion es una ventana diaria de HH:MM a HH:MM: dia 00:00-24:00 UTC, asia 00:00-08:00 UTC, europa 08:00-17:00 de Londres, "
+    "eeuu 09:30-16:00 de Nueva York, o una propia en UTC. Las de Londres y Nueva York llevan el cambio de hora de su fecha; inicio y "
+    "fin van aqui en UTC, los de la ultima que empieza antes de hasta. Si su fin no es posterior a su inicio, CRUZA la medianoche y es "
+    "UNA sola, de un dia al siguiente. Cada sesion que toca la ventana pedida se calcula ENTERA desde su inicio y se corta en hasta: "
     "una ventana del pasado se repite igual y una sesion viva crece. La cobertura cuenta los minutos-venue de "
     "[inicio, corte), con corte = el menor de su fin, hasta y el ultimo minuto que cerro hace 90 s; en_curso: el "
     "corte queda antes de su fin."
@@ -703,9 +708,9 @@ def _minuto(hhmm: str) -> int:
 
 
 def sesion_de(valor: str | None) -> dict[str, Any]:
-    """La plantilla: {nombre, inicio, fin, minutos, cruza_medianoche}, y su minuto del dia de inicio en `_ini`."""
+    """La plantilla: {nombre, inicio, fin, minutos, cruza_medianoche}, y en `_ini` y `_zona` su minuto del dia de inicio y en que reloj."""
     nombre = valor or "dia"
-    partes = SESIONES.get(nombre) or tuple(nombre.split("-"))
+    *partes, zona = SESIONES.get(nombre) or (*nombre.split("-"), UTC)
     if len(partes) != 2:
         raise Peticion(f"sesion tiene que ser {', '.join(SESIONES)} o HH:MM-HH:MM (UTC)")
     ini, fin = _minuto(partes[0]), _minuto(partes[1])
@@ -713,18 +718,22 @@ def sesion_de(valor: str | None) -> dict[str, Any]:
         raise Peticion("sesion: no puede empezar a las 24:00")
     minutos = (fin - ini) % 1440 or 1440
     return {"nombre": nombre, "inicio": partes[0], "fin": partes[1], "minutos": minutos,
-            "cruza_medianoche": ini + minutos > 1440, "regla": REGLA_SESION, "_ini": ini}
+            "cruza_medianoche": ini + minutos > 1440, "regla": REGLA_SESION, "_ini": ini, "_zona": zona}
+
+
+def _sesion_del(ses: dict[str, Any], dia: date) -> tuple[datetime, datetime]:
+    """La sesion [inicio, fin) que empieza ese dia de su reloj, en UTC. Ninguna de las dos plazas cambia la hora dentro de su sesion."""
+    s = (datetime.combine(dia, datetime.min.time(), ses["_zona"]) + timedelta(minutes=ses["_ini"])).astimezone(UTC)
+    return s, s + timedelta(minutes=ses["minutos"])
 
 
 def instancias(ses: dict[str, Any], a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
     """Las sesiones [inicio, fin) que tocan [a, b), en orden. Una que cruza la medianoche es UNA."""
-    s = datetime(a.year, a.month, a.day, tzinfo=UTC) + timedelta(days=-1, minutes=ses["_ini"])
-    out = []
-    while s < b:
-        e = s + timedelta(minutes=ses["minutos"])
-        if e > a:
-            out.append((s, e))
-        s += timedelta(days=1)
+    dia, out = a.astimezone(ses["_zona"]).date() - timedelta(days=1), []
+    while (s := _sesion_del(ses, dia))[0] < b:
+        if s[1] > a:
+            out.append(s)
+        dia += timedelta(days=1)
     return out
 
 
@@ -732,28 +741,39 @@ def _cerrado(ahora: datetime) -> datetime:
     return (ahora - CIERRE).replace(second=0, microsecond=0)
 
 
+def _siete_dias(zona: Any, a: datetime, b: datetime) -> timedelta:
+    """El tope, en dias del reloj de la sesion: la semana en que se atrasa la hora, siete sesiones ocupan una hora mas."""
+    return RANGO_SESIONES + max(a.astimezone(zona).utcoffset() - b.astimezone(zona).utcoffset(), timedelta(0))
+
+
 async def _ventana_de_sesiones(conn: Any, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
                                venues: str | None, minutos: int = 1) -> tuple:
     activo = activo_de(symbol)
     a, b = instante(desde, "desde"), instante(hasta, "hasta")
-    ventana(a, b, RANGO_SESIONES, minutos)
+    zona = SESIONES.get(sesion or "dia", ("", "", UTC))[2]
+    ventana(a, b, _siete_dias(zona, a, b), minutos)
     ses, vs = sesion_de(sesion), venues_de(venues)
     inst = instancias(ses, a, b)
-    if inst and b - inst[0][0] > RANGO_SESIONES:
+    if inst and b - inst[0][0] > _siete_dias(zona, inst[0][0], b):
         raise Peticion(f"la primera sesion que toca la ventana empieza el {iso(inst[0][0])} y de ahi a hasta pasa de "
                        f"{RANGO_SESIONES.days} dias: {POR_QUE_SESIONES}")
-    base = (await pasos(conn))[activo]
-    origen = ORIGEN + timedelta(minutes=ses["_ini"])
-    return activo, a, b, ses, vs, inst, base, origen, timedelta(minutes=ses["minutos"])
+    if zona is not UTC:  # las horas que se dicen, las de la ultima que empieza antes de hasta
+        dia = b.astimezone(zona).date()
+        ini, fin = next(x for k in range(3) if (x := _sesion_del(ses, dia - timedelta(days=k)))[0] < b)
+        ses.update(inicio=f"{ini:%H:%M}", fin=f"{fin:%H:%M}")
+    return activo, a, b, ses, vs, inst, (await pasos(conn))[activo], [s for s, _ in inst], [e for _, e in inst]
 
 
 def _sesion_publica(ses: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in ses.items() if not k.startswith("_")}
 
 
-EN_SESION = "AND ts < date_bin(interval '1 day', ts, $5::timestamptz) + $6::interval"
+# $5 y $6: los inicios y los fines de las sesiones de la ventana, en orden (instancias). La de un minuto es la ultima que empezo en o antes
+# de el; antes de la primera no hay (NULL) y el minuto no entra.
+INICIO_SESION = "($5::timestamptz[])[width_bucket(ts, $5::timestamptz[])]"
+EN_SESION = "AND ts < ($6::timestamptz[])[width_bucket(ts, $5::timestamptz[])]"
 SESIONES_SQL = f"""
-SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s, floor(nivel / $7) * $7 AS n,
+SELECT {INICIO_SESION} AS s, floor(nivel / $7) * $7 AS n,
        sum(compra_base) AS cb, sum(venta_base) AS vb, sum(compra_usd) AS cu, sum(venta_usd) AS vu,
        sum(compras)::bigint AS nc, sum(ventas)::bigint AS nv
   FROM orderflow_celda
@@ -762,7 +782,7 @@ SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s, floor(nivel / $7) *
  LIMIT {{tope}}
 """
 COBERTURA_PERIODO_SQL = f"""
-SELECT date_bin(interval '{{minutos}} minutes', ts, $5::timestamptz) AS s, count(*) AS filas,
+SELECT date_bin(interval '{{minutos}} minutes', ts, {INICIO_SESION}) AS s, count(*) AS filas,
        count(*) FILTER (WHERE segundos = 60) AS completos, coalesce(sum(segundos), 0)::bigint AS segundos,
        coalesce(bool_and(definitivo), false) AS definitiva
   FROM orderflow_cobertura
@@ -770,13 +790,13 @@ SELECT date_bin(interval '{{minutos}} minutes', ts, $5::timestamptz) AS s, count
  GROUP BY 1
 """
 TPO_SQL = f"""
-SELECT date_bin(interval '{PERIODO_TPO} minutes', ts, $5::timestamptz) AS p, min(nivel) AS lo, max(nivel) AS hi
+SELECT date_bin(interval '{PERIODO_TPO} minutes', ts, {INICIO_SESION}) AS p, min(nivel) AS lo, max(nivel) AS hi
   FROM orderflow_celda
  WHERE symbol = $1 AND venue = ANY($2::text[]) AND ts >= $3 AND ts < $4 {EN_SESION}
  GROUP BY 1 ORDER BY 1
 """
 VWAP_SQL = f"""
-SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s,
+SELECT {INICIO_SESION} AS s,
        date_bin(interval '{{minutos}} minutes', ts, '{ORIGEN.isoformat()}'::timestamptz) AS v, nivel,
        sum(compra_usd) + sum(venta_usd) AS u, sum(compra_base) + sum(venta_base) AS q
   FROM orderflow_celda
@@ -785,13 +805,13 @@ SELECT date_bin(interval '1 day', ts, $5::timestamptz) AS s,
 """
 
 
-async def _coberturas(conn: Any, activo: str, vs: list[str], inst: list, hasta: datetime, origen: datetime,
-                      duracion: timedelta, minutos: int) -> dict[datetime, Any]:
+async def _coberturas(conn: Any, activo: str, vs: list[str], inst: list, hasta: datetime, inicios: list[datetime],
+                      fines: list[datetime], minutos: int) -> dict[datetime, Any]:
     """{inicio del periodo: fila de cobertura} de los minutos en sesion de [primer inicio, hasta)."""
     if not inst or hasta <= inst[0][0]:
         return {}
     return {f["s"]: f for f in await conn.fetch(COBERTURA_PERIODO_SQL.format(minutos=minutos), activo, vs,
-                                                inst[0][0], hasta, origen, duracion)}
+                                                inst[0][0], hasta, inicios, fines)}
 
 
 def _suma_coberturas(filas: list[Any]) -> dict[str, Any] | None:
@@ -817,21 +837,21 @@ def _perfil(niveles: dict[Decimal, list]) -> dict[str, Any]:
 
 async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
                    paso: str | None, venues: str | None, unidad: str | None) -> dict[str, Any]:
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     p, u = paso_de(paso, base), unidad_de(unidad)
     cerrado = _cerrado(datetime.now(UTC))  # antes de la foto: ningun minuto se da por cerrado despues de ella
     async with _instantanea(conn):
-        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, origen, dur,
+        filas = await conn.fetch(SESIONES_SQL.format(tope=TOPE_NIVELES + 1), activo, vs, inst[0][0], b, inicios, fines,
                                  p) if inst else []
         if len(filas) > TOPE_NIVELES:
             raise Peticion(f"mas de {TOPE_NIVELES} niveles entre todas las sesiones: pide un paso mayor o menos "
                            "sesiones")
-        ajenos = [x for x in await _ajenos(conn, activo, vs, inst[0][0], b) if (x["ts"] - origen) % timedelta(days=1) < dur] if inst else []
+        ajenos = [x for x in await _ajenos(conn, activo, vs, inst[0][0], b) if any(i <= x["ts"] < f for i, f in inst)] if inst else []
         menos = {(f["vela"], f["n"]): f["ajenas"] for f in await conn.fetch(
-            AJENAS_SQL.format(vela="date_bin(interval '1 day', ts, $5::timestamptz)", paso="$7", ademas=EN_SESION), activo, vs, inst[0][0],
-            b, origen, dur, p)} if ajenos else {}
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+            AJENAS_SQL.format(vela=INICIO_SESION, paso="$7", ademas=EN_SESION), activo, vs, inst[0][0],
+            b, inicios, fines, p)} if ajenos else {}
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, 1440)
     c, v = ("cb", "vb") if u == "base" else ("cu", "vu")
     por_sesion: dict[datetime, dict[Decimal, list]] = {}
     for f in filas:
@@ -861,12 +881,12 @@ async def sesiones(conn: Any, *, symbol: str, desde: str | None, hasta: str | No
 
 async def tpo(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, sesion: str | None,
               paso: str | None, venues: str | None) -> dict[str, Any]:
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues)
     cerrado = _cerrado(datetime.now(UTC))
     async with _instantanea(conn):
-        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, origen, dur) if inst else []
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, PERIODO_TPO)
+        filas = await conn.fetch(TPO_SQL, activo, vs, inst[0][0], b, inicios, fines) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, PERIODO_TPO)
     auto = None
     if paso in (None, "auto"):
         p, mediana = paso_automatico([(f["lo"], f["hi"]) for f in filas], base)
@@ -942,7 +962,7 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     if marco not in MARCOS:
         raise Peticion(f"marco tiene que ser uno de {', '.join(MARCOS)}")
     minutos = MARCOS[marco]
-    activo, a, b, ses, vs, inst, base, origen, dur = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
+    activo, a, b, ses, vs, inst, base, inicios, fines = await _ventana_de_sesiones(conn, symbol, desde, hasta, sesion,
                                                                                  venues, minutos)
     n_velas = (b - a) // timedelta(minutes=minutos)
     if n_velas > TOPE_VELAS:
@@ -951,9 +971,9 @@ async def vwap(conn: Any, *, symbol: str, desde: str | None, hasta: str | None, 
     ahora = _ahora()
     cerrado = _cerrado(ahora)
     async with _instantanea(conn):
-        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, origen,
-                                 dur) if inst else []
-        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), origen, dur, 1440)
+        filas = await conn.fetch(VWAP_SQL.format(minutos=minutos), activo, vs, inst[0][0], b, inicios,
+                                 fines) if inst else []
+        cob = await _coberturas(conn, activo, vs, inst, min(b, cerrado), inicios, fines, 1440)
     por_sesion: dict[datetime, list] = {}
     for f in filas:
         por_sesion.setdefault(f["s"], []).append(f)

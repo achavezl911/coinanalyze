@@ -257,15 +257,16 @@ function filtro(total, e) {
 }
 
 /* ================================================================= OF-3 · LOS PERFILES (campana 143)
- * LAS SESIONES: la misma plantilla que el servidor (app/orderflow_lectura.py, SESIONES). Por omision el DIA UTC; si el
+ * LAS SESIONES: la misma plantilla que el servidor (app/orderflow_lectura.py, SESIONES). Europa y EE.UU. van por el reloj de
+ * Londres y de Nueva York (PAN-3): cada sesion, con el desfase de SU fecha; lo demas, en UTC. Por omision el DIA UTC; si el
  * fin no es posterior al inicio, la sesion CRUZA la medianoche y es UNA (de un dia al siguiente). Lo que se pinta de
  * cada sesion (su perfil, su VWAP, su TPO) lo calcula y lo sirve el servidor; aqui solo se sabe DONDE empiezan, para
  * pedir el compuesto y el TPO de las N ultimas. */
 const SESIONES = {
   dia: { rotulo: 'Día UTC', inicio: '00:00', fin: '24:00' },
   asia: { rotulo: 'Asia', inicio: '00:00', fin: '08:00' },
-  europa: { rotulo: 'Europa', inicio: '07:00', fin: '16:00' },
-  eeuu: { rotulo: 'EE.UU.', inicio: '13:30', fin: '20:00' },
+  europa: { rotulo: 'Europa', inicio: '08:00', fin: '17:00', zona: 'Europe/London' },
+  eeuu: { rotulo: 'EE.UU.', inicio: '09:30', fin: '16:00', zona: 'America/New_York' },
 };
 const CAPAS = ['perfil', 'vwap', 'dinamico'];
 // El tope de la ruta (app/orderflow_lectura.py RANGO_SESIONES, medido en P1): de la primera sesion a `hasta`, 7 dias.
@@ -283,7 +284,8 @@ function minutoDelDia(t) {
 }
 
 /* `dia`, `asia`, `europa`, `eeuu` o `HH:MM-HH:MM` -> { nombre, rotulo, inicio, fin, ini (minuto del dia), minutos,
- * cruza } o null si no se entiende (y entonces el hash cae al dia). */
+ * cruza, zona } o null si no se entiende (y entonces el hash cae al dia). Con `zona`, inicio y fin son de su reloj; en UTC las
+ * dice horasSesion(). */
 function leeSesion(v) {
   const plantilla = tiene(SESIONES, v || '') ? SESIONES[v] : null;
   const partes = plantilla ? [plantilla.inicio, plantilla.fin] : String(v || '').split('-');
@@ -293,18 +295,71 @@ function leeSesion(v) {
   if (ini === null || fin === null || ini === 1440) return null;
   const minutos = (((fin - ini) % 1440) + 1440) % 1440 || 1440;
   return { nombre: v, rotulo: plantilla ? plantilla.rotulo : 'propia', inicio: partes[0], fin: partes[1], ini, minutos,
-           cruza: ini + minutos > 1440 };
+           cruza: ini + minutos > 1440, zona: plantilla ? plantilla.zona || null : null };
+}
+
+/* Lo que el reloj de `zona` va por delante de UTC en ese instante, en ms. */
+const RELOJES = new Map();
+function desfase(ms, zona) {
+  if (!RELOJES.has(zona)) {
+    RELOJES.set(zona, new Intl.DateTimeFormat('en-US', { timeZone: zona, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+                                                         day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+  }
+  const p = {};
+  RELOJES.get(zona).formatToParts(new Date(ms)).forEach((x) => { p[x.type] = Number(x.value); });
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
+}
+
+/* El inicio, en ms UTC, de la sesion que empieza ese dia de su reloj (`dia`: dias desde 1970). Se guarda: se pregunta por
+ * cada vela de cada cuadro. Ninguna de las dos plazas cambia la hora dentro de su sesion. */
+const INICIOS = new Map();
+function inicioDelDia(dia, ses) {
+  const clave = ses.zona + '|' + ses.ini + '|' + dia;
+  if (!INICIOS.has(clave)) {
+    const local = dia * DIA_MS + ses.ini * 60000;
+    INICIOS.set(clave, local - desfase(local - desfase(local, ses.zona), ses.zona));
+  }
+  return INICIOS.get(clave);
 }
 
 /* El inicio de la ULTIMA sesion que empieza antes de `ms`. */
 function inicioSesion(ms, ses) {
+  if (ses.zona) {
+    let dia = Math.floor((ms - 1) / DIA_MS) + 1;
+    while (inicioDelDia(dia, ses) >= ms) dia -= 1;
+    return inicioDelDia(dia, ses);
+  }
   const o = ses.ini * 60000;
   return Math.floor((ms - 1 - o) / DIA_MS) * DIA_MS + o;
 }
 
+/* El inicio de la enesima sesion hacia atras: 1, la ultima que empieza antes de `ms`. */
+function inicioAtras(ms, ses, n) {
+  let t = inicioSesion(ms, ses);
+  for (let k = 1; k < n; k += 1) t = inicioSesion(t, ses);
+  return t;
+}
+
 /* Las N ultimas sesiones que empiezan antes de `hastaMs`: [desde, hasta) toca exactamente esas N. */
 function ventanaSesiones(hastaMs, ses, n) {
-  return { desde: isoZ(inicioSesion(hastaMs, ses) - (n - 1) * DIA_MS), hasta: isoZ(hastaMs) };
+  return { desde: isoZ(inicioAtras(hastaMs, ses, n)), hasta: isoZ(hastaMs) };
+}
+
+/* Las horas UTC de la ultima sesion que empieza antes de `ms`: «14:30–21:00Z». */
+function horasSesion(ms, ses) {
+  if (!ses.zona) return ses.inicio + '–' + ses.fin + 'Z';
+  const t = inicioSesion(ms, ses);
+  return isoZ(t).slice(11, 16) + '–' + isoZ(t + ses.minutos * 60000).slice(11, 16) + 'Z';
+}
+
+/* Las de una ventana [desde, hasta): las de su ultima sesion y, si dentro cambio la hora, tambien las de antes. */
+function horasVentana(desdeMs, hastaMs, ses) {
+  const ahora = horasSesion(hastaMs, ses);
+  for (let t = inicioSesion(hastaMs, ses); ses.zona && t + ses.minutos * 60000 > desdeMs; t = inicioSesion(t, ses)) {
+    const h = horasSesion(t + 1, ses);
+    if (h !== ahora) return ahora + ' (hasta el ' + isoZ(t).slice(5, 10) + ', ' + h + ')';
+  }
+  return ahora;
 }
 
 /* La ventana de las capas de sesion (perfil y VWAP): la del footprint, sin pasar de las SESIONES_MAXIMO ultimas (el
@@ -312,7 +367,7 @@ function ventanaSesiones(hastaMs, ses, n) {
  * cumple, y la pantalla lo dice (`recortada`). */
 function ventanaCapas(w, ses, marco) {
   const m = FLUJO_MARCOS[marco] * 60000;
-  const tope = Math.ceil((inicioSesion(Date.parse(w.hasta), ses) - (SESIONES_MAXIMO - 1) * DIA_MS) / m) * m;
+  const tope = Math.ceil(inicioAtras(Date.parse(w.hasta), ses, SESIONES_MAXIMO) / m) * m;
   return Date.parse(w.desde) >= tope ? { desde: w.desde, hasta: w.hasta, recortada: false }
     : { desde: isoZ(tope), hasta: w.hasta, recortada: true };
 }
@@ -549,7 +604,8 @@ if (typeof module !== 'undefined' && module.exports) {
     estadoVela, desequilibrios, cifra, filtro, isoZ,
   };
   Object.assign(module.exports, { SESIONES, CAPAS, SESIONES_MAXIMO, COMPUESTO_DEFECTO, TPO_SESIONES, leeSesion,
-                                  inicioSesion, ventanaSesiones, ventanaCapas, estadoRango, estadoSesion, marcaCapa });
+                                  inicioSesion, ventanaSesiones, ventanaCapas, estadoRango, estadoSesion, marcaCapa,
+                                  horasSesion, horasVentana });
   Object.assign(module.exports, { INDICADORES, INDICADORES_DEFECTO, leeIndicadores, decimales, entero, pasoFino, TOPE_CELDAS });
   Object.assign(module.exports, { CELDAS, FILAS_RESUMEN, PASOS_COLOR, DECIMALES, cifraE04, decimalesDe, pocsDe,
                                   deEntero, referencia, pasoColor, sesionDe, cvdSesion, resumenVela });

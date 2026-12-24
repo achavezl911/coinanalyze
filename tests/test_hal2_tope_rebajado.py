@@ -71,7 +71,7 @@ async def test_el_minuto_que_perdio_cinta_y_se_acorta_baja_y_nadie_lo_da_por_ent
     d = await lec.cobertura(c, symbol="ETH", desde=lec.iso(_t(1)), hasta=lec.iso(_t(2)), venues=V)
     [v] = d["venues"]
     assert (v["completos"], v["segundos"]) == (0, 54), v
-    for sql, args in ((lec.COBERTURA_SQL.format(vela="0"), ()), (lec.COBERTURA_PERIODO_SQL.format(minutos=1), (_t(1), 24 * 60 * MIN))):
+    for sql, args in ((lec.COBERTURA_SQL.format(vela="0"), ()), (lec.COBERTURA_PERIODO_SQL.format(minutos=1), ([_t(1)], [_t(1) + 24 * 60 * MIN]))):
         f = await c.fetchrow(sql, "ETH", [V], _t(1), _t(2), *args)
         assert (f["completos"], f["segundos"]) == (0, 54)
     assert _t(1) not in [f["ts"] for f in await c.fetch(R.PREVIOS_SQL, V, "ETH", _t(2), 10)]
