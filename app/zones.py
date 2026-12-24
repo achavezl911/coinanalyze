@@ -473,13 +473,13 @@ def _narrative(
     if funding_pct is not None:
         if funding_pct <= 20:
             lines.append(
-                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: los cortos "
-                "pagaban, lo que suele preceder a rebotes por presión de cierre."
+                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: bajo para su propia "
+                "historia, que no es lo mismo que negativo."
             )
         elif funding_pct >= 80:
             lines.append(
-                f"El funding estuvo en el percentil {funding_pct:.0f}: los largos pagaban, "
-                "posicionamiento amontonado al alza."
+                f"El funding estuvo en el percentil {funding_pct:.0f} del último año: alto para su propia "
+                "historia, que no es lo mismo que estar sobre la tasa base."
             )
     if character == "sin_caracter":
         lines.append(

@@ -310,6 +310,17 @@ async def test_la_ruta_dice_el_reparto_de_3d_y_de_9d(monkeypatch):
     assert "Reparto" not in r["state_method"], "el bot distingue la regla por ese texto: no puede cambiar de un dia a otro"
 
 
+# ------------------------------------------------------------------- auditoria · el texto del funding en las zonas (PAN1-N3)
+def test_las_zonas_no_llaman_negativo_ni_amontonado_a_un_percentil():
+    from app.zones import _narrative
+
+    for percentil, lado in ((20, "bajo para su propia historia"), (80, "alto para su propia historia")):
+        texto = " ".join(_narrative("acumulacion", "firme", {}, None, None, percentil))
+        assert lado in texto and f"percentil {percentil}" in texto
+        assert not re.search("pagaban|amontonad|rebote", texto), "el percentil no dice ni el signo ni si pasa de la tasa base"
+    assert "funding" not in " ".join(_narrative("acumulacion", "firme", {}, None, None, 50))
+
+
 # ---------------------------------------------------------------------------------------- 1 · el umbral que dice la ruta
 def test_la_nota_lleva_el_umbral_que_decide(monkeypatch):
     def corre(estado, funding):
