@@ -1196,7 +1196,9 @@ async def indicadores(conn: Any, *, symbol: str, desde: str | None, hasta: str |
                 SUELTAS_SQL, simbolo, borde, b, TOPE_SUELTAS + 1, activo, VENUE_CINTA_LIQ["binance"],
                 VENUE_CINTA_LIQ["bybit"], VENTANA_EJECUCION)
         huecos = await conn.fetch(
-            """SELECT exchange, start_ts, end_ts, evidence_type, status FROM data_gap
+            """SELECT exchange, start_ts, end_ts, status,
+                      CASE WHEN recovery_metadata->>'method' = 'liquidaciones_sucesos_perdidos' THEN resolution_reason
+                           ELSE evidence_type END AS evidence_type FROM data_gap
                 WHERE feed = 'liquidations' AND symbol = $1 AND start_ts < $3 AND end_ts > $2
                 ORDER BY start_ts, exchange LIMIT $4""", simbolo, a, b, TOPE_HUECOS + 1)
     eventos = sueltas[-TOPE_SUELTAS:]

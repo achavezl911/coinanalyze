@@ -353,9 +353,9 @@ async def _nada(c) -> None:
     pytest.param(lambda c: evento(c, LI), "collector_outage", "no_concuerdan", id="borde: un evento en el inicio"),
     pytest.param(lambda c: evento(c, LI + MIN, symbol=ETH), "collector_outage", "no_concuerdan", id="otro simbolo del mismo venue"),
     pytest.param(lambda c: evento(c, LI + MIN, venue="bybit"), "collector_outage", None, id="otro venue"),
-    pytest.param(lambda c: cubo(c, VIEJO, 1), "collector_outage", "no_concuerdan", id="borde: el primer cubo que lo toca"),
-    pytest.param(lambda c: cubo(c, VIEJO + 35 * MIN, 1), "collector_outage", "no_concuerdan", id="borde: el ultimo cubo que lo toca"),
-    pytest.param(lambda c: cubo(c, VIEJO + 10 * MIN, 9e5), "source_failure", "no_concuerdan", id="el canal mudo de C2"),
+    pytest.param(lambda c: cubo(c, VIEJO, 1), "collector_outage", "sucesos_perdidos", id="borde: el primer cubo que lo toca"),
+    pytest.param(lambda c: cubo(c, VIEJO + 35 * MIN, 1), "collector_outage", "sucesos_perdidos", id="borde: el ultimo cubo que lo toca"),
+    pytest.param(lambda c: cubo(c, VIEJO + 10 * MIN, 9e5), "source_failure", "sucesos_perdidos", id="el canal mudo de C2"),
     pytest.param(lambda c: cubo(c, VIEJO + 10 * MIN, 1, ETH), "collector_outage", None, id="el agregado de otro simbolo"),
     pytest.param(_nada, "queue_full", "evento_tirado", id="un evento tirado por la cola"),
     pytest.param(lambda c: c.execute("DELETE FROM liquidations_realtime WHERE ts < $1", LI), "collector_outage", "sin_tabla_ahi", id="eventos podados"),
@@ -371,11 +371,12 @@ async def test_las_liquidaciones(liq, k04, prepara, evidencia, motivo):  # noqa:
     f = Fuente()
     estado = await pasada(liq, f)
     assert f.pedidas == []
-    assert (await estados(liq))[n] == (ABIERTO if motivo else SIN_EVENTOS)
+    cerrado = {None: SIN_EVENTOS, "sucesos_perdidos": ("unrecoverable", "liquidaciones_sucesos_perdidos")}  # HUE-1: antes, no_concuerdan
+    assert (await estados(liq))[n] == cerrado.get(motivo, ABIERTO)
     assert estado[motivo or "sin_eventos"] == 1
     assert estado.get("liquidaciones_que_no_concuerdan") == ([n] if motivo == "no_concuerdan" else None)
     rc, texto = k04()
-    assert rc == (1 if motivo else 0) and (motivo is None or ": 1 sin resolver" in texto), texto
+    assert rc == (0 if motivo in cerrado else 1) and (motivo in cerrado or ": 1 sin resolver" in texto), texto
 
 
 async def test_lo_que_llega_despues_lo_desmiente_k04(liq, k04):  # noqa: F811
@@ -415,7 +416,7 @@ async def test_la_lectura_va_sin_jit_y_la_conexion_queda_como_estaba(liq, monkey
     await liq.execute("SET jit = on")
     monkeypatch.setattr(rh, "LIQUIDACIONES_SQL", rh.LIQUIDACIONES_SQL.replace("SELECT g.id,", "SELECT current_setting('jit') AS jit, g.id,", 1))
     vistos, de_verdad = [], rh.decide_liquidaciones
-    monkeypatch.setattr(rh, "decide_liquidaciones", lambda f, corte: vistos.append(f["jit"]) or de_verdad(f, corte))
+    monkeypatch.setattr(rh, "decide_liquidaciones", lambda f, *a: vistos.append(f["jit"]) or de_verdad(f, *a))
     await pasada(liq, Fuente())
     assert vistos == ["off"] and await liq.fetchval("SHOW jit") == "on"
     assert (await estados(liq))[n] == SIN_EVENTOS

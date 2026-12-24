@@ -33,3 +33,4 @@ funcion app.datos.data_gap.junta escribe data_gap  # HUE-1 (HAL1-N1): el hueco r
 funcion app.datos.data_gap.quita_trozos escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
 funcion app.datos.data_gap.devuelve escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
 funcion app.datos.data_gap.devuelve_trozo escribe data_gap  # HUE-1 (HAL1-N1): el hueco repuesto a medias se parte, y se deshace
+funcion app.datos.data_gap.archiva_sucesos_perdidos escribe data_gap  # HUE-1 (L76A-N2): faltan los sucesos, se sabe el importe

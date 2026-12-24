@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import os
 import sys
 import time
@@ -524,8 +525,17 @@ SELECT g.id, g.exchange, g.symbol, g.start_ts, g.end_ts, g.evidence_type,
        (SELECT max(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
            AND a.ts <= g.start_ts - interval '5 minutes' AND a.ts >= g.start_ts - interval '1 day') AS agregado_antes,
        (SELECT min(a.ts) FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
-           AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues
+           AND a.ts >= g.end_ts AND a.ts < g.end_ts + interval '1 day') AS agregado_despues,
+       (SELECT coalesce(jsonb_agg(jsonb_build_array(to_char(a.ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI"Z"'), a.long_liq, a.short_liq)
+                                  ORDER BY a.ts), '[]') FROM liquidations a WHERE a.symbol=g.symbol AND a.interval='5min'
+           AND a.ts > g.start_ts - interval '5 minutes' AND a.ts < g.end_ts AND a.long_liq + a.short_liq > 0) AS cubos
   FROM data_gap g WHERE g.id = ANY($1::bigint[]) ORDER BY g.start_ts, g.id"""
+
+# L76A-N2. De que bolsa es el agregado `liquidations`: sus simbolos (*_PERP.A) son los perpetuos de Binance. Medido el 2026-12-23 en la
+# muestra de siete dias: su total diario es el de nuestros sucesos de Binance (44,64 contra 44,66 M USD) y los de Bybit van aparte. De un
+# hueco de Bybit no se sabe el importe, asi que no se cierra con esta prueba.
+AGREGADO_DE = "binance"
+ESPERA_SUCESOS = timedelta(days=9)  # antes de eso, un suceso que falta aun puede llegar
 
 
 class Ritmo:
@@ -629,21 +639,46 @@ async def _archiva_serie(conn, client, plan, gaps: list[DataGap], cuenta: Counte
     return str(control)
 
 
-def decide_liquidaciones(f, corte: datetime | None) -> str:
-    """'' si no hubo nada que perder; si no, por que sigue abierto. `corte`: hasta donde certifica el agregado la ingesta."""
+def decide_liquidaciones(f, corte: datetime | None, ahora: datetime) -> str:
+    """'' si no hubo nada que perder; PERDIDOS si lo hubo y no se puede volver a pedir; si no, por que sigue abierto. `corte`: hasta donde
+    certifica el agregado la ingesta."""
     if f["evidence_type"] == "queue_full":
         return "evento_tirado"  # un evento concreto se perdio: que no este en la tabla es el hueco, no su prueba
-    if f["eventos"] or f["agregado_usd"]:
+    if f["eventos"]:
         return "no_concuerdan"
+    if f["agregado_usd"] and f["exchange"] != AGREGADO_DE:
+        return "sin_importe_de_su_bolsa"
+    if f["agregado_usd"] and ahora - f["end_ts"] <= ESPERA_SUCESOS:
+        return "aun_puede_llegar"
     if f["evento_antes"] is None or f["agregado_antes"] is None:
         return "sin_tabla_ahi"  # podada o sin empezar: cero filas no dice nada
-    if corte is None or corte < f["end_ts"] or f["evento_despues"] is None or f["agregado_despues"] is None:
+    fin = _techo(f["end_ts"], timedelta(minutes=5)) if f["agregado_usd"] else f["end_ts"]  # el importe, del ultimo cubo entero
+    if corte is None or corte < fin or f["evento_despues"] is None or f["agregado_despues"] is None:
         return "aun_no"
-    return ""
+    return PERDIDOS if f["agregado_usd"] else ""
 
 
-async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[int]:
-    """Las de un venue y un dia. Devuelve los ids en que los eventos y el agregado no concuerdan."""
+PERDIDOS = "sucesos_perdidos"
+DISCREPAN = frozenset({"no_concuerdan", "sin_importe_de_su_bolsa", "aun_puede_llegar"})
+
+
+def _usd(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".") + " USD" if x >= 1 or x == 0 else "menos de 1 USD"
+
+
+def _perdidos(f) -> tuple[dict, str]:
+    """(la prueba, el motivo) de un hueco en que faltan los sucesos y se sabe el importe."""
+    cubos = json.loads(f["cubos"])
+    largos, cortos = (math.fsum(c[i] for c in cubos) for i in (1, 2))
+    return ({"agregado_de": AGREGADO_DE, "largos_usd": largos, "cortos_usd": cortos, "cubos": cubos, "agregado_usd": largos + cortos},
+            f"faltan sucesos: el proveedor da {_usd(largos + cortos)} en ese tramo (largos {_usd(largos)}, cortos {_usd(cortos)}), en "
+            + (f"el cubo de 5 min de {cubos[0][0]}" if len(cubos) == 1 else f"{len(cubos)} cubos de 5 min, de {cubos[0][0]} a {cubos[-1][0]}")
+            + "; ninguna bolsa publica sus liquidaciones pasadas: no se "
+            "pueden volver a pedir")
+
+
+async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter, ahora: datetime) -> list[int]:
+    """Las de un venue y un dia. Devuelve los ids que siguen abiertos porque los eventos y el agregado no dicen lo mismo."""
     corte = await conn.fetchval(CORTE_SQL, LATIDO_AGREGADO)
     tx = conn.transaction(readonly=True)
     await tx.start()
@@ -654,17 +689,21 @@ async def _archiva_liquidaciones(conn, ids: list[int], cuenta: Counter) -> list[
         await tx.rollback()  # y no commit: el controlador puede dejar jit cambiado en la sesion (app/flujo_neto.py)
     abiertos = []
     for f in filas:
-        motivo = decide_liquidaciones(f, corte)
-        if motivo:
+        motivo = decide_liquidaciones(f, corte, ahora)
+        if motivo and motivo != PERDIDOS:
             cuenta[motivo] += 1
-            if motivo == "no_concuerdan":
+            if motivo in DISCREPAN:
                 abiertos.append(int(f["id"]))
             continue
         prueba = {"eventos": 0, "agregado_usd": 0} | {
             k: f[k].isoformat() for k in ("evento_antes", "evento_despues", "agregado_antes", "agregado_despues")}
         try:
-            hecho = await DG.archiva_sin_eventos(conn, f["id"], json.dumps(prueba, sort_keys=True))
-            cuenta["sin_eventos"] += int(hecho.split()[-1])
+            if motivo:
+                suya, razon = _perdidos(f)
+                hecho = await DG.archiva_sucesos_perdidos(conn, f["id"], json.dumps(prueba | suya, sort_keys=True), razon)
+            else:
+                hecho = await DG.archiva_sin_eventos(conn, f["id"], json.dumps(prueba, sort_keys=True))
+            cuenta[motivo or "sin_eventos"] += int(hecho.split()[-1])
         except asyncpg.exceptions.LockNotAvailableError:
             cuenta["aplazada"] += 1
     return abiertos
@@ -698,7 +737,7 @@ async def archiva_lo_agotado(conn, client, *, ahora: datetime, permitidos, previ
         en_cola: list[int] = []  # los de este grupo que no dio tiempo a preguntar
         try:
             if feed == "liquidations":
-                listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta)
+                listados = await _archiva_liquidaciones(conn, [f["id"] for f in suyos], cuenta, ahora)
             else:
                 cerrados = sum(total[k] for k in ("horizonte", "ausencia", "sin_eventos"))
                 async with asyncio.timeout(tope_grupo_s):

@@ -242,6 +242,14 @@ UPDATE data_gap SET
   recovery_metadata=$2::jsonb || jsonb_build_object('method','liquidaciones_sin_eventos','checked_at',clock_timestamp())
  WHERE id=$1 AND status='unresolved' AND feed='liquidations' AND evidence_type <> 'queue_full'"""
 
+# L76A-N2: nuestra captura estaba sorda y el agregado del proveedor dice que hubo liquidaciones. Los sucesos no se recuperan; $3 lo dice.
+SUCESOS_PERDIDOS_SQL = """
+UPDATE data_gap SET
+  status='unrecoverable', resolved_at=clock_timestamp(), recovered_at=NULL,
+  recovery_attempts=recovery_attempts+1, last_recovery_attempt_at=clock_timestamp(), resolution_reason=$3,
+  recovery_metadata=$2::jsonb || jsonb_build_object('method','liquidaciones_sucesos_perdidos','checked_at',clock_timestamp())
+ WHERE id=$1 AND status='unresolved' AND feed='liquidations' AND evidence_type <> 'queue_full'"""
+
 # ---------------------------------------------------------------------------------- scripts/orderflow_repone.py
 GAP_REPUESTO_SQL = """
 UPDATE data_gap SET
@@ -453,6 +461,11 @@ async def alarga_silencio_liquidaciones(conn: asyncpg.Connection, exchange: str,
                                         simbolos: list[str]) -> Any:
     """Cuantas filas acababan en `desde` y ahora acaban en `hasta`."""
     return await conn.fetchval(SILENCIO_LIQ_SQL, exchange, desde, hasta, simbolos)
+
+
+async def archiva_sucesos_perdidos(conn: asyncpg.Connection, gap_id: int, prueba: str, razon: str) -> str:
+    """unresolved -> unrecoverable: faltan los sucesos y el importe se sabe por el agregado (`prueba`)."""
+    return await conn.execute(SUCESOS_PERDIDOS_SQL, gap_id, prueba, razon)
 
 
 async def repone(conn: Any, gap_id: int, meta: str, completo: bool, fuente: str, razon: str) -> Any:
