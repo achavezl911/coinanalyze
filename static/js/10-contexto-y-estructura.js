@@ -8,7 +8,7 @@
 // Barra global: fuentes vivas, mayor latencia y ultimo error de endpoint.
 function renderGlobalBar(health) {
   const services = safeArray(health.services);
-  const sanos = services.filter(s => s.status === 'ok').length;
+  const sanos = services.filter(s => latidoDe(s, health).vive).length;
   const fuentes = $('live-sources');
   if (fuentes) {
     fuentes.textContent = `Fuentes ${sanos}/${services.length || 0}`;
@@ -580,7 +580,7 @@ function renderPortada(res, matriz) {
   const nombre = (TRAMO_NOMBRE[v.estructura] || [String(v.estructura || 'Sin dato'), 'neutral']);
   textoEn('portada-veredicto', nombre[0], `zone-verdict ${nombre[1]}`);
   const w = res.ventana || {};
-  textoEn('portada-ventana', `${w.desde || '—'} → ${w.hasta || '—'}`
+  textoEn('portada-ventana', `${fechaUTC(w.desde)} → ${fechaUTC(w.hasta)}`
     + (res.fin_abierto ? ' · fin abierto' : ' · fin fijo'));
   // EL DENOMINADOR VA ARRIBA, no en una nota: «5 de 6» y «3 de 6» son veredictos distintos.
   textoEn('portada-porque', `Votaron ${votan} de ${pruebas.length} pruebas. ${v.porque || ''}`);
@@ -672,7 +672,7 @@ function renderTramo(res) {
   tramoLinea(card, `zone-verdict ${cls}`, nombre);
   // `fin_abierto` viene en la RAIZ de la respuesta, no dentro de `ventana`. Leerlo del sitio
   // equivocado no rompe nada: simplemente el aviso no sale nunca, que es peor.
-  tramoLinea(card, 'zone-meta', `${ventana.desde || '—'} → ${ventana.hasta || '—'}`
+  tramoLinea(card, 'zone-meta', `${fechaUTC(ventana.desde)} → ${fechaUTC(ventana.hasta)}`
     + (res.fin_abierto ? ' · fin abierto: este es el instante que se usó' : ' · fin fijo: auditable')
     + ' · contra el tramo anterior de igual duración');
   // EL DENOMINADOR VA DELANTE, no en una nota al pie: «5 de 6» y «3 de 6» son veredictos

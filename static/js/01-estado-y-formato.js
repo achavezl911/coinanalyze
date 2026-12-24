@@ -179,6 +179,31 @@ function rate(value) { const n = asNumber(value); return n === null ? '—' : `$
 // que ya hacian la tabla diaria y la tarjeta de funding; el mapa por dia iba al reves.
 function claseFunding(value) { const n = asNumber(value); return n === null ? 'neutral' : signClass(-n); }
 function dateTime(value) { return value ? new Date(value).toLocaleString('es-MX', { hour12: false }) : '—'; }
+// dateTime() pinta la hora del NAVEGADOR en todas las tablas: se dice una vez, en la cabecera, con el desfase de verdad.
+function zonaDelNavegador(ahora = new Date()) {
+  const min = -ahora.getTimezoneOffset();
+  const h = Math.floor(Math.abs(min) / 60);
+  const resto = Math.abs(min) % 60;
+  return min === 0 ? 'UTC' : `UTC${min < 0 ? '-' : '+'}${h}${resto ? `:${String(resto).padStart(2, '0')}` : ''}`;
+}
+// Un instante que el servidor da en UTC y se enseña entero, tal cual, para poder volver a pedirlo: lo dice con letras y no con una Z.
+function fechaUTC(value) { return value ? String(value).replace('T', ' ').replace(/(Z|\+00:00)$/, ' UTC') : '—'; }
+// EL LATIDO SE JUZGA AL PINTARLO. healthz sirve en services[] la ultima palabra que escribio cada colector, y uno muerto deja
+// su «ok» puesto. El limite no se escribe aqui: es el que ya sirve el servidor, max_age_seconds en los informativos y
+// stale_after_seconds (data_quality del sobre) en los demas; las partes de un colector (scalp:0/1, ws-binance:0/1,
+// ingest:metrics_5m) llevan el suyo. Sin edad o sin limite no se sabe si late: no es «ok».
+function latidoDe(svc, health) {
+  const nombre = String(svc.service || '');
+  const informativo = safeArray((health || {}).informative_services).find(s => s.service === nombre);
+  const colectores = ((state.sobre || {}).data_quality || {}).collectors || {};
+  const limite = asNumber(informativo ? informativo.max_age_seconds : (colectores[nombre.split(/[:-]/)[0]] || {}).stale_after_seconds);
+  const edad = asNumber(svc.lag_seconds);
+  const dicho = svc.status || null;
+  const estado = dicho === null ? 'sin latido'
+    : edad !== null && limite !== null && edad > limite ? 'sin latir'
+      : dicho === 'ok' && (edad === null || limite === null) ? 'sin juzgar' : dicho;
+  return { estado, edad, limite, vive: estado === 'ok' };
+}
 function safeArray(value) { return Array.isArray(value) ? value : []; }
 // Las series ya no llegan como un array pelado: vienen en un sobre {rows, coverage,
 // data_gaps} porque el hueco viaja CON el dato (K03). Sin esta funcion, safeArray veria

@@ -50,6 +50,12 @@ test('8: healthz se pide y se pinta, con los nombres de lo que falla', async () 
   assert.equal(salud(ok({ status: 'degraded', missing_services: ['ws', 'scalp'], informative_services: [{ service: 'calendar', failing: true }] })),
     'salud general: degradada · sin latido: ws, scalp · fuentes calladas: calendar');
   assert.match(salud({ ok: false, http: 502, datos: null }), /sin dato \(healthz dio HTTP 502\)/);
+  // el que dejo de latir no lo nombra healthz (su palabra sigue siendo «ok»): no se calla, ni se culpa a la fuente informativa
+  const mudo = { status: 'degraded', services: [{ service: 'ws', status: 'ok' }, { service: 'libro', status: 'degraded' }],
+    informative_services: [{ service: 'libro', failing: true }] };
+  assert.equal(salud(ok(mudo)), 'salud general: degradada · healthz no dice cuál: la edad de cada proceso, abajo · fuentes calladas: libro');
+  assert.equal(salud(ok({ ...mudo, services: [{ service: 'scalp', status: 'error' }] })),
+    'salud general: degradada · con fallo: scalp · fuentes calladas: libro');
 });
 
 // ---------------------------------------------------------------------------------------------------- 9 · LEARN
@@ -170,4 +176,70 @@ test('una bolsa del libro sin fila (null) no revienta la seccion', async () => {
   const r = p.evalua(`(() => { state.sobre = { orderbook: { binance: null, bybit: { exchange: 'bybit' }, freshness: {} } };
     return sobreOrderbook('no hay sobre'); })()`);
   assert.deepEqual(r.rows.map((x) => x.exchange), ['bybit']);
+});
+
+// ------------------------------------------------------------------------- PAN4-N2 · los latidos en las tablas del panel
+const COLECTORES = { ws: { stale_after_seconds: 90 }, ingest: { stale_after_seconds: 420 }, daily: { stale_after_seconds: 3900 } };
+const juzga = async (svc, salud = {}, collectors = COLECTORES) => {
+  const p = await panel();
+  p.evalua('(s) => { state.sobre = s; }')({ data_quality: { collectors } });
+  return p.evalua('latidoDe')(svc, salud);
+};
+test('N2: la palabra de healthz se juzga con su edad y el limite servido, con el borde justo', async () => {
+  const estado = async (...a) => (await juzga(...a)).estado;
+  assert.deepEqual(await Promise.all([90, 90.1, 3600].map((s) => estado({ service: 'ws', status: 'ok', lag_seconds: s }))),
+    ['ok', 'sin latir', 'sin latir']);
+  // las partes de un colector llevan su limite; la pasada diaria, el suyo de una hora larga
+  for (const [service, limite] of [['ws:0/1', 90], ['ws-binance:0/1', 90], ['ingest:metrics_5m', 420], ['daily', 3900]]) {
+    const { limite: l, vive } = await juzga({ service, status: 'ok', lag_seconds: limite });
+    assert.deepEqual([l, vive], [limite, true], service);
+    assert.equal(await estado({ service, status: 'ok', lag_seconds: limite + 1 }), 'sin latir', service);
+  }
+  // un informativo, con el que sirve healthz
+  assert.equal(await estado({ service: 'libro', status: 'ok', lag_seconds: 901 }, { informative_services: [{ service: 'libro', max_age_seconds: 900 }] }), 'sin latir');
+  // ausente: ni palabra, ni edad, ni limite se dan por buenos; y un fallo escrito no se tapa
+  assert.equal(await estado({ service: 'ws', status: null, lag_seconds: 1 }), 'sin latido');
+  assert.equal(await estado({ service: 'ws', status: 'ok', lag_seconds: null }), 'sin juzgar');
+  assert.equal(await estado({ service: 'ws', status: 'ok', lag_seconds: 1 }, {}, {}), 'sin juzgar');
+  assert.equal(await estado({ service: 'ws', status: 'degraded', lag_seconds: 1 }), 'degraded');
+});
+
+test('N2: con un colector muerto hace una hora, ni la barra ni las dos tablas dicen ok', async () => {
+  const p = await panel();
+  const salud = { status: 'degraded', services: [
+    { service: 'ws', status: 'ok', lag_seconds: 3600, updated_at: iso(3600) }, { service: 'daily', status: 'ok', lag_seconds: 3500, updated_at: iso(3500) }] };
+  p.evalua('(s) => { state.sobre = s; }')({ data_quality: { collectors: COLECTORES } });
+  p.evalua('renderGlobalBar')(salud);
+  assert.deepEqual([p.id('live-sources').textContent, p.id('live-sources').className], ['Fuentes 1/2', 'live-pill estado-malo']);
+  p.evalua('renderHealth')(salud);
+  assert.deepEqual(p.id('health-services').children.map((x) => [dice(x), x.children[1].className]),
+    [['ws sin latir · hace 3,600 s · límite 90 s', 'estado-malo'], ['daily ok · hace 3,500 s · límite 3,900 s', '']]);
+  p.evalua('renderQuality')({ rows: [] }, salud);
+  const filas = p.id('quality-body').children.map((f) => [f.children[1].textContent, f.children[1].className, f.children[3].className]);
+  assert.deepEqual(filas, [['sin latir', 'estado-malo', 'estado-aviso'], ['ok', 'estado-ok', 'neutral']]);
+  // sin edad, ni «ok» ni 0 s
+  p.evalua('renderQuality')({ rows: [] }, { services: [{ service: 'ws', status: 'ok', lag_seconds: null }] });
+  const mudo = p.id('quality-body').children[0].children;
+  assert.deepEqual([mudo[1].textContent, mudo[1].className, mudo[3].className], ['sin juzgar', 'estado-malo', 'estado-aviso']);
+  assert.match(mudo[3].textContent, /^N\/D/);
+});
+
+// ------------------------------------------------------------------------------- PAN4-N3 · de donde es la hora del panel
+test('N3: el pie del panel dice de que zona son sus horas, con el desfase de verdad, y lo que es UTC lo dice', async () => {
+  const antes = process.env.TZ;
+  const bajo = async (zona) => {
+    process.env.TZ = zona;
+    const p = await lee(ficherosDe('index.html'));
+    return [p.id('zona-horaria').textContent, p.evalua('dateTime')('2026-12-24T03:15:00Z').replace(/\s+/g, ' ')];
+  };
+  try {
+    assert.deepEqual(await bajo('America/Mexico_City'), ['Horas de tu navegador, UTC-6, salvo donde dice UTC.', '23/12/2026, 21:15:00']);
+    assert.deepEqual(await bajo('UTC'), ['Horas de tu navegador, UTC.', '24/12/2026, 03:15:00']);
+    assert.match((await bajo('Asia/Kolkata'))[0], /UTC\+5:30,/);
+  } finally { if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes; }
+  const utc = (await panel()).evalua('fechaUTC');
+  assert.deepEqual(['2026-12-24T19:12:03.381462Z', '2026-12-24T19:12:00+00:00', null].map(utc), ['2026-12-24 19:12:03.381462 UTC', '2026-12-24 19:12:00 UTC', '—']);
+  const p = await panel();
+  p.evalua('renderPortada')({ ventana: { desde: '2026-12-17T19:11:00Z', hasta: '2026-12-24T19:12:03Z' }, veredicto: {}, pruebas: [], fin_abierto: true }, null);
+  assert.equal(p.id('portada-ventana').textContent, '2026-12-17 19:11:00 UTC → 2026-12-24 19:12:03 UTC · fin abierto');
 });

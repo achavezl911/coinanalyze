@@ -294,16 +294,19 @@ function arrancarEstado() {
   }, MESA_REFRESCO_S * MESA_RESTO_CADA * 1000);
 }
 
-/* Lo que dice healthz, con los nombres de lo que falla. Sin respuesta, «sin dato»: nunca «ok». */
+/* Lo que dice healthz, con los nombres de lo que falla. Sin respuesta, «sin dato»: nunca «ok». Del que dejo de latir healthz
+ * no da el nombre (services[] trae su ultima palabra, «ok»): entonces se dice que no lo da, y la edad de cada uno va abajo. */
 function saludGeneral(sobre) {
   if (!sobre.ok || esNada(sobre.datos.status)) return 'salud general: sin dato (healthz dio HTTP ' + sobre.http + ')';
   const d = sobre.datos;
-  const falta = [
-    ['sin latido', d.missing_services || []],
-    ['sin foto', d.missing_symbols || []],
-    ['fuentes calladas', (d.informative_services || []).filter((x) => x.failing).map((x) => x.service)],
-  ].filter(([, v]) => v.length).map(([k, v]) => k + ': ' + v.join(', '));
-  return ['salud general: ' + (d.status === 'ok' ? 'ok' : 'degradada'), ...falta].join(' · ');
+  const nombres = (l) => l.map((x) => x.service || x).join(', ');
+  const callan = d.informative_services || [];
+  const conFallo = (d.services || []).filter((x) => x.status !== 'ok' && !callan.some((c) => c.service === x.service));
+  const dicho = (pares) => pares.filter(([, l]) => l.length).map(([que, l]) => que + ': ' + nombres(l));
+  const falta = dicho([['sin latido', d.missing_services || []], ['sin foto', d.missing_symbols || []], ['con fallo', conFallo]]);
+  if (d.status !== 'ok' && !falta.length) falta.push('healthz no dice cuál: la edad de cada proceso, abajo');
+  return ['salud general: ' + (d.status === 'ok' ? 'ok' : 'degradada'), ...falta,
+    ...dicho([['fuentes calladas', callan.filter((x) => x.failing)]])].join(' · ');
 }
 
 async function pintarEstado() {

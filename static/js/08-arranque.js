@@ -239,6 +239,8 @@ function presetAnalyzer(barriers, wyckoff) {
 }
 async function boot() {
   try {
+    const zona = zonaDelNavegador();
+    $('zona-horaria').textContent = `Horas de tu navegador, ${zona}${zona === 'UTC' ? '' : ', salvo donde dice UTC'}.`;
     initCharts();
     initSectionNav();
     const zoneForm = $('zone-form');

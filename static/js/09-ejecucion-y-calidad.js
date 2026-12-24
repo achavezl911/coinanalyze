@@ -475,13 +475,14 @@ function renderQuality(confidence, health) {
   body.replaceChildren();
   for (const svc of safeArray(health.services)) {
     const tr = document.createElement('tr');
-    const estado = svc.status || 'N/D';
-    const lag = asNumber(svc.lag_seconds);
-    // Una latencia DESCONOCIDA no puede pintarse como sana: `|| 0` la hacia pasar por 0 s.
+    // Una latencia DESCONOCIDA no puede pintarse como sana: `|| 0` la hacia pasar por 0 s. Y la edad se mide contra el
+    // limite de SU colector, no contra 120 s para todos: la pasada diaria late cada hora y salia siempre en aviso.
+    const { estado, edad, limite, vive } = latidoDe(svc, health);
     [[svc.service, ''],
-     [estado, estado === 'ok' ? 'estado-ok' : 'estado-malo'],
+     [estado, vive ? 'estado-ok' : 'estado-malo'],
      [dateTime(svc.updated_at), 'neutral'],
-     [lag === null ? 'N/D' : `${number(lag, 1)} s`, lag === null || lag > 120 ? 'estado-aviso' : 'neutral'],
+     [edad === null ? 'N/D' : `${number(edad, 1)} s${limite === null ? '' : ` · límite ${number(limite, 0)} s`}`,
+       edad === null || limite === null || edad > limite ? 'estado-aviso' : 'neutral'],
      [svc.detail || '—', 'neutral']].forEach(x => td(tr, x[0], x[1]));
     body.append(tr);
   }
