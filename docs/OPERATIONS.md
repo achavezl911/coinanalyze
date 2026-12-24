@@ -145,7 +145,14 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$LLAVE" -in "$COPIA
 Así la base queda a nombre de root y vale para mirar los datos. Para que la use la aplicación tienen que existir antes del
 paso 4 los roles `coinalyze` (su clave es `PG_PASSWORD`, en `recuperado/rootfs/etc/coinalyze/coinalyze.env`),
 `coinalyze-ai` y `coinalyze_ro`, y en el paso 4 van `createdb -O coinalyze "$BASE"` y `pg_restore` sin `--no-owner` ni
-`--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente.
+`--no-privileges`. `recuperado/rootfs` lleva `/opt`, `/etc` y `state.db`, que hay que devolver a la cuenta del puente. De
+`/etc` van lo de coinalyze, `/etc/postgresql`, `/etc/sudoers.d` y los ajustes de postgresql y de nginx en
+`/etc/systemd/system`. Va también `/var/lib/coinalyze`, las copias para deshacer, hasta un techo de 1 GiB sin comprimir y de
+lo más nuevo a lo más viejo: `recuperado/metadata/piezas.txt` dice qué va y qué se quedó fuera, y el journal del respaldo,
+cuánto ocupa. Los respaldos sin ese fichero son de antes y no llevan nada de esto.
+
+**No van dentro, a propósito:** `/etc/coinalyze-bot` y `/var/lib/coinalyze-bot`, que tienen las claves y los datos privados
+del bot. Sin ellos el bot no arranca: hay que volver a poner sus claves a mano y lo que tenía guardado se pierde.
 
 **Reponer minutos del order-flow** (140, como root). `coin-op repone-cinta --desde D --hasta D --venue V` dice
 qué haría y lo contrasta con minutos oídos enteros; con `--escribe` guarda una copia de lo que quita y repone.

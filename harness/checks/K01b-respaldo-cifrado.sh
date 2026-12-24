@@ -207,11 +207,16 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     # El volcado va en trozos numerados desde la NV-2 (database/coinalyze.dump.000001...) y entero en los respaldos de
     # antes; los dos conviven meses. `tar -O` los escribe seguidos, en el orden en que se guardaron: sale el volcado en
     # los dos casos, sin otra copia en el disco. Que no falte ninguno lo dice el sha256 del .enc, comprobado arriba.
+    # De paso se apuntan los nombres de TODO lo que hay dentro ($SP/dentro): de ahi sale si estan las piezas de la maquina.
     mkdir "$SP/database"
     descifra() {
+      mkfifo "$SP/otra"
+      tar tzf - < "$SP/otra" > "$SP/dentro" 2>/dev/null & local lista=$!
       bash -c "$DESCIFRA" < "$enc" 2>"$SP/descifra.err" \
+        | tee -p "$SP/otra" \
         | tar xzOf - --wildcards 'database/coinalyze.dump*' > "$SP/database/coinalyze.dump" 2>"$SP/tar.err"
-      echo "${PIPESTATUS[0]} ${PIPESTATUS[1]}" > "$SP/descifra.rc"
+      echo "${PIPESTATUS[0]} ${PIPESTATUS[2]}" > "$SP/descifra.rc"
+      wait "$lista"
     }
     t0=$(date +%s)
     fondo descifra
@@ -380,8 +385,23 @@ if [ "${K01B_RESTAURA:-0}" = "1" ]; then
     probadas=$((probadas+1)); n_md5=$((n_md5+1))
     [ -n "$a" ] && [ "$a" = "$b" ] || fallos="$fallos $t($a vs $b)"
   done
+  # LAS PIEZAS DE LA MAQUINA (CER-2): con la base sola no se rehace 140. Cada una con algo dentro, no solo su carpeta. Una copia
+  # de antes no trae metadata/piezas.txt: se dice y no falla.
+  COLA_P=""
+  if [ "$MODO" = archivo ]; then
+    if grep -qx 'metadata/piezas.txt' "$SP/dentro"; then
+      for pz in 'etc/postgresql' 'etc/sudoers.d' 'etc/systemd/system/postgresql[^/]*[.]d' 'etc/systemd/system/nginx[^/]*[.]d' 'var/lib/coinalyze'; do
+        grep -qE "^rootfs/$pz/.*[^/]\$" "$SP/dentro" || fallos="$fallos FALTA-EN-LA-COPIA:/$pz"
+      done
+      COLA_P=" · estan las piezas de la maquina"
+      case "$fallos" in *FALTA-EN-LA-COPIA*) COLA_P="" ;; esac
+    else
+      COLA_P=" · copia anterior a CER-2, sin las piezas de la maquina (/etc/postgresql, /etc/sudoers.d...)"
+    fi
+  fi
   COLA_V=""
   [ -n "${vacias// /}" ] && COLA_V=" · $sinvivas NO JUZGADA(S), con su nombre y su motivo:$vacias"
+  COLA_V="$COLA_V$COLA_P"
 
   # UNA PRUEBA QUE NO COMPARO NADA NO ES UN OK. Si ninguna particion tenia dato vivo, este
   # brazo no ha ejercitado el respaldo: escribir OK ahi pondria VERDE a K01b durante ocho dias

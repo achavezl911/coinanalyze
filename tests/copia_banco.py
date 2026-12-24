@@ -156,6 +156,15 @@ def puebla(raiz: Path) -> None:
     pon("etc/systemd/system/coinalyze-backup.service.d/10-current.conf")
     pon("etc/systemd/system/ajeno.service")
     (raiz / "var/lib/coinalyze-ai-bridge").mkdir(parents=True)
+    # CER-2: lo que hace falta para rehacer la maquina, y al lado lo del bot, que no va
+    pon("etc/postgresql/17/main/pg_hba.conf")
+    pon("etc/sudoers.d/coinalyze", modo=0o440)
+    pon("etc/systemd/system/postgresql@17-main.service.d/10-restart.conf")
+    pon("etc/systemd/system/nginx.service.d/10-restart.conf")
+    pon("var/lib/coinalyze/deployment.json", b"{}\n")
+    pon("var/lib/coinalyze/repone-cinta/L1/minutos.tsv", b"uno\n")
+    pon("etc/coinalyze-bot/bot.env", b"CLAVE-DEL-BOT\n", 0o600)
+    pon("var/lib/coinalyze-bot/diario.json", b"DATO-DEL-BOT\n", 0o600)
 
 
 def pon_state_db(raiz: Path, pagina: int = 4096, filas: int = 500) -> sqlite3.Connection:

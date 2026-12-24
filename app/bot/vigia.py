@@ -98,7 +98,7 @@ DISCO_FASES = 7
 DISCO_HOLGURA = timedelta(minutes=30)
 POOL_PCT = 80
 ARCHIVO_MIN_GB = 100
-NODO_MAX_H = 36  # el nodo copia cada dia: 36 h sin un .enc nuevo es una copia perdida con margen
+NODO_MAX_H = 36  # el nodo copia cada dia a las 18:30Z: llega a las 34 h sin que falle nada, y 26 sonaria a diario (CER-2)
 NODO_MUDO_H = 3  # la tarea del nodo escribe cada hora: tres sin llegar
 EXTERNO_ATRASO_H = 36  # las dos copias son diarias: a las 36 h se perdio una pasada
 EXTERNO_MIN_GB = 20
