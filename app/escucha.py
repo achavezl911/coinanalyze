@@ -113,6 +113,7 @@ class Corte:
     hasta: float
     antes: dict[str, float]  # moneda -> su ultima operacion en la conexion que se corto
     despues: dict[str, float] = field(default_factory=dict)  # moneda -> su primera en la nueva
+    tarde: dict[str, float] = field(default_factory=dict)  # las que venian tarde ellas solas (Escucha._tarde)
 
 
 class Numeros:
@@ -239,6 +240,10 @@ class Escucha:
         self._cortes: list[Corte] = []
         self._mudas: list[tuple[float, float]] = []  # ratos de mas de CALLADA_S sin una operacion de nadie, sin corte
         self._solas: list[tuple[str, float, float]] = []  # (moneda, desde que paso de CALLADA_MONEDA_S, su vuelta), sin corte
+        # L73T-N5: moneda -> la hora de su ultima leida, si entonces iba mas de CRUCE_S por detras de lo ultimo oido por su conexion. Llega
+        # tarde ella sola, y que hablen las otras no prueba que callara. Contra la conexion y no contra nuestro reloj: con la bolsa entera
+        # tarde, lo que se oye a una sigue probando el silencio de otra.
+        self._tarde: dict[str, float] = {}
         self._tirados: dict[str | None, deque[list[float]]] = {}  # moneda -> [primera, ultima] tiradas sin nada bueno en medio
         self._seguidas: set[str] = set()  # monedas cuya ultima operacion se tiro
         self._numeros: dict[str, Numeros] = {}  # CIN-2: solo de las monedas que la bolsa numera de una en una
@@ -279,8 +284,8 @@ class Escucha:
             if hora <= self._hasta:
                 return self._repite(moneda)
             self._cortes = [c for c in self._cortes if c.hasta > hora - PODA_SEGUNDOS]
-            self._cortes.append(Corte(self._hasta, hora, self._suyas))
-            self._suyas, self._rota = {}, False
+            self._cortes.append(Corte(self._hasta, hora, self._suyas, tarde=self._tarde))
+            self._suyas, self._tarde, self._rota = {}, {}, False
         elif hora - self._hasta > CALLADA_S:
             self._mudas = [m for m in self._mudas if m[1] > hora - PODA_SEGUNDOS]
             self._mudas.append((self._hasta, hora))
@@ -294,6 +299,10 @@ class Escucha:
             self._solas.append((moneda, suya + CALLADA_MONEDA_S, hora))
         if suya is None or hora > suya:
             self._suyas[moneda] = hora
+            if self._hasta - hora > CRUCE_S:
+                self._tarde[moneda] = hora
+            elif self._tarde:
+                self._tarde.pop(moneda, None)
         if hora > self._hasta:
             self._hasta = hora
         if self._todo_tarde is not None or self._cortada:
@@ -372,6 +381,8 @@ class Escucha:
                 self._seguidas.add(moneda)
         self._dice()
         if motivo == "atrasada" and creible:  # una fecha de otro dia no dice que la conexion vaya tarde
+            if moneda is not None and self._hasta - (suya := max(hora, self._suyas.get(moneda, hora))) > CRUCE_S:
+                self._tarde[moneda] = suya
             self._mira_si_corta(ahora - hora)
 
     def _mira_si_corta(self, retraso: float) -> None:
@@ -430,15 +441,20 @@ class Escucha:
     def _sin_voz(self, moneda: str) -> list[tuple[float, float | None]]:
         """Los tramos en que el silencio de esa moneda no se cree: pasados CALLADA_MONEDA_S de lo ultimo suyo -si la bolsa la numera, detras
         mismo de lo ultimo suyo: que no falta ninguna lo dice el numero de la siguiente (CIN2-N5)-, y desde cada corte hasta lo primero suyo
-        por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente."""
+        por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente. La que venia tarde cuando se corto (L73T-N5) dejo en
+        el socket lo que le faltaba: su duda acaba en el corte, y que luego vuelva no la quita."""
         tramos: list[tuple[float, float | None]] = [(a, b) for m, a, b in self._solas if m == moneda]
         for i, c in enumerate(self._cortes):
             if moneda in c.antes:
                 tramos.append((c.antes[moneda] + CALLADA_MONEDA_S, c.desde))
+            if moneda in c.tarde:
+                tramos.append((c.tarde[moneda], c.desde))
             tramos.append((c.desde, c.despues.get(moneda, self._cortes[i + 1].desde if i + 1 < len(self._cortes) else None)))
         if moneda in self._suyas:
             cuenta = self._numeros.get(moneda)
             tramos.append((self._suyas[moneda] + (0.0 if cuenta is not None and cuenta.prueba() else CALLADA_MONEDA_S), None))
+        if moneda in self._tarde:
+            tramos.append((self._tarde[moneda], None))
         return tramos
 
     @staticmethod

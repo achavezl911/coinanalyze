@@ -256,6 +256,82 @@ def test_n7_y_en_el_contado_de_bybit_tampoco(orden, monkeypatch):
     assert oido.segundos_cubiertos(M, 0, cortes=e.cortes("BTC")) == 60
 
 
+# ------------------------------------------------------------------------------------------- L73T-N5 · una moneda tarde ella sola
+@pytest.mark.parametrize("que,bolsa", [(q, b) for q in QUE for b in MERCADOS])
+async def test_n5t_diez_minutos_tarde_ella_sola_sin_un_cero_falso(que, bolsa, conn, monkeypatch):  # noqa: F811
+    """ETH sale 60 s tarde y BTC a su hora por la misma conexion. Ni un cero falso, tampoco en los del principio; BTC, como si nada."""
+    c, hay = await corre(monkeypatch, conn, que, escena_n5(monkeypatch, bolsa), M + 900)
+    eth, btc = (juzga(c, hay, m) for m in ("ETH", "BTC"))
+    assert eth["cero falso"] == [] == eth["corto"] == btc["corto"] == btc["cero falso"]
+    assert [t for t in btc["sin total"] if M - 100 <= t < M + 740] == []
+    assert not {M - 5, M + 660, M + 700} & set(eth["sin total"])  # antes y despues, su total
+    if (que, bolsa) != ("spot", "bybit") and bolsa == "binance":  # la numerada: su silencio de verdad se sabe aunque llegue tarde
+        assert set(range(M + 300, M + 320, 5)) <= set(eth["entero"])
+    minutos = juzga(c, hay, "ETH", 60)
+    assert minutos["cero falso"] == minutos["corto"] == [] and set(range(M, M + 660, 60)) <= set(minutos["entero"])
+
+
+@pytest.mark.parametrize("que,bolsa", [(q, b) for q in QUE for b in MERCADOS])
+async def test_n5t_un_corte_en_medio_de_la_duda_la_cierra_en_el_corte(que, bolsa, conn, monkeypatch):  # noqa: F811
+    """Se corta con ETH 60 s tarde y vuelve a su hora: lo que quedo en el socket no es silencio, ni cuando ETH ya habla."""
+    corte = 400.0
+    c, hay = await corre(monkeypatch, conn, que, escena_n5(monkeypatch, bolsa, corte), M + 900)
+    eth = juzga(c, hay, "ETH")
+    assert eth["cero falso"] == []
+    assert {t for t in range(M + 345, M + 400, 5)} <= set(eth["sin total"])
+    assert {t for t in range(M + 410, M + 700, 5)} <= set(eth["entero"])
+    e = c.modulo.ESCUCHA[bolsa]
+    simbolo = "ETH" if que == "spot" else "ETHUSDT_PERP.A"
+    assert e._tarde == {} and [set(x.tarde) for x in e._cortes[-1:]] == [{simbolo}]
+
+
+@pytest.mark.parametrize("que", QUE)
+@pytest.mark.parametrize("bolsa", MERCADOS)
+async def test_n5t_con_la_bolsa_entera_tarde_la_callada_sigue_contando_cero(que, bolsa, conn, monkeypatch):  # noqa: F811
+    """La bolsa entera 100 s tarde y SOL callada en ella un minuto: ninguna va tarde contra su conexion, y el minuto tiene su total."""
+    ops = {m: _latido("BTC", -110, 260, 0.5) + _latido("SOL", -110, 260, 0.5) for m in MERCADOS}
+    ops[bolsa] = [o for o in ops[bolsa] if o.moneda != "SOL" or not M - 2 <= o.ms / 1000 < M + 61]
+    numera(monkeypatch, ops)
+    c, hay = await corre(monkeypatch, conn, que, {bolsa: Mercado(ops[bolsa], [Conexion(M - 111)], lambda _o: 100.0),
+                                                 OTRA[bolsa]: Mercado(ops[OTRA[bolsa]], [Conexion(M - 111)])}, M + 460)
+    assert set(hay[60, "SOL", M]) == {OTRA[bolsa], "combined"} and hay[60, "SOL", M]["combined"] == hay[60, "SOL", M][OTRA[bolsa]]
+    assert not getattr(c.modulo.ESCUCHA[bolsa], "_tarde", None)
+
+
+@pytest.mark.parametrize(("tarda", "callada"), [(0.0, True), (1.0, True), (1.001, False), (60.0, False)])
+@pytest.mark.parametrize("nuestro", [0.0, 100.0])
+def test_n5t_el_borde_y_contra_su_conexion_y_no_contra_nuestro_reloj(tarda, callada, nuestro, monkeypatch):
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: M + 10.0 + nuestro, monotonic=lambda: 0.0))
+    e = oido.Escucha("bybit")
+    e.corte()
+    e.oye("ETH", (M - 70) * 1000)
+    e.oye("BTC", (M - 1) * 1000)
+    e.oye("ETH", round((M - 1 - tarda) * 1000))
+    e.oye("BTC", (M + 9) * 1000)
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) is callada
+    # una repetida, o una de antes que la ultima suya, no dice que ahora vaya tarde ni que ya no vaya
+    e.oye("ETH", (M - 65) * 1000)
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) is callada
+    e.oye("ETH", (M + 9) * 1000)  # llega una a su hora: entre medias no habia ninguna
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH"))
+
+
+def test_n5t_tarde_de_mas_de_dos_minutos_tambien_lo_dice_la_que_se_tira(monkeypatch):
+    monkeypatch.setattr(oido, "time", SimpleNamespace(time=lambda: M + 10.0, monotonic=lambda: 0.0))
+    e = oido.Escucha("bybit")
+    e.corte()
+    for moneda in ("ETH", "SOL"):
+        e.oye(moneda, (M - 100) * 1000)
+    e.oye("BTC", (M - 50) * 1000)
+    e.oye("SOL", (M - 50) * 1000)
+    e.oye("BTC", (M + 9) * 1000)
+    assert oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) and oido.se_oyo_entero(M, M + 5, e.dudas("SOL"))
+    e.tira("ETH", "100", "1", (M - 115) * 1000)
+    e.tira("SOL", "0", "0", (M - 115) * 1000)  # sin volumen no dice nada
+    assert not oido.se_oyo_entero(M, M + 5, e.dudas("ETH")) and oido.se_oyo_entero(M, M + 5, e.dudas("SOL"))
+    assert oido.se_oyo_entero(M - 110, M - 105, e.dudas("ETH")) is oido.se_oyo_entero(M - 110, M - 105, e.dudas("SOL"))
+
+
 # ------------------------------------------------------------------------------------------- L73T-N6 · la fila de 5 s que salio corta
 @pytest.mark.parametrize("cada", [5.0, 20.0])
 @pytest.mark.parametrize("que", QUE)
