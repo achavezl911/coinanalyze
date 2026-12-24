@@ -186,13 +186,13 @@ async def test_un_salto_y_un_minuto_callado_seguidos_no_comparten_fila(base):  #
 
 
 async def test_un_salto_que_se_sabe_con_su_primer_minuto_ya_cerrado_y_corto_no_se_pierde(base):  # noqa: F811
-    """Solo opera BTC y se lee 40 s tarde: el minuto se cierra con 55 y el motivo corriente antes de llegar la de despues del salto. El
-    siguiente si dice el salto, y en su propia fila: en la del primero nadie lo sabria."""
+    """Solo opera BTC y se lee 40 s tarde: el minuto se cierra con 55 y el motivo corriente antes de llegar la de despues del salto. Al
+    llegar pasa a decirlo (CAP-2), y el siguiente alarga su fila: una, como si se hubiera sabido a tiempo."""
     fuera = [x for x in OPS if T0 + 115 < x[1] / 1000 < T0 + 152]
     alm = await vive(base, [(ms / 1000 + 40, n, ms) for n, ms in OPS if (n, ms) not in fuera])
     assert await segundos(base) == [60, 60, 55, 27]
     filas = await base.fetch("SELECT * FROM data_gap ORDER BY start_ts")
-    assert [oc.CON_ELLA_ABIERTA in f["detection_reason"] for f in filas] == [False, True]
+    assert [((f["start_ts"] - M) // MIN, (f["end_ts"] - M) // MIN, oc.CON_ELLA_ABIERTA in f["detection_reason"]) for f in filas] == [(1, 3, True)]
     assert alm.numeros[V, "BTC"].de_un_dia(T0 + 400) == 1 and await _cuenta(base, M + 10 * MIN) == {(V, "BTC"): 1}
 
 

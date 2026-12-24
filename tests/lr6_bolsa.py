@@ -205,6 +205,10 @@ class Base:
         self.rebajas.append((*clave, antes, seg))
         return True
 
+    async def fetch(self, sql: str, *_a) -> list:
+        assert "FROM data_gap" in sql  # las filas de los minutos cerrados que cubre un salto (dice_salto, CAP-2): aqui no se guardan
+        return []
+
     async def executemany(self, *_a) -> None:
         return None
 
