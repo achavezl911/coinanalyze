@@ -907,7 +907,11 @@ esta callara. Lo que falta al final es una de estas cuatro cosas:
 | Captura perdida | no se oyó a nadie, o a una bolsa sola, o el total dice menos de 60 s | sin cifra: `internal_gap` o `agg_minutes_short` |
 | Fila que aún puede llegar | es de los 30 s anteriores a la lectura | la cifra; `end_gap_seconds` dice cuánto falta |
 
-El silencio inferido solo sale en una lectura de una hora pasada, o si la respuesta tarda más de 5 s: en vivo esos 30 s no se piden.
+El silencio inferido solo sale en una lectura de una hora pasada, o si la respuesta tarda más de 5 s: en vivo esos 30 s no se piden. La serie de una
+bolsa sola lo da también en vivo mientras la otra está cortada, si calla un cubo (CAP8-N5).
+
+El total del minuto no ve que se calle una sola moneda con la conexión viva: dice 60 s porque se oía a otra, hasta que lleva 180 s sin operar. Con él,
+esa pérdida pasa por silencio confirmado (CAP8-N4).
 
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 
