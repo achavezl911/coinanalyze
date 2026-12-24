@@ -8,17 +8,17 @@ El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe el
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`retencion`](#retencion) | 177 | 0 | **13** | 57 ↑ | **13** |
-| [`_con_callados`](#-con-callados) | 137 | 0 | **0** | 13 ↑ | **0** |
-| [`da_por_enteros`](#da-por-enteros) | 166 | 0 | **13** | 13 | **13** |
-| [`devuelve`](#devuelve) | 171 | 0 | **13** | 13 | **13** |
-| [`escribe_minuto`](#escribe-minuto) | 141 | 0 | **13** | 13 | **13** |
-| [`repone`](#repone) | 153 | 0 | **13** | 13 | **13** |
-| [`repone_cortos_de_60`](#repone-cortos-de-60) | 160 | 0 | **13** | 13 | **13** |
+| [`retencion`](#retencion) | 181 | 0 | **13** | 57 ↑ | **13** |
+| [`_con_callados`](#-con-callados) | 141 | 0 | **0** | 13 ↑ | **0** |
+| [`da_por_enteros`](#da-por-enteros) | 170 | 0 | **13** | 13 | **13** |
+| [`devuelve`](#devuelve) | 175 | 0 | **13** | 13 | **13** |
+| [`escribe_minuto`](#escribe-minuto) | 145 | 0 | **13** | 13 | **13** |
+| [`repone`](#repone) | 157 | 0 | **13** | 13 | **13** |
+| [`repone_cortos_de_60`](#repone-cortos-de-60) | 164 | 0 | **13** | 13 | **13** |
 
 ## retencion
 
-`app/datos/spot_trades_agg.py:177` · clave completa `app.datos.spot_trades_agg.retencion`
+`app/datos/spot_trades_agg.py:181` · clave completa `app.datos.spot_trades_agg.retencion`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 57** (mas ancha)
 
@@ -193,7 +193,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## _con_callados
 
-`app/datos/spot_trades_agg.py:137` · clave completa `app.datos.spot_trades_agg._con_callados`
+`app/datos/spot_trades_agg.py:141` · clave completa `app.datos.spot_trades_agg._con_callados`
 
 **Radio exacto: 0 rutas** de 105 · **cota superior: 13** (mas ancha)
 
@@ -255,7 +255,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## da_por_enteros
 
-`app/datos/spot_trades_agg.py:166` · clave completa `app.datos.spot_trades_agg.da_por_enteros`
+`app/datos/spot_trades_agg.py:170` · clave completa `app.datos.spot_trades_agg.da_por_enteros`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -328,7 +328,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## devuelve
 
-`app/datos/spot_trades_agg.py:171` · clave completa `app.datos.spot_trades_agg.devuelve`
+`app/datos/spot_trades_agg.py:175` · clave completa `app.datos.spot_trades_agg.devuelve`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -401,7 +401,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## escribe_minuto
 
-`app/datos/spot_trades_agg.py:141` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
+`app/datos/spot_trades_agg.py:145` · clave completa `app.datos.spot_trades_agg.escribe_minuto`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -474,7 +474,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone
 
-`app/datos/spot_trades_agg.py:153` · clave completa `app.datos.spot_trades_agg.repone`
+`app/datos/spot_trades_agg.py:157` · clave completa `app.datos.spot_trades_agg.repone`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
@@ -547,7 +547,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone_cortos_de_60
 
-`app/datos/spot_trades_agg.py:160` · clave completa `app.datos.spot_trades_agg.repone_cortos_de_60`
+`app/datos/spot_trades_agg.py:164` · clave completa `app.datos.spot_trades_agg.repone_cortos_de_60`
 
 **Radio exacto: 13 rutas** de 105 · **cota superior: 13** (igual al exacto)
 
