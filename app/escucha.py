@@ -142,6 +142,10 @@ class Numeros:
     def _racha(self) -> int:
         return max(self.larga, self.va - self.inicio + 1 if self.va else 0)
 
+    def prueba(self) -> bool:
+        """¿El numero de la siguiente dira si falta alguna?"""
+        return self.va > 0 and not self.apagada and self._racha() >= RACHA_MIN
+
     def nueva(self, va: int = 0, inicio: int = 0) -> None:
         """Empieza otra cuenta, o la misma en otra conexion: lo de en medio no se juzga."""
         self.larga = self._racha()
@@ -424,15 +428,17 @@ class Escucha:
         return (*self.cortes(moneda), *self._mudas, *self._sin_voz(moneda)) if self._viva else ()
 
     def _sin_voz(self, moneda: str) -> list[tuple[float, float | None]]:
-        """Los tramos en que el silencio de esa moneda no se cree: pasados CALLADA_MONEDA_S de lo ultimo suyo, y desde cada corte hasta
-        lo primero suyo por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente."""
+        """Los tramos en que el silencio de esa moneda no se cree: pasados CALLADA_MONEDA_S de lo ultimo suyo -si la bolsa la numera, detras
+        mismo de lo ultimo suyo: que no falta ninguna lo dice el numero de la siguiente (CIN2-N5)-, y desde cada corte hasta lo primero suyo
+        por la conexion nueva. Acaban cuando vuelve a operar, o en el corte siguiente."""
         tramos: list[tuple[float, float | None]] = [(a, b) for m, a, b in self._solas if m == moneda]
         for i, c in enumerate(self._cortes):
             if moneda in c.antes:
                 tramos.append((c.antes[moneda] + CALLADA_MONEDA_S, c.desde))
             tramos.append((c.desde, c.despues.get(moneda, self._cortes[i + 1].desde if i + 1 < len(self._cortes) else None)))
         if moneda in self._suyas:
-            tramos.append((self._suyas[moneda] + CALLADA_MONEDA_S, None))
+            cuenta = self._numeros.get(moneda)
+            tramos.append((self._suyas[moneda] + (0.0 if cuenta is not None and cuenta.prueba() else CALLADA_MONEDA_S), None))
         return tramos
 
     @staticmethod
