@@ -7,26 +7,33 @@ cada bolsa tiene la suya o se la oyo callar la ventana entera (COMB1, app/escuch
   - no hay ninguna de las tres: callaron las dos o no se oyo a ninguna. Lo dicen los de al lado (`_callan`).
 
 LA REGLA. Un minuto cerrado con su total de 1 min sale de el si dice 60 segundos; y de las filas de 5 s, si juntas tienen ya todas sus
-operaciones, que es lo que prueba que lo que falta es silencio. Con menos de 60 no se sabe, aunque esten las doce: un corte de 3 s deja
-una fila corta y no la quita. Sin total -aun no escrito, o que no se pudo escribir- hace falta que cada fila de 5 s este o que se pruebe
+operaciones, que es lo que prueba que lo que falta es silencio. Con menos de 60 es corto, aunque esten las doce: un corte de 3 s deja una
+fila corta y no la quita. Sin total -aun no escrito, o que no se pudo escribir- hace falta que cada fila de 5 s este o que se pruebe
 el silencio. Lo mismo para el principio de la ventana que no llena su minuto, y para la cola. Un solo minuto sin saber y la ventana no es entera.
+
+LO QUE SE PERDONA (V-12, el operador el 2026-12-24). Los segundos que faltan en minutos cortos -cerrados, con su total, que dice cuantos oyo-
+si juntos no pasan del 2 % de la ventana (COBERTURA_MINIMA, app/metrics.py). Ese minuto da lo que mas operaciones tenga, su total o sus filas
+de 5 s, nunca la suma; y la ventana va entera, pero dice agg_minutes_short y cuantos segundos le faltan. No se perdona, por larga que sea la
+ventana, un minuto sin total cuyo silencio no se prueba, un total que no sabe cuanto oyo, ni un hueco en la cola.
 
 Los umbrales de hueco que habia salian de la propia ventana: un hueco de 645 s entre 50 filas subia el p99 y se perdonaba a si mismo.
 
-DONDE NO MANDA. Lo que las filas de 5 s no alcanzan se sirve solo con totales de 1 min, y ahi sigue COBERTURA_MINIMA (0,98, decision del
-operador V-12, app/metrics.py; lo exige K83): aqui solo se mira su cola en vivo."""
+DONDE NO MANDA. Lo que las filas de 5 s no alcanzan se sirve solo con totales de 1 min, y ahi COBERTURA_MINIMA la cuenta quien los suma (lo
+exige K83): aqui solo se mira su cola en vivo."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from math import ceil
 from typing import Any
 
 import asyncpg
 
 from app.config import REALTIME_STALE_SECONDS, WS_SYMBOL_MAP
 from app.escucha import CALLADA_MONEDA_S, MERCADOS
+from app.metrics import cobertura_suficiente
 
 TOTAL = "combined"
 MINUTO_DE = {"spot_trades_realtime": "spot_trades_agg", "futures_trades_realtime": "futures_trades_agg"}
@@ -61,7 +68,8 @@ class Ventana:
     alcanza: bool  # las filas de 5 s llegan hasta su principio
     entera: bool  # no hay un minuto sin saber (si no alcanza, solo se ha mirado la cola)
     del_total: tuple[datetime, ...] = ()  # los minutos cerrados que da su total de 1 min
-    razon: str | None = None
+    razon: str | None = None  # por que no es entera; o, siendolo, agg_minutes_short si se le perdonan segundos
+    faltan_s: int = 0  # los segundos perdonados
 
 
 @dataclass
@@ -71,7 +79,8 @@ class _Serie:
     filas: dict[datetime, tuple[int, int]] = field(default_factory=dict)  # minuto -> filas de 5 s, operaciones
     totales: dict[datetime, tuple[int, float | None]] = field(default_factory=dict)  # minuto -> operaciones, segundos oidos
     faltan: dict[datetime, str] = field(default_factory=dict)  # minuto cerrado que no se sabe -> por que
-    del_total: list[datetime] = field(default_factory=list)  # minuto cerrado que da su total
+    cortos: dict[datetime, int] = field(default_factory=dict)  # minuto cerrado cuyo total dice menos de 60 s -> los que le faltan
+    del_total: list[datetime] = field(default_factory=list)  # minuto cerrado que da su total: tiene mas operaciones que sus filas
 
 
 def _al_minuto(t: datetime) -> datetime:
@@ -171,10 +180,13 @@ class Juicio:
                     continue  # esta el total y la suya no: callaba
                 if not self._estan(bolsa, m, m + MINUTO):
                     x.faltan[m] = "agg_minutes_missing" if total_hi and m <= total_hi else "internal_gap"
-            elif total[1] is None or total[1] < 60:
-                x.faltan[m] = "agg_coverage_unknown" if total[1] is None else "agg_minutes_short"
-            elif operaciones < total[0]:
-                x.del_total.append(m)
+            elif total[1] is None:
+                x.faltan[m] = "agg_coverage_unknown"
+            else:
+                if total[1] < 60:
+                    x.cortos[m] = 60 - int(total[1])
+                if operaciones < total[0]:
+                    x.del_total.append(m)
 
     def ventana(self, segundos: int, bolsa: str = TOTAL) -> Ventana:
         """La que acaba en el corte. Lo que no llena un minuto -su principio, y el minuto en curso- solo lo pueden dar las filas de 5 s."""
@@ -187,19 +199,24 @@ class Juicio:
                 return Ventana(False, False, (), "agg_minutes_missing")
             inicio = max(inicio, hasta + MINUTO)
         en_curso, primero = _al_minuto(self.corte), _al_minuto(inicio)
-        razones = []
+        razones, faltan_s = [], 0
         if primero < inicio:
             # a su minuto le falta algo: sin total, puede ser fuera de la ventana; con el, no se sabe donde
             falta = primero < en_curso and (primero in x.del_total or primero in x.faltan)
             if falta and (primero in x.totales or not self._estan(bolsa, inicio, primero + MINUTO)):
-                razones.append(x.faltan.get(primero, "internal_gap"))
+                razones.append("agg_minutes_short" if primero in x.cortos else x.faltan.get(primero, "internal_gap"))
+            if primero in x.cortos:  # y con todo lo que se oyo: le faltan esos segundos, o los que caen dentro de la ventana
+                faltan_s = min(x.cortos[primero], ceil((primero + MINUTO - inicio).total_seconds()))
             primero += MINUTO
+        faltan_s += sum(s for m, s in x.cortos.items() if m >= primero)
+        if faltan_s and not cobertura_suficiente(segundos - faltan_s, segundos):
+            razones.append("agg_minutes_short")
         razones += [razon for m, razon in x.faltan.items() if m >= primero]
         if not self._estan(TOTAL if en_curso not in self.malos else bolsa, max(inicio, en_curso), self.corte):
             razones.append("internal_gap")
         if razones:
             return Ventana(alcanza, False, (), min(razones, key=RAZONES.index))
-        return Ventana(alcanza, True, tuple(m for m in x.del_total if m >= primero) if alcanza else ())
+        return Ventana(alcanza, True, tuple(m for m in x.del_total if m >= primero) if alcanza else (), "agg_minutes_short" if faltan_s else None, faltan_s)
 
 
 async def _cubos(conn: asyncpg.Connection, juicio: Juicio, bolsas: Sequence[str]) -> None:
@@ -348,7 +365,7 @@ async def juzga(
 async def _por_bolsa(conn: asyncpg.Connection, juicio: Juicio, bolsas: Sequence[str]) -> None:
     x, en_curso = juicio.series[TOTAL], _al_minuto(juicio.corte)
     callado = x.hi is None or x.hi < juicio.corte - MARGEN  # el total ya no llega: cada bolsa puede seguir por su cuenta
-    juicio.malos = [m for m in juicio.minutos if m in x.faltan or m in x.del_total or (m == en_curso and not juicio._completo(TOTAL, m))
+    juicio.malos = [m for m in juicio.minutos if m in x.faltan or m in x.cortos or m in x.del_total or (m == en_curso and not juicio._completo(TOTAL, m))
                     or (callado and (x.hi is None or m + MINUTO > x.hi))]
     if not juicio.malos:
         return

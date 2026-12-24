@@ -307,8 +307,8 @@ async def test_un_minuto_con_filas_de_menos_sale_de_su_total(pata, faltan, sirve
         assert (v["complete"], v["source"], v["delta"]) == (True, sirve, 179 * 10)
         fila, = await SL.delta_matrix(c, S, [("15m", 900)], as_of=C)
         assert (fila["fut_delta" if pata is FUTUROS else "spot_delta"]) == 1790
-        # el mismo minuto, con un segundo menos: no se sabe, y no hay cifra
-        await c.execute(f"UPDATE {pata[0]}_trades_agg SET covered_seconds=59 WHERE ts=$1", m)
+        # el mismo minuto, con mas segundos de menos de los que se perdonan: no se sabe, y no hay cifra
+        await c.execute(f"UPDATE {pata[0]}_trades_agg SET covered_seconds=41 WHERE ts=$1", m)
         v = await una(c, pata, 900)
         assert (v["complete"], v["coverage_status"], v["coverage_reason"]) == (False, "partial", "agg_minutes_short")
 
@@ -441,6 +441,134 @@ async def test_con_un_minuto_de_menos_no_vota_nadie():
         assert {tendencia[t]["flow_state"] for t in ("15m", "1h", "4h")} == {"sin_datos"}
         pasivo = (await SL.passive_flow(c, S, C))["horizons"]
         assert {(pasivo[t]["fut_delta_usd"], pasivo[t]["coverage_status"]) for t in ("15m", "1h", "4h")} == {(None, "partial")}
+
+
+async def oidos(c, pata, minuto, segundos) -> None:
+    await c.execute(f"UPDATE {pata[0]}_trades_agg SET covered_seconds=$2 WHERE ts=$1", minuto, segundos)
+
+
+async def todos(c, etiqueta: str, segundos: int, corte=C) -> dict[str, tuple]:
+    """Lo que dice cada lector de futuros de esa ventana: su cifra y, si tiene donde decirlo, por que o cuanto le falta."""
+    fila, = await SL.delta_matrix(c, S, [(etiqueta, segundos)], as_of=corte)
+    dice = {"ventanas": await una(c, FUTUROS, segundos, corte), "matriz": {"delta": fila["fut_delta"], "coverage_reason": fila["futures_coverage_reason"]},
+            "tramo": await SL._realtime_flow(c, FUTUROS[0] + "_trades_realtime", S, segundos, corte),
+            "voto": {"delta": await SL._cvd_fut_window(c, S, segundos, corte)}}
+    if etiqueta in ("1m", "3m"):
+        dice["contexto"] = {"delta": (await SL.scalp_context(c, S, corte))[f"fut_delta_{etiqueta}"]}
+    if etiqueta in ("1m", "3m", "5m", "15m"):
+        dice["absorcion"] = {"delta": next(f for f in await SL.scalp_absorption(c, S, corte) if f["window"] == etiqueta)["fut_delta"]}
+    if etiqueta in ("15m", "1h", "4h", "8h"):
+        dice["pasivo"] = {"delta": (await SL.passive_flow(c, S, corte))["horizons"][etiqueta]["fut_delta_usd"]}
+    if etiqueta in dict(SL._CVD_WINDOWS):
+        w = (await SL.cvd_matrix(c, S, corte))["windows"][etiqueta]
+        dice["cvd"] = {"delta": w["futures"], "coverage_reason": w["futures_status"]["reason"]}
+    return {k: ((v["delta"] if v.get("complete", True) else None), v.get("coverage_reason", "no lo dice")) for k, v in dice.items()}
+
+
+@pytest.mark.parametrize(("etiqueta", "segundos", "perdona"), [("1m", 60, 1), ("3m", 180, 3), ("5m", 300, 6), ("15m", 900, 18), ("1h", 3600, 72), ("4h", 14400, 288)])
+async def test_se_perdona_hasta_el_2_por_ciento_y_todos_dicen_lo_mismo(etiqueta, segundos, perdona):
+    """V-12: en minutos cortos y con total, 18 s de 15 min se perdonan y 19 no. Sin tocar una fila, la cifra es la misma, y dice que le faltan."""
+    async with mercado() as c:
+        await siembra(c, FUTUROS, minutos_atras=segundos // 60 + 5, total_hasta=0)
+        entera = (segundos // 5 - 1) * 10
+        sanos = await todos(c, etiqueta, segundos)
+        assert {d for d, _ in sanos.values()} == {entera} and {r for _, r in sanos.values()} == {None, "no lo dice"}
+        uno, otro = CORTE - MIN, CORTE - (1 if segundos == 60 else 2) * MIN  # de uno en uno no pasa de 60
+        lejos = [CORTE - n * MIN for n in range(3, 3 + perdona // 60)]
+        for m in lejos:
+            await oidos(c, FUTUROS, m, 0)
+        resto = perdona % 60 if lejos else perdona
+        for sobra, vale in ((0, True), (1, False)):
+            await oidos(c, FUTUROS, uno, 60 - (resto + sobra) // 2 if uno != otro else 60 - resto - sobra)
+            if uno != otro:
+                await oidos(c, FUTUROS, otro, 60 - (resto + sobra) + (resto + sobra) // 2)
+            dicho = await todos(c, etiqueta, segundos)
+            assert {d for d, _ in dicho.values()} == {entera if vale else None}, (sobra, dicho)
+            razones = {r for _, r in dicho.values()} - ({"no_rows"} if segundos == 60 else set())  # sin un minuto entero dentro, eso dicen las ventanas
+            assert razones == {"agg_minutes_short", "no lo dice"}, (sobra, dicho)
+
+
+@PATAS
+@pytest.mark.parametrize("bolsa", BOLSAS)
+async def test_el_minuto_perdonado_da_su_total_o_sus_filas_y_nunca_los_dos(pata, bolsa):
+    m, otro = CORTE - 8 * MIN, CORTE - 5 * MIN
+    async with mercado() as c:
+        await siembra(c, pata)
+        await oidos(c, pata, m, 55)
+        await oidos(c, pata, otro, 50)
+        await c.execute(f"UPDATE {pata[0]}_trades_agg SET buy_vol_usd=buy_vol_usd+7 WHERE ts=ANY($1)", [m, otro])
+        v = await una(c, pata, 900, bolsa=bolsa)  # las doce filas tienen tantas operaciones como el total: ellas
+        assert (v["complete"], v["coverage_status"], v["coverage_reason"], v["delta"], v["source"]) == (True, "complete", "agg_minutes_short", 1790, "realtime")
+        await quita(c, pata, m + 20 * SEG, m + 30 * SEG)  # ahora el total tiene mas: el, entero, y las diez filas que quedan no se suman
+        v = await una(c, pata, 900, bolsa=bolsa)
+        assert (v["complete"], v["coverage_reason"], v["delta"], v["source"]) == (True, "agg_minutes_short", 1797, "agg_1min+realtime")
+        lee = {"futures": SL.scalp_absorption}.get(pata[0])
+        if lee and bolsa == "combined":
+            quince = next(f for f in await lee(c, S, C) if f["window"] == "15m")
+            assert (quince["fut_delta"], quince["coverage"]["span_seconds"], quince["coverage"]["span_ratio"]) == (1797, 890 - 15, 0.972)
+
+
+@PATAS
+@pytest.mark.parametrize("segundos", [900, 3600, 28800])
+async def test_no_se_perdona_lo_que_no_dice_cuanto_oyo(pata, segundos):
+    """Un minuto sin total, uno que no sabe cuanto oyo o un hueco en la cola no se perdonan por larga que sea la ventana; con uno corto, tampoco."""
+    corto, otro = CORTE - 6 * MIN, CORTE - 9 * MIN
+    async with mercado() as c:
+        await siembra(c, pata, minutos_atras=segundos // 60 + 5)
+        await oidos(c, pata, corto, 58)
+        assert (await una(c, pata, segundos))["complete"]
+        await oidos(c, pata, otro, None)
+        v = await una(c, pata, segundos)
+        assert (v["complete"], v["coverage_status"], v["coverage_reason"]) == (False, "partial", "agg_coverage_unknown")
+        await c.execute(f"DELETE FROM {pata[0]}_trades_agg WHERE ts=$1", otro)
+        assert (await una(c, pata, segundos))["complete"]  # sin total, y con sus doce filas
+        await quita(c, pata, otro + 5 * SEG, otro + 10 * SEG)
+        v = await una(c, pata, segundos)
+        assert (v["complete"], v["coverage_reason"]) == (False, "agg_minutes_missing")
+        await cubo(c, otro + 5 * SEG, 20, 10, pata=pata)
+        assert (await una(c, pata, segundos))["complete"]
+        await quita(c, pata, CORTE - 50 * SEG, CORTE - 45 * SEG)
+        assert not (await una(c, pata, segundos))["complete"]
+
+
+@PATAS
+async def test_el_principio_en_un_minuto_corto(pata):
+    """La ventana de 15 min empieza en el :02 del suyo. Si sus filas tienen todo lo que se oyo, le faltan como mucho los segundos que el total
+    dice, o los 58 que caen dentro; si al total le salen mas operaciones, no se sabe donde, y no se perdona aunque falte uno."""
+    primero = CORTE - 15 * MIN
+    async with mercado() as c:
+        await siembra(c, pata)
+        await oidos(c, pata, primero, 42)
+        v = await una(c, pata, 900)
+        assert (v["complete"], v["coverage_reason"], v["delta"]) == (True, "agg_minutes_short", 1790)
+        await oidos(c, pata, primero, 41)
+        assert not (await una(c, pata, 900))["complete"]
+        corte = CORTE + 50 * SEG  # de ese minuto solo entran 10 s
+        await cubos(c, CORTE, corte, 20, 10, pata=pata)
+        await oidos(c, pata, primero, 0)
+        assert (await una(c, pata, 900, corte))["complete"]
+        await oidos(c, pata, primero + MIN, 52)
+        assert (await una(c, pata, 900, corte))["complete"]
+        await oidos(c, pata, primero + MIN, 51)
+        assert not (await una(c, pata, 900, corte))["complete"]
+        await oidos(c, pata, primero + MIN, 60)
+        await oidos(c, pata, primero, 59)
+        await quita(c, pata, primero, primero + 5 * SEG)
+        v = await una(c, pata, 900, corte)
+        assert (v["complete"], v["coverage_reason"]) == (False, "agg_minutes_short")
+
+
+async def test_sin_suma_de_futuros_la_pata_no_esta_caida_y_la_absorcion_no_vota():
+    """Al resumen le falta un minuto de los tres: ni «pata de futuros caida» -hay filas, y frescas- ni una absorcion «Neutra» que nadie midio."""
+    async with mercado() as c:
+        await siembra(c, FUTUROS)
+        sano = SL.compute_scalp_summary(await SL.scalp_context(c, S, C))
+        assert sano["fut_leg_status"] == "ok" and "absorption" not in sano["missing_components"]
+        await quita(c, FUTUROS, CORTE - 50 * SEG, CORTE - 45 * SEG)
+        s = SL.compute_scalp_summary(await SL.scalp_context(c, S, C))
+        assert (s["fut_delta_3m"], s["fut_leg_status"], s["absorption"], s["state"]) == (None, "ok", "No evaluable", "Sin datos suficientes")
+        assert {"fut_delta", "spot_fut_divergence", "absorption"} <= set(s["missing_components"]) and "caida" not in s["reason"]
+        assert s["evidence_coverage_pct"] <= 45
 
 
 @PATAS

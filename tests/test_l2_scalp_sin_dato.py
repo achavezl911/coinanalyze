@@ -289,11 +289,15 @@ async def test_tras_una_reconexion_los_primeros_cubos_no_dan_absorcion(cubos: in
 @pytest.mark.asyncio
 async def test_cobertura_justo_en_el_minimo_mide_y_uno_menos_no() -> None:
     assert SCALP_VENTANA_3M_CUBOS_MIN == 24
-    justo = compute_scalp_summary(await _ventana(SCALP_VENTANA_3M_CUBOS_MIN, hueco_antes=False))
+    ctx = await _ventana(SCALP_VENTANA_3M_CUBOS_MIN, hueco_antes=False)
+    justo = compute_scalp_summary(ctx)
     assert justo["fut_buckets_3m"] == 24
     assert justo["price_move_3m_pct"] == pytest.approx((100.23 - 100) / 100 * 100)
-    assert justo["absorption"] != "No evaluable"
-    assert "absorption" not in justo["missing_components"]
+    # CAP-3: el precio se mide, pero 24 cubos de 36 sin un total que diga el resto no son la suma de la ventana: no hay flujo que juzgar
+    assert (justo["fut_delta_3m"], justo["absorption"]) == (None, "No evaluable")
+    con_suma = compute_scalp_summary({**ctx, "fut_delta_3m": 24 * 80.0, "fut_volume_3m": 24 * 100.0})
+    assert con_suma["absorption"] != "No evaluable"
+    assert "absorption" not in con_suma["missing_components"]
     falta = compute_scalp_summary(await _ventana(SCALP_VENTANA_3M_CUBOS_MIN - 1, hueco_antes=False))
     assert falta["fut_buckets_3m"] == 23
     assert (falta["price_move_3m_pct"], falta["absorption"]) == (None, "No evaluable")

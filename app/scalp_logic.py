@@ -676,10 +676,10 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     last_px_15m = as_float(ctx.get("last_px_15m"))
     bars_15m = ctx.get("bars_15m")
     vwap = as_float(ctx.get("session_vwap"))
-    now_ms = as_float(ctx.get("now_ms"))  # pata de futuros caida: sin volumen 3 min o vieja
-    fut_leg_down = not fut_volume_3m or (
-        now_ms is not None and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms))
+    now_ms = as_float(ctx.get("now_ms"))  # caida: sin volumen 3 min o vieja; con filas y sin suma no, le falta un minuto (CAP-3)
     fut_buckets_3m = ctx.get("fut_buckets_3m") if isinstance(ctx.get("fut_buckets_3m"), int) else None
+    fut_leg_down = not (fut_volume_3m or (fut_volume_3m is None and fut_buckets_3m)) or (
+        now_ms is not None and not realtime_leg_fresh(as_float(ctx.get("fut_event_ms")), now_ms))
     price = _first_present(as_float(ctx.get("price")), None if fut_leg_down else last_px)
 
     # Liquidaciones: la SUMA es NULL tanto si no hubo eventos como si nadie estaba
@@ -737,8 +737,8 @@ def compute_scalp_summary(ctx: dict[str, Any]) -> dict[str, Any]:
     else:
         liq_norm = (short_liq - long_liq) / liq_total
     baseline_3m = ctx.get("baseline_3m")
-    if price_move_3m is None:
-        # Sin movimiento medido no se puede afirmar absorcion ni descartarla.
+    if price_move_3m is None or fut_delta_3m is None:
+        # Sin movimiento o sin flujo medido (CAP-3: a la ventana le falta un minuto) no se puede afirmar absorcion ni descartarla.
         absorption, absorption_label = None, "No evaluable"
     else:
         absorption, absorption_label = classify_absorption(
@@ -2876,7 +2876,7 @@ async def _flow_windows(
             else ("partial" if int(item.get("source_rows") or 0) else "unavailable")
         )
         propia = juzgada.razon if item.get("source_rows") and (juzgada.alcanza or con_totales) else None
-        item["coverage_reason"] = None if complete else propia or _flow_coverage_reason(item)
+        item["coverage_reason"] = juzgada.razon if complete else propia or _flow_coverage_reason(item)  # entera y con razon: segundos perdonados
         item["delta"] = as_float(item.get("delta"))
         item["volume"] = as_float(item.get("volume"))
         item["trades"] = int(item["trades"]) if item.get("trades") is not None else None
@@ -2915,10 +2915,9 @@ async def spot_con_guarda(
 ) -> dict[str, dict[str, Any]]:
     """La pata spot de las dos matrices, con su mayor hueco entre filas, en un solo sitio.
 
-    delta_matrix le aplicaba al spot una guarda de hueco interno y cvd_matrix no: con 90 s de spot de ETH ausentes, una decia null y
-    la otra publicaba 539 785.52 como completa, a 39 817.33 USD de la verdad (medido el 2026-09-28). Desde CAP-3 lo que falta lo juzga
-    app/flujo_ventana.py dentro de _flow_windows, para todos; el hueco va aqui como un hecho, sin umbral. Solo se mide cuando sirven
-    las filas de 5 s: con los totales de 1 min la cadencia es otra."""
+    delta_matrix le aplicaba al spot una guarda de hueco y cvd_matrix no: con 90 s de spot de ETH ausentes, una decia null y la otra
+    539 785.52, a 39 817.33 USD de la verdad (2026-09-28). Desde CAP-3 lo que falta lo juzga app/flujo_ventana.py en _flow_windows, para
+    todos; el hueco va como un hecho, sin umbral, y solo cuando sirven las filas de 5 s: con los totales de 1 min la cadencia es otra."""
     flows = await spot_flow_windows(conn, symbol, windows, as_of)
     cutoff = await resolve_matrix_as_of(conn, as_of)
     out: dict[str, dict[str, Any]] = {}
@@ -3090,7 +3089,7 @@ async def cvd_matrix(
             if spot_combined.get("gap_reason") == "data_gap"
             else "internal_gap"
             if spot_combined.get("coverage_reason") == "internal_gap"
-            else None
+            else spot_combined.get("coverage_reason")  # con cifra: None, o agg_minutes_short si se le perdonan segundos
             if spot_complete
             else (
                 "missing_recent_bucket"
@@ -3103,7 +3102,7 @@ async def cvd_matrix(
         if fsource is not None:
             fd, futures_gross, medida = get("combined", lab, from_agg)
             f = fd if medida and f"{lab}:combined" not in blocked_futures else None
-            freason = "data_gap" if f"{lab}:combined" in blocked_futures else (None if medida else "missing_recent_bucket")
+            freason = "data_gap" if f"{lab}:combined" in blocked_futures else (fut_flows[lab]["combined"].get("coverage_reason") if medida else "missing_recent_bucket")
         if spot_complete:
             s = as_float(spot_combined.get("delta"))
             spot_gross = as_float(spot_combined.get("volume"))
@@ -3178,7 +3177,7 @@ async def cvd_matrix(
             "futures_realtime_retention_hours": get_settings().SCALP_TRADE_RETENTION_HOURS,
             "futures_agg_retention_hours": get_settings().SCALP_MINUTE_RETENTION_HOURS,
             "freshness_rule": "end_gap<=90s fresh, <=180 degraded, >180 stale",
-            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -faltan filas de 5 s y nada prueba que callaran-; null != flujo balanceado",
+            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -faltan filas de 5 s y nada prueba que callaran-; con cifra y agg_minutes_short le faltan segundos, como mucho el 2 %; null != flujo balanceado",
             "as_of_semantics": "cutoff de tiempo de evento compartido; no implica un snapshot MVCC entre statements",
         },
     }
@@ -4475,8 +4474,8 @@ async def _realtime_flow(
         item.update(await suma(conn, juicio, seconds, juzgada.del_total), max_gap_seconds=None)
     elif item["complete"] and not item.get("source_rows"):  # callo la ventana entera: es un cero, y medido
         item.update(delta=0.0, volume=0.0, trades=0)
-    elif not item["complete"]:
-        item["coverage_reason"] = (juzgada.razon or "span_incomplete") if item.get("source_rows") else "no_rows"
+    sin = (juzgada.razon or "span_incomplete") if item.get("source_rows") else "no_rows"
+    item["coverage_reason"] = juzgada.razon if item["complete"] else sin  # entera y con razon: segundos perdonados
     if "flow" in blocked:
         item.update(delta=None, volume=None, trades=None, gap_reason="data_gap")
     item["delta"] = as_float(item.get("delta"))
@@ -5571,8 +5570,9 @@ async def scalp_absorption(
             for f in suyas[1:]:  # uno a uno y en orden, como los suma la base: sum() de python redondea de otra manera
                 item["delta"] += f["delta"]
                 item["volume"] += f["volume"]
-        # Sin delta medido no hay lectura; `or 0.0` la fabricaba. Y con un minuto de menos no esta medido (CAP-3).
-        vale = await flujo(conn, juicio, seconds, item)
+        vale = await flujo(conn, juicio, seconds, item)  # sin delta medido, o con un minuto de menos (CAP-3), no hay lectura
+        if suyas and vale.get("delta") is not None:  # lo que cubren de verdad: sin los segundos que se le perdonan
+            item["span_seconds"] -= juicio.ventana(seconds).faltan_s
         delta = as_float(vale.get("delta"))
         volume = as_float(vale.get("volume"))
         first_px = as_float(item.get("first_px"))
