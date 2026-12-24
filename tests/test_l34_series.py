@@ -206,6 +206,27 @@ async def test_divergencia_con_un_minuto_ausente(conn, patas, minuto) -> None:
     )
 
 
+@pytest.mark.parametrize("interval,segundos,entera", [
+    ("5min", {32: 53}, False),            # 7 s de 300: mas del 2 %
+    ("5min", {32: 54}, True),             # 6 de 300, justo el 2 %
+    ("5min", {31: 57, 32: 57, 33: 59}, False),  # se juntan los del cubo
+    ("5min", {31: 57, 36: 56}, True),     # y no los de dos cubos
+    ("5min", {32: None}, True),           # no saberlo no es que falte
+    ("15min", {32: 53}, True),            # 7 de 900
+])
+async def test_divergencia_con_un_minuto_de_contado_corto_no_dice_que_esta_completa(conn, interval, segundos, entera) -> None:
+    """CAP7-N9: desde CAP-7 el minuto que se corta en un reinicio tiene fila. La cifra sale igual; «complete» no."""
+    await futuro(conn, range(-15, 62))
+    await contado(conn, range(-15, 62))
+    limpia = await divergencia(conn, interval)
+    assert limpia["coverage"]["served_window"]["complete"] is True
+    for m, s in segundos.items():
+        assert await conn.execute("UPDATE spot_trades_agg SET covered_seconds=$2 WHERE ts=$1", T + m * MIN, s) == "UPDATE 1"
+    r = await divergencia(conn, interval)
+    assert r["coverage"]["served_window"].pop("complete") is entera and limpia["coverage"]["served_window"].pop("complete")
+    assert r == limpia
+
+
 @pytest.mark.parametrize("pata", ["fut", "spot"])
 async def test_divergencia_da_lo_mismo_con_y_sin_fila_en_data_gap(conn, pata) -> None:
     await futuro(conn, MINUTOS)
