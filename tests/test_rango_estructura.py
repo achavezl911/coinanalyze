@@ -43,13 +43,14 @@ def test_la_ventana_de_alejandro_es_desapalancamiento_y_no_distribucion():
 
 
 def test_el_cero_de_la_ballena_NO_VOTA_y_dice_por_que():
-    """EL BRAZO QUE IMPORTA: el tramo esta a cero porque su umbral no se alcanza nunca en spot,
-    no porque no haya manos grandes. Un cero que votara diria «no hubo institucionales»."""
+    """EL BRAZO QUE IMPORTA: el tramo esta a cero porque su umbral es muy alto para spot, no porque no haya manos
+    grandes. Un cero que votara diria «no hubo institucionales». Y sin cifras a mano (PAN-4): «nunca» ya era falso."""
     pruebas = _pruebas(VENTANA, CONTROL)
     ballena = next(p for p in pruebas if p["prueba"] == "ballena_spot")
     assert ballena["vota"] is None
-    assert "5 000 000 USD por OPERACION SUELTA" in ballena["no_vota_porque"]
-    assert "no se pueden ver" in ballena["no_vota_porque"]
+    assert "operaciones SUELTAS" in ballena["no_vota_porque"]
+    assert "un cero no dice que no hubo manos grandes" in ballena["no_vota_porque"]
+    assert not any(x.isdigit() for x in ballena["no_vota_porque"]) and "nunca" not in ballena["no_vota_porque"]
 
 
 def test_puede_decir_NINGUNA_con_todas_las_letras():

@@ -93,7 +93,7 @@ def test_el_lector_distingue_lo_que_viaja_de_lo_que_no():
 def test_los_cuatro_que_se_veian_en_la_portada_siguen_limpios():
     """Los casos concretos, para que un recorte del criterio se note. Se comprueba el TEXTO, no
     la ausencia de asteriscos: si alguien reescribe la frase, que sea a la vista."""
-    from app.rango import BALLENA_NO_MEDIBLE
+    from app.rango import BALLENA_NO_VOTA
 
-    assert "«whale_threshold_usd»" in BALLENA_NO_MEDIBLE
-    assert "`" not in BALLENA_NO_MEDIBLE and "**" not in BALLENA_NO_MEDIBLE
+    assert "«whale_threshold_usd»" in BALLENA_NO_VOTA
+    assert "`" not in BALLENA_NO_VOTA and "**" not in BALLENA_NO_VOTA
