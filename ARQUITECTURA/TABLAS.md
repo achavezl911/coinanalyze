@@ -21,7 +21,7 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`daily_session_agg`](#daily-session-agg) | 4 | 28 | 0 |
 | [`daily_verdict_outcome`](#daily-verdict-outcome) | 1 | 3 | 0 |
 | [`daily_verdict_snapshot`](#daily-verdict-snapshot) | 1 | 3 | 0 |
-| [`data_gap`](#data-gap) | 34 | 19 | 0 |
+| [`data_gap`](#data-gap) | 36 | 19 | 0 |
 | [`derivados_vivo`](#derivados-vivo) | 1 | 1 | 0 |
 | [`entrada_latido`](#entrada-latido) | 1 | 2 | 0 |
 | [`entrada_registro`](#entrada-registro) | 1 | 2 | 0 |
@@ -33,12 +33,12 @@ Un grafo de llamadas no ve esa arista porque no es una llamada. Esta tabla si.
 | [`futures_trades_realtime`](#futures-trades-realtime) | 1 | 17 | 0 |
 | [`liquidations`](#liquidations) | 2 | 8 | 0 |
 | [`liquidations_realtime`](#liquidations-realtime) | 2 | 16 | 0 |
-| [`long_short_ratio`](#long-short-ratio) | 2 | 3 | 0 |
+| [`long_short_ratio`](#long-short-ratio) | 3 | 3 | 0 |
 | [`macro_event`](#macro-event) | 2 | 3 | 0 |
 | [`market_feed_health`](#market-feed-health) | 4 | 12 | 0 |
 | [`metric_baseline`](#metric-baseline) | 1 | 15 | 0 |
 | [`metrics_snapshot`](#metrics-snapshot) | 2 | 9 | 0 |
-| [`ohlcv`](#ohlcv) | 5 | 43 | 0 |
+| [`ohlcv`](#ohlcv) | 6 | 43 | 0 |
 | [`oi_bybit`](#oi-bybit) | 4 | 3 | 0 |
 | [`open_interest`](#open-interest) | 4 | 20 | 0 |
 | [`orderbook_depth`](#orderbook-depth) | 1 | 2 | 0 |
@@ -325,16 +325,18 @@ La escriben:
 - `app.datos.data_gap.reabre` — **UPDATE** en `app/datos/data_gap.py:43`
 - `app.datos.data_gap.tope_a_cobertura` — **UPDATE** en `app/datos/data_gap.py:433`
 - `app.datos.data_gap.marca_spot` — **INSERT** en `app/datos/data_gap.py:450`
-- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:461`
-- `app.datos.data_gap.junta` — **UPDATE** en `app/datos/data_gap.py:499`
+- `app.datos.data_gap.marca_velas` — **INSERT** en `app/datos/data_gap.py:464`
+- `app.datos.data_gap.quita_marcas_spot` — **DELETE** en `app/datos/data_gap.py:471`
 - `app.datos.data_gap.archiva_ausencia_por_id` — **UPDATE** en `app/datos/data_gap.py:50`
-- `app.datos.data_gap.quita_trozos` — **DELETE** en `app/datos/data_gap.py:507`
-- `app.datos.data_gap.devuelve` — **UPDATE** en `app/datos/data_gap.py:514`
-- `app.datos.data_gap.devuelve_trozo` — **INSERT** en `app/datos/data_gap.py:524`
-- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:531`
-- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:541`
-- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:550`
-- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:551`
+- `app.datos.data_gap.junta` — **UPDATE** en `app/datos/data_gap.py:509`
+- `app.datos.data_gap.quita_trozos` — **DELETE** en `app/datos/data_gap.py:517`
+- `app.datos.data_gap.devuelve` — **UPDATE** en `app/datos/data_gap.py:524`
+- `app.datos.data_gap.devuelve_trozo` — **INSERT** en `app/datos/data_gap.py:534`
+- `app.datos.data_gap.reabre_repuesto` — **UPDATE** en `app/datos/data_gap.py:541`
+- `app.datos.data_gap.quita_sueltos` — **DELETE** en `app/datos/data_gap.py:551`
+- `app.datos.data_gap.deshace_rebaja` — **DELETE** en `app/datos/data_gap.py:560`
+- `app.datos.data_gap.deshace_rebaja` — **UPDATE** en `app/datos/data_gap.py:561`
+- `app.datos.data_gap.quita_marcas_velas` — **DELETE** en `app/datos/data_gap.py:582`
 - `app.datos.data_gap.recupera_por_cadencia` — **UPDATE** en `app/datos/data_gap.py:68`
 - `app.datos.data_gap.recupera_en_tabla` — **UPDATE** en `app/datos/data_gap.py:88`
 
@@ -563,6 +565,7 @@ La escriben:
 
 - `app.datos.long_short_ratio.upsert` — **INSERT** en `app/datos/long_short_ratio.py:16`
 - `app.datos.long_short_ratio.retencion` — **DELETE** en `app/datos/long_short_ratio.py:23`
+- `app.datos.long_short_ratio.quita` — **DELETE** en `app/datos/long_short_ratio.py:32`
 
 **Si cambia el contenido o el esquema de `long_short_ratio`, estas 3 rutas lo notan:**
 
@@ -664,11 +667,12 @@ La escriben:
 
 La escriben:
 
-- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:104`
-- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:18`
-- `app.datos.ohlcv.quita` — **DELETE** en `app/datos/ohlcv.py:239`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:251`
-- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:252`
+- `app.datos.ohlcv.retencion` — **DELETE** en `app/datos/ohlcv.py:116`
+- `app.datos.ohlcv.upsert` — **INSERT** en `app/datos/ohlcv.py:24`
+- `app.datos.ohlcv.quita` — **DELETE** en `app/datos/ohlcv.py:252`
+- `app.datos.ohlcv.repone` — **INSERT** en `app/datos/ohlcv.py:262`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:290`
+- `app.datos.ohlcv.rollup_5m` — **INSERT** en `app/datos/ohlcv.py:291`
 
 **Si cambia el contenido o el esquema de `ohlcv`, estas 43 rutas lo notan:**
 

@@ -2,46 +2,48 @@
 
 > Generado por `harness/bin/arquitectura`. No editar a mano.
 
-30 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
+32 funciones de este fichero alcanzan alguna ruta. **Tocar cualquiera de ellas puede cambiar las rutas que se listan.**
 
 El radio POR TABLA va con **dos numeros**: `k=0` es lo que la funcion escribe ella misma (**exacto**), y `k<=2` sube por los llamadores (**cota superior declarada**). Nunca uno solo.
 
 | funcion | linea | por llamada | tabla k=0 | tabla k<=2 (cota) | total exacto |
 |---|---|---|---|---|---|
-| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 464 | 0 | **19** | 26 ↑ | **19** |
+| [`alarga_silencio_liquidaciones`](#alarga-silencio-liquidaciones) | 474 | 0 | **19** | 26 ↑ | **19** |
 | [`declara_hueco_derivados`](#declara-hueco-derivados) | 439 | 0 | **19** | 20 ↑ | **19** |
 | [`apunta_fallo`](#apunta-fallo) | 409 | 0 | **19** | 19 | **19** |
 | [`archiva_ausencia`](#archiva-ausencia) | 361 | 0 | **19** | 19 | **19** |
 | [`archiva_ausencia_por_id`](#archiva-ausencia-por-id) | 311 | 0 | **19** | 19 | **19** |
 | [`archiva_horizonte`](#archiva-horizonte) | 330 | 0 | **19** | 19 | **19** |
 | [`archiva_sin_eventos`](#archiva-sin-eventos) | 395 | 0 | **19** | 19 | **19** |
-| [`archiva_sucesos_perdidos`](#archiva-sucesos-perdidos) | 470 | 0 | **19** | 19 | **19** |
+| [`archiva_sucesos_perdidos`](#archiva-sucesos-perdidos) | 480 | 0 | **19** | 19 | **19** |
 | [`cierra_partido`](#cierra-partido) | 400 | 0 | **19** | 19 | **19** |
 | [`declara_hueco`](#declara-hueco) | 417 | 0 | **19** | 19 | **19** |
-| [`deshace_rebaja`](#deshace-rebaja) | 547 | 0 | **19** | 19 | **19** |
-| [`devuelve`](#devuelve) | 511 | 0 | **19** | 19 | **19** |
-| [`devuelve_trozo`](#devuelve-trozo) | 521 | 0 | **19** | 19 | **19** |
-| [`junta`](#junta) | 496 | 0 | **19** | 19 | **19** |
+| [`deshace_rebaja`](#deshace-rebaja) | 557 | 0 | **19** | 19 | **19** |
+| [`devuelve`](#devuelve) | 521 | 0 | **19** | 19 | **19** |
+| [`devuelve_trozo`](#devuelve-trozo) | 531 | 0 | **19** | 19 | **19** |
+| [`junta`](#junta) | 506 | 0 | **19** | 19 | **19** |
 | [`marca_irrecuperable`](#marca-irrecuperable) | 405 | 0 | **19** | 19 | **19** |
 | [`marca_recuperado`](#marca-recuperado) | 413 | 0 | **19** | 19 | **19** |
-| [`marca_spot`](#marca-spot) | 555 | 0 | **19** | 19 | **19** |
-| [`parte`](#parte) | 490 | 0 | **19** | 19 | **19** |
-| [`quita_marcas_spot`](#quita-marcas-spot) | 561 | 0 | **19** | 19 | **19** |
-| [`quita_sueltos`](#quita-sueltos) | 537 | 0 | **19** | 19 | **19** |
-| [`quita_trozos`](#quita-trozos) | 504 | 0 | **19** | 19 | **19** |
+| [`marca_spot`](#marca-spot) | 565 | 0 | **19** | 19 | **19** |
+| [`marca_velas`](#marca-velas) | 575 | 0 | **19** | 19 | **19** |
+| [`parte`](#parte) | 500 | 0 | **19** | 19 | **19** |
+| [`quita_marcas_spot`](#quita-marcas-spot) | 571 | 0 | **19** | 19 | **19** |
+| [`quita_marcas_velas`](#quita-marcas-velas) | 581 | 0 | **19** | 19 | **19** |
+| [`quita_sueltos`](#quita-sueltos) | 547 | 0 | **19** | 19 | **19** |
+| [`quita_trozos`](#quita-trozos) | 514 | 0 | **19** | 19 | **19** |
 | [`reabre`](#reabre) | 306 | 0 | **19** | 19 | **19** |
-| [`reabre_repuesto`](#reabre-repuesto) | 527 | 0 | **19** | 19 | **19** |
+| [`reabre_repuesto`](#reabre-repuesto) | 537 | 0 | **19** | 19 | **19** |
 | [`recupera_en_tabla`](#recupera-en-tabla) | 322 | 0 | **19** | 19 | **19** |
 | [`recupera_por_cadencia`](#recupera-por-cadencia) | 317 | 0 | **19** | 19 | **19** |
 | [`registra`](#registra) | 298 | 0 | **19** | 19 | **19** |
-| [`repone`](#repone) | 476 | 0 | **19** | 19 | **19** |
-| [`repone_suelto`](#repone-suelto) | 480 | 0 | **19** | 19 | **19** |
+| [`repone`](#repone) | 486 | 0 | **19** | 19 | **19** |
+| [`repone_suelto`](#repone-suelto) | 490 | 0 | **19** | 19 | **19** |
 | [`tope_a_cobertura`](#tope-a-cobertura) | 428 | 0 | **19** | 19 | **19** |
-| [`trozo`](#trozo) | 485 | 0 | **19** | 19 | **19** |
+| [`trozo`](#trozo) | 495 | 0 | **19** | 19 | **19** |
 
 ## alarga_silencio_liquidaciones
 
-`app/datos/data_gap.py:464` · clave completa `app.datos.data_gap.alarga_silencio_liquidaciones`
+`app/datos/data_gap.py:474` · clave completa `app.datos.data_gap.alarga_silencio_liquidaciones`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 26** (mas ancha)
 
@@ -706,7 +708,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## archiva_sucesos_perdidos
 
-`app/datos/data_gap.py:470` · clave completa `app.datos.data_gap.archiva_sucesos_perdidos`
+`app/datos/data_gap.py:480` · clave completa `app.datos.data_gap.archiva_sucesos_perdidos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -983,7 +985,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## deshace_rebaja
 
-`app/datos/data_gap.py:547` · clave completa `app.datos.data_gap.deshace_rebaja`
+`app/datos/data_gap.py:557` · clave completa `app.datos.data_gap.deshace_rebaja`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1074,7 +1076,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## devuelve
 
-`app/datos/data_gap.py:511` · clave completa `app.datos.data_gap.devuelve`
+`app/datos/data_gap.py:521` · clave completa `app.datos.data_gap.devuelve`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1165,7 +1167,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## devuelve_trozo
 
-`app/datos/data_gap.py:521` · clave completa `app.datos.data_gap.devuelve_trozo`
+`app/datos/data_gap.py:531` · clave completa `app.datos.data_gap.devuelve_trozo`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1256,7 +1258,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## junta
 
-`app/datos/data_gap.py:496` · clave completa `app.datos.data_gap.junta`
+`app/datos/data_gap.py:506` · clave completa `app.datos.data_gap.junta`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1529,7 +1531,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## marca_spot
 
-`app/datos/data_gap.py:555` · clave completa `app.datos.data_gap.marca_spot`
+`app/datos/data_gap.py:565` · clave completa `app.datos.data_gap.marca_spot`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1618,9 +1620,100 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## marca_velas
+
+`app/datos/data_gap.py:575` · clave completa `app.datos.data_gap.marca_velas`
+
+**Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 19 rutas · **exacto**
+
+Escribe **ella misma**: `data_gap`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+### Por tabla · k<=2 — 19 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.datos.data_gap.marca_velas`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+**19 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## parte
 
-`app/datos/data_gap.py:490` · clave completa `app.datos.data_gap.parte`
+`app/datos/data_gap.py:500` · clave completa `app.datos.data_gap.parte`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1711,7 +1804,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita_marcas_spot
 
-`app/datos/data_gap.py:561` · clave completa `app.datos.data_gap.quita_marcas_spot`
+`app/datos/data_gap.py:571` · clave completa `app.datos.data_gap.quita_marcas_spot`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1800,9 +1893,100 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 <sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
 
+## quita_marcas_velas
+
+`app/datos/data_gap.py:581` · clave completa `app.datos.data_gap.quita_marcas_velas`
+
+**Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
+
+### Por llamada — 0 rutas
+
+La ruta **ejecuta** esta funcion. Es exacto: o esta en su cierre o no esta.
+
+_ninguna ruta la ejecuta._
+
+### Por tabla · k=0 — 19 rutas · **exacto**
+
+Escribe **ella misma**: `data_gap`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+### Por tabla · k<=2 — 19 rutas · **cota superior**
+
+Ella o alguien que la llama hasta k=2 escribe:
+
+- `data_gap` — la escribe `app.datos.data_gap.quita_marcas_velas`
+
+Y esas tablas las leen:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+**19 rutas se enteran SOLO por el dato**, sin
+ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
+
+- [`/api/ai/context`](../rutas/api-ai-context.md)
+- [`/api/ai/context/bundle`](../rutas/api-ai-context-bundle.md)
+- [`/api/cvd`](../rutas/api-cvd.md)
+- [`/api/cvd-matrix`](../rutas/api-cvd-matrix.md)
+- [`/api/cvd/divergence`](../rutas/api-cvd-divergence.md)
+- [`/api/cvd/spot`](../rutas/api-cvd-spot.md)
+- [`/api/desk/state`](../rutas/api-desk-state.md)
+- [`/api/entradas`](../rutas/api-entradas.md)
+- [`/api/external-macro`](../rutas/api-external-macro.md)
+- [`/api/hypothesis`](../rutas/api-hypothesis.md)
+- [`/api/mesa/entradas`](../rutas/api-mesa-entradas.md)
+- [`/api/ohlcv`](../rutas/api-ohlcv.md)
+- [`/api/oi`](../rutas/api-oi.md)
+- [`/api/passive-flow`](../rutas/api-passive-flow.md)
+- [`/api/profile`](../rutas/api-profile.md)
+- [`/api/quality/feeds`](../rutas/api-quality-feeds.md)
+- [`/api/scalp/delta-matrix`](../rutas/api-scalp-delta-matrix.md)
+- [`/api/swing-score`](../rutas/api-swing-score.md)
+- [`/api/trend-matrix`](../rutas/api-trend-matrix.md)
+
+<sub>k=0 es exacto. La cota k<=2 sube por 0 llamadores y **no es una lista de afectadas**: es un techo. Lo que este mas arriba de k=2 no se afirma en ninguno de los dos.</sub>
+
 ## quita_sueltos
 
-`app/datos/data_gap.py:537` · clave completa `app.datos.data_gap.quita_sueltos`
+`app/datos/data_gap.py:547` · clave completa `app.datos.data_gap.quita_sueltos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -1893,7 +2077,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## quita_trozos
 
-`app/datos/data_gap.py:504` · clave completa `app.datos.data_gap.quita_trozos`
+`app/datos/data_gap.py:514` · clave completa `app.datos.data_gap.quita_trozos`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2075,7 +2259,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## reabre_repuesto
 
-`app/datos/data_gap.py:527` · clave completa `app.datos.data_gap.reabre_repuesto`
+`app/datos/data_gap.py:537` · clave completa `app.datos.data_gap.reabre_repuesto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2439,7 +2623,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone
 
-`app/datos/data_gap.py:476` · clave completa `app.datos.data_gap.repone`
+`app/datos/data_gap.py:486` · clave completa `app.datos.data_gap.repone`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2530,7 +2714,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## repone_suelto
 
-`app/datos/data_gap.py:480` · clave completa `app.datos.data_gap.repone_suelto`
+`app/datos/data_gap.py:490` · clave completa `app.datos.data_gap.repone_suelto`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
@@ -2714,7 +2898,7 @@ ejecutar nada de esta funcion. Son las que un grafo de llamadas no ve:
 
 ## trozo
 
-`app/datos/data_gap.py:485` · clave completa `app.datos.data_gap.trozo`
+`app/datos/data_gap.py:495` · clave completa `app.datos.data_gap.trozo`
 
 **Radio exacto: 19 rutas** de 105 · **cota superior: 19** (igual al exacto)
 
