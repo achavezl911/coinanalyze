@@ -11,3 +11,6 @@ K106-la-pantalla-de-entradas	HAL3	2026-12-29	la respuesta de entradas pasa de 48
 K59-whale-vota-cero	HAL3	2026-12-25	control positivo roto la noche del 12-23 y verde por la tarde con las mismas reglas
 K115-el-archivo	L79	2026-12-26	horas archivadas a las que luego llegaron filas; las repite el archivador nuevo del nodo
 K133-los-barridos-y-las-cancelaciones	CERT1	2026-12-29	cuatro consultas canceladas en los tres minutos tras el despliegue del 12-22: el cursor de certificacion empieza de cero en cada arranque
+K137-las-velas-cuadran	VEL1	2026-12-29	velas guardadas que no son las de la bolsa (agosto y la noche del 12-17 al 12-18), sin reponer hasta escribir coin-op repone-velas (VEL1-N1, N2 y N4)
+K07-persistencia	NOC1	2026-12-29	206 pruebas saltadas en la CI, 165 por no tener un nginx: NOC1 se lo da y K07 pasa a mirar la lista de saltadas
+K113-el-raton-y-el-aspecto	NOC1	2026-12-24	rojo en la pasada del 12-24 y verde a mano a las 07:12Z con el mismo arbol; la pasada no guardo que dijo
