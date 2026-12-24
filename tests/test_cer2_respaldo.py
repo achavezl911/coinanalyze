@@ -159,7 +159,9 @@ def test_una_carpeta_que_no_se_deja_abrir_se_queda_fuera_y_la_base_va(banco):
         d, _ = _abre(banco)
     finally:
         for c in cerradas:
-            c.chmod(0o750)
+            for x in (c, banco.d / "abierto/rootfs" / c.relative_to(banco.raiz)):  # las extraidas salen tambien con su 000
+                if x.exists():
+                    x.chmod(0o750)
     _la_base_va(banco, d)
     p = _piezas(d)
     assert p["/etc/sudoers.d"][0] == p["/var/lib/coinalyze/repone-cinta"][0] == "fuera: no se pudo leer (PermissionError)"
