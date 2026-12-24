@@ -1,0 +1,8 @@
+{
+  "que": "A que horas UTC van las sesiones de Nueva York y de Londres, dia a dia. Escrito a mano desde la ley de cada plaza (EE.UU.: del segundo domingo de marzo al primero de noviembre; Reino Unido: del ultimo domingo de marzo al ultimo de octubre), no con una base de zonas. Cada tramo vale desde su fecha hasta el siguiente. Lo leen tests/test_pan3_sesiones.py y tests/js/flujo_perfiles.test.js.",
+  "hasta": "2027-12-31",
+  "eeuu": [["2026-01-01", "14:30", "21:00"], ["2026-03-08", "13:30", "20:00"], ["2026-11-01", "14:30", "21:00"],
+           ["2027-03-14", "13:30", "20:00"], ["2027-11-07", "14:30", "21:00"]],
+  "europa": [["2026-01-01", "08:00", "17:00"], ["2026-03-29", "07:00", "16:00"], ["2026-10-25", "08:00", "17:00"],
+             ["2027-03-28", "07:00", "16:00"], ["2027-10-31", "08:00", "17:00"]]
+}
