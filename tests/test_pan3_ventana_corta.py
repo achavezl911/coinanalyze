@@ -137,7 +137,9 @@ async def test_los_dos_mercados_a_ratos_distintos_no_dan_una_completa(monkeypatc
             pata = (FUTUROS, CONTADO)[k % 2]
             await cubo(c, CORTE - (40 - 5 * k) * SEG, 5, 1, pata=pata)
         for pata in ETH.values() if otra else ():
-            await cubos(c, CORTE - 10 * MIN, CORTE, 1, 1, pata=pata)
+            await cubos(c, CORTE - 10 * MIN, CORTE + 10 * SEG, 1, 1, pata=pata)
+        for pata in (FUTUROS, CONTADO) if otra else ():  # detras del corte: lo que prueba que en el ultimo tramo callaban (CAP-8)
+            await cubo(c, CORTE + 5 * SEG, 5, 1, pata=pata)
         filas = await lee(c, monkeypatch, CORTE + SEG)
         sin_anclar = await scalp_logic.delta_matrix(c, S, list(CORTAS.items()), CORTE + SEG)
     assert {f["coverage_status"] for f in sin_anclar} == ({"complete"} if otra else {"partial"})

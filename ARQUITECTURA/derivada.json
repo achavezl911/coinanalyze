@@ -1808,63 +1808,63 @@
     },
     "app.flujo_ventana._al_minuto": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 86,
-      "sitio": "`app/flujo_ventana.py:86`"
+      "linea": 92,
+      "sitio": "`app/flujo_ventana.py:92`"
     },
     "app.flujo_ventana._cubos": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 224,
-      "sitio": "`app/flujo_ventana.py:224`"
+      "linea": 233,
+      "sitio": "`app/flujo_ventana.py:233`"
     },
     "app.flujo_ventana._lee": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 267,
-      "sitio": "`app/flujo_ventana.py:267`"
+      "linea": 276,
+      "sitio": "`app/flujo_ventana.py:276`"
     },
     "app.flujo_ventana._por_bolsa": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 368,
-      "sitio": "`app/flujo_ventana.py:368`"
+      "linea": 377,
+      "sitio": "`app/flujo_ventana.py:377`"
     },
     "app.flujo_ventana._principios": {
-      "fichero": "app/flujo_ventana.py",
-      "linea": 316,
-      "sitio": "`app/flujo_ventana.py:316`"
-    },
-    "app.flujo_ventana.desde_minuto": {
-      "fichero": "app/flujo_ventana.py",
-      "linea": 256,
-      "sitio": "`app/flujo_ventana.py:256`"
-    },
-    "app.flujo_ventana.evento_hasta": {
-      "fichero": "app/flujo_ventana.py",
-      "linea": 52,
-      "sitio": "`app/flujo_ventana.py:52`"
-    },
-    "app.flujo_ventana.flujo": {
-      "fichero": "app/flujo_ventana.py",
-      "linea": 419,
-      "sitio": "`app/flujo_ventana.py:419`"
-    },
-    "app.flujo_ventana.juzga": {
       "fichero": "app/flujo_ventana.py",
       "linea": 325,
       "sitio": "`app/flujo_ventana.py:325`"
     },
+    "app.flujo_ventana.desde_minuto": {
+      "fichero": "app/flujo_ventana.py",
+      "linea": 265,
+      "sitio": "`app/flujo_ventana.py:265`"
+    },
+    "app.flujo_ventana.evento_hasta": {
+      "fichero": "app/flujo_ventana.py",
+      "linea": 58,
+      "sitio": "`app/flujo_ventana.py:58`"
+    },
+    "app.flujo_ventana.flujo": {
+      "fichero": "app/flujo_ventana.py",
+      "linea": 428,
+      "sitio": "`app/flujo_ventana.py:428`"
+    },
+    "app.flujo_ventana.juzga": {
+      "fichero": "app/flujo_ventana.py",
+      "linea": 334,
+      "sitio": "`app/flujo_ventana.py:334`"
+    },
     "app.flujo_ventana.suma": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 396,
-      "sitio": "`app/flujo_ventana.py:396`"
+      "linea": 405,
+      "sitio": "`app/flujo_ventana.py:405`"
     },
     "app.flujo_ventana.totales": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 261,
-      "sitio": "`app/flujo_ventana.py:261`"
+      "linea": 270,
+      "sitio": "`app/flujo_ventana.py:270`"
     },
     "app.flujo_ventana.ultimo_cubo": {
       "fichero": "app/flujo_ventana.py",
-      "linea": 59,
-      "sitio": "`app/flujo_ventana.py:59`"
+      "linea": 65,
+      "sitio": "`app/flujo_ventana.py:65`"
     },
     "app.interpretation._barrier_candidates": {
       "fichero": "app/interpretation.py",
@@ -35835,7 +35835,7 @@
       "app.flujo_ventana._al_minuto": {
         "cota_mas_ancha_que_k0": false,
         "llamadores_hasta_k": [
-          "app.flujo_ventana.Juicio._estan",
+          "app.flujo_ventana.Juicio._que_falta",
           "app.flujo_ventana.Juicio.ventana",
           "app.flujo_ventana._por_bolsa",
           "app.flujo_ventana.desde_minuto",
@@ -35870,7 +35870,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:86",
+        "sitio": "app/flujo_ventana.py:92",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35912,7 +35912,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:224",
+        "sitio": "app/flujo_ventana.py:233",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35953,7 +35953,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:267",
+        "sitio": "app/flujo_ventana.py:276",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -35994,7 +35994,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:368",
+        "sitio": "app/flujo_ventana.py:377",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36035,7 +36035,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:316",
+        "sitio": "app/flujo_ventana.py:325",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36099,7 +36099,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:256",
+        "sitio": "app/flujo_ventana.py:265",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36165,7 +36165,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:52",
+        "sitio": "app/flujo_ventana.py:58",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36219,7 +36219,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:419",
+        "sitio": "app/flujo_ventana.py:428",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36303,7 +36303,7 @@
           "/metrics"
         ],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:325",
+        "sitio": "app/flujo_ventana.py:334",
         "solo_por_tabla": [
           "/api/scalp/signals",
           "/api/signals/execution",
@@ -36363,7 +36363,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:396",
+        "sitio": "app/flujo_ventana.py:405",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36384,7 +36384,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:261",
+        "sitio": "app/flujo_ventana.py:270",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -36426,7 +36426,7 @@
         ],
         "por_tabla": [],
         "por_tabla_k0": [],
-        "sitio": "app/flujo_ventana.py:59",
+        "sitio": "app/flujo_ventana.py:65",
         "solo_por_tabla": [],
         "tablas_escritas": {},
         "tablas_k0": [],
@@ -82738,22 +82738,22 @@
         {
           "funcion": "app.minuto_entero.oido_sql",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:120"
+          "sitio": "app/minuto_entero.py:132"
         },
         {
           "funcion": "app.minuto_entero.oido_sql",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:120"
+          "sitio": "app/minuto_entero.py:132"
         },
         {
           "funcion": "app.minuto_entero.oido_sql.hueco",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:120"
+          "sitio": "app/minuto_entero.py:132"
         },
         {
           "funcion": "app.minuto_entero.oido_sql.hueco",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:120"
+          "sitio": "app/minuto_entero.py:132"
         },
         {
           "funcion": "app.orderflow.rebaja_minuto",
@@ -83178,7 +83178,7 @@
         {
           "funcion": "app.minuto_entero._oido_en_futuros",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:212"
+          "sitio": "app/minuto_entero.py:226"
         },
         {
           "funcion": "app.scalp_collector.cleanup_expired_rows",
@@ -83230,7 +83230,7 @@
         {
           "funcion": "app.minuto_entero._oido_en_futuros",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:212"
+          "sitio": "app/minuto_entero.py:226"
         },
         {
           "funcion": "app.rutas.operacion.prometheus_metrics",
@@ -86429,13 +86429,13 @@
       "lectores": [
         {
           "funcion": "app.minuto_entero.busca",
-          "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:82"
+          "origen": "literal",
+          "sitio": "app/minuto_entero.py:107"
         },
         {
           "funcion": "app.minuto_entero.busca",
-          "origen": "literal",
-          "sitio": "app/minuto_entero.py:95"
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/minuto_entero.py:94"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
@@ -86603,22 +86603,32 @@
         {
           "funcion": "app.minuto_entero.oido_sql",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:128"
+          "sitio": "app/minuto_entero.py:142"
         },
         {
           "funcion": "app.minuto_entero.con_los_dos_enteros",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:251"
+          "sitio": "app/minuto_entero.py:266"
+        },
+        {
+          "funcion": "app.minuto_entero.oida_sql",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/minuto_entero.py:83"
+        },
+        {
+          "funcion": "app.minuto_entero.oida_sql",
+          "origen": "literal",
+          "sitio": "app/minuto_entero.py:83"
         },
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:82"
+          "sitio": "app/minuto_entero.py:94"
         },
         {
           "funcion": "app.minuto_entero.busca",
           "origen": "literal",
-          "sitio": "app/minuto_entero.py:82"
+          "sitio": "app/minuto_entero.py:94"
         },
         {
           "funcion": "app.orderflow.deshace_minutos",
@@ -86835,7 +86845,17 @@
         {
           "funcion": "app.minuto_entero.oido_sql",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:128"
+          "sitio": "app/minuto_entero.py:139"
+        },
+        {
+          "funcion": "app.minuto_entero.oido_sql",
+          "origen": "literal",
+          "sitio": "app/minuto_entero.py:139"
+        },
+        {
+          "funcion": "app.minuto_entero.oido_sql",
+          "origen": "f-string (los huecos van como {?})",
+          "sitio": "app/minuto_entero.py:142"
         },
         {
           "funcion": "app.orderflow.deshace_podados",
@@ -86916,7 +86936,7 @@
         {
           "funcion": "app.minuto_entero.oido_sql",
           "origen": "f-string (los huecos van como {?})",
-          "sitio": "app/minuto_entero.py:128"
+          "sitio": "app/minuto_entero.py:142"
         },
         {
           "funcion": "app.orderflow._poda_vuelta",

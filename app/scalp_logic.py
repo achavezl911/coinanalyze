@@ -3105,8 +3105,8 @@ async def cvd_matrix(
         sreason = (
             "data_gap"
             if spot_combined.get("gap_reason") == "data_gap"
-            else "internal_gap"
-            if spot_combined.get("coverage_reason") == "internal_gap"
+            else spot_combined["coverage_reason"]
+            if spot_combined.get("coverage_reason") in ("internal_gap", "silence_unconfirmed")
             else spot_combined.get("coverage_reason")  # con cifra: None, o agg_minutes_short si se le perdonan segundos
             if spot_complete
             else (
@@ -3195,7 +3195,7 @@ async def cvd_matrix(
             "futures_realtime_retention_hours": get_settings().SCALP_TRADE_RETENTION_HOURS,
             "futures_agg_retention_hours": get_settings().SCALP_MINUTE_RETENTION_HOURS,
             "freshness_rule": "end_gap<=90s fresh, <=180 degraded, >180 stale",
-            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap o internal_gap -faltan filas de 5 s y nada prueba que callaran-; con cifra y agg_minutes_short le faltan segundos, como mucho el 2 %; null != flujo balanceado",
+            "null_reasons": "no_rows, span_incomplete, agg_minutes_missing, agg_minutes_short o agg_coverage_unknown -a la ventana le faltan segundos cubiertos-, partial_coverage, insufficient_retention, missing_recent_bucket, data_gap, internal_gap -faltan filas de 5 s y nada prueba que callaran- o silence_unconfirmed -callada al final y sin una operacion detras que lo pruebe-; con cifra y agg_minutes_short le faltan segundos, como mucho el 2 %; null != flujo balanceado",
             "as_of_semantics": "cutoff de tiempo de evento compartido; no implica un snapshot MVCC entre statements",
         },
     }

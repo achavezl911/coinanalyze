@@ -883,18 +883,31 @@ vuelve a sumar si los dos mercados están enteros; si no, se queda como estaba y
 - Si orderflow tiene cortado el minuto siguiente no se rehace, y no lo dice: con un corte detrás, su 60 ha sido falso (9 de 17 del
   2026-12-17 al 21). K92 y la comparación de las dos capturas de K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan
   con él. Lo ve la vela: K108 sale en rojo si un minuto de `binance_usdm` que dice 60 no llega al 99 % del volumen de la suya.
+- El minuto siguiente tiene que traer además alguna operación, y el cero de un mercado que calla necesita que en ese minuto se oyera a otra moneda
+  por la misma conexión (CAP-8). El 2026-12-03 Bybit se quedó muda a las 21:22Z: orderflow dio por enteros ese minuto, con 12.214 de 42.384
+  operaciones de BTC, y el siguiente, con ninguna de 65.397. Mientras no se pruebe, la fila combinada no se escribe; si el minuto siguiente se
+  cierra entero más tarde, nace en una pasada posterior de la misma hora.
 - Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros, con
   `coin-op repone-sesiones --flujo` (abajo).
-- En los futuros de Binance, `trade_count` y `large_*` de un minuto rehecho son cotas por abajo: aquí se cuentan operaciones y orderflow las recibe juntas (aggTrade). La cuenta es la de las oídas más las que
-  faltan según la numeración de la bolsa, y al menos una más si falta volumen. Las grandes son las que se oyeron. El volumen es exacto.
-- Una operación junta de Binance a caballo de dos minutos cae entera en uno donde quien las cuenta una a una la parte:
-  2026-12-17 al 21). K92 y K108 no verían un 60 falso de orderflow en una fila rehecha: la comparan con él.
-- Mira la última hora. Lo de antes no se toca solo: el contado, con `coin-op repone-spot`; los futuros aún no tienen verbo (CAP4-N3).
 - La cuenta y las grandes de un minuto rehecho son las de orderflow, también en los futuros de Binance desde CAP-5. Si su cinta no trae todas las
   operaciones, las grandes de futuros son las que se oyeron. En el minuto que escribió la versión de antes la cuenta es la suya y una más.
 - Hasta CAP-5 una operación junta de Binance a caballo de dos minutos caía entera en uno en orderflow y aquí partida: en esas filas
   el volumen de un minuto suelto puede separarse varios puntos entre las dos capturas sin que falte nada, y lo que sobra en uno es lo que
   falta en el de al lado. K108 no la cuenta; lo demás, si pasa de 3 minutos en 24 h por mercado y moneda, sale en rojo.
+
+### Lo que falta al final de una ventana de flujo (CAP-8)
+
+`app/flujo_ventana.py` juzga las ventanas de CVD, delta, absorción y las dos matrices. Que otra moneda hable prueba que la conexión vivía, no que
+esta callara. Lo que falta al final es una de estas cuatro cosas:
+
+| Qué es | Qué lo prueba | Qué se sirve |
+|---|---|---|
+| Silencio confirmado | una operación suya detrás, aunque sea posterior al corte, o el total del minuto con 60 s y ni una operación más | la cifra, entera |
+| Silencio inferido | solo que se oía a otra moneda | sin cifra: `silence_unconfirmed` |
+| Captura perdida | no se oyó a nadie, o a una bolsa sola, o el total dice menos de 60 s | sin cifra: `internal_gap` o `agg_minutes_short` |
+| Fila que aún puede llegar | es de los 30 s anteriores a la lectura | la cifra; `end_gap_seconds` dice cuánto falta |
+
+El silencio inferido solo sale en una lectura de una hora pasada, o si la respuesta tarda más de 5 s: en vivo esos 30 s no se piden.
 
 ## Las sesiones que se sumaron con minutos cortos (CAP-6)
 

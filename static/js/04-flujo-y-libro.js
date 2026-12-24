@@ -237,6 +237,7 @@ function renderDeltaMatrix(rows) {
     if (['15s', '30s', '1m'].includes(r.window) && con('internal_gap')) {
       statusCell.title += ` · falta algún tramo de 5 s en ${con('internal_gap')}, y no consta que fuera silencio: no se da cifra`;
     }
+    if (con('silence_unconfirmed')) statusCell.title += ` · callada al final en ${con('silence_unconfirmed')}, sin una operación detrás que lo pruebe: no se da cifra`;
     if (complete && con('agg_minutes_short')) statusCell.title += ` · le faltan segundos en ${con('agg_minutes_short')}: el 2 % de la ventana, como mucho`;
     // Lo direccional son las DOS patas y su cuadrante. El diferencial spot-futuros no lo es
     // (medido: su signo es el del CVD de futuros invertido en 93-94% de las sesiones), asi

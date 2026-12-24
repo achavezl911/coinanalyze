@@ -121,16 +121,16 @@ Llamadas directas del handler:
 
 - `app.config.get_settings` — `app/config.py:456`
 - `app.data_gaps.blocking_requirement_keys` — `app/data_gaps.py:117`
-- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
-- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
-- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
+- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:276`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:377`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:265`
+- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:58`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:334`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:405`
+- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:56`
 - `app.metrics.optional_finite` — `app/metrics.py:102`
 - `app.scalp_logic._cvd_src` — `app/scalp_logic.py:2966`

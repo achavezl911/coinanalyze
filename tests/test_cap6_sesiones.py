@@ -79,7 +79,8 @@ class Mundo:
                 if (x, i) not in self.sin_fila:
                     cobertura.append((ts, venue, "BTC", suyo[2], self.ops.get((x, i), sum(k)), (x, i) not in self.sin_definir))
             if self.despues is not None:
-                cobertura.append((fin, venue, "BTC", self.despues, 0, True))
+                cobertura.append((fin, venue, "BTC", self.despues, 1, True))
+            cobertura += [(ini + i * MIN, venue, "ETH", 60, 1, True) for i in range(n)]  # a otra se la oye: el cero de BTC es suyo (CAP-8)
         filas += [(ini + i * MIN, symbol, "combined", 2, sum(z[0] for z in d), sum(z[1] for z in d), min(z[2] for z in d))
                   for i, d in junto.items() if len(d) == 2]
         cifra = "large_buy_usd,large_sell_usd" if mercado is FUTUROS else \

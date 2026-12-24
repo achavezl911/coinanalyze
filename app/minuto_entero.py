@@ -18,6 +18,9 @@ dice: van en la misma transaccion. El total del minuto (orderflow_minuto) es esa
 esto. Las celdas y las operaciones salen de la misma memoria: cuadran tambien si a orderflow le faltan. Por eso se mira el de despues. Del
 2026-12-17 al 21, de 219 minutos cortos de BTC en futuros de Binance que orderflow daba por enteros, a 9 les faltaba del 17 al 92 % del
 volumen de la vela, y a los 9 les seguia uno que orderflow tenia cortado; otros 8 con el siguiente corto estaban bien y se quedan cortos.
+Ese de despues tiene que traer alguna operacion, y el cero de una bolsa necesita que en ese minuto se oyera a otra moneda por la misma
+conexion (CAP-8): el 2026-12-03 Bybit se quedo muda a las 21:22Z, y orderflow dio por enteros ese minuto (12.214 de 42.384 operaciones de BTC)
+y el siguiente (0 de 65.397, y 0 de ETH y de SOL).
 Si orderflow tampoco lo tiene entero no se toca nada, y si nosotros oimos mas que el (HOLGURA), tampoco: no se sabe cual de los dos falla.
 
 LA CUENTA. Los dos sitios cuentan lo mismo, tambien en los futuros de Binance desde CAP-5 (aggTrade en los dos): es la de orderflow. Las
@@ -41,6 +44,7 @@ from typing import Any
 
 import asyncpg
 
+from app.config import WS_SYMBOL_MAP
 from app.db import ServiceOwnership, ServiceOwnershipLost, fenced_transaction
 
 LOGGER = logging.getLogger(__name__)
@@ -68,8 +72,16 @@ CONTADO = Mercado("spot_trades_agg", {"binance": "binance_spot", "bybit": "bybit
 
 def entero_sql(c: str, d: str) -> str:
     """QUE PRUEBA a orderflow, en un solo sitio: `c` es la fila de orderflow_cobertura del minuto y `d` la del siguiente. La usan `busca`, la
-    suma de una sesion y K81 (`oido_sql`). Las operaciones contra el total las mira cada una con el suyo: las celdas o orderflow_minuto."""
-    return f"{c}.segundos = 60 AND {c}.definitivo AND {d}.segundos = 60 AND {d}.definitivo"
+    fila combinada de un mercado callado (`con_los_dos_enteros`), la suma de una sesion y K81 (`oido_sql`). Las operaciones contra el total las
+    mira cada una con el suyo: las celdas o orderflow_minuto."""
+    return f"{c}.segundos = 60 AND {c}.definitivo AND {d}.segundos = 60 AND {d}.definitivo AND {d}.operaciones > 0"
+
+
+def oida_sql(c: str) -> str:
+    """CAP-8 · el cero de `c` es de la moneda y no de la bolsa: en ese minuto, por la misma conexion, se oyo a otra."""
+    monedas = ", ".join(f"'{m}'" for m in dict.fromkeys(WS_SYMBOL_MAP.values()))
+    return (f"EXISTS (SELECT 1 FROM orderflow_cobertura o WHERE o.symbol IN ({monedas}) AND o.ts = {c}.ts AND o.venue = {c}.venue"
+            " AND o.operaciones > 0)")
 
 
 async def busca(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], desde: datetime, hasta: datetime) -> list[asyncpg.Record]:
@@ -111,8 +123,8 @@ def oido_sql(activo: str, m: Mercado, desde: str, hasta: str, podado: str | None
     como un minuto corto mas. 0 si no esta cerrado o su total no trae esas mismas operaciones.
 
     La poda se lleva a los ORDERFLOW_CELL_RETENTION_DAYS la fila de cobertura de los de 60 s, y deja para siempre las cortas y los huecos: un
-    minuto de antes de `podado` con total, sin fila y sin un hueco abierto decia 60, y el siguiente se mira igual. Sin `podado`, sin fila no
-    hay prueba. Las horas van como limite de cada tabla, como en `busca`."""
+    minuto de antes de `podado` con total, sin fila y sin un hueco abierto decia 60, y el siguiente se mira igual: con su total. Sin `podado`,
+    sin fila no hay prueba. Las horas van como limite de cada tabla, como en `busca`."""
     bolsas, minuto = ", ".join(f"('{e}', '{v}')" for e, v in m.venues.items()), "interval '1 minute'"
 
     def hueco(ts: str) -> str:
@@ -123,10 +135,12 @@ def oido_sql(activo: str, m: Mercado, desde: str, hasta: str, podado: str | None
 
     sin_fila = f"""
               WHEN m.ts < {podado} AND c.ts IS NULL AND t.ts IS NOT NULL AND NOT {hueco("m.ts")}
-              THEN CASE WHEN (d.ts IS NULL OR d.segundos = 60 AND d.definitivo) AND NOT {hueco(f"m.ts + {minuto}")} THEN 60 ELSE 59 END""" if podado else ""
+              THEN CASE WHEN (d.segundos = 60 AND d.definitivo AND d.operaciones > 0 OR d.ts IS NULL AND EXISTS (
+                     SELECT 1 FROM orderflow_minuto n WHERE n.symbol = {activo} AND n.ts = m.ts + {minuto} AND n.venue = v.venue))
+                     AND NOT {hueco(f"m.ts + {minuto}")} THEN 60 ELSE 59 END""" if podado else ""
     return f"""
   SELECT m.ts, v.exchange, coalesce(t.compra_usd, 0)::float8 AS compra, coalesce(t.venta_usd, 0)::float8 AS venta,
-         CASE WHEN c.definitivo AND c.operaciones = coalesce(t.compras + t.ventas, 0)
+         CASE WHEN c.definitivo AND c.operaciones = coalesce(t.compras + t.ventas, 0) AND (c.operaciones > 0 OR {oida_sql("c")})
               THEN CASE WHEN {entero_sql("c", "d")} THEN 60 ELSE least(c.segundos, 59) END{sin_fila} ELSE 0 END AS seg
     FROM generate_series({desde}::timestamptz, {hasta}::timestamptz - {minuto}, {minuto}) AS m(ts)
    CROSS JOIN (VALUES {bolsas}) AS v(exchange, venue)
@@ -244,8 +258,9 @@ async def fila_de_contado(conn: asyncpg.Connection, r: asyncpg.Record, umbral: f
 
 
 async def con_los_dos_enteros(conn: asyncpg.Connection, m: Mercado, activos: dict[str, str], claves: list[Clave]) -> dict[Clave, list[str]]:
-    """De esos minutos, los que tienen los dos mercados enteros: cada uno con su fila de 60, o sin fila y con orderflow diciendo que lo oyo
-    entero y no opero nadie. Con cada minuto, los que callaron, que es lo que piden las sentencias de la fila combinada."""
+    """De esos minutos, los que tienen los dos mercados enteros: cada uno con su fila de 60, o sin fila y con orderflow probando que lo oyo
+    entero y no opero nadie. Con cada minuto, los que callaron, que es lo que piden las sentencias de la fila combinada.
+    Al callado se le pide la misma prueba que al que se rehace (CAP-8): aqui se le creia el 60 sin mirar el minuto de despues."""
     filas = await conn.fetch(
         f"""
         SELECT k.symbol, k.ts, coalesce(array_agg(v.exchange) FILTER (WHERE a.ts IS NULL), ARRAY[]::text[]) AS callados
@@ -253,9 +268,10 @@ async def con_los_dos_enteros(conn: asyncpg.Connection, m: Mercado, activos: dic
          CROSS JOIN unnest($4::text[], $5::text[]) AS v(exchange, venue)
           LEFT JOIN {m.tabla} a ON a.symbol = k.symbol AND a.exchange = v.exchange AND a.interval = '1min' AND a.ts = k.ts
           LEFT JOIN orderflow_cobertura c ON c.symbol = k.activo AND c.ts = k.ts AND c.venue = v.venue
+          LEFT JOIN orderflow_cobertura d ON d.symbol = k.activo AND d.ts = k.ts + interval '1 minute' AND d.venue = v.venue
          GROUP BY k.symbol, k.ts
         HAVING bool_or(a.ts IS NOT NULL)
-           AND bool_and(coalesce(CASE WHEN a.ts IS NULL THEN c.segundos = 60 AND c.definitivo AND c.operaciones = 0
+           AND bool_and(coalesce(CASE WHEN a.ts IS NULL THEN c.operaciones = 0 AND {entero_sql("c", "d")} AND {oida_sql("c")}
                                       ELSE a.covered_seconds = 60 END, false))
         """,
         [s for s, _ in claves], [activos[s] for s, _ in claves], [t for _, t in claves], list(m.venues), list(m.venues.values()),

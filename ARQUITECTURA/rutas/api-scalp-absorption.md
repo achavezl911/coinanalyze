@@ -53,18 +53,18 @@ Llamadas directas del handler:
 
 <details><summary>Alcanzables de forma indirecta (18)</summary>
 
-- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
-- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:224`
-- `app.flujo_ventana._lee` — `app/flujo_ventana.py:267`
-- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:368`
-- `app.flujo_ventana._principios` — `app/flujo_ventana.py:316`
-- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:256`
-- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:52`
-- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:419`
-- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:325`
-- `app.flujo_ventana.suma` — `app/flujo_ventana.py:396`
-- `app.flujo_ventana.totales` — `app/flujo_ventana.py:261`
-- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
+- `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:92`
+- `app.flujo_ventana._cubos` — `app/flujo_ventana.py:233`
+- `app.flujo_ventana._lee` — `app/flujo_ventana.py:276`
+- `app.flujo_ventana._por_bolsa` — `app/flujo_ventana.py:377`
+- `app.flujo_ventana._principios` — `app/flujo_ventana.py:325`
+- `app.flujo_ventana.desde_minuto` — `app/flujo_ventana.py:265`
+- `app.flujo_ventana.evento_hasta` — `app/flujo_ventana.py:58`
+- `app.flujo_ventana.flujo` — `app/flujo_ventana.py:428`
+- `app.flujo_ventana.juzga` — `app/flujo_ventana.py:334`
+- `app.flujo_ventana.suma` — `app/flujo_ventana.py:405`
+- `app.flujo_ventana.totales` — `app/flujo_ventana.py:270`
+- `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:65`
 - `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2633`
 - `app.scalp_logic.as_float` — `app/scalp_logic.py:977`
 - `app.scalp_logic.baseline_band` — `app/scalp_logic.py:173`

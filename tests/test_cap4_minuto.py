@@ -54,9 +54,11 @@ def spot() -> me.Rehace:
 async def oye(p, venue: str, ops=OPS, *, t=M, segundos=60, definitivo=True, dice: int | None = None, cinta: int | None = None,
               sigue: tuple[int, bool] | None = (60, True)) -> None:
     """Lo que orderflow deja de ese minuto. `dice`: las operaciones de la cobertura si no son esas; `cinta`: cuantas guarda; `sigue`:
-    los segundos del minuto de despues, y si es definitivo."""
+    los segundos del minuto de despues, y si es definitivo. A ETH se la oye por la misma conexion."""
+    await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'ETH',60,1,true) ON CONFLICT DO NOTHING",
+                    t, venue)
     if sigue is not None:
-        await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'BTC',$3,0,$4) "
+        await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'BTC',$3,1,$4) "
                         "ON CONFLICT DO NOTHING", t + timedelta(minutes=1), venue, *sigue)
     await p.execute("INSERT INTO orderflow_cobertura(ts,venue,symbol,segundos,operaciones,definitivo) VALUES($1,$2,'BTC',$3,$4,$5) "
                     "ON CONFLICT(symbol,ts,venue) DO UPDATE SET segundos=EXCLUDED.segundos, definitivo=EXCLUDED.definitivo",
