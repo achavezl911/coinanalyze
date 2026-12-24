@@ -16,6 +16,7 @@ from app.daily_agg import (
     versiones_de_veredicto,
 )
 from app.db import EDADES_MAX_S, ai_context_required_max_ages, required_heartbeat_failures
+from app.direccion import con_motivo_del_nivel
 from app.external_macro import align_with_internal, external_macro_context
 from app.field_disambiguation import ENVELOPE_KEY as DISAMBIGUATION_KEY
 from app.field_disambiguation import build as build_field_disambiguation
@@ -1914,11 +1915,10 @@ async def build_mesa_decide(
                 if lado
                 else _sin_lado("price_barriers.nearest_*.center", bias_scalp)
             ),
-            "structural_invalidation": campo_mesa(
-                horizontes,
-                f"{horizonte_clave}.invalidation_level",
+            "structural_invalidation": con_motivo_del_nivel(campo_mesa(
+                horizontes, f"{horizonte_clave}.invalidation_level",
                 f"structure_detail.horizons.{horizonte_clave}.invalidation_level",
-            ),
+            ), horizonte_clave, horizontes),
             "structural_horizon": {
                 "value": horizonte_clave,
                 "source_key": f"structure_detail.horizons.{horizonte_clave}",

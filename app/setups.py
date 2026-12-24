@@ -688,7 +688,7 @@ def _structure_event(horizon: dict[str, Any]) -> tuple[str | None, str | None]:
         return (close > nivel) - (close < nivel) if close and nivel else 0
 
     bos = lado(horizon.get("bos_level"))
-    inval = lado(horizon.get("invalidation_level"))
+    inval = lado(horizon.get("choch_level"))  # el mismo numero: `invalidation_level` calla en cuanto el cierre lo cruza
     if estado == "HH_HL":
         if bos > 0:
             return "BOS", "alcista"

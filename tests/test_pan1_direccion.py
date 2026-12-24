@@ -1,0 +1,242 @@
+"""PAN-1 · lo que el panel dice de direccion y de salida: barras de sesiones de verdad, un nivel que ya se cruzo no se da
+por salida, el funding vota solo por encima de la tasa base y el umbral del sesgo lo dice la ruta.
+
+Las lecturas se piden a las funciones de siempre (structure_detail, trend_matrix, compute_swing_score...), asi que en el
+arbol de antes estas pruebas fallan por lo que afirman. Lo que pintan las paginas esta en tests/js/pan1_direccion.test.js.
+"""
+
+from __future__ import annotations
+
+import os
+import random
+from datetime import UTC, date, datetime, time, timedelta
+
+import asyncpg
+import pytest
+
+from app import scalp_logic as s
+from app.setups import _structure_event
+
+BTC = "BTCUSDT_PERP.A"
+FIN = date(2026, 12, 11)  # la ultima sesion de una barra de 3 y de una de 9: sus dias desde 1970 dejan resto 2 y 8
+
+
+def onda(n: int, deriva: float, sesiones: int, fin: date = FIN) -> list[dict]:
+    """Sesiones en diente de sierra de 8 barras de n sesiones, con deriva por barra: maximos y minimos claros."""
+    filas = []
+    for i in range(sesiones):
+        dia = fin - timedelta(days=sesiones - 1 - i)
+        x = (dia.toordinal() - 700000) / n
+        medio = 1000 + deriva * (x % 1000) + 40 * abs((x % 8) - 4) / 4
+        filas.append({"session_date": dia, "price_high": medio + 3, "price_low": medio - 3, "price_close": medio})
+    return filas
+
+
+def al_azar(sesiones: int, semilla: int, fin: date = FIN) -> list[dict]:
+    r, precio, filas = random.Random(semilla), 100.0, []
+    for i in range(sesiones):
+        abre, precio = precio, precio * (1 + r.gauss(0, 0.03))
+        filas.append({
+            "session_date": fin - timedelta(days=sesiones - 1 - i), "price_close": precio,
+            "price_high": max(abre, precio) * (1 + abs(r.gauss(0, 0.02))), "price_low": min(abre, precio) * (1 - abs(r.gauss(0, 0.02))),
+        })
+    return filas
+
+
+class Conn:
+    """Responde a la lectura de sesiones de structure_detail; las velas van aparte, por el parche de `detalle`."""
+
+    def __init__(self, filas):
+        self.filas = filas
+
+    async def fetch(self, sql, _symbol, hasta):
+        assert "FROM daily_session_agg" in sql
+        return sorted((f for f in self.filas if f["session_date"] <= hasta), key=lambda f: f["session_date"], reverse=True)[:400]
+
+
+@pytest.fixture
+def detalle(monkeypatch):
+    async def lee(filas, dia=FIN, velas=()):
+        async def _velas(*_a, **_k):
+            return list(velas)
+
+        monkeypatch.setattr(s, "_resample_highs_lows", _velas)
+        return (await s.structure_detail(Conn(filas), BTC, datetime.combine(dia, time(16), UTC)))["horizons"]
+
+    return lee
+
+
+def pivotes(h: dict) -> tuple:
+    return tuple(h[k] for k in ("state", "last_swing_high", "previous_swing_high", "last_swing_low", "previous_swing_low"))
+
+
+# ------------------------------------------------------------------------------------------------ 2 · barras de verdad
+@pytest.mark.parametrize("n, marco", [(1, "1d"), (3, "3d"), (9, "9d")])
+async def test_el_pivote_es_el_maximo_y_el_minimo_de_la_barra_y_no_un_cierre(detalle, n, marco):
+    filas = onda(n, 0, 40 * n)
+    h = (await detalle(filas))[marco]
+    altos, bajos = {round(f["price_high"], 6) for f in filas}, {round(f["price_low"], 6) for f in filas}
+    assert h["last_swing_high"]["price"] in altos and h["last_swing_low"]["price"] in bajos
+    # y es el mas alto de SU barra: ninguna de las n sesiones que cierran en su fecha lo pasa
+    dia = date.fromisoformat(h["last_swing_high"]["timestamp"])
+    barra = [f for f in filas if dia - timedelta(days=n) < f["session_date"] <= dia]
+    assert len(barra) == n and h["last_swing_high"]["price"] == round(max(f["price_high"] for f in barra), 6)
+
+
+@pytest.mark.parametrize("n, marco", [(3, "3d"), (9, "9d")])
+@pytest.mark.parametrize("semilla", range(4))
+async def test_el_nivel_no_se_mueve_porque_pase_un_dia(detalle, n, marco, semilla):
+    """Dentro de una barra a medias, los pivotes son los de la ultima acabada: cambian como mucho una vez cada n dias."""
+    filas = al_azar(400, semilla, FIN + timedelta(days=n))
+    vistos = [pivotes((await detalle(filas, FIN + timedelta(days=i)))[marco]) for i in range(n)]
+    assert all(v == vistos[0] for v in vistos), f"{marco} cambia dentro de la misma barra"
+
+
+async def test_la_barra_a_medias_no_cuenta_y_el_cierre_si_es_el_ultimo(detalle):
+    filas = al_azar(400, 7)
+    antes = (await detalle(filas))["9d"]
+    dentro = [*filas, {"session_date": FIN + timedelta(days=1), "price_high": 1e6, "price_low": 1.0, "price_close": 500.0}]
+    ahora = (await detalle(dentro, FIN + timedelta(days=1)))["9d"]
+    assert pivotes(ahora) == pivotes(antes), "la barra a medias entra en los pivotes"
+    assert ahora["close"] == 500.0
+
+
+@pytest.mark.parametrize("como", ["falta", "sin maximo"])
+async def test_una_sesion_que_falta_rompe_su_barra_y_corta_la_serie(detalle, como):
+    filas = onda(1, 0, 60)
+    hueco = FIN - timedelta(days=25)
+    rotas = [f for f in filas if f["session_date"] != hueco]
+    if como == "sin maximo":
+        rotas.append(next(f for f in filas if f["session_date"] == hueco) | {"price_high": None})
+    h = (await detalle(rotas))["1d"]
+    fechas = [h[k]["timestamp"] for k in ("last_swing_high", "previous_swing_high", "last_swing_low", "previous_swing_low")]
+    assert min(fechas) > str(hueco)
+    assert h["swing_count"]["highs"] < (await detalle(filas))["1d"]["swing_count"]["highs"]
+    assert h["state"] == "mixed", "con el hueco lejos, lo reciente se sigue leyendo"
+
+
+async def test_con_la_ultima_sesion_sin_escribir_vale_la_barra_anterior(detalle):
+    """Tarde: entre el cierre y la pasada de daily la fila aun no esta. La serie no se corta por eso."""
+    filas = al_azar(400, 3)
+    tarde = (await detalle(filas[:-1]))["9d"]
+    previa = (await detalle(filas[:-9], FIN - timedelta(days=9)))["9d"]
+    assert pivotes(tarde) == pivotes(previa) and tarde["state"] is not None
+
+
+def test_las_barras_repetidas_desordenadas_y_en_el_borde():
+    from app.direccion import barras_de_sesiones as barras
+
+    filas = al_azar(90, 5)
+    buenas = barras(filas, 9)
+    assert [b["dia"] for b in buenas] == [FIN - timedelta(days=9 * k) for k in range(9, -1, -1)]
+    revueltas = filas + filas[:20]
+    random.Random(1).shuffle(revueltas)
+    assert barras(revueltas, 9) == buenas
+    assert (FIN - date(1970, 1, 1)).days % 9 == 8 and (FIN - date(1970, 1, 1)).days % 3 == 2
+    # el borde: con 8 de 9 no hay barra, con 9 si, con 10 la decima no cuenta
+    assert [len(barras(filas[-9 + k:], 9)) for k in (1, 0)] == [0, 1]
+    assert barras([*filas[-9:], filas[-1] | {"session_date": FIN + timedelta(days=1)}], 9) == buenas[-1:]
+    assert barras([], 3) == []
+    # tres barras de 3 caben justas en una de 9: mismo maximo, minimo y cierre
+    de_tres = barras(filas, 3)[-3:]
+    assert (max(b["high"] for b in de_tres), min(b["low"] for b in de_tres), de_tres[-1]["close"]) == tuple(
+        buenas[-1][k] for k in ("high", "low", "close"))
+    # la ultima barra acabada y con un hueco no se salta: la serie empieza de nuevo
+    assert barras([f for f in filas if f["session_date"] != FIN - timedelta(days=4)], 9) == []
+
+
+# --------------------------------------------------------------------------- 1 y 2 · la invalidacion que ya se cruzo
+@pytest.mark.parametrize("deriva, estado, fuera", [(6, "HH_HL", -1), (-6, "LH_LL", 1)])
+async def test_un_nivel_que_el_cierre_ya_paso_no_se_sirve_como_invalidacion(detalle, deriva, estado, fuera):
+    filas = onda(1, deriva, 60)
+    sano = (await detalle(filas))["1d"]
+    assert sano["state"] == estado and sano["invalidation_level"] == sano["choch_level"]
+    nivel = sano["choch_level"]
+    for pasos, servido in ((-1, nivel), (0, nivel), (1, None)):  # un centimo antes, justo en el nivel, un centimo despues
+        cierre = nivel + fuera * pasos * 0.01
+        h = (await detalle([*filas[:-1], filas[-1] | {"price_close": cierre}]))["1d"]
+        assert (h["state"], h["choch_level"], h["close"]) == (estado, nivel, cierre)
+        assert h["invalidation_level"] == servido, f"cierre {cierre} contra {nivel}"
+        assert (h["distance_to_invalidation_pct"] is None) == (servido is None)
+        # el evento de los setups sigue saliendo: es el cruce de ese mismo numero
+        assert _structure_event(h) == ((None, None) if pasos < 1 else ("CHoCH", "bajista" if estado == "HH_HL" else "alcista"))
+
+
+async def test_la_misma_regla_en_los_marcos_de_velas(detalle):
+    """El grafico dibuja la de 4 h: con el cierre de la ultima vela al otro lado, tampoco se sirve."""
+    velas = [{"bucket": datetime(2026, 12, 1, tzinfo=UTC) + timedelta(hours=i), "high": f["price_high"], "low": f["price_low"],
+              "close": f["price_close"], "src_last_ts": None, "src_complete": True} for i, f in enumerate(onda(1, 6, 60))]
+    sano = (await detalle([], velas=velas))["4h"]
+    assert sano["state"] == "HH_HL" and sano["invalidation_level"] == sano["choch_level"]
+    roto = (await detalle([], velas=[*velas[:-1], velas[-1] | {"close": sano["choch_level"] - 0.01}]))["4h"]
+    assert (roto["state"], roto["choch_level"], roto["invalidation_level"]) == ("HH_HL", sano["choch_level"], None)
+
+
+def test_la_mesa_dice_por_que_no_hay_nivel():
+    from app.ai_context import campo_mesa
+    from app.direccion import con_motivo_del_nivel
+
+    def campo(**det):
+        hz = {"9d": {"state": None, "choch_level": None, "close": None, "invalidation_level": None} | det}
+        return con_motivo_del_nivel(campo_mesa(hz, "9d.invalidation_level", "k"), "9d", hz)
+
+    rota = campo(state="HH_HL", choch_level=75729.1, close=48000.0)
+    assert (rota["value"], rota["status"]) == (None, "nulo")
+    assert rota["motivo"] == "la estructura alcista de 9d ya está rota: el último cierre, 48,000.00, está bajo 75,729.10"
+    assert "bajista de 9d ya está rota" in campo(state="LH_LL", choch_level=10.0, close=11.0)["motivo"]
+    assert campo(state="mixed", choch_level=10.0, close=11.0)["motivo"] == "la estructura de 9d es mixta: no hay lado que invalidar"
+    assert campo()["motivo"] == "sin barras de 9d para medir la estructura"
+    assert campo(state="HH_HL", choch_level=10.0, close=11.0, invalidation_level=10.0) == {"source_key": "k", "value": 10.0, "status": "ok"}
+    assert con_motivo_del_nivel(campo_mesa({}, "9d.invalidation_level", "k"), "9d", {})["status"] == "ausente"
+
+
+# ----------------------------------------------------------- todas las lecturas de sesiones, con la base de verdad
+@pytest.fixture
+async def conn():
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("TEST_DATABASE_URL is not configured")
+    c = await asyncpg.connect(dsn)
+    tx = c.transaction()
+    await tx.start()
+    try:
+        yield c
+    finally:
+        await tx.rollback()
+        await c.close()
+
+
+async def test_las_cuatro_lecturas_ven_las_mismas_barras(conn, monkeypatch):
+    """1d: el cierre baja por escalones mientras maximos y minimos suben. Con cierres la estructura era LH/LL o mixta; con el
+    maximo y el minimo de la sesion es HH/HL, y lo dicen igual structure_detail, el panel (trend_matrix), la capa macro
+    (market_structure) y el voto del balance de fondo."""
+    corte = datetime.combine(FIN, time(16), UTC)
+    await conn.execute("DELETE FROM daily_session_agg WHERE symbol=$1", BTC)
+    filas = onda(1, 6, 45)
+    contra = onda(1, -6, 45)
+    centro = filas[-1]["price_close"]
+    await conn.executemany(
+        "INSERT INTO daily_session_agg (session_date,symbol,cvd_spot_usd,cvd_fut_usd,inst_delta_usd,price_open,price_close,price_high,price_low)"
+        " VALUES ($1,$2,0,0,0,$3,$3,$4,$5)",
+        [(f["session_date"], BTC, c["price_close"] - contra[-1]["price_close"] + centro, f["price_high"], f["price_low"])
+         for f, c in zip(filas, contra, strict=True)])
+    detalle = (await s.structure_detail(conn, BTC, corte))["horizons"]
+    assert detalle["1d"]["state"] == "HH_HL"
+    assert (await s.trend_matrix(conn, BTC, corte))["timeframes"]["1d"]["structure"] == "HH_HL"
+    macro = next(c for c in (await s.market_structure(conn, BTC, corte))["layers"] if c["layer"] == "macro")
+    assert macro["price_structure"] == "HH/HL"
+    assert (await s.horizon_structure(conn, BTC, corte))["1d"]["bias"] == "alcista"
+    voto_1d = next(c for c in (await s.swing_score(conn, BTC, corte))["components"] if c["name"] == "Estructura 1d/3d")
+    assert (voto_1d["direction"], voto_1d["contribution"]) == ("long", 25.0)
+
+
+async def test_trend_matrix_3d_no_cambia_dentro_de_la_barra(conn):
+    await conn.execute("DELETE FROM daily_session_agg WHERE symbol=$1", BTC)
+    await conn.executemany(
+        "INSERT INTO daily_session_agg (session_date,symbol,cvd_spot_usd,cvd_fut_usd,inst_delta_usd,price_open,price_close,price_high,price_low)"
+        " VALUES ($1,$2,0,0,0,$3,$3,$4,$5)",
+        [(f["session_date"], BTC, f["price_close"], f["price_high"], f["price_low"]) for f in al_azar(150, 11, FIN + timedelta(days=30))])
+    for barra in range(8):
+        dias = [FIN + timedelta(days=3 * barra + i) for i in range(3)]
+        vistos = {(await s.trend_matrix(conn, BTC, datetime.combine(d, time(16), UTC)))["timeframes"]["3d"]["structure"] for d in dias}
+        assert len(vistos) == 1, f"barra que cierra el {dias[0]}: {vistos}"

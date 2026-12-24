@@ -51,7 +51,7 @@ def test_macro_structure_and_swing_use_spot_not_the_scale_biased_diff() -> None:
     # F3 keeps the macro vote on spot CVD but exact session windows fail closed on gaps.
     assert '_complete_tail_values(daily, "cvd_spot_usd", 7)' in market
     assert '_complete_tail_values(daily, "price_close", 8)' in market
-    assert '_contiguous_measured_suffix(daily, "price_close")' in market
+    assert "barras_de_sesiones(daily, 1)" in market  # PAN-1: barras con su maximo y su minimo, tambien contiguas
     assert "cvd_diff_usd" not in market
     assert '_complete_tail_values(daily, "cvd_spot_usd", n_back)' in trend
     assert '_contiguous_measured_suffix(ds, "price_close")' in trend
@@ -542,8 +542,10 @@ def test_pr20_v7_all_daily_structure_consumers_use_contiguous_price_suffixes() -
     detail = source[detail_start:source.index("_CONFIRMATION_TF", detail_start)]
     trend_start = source.index("async def trend_matrix")
     trend = source[trend_start:source.index("async def swing_score", trend_start)]
-    assert '_contiguous_measured_suffix(ds, "price_close")' in detail
-    assert '_contiguous_measured_suffix(ds, "price_close")' in trend
+    # PAN-1: las barras de 1, 3 y 9 sesiones; una sesion que falta o sin medir corta la serie (tests/test_pan1_direccion.py)
+    assert "barras_de_sesiones(rows, unit)" in detail and "price_close" not in detail.split("barras_de_sesiones", 1)[1]
+    assert "barras_de_sesiones(daily, n)" in trend
+    assert '_contiguous_measured_suffix(ds, "price_close")' in trend  # el momentum sigue por cierres
 
 
 @pytest.mark.asyncio

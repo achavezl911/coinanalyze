@@ -56,13 +56,13 @@ P_DV_SESION = "divergences.windows.<h>.divergence"
 
 _PIVOTES_K2 = (
     "estado de estructura por PIVOTES de precio (k=2: un pivote necesita 2 barras a cada "
-    "lado). Intradia sobre 120 barras remuestreadas del marco; diario sobre hasta 400 "
-    "sesiones de daily_session_agg"
+    "lado). Intradia sobre 120 barras remuestreadas del marco; 1d, 3d y 9d sobre barras de 1, 3 y 9 "
+    "sesiones seguidas con su maximo y su minimo, hasta 400 sesiones de daily_session_agg"
 )
 _PIVOTES_TREND = (
     "estado de estructura por PIVOTES de precio con OTRA parametrizacion: intradia k=2 "
-    "sobre 60 barras (la mitad de profundidad que structure_detail) y diario k=1 sobre "
-    "hasta 60 sesiones. Por eso puede decir 'mixed' donde structure_detail dice 'LH_LL'"
+    "sobre 60 barras (la mitad de profundidad que structure_detail) y diario k=1 sobre barras de 1 y 3 "
+    "sesiones, hasta 60 sesiones. Por eso puede decir 'mixed' donde structure_detail dice 'LH_LL'"
 )
 _OTRO_TRAMO = "SI discrepa: se mide sobre un TRAMO de marcos (1m-15m, 30m-4h, 1d-7d), no sobre uno"
 _ES_DIVERGENCIA = "SI discrepa: es precio CONTRA CVD spot en su ventana, no una lectura de tendencia"
