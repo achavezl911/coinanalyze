@@ -112,7 +112,12 @@ adelanto: el mercado de funding "ve" un cambio antes de que se materialice.
 ### 6. Open Interest (oi, oi_chg_24h_pct, oi_vol_24h_ratio)
 
 **Qué mide:** el valor total de contratos abiertos (USD). Cuánto dinero apalancado
-está en juego.
+está en juego. La cabecera es solo de Binance.
+
+**El cambio va en monedas:** el nivel en USD sube y baja con el precio aunque nadie abra ni
+cierre nada. Todo cambio de OI (24 h, 15 min, matrices, cuadrante, tabla diaria, zonas) se
+mide en monedas: solo cuenta posiciones. Si falta el precio de una barra, dice «sin dato» o
+«N/D». Excepción: el régimen de mercado todavía usa el cambio en USD.
 
 **Cómo leerlo — siempre en combinación con precio:**
 - **OI subiendo + precio subiendo**: nuevo dinero entrando largo. Tendencia alcista
@@ -201,7 +206,7 @@ da:**
 - **La columna Precio % cruzada con CVD spot**: si ves varios días de precio subiendo
   (Precio % positivo) pero spot vendedor, es distribución encubierta de mediano plazo
   — el setup más valioso para anticipar una caída fuerte.
-- **ΔOI por sesión**: distingue distribución con OI subiendo (se abren shorts,
+- **ΔOI por sesión** (en monedas, del cierre de la sesión anterior al de esta): distingue distribución con OI subiendo (se abren shorts,
   bajista activo) de distribución con OI bajando (longs cerrando, desapalancamiento).
 
 ---
