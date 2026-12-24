@@ -479,13 +479,19 @@ class Totales:
 
     El callado no tiene fila ni sitio en la memoria del colector. Su prueba llega con la siguiente operacion de su conexion, que puede
     ser despues del volcado: la ventana espera aqui (`_esperan`) y su total se escribe entonces, igual que si hubiera llegado a tiempo.
-    `fuera`: una operacion que SI se leyo y no esta en la memoria (tarde para el tiempo real, o soltada por el tope). Ese mercado no
-    estaba callado: su ventana no tiene total mientras no tenga fila."""
+    `fuera`: una operacion que SI se leyo y no tiene fila (tarde para el tiempo real, o soltada por el tope). Ese mercado no estaba
+    callado: su ventana no tiene total mientras no tenga fila.
+    `fue_cero`: su cero ya esta escrito en el total. Si despues llega una suya, por tarde que sea, el cero era falso: la ventana saca su
+    fila y el total se rehace (CAP-1)."""
 
     def __init__(self, paso: int) -> None:
         self.paso = paso
         self._esperan: Callados = {}  # los mercados sin operaciones y todavia sin prueba
         self._fuera: set[tuple[str, str, int]] = set()
+        self._ceros: set[tuple[str, str, int]] = set()
+
+    def fue_cero(self, clave: tuple[str, str, int]) -> bool:
+        return clave in self._ceros
 
     def fuera(self, clave: tuple[str, str, int]) -> None:
         self._fuera.add(clave)
@@ -500,6 +506,8 @@ class Totales:
         filas se suma, como siempre, y si no, no."""
         ahora = time.time()
         self._fuera = {k for k in self._fuera if k[2] > ahora - PODA_SEGUNDOS}
+        if self._ceros:  # solo mientras pueda llegarles una que se guarde
+            self._ceros = {k for k in self._ceros if k[2] + self.paso >= ahora - ATRASO_MAX_MS / 1000 - self.paso}
         dudas: dict[tuple[str, str], tuple] = {}
         salen: Callados = {}
         for clave in {(symbol, ts) for (symbol, _, ts), _ in fotos} | self._esperan.keys():
@@ -519,8 +527,9 @@ class Totales:
 
     def sumadas(self, callados: Callados) -> None:
         """La base confirmo esos totales: dejan de esperar."""
-        for clave in callados:
+        for clave, mercados in callados.items():
             self._esperan.pop(clave, None)
+            self._ceros.update((clave[0], m, clave[1]) for m in mercados)
 
 
 def segundos_sin_oir(desde: float, hasta: float, cortes) -> float:

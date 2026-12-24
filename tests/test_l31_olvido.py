@@ -25,7 +25,10 @@ SIMBOLOS = {"futuros": ("BTCUSDT_PERP.A", "ETHUSDT_PERP.A", "SOLUSDT_PERP.A"), "
 
 
 class _FuturosL30(scalp_collector.TradeStore):
-    """El almacen con el `add` de L30 (e6b76303, app/scalp_collector.py:158-174), sin cambiar una linea."""
+    """El almacen con el `add` de L30 (e6b76303, app/scalp_collector.py:158-174) y la regla de CAP-1: a la ventana que ya salio le entra
+    todo lo que se guarda, y la que solo tiene tardias espera a una que llegue a tiempo."""
+
+    apartadas = property(lambda self: self._aparte)
 
     async def add(self, symbol: str, exchange: str, event_ms: int, price: float, qty: float, is_buy: bool) -> None:
         floor_ts_seconds, admite_desde_ms = scalp_collector.floor_ts_seconds, scalp_collector.admite_desde_ms
@@ -37,17 +40,21 @@ class _FuturosL30(scalp_collector.TradeStore):
             self.minute.setdefault((symbol, exchange, minute_ts), TradeBucket()).add(
                 usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
             )
-            if event_ms >= admite_desde_ms():
-                if (symbol, exchange, rt_ts) not in self.realtime:
+            clave = (symbol, exchange, rt_ts)
+            ya = self.apartadas.pop(clave, None) if clave not in self.realtime else None
+            if clave in self.realtime or event_ms >= admite_desde_ms() or (ya is not None and ya.confirmada >= 0):
+                if clave not in self.realtime:
                     self._retira_cerradas_locked()
-                self.realtime.setdefault((symbol, exchange, rt_ts), TradeBucket()).add(
-                    usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol]
-                )
+                self.realtime.setdefault(clave, ya or TradeBucket()).add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
+            else:
+                self.apartadas.setdefault(clave, ya or TradeBucket()).add(usd_value, is_buy, price, event_ms, LARGE_TRADE_THRESHOLD[symbol])
             self._prune_locked()
 
 
 class _SpotL30(ws_collector.BucketStore):
-    """El almacen con el `add` de L30 (e6b76303, app/ws_collector.py:154-170), sin cambiar una linea."""
+    """El almacen con el `add` de L30 (e6b76303, app/ws_collector.py:154-170) y la regla de CAP-1."""
+
+    apartadas = property(lambda self: self._aparte)
 
     async def add(
         self, symbol: str, exchange: str, event_ms: int, price: float, qty: float, is_buy: bool
@@ -61,12 +68,14 @@ class _SpotL30(ws_collector.BucketStore):
             self.minute.setdefault((symbol, exchange, minute_ts), Bucket()).add(
                 usd_value, is_buy, WHALE_TRADE_THRESHOLD[symbol]
             )
-            if event_ms >= admite_desde_ms():
-                if (symbol, exchange, rt_ts) not in self.realtime:
+            clave = (symbol, exchange, rt_ts)
+            ya = self.apartadas.pop(clave, None) if clave not in self.realtime else None
+            if clave in self.realtime or event_ms >= admite_desde_ms() or (ya is not None and ya.confirmada >= 0):
+                if clave not in self.realtime:
                     self._retira_cerradas_locked()
-                self.realtime.setdefault((symbol, exchange, rt_ts), RtBucket()).add(
-                    usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol]
-                )
+                self.realtime.setdefault(clave, ya or RtBucket()).add(usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol])
+            else:
+                self.apartadas.setdefault(clave, ya or RtBucket()).add(usd_value, is_buy, price, event_ms, WHALE_TRADE_THRESHOLD[symbol])
             self._prune_locked()
 
 
