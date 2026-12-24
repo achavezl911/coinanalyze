@@ -161,7 +161,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:160` | — |
-| **panel** | `static/js/07-decision-y-ciclos.js:417` | — |
+| **panel** | `static/js/07-decision-y-ciclos.js:455` | — |
 | **tests** | `tests/test_rutas_mercado.py:42` | `tests/test_l34_series.py:105` |
 
 **La llama el panel: es superficie de producto.**

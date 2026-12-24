@@ -19,12 +19,12 @@ Handler `structure` · `app/rutas/estructura.py:549` (cuerpo hasta la 552) · de
 
 | campo | de donde sale |
 |---|---|
-| `alignment` | literal en app/scalp_logic.py:1245 |
-| `as_of` | literal en app/scalp_logic.py:1243 |
-| `bias_method` | literal en app/scalp_logic.py:1250 |
-| `distinct_from` | literal en app/scalp_logic.py:1254 |
-| `layers` | literal en app/scalp_logic.py:1244 |
-| `symbol` | literal en app/scalp_logic.py:1242 |
+| `alignment` | literal en app/scalp_logic.py:1255 |
+| `as_of` | literal en app/scalp_logic.py:1253 |
+| `bias_method` | literal en app/scalp_logic.py:1260 |
+| `distinct_from` | literal en app/scalp_logic.py:1264 |
+| `layers` | literal en app/scalp_logic.py:1254 |
+| `symbol` | literal en app/scalp_logic.py:1252 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -35,10 +35,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
 - `liquidations` — `sql/schema.sql:275`, 5 columnas
   - la llena `app.datos.liquidations.upsert` (INSERT) — `app/datos/liquidations.py:16`
   - la llena `app.datos.liquidations.retencion` (DELETE) — `app/datos/liquidations.py:23`
@@ -68,16 +68,17 @@ tanto NO se afirman como tabla (pueden ser CTE, alias, funcion o particion):
 
 ## Funciones que la componen
 
-24 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
+25 funciones del arbol son alcanzables desde este handler. **Tocar cualquiera
 de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1084`
+- `app.scalp_logic.market_structure` — `app/scalp_logic.py:1095`
 
-<details><summary>Alcanzables de forma indirecta (22)</summary>
+<details><summary>Alcanzables de forma indirecta (23)</summary>
 
+- `app.direccion.barras_de_sesiones` — `app/direccion.py:27`
 - `app.flujo_ventana._al_minuto` — `app/flujo_ventana.py:86`
 - `app.flujo_ventana._cubos` — `app/flujo_ventana.py:222`
 - `app.flujo_ventana._lee` — `app/flujo_ventana.py:265`
@@ -90,16 +91,16 @@ Llamadas directas del handler:
 - `app.flujo_ventana.suma` — `app/flujo_ventana.py:394`
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.metrics.current_nyse_start` — `app/metrics.py:63`
-- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1027`
-- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:998`
-- `app.scalp_logic._contiguous_measured_suffix` — `app/scalp_logic.py:1008`
-- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1071`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:974`
-- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:992`
-- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1036`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.metrics.optional_finite` — `app/metrics.py:101`
+- `app.scalp_logic._acuerdo` — `app/scalp_logic.py:1038`
+- `app.scalp_logic._complete_tail_values` — `app/scalp_logic.py:1009`
+- `app.scalp_logic._cvd_fut_window` — `app/scalp_logic.py:1082`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._pivot_structure` — `app/scalp_logic.py:985`
+- `app.scalp_logic._sign_vote` — `app/scalp_logic.py:1003`
+- `app.scalp_logic._structure_layer` — `app/scalp_logic.py:1047`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
 
 </details>
 
@@ -126,7 +127,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:155`, `harness/checks/K43-foto-unica.sh:217` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:451` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:489` | — |
 | **tests** | — | `tests/test_l26v_veredicto_postgres.py:520` |
 
 **La llama el panel: es superficie de producto.**
@@ -174,6 +175,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._lee` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -183,7 +185,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.flujo` | 12 | **0** | 11 ↑ | **12** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
-| `app.scalp_logic._contiguous_measured_suffix` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.direccion.barras_de_sesiones` | 11 | **0** | 0 | **11** | [impacto](../impacto/app-direccion.md) |
 | `app.scalp_logic._complete_tail_values` | 10 | **0** | 0 | **10** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._acuerdo` | 9 | **0** | 0 | **9** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._cvd_fut_window` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
@@ -191,7 +193,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.scalp_logic._sign_vote` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._structure_layer` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic.market_structure` | 3 | **0** | 0 | **3** | [impacto](../impacto/app-scalp_logic.md) |
-| `app.rutas.estructura.structure` | 1 | **0** | 0 | **1** | [impacto](../impacto/app-rutas-estructura.md) |
+| _… y 1 mas_ | | | | | [IMPACTO.md](../IMPACTO.md) |
 
 **El inverso completo -si toco X, que rutas cambian- esta en**
 [`IMPACTO.md`](../IMPACTO.md), con X funcion o tabla.

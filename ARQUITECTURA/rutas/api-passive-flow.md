@@ -19,22 +19,22 @@ Handler `passive_flow_endpoint` · `app/rutas/contexto.py:333` (cuerpo hasta la 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:6132 |
-| `counts` | literal en app/scalp_logic.py:6138 |
-| `counts.neutral` | literal en app/scalp_logic.py:6069 |
-| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6069 |
-| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6069 |
-| `horizons` | literal en app/scalp_logic.py:6136 |
-| `location` | literal en app/scalp_logic.py:6134 |
-| `note` | literal en app/scalp_logic.py:6139 |
-| `price` | literal en app/scalp_logic.py:6133 |
-| `reading_method` | literal en app/scalp_logic.py:6145 |
-| `summary` | literal en app/scalp_logic.py:6137 |
-| `symbol` | literal en app/scalp_logic.py:6131 |
-| `value_area` | literal en app/scalp_logic.py:6135 |
-| `value_area.poc` | literal en app/scalp_logic.py:6135 |
-| `value_area.vah` | literal en app/scalp_logic.py:6135 |
-| `value_area.val` | literal en app/scalp_logic.py:6135 |
+| `as_of` | literal en app/scalp_logic.py:6135 |
+| `counts` | literal en app/scalp_logic.py:6141 |
+| `counts.neutral` | literal en app/scalp_logic.py:6072 |
+| `counts.reacumulacion_silenciosa` | literal en app/scalp_logic.py:6072 |
+| `counts.redistribucion_silenciosa` | literal en app/scalp_logic.py:6072 |
+| `horizons` | literal en app/scalp_logic.py:6139 |
+| `location` | literal en app/scalp_logic.py:6137 |
+| `note` | literal en app/scalp_logic.py:6142 |
+| `price` | literal en app/scalp_logic.py:6136 |
+| `reading_method` | literal en app/scalp_logic.py:6148 |
+| `summary` | literal en app/scalp_logic.py:6140 |
+| `symbol` | literal en app/scalp_logic.py:6134 |
+| `value_area` | literal en app/scalp_logic.py:6138 |
+| `value_area.poc` | literal en app/scalp_logic.py:6138 |
+| `value_area.vah` | literal en app/scalp_logic.py:6138 |
+| `value_area.val` | literal en app/scalp_logic.py:6138 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -123,7 +123,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6047`
+- `app.scalp_logic.passive_flow` — `app/scalp_logic.py:6050`
 
 <details><summary>Alcanzables de forma indirecta (31)</summary>
 
@@ -142,22 +142,22 @@ Llamadas directas del handler:
 - `app.flujo_ventana.ultimo_cubo` — `app/flujo_ventana.py:59`
 - `app.metrics.cobertura_suficiente` — `app/metrics.py:55`
 - `app.metrics.optional_finite` — `app/metrics.py:101`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3208`
-- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6014`
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
-- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2648`
-- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2681`
-- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4497`
-- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6166`
-- `app.scalp_logic._profile` — `app/scalp_logic.py:3849`
-- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4418`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3197`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
-- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4646`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
-- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2892`
-- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3886`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3216`
+- `app.scalp_logic._classify_passive` — `app/scalp_logic.py:6017`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
+- `app.scalp_logic._flow_coverage_reason` — `app/scalp_logic.py:2656`
+- `app.scalp_logic._flow_windows` — `app/scalp_logic.py:2689`
+- `app.scalp_logic._oi_change_pct` — `app/scalp_logic.py:4500`
+- `app.scalp_logic._precio_al_empezar` — `app/scalp_logic.py:6169`
+- `app.scalp_logic._profile` — `app/scalp_logic.py:3852`
+- `app.scalp_logic._realtime_flow` — `app/scalp_logic.py:4421`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1286`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3205`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
+- `app.scalp_logic.flow_confirmation` — `app/scalp_logic.py:4649`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
+- `app.scalp_logic.spot_flow_windows` — `app/scalp_logic.py:2900`
+- `app.scalp_logic.volume_profile` — `app/scalp_logic.py:3889`
 
 </details>
 
@@ -184,7 +184,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | donde | llamadas | menciones |
 |---|---|---|
 | **checks** | `harness/checks/K43-foto-unica.sh:153`, `harness/checks/K43-foto-unica.sh:212` | — |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:453` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:491` | — |
 
 **La llama el panel: es superficie de producto.**
 
@@ -232,6 +232,7 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.desde_minuto` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.juzga` | 19 | **0** | 11 ↑ | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.scalp_logic._explicit_as_of` | 26 | **0** | 0 | **26** | [impacto](../impacto/app-scalp_logic.md) |
+| `app.metrics.optional_finite` | 15 | **0** | 9 ↑ | **15** | [impacto](../impacto/app-metrics.md) |
 | `app.flujo_ventana._al_minuto` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._cubos` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana._lee` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
@@ -241,7 +242,6 @@ significa que ese arreglo de dos lineas no es de dos lineas:
 | `app.flujo_ventana.suma` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.flujo_ventana.ultimo_cubo` | 19 | **0** | 0 | **19** | [impacto](../impacto/app-flujo_ventana.md) |
 | `app.metrics.cobertura_suficiente` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
-| `app.metrics.optional_finite` | 12 | **0** | 9 ↑ | **12** | [impacto](../impacto/app-metrics.md) |
 | `app.scalp_logic._resample_highs_lows` | 15 | **0** | 0 | **15** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_coverage_reason` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |
 | `app.scalp_logic._flow_windows` | 12 | **0** | 0 | **12** | [impacto](../impacto/app-scalp_logic.md) |

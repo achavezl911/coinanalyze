@@ -50,11 +50,11 @@ Llamadas directas del handler:
 - `app.estructura_cerrada.leer` — `app/estructura_cerrada.py:20`
 - `app.rutas.comun.rechaza_parametros_desconocidos` — `app/rutas/comun.py:151`
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2621`
+- `app.scalp_logic.resolve_matrix_as_of` — `app/scalp_logic.py:2629`
 
 <details><summary>Alcanzables de forma indirecta (1)</summary>
 
-- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2615`
+- `app.scalp_logic._explicit_as_of` — `app/scalp_logic.py:2623`
 
 </details>
 

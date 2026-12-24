@@ -19,25 +19,25 @@ Handler `liquidation_map_endpoint` · `app/rutas/contexto.py:298` (cuerpo hasta 
 
 | campo | de donde sale |
 |---|---|
-| `as_of` | literal en app/scalp_logic.py:3825 |
-| `atr_1h` | literal en app/scalp_logic.py:3824 |
-| `available` | literal en app/scalp_logic.py:3821 |
-| `bucket_size` | literal en app/scalp_logic.py:3829 |
-| `buckets_total` | literal en app/scalp_logic.py:3834 |
-| `cumulative_within_band` | literal en app/scalp_logic.py:3842 |
-| `current_price` | literal en app/scalp_logic.py:3823 |
-| `feed_alive` | literal en app/scalp_logic.py:3838 |
-| `feed_reason` | literal en app/scalp_logic.py:3840 |
-| `feed_status` | literal en app/scalp_logic.py:3839 |
-| `levels` | literal en app/scalp_logic.py:3841 |
-| `levels_shown` | literal en app/scalp_logic.py:3835 |
-| `note` | literal en app/scalp_logic.py:3843 |
-| `symbol` | literal en app/scalp_logic.py:3820 |
-| `type` | literal en app/scalp_logic.py:3822 |
-| `window_end` | literal en app/scalp_logic.py:3827 |
-| `window_minutes` | literal en app/scalp_logic.py:3828 |
-| `window_notional` | literal en app/scalp_logic.py:3836 |
-| `window_start` | literal en app/scalp_logic.py:3826 |
+| `as_of` | literal en app/scalp_logic.py:3828 |
+| `atr_1h` | literal en app/scalp_logic.py:3827 |
+| `available` | literal en app/scalp_logic.py:3824 |
+| `bucket_size` | literal en app/scalp_logic.py:3832 |
+| `buckets_total` | literal en app/scalp_logic.py:3837 |
+| `cumulative_within_band` | literal en app/scalp_logic.py:3845 |
+| `current_price` | literal en app/scalp_logic.py:3826 |
+| `feed_alive` | literal en app/scalp_logic.py:3841 |
+| `feed_reason` | literal en app/scalp_logic.py:3843 |
+| `feed_status` | literal en app/scalp_logic.py:3842 |
+| `levels` | literal en app/scalp_logic.py:3844 |
+| `levels_shown` | literal en app/scalp_logic.py:3838 |
+| `note` | literal en app/scalp_logic.py:3846 |
+| `symbol` | literal en app/scalp_logic.py:3823 |
+| `type` | literal en app/scalp_logic.py:3825 |
+| `window_end` | literal en app/scalp_logic.py:3830 |
+| `window_minutes` | literal en app/scalp_logic.py:3831 |
+| `window_notional` | literal en app/scalp_logic.py:3839 |
+| `window_start` | literal en app/scalp_logic.py:3829 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -76,18 +76,18 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3744`
+- `app.scalp_logic.liquidation_map` — `app/scalp_logic.py:3747`
 
 <details><summary>Alcanzables de forma indirecta (8)</summary>
 
 - `app.datos.ohlcv.finales` — `app/datos/ohlcv.py:184`
 - `app.datos.ohlcv.tabla_finales` — `app/datos/ohlcv.py:217`
-- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:574`
-- `app.scalp_logic._atr` — `app/scalp_logic.py:3208`
-- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4162`
-- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1276`
-- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3197`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic._as_utc_datetime` — `app/scalp_logic.py:585`
+- `app.scalp_logic._atr` — `app/scalp_logic.py:3216`
+- `app.scalp_logic._liquidation_feed_quality_status` — `app/scalp_logic.py:4165`
+- `app.scalp_logic._resample_highs_lows` — `app/scalp_logic.py:1286`
+- `app.scalp_logic._tr_series` — `app/scalp_logic.py:3205`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
 
 </details>
 
@@ -116,7 +116,7 @@ comentario no tiene consumidor, tiene quien habla de ella.
 | **checks** | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:43`, `harness/checks/K42-mapa-liquidaciones-cuadra.sh:44`, `harness/checks/K43-foto-unica.sh:166`, `harness/checks/K43-foto-unica.sh:224` | `harness/checks/K42-mapa-liquidaciones-cuadra.sh:8`, `harness/checks/K43-foto-unica.sh:81`, `harness/checks/K80-la-matriz-cambia-de-universo.sh:31` |
 | **panel** | — | `static/js/10-contexto-y-estructura.js:499` |
 | **panel-html** | — | `static/index.html:245` |
-| **panel-sobre** | `static/js/07-decision-y-ciclos.js:408` | — |
+| **panel-sobre** | `static/js/07-decision-y-ciclos.js:446` | — |
 | **tests** | `tests/js/mesa_f12a.test.js:146` | `tests/test_liquidation_map_ventana.py:1` |
 
 **La llama el panel: es superficie de producto.**

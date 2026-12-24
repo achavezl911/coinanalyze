@@ -19,23 +19,23 @@ Handler `oi_context_endpoint` · `app/rutas/contexto.py:319` (cuerpo hasta la 32
 
 | campo | de donde sale |
 |---|---|
-| `available` | literal en app/scalp_logic.py:3401 |
-| `by_venue` | literal en app/scalp_logic.py:3413 |
-| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3414 |
-| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3415 |
-| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3418 |
-| `by_venue.note` | literal en app/scalp_logic.py:3419 |
-| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3417 |
-| `coverage` | literal en app/scalp_logic.py:3410 |
-| `freshness` | literal en app/scalp_logic.py:3408 |
-| `oi_latest_ts` | literal en app/scalp_logic.py:3406 |
-| `oi_total_usd` | literal en app/scalp_logic.py:3402 |
-| `percentile_1y` | literal en app/scalp_logic.py:3411 |
-| `price_latest_ts` | literal en app/scalp_logic.py:3407 |
-| `quadrant_note` | literal en app/scalp_logic.py:3423 |
-| `symbol` | literal en app/scalp_logic.py:3400 |
-| `windows` | literal en app/scalp_logic.py:3409 |
-| `zscore_1y` | literal en app/scalp_logic.py:3412 |
+| `available` | literal en app/scalp_logic.py:3409 |
+| `by_venue` | literal en app/scalp_logic.py:3421 |
+| `by_venue.binance_oi_usd` | literal en app/scalp_logic.py:3422 |
+| `by_venue.bybit_oi_usd` | literal en app/scalp_logic.py:3423 |
+| `by_venue.bybit_share_of_two_venues_pct` | literal en app/scalp_logic.py:3426 |
+| `by_venue.note` | literal en app/scalp_logic.py:3427 |
+| `by_venue.two_venue_total_usd` | literal en app/scalp_logic.py:3425 |
+| `coverage` | literal en app/scalp_logic.py:3418 |
+| `freshness` | literal en app/scalp_logic.py:3416 |
+| `oi_latest_ts` | literal en app/scalp_logic.py:3414 |
+| `oi_total_usd` | literal en app/scalp_logic.py:3410 |
+| `percentile_1y` | literal en app/scalp_logic.py:3419 |
+| `price_latest_ts` | literal en app/scalp_logic.py:3415 |
+| `quadrant_note` | literal en app/scalp_logic.py:3431 |
+| `symbol` | literal en app/scalp_logic.py:3408 |
+| `windows` | literal en app/scalp_logic.py:3417 |
+| `zscore_1y` | literal en app/scalp_logic.py:3420 |
 
 Forma de la respuesta segun el AST: objeto.
 
@@ -46,10 +46,10 @@ Tipo declarado en la firma: `dict[str, Any]`.
 LEE:
 
 - `daily_session_agg` — `sql/schema.sql:1237`, 37 columnas
-  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1106`
-  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:304`
-  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:485`
-  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:524`
+  - la llena `app.daily_agg.apply_retention` (DELETE) — `app/daily_agg.py:1112`
+  - la llena `app.daily_agg.compute_session` (INSERT) — `app/daily_agg.py:310`
+  - la llena `app.daily_agg.pon_spot_de_sesion` (UPDATE) — `app/daily_agg.py:491`
+  - la llena `app.daily_agg.pon_sesion` (UPDATE) — `app/daily_agg.py:530`
 - `ohlcv` — `sql/schema.sql:156`, 13 columnas
   - la llena `app.datos.ohlcv.retencion` (DELETE) — `app/datos/ohlcv.py:116`
   - la llena `app.datos.ohlcv.upsert` (INSERT) — `app/datos/ohlcv.py:24`
@@ -76,7 +76,7 @@ de ellas puede cambiar esta ruta**; es la mitad de abajo del radio de impacto.
 Llamadas directas del handler:
 
 - `app.rutas.comun.validate_symbol` — `app/rutas/comun.py:27`
-- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3299`
+- `app.scalp_logic.oi_context` — `app/scalp_logic.py:3307`
 
 <details><summary>Alcanzables de forma indirecta (10)</summary>
 
@@ -85,11 +85,11 @@ Llamadas directas del handler:
 - `app.data_gaps.align_down` — `app/data_gaps.py:241`
 - `app.data_gaps.coverage_entry` — `app/data_gaps.py:262`
 - `app.data_gaps.expected_buckets` — `app/data_gaps.py:254`
-- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3268`
-- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3280`
-- `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3230`
-- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1898`
-- `app.scalp_logic.as_float` — `app/scalp_logic.py:958`
+- `app.scalp_logic._buckets_observados` — `app/scalp_logic.py:3276`
+- `app.scalp_logic._oi_coverage` — `app/scalp_logic.py:3288`
+- `app.scalp_logic._oi_quadrant` — `app/scalp_logic.py:3238`
+- `app.scalp_logic._pct_rank` — `app/scalp_logic.py:1908`
+- `app.scalp_logic.as_float` — `app/scalp_logic.py:969`
 
 </details>
 
