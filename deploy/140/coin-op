@@ -327,7 +327,7 @@ repone_cinta() {
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
-        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -401,7 +401,7 @@ repone_dias() {
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 \
-        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" "scripts/$programa" "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -444,7 +444,7 @@ repone_velas() {
     sistema systemd-run --wait -q --unit="$unidad" -p User=coinalyze \
         -p "EnvironmentFile=$raiz/etc/coinalyze/coinalyze.env" -p "WorkingDirectory=$actual" \
         -p "StateDirectory=$carpeta" -p StateDirectoryMode=0750 -p Nice=10 \
-        "$actual/.venv/bin/python" tools/archivo/repone_velas.py "${opciones[@]}" || rc=$?
+        "$actual/.venv/bin/python" tools/archivo/repone_velas.py "${opciones[@]}" "${techo[@]}" || rc=$?
     sistema journalctl --no-pager -u "$unidad" || :
     return "$rc"
 }
@@ -1579,6 +1579,13 @@ log_bot() {
 }
 
 shopt -s nullglob
+# CER-1: --techo MEGAS, lo último de una orden que baja ficheros: cuántos megas por segundo como mucho. Sin él, 1 (scripts/techo_red.py).
+techo=()
+if [[ $# -ge 4 && ${1-} =~ ^(repone-(cinta|spot|sesiones|velas)|bordes-cinta)$ && ${*: -2:1} == --techo ]]; then
+    [[ ${*: -1} =~ ^(0\.[1-9]|[1-9]|10)$ ]] || rechaza '--techo lleva megas por segundo: de 0.1 a 0.9, o de 1 a 10'
+    techo=(--techo "${*: -1}")
+    set -- "${@:1:$#-2}"
+fi
 case "$#:${1-}" in
     1:estado) estado ;;
     1:pg-conf-instala) instala_conf ;;

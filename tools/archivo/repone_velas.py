@@ -838,7 +838,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lee", nargs="+", type=Path, metavar="ZIP", help="sin base: deja en --en lo leido de esos ficheros de aggTrades")
     ap.add_argument("--en", type=Path, metavar="CARPETA")
     ap.add_argument("--junta", type=Path, metavar="CARPETA", help="sin base: lo de --lee, junto en CARPETA.tar")
+    R.TR.argumento(ap)
     args = ap.parse_args(argv)
+    R.TR.instala(args.techo)
     tramo = args.desde or args.hasta or args.intervalo
     if sum(map(bool, (tramo, args.deshace, args.prueba, args.lee or args.en, args.junta))) != 1:
         ap.error("una cosa cada vez: --desde, --hasta e --intervalo; --deshace; --prueba; --lee y --en; o --junta")

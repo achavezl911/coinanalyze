@@ -8,7 +8,8 @@
 # LO QUE GASTA, medido el 2026-12-24 en el UCS con un fichero de Bybit de 513 MB comprimidos y 15,7 millones de operaciones (el mayor de
 # verdad ha sido de 511): 87 MiB de pico, 1.630 s de CPU, y 73 ms la transaccion mas larga. MemoryMax es tres veces ese pico. Con
 # CPUQuota=50% ese fichero lleva unos 55 min. Cede siempre a la captura: Nice, IOSchedulingClass=idle y los pesos.
-# Pasadas 3 h (LIMITE_S del programa) no empieza otro fichero, y lo que falte queda para el dia siguiente. TimeoutStartSec le deja 90 min
+# De la red no baja a mas de 1 MB/s (scripts/techo_red.py): ese fichero, 9 min mas.
+# Pasada 1 h 45 min (LIMITE_S del programa) no empieza otro fichero, y lo que falte queda para el dia siguiente. TimeoutStartSec le deja 90 min
 # mas para acabar el que tenga entre manos: si systemd lo matara, no quedaria latido.
 [Unit]
 Description=Coinalyze cinta diaria: repone los minutos cortos del order-flow con el fichero publico de su dia
@@ -28,7 +29,7 @@ ExecStart=/opt/coinalyze/current/.venv/bin/python /opt/coinalyze/current/scripts
 StandardInput=null
 StateDirectory=coinalyze-cinta coinalyze/repone-cinta
 StateDirectoryMode=0750
-TimeoutStartSec=4h30min
+TimeoutStartSec=3h20min
 MemoryMax=256M
 CPUQuota=50%
 CPUWeight=10
