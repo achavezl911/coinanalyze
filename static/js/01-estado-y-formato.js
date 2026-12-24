@@ -175,6 +175,9 @@ function number(value, digits = 2) { const n = asNumber(value); return n === nul
 function pct(value, digits = 2) { const n = asNumber(value); return n === null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(digits)}%`; }
 // Coinalyze ya entrega el funding en puntos porcentuales (0.01 = 0.01%).
 function rate(value) { const n = asNumber(value); return n === null ? '—' : `${n.toFixed(4)}%`; }
+// UN COLOR PARA EL SIGNO DEL FUNDING, en todas las paginas: positivo, pagan los largos, en rojo; negativo en verde. Es lo
+// que ya hacian la tabla diaria y la tarjeta de funding; el mapa por dia iba al reves.
+function claseFunding(value) { const n = asNumber(value); return n === null ? 'neutral' : signClass(-n); }
 function dateTime(value) { return value ? new Date(value).toLocaleString('es-MX', { hour12: false }) : '—'; }
 function safeArray(value) { return Array.isArray(value) ? value : []; }
 // Las series ya no llegan como un array pelado: vienen en un sobre {rows, coverage,
