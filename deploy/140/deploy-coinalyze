@@ -1522,6 +1522,10 @@ espera_orderflow(){
   return 1
 }
 
+# corta_plan <rc>: SIGHUP y SIGTERM mientras se reinicia el plan. Sin trampa, SIGHUP puede matar a bash sin pasar por la guarda, y quedan dos
+# releases en marcha (CAP7-N8). Lo primero es no oir mas, y va en las dos: con una sola, la otra que llega detras corta la vuelta (CAP7-N11).
+corta_plan(){ trap '' HUP INT TERM; FAIL_REASON="una senal corto la orden"; exit "$1"; }
+
 # Reinicia el PLAN de un despliegue: si trae orderflow y alguna de CAPTURAS, estas las ultimas y tras esperarle; mientras, lo demas. Si no,
 # todo seguido: con orderflow en marcha no hay a que esperar. La vuelta atras no pasa por aqui: no espera a nadie.
 reinicia_plan(){
@@ -1530,8 +1534,8 @@ reinicia_plan(){
     case " ${CAPTURAS[*]} " in *" $u "*) despues+=("$u") ;; *) [ "$u" = coinalyze-orderflow ] || antes+=("$u") ;; esac
   done
   if [ "${#despues[@]}" = 0 ] || [[ " $* " != *" coinalyze-orderflow "* ]]; then restart_units "$@"; return; fi
-  # Sin esta trampa, SIGHUP puede matar a bash sin pasar por la guarda, y quedan dos releases en marcha (CAP7-N8).
-  trap 'FAIL_REASON="una senal corto la orden"; exit 129' HUP
+  trap 'corta_plan 129' HUP
+  trap 'corta_plan 143' TERM
   restart_units coinalyze-orderflow "${antes[@]}" || return 1
   # Si la matan (kill -9, la maquina) mientras espera, nadie esta parado y nada lo delata: que lo diga lo que se lee.
   CAPTURAS_ESPERAN="${despues[*]} pueden seguir en el release de antes, esperando a orderflow"
@@ -1539,7 +1543,7 @@ reinicia_plan(){
   espera_orderflow || true
   restart_units "${despues[@]}" || return 1
   CAPTURAS_ESPERAN=""
-  trap - HUP
+  trap - HUP TERM
 }
 
 # UNIDADES (T4 A, P12: la maquina sale del repo). $MANIFEST dice que fichero del release va a que destino bajo UNIT_DIR

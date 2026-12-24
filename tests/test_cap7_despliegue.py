@@ -193,11 +193,30 @@ def test_una_senal_en_la_espera_deja_todo_en_el_release_de_antes(tmp_path, senal
     b = _banco(tmp_path, ORDERFLOW, WS, SCALP, dice="0")
     p = _hasta_la_espera(b)
     os.killpg(p.pid, senal)
-    # SIGHUP va por su trampa (129): sin ella, a veces mataba a bash sin pasar por la guarda y todo se quedaba a medias (CAP7-N8)
-    assert p.wait(60) == {signal.SIGTERM: -15, signal.SIGHUP: 129}[senal] and _current(b) == VIEJO
+    # Van por su trampa: sin ella, a veces SIGHUP mataba a bash sin pasar por la guarda y todo se quedaba a medias (CAP7-N8)
+    assert p.wait(60) == 128 + senal and _current(b) == VIEJO
     assert "una senal corto la orden" in _motivo(b) and "esperando a orderflow" not in _motivo(b)
     assert _releases(b, ORDERFLOW, WS, SCALP, API) == {VIEJO} and not _paradas(b)
     assert not [f for f in b["sb"].iterdir() if "en-curso" in f.name]
+
+
+@pytest.mark.parametrize("primera", [signal.SIGHUP, signal.SIGTERM])
+@pytest.mark.parametrize("segunda", [signal.SIGHUP, signal.SIGTERM])
+def test_otra_senal_detras_no_corta_la_vuelta_atras(tmp_path, primera, segunda):
+    """CAP7-N11: llega cuando la guarda ha empezado y aun no se ha hecho sorda; se le abre ese hueco para que caiga dentro."""
+    b = _banco(tmp_path, ORDERFLOW, WS, SCALP, dice="0")
+    texto = b["wrapper"].read_text(encoding="utf-8")
+    assert texto.count("\ncierra_stage(){ ") == 1
+    b["wrapper"].write_text(texto.replace("\ncierra_stage(){ ", '\ncierra_stage(){ [ "$DEPLOY_SWITCHED" != 1 ] || { : > "$SB/en-guarda"; sleep 2; }; '), encoding="utf-8")
+    p = _hasta_la_espera(b)
+    os.killpg(p.pid, primera)
+    fin = time.monotonic() + 30
+    while not (b["sb"] / "en-guarda").exists():
+        assert p.poll() is None and time.monotonic() < fin
+        time.sleep(0.02)
+    os.killpg(p.pid, segunda)
+    assert p.wait(60) == 128 + primera and _current(b) == VIEJO and "una senal corto la orden" in _motivo(b)
+    assert _releases(b, ORDERFLOW, WS, SCALP, API) == {VIEJO} and not _paradas(b)
 
 
 def test_matada_en_la_espera_la_cierra_la_siguiente_orden(tmp_path):
