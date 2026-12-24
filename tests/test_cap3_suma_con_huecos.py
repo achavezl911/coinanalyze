@@ -490,6 +490,20 @@ async def test_se_perdona_hasta_el_2_por_ciento_y_todos_dicen_lo_mismo(etiqueta,
 
 
 @PATAS
+@pytest.mark.parametrize(("oyo", "binance"), [(60, True), (59, False), (50, False)])
+async def test_una_bolsa_sin_nada_en_el_minuto_solo_callaba_si_el_total_oyo_los_60_s(pata, oyo, binance):
+    """Sin filas ni total de Binance, el total de las dos prueba su silencio si dice 60 s. Con menos, pudo operar en los que nadie oyo."""
+    m = CORTE - 5 * MIN
+    async with mercado() as c:
+        await siembra(c, pata)
+        await quita(c, pata, m, m + MIN, ("binance",))
+        await quita(c, pata, m + 20 * SEG, m + 30 * SEG)
+        await c.execute(f"DELETE FROM {pata[0]}_trades_agg WHERE exchange='binance' AND ts=$1", m)
+        await oidos(c, pata, m, oyo)
+        assert [(await una(c, pata, 900, bolsa=b))["complete"] for b in BOLSAS] == [True, binance, True]
+
+
+@PATAS
 @pytest.mark.parametrize("bolsa", BOLSAS)
 async def test_el_minuto_perdonado_da_su_total_o_sus_filas_y_nunca_los_dos(pata, bolsa):
     m, otro = CORTE - 8 * MIN, CORTE - 5 * MIN
